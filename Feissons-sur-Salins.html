@@ -4153,14 +4153,34 @@ function setView(id,{animate=false}={}){
   }
   invalidate();
 }
+// The readout changes on every camera frame. Only touch the DOM when a value changes, and set
+// the compass angle on the compass itself so the style change does not invalidate the whole UI.
+const bearingDirection=new T.Vector3();
+const readout={bearing:null,angle:null,altitude:null,bearingNode:byId("bearing"),altitudeNode:byId("altitude"),
+  compass:document.querySelector(".compass")};
 function updateBearing(){
-  const direction=new T.Vector3();
-  camera.getWorldDirection(direction);
-  const degrees=Math.atan2(direction.x,-direction.z)*180/Math.PI;
-  byId("bearing").textContent=["N","NE","E","SE","S","SW","W","NW"][Math.round((degrees+360)/45)%8];
-  byId("chrome").style.setProperty("--bearing",(-degrees)+"deg");
-  byId("altitude").textContent=(Math.round(camera.position.y+1200)).toLocaleString("en")+" M · CAMERA";
+  camera.getWorldDirection(bearingDirection);
+  const degrees=Math.atan2(bearingDirection.x,-bearingDirection.z)*180/Math.PI;
+  const bearing=["N","NE","E","SE","S","SW","W","NW"][Math.round((degrees+360)/45)%8];
+  const angle=(-degrees)+"deg",altitude=Math.round(camera.position.y+1200);
+  if(bearing!==readout.bearing)readout.bearingNode.textContent=readout.bearing=bearing;
+  if(angle!==readout.angle)readout.compass.style.setProperty("--bearing",readout.angle=angle);
+  if(altitude!==readout.altitude){
+    readout.altitude=altitude;
+    readout.altitudeNode.textContent=altitude.toLocaleString("en")+" M · CAMERA";
+  }
 }
+// Layout of the stage and of the interface boxes the labels avoid. Reading it in the render
+// loop, after the readout was written, forced a synchronous layout on every frame. It is
+// measured once and re-measured only when one of these elements changes size.
+const stageLayout={w:0,h:0,boxes:null};
+const layoutObserver=new ResizeObserver(()=>{
+  stageLayout.w=stage.clientWidth;stageLayout.h=stage.clientHeight;stageLayout.boxes=null;
+  invalidate();
+});
+layoutObserver.observe(stage);
+for(const node of document.querySelectorAll(".hero h1,.hero .kicker,.readout,.geography-controls,.top-actions"))
+  layoutObserver.observe(node);
 function setupGeographicLabels(){
   const layer=byId("geographic-labels");
   const ns="http://www.w3.org/2000/svg";
@@ -4210,15 +4230,18 @@ function setupGeographicLabels(){
       shown.clear();
       return;
     }
-    const w=stage.clientWidth,h=stage.clientHeight;
+    const {w,h}=stageLayout;
     const compact=w<650;
     const minY=compact?150:104,maxY=h-(compact?95:94);
-    const bounds=stage.getBoundingClientRect();
-    const uiBoxes=[...stage.querySelectorAll(".hero h1,.hero .kicker,.hero .coords,.readout,.geography-controls")].flatMap(node=>{
-      const r=node.getBoundingClientRect();
-      return r.width&&r.height?[{left:r.left-bounds.left-9,right:r.right-bounds.left+9,
-        top:r.top-bounds.top-6,bottom:r.bottom-bounds.top+6}]:[];
-    });
+    if(!stageLayout.boxes){
+      const bounds=stage.getBoundingClientRect();
+      stageLayout.boxes=[...stage.querySelectorAll(".hero h1,.hero .kicker,.hero .coords,.readout,.geography-controls")].flatMap(node=>{
+        const r=node.getBoundingClientRect();
+        return r.width&&r.height?[{left:r.left-bounds.left-9,right:r.right-bounds.left+9,
+          top:r.top-bounds.top-6,bottom:r.bottom-bounds.top+6}]:[];
+      });
+    }
+    const uiBoxes=stageLayout.boxes;
     const candidates=[];
     for(const item of labels){
       if(!selected[item.kind])continue;
@@ -4270,10 +4293,12 @@ function setupGeographicLabels(){
 }
 
 let drawGeographicLabels=()=>{};
+let applyPointerDrag=()=>{};
 function invalidate() {
   if(pendingFrame||!controlsReady)return;
   pendingFrame=requestAnimationFrame(now=>{
     pendingFrame=0;
+    applyPointerDrag();
     if(cameraFlight){
       cameraFlight.start??=now;
       const t=clamp((now-cameraFlight.start)/cameraFlight.duration);
@@ -4291,6 +4316,7 @@ function invalidate() {
 }
 function resize() {
   const w=stage.clientWidth,h=stage.clientHeight;
+  stageLayout.w=w;stageLayout.h=h;stageLayout.boxes=null;
   const dpr=Math.min(devicePixelRatio||1,quality.pixelRatio);
   renderer.setPixelRatio(dpr);renderer.setSize(w,h);
   camera.aspect=w/h;
@@ -4364,12 +4390,23 @@ function interaction(){
     dragging={x:event.clientX,y:event.clientY,spherical:new T.Spherical().setFromVector3(camera.position.clone().sub(viewTarget)),pan,target:viewTarget.clone(),position:camera.position.clone()};
     canvas.setPointerCapture(event.pointerId);
   });
+  // Touch screens report pointermove at 120 Hz or more: keep the latest position and apply it
+  // once per rendered frame. Orbit and pan use the offset from the press, and look sums its
+  // increments, so the camera ends where per-event processing would have put it.
+  let pendingPointer=null;
   canvas.addEventListener("pointermove",(event)=>{
     if(!dragging)return;
-    const dx=(event.clientX-dragging.x)/stage.clientWidth,dy=(event.clientY-dragging.y)/stage.clientHeight;
+    pendingPointer={x:event.clientX,y:event.clientY};
+    invalidate();
+  });
+  applyPointerDrag=()=>{
+    const event=pendingPointer;pendingPointer=null;
+    if(!event||!dragging)return;
+    const clientX=event.x,clientY=event.y;
+    const dx=(clientX-dragging.x)/stageLayout.w,dy=(clientY-dragging.y)/stageLayout.h;
     if(dragging.look){
       if(activeView!==freeView){dragging=null;return;}
-      dragging.x=event.clientX;dragging.y=event.clientY;
+      dragging.x=clientX;dragging.y=clientY;
       camera.getWorldDirection(exploreDirection);
       const yaw=Math.atan2(exploreDirection.x,-exploreDirection.z)+dx*3.5;
       const pitch=clamp(Math.asin(exploreDirection.y)-dy*2.5,-1.53,1.53);
@@ -4387,9 +4424,12 @@ function interaction(){
       spherical.theta-=dx*4.1;spherical.phi=clamp(spherical.phi+dy*2.8,.12,Math.PI*.74);
       camera.position.copy(viewTarget).add(new T.Vector3().setFromSpherical(spherical));
     }
-    camera.lookAt(viewTarget);camera.updateMatrixWorld();updateBearing();invalidate();
-  });
-  const end=()=>dragging=null;
+    camera.lookAt(viewTarget);camera.updateMatrixWorld();updateBearing();
+  };
+  const end=()=>{
+    if(pendingPointer){applyPointerDrag();invalidate();}
+    dragging=null;
+  };
   canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("lostpointercapture",end);
   canvas.addEventListener("contextmenu",e=>e.preventDefault());
   canvas.addEventListener("wheel",(event)=>{
