@@ -248,11 +248,12 @@ const noise = (x) => { const n = Math.sin(x * 127.1 + 311.7) * 43758.5453; retur
 const FRAME = {x: 978100, north: 6492000, datum: 1200};
 // Rendering profile. "desktop" is the reference rendering and keeps every original setting.
 // "mobile" lowers the costs that phones (Adreno/Mali/Apple GPUs sharing 6-12 GB with the OS)
-// cannot afford at 60 fps: render resolution, texture filtering and tree draw distances.
+// cannot afford at 60 fps: render resolution, texture filtering and the detailed-tree radius.
 // Force a profile with ?quality=desktop or ?quality=mobile.
 const qualityProfiles = {
-  desktop: {name: "desktop", pixelRatio: 1.65, anisotropy: 16, treeNear: 370, treeFar: 6300},
-  mobile: {name: "mobile", pixelRatio: 1.3, anisotropy: 4, treeNear: 290, treeFar: 4200},
+  desktop: {name: "desktop", pixelRatio: 1.65, anisotropy: 16, treeNear: 370, treeFar: 6300, coarseTreeFar: false},
+  // coarseTreeFar: cut distant trees per 920 m block instead of per 230 m tile (fewer draws).
+  mobile: {name: "mobile", pixelRatio: 1.3, anisotropy: 4, treeNear: 290, treeFar: 6300, coarseTreeFar: true},
 };
 const mobileDevice = navigator.userAgentData?.mobile ??
   (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
@@ -3757,15 +3758,17 @@ function addTrees(){
   }
 }
 function updateTreeLevels(){
-  const {treeNear,treeFar}=quality;
+  const {treeNear,treeFar,coarseTreeFar}=quality;
   treeViewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   treeFrustum.setFromProjectionMatrix(treeViewProjection,camera.coordinateSystem,camera.reversedDepth);
   const cx=camera.position.x,cz=camera.position.z;
   for(const mega of treeMegas){
     const distance=Math.hypot(cx-mega.x,cz-mega.z);
     // Bounds on the distance of every tile centre decide whether the whole mega tile agrees.
-    const state=distance-mega.reach>=treeFar?"hidden":
-      distance+mega.reach<treeFar&&distance-mega.reach>=treeNear?"far":"mixed";
+    const state=coarseTreeFar
+      ?distance>=treeFar?"hidden":distance-mega.reach>=treeNear?"far":"mixed"
+      :distance-mega.reach>=treeFar?"hidden":
+        distance+mega.reach<treeFar&&distance-mega.reach>=treeNear?"far":"mixed";
     mega.group.visible=state==="far";
     if(state!=="mixed"){
       if(mega.state!==state)for(const tile of mega.tiles){
