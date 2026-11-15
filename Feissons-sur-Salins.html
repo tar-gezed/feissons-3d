@@ -605,9 +605,6 @@ async function terrainMaterial(){
     float roadCover=dot(weights,vec4(1.));
     // Soft dusty edges track the footprint; there is no second road mesh to flicker against it.
     float margin=4.*roadCover*(1.-roadCover);
-    float wear=n2(xz*1.15);
-    vec3 asphalt=asphaltBase(patches,wear);
-    asphalt=mix(asphalt,vec3(.236,.210,.174),margin*(.20+.22*wear));
     vec3 roadWear=vec3(0.);
     vec2 wearPosition=(xz+vec2(230.,158.))/16.;
     vec2 wearCell=floor(wearPosition);
@@ -620,20 +617,21 @@ async function terrainMaterial(){
         roadWear=textureGrad(uWearAtlas,vec2(pixel.x/uWearSize.x,1.-pixel.y/uWearSize.y),dx*axis,dy*axis).rgb*wearFade;
       }
     }
-    float fissure=smoothstep(.075,.56,roadWear.r);
-    asphalt*=1.-.32*fissure-.24*roadWear.g;
-    vec3 trail=mix(vec3(.193,.144,.096),vec3(.318,.262,.187),patches*.65+wear*.35);
-    trail=mix(trail,surface,margin*(.18+.35*wear));
-    vec3 gravel=mix(vec3(.222,.184,.137),vec3(.352,.320,.262),patches*.65+wear*.35);
-    vec3 concrete=mix(vec3(.244,.242,.221),vec3(.333,.324,.296),patches*.65+wear*.35);
+    // Road materials, worn verges and the aggregate bank only contribute where they have
+    // weight; elsewhere they are multiplied by exactly zero, so their noise and colours are
+    // skipped. The grain lookup stays unconditional to keep its implicit mip selection.
+    bool roads=roadCover>0.,verges=roadWear.b>0.;
+    bool screeArea=xz.x>89. && xz.x<119. && xz.y>360. && xz.y<416.;
+    float wear=0.;
+    if(roads||verges||screeArea)wear=n2(xz*1.15);
     // One mipmapped sample gives each surface a different grain at the same metre scale.
     vec4 grains=texture2D(uGroundDetail,xz*.42+vec2(wide,patches)*.27)-.5;
-    vec4 grainGain=vec4(.75,1.0,1.42,.40);
+    vec3 roadSurface=surface;
     vec3 verge=mix(vec3(.178,.132,.083),vec3(.281,.245,.181),wear)*(1.+grains.b*2.);
-    surface=mix(surface,verge,roadWear.b*.69);
+    if(verges)surface=mix(surface,verge,roadWear.b*.69);
     // Exposed aggregate behind the embedded retaining blocks at the village entrance.
     // The fade keeps the uphill edge irregular and the paved road is composited over it.
-    if(xz.x>89. && xz.x<119. && xz.y>360. && xz.y<416.){
+    if(screeArea){
       float northToe=106.2-.30*(382.2-xz.y)-.017*pow(max(0.,378.5-xz.y),2.);
       float southToe=110.2+.25*(xz.y-399.7);
       float northBank=smoothstep(361.,365.,xz.y)*(1.-smoothstep(379.,382.4,xz.y));
@@ -646,10 +644,21 @@ async function terrainMaterial(){
       vec3 mineral=mix(vec3(.245,.232,.202),vec3(.360,.348,.308),wear);
       surface=mix(surface,mineral*(1.+grains.b*1.6),scree*.91);
     }
-    asphalt=mix(asphalt,verge,roadWear.b*.50);
-    surface=surface*(1.-roadCover)+
-      weights.x*asphalt*(1.+grains.r*grainGain.x)+weights.y*trail*(1.+grains.g*grainGain.y)+
-      weights.z*gravel*(1.+grains.b*grainGain.z)+weights.w*concrete*(1.+grains.a*grainGain.w);
+    if(roads){
+      vec3 asphalt=asphaltBase(patches,wear);
+      asphalt=mix(asphalt,vec3(.236,.210,.174),margin*(.20+.22*wear));
+      float fissure=smoothstep(.075,.56,roadWear.r);
+      asphalt*=1.-.32*fissure-.24*roadWear.g;
+      vec3 trail=mix(vec3(.193,.144,.096),vec3(.318,.262,.187),patches*.65+wear*.35);
+      trail=mix(trail,roadSurface,margin*(.18+.35*wear));
+      vec3 gravel=mix(vec3(.222,.184,.137),vec3(.352,.320,.262),patches*.65+wear*.35);
+      vec3 concrete=mix(vec3(.244,.242,.221),vec3(.333,.324,.296),patches*.65+wear*.35);
+      vec4 grainGain=vec4(.75,1.0,1.42,.40);
+      asphalt=mix(asphalt,verge,roadWear.b*.50);
+      surface=surface*(1.-roadCover)+
+        weights.x*asphalt*(1.+grains.r*grainGain.x)+weights.y*trail*(1.+grains.g*grainGain.y)+
+        weights.z*gravel*(1.+grains.b*grainGain.z)+weights.w*concrete*(1.+grains.a*grainGain.w);
+    }
     float grove=1.-smoothstep(2.8,6.8,distance(xz,uRockXz));
     if(grove>0.){
       float grit=n2(xz*14.6)*.35+n2(xz*2.9)*.65;
