@@ -413,7 +413,7 @@ function physical(options, customization = {}) {
 
 async function loadLandCover(key) {
   const texture = await new T.TextureLoader().loadAsync(textureURLs[key]);
-  texture.anisotropy = Math.min(6, renderer.capabilities.getMaxAnisotropy());
+  texture.anisotropy = anisotropy(6);
   return texture;
 }
 function groundDetailTexture() {
@@ -458,7 +458,7 @@ function groundDetailTexture() {
   tex.magFilter=T.LinearFilter;
   tex.minFilter=T.LinearMipmapLinearFilter;
   tex.generateMipmaps=true;
-  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  tex.anisotropy=anisotropy(4);
   tex.needsUpdate=true;
   return tex;
 }
@@ -487,7 +487,7 @@ async function meadowToneTexture() {
   tex.magFilter=T.LinearFilter;
   tex.minFilter=T.LinearMipmapLinearFilter;
   tex.generateMipmaps=true;
-  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  tex.anisotropy=anisotropy(4);
   tex.needsUpdate=true;
   return tex;
 }
@@ -503,7 +503,7 @@ async function terrainMaterial(){
   const [wearAtlas,wearIndex]=await Promise.all(
     [wearData.atlas,wearData.index].map(url=>new T.TextureLoader().loadAsync(url))
   );
-  wearAtlas.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  wearAtlas.anisotropy=anisotropy(4);
   wearIndex.minFilter=wearIndex.magFilter=T.NearestFilter;
   wearIndex.generateMipmaps=false;
   const names=["landMid","landCore","landVillage"];
@@ -930,7 +930,7 @@ function canvasMap(type) {
   const tex = new T.CanvasTexture(canvas);
   tex.wrapS=tex.wrapT=T.RepeatWrapping;
   tex.colorSpace=T.SRGBColorSpace;
-  tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  tex.anisotropy=anisotropy(8);
   return tex;
 }
 function materials() {
@@ -2245,7 +2245,7 @@ function rectEdge(x,z,width,yaw){
 function sign(edge,w,y,depth,ww,hh,draw){
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;
   draw(canvas.getContext("2d"),canvas.width,canvas.height);
-  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=anisotropy(4);
   const mat=physical({map:tex,side:T.FrontSide,roughness:.84});
   const mesh=new T.Mesh(new T.PlaneGeometry(ww,hh),mat);
   const reversed=-edge.along[1]*edge.normal[0]+edge.along[0]*edge.normal[1]<0;
@@ -3474,7 +3474,7 @@ function foliageAtlas(type,variant){
   }
   const tex=new T.CanvasTexture(atlas);
   tex.colorSpace=T.SRGBColorSpace;
-  tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  tex.anisotropy=anisotropy(8);
   return tex;
 }
 function treeGeometry(type,quality,variant){
@@ -9141,7 +9141,8 @@ function addPhotoVerifiedBuildings(sites){
 const highlightedHouseId = "BATIMENT0000000216583917";
 
 function addHouseMaterials(){
-  const timber=canvasMap("timber"),plaster=canvasMap("plaster");
+  // Same procedural maps as materials() builds (canvasMap is seeded by type): reuse them.
+  const timber=mats.timber.map,plaster=mats.plaster.map;
   mats.homeTimber=physical({map:timber,bumpMap:timber,bumpScale:.028,roughness:.86,side:T.DoubleSide,vertexColors:true,color:0xd19370});
   mats.homePlaster=physical({map:plaster,bumpMap:plaster,bumpScale:.012,roughness:.95,side:T.DoubleSide,vertexColors:true});
   const canvas=document.createElement("canvas");canvas.width=canvas.height=256;
