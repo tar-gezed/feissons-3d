@@ -261,7 +261,15 @@ let renderer, camera, geo, post, activeView, sky, lighting, viewTarget;
 let controlsReady = false;
 let pendingFrame = 0;
 
-const webGLIsAvailable = () => Boolean(document.createElement("canvas").getContext("webgl2"));
+// Probe WebGL 2 once and report whether a reversed depth buffer is possible. It needs
+// EXT_clip_control; without it the scene keeps the logarithmic depth buffer.
+function probeWebGL() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  if (!gl) return null;
+  const clipControl = Boolean(gl.getExtension("EXT_clip_control"));
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return {clipControl};
+}
 
 // The embedded payloads total about 31 MB of base64. Decode them natively when the browser
 // can, otherwise with a plain loop: Uint8Array.from(string, callback) iterates the string
@@ -791,7 +799,16 @@ function makeLighting() {
   sun.shadow.camera.right = sun.shadow.camera.top = 440;
   sun.shadow.camera.near = 20;
   sun.shadow.camera.far = 1480;
-  sun.shadow.bias = -.00019;
+  // A reversed depth buffer stores 1 - z for the orthographic shadow camera and inverts the
+  // shadow comparison, so the same acne offset has the opposite sign.
+  const reversed = renderer.state.buffers.depth.getReversed();
+  sun.shadow.bias = reversed ? .00019 : -.00019;
+  if (reversed) {
+    // three.js flags a camera as reversed only when it first renders with it. The shadow
+    // matrix is computed before that, so set the flag up front for the very first update.
+    sun.shadow.camera._reversedDepth = true;
+    sun.shadow.camera.updateProjectionMatrix();
+  }
   sun.shadow.normalBias = .14;
   sun.shadow.radius = 2.1;
   sun.shadow.autoUpdate = false;
@@ -3600,7 +3617,7 @@ function addTrees(){
 }
 function updateTreeLevels(){
   const m=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  const frustum=new T.Frustum().setFromProjectionMatrix(m);
+  const frustum=new T.Frustum().setFromProjectionMatrix(m,camera.coordinateSystem,camera.reversedDepth);
   for(const tile of treeTiles){
     const distance=Math.hypot(camera.position.x-tile.center.x,camera.position.z-tile.center.z);
     const height=ground(tile.center.x,tile.center.z);
@@ -3614,7 +3631,11 @@ function updateTreeLevels(){
 function makePostProcessing(){
   const halfFloat=renderer.extensions.has("EXT_color_buffer_float");
   const opts={type:halfFloat?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat,depthBuffer:true};
-  const image=new T.WebGLRenderTarget(1,1,opts);
+  // A reversed depth buffer only gains precision with floating-point depth (DEPTH_COMPONENT32F).
+  // The logarithmic fallback keeps the default 24-bit depth renderbuffer.
+  const reversedDepth=renderer.state.buffers.depth.getReversed();
+  const image=new T.WebGLRenderTarget(1,1,reversedDepth?{...opts,depthTexture:new T.DepthTexture(1,1,T.FloatType)}:opts);
+  const gl=renderer.getContext(),depthAttachment=[gl.DEPTH_ATTACHMENT];
   const glowA=new T.WebGLRenderTarget(1,1,{...opts,depthBuffer:false});
   const glowB=glowA.clone();
   const world=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -3676,6 +3697,8 @@ function makePostProcessing(){
     render(renderCamera=camera,target=null){
       sky.position.copy(renderCamera.position);
       renderer.setRenderTarget(image);renderer.render(scene,renderCamera);
+      // Nothing samples the scene depth afterwards: let tile-based GPUs skip writing it back.
+      gl.invalidateFramebuffer(gl.FRAMEBUFFER,depthAttachment);
       pass(threshold,glowA);
       blur.uniforms.inputTex.value=glowA.texture;blur.uniforms.stepUV.value.set(1/glowA.width,0);pass(blur,glowB);
       blur.uniforms.inputTex.value=glowB.texture;blur.uniforms.stepUV.value.set(0,1/glowA.height);pass(blur,glowA);
@@ -4043,7 +4066,8 @@ function setupGeographicLabels(){
       const distance=camera.position.distanceTo(item.foot);
       if(distance<(item.kind==="places"?35:130))continue;
       point.copy(item.foot).project(camera);
-      if(point.z<=-1||point.z>=1)continue;
+      // Keep points between the near and far planes (and in front of the camera).
+      if(camera.reversedDepth?point.z<=0||point.z>=1:point.z<=-1||point.z>=1)continue;
       const x=(point.x+1)*w/2,y=(1-point.y)*h/2;
       if(x<item.width/2+8||x>w-item.width/2-8||y<minY||y>maxY)continue;
       const priority=item.rank+Math.log2(1+distance/800)*.29;
@@ -4222,7 +4246,8 @@ function interaction(){
 }
 async function init(){
   try {
-    if(!webGLIsAvailable())throw new Error("This scene needs a browser with WebGL 2 enabled.");
+    const support=probeWebGL();
+    if(!support)throw new Error("This scene needs a browser with WebGL 2 enabled.");
     geo=await decompressed(JSON.parse(byId("geography").textContent)).json();
     const roofs=byId("reconstructed-roofs");
     const roofData=roofs?await decompressed(JSON.parse(roofs.textContent)).json():{};
@@ -4233,13 +4258,28 @@ async function init(){
     }
     await Promise.all(Object.entries(geo.terrain).map(([k,g])=>decodeGrid(k,g)));
     message.textContent="Building the measured landscape…";
-    renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance",logarithmicDepthBuffer:true,preserveDrawingBuffer:true});
+    // The scene is drawn into the post-processing target, which has its own depth buffer and no
+    // multisampling. The canvas only receives the final full-screen pass, so it needs neither
+    // MSAA, depth nor a preserved drawing buffer (capture() renders right before reading it).
+    // The logarithmic depth buffer writes gl_FragDepth, which disables early depth rejection;
+    // a reversed floating-point depth buffer gives the same range without it.
+    const createRenderer=(reversed)=>new T.WebGLRenderer({antialias:false,alpha:false,depth:false,stencil:false,
+      powerPreference:"high-performance",reversedDepthBuffer:reversed,logarithmicDepthBuffer:!reversed,preserveDrawingBuffer:false});
+    renderer=createRenderer(support.clipControl);
+    if(support.clipControl&&!renderer.state.buffers.depth.getReversed()){
+      renderer.dispose();renderer.forceContextLoss();
+      renderer=createRenderer(false);
+    }
     renderer.setClearColor(0x8b879b);
     renderer.outputColorSpace=T.LinearSRGBColorSpace;renderer.toneMapping=T.NoToneMapping;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
     renderer.domElement.setAttribute("aria-label","Feissons-sur-Salins, reconstructed from IGN geographic data");
     renderer.domElement.tabIndex=0;stage.prepend(renderer.domElement);
     camera=new T.PerspectiveCamera(47,1,.1,120000);
+    if(renderer.state.buffers.depth.getReversed()){
+      // Use the reversed projection from the first frame on, for the tree and label culling too.
+      camera._reversedDepth=true;camera.updateProjectionMatrix();
+    }
     sky=makeSky();lighting=makeLighting();
     await addTerrain();
     // Every embedded payload has been parsed and decoded: release the source strings.
@@ -4277,7 +4317,8 @@ async function init(){
     window.alpine={
       ready:true,setView,renderer,scene,camera:()=>camera,ground,geo,
       render:()=>{camera.updateMatrixWorld();updateTreeLevels();post.render();},
-      capture:()=>renderer.domElement.toDataURL("image/png"),
+      // The drawing buffer is not preserved: render and read it in the same task.
+      capture:()=>{camera.updateMatrixWorld();updateTreeLevels();post.render();return renderer.domElement.toDataURL("image/png");},
       pose:(position,target,fov=50,cameraUp=[0,1,0])=>{
         stopCameraFlight();
         clearCameraKeys();
@@ -4288,7 +4329,8 @@ async function init(){
       diagnostics:()=>({
         buildings:geo.buildings.length,trees:geo.trees.length,
         architecture:{batches:architecture.children.length,triangles:architecture.children.reduce((total,mesh)=>total+(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3,0)},
-        draw:renderer.info.render,memory:renderer.info.memory
+        draw:renderer.info.render,memory:renderer.info.memory,
+        depth:renderer.state.buffers.depth.getReversed()?"reversed float32":"logarithmic"
       })
     };
     const applyPoseFromUrl=()=>{
