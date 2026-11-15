@@ -663,7 +663,7 @@ async function terrainMaterial(){
   return physical({color:0xffffff,roughness:.98},{key:"procedural geographical terrain",uniforms,declarations,fragment});
 }
 
-function terrainMesh(box, steps, terrain, material, holes = []) {
+function terrainMesh(box, steps, terrain, material, holes = [], options = {}) {
   const [x0, z0, x1, z1] = box;
   const w = Math.ceil((x1 - x0) / steps) + 1, h = Math.ceil((z1 - z0) / steps) + 1;
   if (w < 2 || h < 2) return;
@@ -697,11 +697,69 @@ function terrainMesh(box, steps, terrain, material, holes = []) {
   g.setAttribute("position", new T.BufferAttribute(pos, 3));
   g.setIndex(new T.BufferAttribute(idx.subarray(0, face), 1));
   g.computeVertexNormals();
-  const mesh = new T.Mesh(g, material);
-  mesh.receiveShadow = steps <= 12;
-  mesh.castShadow = steps <= 5;
-  landscape.add(mesh);
-  return mesh;
+  if (options.detached) return g;
+  const meshes = options.chunk ? terrainChunks(g, w, h, options.chunk) : [g];
+  for (const geometry of meshes) {
+    const mesh = new T.Mesh(geometry, material);
+    mesh.receiveShadow = steps <= 12;
+    mesh.castShadow = steps <= 5;
+    landscape.add(mesh);
+  }
+  return meshes;
+}
+// Split a hole-free terrain grid into blocks of `cells` x `cells` quads so that the camera
+// frustum can cull the parts of the 88 km and 11 km rings that are out of view. Normals come
+// from the complete grid and each quad keeps its diagonal, so the surface is unchanged.
+function terrainChunks(g, w, h, cells) {
+  const pos = g.attributes.position.array, nor = g.attributes.normal.array, chunks = [];
+  for (let cj = 0; cj < h - 1; cj += cells) for (let ci = 0; ci < w - 1; ci += cells) {
+    const i1 = Math.min(ci + cells, w - 1), j1 = Math.min(cj + cells, h - 1);
+    const cw = i1 - ci + 1, ch = j1 - cj + 1;
+    const p = new Float32Array(cw * ch * 3), n = new Float32Array(cw * ch * 3);
+    for (let j = 0; j < ch; j++) {
+      const from = ((cj + j) * w + ci) * 3;
+      p.set(pos.subarray(from, from + cw * 3), j * cw * 3);
+      n.set(nor.subarray(from, from + cw * 3), j * cw * 3);
+    }
+    const idx = cw * ch < 65536 ? new Uint16Array((cw - 1) * (ch - 1) * 6) : new Uint32Array((cw - 1) * (ch - 1) * 6);
+    let face = 0;
+    for (let j = 0; j < ch - 1; j++) for (let i = 0; i < cw - 1; i++) {
+      const a = j * cw + i, b = a + cw;
+      if (Math.abs(p[a * 3 + 1] - p[(b + 1) * 3 + 1]) < Math.abs(p[b * 3 + 1] - p[(a + 1) * 3 + 1])) {
+        idx[face++] = a; idx[face++] = b; idx[face++] = b + 1;
+        idx[face++] = a; idx[face++] = b + 1; idx[face++] = a + 1;
+      } else {
+        idx[face++] = a; idx[face++] = b; idx[face++] = a + 1;
+        idx[face++] = a + 1; idx[face++] = b; idx[face++] = b + 1;
+      }
+    }
+    const chunk = new T.BufferGeometry();
+    chunk.setAttribute("position", new T.BufferAttribute(p, 3));
+    chunk.setAttribute("normal", new T.BufferAttribute(n, 3));
+    chunk.setIndex(new T.BufferAttribute(idx, 1));
+    chunks.push(chunk);
+  }
+  return chunks;
+}
+// Concatenate terrain patches that share the material and shadow flags into one geometry.
+function mergedTerrain(geometries) {
+  const count = geometries.reduce((s, g) => s + g.attributes.position.count, 0);
+  const faces = geometries.reduce((s, g) => s + g.index.count, 0);
+  const p = new Float32Array(count * 3), n = new Float32Array(count * 3);
+  const idx = count < 65536 ? new Uint16Array(faces) : new Uint32Array(faces);
+  let vertex = 0, face = 0;
+  for (const g of geometries) {
+    p.set(g.attributes.position.array, vertex * 3);
+    n.set(g.attributes.normal.array, vertex * 3);
+    const source = g.index.array;
+    for (let i = 0; i < source.length; i++) idx[face + i] = source[i] + vertex;
+    vertex += g.attributes.position.count; face += source.length;
+  }
+  const merged = new T.BufferGeometry();
+  merged.setAttribute("position", new T.BufferAttribute(p, 3));
+  merged.setAttribute("normal", new T.BufferAttribute(n, 3));
+  merged.setIndex(new T.BufferAttribute(idx, 1));
+  return merged;
 }
 function edgeSmoothing(inner, spacing, x, z, sample, outerSample) {
   const edge = edgeDist(inner, x, z);
@@ -734,7 +792,7 @@ async function addTerrain() {
   function ring(outer, inner, resolution, sample) {
     const [x0,z0,x1,z1] = outer, [a,b,c,d] = inner;
     for (const area of [[x0,z0,x1,b], [x0,d,x1,z1], [x0,b,a,d], [c,b,x1,d]]) {
-      terrainMesh(area,resolution,sample,mat);
+      terrainMesh(area,resolution,sample,mat,[],{chunk:160});
     }
   }
   ring(box(far),box(mid),90,(x,z)=>sampleGrid(far,x,z));
@@ -755,9 +813,19 @@ async function addTerrain() {
     (geo.roadsideTerrain||[]).map(key=>terrainGrids.get(key).box));
   const crossPatch=terrainGrids.get("crossDetail");
   if(crossPatch)terrainMesh(crossPatch.box,.20,ground,mat);
+  // The 59 roadside patches share the material and shadow flags: merge them by 160 m cell,
+  // which keeps culling local but replaces 59 draw calls (and 59 shadow draws) by a few.
+  const clusters=new Map();
   for(const key of geo.roadsideTerrain||[]){
-    const patch=terrainGrids.get(key);
-    terrainMesh(patch.box,.50,ground,mat);
+    const patch=terrainGrids.get(key),[x0,z0,x1,z1]=patch.box;
+    const cell=Math.floor((x0+x1)/320)+","+Math.floor((z0+z1)/320);
+    if(!clusters.has(cell))clusters.set(cell,[]);
+    clusters.get(cell).push(terrainMesh(patch.box,.50,ground,mat,[],{detached:true}));
+  }
+  for(const geometries of clusters.values()){
+    const mesh=new T.Mesh(mergedTerrain(geometries),mat);
+    mesh.receiveShadow=mesh.castShadow=true;
+    landscape.add(mesh);
   }
 }
 
