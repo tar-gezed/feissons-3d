@@ -1106,11 +1106,7 @@ class Batch {
     const g = new T.BufferGeometry();
     g.setAttribute("position",new T.Float32BufferAttribute(this.p,3));
     g.setAttribute("uv",new T.Float32BufferAttribute(this.u,2));
-    // Vertex colours are linear shades between 0 and about 1.2: a half float keeps them to within
-    // 0.05 %, far below one 8-bit output step, and halves their memory on the CPU and the GPU.
-    const colors=new Uint16Array(this.c.length);
-    for(let i=0;i<colors.length;i++)colors[i]=T.DataUtils.toHalfFloat(this.c[i]);
-    g.setAttribute("color",new T.Float16BufferAttribute(colors,3));
+    g.setAttribute("color",new T.Float32BufferAttribute(this.c,3));
     g.computeVertexNormals();
     const m=new T.Mesh(g,this.material);
     m.castShadow=shadow;m.receiveShadow=true;
