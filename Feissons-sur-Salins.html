@@ -246,6 +246,20 @@ const seedRandom = (initial) => {
 };
 const noise = (x) => { const n = Math.sin(x * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
 const FRAME = {x: 978100, north: 6492000, datum: 1200};
+// Rendering profile. "desktop" is the reference rendering and keeps every original setting.
+// "mobile" lowers the costs that phones (Adreno/Mali/Apple GPUs sharing 6-12 GB with the OS)
+// cannot afford at 60 fps: render resolution, texture filtering and tree draw distances.
+// Force a profile with ?quality=desktop or ?quality=mobile.
+const qualityProfiles = {
+  desktop: {name: "desktop", pixelRatio: 1.65, anisotropy: 16, treeNear: 370, treeFar: 6300},
+  mobile: {name: "mobile", pixelRatio: 1.3, anisotropy: 4, treeNear: 290, treeFar: 4200},
+};
+const mobileDevice = navigator.userAgentData?.mobile ??
+  (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+const quality = qualityProfiles[new URLSearchParams(location.search).get("quality")] ??
+  (mobileDevice ? qualityProfiles.mobile : qualityProfiles.desktop);
+// Texture anisotropy as authored, capped by the profile and the GPU.
+const anisotropy = (wanted) => Math.min(wanted, quality.anisotropy, renderer.capabilities.getMaxAnisotropy());
 let textureURLs = JSON.parse(byId("orthophotos").textContent); // released once the terrain textures are loaded
 const stageGroup = new T.Group();
 const landscape = new T.Group();
@@ -256,7 +270,6 @@ const scene = new T.Scene();
 scene.add(stageGroup);
 stageGroup.add(landscape, architecture, foliage);
 const terrainGrids = new Map();
-const treeTiles = [];
 let renderer, camera, geo, post, activeView, sky, lighting, viewTarget;
 let controlsReady = false;
 let pendingFrame = 0;
@@ -3556,13 +3569,37 @@ function treeGeometry(type,quality,variant){
   return g;
 }
 
+// Tree tiles are 230 m squares. Close tiles (< treeNear) show the detailed LOD1 and cast
+// shadows; further tiles show the 12-triangle LOD0 up to treeFar. LOD0 is also merged into
+// 920 m "mega tiles" (4 x 4 tiles): when every tile of a mega tile would show LOD0, a single
+// mesh per species/variant replaces up to 16 per-tile meshes. Tiles of a mega tile that
+// straddles a threshold keep their individual meshes, so the result is identical per tile.
+const TREE_TILE=230, TREE_MEGA=4;
+const treeMegas=[];
+const treeFrustum=new T.Frustum(), treeViewProjection=new T.Matrix4();
+let foliageMaterials, treeGeometries;
+function treeMesh(geometry,material,matrices,colors,detailed){
+  const mesh=new T.InstancedMesh(geometry,material,colors.length/3);
+  mesh.instanceMatrix=new T.InstancedBufferAttribute(matrices,16);
+  mesh.instanceColor=new T.InstancedBufferAttribute(colors,3);
+  mesh.castShadow=detailed;mesh.receiveShadow=detailed;
+  mesh.computeBoundingSphere();
+  return mesh;
+}
+function treeGroup(tile,quality){
+  const group=new T.Group();
+  for(const {type,variant,matrices,colors} of tile.instances)
+    group.add(treeMesh(treeGeometries[type][quality][variant],foliageMaterials[type][variant],matrices,colors,quality===1));
+  foliage.add(group);
+  return group;
+}
 function addTrees(){
-  const foliageMaterials=Array.from({length:3},(_,type)=>Array.from({length:2},(_,variant)=>{
+  foliageMaterials=Array.from({length:3},(_,type)=>Array.from({length:2},(_,variant)=>{
     const map=foliageAtlas(type,variant);
     return physical({map,alphaTest:.38,alphaToCoverage:true,roughness:.99,vertexColors:true,side:T.DoubleSide},
       {key:"foliage "+type+" "+variant,fragment:"diffuseColor.rgb*=1.27;"});
   }));
-  const geometries=Array.from({length:3},(_,type)=>Array.from({length:2},(_,quality)=>Array.from({length:2},(_,variant)=>treeGeometry(type,quality,variant))));
+  treeGeometries=Array.from({length:3},(_,type)=>Array.from({length:2},(_,quality)=>Array.from({length:2},(_,variant)=>treeGeometry(type,quality,variant))));
   const tiles=new Map();
   const crownOccupancy=new Set();
   const [rockX,rockZ]=geo.landmarks.cupules;
@@ -3577,54 +3614,99 @@ function addTrees(){
     const key=cell+":"+Math.floor(x/cell)+","+Math.floor(z/cell);
     if(crownOccupancy.has(key))continue;
     crownOccupancy.add(key);
-    const tx=Math.floor(x/230),tz=Math.floor(z/230),tileKey=tx+","+tz;
-    if(!tiles.has(tileKey))tiles.set(tileKey,{center:vector((tx+.5)*230,0,(tz+.5)*230),items:[]});
+    const tx=Math.floor(x/TREE_TILE),tz=Math.floor(z/TREE_TILE),tileKey=tx+","+tz;
+    if(!tiles.has(tileKey))tiles.set(tileKey,{tx,tz,center:vector((tx+.5)*TREE_TILE,0,(tz+.5)*TREE_TILE),items:[]});
     const mix= noise(x*.753+z*1.261);
     const type=rawType===2?(mix<.35?2:mix<.68?0:1):rawType;
     tiles.get(tileKey).items.push([x,z,h,type,major,minor,bearing]);
   }
+  const tint=new T.Color();
+  const megas=new Map();
   for(const tile of tiles.values()){
-    tile.groups=[];
-    for(let q=0;q<2;q++){
-      const group=new T.Group();
-      for(let type=0;type<3;type++)for(let variant=0;variant<2;variant++){
-        const records=tile.items.filter((t,i)=>t[3]===type && i%2===variant);
-        if(!records.length)continue;
-        const mesh=new T.InstancedMesh(geometries[type][q][variant],foliageMaterials[type][variant],records.length);
-        for(let i=0;i<records.length;i++){
-          const [x,z,height,,major,minor,bearing]=records[i];
-          const h=height*1.035;
-          const defaultWidth=h*(type===1?.86+noise(x+z)*.38:.83+noise(x-z)*.31);
-          const atlasWidth=type===1?.54:.46;
-          placeQuat.setFromAxisAngle(up,major?-bearing:noise(x*9+z*3)*Math.PI*2);
-          placeMatrix.compose(vector(x,ground(x,z)-.10,z),placeQuat,
-            vector(major?major/atlasWidth:defaultWidth,h,minor?minor/atlasWidth:defaultWidth));
-          mesh.setMatrixAt(i,placeMatrix);
-          const warm=type===1 && noise(x*3.41+z*12.6)<.28;
-          const col=type===2?color(0xffe5a6):warm?color(0xffce83):type===1?color(0xe8e3ba):color(0xdae8cf);
-          col.multiplyScalar(.77+noise(x*.7+z*.3)*.35);
-          mesh.setColorAt(i,col);
-        }
-        mesh.castShadow=q===1;mesh.receiveShadow=q===1;
-        mesh.instanceMatrix.needsUpdate=true;
-        mesh.computeBoundingSphere();
-        group.add(mesh);
+    // Instance transforms and colours are computed once and shared by both levels of detail.
+    tile.instances=[];
+    for(let type=0;type<3;type++)for(let variant=0;variant<2;variant++){
+      const records=tile.items.filter((t,i)=>t[3]===type && i%2===variant);
+      if(!records.length)continue;
+      const matrices=new Float32Array(records.length*16),colors=new Float32Array(records.length*3);
+      for(let i=0;i<records.length;i++){
+        const [x,z,height,,major,minor,bearing]=records[i];
+        const h=height*1.035;
+        const defaultWidth=h*(type===1?.86+noise(x+z)*.38:.83+noise(x-z)*.31);
+        const atlasWidth=type===1?.54:.46;
+        placeQuat.setFromAxisAngle(up,major?-bearing:noise(x*9+z*3)*Math.PI*2);
+        placeMatrix.compose(vector(x,ground(x,z)-.10,z),placeQuat,
+          vector(major?major/atlasWidth:defaultWidth,h,minor?minor/atlasWidth:defaultWidth));
+        placeMatrix.toArray(matrices,i*16);
+        const warm=type===1 && noise(x*3.41+z*12.6)<.28;
+        tint.set(type===2?0xffe5a6:warm?0xffce83:type===1?0xe8e3ba:0xdae8cf);
+        tint.multiplyScalar(.77+noise(x*.7+z*.3)*.35).toArray(colors,i*3);
       }
-      foliage.add(group);tile.groups.push(group);
+      tile.instances.push({type,variant,matrices,colors});
     }
-    treeTiles.push(tile);
+    delete tile.items;
+    const {x,z}=tile.center;
+    tile.sphere=new T.Sphere(vector(x,ground(x,z),z),260);
+    tile.low=null; // built on demand, only where a mega tile straddles a threshold
+    const megaKey=Math.floor(tile.tx/TREE_MEGA)+","+Math.floor(tile.tz/TREE_MEGA);
+    if(!megas.has(megaKey))megas.set(megaKey,{tiles:[]});
+    megas.get(megaKey).tiles.push(tile);
+  }
+  for(const mega of megas.values()){
+    mega.x=mega.tiles.reduce((s,t)=>s+t.center.x,0)/mega.tiles.length;
+    mega.z=mega.tiles.reduce((s,t)=>s+t.center.z,0)/mega.tiles.length;
+    mega.reach=Math.max(...mega.tiles.map(t=>Math.hypot(t.center.x-mega.x,t.center.z-mega.z)));
+    mega.group=new T.Group();
+    mega.state=null;
+    for(let type=0;type<3;type++)for(let variant=0;variant<2;variant++){
+      const parts=mega.tiles.flatMap(t=>t.instances.filter(s=>s.type===type&&s.variant===variant));
+      if(!parts.length)continue;
+      const count=parts.reduce((s,p)=>s+p.colors.length/3,0);
+      const matrices=new Float32Array(count*16),colors=new Float32Array(count*3);
+      let offset=0;
+      for(const part of parts){
+        const n=part.colors.length/3;
+        matrices.set(part.matrices,offset*16);colors.set(part.colors,offset*3);
+        // Tiles keep views into the merged arrays: one copy of the instance data in memory.
+        part.matrices=matrices.subarray(offset*16,(offset+n)*16);
+        part.colors=colors.subarray(offset*3,(offset+n)*3);
+        offset+=n;
+      }
+      mega.group.add(treeMesh(treeGeometries[type][0][variant],foliageMaterials[type][variant],matrices,colors,false));
+    }
+    for(const tile of mega.tiles)tile.high=treeGroup(tile,1);
+    foliage.add(mega.group);
+    treeMegas.push(mega);
   }
 }
 function updateTreeLevels(){
-  const m=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  const frustum=new T.Frustum().setFromProjectionMatrix(m,camera.coordinateSystem,camera.reversedDepth);
-  for(const tile of treeTiles){
-    const distance=Math.hypot(camera.position.x-tile.center.x,camera.position.z-tile.center.z);
-    const height=ground(tile.center.x,tile.center.z);
-    const visible=distance<6300&&frustum.intersectsSphere(new T.Sphere(vector(tile.center.x,height,tile.center.z),260));
-    const high=distance<370;
-    tile.groups[0].visible=visible&&!high;
-    tile.groups[1].visible=visible&&high;
+  const {treeNear,treeFar}=quality;
+  treeViewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  treeFrustum.setFromProjectionMatrix(treeViewProjection,camera.coordinateSystem,camera.reversedDepth);
+  const cx=camera.position.x,cz=camera.position.z;
+  for(const mega of treeMegas){
+    const distance=Math.hypot(cx-mega.x,cz-mega.z);
+    // Bounds on the distance of every tile centre decide whether the whole mega tile agrees.
+    const state=distance-mega.reach>=treeFar?"hidden":
+      distance+mega.reach<treeFar&&distance-mega.reach>=treeNear?"far":"mixed";
+    mega.group.visible=state==="far";
+    if(state!=="mixed"){
+      if(mega.state!==state)for(const tile of mega.tiles){
+        tile.high.visible=false;
+        if(tile.low)tile.low.visible=false;
+      }
+      mega.state=state;
+      continue;
+    }
+    mega.state=state;
+    for(const tile of mega.tiles){
+      const tileDistance=Math.hypot(cx-tile.center.x,cz-tile.center.z);
+      const visible=tileDistance<treeFar&&treeFrustum.intersectsSphere(tile.sphere);
+      const high=tileDistance<treeNear;
+      tile.high.visible=visible&&high;
+      if(visible&&!high)(tile.low??=treeGroup(tile,0)).visible=true;
+      else if(tile.low)tile.low.visible=false;
+    }
   }
 }
 
@@ -4132,7 +4214,7 @@ function invalidate() {
 }
 function resize() {
   const w=stage.clientWidth,h=stage.clientHeight;
-  const dpr=Math.min(devicePixelRatio||1,1.65);
+  const dpr=Math.min(devicePixelRatio||1,quality.pixelRatio);
   renderer.setPixelRatio(dpr);renderer.setSize(w,h);
   camera.aspect=w/h;
   if(activeView&&!cameraFlight&&viewpoints.includes(activeView))camera.fov=framedFov(cameraPose(activeView).fov);
