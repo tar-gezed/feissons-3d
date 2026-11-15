@@ -246,7 +246,7 @@ const seedRandom = (initial) => {
 };
 const noise = (x) => { const n = Math.sin(x * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
 const FRAME = {x: 978100, north: 6492000, datum: 1200};
-const textureURLs = JSON.parse(byId("orthophotos").textContent);
+let textureURLs = JSON.parse(byId("orthophotos").textContent); // released once the terrain textures are loaded
 const stageGroup = new T.Group();
 const landscape = new T.Group();
 const architecture = new T.Group();
@@ -263,12 +263,23 @@ let pendingFrame = 0;
 
 const webGLIsAvailable = () => Boolean(document.createElement("canvas").getContext("webgl2"));
 
+// The embedded payloads total about 31 MB of base64. Decode them natively when the browser
+// can, otherwise with a plain loop: Uint8Array.from(string, callback) iterates the string
+// through the iterator protocol and calls back once per character.
+function base64Bytes(base64) {
+  if (typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(base64);
+  const binary = atob(base64), bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
 function decompressed(base64) {
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const bytes = base64Bytes(base64);
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")));
 }
 async function decodeGrid(key, entry) {
-  const delta = new Uint16Array(await decompressed(entry.b64).arrayBuffer());
+  const encoded = entry.b64;
+  entry.b64 = null; // geo.terrain keeps the metadata; the decoded heights live in terrainGrids.
+  const delta = new Uint16Array(await decompressed(encoded).arrayBuffer());
   const heights = new Float32Array(delta.length);
   for (let row = 0; row < entry.h; row++) {
     let value = 0;
@@ -4231,6 +4242,10 @@ async function init(){
     camera=new T.PerspectiveCamera(47,1,.1,120000);
     sky=makeSky();lighting=makeLighting();
     await addTerrain();
+    // Every embedded payload has been parsed and decoded: release the source strings.
+    // The data blocks alone hold about 38 MB of base64 text in the DOM.
+    textureURLs=null;
+    for(const id of ["geography","reconstructed-roofs","orthophotos","road-detail"])byId(id)?.remove();
     message.textContent="Reconstructing roofs and village architecture…";
     await new Promise(resolve=>requestAnimationFrame(resolve));
     mats=materials();batches=Object.fromEntries(Object.entries(mats).map(([k,m])=>[k,new Batch(m,architecture)]));
