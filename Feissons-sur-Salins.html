@@ -1241,6 +1241,44 @@ function edgeSmoothing(inner, spacing, x, z, sample, outerSample) {
   const value = side % 2 === 0 ? mix(outerSample(p,l),outerSample(p,r),f) : mix(outerSample(l,p),outerSample(r,p),f);
   return mix(value, sample(x,z), smooth(0,spacing*1.4,edge));
 }
+// Local corrections of the surveyed terrain, applied to the detailed grids (cell of 1 m or less)
+// before the meshes are built, so that ground() and everything placed with it agree. A ramp follows
+// a polyline of [x, z, height] points: the ground takes the line height over `width` metres and
+// blends back to the survey over `feather` metres on each side.
+const terrainEdits=[
+  // Villard house: stepping-slab path that climbs from the east patio to the road, beside the
+  // parking. The parking plateau had been levelled 1.2 m too far east; the cut restores the bank
+  // between its kerb and the path (nadir drone photo DJI_0050, 30 Aug 2020).
+  {width:2.6,feather:.7,points:[[-51.87,195.44,7.93],[-51.46,194.98,8.02],[-51.14,194.50,8.18],[-50.91,194.13,8.34],[-50.73,193.76,8.50],[-50.52,193.37,8.66],[-50.35,193.00,8.83],[-50.17,192.62,8.99],[-50.02,192.26,9.15],[-49.88,191.96,9.31],[-49.68,191.58,9.47],[-49.58,191.14,9.63],[-49.51,190.84,9.79],[-49.36,190.47,9.96],[-49.23,190.13,10.12],[-49.11,189.70,10.28],[-49.04,189.12,10.44],[-49.16,188.63,10.60],[-49.27,188.17,10.74]]}
+];
+function applyTerrainEdits(){
+  for(const {width,feather,points} of terrainEdits){
+    const reach=width/2+feather;
+    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+    const box=[Math.min(...xs)-reach,Math.min(...zs)-reach,Math.max(...xs)+reach,Math.max(...zs)+reach];
+    for(const grid of terrainGrids.values()){
+      const [x0,z0,x1,z1]=grid.box,cx=(x1-x0)/(grid.w-1),cz=(z1-z0)/(grid.h-1);
+      if(cx>1.01||box[0]>x1||box[2]<x0||box[1]>z1||box[3]<z0)continue;
+      const i0=Math.max(0,Math.floor((box[0]-x0)/cx)),i1=Math.min(grid.w-1,Math.ceil((box[2]-x0)/cx));
+      const j0=Math.max(0,Math.floor((box[1]-z0)/cz)),j1=Math.min(grid.h-1,Math.ceil((box[3]-z0)/cz));
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+        const x=x0+i*cx,z=z0+j*cz;
+        let best=Infinity,level=0;
+        for(let k=0;k<points.length-1;k++){
+          const [px,pz,ph]=points[k],[qx,qz,qh]=points[k+1];
+          const dx=qx-px,dz=qz-pz,t=clamp(((x-px)*dx+(z-pz)*dz)/(dx*dx+dz*dz));
+          const d=Math.hypot(x-px-dx*t,z-pz-dz*t);
+          if(d<best){best=d;level=mix(ph,qh,t);}
+        }
+        if(best<reach){
+          const k=j*grid.w+i;
+          grid.heights[k]=mix(grid.heights[k],level,1-smooth(width/2,reach,best));
+        }
+      }
+    }
+  }
+}
+
 async function addTerrain() {
   const mat = await terrainMaterial();
   await chargement.phase("terrain");
@@ -5361,6 +5399,7 @@ async function init(){
     }
     await chargement.phase("grilles");
     await Promise.all(Object.entries(geo.terrain).map(([k,g])=>decodeGrid(k,g)));
+    applyTerrainEdits();
     await chargement.phase("moteur");
     // The scene is drawn into the post-processing target, which has its own depth buffer and no
     // multisampling. The canvas only receives the final full-screen pass, so it needs neither
@@ -10762,12 +10801,12 @@ function addSurveyHouse(){
   const terraceLeft=wLeft-2.35,terraceRight=wRight+.18,terraceFront=-1.85;
   localBox("stone",(terraceLeft+terraceRight)/2,(terraceFront+.08)/2,7.79,terraceRight-terraceLeft,Math.abs(terraceFront)+.08,.22,0xcac5ba);
   localBox("stone",(terraceLeft+wLeft)/2,(3.22+.08)/2,7.79,wLeft-terraceLeft,3.14,.22,0xcac5ba);
-  // White basement masonry & open storage alcove below the West concrete terrace return
-  localBox("homePlaster",(terraceLeft+wLeft)/2,2.92,6.45,wLeft-terraceLeft-.08,.22,2.70,0xfaf6ee);
-  localBox("homePlaster",terraceLeft+.24,.30,6.45,.46,.46,2.70,0xfaf6ee);
-  localBox("homePlaster",terraceLeft+.20,2.82,6.45,.36,.44,2.70,0xd6d1c6);
-  localBox("stone",terraceLeft+.20,1.65,7.62,.36,2.80,.24,0xcac5ba);
-  localBox("timber",terraceLeft+.35,1.60,6.45,.10,2.20,2.15,0x493528);
+  // Under the west terrace return (drone views DJI_0134 and DJI_0126): the space is open to the south
+  // and to the west. At the back a rendered wall continues the house for a good metre, then rough
+  // stone holds the garden; the slab corner stands on a slim steel post. There is no pillar or door.
+  localBox("homePlaster",wLeft-.62,2.50,6.35,1.24,.24,2.90,0xf3efe6);
+  localBox("stone",(terraceLeft+wLeft-1.24)/2,2.50,6.35,wLeft-1.24-terraceLeft,.30,2.90,0x8f8a80);
+  localBeam("iron",[terraceLeft+.09,-1.76,sample(terraceLeft+.09,-1.76)-.1],[terraceLeft+.09,-1.76,7.68],.035,0x6f7473,true);
   // Two white sun loungers (transats) on the West concrete terrace return
   for(const [lu,lv] of [[-4.65,2.05],[-4.55,.85]]){
     localBox("paint",lu,lv,8.08,.62,1.25,.05,0xf4f4f0);
@@ -10852,15 +10891,15 @@ function addSurveyHouse(){
   rails(-5.80,-10.10,2.88,3.90,7.86,3);
 
   // East patio (u = 6.29..9.45, v = 1.6..5.45) + white round table & chairs
-  localBox("stone",7.995,3.52,7.83,3.41,3.85,.20,0xd2b3a2);
-  localBox("stone",10.30,4.45,7.86,1.25,1.30,.16,0xa9634f);
+  localBox("stone",8.37,3.93,7.83,4.16,3.05,.20,0xd2b3a2);
+  localBox("stone",11.02,4.55,7.86,1.25,1.35,.16,0xa9634f);
   const [rtx,rty,rtz]=position(7.75,3.85,7.90);
   profile(rtx,rty,rtz,[[.30,0],[.30,.04],[.04,.04],[.04,.72],[.58,.72],[.58,.76],[0,.76]],0,"paint",0xf4f4f0,16);
   gardenChair(8.55,3.60,Math.PI*.65,7.90,0xb55a44);
   gardenChair(7.75,4.65,Math.PI,7.90,0xf2f2ee);
 
   // Subdivided parking asphalt apron, concrete retaining wall (v = 5.48), 3-rail wooden fence, white lamppost, and 15 stone steps
-  const parkOuter=[[5.48,11.45],[6.40,12.60],[7.40,13.75],[8.60,14.35],[10.20,14.55],[11.40,13.60]];
+  const parkOuter=[[5.48,10.85],[5.72,10.87],[6.50,11.50],[7.30,12.10],[8.12,12.73],[9.20,13.05],[10.27,13.37],[11.40,13.60]];
   const uOuterAt=v=>{
     for(let i=0;i<parkOuter.length-1;i++){
       const [v0,u0]=parkOuter[i],[v1,u1]=parkOuter[i+1];
@@ -10885,16 +10924,21 @@ function addSurveyHouse(){
     topTri(batches.asphaltGround,a,cPt,d,color(0xf5f5f5),[[c/cols,r/rows],[(c+1)/cols,(r+1)/rows],[c/cols,(r+1)/rows]]);
   }
   // Concrete retaining wall along v = 5.48 + return cheek from [11.42, 5.48] to [12.55, 6.40]
-  localBox("homePlaster",(wRight+11.45)*.5,5.61,(7.85+10.72)*.5,11.45-wRight,.26,10.72-7.85,0xc4bfb4);
-  const cheekYaw=Math.atan2(6.40-5.48,12.55-11.42);
-  localBox("homePlaster",11.98,5.94,(8.00+10.72)*.5,Math.hypot(12.55-11.42,6.40-5.48)+.14,.26,10.72-8.00,0xc4bfb4,cheekYaw);
+  localBox("homePlaster",(wRight+11.0)*.5,5.61,(7.85+10.72)*.5,11.0-wRight,.26,10.72-7.85,0xc4bfb4);
+  const cheekYaw=Math.atan2(6.45-5.52,11.55-10.95);
+  localBox("homePlaster",11.25,5.99,(8.30+10.72)*.5,Math.hypot(11.55-10.95,6.45-5.52)+.14,.26,10.72-8.30,0xc4bfb4,cheekYaw);
   localBox("timber",7.35,5.42,9.55,.22,.16,.28,0x7c5a3e);
   localBox("iron",7.95,5.42,10.35,.14,.14,.22,0x343536);
   // 3-rail wooden fence along parking retaining edge
-  rails(7.87,11.35,5.52,5.52,10.71,3,.98);
-  rails(11.35,11.95,5.52,6.15,10.73,3,.98);
+  rails(7.87,10.90,5.52,5.52,10.71,3,.98);
+  rails(10.90,11.45,5.52,6.40,10.73,3,.98);
+  // Timber kerb along the diagonal edge of the parking, above the planted bank.
+  for(let i=0;i<parkOuter.length-3;i++){
+    const [v0,u0]=parkOuter[i+1],[v1,u1]=parkOuter[i+2];
+    localBeam("timber",[u0+.06,v0,10.75],[u1+.06,v1,10.75],.12,0x8a6f52,false,.12);
+  }
   // Small white lamppost (le petit lampadaire blanc) with bracket arm & globe cantilevered toward valley (-v)
-  const lu=11.30,lv=5.58,ly=10.72;
+  const lu=10.98,lv=5.62,ly=10.72;
   const [lx,ly0,lz]=position(lu,lv,ly);
   profile(lx,ly0,lz,[[.095,0],[.085,.24],[.052,.28],[.040,1.92],[.055,1.98],[.020,2.10],[0,2.14]],0,"paint",0xf5f5f0,14);
   localBeam("paint",[lu,lv-.34,ly+1.78],[lu,lv+.16,ly+1.78],.028,0xf5f5f0,true);
@@ -10903,24 +10947,23 @@ function addSurveyHouse(){
   const [gx,gy,gz]=position(lu,lv-.32,ly+1.72);
   ball("glass",gx,gy-.04,gz,.11,.12,.11,0,0xfcfbf4);
   profile(gx,gy+.02,gz,[[.13,0],[.09,.07],[.02,.12],[0,.15]],0,"paint",0xf5f5f0,12);
-  // 15 stone steps curving down the East hillside beside the parking plateau to the patio landing
-  const stepPath=[[15.1,9.9,10.65],[14.7,8.1,9.98],[13.8,6.4,9.25],[12.2,5.1,8.52],[10.3,4.5,7.92]];
-  const stepSample=(t)=>{
-    const sPos=t*(stepPath.length-1),idx=Math.min(stepPath.length-2,Math.floor(sPos)),f=sPos-idx;
-    const a=stepPath[idx],b=stepPath[idx+1];
-    return [mix(a[0],b[0],f),mix(a[1],b[1],f),mix(a[2],b[2],f)];
-  };
-  for(let k=0;k<15;k++){
-    const t=k/14;
-    const [su,sv,sh]=stepSample(t);
-    const [su2,sv2]=stepSample(Math.min(1,t+.05));
-    const [su1,sv1]=stepSample(Math.max(0,t-.05));
-    const stepYaw=Math.atan2(sv2-sv1,su2-su1);
-    localBox("stone",su,sv,Math.max(sh,sample(su,sv)+.025),.46,.96,.12,0xb8b4aa,stepYaw);
+  // Seventeen slate slabs climb from the brick landing of the east patio to the road, east of the
+  // parking kerb (centres measured on the nadir drone photo DJI_0050). Each one sits on the ramp cut
+  // in the terrain (terrainEdits) and forms a step of about 15 cm.
+  const slabs=[[11.70,5.06],[12.07,5.45],[12.34,5.75],[12.57,6.06],[12.83,6.40],[13.06,6.73],[13.30,7.07],[13.51,7.39],[13.71,7.68],[13.94,7.97],[14.08,8.33],[14.23,8.66],[14.45,9.02],[14.63,9.31],[14.79,9.64],[14.92,10.08],[14.89,10.47]];
+  for(let k=0;k<slabs.length;k++){
+    const [su,sv]=slabs[k],[pu,pv]=slabs[Math.max(0,k-1)],[nu,nv]=slabs[Math.min(slabs.length-1,k+1)];
+    const stepYaw=Math.atan2(nv-pv,nu-pu);
+    localBox("slate",su,sv,sample(su,sv)-.03,.44,.82,.20,k%3===1?0x7c8187:0x70757b,stepYaw);
+  }
+  // Low plants on the bank between the kerb and the slabs.
+  for(let k=1;k<slabs.length-3;k+=2){
+    const [su,sv]=slabs[k],[bu,bv]=[su-.78,sv+.30],[x,y,z]=position(bu,bv,sample(bu,bv)+.16);
+    ball("hedge",x,y,z,.34,.26,.34,0,k%4===1?0x5d733a:0x6d7a4a);
   }
 
-  // Zinc downspouts (single NE corner pipe)
-  for(const [u,v,hi] of [[wLeft-.14,9.08,12.58],[wRight+.08,9.30,12.68],[wLeft-.07,-.09,height(wLeft-.55,-.28)-.10]]){
+  // Zinc downpipes at the two north corners; the south-west corner has none (drone view DJI_0126).
+  for(const [u,v,hi] of [[wLeft-.14,9.08,12.58],[wRight+.08,9.30,12.68]]){
     const lo=Math.min(hi-.5,sample(u,v)+.14);
     localBeam("zinc",[u,v,lo],[u,v,hi-.15],.061,0x9d9d96,true);
   }
