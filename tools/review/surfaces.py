@@ -17,7 +17,7 @@ The mask box is the JS constant `villageSurfaceBox`; the script fails if it does
 """
 import base64, io, json, re, sys
 from PIL import Image, ImageDraw
-from common import HERE, HTML, geography, html_block
+from common import HERE, HTML, geography, html_block, write_html
 
 Image.MAX_IMAGE_PIXELS = None
 BASE_BOX = (-480, -360, 410, 260)
@@ -87,7 +87,7 @@ def main():
         raise SystemExit("villageSurfaceBox in the application does not match BOX")
     old = textures["ignRoadVillage"].encode()
     assert text.count(old) == 1
-    HTML.write_bytes(text.replace(old, url.encode()))
+    write_html(text.replace(old, url.encode()))
     print("embedded")
 
 

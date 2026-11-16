@@ -9,7 +9,7 @@ with a comment) with the snippet.
 """
 import re, sys
 from pathlib import Path
-from common import HTML
+from common import HTML, write_html
 
 
 def load():
@@ -44,7 +44,7 @@ def main():
         text = text[:a] + snippet + text[b:]
     else:
         raise SystemExit("unknown mode")
-    HTML.write_bytes(text.encode("utf8"))
+    write_html(text.encode("utf8"))
     print(mode, target, "ok;", len(snippet), "chars")
 
 

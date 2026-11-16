@@ -26,12 +26,12 @@ if a.mask:
     s = mask.width / (mb[2] - mb[0])
     part = mask.crop((round((box[0] - mb[0]) * s), round((box[1] - mb[1]) * s), round((box[2] - mb[0]) * s), round((box[3] - mb[1]) * s))).resize(im.size, Image.Resampling.BILINEAR)
     r, gg, b, al = part.split()
-    tint = Image.merge("RGBA", (Image.eval(al, lambda v: 255), gg, b, Image.eval(al, lambda v: int(v * .45))))
-    tint = Image.merge("RGBA", (r.point(lambda v: 255 if v > 0 else 255), gg, b, al.point(lambda v: int(v * .45))))
-    # channel colours: asphalt red, gravel green, trail blue, concrete (alpha only) white
-    conc = Image.eval(al, lambda v: v)
-    rgb = Image.merge("RGB", (Image.composite(Image.new("L", im.size, 255), r, Image.eval(Image.merge("RGB", (r, gg, b)).convert("L"), lambda v: 255 if v < 8 else 0)), gg, b))
-    overlay = Image.merge("RGBA", (*rgb.split(), al.point(lambda v: int(v * .42))))
+    # asphalt red, gravel green, earth track blue, concrete (coverage without a channel) white
+    import numpy as np
+    arr = np.asarray(part).astype(float)
+    concrete = np.clip(arr[..., 3] - arr[..., :3].sum(-1), 0, 255)
+    rgb = np.clip(arr[..., :3] + concrete[..., None], 0, 255)
+    overlay = Image.fromarray(np.dstack([rgb, arr[..., 3] * .45]).astype("uint8"), "RGBA")
     im.alpha_composite(overlay)
 d = ImageDraw.Draw(im, "RGBA")
 font = ImageFont.truetype("arialbd.ttf", 13)

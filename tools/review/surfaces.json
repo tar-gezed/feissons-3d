@@ -10,6 +10,10 @@
     {"kind": "gravel", "note": "Chalet 56: stony track going down along the terrace wall (Street View xjxAK4)",
      "points": [[-94.3, 342.5], [-91.4, 343.3], [-90.5, 348.2], [-93.0, 348.6], [-94.5, 346.7]]},
     {"kind": "concrete", "note": "Chalet 56: pale concrete apron in front of the wing gable, east of the kerb, joining the terrace (Street View HPncx6)",
-     "points": [[-103.46, 342.89], [-100.88, 340.94], [-95.17, 342.91], [-94.93, 346.45], [-98.16, 345.33], [-97.9, 344.16]]}
+     "points": [[-103.46, 342.89], [-100.88, 340.94], [-95.17, 342.91], [-94.93, 346.45], [-98.16, 345.33], [-97.9, 344.16]]},
+    {"kind": "gravel", "note": "House 43 (maison du Villard): gravel strip between the rear timber wall and the road, west of the garage (Street View tCNFEQ, drone DJI_0050)",
+     "points": [[-65.14, 192.66], [-57.95, 191.4], [-58.2, 189.2], [-66.1, 190.6]]},
+    {"kind": "concrete", "note": "House 43: pale concrete strip between the road and the foot of the hedge (embedded IGN orthophoto, Street View YN67Xr)",
+     "points": [[-84.5, 189.6], [-76, 189.2], [-67.5, 189.5], [-66.0, 190.2], [-66.6, 191.9], [-76, 191.0], [-84.3, 191.5]]}
   ]
 }

@@ -58,3 +58,15 @@ def building_records():
 
 def load_index():
     return json.loads(INDEX.read_text(encoding="utf8"))
+
+
+def write_html(data: bytes):
+    """Write the application file, retrying while another process (indexer, preview server) holds it."""
+    import time
+    for attempt in range(12):
+        try:
+            HTML.write_bytes(data)
+            return
+        except OSError:
+            time.sleep(.5)
+    HTML.write_bytes(data)
