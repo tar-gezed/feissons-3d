@@ -251,15 +251,19 @@ const FRAME = {x: 978100, north: 6492000, datum: 1200};
 // cannot afford at 60 fps: render resolution, texture filtering and the detailed-tree radius.
 // Force a profile with ?quality=desktop or ?quality=mobile.
 const qualityProfiles = {
+  // pixelRatio: device pixel ratio cap for still frames (the sharpest image, rendered once).
+  // motionScale: [start, min, max] fraction of it while the camera moves (dynamic resolution).
+  //   Desktop renders full resolution in motion and only lowers it if frames take too long;
+  //   mobile starts at 0.65 (about 1.07 device pixels per CSS pixel) and adapts.
   // treeNear: detailed trees (LOD1, shadows) below this camera distance.
   // treeFade: trees shrink smoothly to nothing between these distances instead of popping out.
   // treeFar: blocks are dropped beyond it. With coarseTreeFar the cut is per 920 m block, by the
   //   block centre, so treeFar must exceed the fade end by the block reach plus half a tile
   //   (651 m): everything that is cut has already shrunk to nothing.
   // forestRadius: radius around the surveyed canopy filled from the IGN forest mask.
-  desktop: {name: "desktop", pixelRatio: 1.65, anisotropy: 16, treeNear: 370, treeFade: [6300, 9300], treeFar: 10000,
+  desktop: {name: "desktop", pixelRatio: 1.65, motionScale: [1, .7, 1], anisotropy: 16, treeNear: 370, treeFade: [6300, 9300], treeFar: 10000,
     coarseTreeFar: true, forestRadius: 10000},
-  mobile: {name: "mobile", pixelRatio: 1.3, anisotropy: 4, treeNear: 290, treeFade: [4800, 6300], treeFar: 7000,
+  mobile: {name: "mobile", pixelRatio: 1.65, motionScale: [.65, .5, .85], anisotropy: 4, treeNear: 290, treeFade: [4800, 6300], treeFar: 7000,
     coarseTreeFar: true, forestRadius: 7000},
 };
 const mobileDevice = navigator.userAgentData?.mobile ??
@@ -3874,9 +3878,13 @@ function makePostProcessing(){
   const fullscreen=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial());
   fullscreen.frustumCulled=false;world.add(fullscreen);
   const vertex="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
-  const threshold=new T.ShaderMaterial({uniforms:{inputTex:{value:image.texture},threshold:{value:1.65}},vertexShader:vertex,fragmentShader:[
-    "varying vec2 vUv;uniform sampler2D inputTex;uniform float threshold;",
-    "void main(){vec3 c=texture2D(inputTex,vUv).rgb;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*max(0.,m-threshold)/max(m,.0001),1.);}"
+  // Dynamic resolution: while the camera moves the scene fills only the lower-left part of the
+  // full-size target (no reallocation), and the passes below read that part. uvMax stops linear
+  // filtering at the last rendered texel centre, as clamp-to-edge does at full scale.
+  const uvScale={value:new T.Vector2(1,1)},uvMax={value:new T.Vector2(1,1)};
+  const threshold=new T.ShaderMaterial({uniforms:{inputTex:{value:image.texture},threshold:{value:1.65},uvScale,uvMax},vertexShader:vertex,fragmentShader:[
+    "varying vec2 vUv;uniform sampler2D inputTex;uniform float threshold;uniform vec2 uvScale,uvMax;",
+    "void main(){vec3 c=texture2D(inputTex,min(vUv*uvScale,uvMax)).rgb;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*max(0.,m-threshold)/max(m,.0001),1.);}"
   ].join("\n")});
   const blur=new T.ShaderMaterial({uniforms:{inputTex:{value:glowA.texture},stepUV:{value:new T.Vector2()}},vertexShader:vertex,fragmentShader:[
     "varying vec2 vUv;uniform sampler2D inputTex;uniform vec2 stepUV;",
@@ -3888,23 +3896,25 @@ function makePostProcessing(){
     " gl_FragColor=vec4(c,1.);}"
   ].join("\n")});
   const final=new T.ShaderMaterial({
-    uniforms:{inputTex:{value:image.texture},glowTex:{value:glowA.texture},resolution:{value:new T.Vector2(1,1)},exposure:{value:.84},dof:{value:.17}},
+    uniforms:{inputTex:{value:image.texture},glowTex:{value:glowA.texture},resolution:{value:new T.Vector2(1,1)},exposure:{value:.84},dof:{value:.17},uvScale,uvMax},
     vertexShader:vertex,
     fragmentShader:[
-      "varying vec2 vUv;uniform sampler2D inputTex,glowTex;uniform vec2 resolution;",
+      "varying vec2 vUv;uniform sampler2D inputTex,glowTex;uniform vec2 resolution,uvScale,uvMax;",
       "uniform float exposure,dof;",
+      "vec4 scene(vec2 uv){return texture2D(inputTex,min(uv,uvMax));}",
       "vec3 aces(vec3 v){return clamp((v*(2.51*v+.03))/(v*(2.43*v+.59)+.14),0.,1.);}",
       "vec3 linearToDisplay(vec3 c){return mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(vec3(.0031308),c));}",
       "void main(){",
       " vec2 pixel=1./resolution;vec2 centered=vUv-.5;",
-      " vec2 aberration=centered*dot(centered,centered)*.0017;",
-      " vec3 c=texture2D(inputTex,vUv).rgb;",
-      " c.r=texture2D(inputTex,vUv+aberration).r;c.b=texture2D(inputTex,vUv-aberration).b;",
+      " vec2 aberration=centered*dot(centered,centered)*.0017*uvScale;",
+      " vec2 base=vUv*uvScale;",
+      " vec3 c=scene(base).rgb;",
+      " c.r=scene(base+aberration).r;c.b=scene(base-aberration).b;",
       " float blur=smoothstep(.29,.53,abs(vUv.y-.49))*dof;",
-      " vec3 soft=texture2D(inputTex,vUv+pixel*vec2(1.7,.8)).rgb;",
-      " soft+=texture2D(inputTex,vUv-pixel*vec2(1.7,.8)).rgb;",
-      " soft+=texture2D(inputTex,vUv+pixel*vec2(-.8,1.7)).rgb;",
-      " soft+=texture2D(inputTex,vUv-pixel*vec2(-.8,1.7)).rgb;",
+      " vec3 soft=scene(base+pixel*vec2(1.7,.8)).rgb;",
+      " soft+=scene(base-pixel*vec2(1.7,.8)).rgb;",
+      " soft+=scene(base+pixel*vec2(-.8,1.7)).rgb;",
+      " soft+=scene(base-pixel*vec2(-.8,1.7)).rgb;",
       " c=mix(c,soft*.25,blur);",
       " c+=texture2D(glowTex,vUv).rgb*.105;",
       " c*=vec3(1.035,1.0,.969);",
@@ -3921,13 +3931,17 @@ function makePostProcessing(){
     fullscreen.material=mat;renderer.setRenderTarget(target);renderer.render(world,cam);
   }
   return {
-    image,final,
+    image,final,scale:1,
     resize(w,h){
       image.setSize(w,h);glowA.setSize(Math.max(1,Math.ceil(w/4)),Math.max(1,Math.ceil(h/4)));glowB.setSize(glowA.width,glowA.height);
       final.uniforms.resolution.value.set(w,h);
     },
     render(renderCamera=camera,target=null){
       sky.position.copy(renderCamera.position);
+      const w=image.width,h=image.height;
+      const rw=Math.max(1,Math.min(w,Math.round(w*this.scale))),rh=Math.max(1,Math.min(h,Math.round(h*this.scale)));
+      image.viewport.set(0,0,rw,rh);image.scissor.set(0,0,rw,rh);image.scissorTest=rw<w||rh<h;
+      uvScale.value.set(rw/w,rh/h);uvMax.value.set((rw-.5)/w,(rh-.5)/h);
       renderer.setRenderTarget(image);renderer.render(scene,renderCamera);
       // Nothing samples the scene depth afterwards: let tile-based GPUs skip writing it back.
       gl.invalidateFramebuffer(gl.FRAMEBUFFER,depthAttachment);
@@ -4382,16 +4396,47 @@ function invalidate() {
     const exploring=advanceExploration(now);
     camera.updateMatrixWorld();
     updateTreeLevels();
+    const moving=Boolean(cameraFlight)||exploring||now<motionUntil;
+    post.scale=moving?resolution.scale:1;
     post.render();
+    if(moving)adaptResolution(now);
+    else resolution.last=0;
     if(!cameraFlight)drawGeographicLabels();
     if(cameraFlight||exploring)invalidate();
   });
+}
+// Dynamic resolution scaling. Frames rendered while the camera flies, explores, is dragged or
+// zoomed use resolution.scale; MOTION_HOLD ms after the last motion a still frame is rendered
+// at full resolution. The scale follows the measured frame interval: it drops by 5 % when the
+// average interval exceeds 19.5 ms (below about 51 fps) and probes 5 % higher after 90 frames
+// at 60 fps or better, within the profile's bounds.
+const MOTION_HOLD=180;
+let motionUntil=0,settleTimer=0;
+const resolution={scale:1,min:1,max:1,last:0,average:0,good:0,cooldown:0};
+function markMotion(){motionUntil=performance.now()+MOTION_HOLD;}
+function adaptResolution(now){
+  clearTimeout(settleTimer);
+  settleTimer=setTimeout(invalidate,MOTION_HOLD+20);
+  if(resolution.last&&now-resolution.last<150){
+    const interval=now-resolution.last;
+    resolution.average=resolution.average?resolution.average*.8+interval*.2:interval;
+    if(resolution.cooldown>0)resolution.cooldown--;
+    else if(resolution.average>19.5&&resolution.scale>resolution.min){
+      resolution.scale=Math.max(resolution.min,resolution.scale-.05);resolution.cooldown=8;resolution.good=0;
+    }else if(resolution.average<17.5&&resolution.scale<resolution.max&&++resolution.good>=90){
+      resolution.scale=Math.min(resolution.max,resolution.scale+.05);resolution.cooldown=8;resolution.good=0;
+    }
+  }
+  resolution.last=now;
 }
 function resize() {
   const w=stage.clientWidth,h=stage.clientHeight;
   stageLayout.w=w;stageLayout.h=h;stageLayout.boxes=null;
   const dpr=Math.min(devicePixelRatio||1,quality.pixelRatio);
   renderer.setPixelRatio(dpr);renderer.setSize(w,h);
+  // Motion frames never go below 0.9 device pixels per CSS pixel.
+  const [start,lowest,highest]=quality.motionScale,floor=Math.min(1,Math.max(lowest,.9/dpr)),top=Math.max(floor,highest);
+  Object.assign(resolution,{min:floor,max:top,scale:clamp(resolution.initialised?resolution.scale:start,floor,top),initialised:true});
   camera.aspect=w/h;
   if(activeView&&!cameraFlight&&viewpoints.includes(activeView))camera.fov=framedFov(cameraPose(activeView).fov);
   camera.updateProjectionMatrix();
@@ -4475,6 +4520,7 @@ function interaction(){
   applyPointerDrag=()=>{
     const event=pendingPointer;pendingPointer=null;
     if(!event||!dragging)return;
+    markMotion();
     const clientX=event.x,clientY=event.y;
     const dx=(clientX-dragging.x)/stageLayout.w,dy=(clientY-dragging.y)/stageLayout.h;
     if(dragging.look){
@@ -4508,7 +4554,7 @@ function interaction(){
   canvas.addEventListener("wheel",(event)=>{
     event.preventDefault();
     if(sceneBlocked())return;
-    stopCameraFlight();
+    stopCameraFlight();markMotion();
     const diff=camera.position.clone().sub(viewTarget);
     const dist=clamp(diff.length()*Math.exp(event.deltaY*.0011),activeView.id==="stone"?.65:3,9000);
     camera.position.copy(viewTarget).add(diff.normalize().multiplyScalar(dist));
@@ -4588,20 +4634,21 @@ async function init(){
       " were replaced in the original survey after a lower error on withheld LiDAR returns.";
     window.alpine={
       ready:true,setView,renderer,scene,camera:()=>camera,ground,geo,
-      render:()=>{camera.updateMatrixWorld();updateTreeLevels();post.render();},
+      render:()=>{camera.updateMatrixWorld();updateTreeLevels();post.scale=1;post.render();},
       // The drawing buffer is not preserved: render and read it in the same task.
-      capture:()=>{camera.updateMatrixWorld();updateTreeLevels();post.render();return renderer.domElement.toDataURL("image/png");},
+      capture:()=>{camera.updateMatrixWorld();updateTreeLevels();post.scale=1;post.render();return renderer.domElement.toDataURL("image/png");},
       pose:(position,target,fov=50,cameraUp=[0,1,0])=>{
         stopCameraFlight();
         clearCameraKeys();
         camera.position.set(...position);viewTarget=vector(...target);camera.up.set(...cameraUp);
         camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(viewTarget);camera.updateMatrixWorld();
-        updateBearing();updateTreeLevels();post.render();drawGeographicLabels();
+        updateBearing();updateTreeLevels();post.scale=1;post.render();drawGeographicLabels();
       },
       diagnostics:()=>({
         buildings:geo.buildings.length,trees:geo.trees.length,
         architecture:{batches:architecture.children.length,triangles:architecture.children.reduce((total,mesh)=>total+(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3,0)},
         draw:renderer.info.render,memory:renderer.info.memory,quality:quality.name,
+        pixelRatio:renderer.getPixelRatio(),motionScale:+resolution.scale.toFixed(2),
         treeInstances:treeMegas.reduce((n,m)=>n+m.group.children.reduce((c,mesh)=>c+mesh.count,0),0),
         depth:renderer.state.buffers.depth.getReversed()?"reversed float32":"logarithmic"
       })
