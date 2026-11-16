@@ -62,6 +62,10 @@
     {"kind": "asphalt", "note": "Chalet 88: continuous paved bend west of the garage; the orthophoto shows no isolated grass patch here (Savoie PCRS 5 cm)",
      "points": [[141.30, 204.52], [143.35, 204.83], [145.32, 205.2], [145.85, 207.62], [142.3, 207.35], [140.3, 206.6]]},
     {"kind": "asphalt", "note": "Chalet 88: continue paving along the foot of the retaining wall and into the garage wall (Savoie PCRS 5 cm and surveyed facade)",
-     "points": [[135.45, 201.78], [139.75, 202.34], [143.69, 203.29], [145.55, 203.95], [149.98, 214.04], [148.07, 214.91], [143.88, 205.44], [140.16, 204.89], [135.29, 203.37]]}
+     "points": [[135.45, 201.78], [139.75, 202.34], [143.69, 203.29], [145.55, 203.95], [149.98, 214.04], [148.07, 214.91], [143.88, 205.44], [140.16, 204.89], [135.29, 203.37]]},
+    {"kind": "gravel", "note": "Chalet 75 group: compacted gravel court from the asphalt lane through the parking area; the eastern curve under the trees is interpolated from Savoie PCRS 5 cm and Street View OA9K5Q/rr82Ul",
+     "points": [[166.57, 25.43], [168.57, 26.09], [170.7, 27.0], [172.61, 27.83], [174.78, 28.83], [177.09, 29.65], [179.17, 30.0], [180.78, 30.65], [182.04, 31.65], [183.09, 33.22], [182.22, 34.74], [181.39, 36.13], [181.0, 37.43], [180.48, 38.74], [179.65, 39.91], [178.57, 39.48], [177.09, 38.04], [175.43, 36.7], [173.83, 35.52], [172.3, 34.3], [171.04, 33.78], [169.35, 32.96], [167.87, 32.26], [166.78, 31.39], [167.26, 30.35], [167.61, 28.96], [167.57, 27.78], [167.17, 26.57]]},
+    {"kind": "gravel", "note": "Chalet 75 group: continue the gravel beneath the carport eave to the timber posts",
+     "points": [[166.35, 30.97], [175.94, 34.57], [175.25, 36.24], [170.3, 35.14], [166.41, 33.71], [165.47, 33.03]]}
   ]
 }
