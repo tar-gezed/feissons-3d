@@ -6977,6 +6977,23 @@ function addStreetFacade(model,site) {
   } else if(number===34){
     const front=segment([38.7,51.4],[48,57],-1),w=front.len;
     const side=edges[4], oak=0x9e754f,deck=47.77, groundFloor=45.12;
+    const verge=[[-.39,52.27],[5.63,54.14],[11.23,52.40]];
+    for(let i=0;i<verge.length-1;i++){
+      const [a,ha]=verge[i],[b,hb]=verge[i+1];
+      const point=(u,d,lift)=>front.at(u,mix(ha,hb,(u-a)/(b-a))+lift,d);
+      const p=point(a,.35,.023),q=point(b,.35,.023),r=point(b,.93,.021),t=point(a,.93,.021);
+      const uv=([x,y,z])=>[(x*.856+z*.516)*.29,(x*.516-z*.856)*.28+y*.13];
+      const tint=color(0x838d8e);
+      topTri(batches.zinc,p,q,r,tint,[uv(p),uv(q),uv(r)]);
+      topTri(batches.zinc,p,r,t,tint,[uv(p),uv(r),uv(t)]);
+      sheet("timber",point(a,.036,-.108),point(b,.036,-.108),
+        point(b,.88,-.108),point(a,.88,-.108),0x765742);
+      beam("zinc",point(a,.923,-.039),point(b,.923,-.039),.103,0x8f9691);
+      beam("timber",point(a,.875,-.136),point(b,.875,-.136),.13,0x8e694b);
+      for(let u=a+.29;u<b-.05;u+=.57){
+        beam("timber",point(u,.88,-.155),point(u,.035,-.173),.104,0x977457);
+      }
+    }
     const l=-.30,r=w+1.04,d=1.09;
     fixtureBox(front,"plaster",(l+r)*.5,deck-.116,d*.49,r-l,.226,d,0xc7c1ae);
     rail(front,l,r,deck,d-.047,oak);
@@ -6988,11 +7005,23 @@ function addStreetFacade(model,site) {
     const end=segment([a[0],a[2]],[b[0],b[2]],1);
     rail(end,0,end.len,deck,.009,oak);
     for(const f of [.19,.49,.792]){
-      openGlazing(front,w*f,deck+1.01,.91,1.94,0x9e724e,true);
+      const u=w*f,y=deck+1.02;
+      openGlazing(front,u,y,1.09,1.91,0xa27450,true);
+      fixtureBox(front,"timber",u,y+.38,.169,1.07,.053,.041,0x8e6a50);
+      fixtureBox(front,"timber",u,y+1.025,.087,1.38,.135,.145,0x997253);
     }
-    for(const f of [.425,.668])window(front,f,51.86,.76,.71,0x97714f);
+    for(const f of [.425,.668]){
+      const u=w*f;
+      openGlazing(front,u,51.86,.75,.76,0x937653);
+      for(const lift of [-.20,0,.20]){
+        fixtureBox(front,"timber",u,51.86+lift,.177,.735,.053,.039,0x997654);
+      }
+    }
     facadePanel(front,"plaster",.02,w-.035,44.94,45.06,46.15,46.16,color(0xe4decc),.019);
-    door(front,.20,groundFloor,2.38,2.17,0x906849,.139);
+    door(front,.20,groundFloor,2.38,2.17,0xa57550,.139);
+    for(let i=1;i<5;i++){
+      fixtureBox(front,"timber",w*.20,groundFloor+.43*i,.214,2.34,.035,.026,0x946649);
+    }
     fixtureBox(front,"plaster",w*.20,groundFloor+2.24,.133,2.57,.13,.144,0xbaaf9a);
     for(const f of [.52,.797])window(front,f,46.55,.99,.88,0xa88565);
     fixtureBox(front,"timber",w*.35,46.56,.105,.21,.32,.121,0xa58362);
@@ -7007,7 +7036,7 @@ function addStreetFacade(model,site) {
     const doorCenter=w*.202;
     const drive=[front.at(doorCenter-1.1,0,.06),front.at(doorCenter+1.37,0,.06),
       front.at(doorCenter+1.08,0,8.12),front.at(doorCenter-2.25,0,8.79)];
-    groundPolygon(drive.map(([x,,z])=>[x,z]),batches.plaster,color(0xa4a299),.026,.44);
+    groundPolygon(drive.map(([x,,z])=>[x,z]),batches.asphalt,color(0xb6ada0),.062,.34);
     box("plaster",47.8,54.30,50.93,.37,1.02,.39,-.53,0xb6af9c);
     box("zinc",47.8,54.81,50.93,.48,.08,.50,-.53,0x74756b);
   } else if(number===63||number===10){
