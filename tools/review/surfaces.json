@@ -14,6 +14,8 @@
     {"kind": "gravel", "note": "House 43 (maison du Villard): gravel strip between the rear timber wall and the road, west of the garage (Street View tCNFEQ, drone DJI_0050)",
      "points": [[-65.14, 192.66], [-57.95, 191.4], [-58.2, 189.2], [-66.1, 190.6]]},
     {"kind": "concrete", "note": "House 43: pale concrete strip between the road and the foot of the hedge (embedded IGN orthophoto, Street View YN67Xr)",
-     "points": [[-84.5, 189.6], [-76, 189.2], [-67.5, 189.5], [-66.0, 190.2], [-66.6, 191.9], [-76, 191.0], [-84.3, 191.5]]}
+     "points": [[-84.5, 189.6], [-76, 189.2], [-67.5, 189.5], [-66.0, 190.2], [-66.6, 191.9], [-76, 191.0], [-84.3, 191.5]]},
+    {"kind": "concrete", "note": "Chalet 128: pale concrete drive from the road to the garage apron, on the level strip of the terrain below the retaining wall (embedded IGN orthophoto, Street View 0O6tLN, IibQbZ)",
+     "points": [[-25.5, 168.2], [-31, 167.6], [-34.5, 168.55], [-38.5, 169.75], [-42.5, 170.35], [-47, 170.4], [-50, 170.5], [-64.5, 171.0], [-66, 174.2], [-50, 174.8], [-44, 174.4], [-38, 174.2], [-33, 173.2], [-27, 172.0]]}
   ]
 }
