@@ -8,6 +8,8 @@
     {"kind": "asphalt", "note": "Chalet 56: asphalt court between the lane, the garage front and the north wing, and the apron east of the wing up to the terrace",
      "points": [[-114.7, 338.0], [-96.3, 340.2], [-94.2, 342.4], [-94.5, 346.7], [-98.2, 345.6], [-104.5, 346.3], [-113.9, 344.3], [-114.7, 343.6]]},
     {"kind": "gravel", "note": "Chalet 56: stony track going down along the terrace wall (Street View xjxAK4)",
-     "points": [[-94.3, 342.5], [-91.4, 343.3], [-90.5, 348.2], [-93.0, 348.6], [-94.5, 346.7]]}
+     "points": [[-94.3, 342.5], [-91.4, 343.3], [-90.5, 348.2], [-93.0, 348.6], [-94.5, 346.7]]},
+    {"kind": "concrete", "note": "Chalet 56: pale concrete apron in front of the wing gable, east of the kerb, joining the terrace (Street View HPncx6)",
+     "points": [[-103.46, 342.89], [-100.88, 340.94], [-95.17, 342.91], [-94.93, 346.45], [-98.16, 345.33], [-97.9, 344.16]]}
   ]
 }
