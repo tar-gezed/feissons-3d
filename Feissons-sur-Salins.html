@@ -2745,6 +2745,9 @@ function addVirageChalet(){
   }
 }
 
+// Distance along the southwest wall of the lower Villard barn, opening radius, spring and rise.
+const villardBarnArches=[[1.16,.94,-22.25,.95],[4.19,.83,-21.48,1.02]];
+
 async function addBuildings() {
   const accent = new Map();
   const sharedExtensions=new Set(Object.values(geo.roofScans).flatMap(scan=>scan.joinedFootprints??(scan.joinedFootprint?[scan.joinedFootprint]:[])));
@@ -2832,11 +2835,18 @@ async function addBuildings() {
         const annexPorch=j===0&&street?.number===34&&i===6;
         const logShed=j===0&&street?.number===155&&i!==0;
         const terraceArch=street?.number===29&&i===28;
-        const stoneArch=j===0&&(street?.number===41&&i===29||terraceArch);
-        const archRadius=terraceArch?.71:.86,archCenter=e.len*(terraceArch?.57:.494),archSpring=terraceArch?60.27:-19.72;
-        const archRoof=u=>archSpring+(terraceArch?.65:.64)*Math.sqrt(Math.max(0,1-((u-archCenter)/archRadius)**2));
-        const archCuts=stoneArch?Array.from({length:15},(_,k)=>(archCenter+archRadius*Math.cos(k*Math.PI/14))/e.len):[];
-        const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?[[archCuts[14],archCuts[0]]]:roadBays?(i===0?[[.65,.99]]:[[.05,.82]]):sharedPorch?[[.51,.83]]:openGarage?[[100.51,102.58],[106.24,109.18]].map(
+        const arches=j!==0?[]:terraceArch?[[e.len*.57,.71,60.27,.65]]:
+          street?.number===41&&i===29?[[e.len*.494,.86,-19.72,.64]]:
+          street?.number===41&&i===27?villardBarnArches:[];
+        const stoneArch=arches.length>0;
+        const archRoof=(u,spanCenter)=>{
+          const [center,radius,spring,rise]=arches.find(([center,radius])=>Math.abs(spanCenter-center)<=radius+e.len*.0001);
+          return spring+rise*Math.sqrt(Math.max(0,1-((u-center)/radius)**2));
+        };
+        const archCuts=arches.flatMap(([center,radius])=>Array.from({length:15},(_,k)=>
+          (center+radius*Math.cos(k*Math.PI/14))/e.len));
+        const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
+          [(center-radius)/e.len,(center+radius)/e.len]):roadBays?(i===0?[[.65,.99]]:[[.05,.82]]):sharedPorch?[[.51,.83]]:openGarage?[[100.51,102.58],[106.24,109.18]].map(
           interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?[[.555,.862]]:[];
         const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
         const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
@@ -2876,8 +2886,8 @@ async function addBuildings() {
             continue;
           }
           const lintel=annexPorch?50.64:logShed?Math.min(ha,hb)-.12:roadBays?Math.min(ha,hb)-.19:openGarage?40.81:shedOpening?Math.min(ha,hb)-.18:carport?Math.min(ha,hb)-.16:72.80;
-          const lowA=opening?(stoneArch?archRoof(x0):Math.max(plinth,Math.min(ha,lintel))):close?plinth:mix(groundA,groundB,start);
-          const lowB=opening?(stoneArch?archRoof(x1):Math.max(plinth,Math.min(hb,lintel))):close?plinth:mix(groundA,groundB,end);
+          const lowA=opening?(stoneArch?archRoof(x0,(x0+x1)*.5):Math.max(plinth,Math.min(ha,lintel))):close?plinth:mix(groundA,groundB,start);
+          const lowB=opening?(stoneArch?archRoof(x1,(x0+x1)*.5):Math.max(plinth,Math.min(hb,lintel))):close?plinth:mix(groundA,groundB,end);
           const ta=Math.max(lowA+.025,ha),tb=Math.max(lowB+.025,hb);
           const bayX=e.at((x0+x1)*.5,0)[0];
           if(street?.number===27&&e.normal[1]<-.91&&bayX<-104.82)continue;
@@ -5692,9 +5702,10 @@ const streetFacades = {
   BATIMENT0000000216583887:{number:128,wall:0xf1d9c7,stone:0xb9ad9c,wood:0x87644e,
     split:(e,i)=>i===1||i===4?20.81:i===2||i===3?19.72:i>=6?19.48:19.80,
     masonry:()=>false,plainRoof:true},
-  BATIMENT0000000216583905:{number:41,wall:0xded5c3,stone:0xb6ad99,wood:0x947155,
+  BATIMENT0000000216583905:{number:41,wall:0xded5c3,stone:0xa7ada6,wood:0x947155,
     masonry:(e,i)=>i===29||i>=25&&i<=28||e.normal[0]>.58,
-    split:(e,i)=>i===29?-17.58:i===30?-13.96:i===31?-14.24:i===27?-18.63:i===26?-19.66:-19.8,
+    split:(e,i)=>i===29?-17.58:i===30?-13.96:i===31?-14.24:i===27?-18.63:i===26?-19.66:
+      i===0||i===1?-14.66:i>=32?-15.36:-19.8,
     plainRoof:true},
   BATIMENT0000000216583840:{number:28,wall:0xd5c7b1,stone:0xaaa595,wood:0x946449,
     split:(e,i)=>i===17?-11.18:i===0?-11.56:i===1?-16.28:-15.25,
@@ -5945,6 +5956,35 @@ function addVillardBendWall(){
 
 function addRoadsideWalls(){
   addVillardBendWall();
+  // Cross-drain at the north end of the old Villard street.
+  const drain=segment([-103.25,285.62],[-97.46,284.43],1);
+  // Use the same vertex heights and diagonal as the 2 m village terrain mesh.
+  const village=terrainGrids.get("village"),[xMin,zMin,xMax,zMax]=village.box;
+  const dx=(xMax-xMin)/Math.ceil((xMax-xMin)/2),dz=(zMax-zMin)/Math.ceil((zMax-zMin)/2);
+  const grate=(u,v,lift)=>{
+    const [x,,z]=drain.at(u,0,v);
+    const x0=xMin+Math.floor((x-xMin)/dx)*dx,z0=zMin+Math.floor((z-zMin)/dz)*dz;
+    const f=(x-x0)/dx,g=(z-z0)/dz;
+    const a=ground(x0,z0),b=ground(x0,z0+dz),c=ground(x0+dx,z0+dz),d=ground(x0+dx,z0);
+    const height=Math.abs(a-c)<Math.abs(b-d)
+      ? a+(c-a)*Math.min(f,g)+(f<g?(b-a)*(g-f):(d-a)*(f-g))
+      : f+g<=1?a+(d-a)*f+(b-a)*g:c+(b-c)*(1-f)+(d-c)*(1-g);
+    return [x,height+lift,z];
+  };
+  const slots=Math.ceil(drain.len/.080);
+  for(let i=0;i<slots;i++){
+    const a=drain.len*i/slots,b=drain.len*(i+1)/slots;
+    const p=grate(a,-.096,.018),q=grate(b,-.096,.018),r=grate(b,.096,.018),s=grate(a,.096,.018);
+    topTri(batches.paint,p,q,r,color(0x302f2b),[[0,0],[1,0],[1,1]]);
+    topTri(batches.paint,p,r,s,color(0x302f2b),[[0,0],[1,1],[0,1]]);
+    const m=(a+b)*.5;
+    beam("iron",grate(a,-.087,.026),grate(m,0,.029),.021,0x828783);
+    beam("iron",grate(m,0,.029),grate(a,.087,.026),.021,0x828783);
+    if(i%4===0){
+      const end=drain.len*Math.min(i+4,slots)/slots;
+      for(const v of [-.098,.098])beam("iron",grate(a,v,.026),grate(end,v,.026),.022,0x868984);
+    }
+  }
   const walls=[
     {material:"stone",body:0xb6b1a4,cap:0xaaa597,thickness:.34,
      line:[[-63.4,303.6,-24.12],[-61.4,301.4,-24.12],[-59.4,298.9,-24.06],[-56.8,296.4,-24.02],
@@ -7135,7 +7175,7 @@ function addStreetFacade(model,site) {
     const arch=w*.494,r=.86,spring=-19.72;
     const [gx,,gz]=west.at(arch,0,.20);
     const floor=ground(gx,gz)+.045;
-    const stone=0xb4ad98;
+    const stone=0xa6afa9;
     const inner=-1.03;
     const uv=[[0,0],[.4,0],[.4,.4],[0,.4]];
     const stoneQuad=(a,b,c,d,shade)=>{
@@ -7153,7 +7193,7 @@ function addStreetFacade(model,site) {
     for(const u of [arch-r,arch+r]){
       stoneQuad(west.at(u,floor,.017),west.at(u,floor,inner),west.at(u,spring,inner),west.at(u,spring,.017),color(stone));
     }
-    facadePanel(west,"stone",arch-r,arch+r,floor-.13,floor-.13,spring,spring,color(0x948976),inner);
+    facadePanel(west,"stone",arch-r,arch+r,floor-.13,floor-.13,spring,spring,color(0x776f60),inner);
     const inside=segment([-94.47,310.4],[-94.55,304.41],1);
     door(inside,.522,floor,.65,Math.max(.56,spring-floor-.10),0x685040);
     for(const h of [.08,.24,.42])fixtureBox(west,"timber",arch,spring+h,-.364,
@@ -7187,6 +7227,112 @@ function addStreetFacade(model,site) {
     beam("zinc",left.at(.09,-14.82,.12),left.at(.09,ground(lx,lz)+.08,.12),.038,0x959a93,true);
     const south=segment([-75.8,326],[-83.91,329.13],1);
     for(const f of [.3,.72])window(south,f,-22.34,.61,.75,0x997755);
+    const lower=edges[27];
+    for(const [index,[u,r,spring,rise]] of villardBarnArches.entries()){
+      const [x,,z]=lower.at(u,0,.15);
+      const floor=ground(x,z)-.10;
+      const inset=index===0?-.80:-.24;
+      const archPoint=(a,extra,d)=>lower.at(u+(r+extra)*Math.cos(a),spring+(rise+extra)*Math.sin(a),d);
+      for(let j=0;j<14;j++){
+        const a=j*Math.PI/14,b=(j+1)*Math.PI/14;
+        stoneQuad(archPoint(a,0,.035),archPoint(b,0,.035),archPoint(b,.145,.049),archPoint(a,.145,.049),
+          color(0xaab0a8).multiplyScalar(.90+noise(j*1.61)*.18));
+        stoneQuad(archPoint(a,0,.029),archPoint(b,0,.029),archPoint(b,0,inset),archPoint(a,0,inset),color(0x999c92));
+      }
+      for(const sign of [-1,1]){
+        const v=u+sign*r;
+        stoneQuad(lower.at(v,floor,.024),lower.at(v,floor,inset),
+          lower.at(v,spring,inset),lower.at(v,spring,.024),color(0xa0a398));
+      }
+      if(index===0){
+        facadePanel(lower,"paint",u-r,u+r,floor,floor,spring+rise,spring+rise,color(0x312d25),inset);
+        fixtureBox(lower,"timber",u,floor+.38,.02,r*2-.045,.73,.095,0x91816a);
+        for(let row=1;row<4;row++)fixtureBox(lower,"timber",u,floor+.18*row,.075,r*2-.06,.018,.035,0x655b4e);
+        beam("timber",lower.at(u-r,spring-.13,-.12),lower.at(u+r,spring-.13,-.12),.13,0x8f7a5e);
+      }else{
+        facadePanel(lower,"paint",u-r,u+r,floor,floor,spring+rise,spring+rise,color(0x302a22),inset-.055);
+        const n=13;
+        for(let j=0;j<n;j++){
+          const l=-r+2*r*j/n,h=-r+2*r*(j+1)/n;
+          const top=v=>spring+rise*Math.sqrt(Math.max(0,1-(v/r)**2))-.065;
+          facadePanel(lower,"timber",u+l+.012,u+h-.012,floor,floor,top(l),top(h),
+            color([0x8d7259,0x897060,0x9b8166,0x785f4d][j%4]),inset);
+        }
+        fixtureBox(lower,"paint",u-.18,spring-.27,inset+.02,.39,.53,.04,0x34342d);
+        fixtureBox(lower,"timber",u-.18,spring-.55,inset+.05,.50,.085,.12,0x857057);
+      }
+    }
+    const pipe=lower.len-.15;
+    const [px,,pz]=lower.at(pipe,0,.12);
+    beam("zinc",lower.at(pipe,-17.88,.12),[px,ground(px,pz)+.09,pz],.043,0x8d9593,true);
+
+    const house=segment([-96.6,298.3],[-96.6,291.8],1);
+    const deck=-18.20,bayStart=1.23,bayEnd=4.34,out=.76;
+    fixtureBox(house,"plaster",(bayStart+bayEnd)*.5,deck-.10,out*.5,bayEnd-bayStart,.20,out,0xc8c4b4);
+    const [sx,,sz]=house.at(bayStart+.18,0,out-.08);
+    const support=ground(sx,sz)-.06;
+    beam("plaster",[sx,support,sz],[sx,deck-.13,sz],.113,0xcfcbb9,true);
+    const postColour=0x604e40;
+    for(const h of [.12,.91])fixtureBox(house,"timber",(bayStart+bayEnd)*.5,deck+h,out,bayEnd-bayStart,.055,.084,postColour);
+    for(let i=0;i<=20;i++){
+      const u=mix(bayStart,bayEnd,i/20);
+      if(i%10===0){
+        fixtureBox(house,"timber",u,deck+.44,out,.078,1.02,.084,postColour);
+        continue;
+      }
+      const widths=[.070,.085,.053,.079,.062];
+      for(let j=0;j<widths.length-1;j++){
+        const a=deck+.135+j*.182,b=a+.182;
+        batches.timber.quad(house.at(u-widths[j]*.5,a,out+.034),house.at(u+widths[j]*.5,a,out+.034),
+          house.at(u+widths[j+1]*.5,b,out+.034),house.at(u-widths[j+1]*.5,b,out+.034),color(postColour),[[0,0],[1,0],[1,1],[0,1]]);
+      }
+    }
+    const access=bayEnd+1.0;
+    const [ax,,az]=house.at(access,0,.42);
+    const streetLevel=ground(ax,az)+.025;
+    const risers=Math.max(2,Math.ceil((deck-streetLevel)/.174));
+    for(let i=0;i<risers;i++){
+      const u=mix(access,bayEnd,(i+.5)/risers);
+      const y=mix(streetLevel,deck,(i+1)/risers);
+      const [x,,z]=house.at(u,0,.42);
+      const base=Math.min(ground(x,z)-.08,y-.115);
+      fixtureBox(house,"stone",u,(base+y)*.5,.42,1.0/risers+.019,y-base,.79,0xb5b0a1);
+      fixtureBox(house,"plaster",u,y-.023,.42,1.0/risers+.026,.053,.82,0xc6c2b4);
+    }
+    for(const u of [2.87,4.01])fixtureBox(house,"plaster",u,deck+1.03,.018,u>3?.50:.68,u>3?.78:2.04,.061,0xcfc9b8);
+    door(house,2.87/house.len,deck+.02,.70,1.99,0x967052,.065);
+    window(house,1.65/house.len,deck+1.23,.79,1.03,0xa27a56,true);
+    window(house,4.01/house.len,deck+1.12,.40,.58,0x8f7257);
+    const hoodL=2.27,hoodR=4.45;
+    sheet("zinc",house.at(hoodL,-15.67,.03),house.at(hoodR,-15.67,.03),
+      house.at(hoodR,-16.04,.97),house.at(hoodL,-16.04,.97),0x546065);
+    for(const u of [hoodL+.12,hoodR-.11]){
+      beam("timber",house.at(u,-17.15,.12),house.at(u,-16.10,.90),.086,0x705743);
+      beam("timber",house.at(u,-15.77,.04),house.at(u,-16.10,.98),.105,0x785b45);
+    }
+    const upper=segment([-96.60,291.80],[-97.39,284.43],1);
+    for(const f of [.31,.59])window(upper,f,-15.58,.72,1.06,0x886b50,true);
+    const service=upper.len*.47;
+    const [ux,,uz]=upper.at(service,0,.12);
+    archFace(upper,service,ground(ux,uz)+.04,.84,1.72,"timber",0xb6ad96,.075);
+    const garage=edges[31],garageAt=garage.len*.55;
+    const [bx,,bz]=garage.at(garageAt,0,.30);
+    const garageFloor=ground(bx,bz)+.18;
+    const boards=14,doorWidth=2.35;
+    for(let i=0;i<boards;i++){
+      const u=garageAt+doorWidth*((i+.5)/boards-.5);
+      fixtureBox(garage,"timber",u,garageFloor+1.08,.086,doorWidth/boards-.014,2.15,.121,
+        [0x826c58,0x8f7760,0x987d62,0x735d4c][i%4]);
+    }
+    for(const y of [.18,1.89])fixtureBox(garage,"timber",garageAt,garageFloor+y,.158,doorWidth,.06,.062,0x75614e);
+    window(garage,.51,-16.58,1.71,.79,0x967653);
+    const rampWidth=doorWidth+.13;
+    for(let i=0;i<8;i++){
+      const a=garageAt-rampWidth*.5+rampWidth*i/8,b=a+rampWidth/8;
+      const lip=u=>{const [x,,z]=garage.at(u,0,.72);return [x,ground(x,z)+.016,z];};
+      const p=lip(a),q=lip(b);
+      sheet("plaster",p,q,garage.at(b,garageFloor+.043,.03),garage.at(a,garageFloor+.043,.03),0xb9b6a7);
+    }
   } else if(number===28){
     const north=segment([-112.66,281.85],[-103.8,285.7],1),w=north.len;
     for(const [f,y,width,height] of [[.095,-10.05,.65,.56],[.412,-9.62,.67,.79],[.746,-10.04,.58,.72]]){
