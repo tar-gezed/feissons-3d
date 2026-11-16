@@ -1,0 +1,13 @@
+{
+  "frame": "scene metres: x = Lambert-93 easting - 978100, z = 6492000 - northing",
+  "surfaces": [
+    {"kind": "asphalt", "note": "Lower Villard: lane west of the junction, up to where the asphalt ends (IGN BD ORTHO 0.20 m, Street View OsHs3A/WOFY45/HPncx6, Oct. 2024)",
+     "points": [[-93.6, 335.9], [-100, 335.4], [-105, 335.0], [-110, 334.2], [-115, 333.0], [-119, 331.6], [-120.6, 335.8], [-116.5, 337.6], [-114.6, 338.3], [-105, 339.9], [-96.3, 340.5], [-93, 341.2]]},
+    {"kind": "asphalt", "note": "Lower Villard: junction between the lane, the road from the east and the street up to the hamlet",
+     "points": [[-97, 336.2], [-93.5, 334.6], [-90, 335.6], [-86.6, 336.6], [-88.2, 340.6], [-91.6, 343.0], [-94.2, 342.8], [-96.5, 340.6]]},
+    {"kind": "asphalt", "note": "Chalet 56: asphalt court between the lane, the garage front and the north wing, and the apron east of the wing up to the terrace",
+     "points": [[-114.7, 338.0], [-96.3, 340.2], [-94.2, 342.4], [-94.5, 346.7], [-98.2, 345.6], [-104.5, 346.3], [-113.9, 344.3], [-114.7, 343.6]]},
+    {"kind": "gravel", "note": "Chalet 56: stony track going down along the terrace wall (Street View xjxAK4)",
+     "points": [[-94.3, 342.5], [-91.4, 343.3], [-90.5, 348.2], [-93.0, 348.6], [-94.5, 346.7]]}
+  ]
+}
