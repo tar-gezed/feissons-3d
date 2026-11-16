@@ -7023,7 +7023,26 @@ function addStreetFacade(model,site) {
       fixtureBox(front,"timber",w*.20,groundFloor+.43*i,.214,2.34,.035,.026,0x946649);
     }
     fixtureBox(front,"plaster",w*.20,groundFloor+2.24,.133,2.57,.13,.144,0xbaaf9a);
-    for(const f of [.52,.797])window(front,f,46.55,.99,.88,0xa88565);
+    for(const f of [.52,.797]){
+      const u=w*f;
+      openGlazing(front,u,46.55,.99,.88,0xa88565);
+      fixtureBox(front,"plaster",u,46.04,.14,1.19,.106,.21,0xc8bdac);
+    }
+    const leaf=w*.20+.12,leafW=.79,leafH=1.76;
+    for(const u of [leaf-leafW*.5,leaf+leafW*.5]){
+      fixtureBox(front,"timber",u,groundFloor+leafH*.51,.215,.023,leafH,.027,0x624c3b);
+    }
+    fixtureBox(front,"timber",leaf,groundFloor+leafH,.216,leafW,.023,.027,0x624c3b);
+    fixtureBox(front,"iron",leaf+leafW*.40,groundFloor+.94,.228,.105,.025,.052,0xa4a49a);
+    const hoopCenter=w*.22;
+    fixtureBox(front,"plaster",hoopCenter,deck+.12,d+.061,.52,.341,.047,0xdedbd0);
+    const ring=(a,r,y)=>front.at(hoopCenter+Math.cos(a)*r,y,d+.296+Math.sin(a)*r);
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8,b=(i+1)*Math.PI/8;
+      beam("iron",ring(a,.168,deck-.043),ring(b,.168,deck-.043),.022,0x9c7763,true);
+      beam("paint",ring(a,.165,deck-.046),ring(b,.087,deck-.249),.013,0xbdb6a6,true);
+    }
+    beam("iron",front.at(hoopCenter,deck-.039,d+.08),front.at(hoopCenter,deck-.039,d+.192),.032,0x847367);
     fixtureBox(front,"timber",w*.35,46.56,.105,.21,.32,.121,0xa58362);
     window(side,.56,49.13,.69,.76,0x967554,true);
     const low=segment([52.1,52.9],[54.0,50.0],-1);
@@ -7037,6 +7056,33 @@ function addStreetFacade(model,site) {
     const drive=[front.at(doorCenter-1.1,0,.06),front.at(doorCenter+1.37,0,.06),
       front.at(doorCenter+1.08,0,8.12),front.at(doorCenter-2.25,0,8.79)];
     groundPolygon(drive.map(([x,,z])=>[x,z]),batches.asphalt,color(0xb6ada0),.062,.34);
+    const west=segment([38.7,51.4],[43.6,43.6],1);
+    const sideGrade=(u,d)=>{const [x,,z]=west.at(u,0,d);return ground(x,z);};
+    const from=.34,to=3.01,stairOffset=.63;
+    const bottom=sideGrade(from,stairOffset)+.064,top=sideGrade(to,stairOffset)+.18;
+    const steps=Math.max(5,Math.round((top-bottom)/.164)),run=(to-from)/steps;
+    for(let k=0;k<steps;k++){
+      const u=from+(k+.5)*run,level=mix(bottom,top,(k+1)/steps);
+      const base=Math.min(sideGrade(u,stairOffset)-.14,level-.22);
+      fixtureBox(west,"stone",u,(base+level)*.5,stairOffset,run+.018,level-base,.99,0xb9b09f);
+      fixtureBox(west,"plaster",u,level-.03,stairOffset,run+.025,.065,1.01,0xc8beac);
+    }
+    for(let k=0;k<5;k++){
+      const a=from+(to-from)*k/5,b=from+(to-from)*(k+1)/5,d=1.22;
+      const y=sideGrade(a,d),h=sideGrade(b,d);
+      facadePanel(west,"stone",a,b,y-.22,h-.22,y+.26,h+.26,color(0xb3a795),d);
+      beam("stone",west.at(a,y+.27,d),west.at(b,h+.27,d),.15,0xbbaf9c);
+    }
+    const [bx,,bz]=west.at(from-.32,0,1.21),[ex,,ez]=drive[3];
+    const border=segment([bx,bz],[ex,ez],1);
+    const count=Math.ceil(border.len/.46);
+    for(let k=0;k<count;k++){
+      const a=border.len*k/count,b=border.len*(k+1)/count;
+      const level=u=>{const [x,,z]=border.at(u,0);return ground(x,z);};
+      const y=level(a),h=level(b);
+      facadePanel(border,"stone",a,b,y-.15,h-.15,y+.26,h+.26,color(0xc0b7a6));
+      beam("stone",border.at(a,y+.27,-.09),border.at(b,h+.27,-.09),.17,0xc5bcae,false,.091);
+    }
     box("plaster",47.8,54.30,50.93,.37,1.02,.39,-.53,0xb6af9c);
     box("zinc",47.8,54.81,50.93,.48,.08,.50,-.53,0x74756b);
   } else if(number===63||number===10){
