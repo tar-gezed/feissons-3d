@@ -2270,6 +2270,70 @@ function addReconstructedRoof(roof,material,shade,fascia,timber,uv){
     else batches.timber.tri(a,b,c,timber,[[a[0]+a[2],a[1]],[b[0]+b[2],b[1]],[c[0]+c[2],c[1]]]);
   }
 }
+const carpentryWorkshopId="BATIMENT0000002008963796";
+function carpentryWorkshopRoof(footprint){
+  // PCRS eaves in the workshop's local frame. The four heights are fits to
+  // separate groups of IGN building returns, away from stacked materials.
+  const east=new T.Vector2(.9375,.348).normalize();
+  const local=([x,z])=>[(x-20)*east.x+(z-36)*east.y,(z-36)*east.x-(x-20)*east.y];
+  const world=(u,v,y)=>[20+u*east.x-v*east.y,36+u*east.y+v*east.x,y];
+  const lower={
+    limits:[-14.47,3.25,-11.94,2.76],
+    west:(u,v)=>53.86910+.296546*u+.005245*v,
+    east:(u,v)=>51.34606-.298240*u-.001741*v,
+    ridge:v=>(51.34606-53.86910-(.005245+.001741)*v)/(.296546+.298240),
+    shade:0x969d9e
+  };
+  const taller={
+    limits:[2.44,18.23,-12.03,8.62],
+    west:(u,v)=>51.23316+.354302*u+.006136*v,
+    east:(u,v)=>58.69713-.357267*u-.007594*v,
+    ridge:v=>(58.69713-51.23316-(.006136+.007594)*v)/(.354302+.357267),
+    shade:0x717a7f
+  };
+  const height=(wing,u,v)=>Math.min(wing.west(u,v),wing.east(u,v));
+  const mesh=[],eaves=[],materialRuns=[],trim=[];
+  for(const wing of [lower,taller]){
+    const [u0,u1,v0,v1]=wing.limits;
+    const point=(u,v)=>world(u,v,height(wing,u,v));
+    const a=point(u0,v0),b=point(wing.ridge(v0),v0),c=point(u1,v0);
+    const d=point(u0,v1),e=point(wing.ridge(v1),v1),f=point(u1,v1);
+    trim.push({
+      gable:[d,e,f].map(([x,z,y])=>[x,y,z]),
+      gutters:[[a,d],[c,f]].map(edge=>edge.map(([x,z,y])=>[x,y,z]))
+    });
+    materialRuns.push([mesh.length/9,"zinc",wing.shade]);
+    mesh.push(...a,...b,...e,...a,...e,...d,...b,...c,...f,...b,...f,...e);
+    for(const [p,q] of [[a,b],[b,c],[c,f],[f,e],[e,d],[d,a]])eaves.push(...p,...q);
+  }
+  // Split both gable wall profiles at each measured ridge and keep the
+  // change of height at the shared wall instead of interpolating across it.
+  const wallRoof=(wing,[u,v])=>height(wing,u,v)-.075;
+  const joins=footprint.map((p,i)=>{
+    const a=local(p),b=local(footprint[(i+1)%footprint.length]);
+    const at=t=>[mix(a[0],b[0],t),mix(a[1],b[1],t)];
+    const split=(2.82-a[0])/(b[0]-a[0]);
+    const wings=i===2?[[0,split,taller],[split,1,lower]]:[[0,1,i<2||i>=5?taller:lower]];
+    return wings.flatMap(([start,end,wing])=>{
+      const delta=t=>{const [u,v]=at(t);return u-wing.ridge(v);};
+      const da=delta(start),db=delta(end);
+      const cut=mix(start,end,da/(da-db));
+      const cuts=da*db<0?[start,cut,end]:[start,end];
+      const top=t=>wallRoof(wing,at(t));
+      return cuts.slice(1).map((t,j)=>[cuts[j],t,top(cuts[j]),top(t)]);
+    });
+  });
+  const back=local(footprint[2]),front=local(footprint[5]),rearCorner=local(footprint[3]);
+  const atJoin=(v)=>mix(front[0],taller.limits[0]+.28,(front[1]-v)/(front[1]-back[1]));
+  const joinAt=(v,wing)=>world(atJoin(v),v,height(wing,atJoin(v),v)-.07);
+  // This short section of cladding is exposed above the leaner west wing.
+  // The lower roof extends under the taller roof overhang at the join.
+  const rear=Math.max(rearCorner[1],lower.limits[2]+.20);
+  const step=[joinAt(rear,lower),joinAt(front[1],lower),joinAt(front[1],taller),joinAt(rear,taller)];
+  const steps=[step,step.toReversed()];
+  const rings=[footprint.map(([x,z],i)=>[x,z,joins[i][0][2]])];
+  return {rings,joins,mesh,eaves,steps,materialRuns,trim,minHeight:49.62,maxHeight:55.00,material:"zinc",color:0x858e93};
+}
 const reconstructedFacades={
   BATIMENT0000000216583855:{stone:0xb6aa95,wood:0x886a53,masonry:true,split:e=>e.normal[1]>.62?79.75:81.30},
   BATIMENT0000000216583854:{stone:0xbdb09a,wood:0x93816a,masonry:true,split:80.25},
@@ -2279,6 +2343,7 @@ const reconstructedFacades={
 };
 // Chimneys and vents identified in the panoramas and classified LiDAR.
 const reconstructedRoofFixtures={
+  [carpentryWorkshopId]:[[13.80,29.70,51.44,52.02,.33,"zinc",0x8c9089]],
   BATIMENT0000000216586890:[[-117.38,-124.17,90.86,92.43,.62,"plaster",0xc2b6a1],[-118.34,-129.30,91.62,92.73,.53,"plaster",0xb9afa0]],
   BATIMENT0000000216586889:[[-118.34,-129.30,91.62,92.73,.53,"plaster",0xb9afa0]],
   BATIMENT0000000216583911:[
@@ -5931,6 +5996,8 @@ async function init(){
     const roofs=byId("reconstructed-roofs");
     const roofData=roofs?await decompressed(JSON.parse(roofs.textContent)).json():{};
     geo.reconstructedRoofs=roofData.roofs??{};
+    const workshop=geo.buildings.find(building=>building[8]===carpentryWorkshopId);
+    if(workshop)geo.reconstructedRoofs[carpentryWorkshopId]=carpentryWorkshopRoof(workshop[0][0]);
     for(const [id,triangles] of Object.entries(roofData.patches??{})){
       const scan=geo.roofScans[id];
       scan.fill=(scan.fill??[]).concat(triangles);
@@ -10936,7 +11003,7 @@ function addStreetFacade(model,site) {
 const lodgingIds={
   yodine:"BATIMENT0000000012689489", next:"BATIMENT0000000012689465",
   tredard:"BATIMENT0000000295082984", schoolWest:"BATIMENT0000000216583896",
-  schoolNorthwest:"BATIMENT0000000216586900", schoolSoutheast:"BATIMENT0000002008963796",
+  schoolNorthwest:"BATIMENT0000000216586900", schoolSoutheast:carpentryWorkshopId,
   roadBarnWest:"BATIMENT0000000216583925", roadBarnEast:"BATIMENT0000000216583889"
 };
 const lodgingById=new Map(Object.entries(lodgingIds).map(([name,id])=>[id,name]));
@@ -11139,18 +11206,32 @@ function addLodgingFronts(sites){
   }
   const workshop=sites.get("schoolSoutheast");
   if(workshop){
+    const {trim}=geo.reconstructedRoofs[carpentryWorkshopId];
+    for(const {gable,gutters} of trim){
+      for(let i=0;i<2;i++){
+        const a=gable[i],b=gable[i+1],n=Math.round(Math.hypot(b[0]-a[0],b[2]-a[2])/.78);
+        for(let j=0;j<n;j++){
+          const t=(j+.5)/n,p=a.map((v,k)=>mix(v,b[k],t));
+          beam("timber",[p[0]-.02,p[1]-.17,p[2]-.03],[p[0]+.22,p[1]-.16,p[2]-.68],.103,0x8c6448);
+        }
+      }
+      for(const [a,b] of gutters){
+        beam("zinc",[a[0],a[1]-.096,a[2]],[b[0],b[1]-.096,b[2]],.105,0x9fa6a0,true);
+      }
+    }
     const frontage=mergedEdges(workshop.edges).filter(e=>e.normal[1]>.38&&e.len>4);
-    for(const e of frontage){
+    // The taller wing's truck door faces the shared yard, perpendicular to
+    // the two gables. The shutter pairs face the road on the taller gable.
+    const gable=frontage.find(e=>(e.a[0]+e.b[0])*.5>22);
+    const westReturn=workshop.edges.find(e=>e.normal[0]<-.88&&e.normal[1]<.4&&e.a[0]>18&&e.b[0]>18);
+    for(const e of [...frontage.filter(e=>e!==gable),...(westReturn?[westReturn]:[])]){
       const [x,,z]=e.at(e.len*.5,0,.10),y=ground(x,z);
-      const low=x<22;
-      const roof=(f)=>mix(e.a[2],e.b[2],f)-.11;
-      const band=y+(low?1.64:1.24);
-      if(Math.min(roof(.16),roof(.84))>band+.32)
-        facadePanel(e,"timber",.09,e.len-.09,band,band,roof(.02),roof(.98),color(0xaa774e),.047);
+      const low=e!==westReturn;
+      const soffit=low?(e.a[2]+e.b[2])*.5-.11:52.05;
       const width=Math.min(e.len*.53,low?4.5:4.05);
-      const h=Math.min(low?2.81:3.24,roof(.50)-y-.25);
+      const h=Math.min(low?2.81:3.24,soffit-y-.25);
       if(h<1.92)continue;
-      const u=e.len*(low?.48:.57);
+      const u=e.len*(low?.58:.57);
       fixtureBox(e,"timber",u,y+h*.5,.072,width+.14,h+.15,.128,0x796554);
       if(low){
         fixtureBox(e,"paint",u,y+h*.5,.149,width,h,.081,0xe4e6e0);
