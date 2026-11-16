@@ -1122,12 +1122,13 @@ async function terrainMaterial(){
       surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail*(1.+grains.g)+
         weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.a*.40);
     }
-    float grove=1.-smoothstep(2.8,6.8,distance(xz,uRockXz));
+    float grove=(1.-smoothstep(4.5,11.5,distance(xz,uRockXz)))*(1.-roadCover);
     if(grove>0.){
       float grit=n2(xz*14.6)*.35+n2(xz*2.9)*.65;
       vec3 litter=mix(vec3(.080,.047,.022),vec3(.244,.147,.071),grit);
       vec3 ivy=mix(vec3(.036,.064,.028),vec3(.137,.203,.081),grit);
-      surface=mix(surface,mix(litter,ivy,smoothstep(.31,.63,fbm2(xz*4.1))),grove*.91);
+      float moss=smoothstep(.58,.78,fbm2(xz*2.1));
+      surface=mix(surface,mix(litter,ivy,moss*.52),grove*.96);
     }
     float naturalGrain=mix(grains.g*.79+grains.a*.44,grains.b*.65,cliffs);
     diffuseColor.rgb=surface*(1.+naturalGrain*detail*(1.-roadCover));
@@ -1540,7 +1541,7 @@ function materials() {
     plaster:mapped("plaster",0xffffff,.035), stone:mapped("stone",0xffffff,.13), block:mapped("block",0xffffff,.07),
     timber:mapped("timber",0xffffff,.045), zinc:mapped("zinc",0xffffff,.034,.54,.28),
     slate:mapped("slate",0xffffff,.047,.88,.06), asphalt:mapped("asphalt",0xffffff,.035,.96),
-    dirt:mapped("dirt",0xffffff,.078,.99), sandstone:mapped("sandstone",0xffffff,.006,.95),
+    dirt:mapped("dirt",0xffffff,.078,.99), sandstone:mapped("sandstone",0xffffff,.0018,.95),
     asphaltGround,gravelGround,
     glass:solid(0xffffff,.2,.52),
     balustradeGlass:physical({color:0xc4d7d0,roughness:.23,metalness:.16,transparent:true,opacity:.37,depthWrite:false,vertexColors:true,side:T.DoubleSide}),
@@ -3879,26 +3880,49 @@ function cupuleStones(){
   const {outline,pits,grooves}=geo.stoneSurvey;
   const rng=seedRandom(362013),theta=-.79,c=Math.cos(theta),s=Math.sin(theta);
   const toWorld=(u,v)=>[cx+c*u-s*v,cz+s*u+c*v];
+  const stoneGrid=terrainGrids.get("stone");
+  function forestFloor(x,z){
+    // Interpolate the same half-metre triangles used by the Charpine terrain mesh.
+    const [ax,az]=stoneGrid.box;
+    const i=Math.floor((x-ax)*2),j=Math.floor((z-az)*2);
+    const f=(x-ax)*2-i,g=(z-az)*2-j,k=i+j*stoneGrid.w;
+    const h=stoneGrid.heights,w=stoneGrid.w;
+    const a=h[k],b=h[k+1],d=h[k+w],e=h[k+w+1];
+    if(Math.abs(a-e)<Math.abs(d-b)){
+      return f<g?a+g*(d-a)+f*(e-d):a+f*(b-a)+g*(e-b);
+    }
+    return f+g<1?a+f*(b-a)+g*(d-a):e+(1-f)*(d-e)+(1-g)*(b-e);
+  }
+  const rockDatum=forestFloor(cx,cz);
   const cut=(a,b)=>[a[0],a[1],b[0],b[1]];
   const marks=grooves.flatMap(path=>path.map((p,i)=>cut(p,path[(i+1)%path.length])));
   const lineDistance=(x,z,[a,b,u,v])=>{
     const dx=u-a,dz=v-b,f=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1));
     return Math.hypot(x-a-f*dx,z-b-f*dz);
   };
+  function stoneNoise(x,z){
+    const a=Math.floor(x),b=Math.floor(z);
+    const f=smooth(0,1,x-a),g=smooth(0,1,z-b);
+    const n=(i,j)=>noise(i*31+j*81.17);
+    return mix(mix(n(a,b),n(a+1,b),f),mix(n(a,b+1),n(a+1,b+1),f),g);
+  }
   function rockPoint(u,v,r){
-    const [x,z]=toWorld(u,v);
-    let offset=.115+.033*v+.012*Math.sin(u*12+v*4)+.008*Math.sin(v*27+u*10)-.04*r**8;
+    // Preserve the traced engravings in the survey coordinates while shaping the front edge.
+    const front=smooth(-.39,.45,v)*(.23-.52*smooth(.08,.88,u)-.22*smooth(.38,.92,-u));
+    const [x,z]=toWorld(u,v+front);
+    const surface=rockDatum+.135+.063*u+.159*(v+front);
+    let y=Math.max(surface,forestFloor(x,z)+.059)+.009*Math.sin(u*11+v*4)+.005*Math.sin(v*24+u*10)-.025*r**10;
     let stain=1;
     for(const [a,b,w] of pits){
       const f=Math.hypot(a-u,b-v)/w;
-      if(f<1){offset-=w*.54*(1-f*f)**1.7;stain=Math.min(stain,.66+.34*f);}
+      if(f<1){y-=w*.46*(1-f*f)**1.55;stain=Math.min(stain,.69+.31*f);}
     }
     const d=Math.min(...marks.map(m=>lineDistance(u,v,m)));
-    if(d<.007){offset-=.0032*(1-d/.007);stain*=.82+.18*d/.007;}
-    const rough=(noise(u*16+v*33)*noise(u*78-v*54))*.19;
-    const lichen=smooth(.66,.91,noise(u*119-v*37)*.45+noise(u*27+v*58)*.55);
-    const shade=color(0x9b9fa0).lerp(color(0xc2c2a6),rough+lichen*.72);
-    return {p:[x,ground(x,z)+offset,z],shade:shade.multiplyScalar(stain),uv:[u*.66,v*.66]};
+    if(d<.007){y-=.0032*(1-d/.007);stain*=.89+.11*d/.007;}
+    const grit=stoneNoise(u*83,v*87);
+    const lichen=smooth(.58,.76,stoneNoise(u*33,v*30)*.50+stoneNoise(u*11,v*13)*.39+grit*.11);
+    const shade=color(0x9fa1a4).lerp(color(0xe1dccb),lichen*.73+grit*.12);
+    return {p:[x,y,z],shade:shade.multiplyScalar(stain),uv:[u*.66,v*.66]};
   }
   const bands=77,sides=176,rows=[];
   for(let j=0;j<=bands;j++){
@@ -3916,46 +3940,93 @@ function cupuleStones(){
     if(j>0)topTri(batches.sandstone,a.p,c.p,d.p,d.shade,[a.uv,c.uv,d.uv]);
   }
   const rim=rows[bands];
+  const foot=rim.map(({p:[x,y,z]},i)=>{
+    const shrink=.016+noise(i*.19)*.021;
+    const fx=mix(x,cx,shrink),fz=mix(z,cz,shrink);
+    return [fx,forestFloor(fx,fz)-.09,fz];
+  });
   for(let i=0;i<sides;i++){
-    const {p:a}=rim[i],{p:b}=rim[(i+1)%sides];
-    const c=[a[0],ground(a[0],a[2])-.13,a[2]],d=[b[0],ground(b[0],b[2])-.13,b[2]];
-    batches.sandstone.quad(b,a,c,d,color(0x54564b));
+    const j=(i+1)%sides;
+    const a=rim[i].p,b=rim[j].p;
+    const shade=color(0x9a9a8e).lerp(color(0x65675e),noise(i*.31)*.70);
+    const av=[mix(a[0],foot[i][0],.46),mix(a[1],foot[i][1],.39),mix(a[2],foot[i][2],.46)];
+    const bv=[mix(b[0],foot[j][0],.46),mix(b[1],foot[j][1],.39),mix(b[2],foot[j][2],.46)];
+    batches.sandstone.quad(b,a,av,bv,shade,[rim[j].uv,rim[i].uv,[rim[i].uv[0],rim[i].uv[1]+.035],[rim[j].uv[0],rim[j].uv[1]+.035]]);
+    batches.sandstone.quad(bv,av,foot[i],foot[j],shade.clone().multiplyScalar(.93));
   }
-  const [signX,signZ]=toWorld(.22,-1.66),signY=ground(signX,signZ);
-  box("timber",signX,signY+.67,signZ,.083,1.43,.08,-theta,0x9b8060);
-  box("timber",signX,signY+1.23,signZ,.46,.13,.043,-theta,0xa49674);
-  for(const [u,v,w,h] of [[.68,-.85,.31,.14],[-.9,-.64,.21,.09],[1.06,-1.25,.25,.11],[-1.36,-.48,.22,.09],[-1.38,.51,.24,.09],[.95,.63,.14,.06],[.53,-2.21,.23,.12]]){
-    const [x,z]=toWorld(u,v),gy=ground(x,z);
-    ball("sandstone",x,gy-.019,z,w,h,w*.62,-theta,0x7e8172);
+  const [signX,signZ]=toWorld(-.02,-1.11),signY=forestFloor(signX,signZ);
+  const signEdge=rectEdge(signX,signZ,.60,-theta);
+  box("timber",signX,signY+.49,signZ,.094,1.08,.095,-theta,0x826345);
+  box("timber",...signEdge.at(.30,signY+.99,.073),.60,.245,.044,-theta,0x8e806b);
+  sign(signEdge,.30,signY+.99,.097,.584,.228,(ctx,W,H)=>{
+    ctx.fillStyle="#988d7b";
+    ctx.fillRect(0,0,W,H);
+    for(let i=0;i<285;i++){
+      ctx.strokeStyle=i%2?"#514a3939":"#cbc0a24f";
+      const x=noise(i*6.5)*W,y=noise(i*9.38)*H;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+28+noise(i*3.6)*215,y+noise(i*2.6)*8-4);ctx.stroke();
+    }
+    ctx.save();ctx.translate(.16*W,.49*H);ctx.rotate(Math.PI/4);
+    ctx.fillStyle="#aa5f51";ctx.fillRect(-34,-34,68,68);ctx.restore();
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#211f19";
+    ctx.font="bold 55px Arial";
+    for(const [line,y] of [["PIERRE",.22],["À",.50],["CUPULES",.76]])ctx.fillText(line,.66*W,y*H);
+    for(const y of [.16,.81]){
+      ctx.beginPath();ctx.arc(W*.50,H*y,3.5,0,Math.PI*2);ctx.fill();
+    }
+  });
+  for(const [u,v,w,h,yaw] of [[.57,-1.01,.29,.21,.62],[-.9,-.64,.21,.09,.6],[1.25,-1.55,.25,.11,2.2],
+      [-1.37,-.74,.22,.09,1.6],[-1.52,.43,.24,.09,2.6],[1.06,.68,.14,.05,-.3],[.48,-2.21,.23,.12,1.2]]){
+    const [x,z]=toWorld(u,v),gy=forestFloor(x,z);
+    ball("sandstone",x,gy-.028,z,w,h,w*.70,yaw,0x8d9386);
   }
-  for(const [u0,v0] of [[-1.42,-1.2],[1.17,-1.26],[1.75,-1.70],[-1.21,-2.07],[.64,-2.54],[-2.07,-1.24]]){
-    const [x0,z0]=toWorld(u0,v0), y0=ground(x0,z0), H=.31+rng()*.38;
-    for(let n=0;n<17;n++){
-      const a=rng()*Math.PI*2,r=.12+rng()*.35;
-      const end=[x0+Math.cos(a)*r,y0+H*(.38+rng()*.78),z0+Math.sin(a)*r];
-      beam("timber",[x0,y0,z0],end,.007,0x655540,true);
-      for(let i=0;i<9;i++){
-        const A=rng()*Math.PI*2,r=.05+rng()*.135;
-        const p=[end[0]+Math.cos(A)*r,end[1]+(rng()-.47)*.16,end[2]+Math.sin(A)*r];
-        const l=.042+rng()*.041,w=.022+rng()*.032,c=Math.cos(A),s=Math.sin(A);
-        const tint=color([0x5f7747,0x4b663a,0x769451,0x798955,0x425c32][i%5]);
-        const a=[p[0]-c*l,p[1]-.015,p[2]-s*l],b=[p[0]-s*w,p[1]+.014,p[2]+c*w];
-        const d=[p[0]+s*w,p[1]+.010,p[2]-c*w],e=[p[0]+c*l,p[1]-.006,p[2]+s*l];
-        topTri(batches.paint,a,b,e,tint,[[0,0],[.5,1],[1,0]]);
-        topTri(batches.paint,a,e,d,tint.clone().multiplyScalar(.8),[[0,0],[1,0],[.5,1]]);
-      }
+  const root=[[.31,.98],[.44,.83],[.56,.83],[.71,.96],[.86,1.17],[1.06,1.34]];
+  for(let i=1;i<root.length;i++){
+    const [x,z]=toWorld(...root[i-1]),[X,Z]=toWorld(...root[i]);
+    beam("timber",[x,forestFloor(x,z)+.012,z],[X,forestFloor(X,Z)+.010,Z],.041-i*.003,0x746553,true);
+  }
+  // Representative bare stems seen beyond the sign; the forest outside the clearing uses the survey.
+  for(let i=0;i<19;i++){
+    const u=(rng()-.5)*(i<7?6.2:13.1),v=-2.6-rng()*(i<7?2.8:8.0);
+    const [x,z]=toWorld(u,v),y=forestFloor(x,z),h=2.9+rng()*4.2;
+    const leanX=(rng()-.5)*.8,leanZ=(rng()-.5)*.8,diameter=.051+rng()*.082;
+    const at=f=>[x+leanX*f,y+h*f,z+leanZ*f];
+    const bark=[0xaba99e,0xb4b1a4,0x9e9d8f,0x898a82][i%4];
+    let base=[x,y-.06,z];
+    for(let j=0;j<4;j++){
+      const top=at((j+1)*.25);
+      beam("timber",base,[top[0],top[1]+.025,top[2]],diameter*(1-j*.17),bark,true);
+      base=top;
+    }
+    for(const f of [.40,.64,.82]){
+      const a=rng()*Math.PI*2,l=.34+rng()*.74,b=at(f);
+      beam("timber",b,[b[0]+Math.cos(a)*l,b[1]+l*.77,b[2]+Math.sin(a)*l],diameter*.25,bark,true);
     }
   }
-  for(let i=0;i<6800;i++){
-    const angle=rng()*Math.PI*2,radius=.64+rng()**1.5*4.4;
-    const u=Math.cos(angle)*radius,v=Math.sin(angle)*radius;
-    if((u/.97)**2+(v/.66)**2<1)continue;
-    const [x,z]=toWorld(u,v),gy=ground(x,z);
-    const size=.008+rng()*.023;
-    const green=smooth(.35,.7,noise(Math.floor(x*1.7)+Math.floor(z*1.7)*41));
-    const shade=color([0xad7444,0x865332,0xc48b52,0x665036,0xb77b4c,0xc2a176][i%6])
-      .lerp(color(0x597145),green*.85);
-    topTri(batches.paint,[x-size,gy+.009,z],[x+size*.8,gy+.016,z-size*.31],[x+size*.32,gy+.021,z+size],shade,[[0,0],[1,0],[0,1]]);
+  const rockOutline=rim.filter((p,i)=>i%4===0).map(({p})=>p);
+  const onRock=(x,z)=>{
+    let inside=false;
+    for(let i=0,j=rockOutline.length-1;i<rockOutline.length;j=i++){
+      const [a,,b]=rockOutline[i],[c,,d]=rockOutline[j];
+      if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside;
+    }
+    return inside;
+  };
+  for(let i=0;i<15600;i++){
+    const angle=rng()*Math.PI*2,radius=.40+rng()**1.48*(i<10400?4.9:9.0);
+    const [x,z]=toWorld(Math.cos(angle)*radius,Math.sin(angle)*radius);
+    if(onRock(x,z))continue;
+    const gy=forestFloor(x,z);
+    const size=.014+rng()*.024,width=size*(.40+rng()*.30),turn=rng()*Math.PI*2;
+    const dx=Math.cos(turn),dz=Math.sin(turn);
+    const point=(length,across,h)=>[x+dx*length-dz*across,gy+h,z+dz*length+dx*across];
+    const a=point(-size,0,.005),b=point(0,-width,.009),c=point(size,0,.015),d=point(0,width,.007);
+    const shade=color([0xb78253,0x8e603c,0xc79b66,0x8b684c,0xa5744c,0xcaaa7e][i%6]);
+    const fold=point(.15*size,0,.015+rng()*.008);
+    topTri(batches.paint,a,b,fold,shade,[[0,.5],[.5,0],[.5,.5]]);
+    topTri(batches.paint,b,c,fold,shade,[[.5,0],[1,.5],[.5,.5]]);
+    topTri(batches.paint,a,fold,d,shade.clone().multiplyScalar(.79),[[0,.5],[.5,.5],[.5,1]]);
+    topTri(batches.paint,fold,c,d,shade.clone().multiplyScalar(.79),[[.5,.5],[1,.5],[.5,1]]);
   }
 }
 function benchAt(x,z,yaw,y){
@@ -4947,8 +5018,8 @@ function cameraPose(view){
   if(["chapel","cross","mairie"].includes(view.id))position.y=ground(position.x,position.z)+1.65;
   if(view.id==="stone"){
     const [x,z]=geo.landmarks.cupules;
-    target.set(x,ground(x,z)+.12,z);
-    position.set(x+1.28,ground(x+1.28,z+1.50)+1.77,z+1.50);
+    target.set(x-.21,ground(x,z)+.30,z-.20);
+    position.set(x+1.09,ground(x+1.09,z+1.15)+1.56,z+1.15);
   }
   const pose=view.id==="house"?geo.targetHouse.frontPose:null;
   if(pose){
