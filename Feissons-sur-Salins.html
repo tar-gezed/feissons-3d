@@ -710,7 +710,7 @@ const stageGroup = new T.Group();
 const landscape = new T.Group();
 const architecture = new T.Group();
 const foliage = new T.Group();
-let groundDetail, forestFarTexture;
+let groundDetail, roadDetailUniforms, forestFarTexture;
 const scene = new T.Scene();
 scene.add(stageGroup);
 stageGroup.add(landscape, architecture, foliage);
@@ -938,8 +938,30 @@ async function meadowToneTexture() {
 }
 
 const asphaltGLSL=`
-  vec3 asphaltBase(float patches,float wear){
-    return mix(vec3(.177,.172,.158),vec3(.257,.245,.218),patches)*(.92+.16*wear);
+  uniform sampler2D uGroundDetail,uWearAtlas,uWearIndex;
+  uniform vec2 uWearGrid,uWearSize;
+  vec4 groundGrains(vec2 xz,float wide,float patches){
+    return texture2D(uGroundDetail,xz*.42+vec2(wide,patches)*.27)-.5;
+  }
+  vec3 roadWearAt(vec2 xz,vec2 dx,vec2 dy){
+    vec2 position=(xz+vec2(230.,158.))/16.;
+    vec2 cell=floor(position);
+    float fade=1.-smoothstep(25.,80.,distance(cameraPosition,vWorld));
+    if(fade<=0. || any(lessThan(cell,vec2(0.))) || any(greaterThanEqual(cell,uWearGrid)))return vec3(0.);
+    vec3 tile=textureLod(uWearIndex,vec2((cell.x+.5)/uWearGrid.x,1.-(cell.y+.5)/uWearGrid.y),0.).rgb;
+    if(tile.b<=.5)return vec3(0.);
+    vec2 pixel=round(tile.rg*255.)*112.+8.+fract(position)*96.;
+    vec2 axis=vec2(6.,-6.)/uWearSize;
+    return textureGrad(uWearAtlas,vec2(pixel.x/uWearSize.x,1.-pixel.y/uWearSize.y),dx*axis,dy*axis).rgb*fade;
+  }
+  vec3 roadVerge(float wear,float grain){
+    return mix(vec3(.178,.132,.083),vec3(.281,.245,.181),wear)*(1.+grain*2.);
+  }
+  vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margin,vec3 verge){
+    vec3 asphalt=mix(vec3(.177,.172,.158),vec3(.257,.245,.218),patches)*(.92+.16*wear);
+    asphalt=mix(asphalt,vec3(.236,.210,.174),margin*(.20+.22*wear));
+    asphalt*=1.-.32*smoothstep(.075,.56,roadWear.r)-.24*roadWear.g;
+    return mix(asphalt,verge,roadWear.b*.50)*(1.+grains.r*.75);
   }
 `;
 
@@ -964,11 +986,14 @@ async function terrainMaterial(){
   ]);
   forestFarTexture=forestFar;
   groundDetail=groundDetailTexture();
-  const uniforms={
+  roadDetailUniforms={
     uWearAtlas:{value:wearAtlas},uWearIndex:{value:wearIndex},
     uWearGrid:{value:new T.Vector2(...wearData.grid)},uWearSize:{value:new T.Vector2(...wearData.size)},
+    uGroundDetail:{value:groundDetail}
+  };
+  const uniforms={
+    ...roadDetailUniforms,
     uRockXz:{value:new T.Vector2(...geo.landmarks.cupules.slice(0,2))},
-    uGroundDetail:{value:groundDetail},
     uMeadowTone:{value:meadowTone},uMeadowBox:{value:new T.Vector4(...geo.texturesBox.village)},
     uRoadCore:{value:roadCore},uRoadCoreBox:{value:new T.Vector4(...geo.texturesBox.ignRoadCore)},
     uRoadVillage:{value:roadVillage},uRoadVillageBox:{value:new T.Vector4(...villageSurfaceBox)},
@@ -979,11 +1004,10 @@ async function terrainMaterial(){
     uniforms["uBox"+i]={value:new T.Vector4(...geo.texturesBox[names[i]])};
   }
   const declarations=glslNoise+asphaltGLSL+`
-    uniform sampler2D uLand0,uLand1,uLand2,uRoadCore,uRoadVillage,uGroundDetail,uMeadowTone,uLandFar;
+    uniform sampler2D uLand0,uLand1,uLand2,uRoadCore,uRoadVillage,uMeadowTone,uLandFar;
     uniform vec4 uBoxFar;
     uniform vec4 uBox0,uBox1,uBox2,uRoadCoreBox,uRoadVillageBox,uMeadowBox;
-    uniform vec2 uRockXz,uWearGrid,uWearSize;
-    uniform sampler2D uWearAtlas,uWearIndex;
+    uniform vec2 uRockXz;
     float edge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}
     vec4 groundMask(sampler2D tex,vec2 x,vec4 b,vec2 dx,vec2 dy){
       vec2 scale=vec2(1.,-1.)/(b.zw-b.xy);
@@ -1061,18 +1085,7 @@ async function terrainMaterial(){
     float roadCover=dot(weights,vec4(1.));
     // Soft dusty edges track the footprint; there is no second road mesh to flicker against it.
     float margin=4.*roadCover*(1.-roadCover);
-    vec3 roadWear=vec3(0.);
-    vec2 wearPosition=(xz+vec2(230.,158.))/16.;
-    vec2 wearCell=floor(wearPosition);
-    float wearFade=1.-smoothstep(25.,80.,distance(cameraPosition,vWorld));
-    if(wearFade>0. && all(greaterThanEqual(wearCell,vec2(0.))) && all(lessThan(wearCell,uWearGrid))){
-      vec3 tile=textureLod(uWearIndex,vec2((wearCell.x+.5)/uWearGrid.x,1.-(wearCell.y+.5)/uWearGrid.y),0.).rgb;
-      if(tile.b>.5){
-        vec2 pixel=round(tile.rg*255.)*112.+8.+fract(wearPosition)*96.;
-        vec2 axis=vec2(6.,-6.)/uWearSize;
-        roadWear=textureGrad(uWearAtlas,vec2(pixel.x/uWearSize.x,1.-pixel.y/uWearSize.y),dx*axis,dy*axis).rgb*wearFade;
-      }
-    }
+    vec3 roadWear=roadWearAt(xz,dx,dy);
     // Road materials, worn verges and the aggregate bank only contribute where they have
     // weight; elsewhere they are multiplied by exactly zero, so their noise and colours are
     // skipped. The grain lookup stays unconditional to keep its implicit mip selection.
@@ -1081,9 +1094,9 @@ async function terrainMaterial(){
     float wear=0.;
     if(roads||verges||screeArea)wear=n2(xz*1.15);
     // One mipmapped sample gives each surface a different grain at the same metre scale.
-    vec4 grains=texture2D(uGroundDetail,xz*.42+vec2(wide,patches)*.27)-.5;
+    vec4 grains=groundGrains(xz,wide,patches);
     vec3 roadSurface=surface;
-    vec3 verge=mix(vec3(.178,.132,.083),vec3(.281,.245,.181),wear)*(1.+grains.b*2.);
+    vec3 verge=roadVerge(wear,grains.b);
     if(verges)surface=mix(surface,verge,roadWear.b*.69);
     // Exposed aggregate behind the embedded retaining blocks at the village entrance.
     // The fade keeps the uphill edge irregular and the paved road is composited over it.
@@ -1101,19 +1114,13 @@ async function terrainMaterial(){
       surface=mix(surface,mineral*(1.+grains.b*1.6),scree*.91);
     }
     if(roads){
-      vec3 asphalt=asphaltBase(patches,wear);
-      asphalt=mix(asphalt,vec3(.236,.210,.174),margin*(.20+.22*wear));
-      float fissure=smoothstep(.075,.56,roadWear.r);
-      asphalt*=1.-.32*fissure-.24*roadWear.g;
+      vec3 asphalt=asphaltColor(patches,wear,grains,roadWear,margin,verge);
       vec3 trail=mix(vec3(.193,.144,.096),vec3(.318,.262,.187),patches*.65+wear*.35);
       trail=mix(trail,roadSurface,margin*(.18+.35*wear));
       vec3 gravel=mix(vec3(.222,.184,.137),vec3(.352,.320,.262),patches*.65+wear*.35);
       vec3 concrete=mix(vec3(.244,.242,.221),vec3(.333,.324,.296),patches*.65+wear*.35);
-      vec4 grainGain=vec4(.75,1.0,1.42,.40);
-      asphalt=mix(asphalt,verge,roadWear.b*.50);
-      surface=surface*(1.-roadCover)+
-        weights.x*asphalt*(1.+grains.r*grainGain.x)+weights.y*trail*(1.+grains.g*grainGain.y)+
-        weights.z*gravel*(1.+grains.b*grainGain.z)+weights.w*concrete*(1.+grains.a*grainGain.w);
+      surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail*(1.+grains.g)+
+        weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.a*.40);
     }
     float grove=1.-smoothstep(2.8,6.8,distance(xz,uRockXz));
     if(grove>0.){
@@ -1517,12 +1524,12 @@ function materials() {
   const solid=(base,roughness=.8,metalness=0)=>physical({color:base,roughness,metalness,vertexColors:true,side:T.DoubleSide});
   const detailUniform={uGroundDetail:{value:groundDetail}};
   const detailSampler="uniform sampler2D uGroundDetail;";
-  const asphaltGround=physical({roughness:.98,vertexColors:true,side:T.DoubleSide},{
-    key:"asphalt apron",uniforms:detailUniform,declarations:detailSampler+glslNoise+asphaltGLSL,
-    fragment:`vec2 p=vWorld.xz;
-      float patches=fbm2(p*.16),wide=fbm2(p*.018);
-      float aggregate=texture2D(uGroundDetail,p*.42+vec2(wide,patches)*.27).r-.5;
-      diffuseColor.rgb*=asphaltBase(patches,n2(p*1.15))*(1.+aggregate*.58);`
+  const asphaltGround=physical({roughness:.98,side:T.DoubleSide},{
+    key:"asphalt surface",uniforms:roadDetailUniforms,declarations:glslNoise+asphaltGLSL,
+    fragment:`vec2 xz=vWorld.xz;
+      float patches=fbm2(xz*.16),wide=fbm2(xz*.018),wear=n2(xz*1.15);
+      vec4 grains=groundGrains(xz,wide,patches);
+      diffuseColor.rgb=asphaltColor(patches,wear,grains,roadWearAt(xz,dFdx(xz),dFdy(xz)),0.,roadVerge(wear,grains.b));`
   });
   const gravelGround=physical({roughness:.98,vertexColors:true,side:T.DoubleSide},{
     key:"gravel apron",uniforms:detailUniform,declarations:detailSampler,
