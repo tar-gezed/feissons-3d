@@ -5678,27 +5678,57 @@ function addStreetFacade(model,site) {
     const front=edges[4],west=edges[8],lowerSide=edges[7],service=edges[0];
     const w=front.len,wood=0x886b53;
     const first=39.36,second=42.26;
-    facadePanel(front,"stone",0,w,35.43,36.43,first-.13,first-.13,color(0xa49b8c),.018);
+    facadePanel(front,"stone",0,w,35.43,36.43,first-.13,first-.13,color(0xc5bbab),.018);
     for(const [height,depth] of [[first,1.57],[second,.93]]){
       fixtureBox(front,"plaster",w*.50,height-.11,depth*.46,w*.99,.21,depth,0xbcb4a7);
       metalRail(front,.17,w-.17,height,depth-.075,0x686862);
-      for(const u of [.18,w-.18]){
+      for(const u of (height===first?[.18]:[.18,w-.18])){
         const returnEdge=segment(
           [front.at(u,0,.09)[0],front.at(u,0,.09)[2]],
           [front.at(u,0,depth-.075)[0],front.at(u,0,depth-.075)[2]],1);
         metalRail(returnEdge,0,returnEdge.len,height,0,0x686862);
       }
-      for(const f of [.27,.72])openGlazing(front,w*f,height+.98,1.10,1.92,wood,true);
+      for(const [f,width] of [[.22,1.07],[.54,1.01],[.86,.76]]){
+        openGlazing(front,w*f,height+.98,width,1.92,wood,true);
+        const u=w*f;
+        fixtureBox(front,"timber",u,height+1.51,.183,width,.056,.055,wood);
+      }
+    }
+    const [tx,,tz]=front.at(w-.08,0,.99);
+    const flight=segment([tx-2.90,tz+2.50],[tx,tz],1);
+    const lower=ground(flight.a[0],flight.a[1])+.073;
+    const steps=Math.max(8,Math.round((first-lower)/.185));
+    for(let i=0;i<steps;i++){
+      const u=(i+.5)*flight.len/steps,top=mix(lower,first,(i+1)/steps);
+      const bottom=Math.max(lower-.21,top-.35);
+      fixtureBox(flight,"stone",u,(bottom+top)*.5,0,flight.len/steps+.019,top-bottom,.96,0xc1b6a4);
+      fixtureBox(flight,"plaster",u,top-.031,0,flight.len/steps+.022,.061,.99,0xc6beb1);
+    }
+    for(const side of [-.46,.46]){
+      beam("stone",flight.at(0,lower-.24,side),flight.at(flight.len,first-.24,side),.18,0xb4a999);
+      beam("iron",flight.at(0,lower+.83,side),flight.at(flight.len,first+.83,side),.046,0x666766);
+      for(let j=0;j<=9;j++){
+        const f=j/9,u=f*flight.len,y=mix(lower,first,f);
+        beam("iron",flight.at(u,y+.04,side),flight.at(u,y+.82,side),.029,0x676966);
+      }
     }
     const roofAt=(x,z)=>Math.min(
       46.7064+.2699*(x-71)+.1327*(z-111),
       50.0146-.2656*(x-71)-.1323*(z-111));
-    const grille=(e,f,y,ww,hh)=>{
+    const grille=(e,f,y,ww,hh,lattice=false)=>{
       const u=e.len*f;
       const [ax,,az]=e.at(u-ww/2,0),[bx,,bz]=e.at(u+ww/2,0);
       if(y+hh*.5+.17>Math.min(roofAt(ax,az),roofAt(bx,bz)))return;
       fixtureBox(e,"paint",u,y,.030,ww,hh,.063,0x383731);
-      for(let k=1;k<=4;k++)fixtureBox(e,"timber",e.len*f+(k/5-.5)*ww,y,.074,.067,hh,.046,wood);
+      if(lattice){
+        for(const side of [-1,1])for(let k=-3;k<=3;k++){
+          const shift=k*.20,a=Math.max(-ww/2,-hh/2-shift),b=Math.min(ww/2,hh/2-shift);
+          if(b-a>.02)beam("iron",e.at(u+a,y+side*(a+shift),.080),
+            e.at(u+b,y+side*(b+shift),.080),.022,0x837361);
+        }
+      }else{
+        for(let k=1;k<=4;k++)fixtureBox(e,"timber",u+(k/5-.5)*ww,y,.074,.067,hh,.046,wood);
+      }
     };
     for(const f of [.26,.59,.84])grille(front,f,45.05,1.00,.54);
     door(front,.22,36.37,2.96,2.60,0x746253);
@@ -5707,18 +5737,27 @@ function addStreetFacade(model,site) {
     door(front,.87,36.67,1.25,2.05,0x81634c);
     for(const e of [west,lowerSide]){
       for(const [f,y] of [[.20,38.97],[.52,39.68],[.80,39.68],[.21,41.15],[.52,41.80],[.79,41.80],[.21,43.18],[.51,43.43],[.78,43.15]]){
-        grille(e,f,y,.79,.70);
+        grille(e,f,y,.79,.70,true);
       }
       for(const f of [.27,.70]){
         const [x,,z]=e.at(e.len*f,0,.33);
         door(e,f,ground(x,z)+.06,1.46,2.04,0x7b624d);
       }
     }
-    for(const f of [.14,.72]){
+    for(const [f,width,height] of [[.16,2.78,2.85],[.68,1.44,2.37]]){
       const [x,,z]=service.at(service.len*f,0,.36);
-      door(service,f,ground(x,z)+.08,2.34,2.64,0x767673);
+      door(service,f,ground(x,z)+.08,width,height,0x767673);
     }
-    for(const f of [.30,.38,.46,.83])window(service,f,41.41,.52,.65,0x888477);
+    for(const y of [40.25,42.53,44.74]){
+      for(const f of [.849,.889,.929]){
+        const u=service.len*f,[x,,z]=service.at(u,0);
+        if(y+.51<roofAt(x,z))openGlazing(service,u,y,.32,.78,0xb9b2a0);
+      }
+    }
+    const hoodU=service.len*.68;
+    const [hx,,hz]=service.at(hoodU,0,.33),hood=ground(hx,hz)+2.47;
+    sheet("zinc",service.at(hoodU-.91,hood+.21,.01),service.at(hoodU+.91,hood+.21,.01),
+      service.at(hoodU+.91,hood,.65),service.at(hoodU-.91,hood,.65),0x777a78);
     const east=edges[1];
     window(east,.63,42.17,.67,.75,0x8c8478);
   } else if(number===93){
