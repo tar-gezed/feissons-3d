@@ -18,6 +18,22 @@
     {"kind": "concrete", "note": "Chalet 128: pale concrete drive from the road to the garage apron, on the level strip of the terrain below the retaining wall (embedded IGN orthophoto, Street View 0O6tLN, IibQbZ)",
      "points": [[-25.5, 168.2], [-31, 167.6], [-34.5, 168.55], [-38.5, 169.75], [-42.5, 170.35], [-47, 170.4], [-50, 170.5], [-64.5, 171.0], [-66, 174.2], [-50, 174.8], [-44, 174.4], [-38, 174.2], [-33, 173.2], [-27, 172.0]]},
     {"kind": "gravel", "note": "House 65: beaten-earth and gravel yard between the lane, the carport under the house and building 130; it was drawn as concrete with an asphalt patch (embedded IGN orthophoto, Street View DhfYwb)",
-     "points": [[-61.5, 224.6], [-57, 223.1], [-50, 221.6], [-44.5, 221.6], [-43.5, 229.5], [-47, 231], [-52, 232.5], [-57.5, 233], [-59.5, 230]]}
+     "points": [[-61.5, 224.6], [-57, 223.1], [-50, 221.6], [-44.5, 221.6], [-43.5, 229.5], [-47, 231], [-52, 232.5], [-57.5, 233], [-59.5, 230]]},
+    {"kind": "grass", "note": "Lower Villard: clear the generalized lower-lane outline before tracing the actual paved edges (PCRS Savoie Ortho5cm_PCRS73, Lambert-93)",
+     "points": [[-65.0, 312.5], [-65.0, 307.5], [-61.25, 302.35], [-59.8, 299.1], [-56.4, 294.0], [-50.3, 292.25], [-40.85, 291.15], [-38.1, 295.15], [-36.55, 298.35], [-32.0, 301.65], [-27.5, 306.65], [-22.2, 315.2], [-31.1, 315.2], [-31.25, 314.45], [-36.35, 308.4], [-41.45, 303.05], [-45.25, 301.4], [-53.0, 302.0], [-56.85, 306.7], [-61.1, 313.0], [-62.95, 315.35], [-65.0, 315.35]]},
+    {"kind": "asphalt", "note": "Lower Villard: curving local lane and continuous court at house 3, with narrower edges alongside shed 37 (PCRS Savoie, Street View 0ABRCE and rkezi01, October 2024)",
+     "points": [[-65.0, 311.35], [-64.05, 309.1], [-62.7, 306.25], [-61.15, 303.7], [-60.1, 300.7], [-58.85, 298.65], [-57.25, 297.05], [-55.85, 295.2], [-54.55, 294.4], [-52.55, 292.75], [-52.0, 289.05], [-49.9, 287.95], [-47.3, 286.8], [-44.3, 285.75], [-41.8, 285.15], [-41.75, 288.05], [-41.35, 290.7], [-40.7, 292.95], [-39.6, 295.1], [-38.45, 297.3], [-37.35, 299.4], [-35.65, 301.65], [-33.9, 304.1], [-31.7, 307.0], [-29.6, 309.75], [-27.3, 312.4], [-24.9, 314.95], [-22.75, 316.8], [-24.0, 319.75], [-26.7, 317.0], [-29.1, 314.25], [-31.2, 311.75], [-33.75, 308.65], [-36.0, 305.75], [-38.6, 302.65], [-40.25, 301.05], [-41.85, 299.5], [-44.05, 298.55], [-46.1, 298.0], [-48.15, 297.8], [-49.75, 298.15], [-51.4, 298.65], [-52.9, 299.65], [-54.6, 300.8], [-55.8, 301.8], [-57.05, 302.95], [-58.25, 304.85], [-59.4, 306.8], [-60.85, 308.9], [-62.1, 311.4], [-63.25, 313.8], [-64.15, 316.05], [-65.0, 317.65], [-66.1, 317.1]]},
+    {"kind": "asphalt", "note": "House 3: narrow continuation of the court under the balcony up to the downhill facade, located from the BD TOPO footprint",
+     "points": [[-56.98, 290.36], [-46.65, 285.55], [-45.51, 288.01], [-47.01, 289.3], [-51.11, 290.88], [-55.82, 292.98]]},
+    {"kind": "concrete", "note": "House 3: pale apron between the right garage and the asphalt court, with its irregular repair edge (PCRS Savoie, Street View 0ABRCE and Sh1AwQ, October 2024)",
+     "points": [[-47.45, 286.85], [-44.25, 285.75], [-41.8, 285.15], [-41.85, 287.55], [-41.7, 289.5], [-41.3, 291.4], [-41.2, 292.1], [-42.8, 291.75], [-44.05, 291.15], [-44.85, 291.15], [-45.3, 290.35], [-45.6, 289.3], [-46.4, 288.35]]},
+    {"kind": "concrete", "note": "House 3: light apron in front of the small timber lean-to, with a rounded edge in the asphalt (PCRS Savoie, Street View 0ABRCE, October 2024)",
+     "points": [[-51.0, 288.95], [-49.95, 288.7], [-49.2, 290.15], [-48.65, 290.75], [-48.3, 291.75], [-48.35, 292.5], [-49.5, 292.8], [-50.05, 291.4], [-50.4, 290.5]]},
+    {"kind": "asphalt", "note": "Shed 37: short asphalt infill between the pavement and the garage sill, preserving the grassy parking bay to the northeast (Street View rkezi01 and QzTm5t)",
+     "points": [[-55.08, 303.07], [-58.66, 308.53], [-60.48, 308.39], [-61.36, 306.67], [-59.83, 304.03], [-57.62, 302.48], [-56.25, 301.95], [-55.58, 302.60]]},
+    {"kind": "concrete", "note": "House 3: continue the concrete access under the eave to the garage wall (Street View Sh1AwQ, BD TOPO footprint)",
+     "points": [[-47.40, 286.30], [-46.42, 285.84], [-45.68, 286.11], [-43.50, 285.74], [-42.42, 285.17], [-41.8, 285.10], [-41.81, 287.01], [-44.66, 288.18], [-46.17, 288.12]]},
+    {"kind": "concrete", "note": "Shed 37: narrow concrete sill where the garage opens onto the paved lane (Street View QzTm5t and rkezi01, October 2024; BD TOPO footprint)",
+     "points": [[-55.11, 303.22], [-56.97, 305.90], [-57.41, 305.61], [-55.55, 302.91]]}
   ]
 }
