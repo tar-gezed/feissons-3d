@@ -3802,7 +3802,7 @@ function textSign(edge,w,y,depth,ww,hh,text,front,bg){
     ctx.fillText(text,W/2,H/2,W-56);
   });
 }
-function archFace(e,w,y,ww,hh,inside,surround,depth=.19){
+function archFace(e,w,y,ww,hh,inside,surround,depth=.19,surroundMat="stone"){
   const radius=ww/2,spring=y+hh-radius;
   const inset=color(inside==="glass"?0x23272a:inside==="paint"?surround:0x685340);
   facadePanel(e,inside,w-radius,w+radius,y,y,spring,spring,inset,depth);
@@ -3816,10 +3816,10 @@ function archFace(e,w,y,ww,hh,inside,surround,depth=.19){
     else batches[inside].tri(a,c,b,shade,uv);
     const d=p(radius+.15,t0),f=p(radius+.15,t1);
     const sh=color(surround).multiplyScalar(.87+noise(i)*.26);
-    if(e.normal[0]*e.along[1]-e.normal[1]*e.along[0]>0)batches.stone.quad(a,d,f,b,sh);
-    else batches.stone.quad(b,f,d,a,sh);
+    if(e.normal[0]*e.along[1]-e.normal[1]*e.along[0]>0)batches[surroundMat].quad(a,d,f,b,sh);
+    else batches[surroundMat].quad(b,f,d,a,sh);
   }
-  for(const side of [-1,1])fixtureBox(e,"stone",w+side*(radius+.073),mix(y,spring,.5),depth-.018,.15,spring-y,.22,surround);
+  for(const side of [-1,1])fixtureBox(e,surroundMat,w+side*(radius+.073),mix(y,spring,.5),depth-.018,.15,spring-y,.22,surround);
 }
 function sundial(edge,w,y,side){
   sign(edge,w,y,.13,side,side,(ctx,W,H)=>{
@@ -4019,7 +4019,8 @@ function addCivicCampus(){
   };
   const house=[[-.50,.42],[12.79,.47],[12.76,8.81],[-.45,8.79]].map(q=>at(...q));
   const outside=[[-.97,-.11],[13.22,-.10],[13.20,9.29],[-.90,9.26]];
-  const wallEdges=surveyWalls(house,(x,z)=>height(x,z)-.095,"plaster",color(0xe4d2b8),52.53);
+  // Street View LqfyHs / n21lfl (2024): salmon roughcast, smooth light grey surrounds and door arch.
+  const wallEdges=surveyWalls(house,(x,z)=>height(x,z)-.095,"plaster",color(0xffcfae),52.53);
   const front=wallEdges[0],east=wallEdges[1],south=wallEdges[2];
   fitWallTop(front,"plaster",(x,z)=>height(x,z)-.084,color(0xedc39d),52.50,.011);
   for(const [i,P] of planes.entries()){
@@ -4051,7 +4052,7 @@ function addCivicCampus(){
   const threshold=front.at(front.len*.163,0,.31);
   const floor=ground(threshold[0],threshold[2])+.115;
   const door=front.len*.163, width=1.44, spring=floor+1.86;
-  archFace(front,door,floor,width,2.57,"glass",0xc1c8c5,.145);
+  archFace(front,door,floor,width,2.57,"glass",0xe2e3de,.145,"plaster");
   for(const dx of [-.69,0,.69])fixtureBox(front,"timber",door+dx,floor+.926,.19,.07,1.85,.069,0x765443);
   fixtureBox(front,"timber",door,spring,.192,1.46,.097,.069,0x7e5b43);
   for(let i=1;i<8;i++){
@@ -4066,7 +4067,7 @@ function addCivicCampus(){
   const shutter=color(0x714638);
   for(const frac of [.148,.378,.612,.850]){
     const pos=front.len*frac,y=floor+4.18;
-    fixtureBox(front,"stone",pos,y,.060,1.121,1.73,.136,0xc2cbc8);
+    fixtureBox(front,"plaster",pos,y,.060,1.121,1.73,.136,0xe4e6e2);
     fixtureBox(front,"timber",pos,y,.136,.956,1.556,.085,0x674f43);
     fixtureBox(front,"homeGlass",pos,y,.186,.831,1.421,.024,0xa6b6c1);
     fixtureBox(front,"timber",pos,y,.203,.058,1.42,.052,0x7e6050);
@@ -4080,7 +4081,7 @@ function addCivicCampus(){
       }
       for(const d of [-.221,.221])fixtureBox(front,"timber",u+d,y,.153,.035,1.55,.038,0x7c5646);
     }
-    fixtureBox(front,"stone",pos,y-.81,.158,1.38,.11,.263,0xc4c8c2);
+    fixtureBox(front,"plaster",pos,y-.81,.158,1.38,.11,.263,0xdfe1dc);
     const a=front.at(pos-.49,y-.54,.245),b=front.at(pos+.49,y-.54,.245);
     beam("iron",a,b,.026,0x514f49);
     for(let j=0;j<7;j++){
@@ -4089,19 +4090,19 @@ function addCivicCampus(){
   }
   for(const [f,isGlass] of [[.418,false],[.665,true]]){
     const w=front.len*f;
-    fixtureBox(front,"stone",w,floor+1.13,.074,1.35,1.91,.121,0xb2b9b6);
-    fixtureBox(front,isGlass?"glass":"paint",w,floor+1.15,.143,1.11,1.66,.039,isGlass?0x6a7a81:0x7c9298);
+    fixtureBox(front,"plaster",w,floor+1.13,.074,1.35,1.91,.121,0xdcdfdb);
+    fixtureBox(front,isGlass?"glass":"paint",w,floor+1.15,.143,1.11,1.66,.039,isGlass?0x6a7a81:0xa9adaa);
     if(isGlass)fixtureBox(front,"timber",w,floor+1.15,.176,.054,1.65,.059,0x6e5344);
-    fixtureBox(front,"stone",w,floor+.244,.169,1.43,.115,.28,0xc2c4bc);
+    fixtureBox(front,"plaster",w,floor+.244,.169,1.43,.115,.28,0xd8dad5);
   }
   const plaque=front.len*.532;
-  archFace(front,plaque,floor+1.68,.62,1.05,"paint",0xbfc2b9,.101);
+  archFace(front,plaque,floor+1.68,.62,1.05,"paint",0xe0e1dc,.101,"plaster");
   textSign(front,plaque,floor+2.18,.197,.50,.48,"1914–1918","#62665f","#e6e5d8");
   for(let k=0;k<12;k++){
     const a=k*Math.PI/6,p=front.at(plaque+.122*Math.cos(a),floor+2.47+.13*Math.sin(a),.204);
     ball("paint",...p,.023,.042,.019,a,0x596052);
   }
-  fixtureBox(front,"stone",plaque,floor+1.60,.245,.87,.18,.32,0xb5b9b4);
+  fixtureBox(front,"plaster",plaque,floor+1.60,.245,.87,.18,.32,0xd2d4cf);
   for(const f of [.25,.309,.770,.837]){
     fixtureBox(front,"paint",front.len*f,floor+1.26,.108,.67,.68,.11,0xb0b6af);
     fixtureBox(front,"paint",front.len*f,floor+1.26,.175,.59,.60,.022,0xe4e4d7);
@@ -4109,7 +4110,7 @@ function addCivicCampus(){
   const mast=front.at(door+.26,floor+3.96,.16), tip=front.at(door+.26,floor+4.15,.82);
   beam("iron",mast,tip,.026,0x757676,true);
   for(const [i,c] of [0x264779,0xe5e7df,0x963c3f].entries())fixtureBox(front,"paint",door+.06+i*.125,floor+3.66,.61,.125,.51,.025,c);
-  fitWallTop(east,"plaster",(x,z)=>height(x,z)-.083,color(0xe7bf9f),52.53,.012);
+  fitWallTop(east,"plaster",(x,z)=>height(x,z)-.083,color(0xffcfae),52.53,.012);
   for(const [u,ww,hh] of [[east.len*.21,.91,1.15],[east.len*.60,.45,.54]]){
     const y=floor+4.51;
     fixtureBox(east,"stone",u,y,.076,ww+.21,hh+.23,.14,0xc5cac4);
@@ -4867,7 +4868,9 @@ function addFixtures(sites){
       box("iron",x,y+1.07,z,.10,1.36,.10,.20,0x544c3c);
       box("iron",x,y+1.35,z,.61,.087,.084,.20,0x544c3c);
     }
-    if(kind==="memorial"){
+    // The OSM "memorial" point in front of the mairie is the 1914-1918 plaque already modelled on the
+    // facade (Street View n21lfl, LqfyHs): no free-standing monument stands on the pavement.
+    if(kind==="memorial"&&Math.hypot(x+21.13,z-4.88)>3){
       box("stone",x,y+.15,z,1.38,.29,.94,-.27,0xc1b6a1);
       box("stone",x,y+.96,z,.73,1.52,.46,-.27,0xc6b9a4);
       box("iron",x-.09,y+1.08,z+.24,.52,.65,.057,-.27,0x554941);
