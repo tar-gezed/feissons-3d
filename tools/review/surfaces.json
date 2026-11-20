@@ -161,6 +161,8 @@
     {"kind": "gravel", "note": "Building 87: pale gravel strip along its south front, up to the garden (Savoie PCRS 5 cm)",
      "points": [[-74.2, 70.4], [-60.0, 70.0], [-60.0, 73.6], [-66.0, 73.8], [-72.0, 74.0], [-74.0, 73.0]]},
     {"kind": "asphalt", "note": "Chalet 55: asphalt forecourt from the road to the two garage doors of the road gable (Savoie PCRS 5 cm, Street View 8oNLYp, Oct. 2024)",
-     "points": [[-23.0, 173.0], [-11.6, 170.4], [-11.0, 175.8], [-13.5, 174.7], [-16.11, 175.28], [-19.08, 175.95], [-22.18, 176.64], [-23.3, 176.9]]}
+     "points": [[-23.0, 173.0], [-11.6, 170.4], [-11.0, 175.8], [-13.5, 174.7], [-16.11, 175.28], [-19.08, 175.95], [-22.18, 176.64], [-23.3, 176.9]]},
+    {"kind": "asphalt", "note": "Building 89: the lane asphalt runs up to the white service wall and its plank doors (Savoie PCRS 5 cm, Street View vKrYay, Oct. 2024)",
+     "points": [[61.0, 101.6], [83.6, 112.9], [85.6, 108.8], [63.4, 97.6]]}
   ]
 }
