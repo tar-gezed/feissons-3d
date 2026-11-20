@@ -6301,6 +6301,7 @@ const streetFacades = {
     split:(e,i)=>i<2?25.47:i===2?26.5:24.9,masonry:()=>false,plainRoof:true},
   BATIMENT0000002223236623:{number:155,wall:0xa69b87,stone:0xaca898,wood:0x95765b,
     split:34.04,roofType:"zinc",roof:0x788087,plainRoof:true},
+  BATIMENT0000000216586900:{number:149, wall:0xf3f2ee, stone:0xbcb6a8, wood:0xc4945e, masonry:()=>false, split:66.1},
   BATIMENT0000000216583896:{number:129, wall:0xd9b98d, stone:0xb7ab98, wood:0x5f4532, masonry:()=>false,
     split:e=>e.normal[1]>.59?61.42:e.normal[1]<-.6?66:59.44},
   BATIMENT0000002493159819:{number:157, wall:0xf0ede4, stone:0xb9b4a8, wood:0x8f4b30, overhang:.9, masonry:()=>false,
@@ -11669,12 +11670,50 @@ function addLodgingFronts(sites){
   const nw=sites.get("schoolNorthwest");
   if(nw){
     const e=faceToward(nw,[.2,.99]),w=e.len;
-    const p=e.at(w*.5,0,.13),y=ground(p[0],p[2]);
-    for(const f of [.19,.42,.64,.84]){
-      windowFrame(e,w*f,y+1.43,.79,1.10,color(0x89735f),false);
+    // South front from Street View n21lflZk (2024): columns projected on the wall, heights scaled on the
+    // ground-to-apex span. Low cellar storey with an arched door and a woodpile, a gallery at 2.85 m with
+    // outside stairs at both ends, a shorter balcony at 5.1 m, brown plank shutters, white render.
+    {
+      const F=segment([-31.9,-14.2],[-50.3,-9.0],1),g=u=>{const [x,,z]=F.at(u,0,.5);return ground(x,z);};
+      const y0=58.5,rail=0x8a7a68,sh=0x8b6448;
+      const shutterPair=(u,yc,ww,hh)=>{
+        fixtureBox(F,"glass",u,yc,.05,ww,hh,.03,0x3c4246);
+        for(const s of [-1,1])fixtureBox(F,"timber",u+s*ww*.27,yc,.09,ww*.52,hh,.05,sh);
+      };
+      fittedBalcony(F,6.3,y0+2.85,4.6,1.15,rail);
+      fittedBalcony(F,6.35,y0+5.1,3.7,1.0,rail);
+      fittedBalcony(F,9.2,y0+2.75,1.6,.9,0xe8e4da);
+      fittedBalcony(F,9.2,y0+5.0,1.6,.9,0xe8e4da);
+      shutterPair(6.6,y0+5.95,.9,1.8);shutterPair(6.6,y0+3.6,.9,1.5);
+      shutterPair(4.0,y0+3.75,.85,1.8);shutterPair(2.0,y0+3.95,1.0,1.1);
+      shutterPair(3.9,y0+6.55,.9,.95);shutterPair(11.4,y0+8.4,.6,.7);shutterPair(10.0,y0+8.4,.6,.7);
+      const ad=6.2,ab=g(ad);
+      fixtureBox(F,"timber",ad,ab+.6,.05,.9,1.2,.08,0x8a5e3e);
+      for(let k=0;k<=6;k++){const t=Math.PI*k/6;fixtureBox(F,"plaster",ad+Math.cos(t)*.52,ab+1.2+Math.sin(t)*.42,.06,.2,.16,.1,0xd8d2c4);}
+      for(let r=0;r<6;r++)for(let c=0;c<5;c++){
+        const [x,,z]=F.at(4.25+c*.3,0,.45);
+        object(sphereGeometry,"timber",x,g(4.8)+.15+r*.27,z,.14,.13,.4,F.yaw+Math.PI/2,color(0x9a7652).multiplyScalar(.85+.3*((r*7+c*3)%5)/5));
+      }
+      fixtureBox(F,"timber",3.5,g(3.5)+.975,.06,.95,1.95,.10,0x6b4a33);
+      const flight=(u0,u1,top)=>{
+        const n=Math.max(4,Math.round((top-g(u0))/.19));
+        for(let i=1;i<=n;i++){
+          const u=mix(u0,u1,i/n),yy=mix(g(u0),top,i/n);
+          fixtureBox(F,"timber",u,yy-.03,1.25,Math.abs(u1-u0)/n+.04,.05,.95,0x8f7b63);
+        }
+        beam("timber",F.at(u0,g(u0)+.95,1.7),F.at(u1,top+.95,1.7),.04,rail);
+        for(let i=0;i<=4;i++){const u=mix(u0,u1,i/4),yy=mix(g(u0),top,i/4);beam("timber",F.at(u,yy,1.7),F.at(u,yy+.95,1.7),.035,rail);}
+      };
+      flight(1.2,3.9,y0+2.85);flight(11.2,8.6,y0+2.75);
+      // West half, hidden by the bush in n21lfl, from UvUQ2P (columns projected, u 13.4-18.3 m).
+      fittedBalcony(F,15.85,y0+5.1,4.9,1.15,rail);
+      fittedBalcony(F,15.9,y0+2.85,4.8,1.15,rail);
+      fixtureBox(F,"timber",14.0,y0+6.05,.06,.9,1.9,.10,0x7b5134);
+      shutterPair(16.4,y0+6.2,.8,1.2);shutterPair(15.4,y0+3.8,.7,1.0);shutterPair(13.2,y0+8.4,.6,.7);
+      fixtureBox(F,"timber",17.6,y0+3.85,.06,.85,1.9,.10,0x7b5134);
+      flight(18.7,16.6,y0+2.85);
     }
-    fittedBalcony(e,w*.42,y+3.31,w*.63,.94,0x927359);
-    for(const f of [.20,.41,.62])openGlazing(e,w*f,y+4.21,.86,1.52,0x8d6e55,true);
+    const p=e.at(w*.5,0,.13),y=ground(p[0],p[2]);
     const projection=([x,z])=>(x-e.a[0])*e.along[0]+(z-e.a[1])*e.along[1];
     const front=nw.edges.filter(q=>q.normal[0]*e.normal[0]+q.normal[1]*e.normal[1]>.995);
     const bands=front.map(q=>[projection(q.a),projection(q.b),q.a[2],q.b[2]])
