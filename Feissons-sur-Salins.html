@@ -6246,7 +6246,7 @@ const streetFacades = {
     split:(e,i)=>i===3||i===4?87.16:e.normal[0]>.8?87.87:87.33,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586891:{number:146,wall:0xe9e3d8,stone:0xb8b0a2,wood:0x9f7355,
     split:(e,i)=>i===0?84.86:i===1?84.89:84.74,masonry:()=>false,plainRoof:true},
-  BATIMENT0000000216586880:{number:144,wall:0xd5cbb8,stone:0xc8c0b0,wood:0x9f7558,
+  BATIMENT0000000216586880:{number:144,wall:0xd5cbb8,stone:0xe9e5db,wood:0x9f7558,
     split:(e,i)=>e.normal[1]>.68?73.63:e.normal[1]<-.55?75.44:75.20,
     masonry:e=>e.normal[1]<.58,plainRoof:true},
   BATIMENT0000000216586892:{number:47,wall:0xaea392,stone:0xaba293,wood:0x8a7866,
@@ -6303,6 +6303,7 @@ const streetFacades = {
     split:34.04,roofType:"zinc",roof:0x788087,plainRoof:true},
   BATIMENT0000000216586895:{number:48, wall:0x7d5d43, stone:0x8d8a84, wood:0x7a5a40, split:59.0, masonry:()=>false,
     roof:0x4b4f52, roofType:"zinc", plainRoof:true},
+  BATIMENT0000000216586906:{number:94, wall:0xa9a8a1, stone:0xa79f90, wood:0x8a5c3c, masonry:()=>false, split:70.6, plainRoof:true},
   BATIMENT0000000216586900:{number:149, wall:0xf3f2ee, stone:0xbcb6a8, wood:0xc4945e, masonry:()=>false, split:66.1},
   BATIMENT0000000216583896:{number:129, wall:0xd9b98d, stone:0xb7ab98, wood:0x5f4532, masonry:()=>false,
     split:e=>e.normal[1]>.59?61.42:e.normal[1]<-.6?66:59.44},
@@ -6334,10 +6335,10 @@ const streetFacades = {
     split:(e,i)=>i>=3&&i<=5?64.85:65.2,masonry:()=>true,roofType:"rustedZinc",roof:0x897767,plainRoof:true},
   BATIMENT0000000216586922:{number:53,wall:0x9c9687,stone:0x9f9a8a,wood:0xb2ae9f,
     split:64.79,horizontal:true,masonry:()=>true,roofType:"rustedZinc",roof:0x88746a,plainRoof:true},
-  BATIMENT0000000216586908:{number:150,wall:0xb4ad97,stone:0xa79d88,wood:0x867460,
-    split:69.93,masonry:()=>true,roofType:"zinc",roof:0x8c9493,plainRoof:true},
-  BATIMENT0000000216586904:{number:172,wall:0xceb99c,stone:0xa7a087,wood:0x8b8375,
-    split:(e,i)=>i<2?74.29:i===2?73.83:80.0,masonry:(e,i)=>i<3,roofType:"zinc",roof:0x909393,plainRoof:true},
+  BATIMENT0000000216586908:{number:150,wall:0xa7a69f,stone:0xa79d88,wood:0x867460,
+    split:69.93,masonry:()=>false,roofType:"zinc",roof:0x8c9493,plainRoof:true},
+  BATIMENT0000000216586904:{number:172,wall:0xaaa9a2,stone:0xa7a087,wood:0x8b8375,
+    split:(e,i)=>i<2?74.29:i===2?73.83:80.0,masonry:()=>false,roofType:"zinc",roof:0x909393,plainRoof:true},
   BATIMENT0000000216586925:{number:175,wall:0xd5cdb8,stone:0xa6a08e,wood:0x827764,
     split:(e,i)=>i===0?71.25:70.97,masonry:(e,i)=>i===0||i===3,roofType:"zinc",roof:0x8f9392,plainRoof:true},
   BATIMENT0000000216586926:{number:22,wall:0xe5e0d0,stone:0xa59e8b,wood:0x8f7663,
@@ -6355,8 +6356,8 @@ const streetFacades = {
     split:65.36,masonry:()=>true,roofType:"zinc",roof:0x757e7d,plainRoof:true},
   BATIMENT0000000216586917:{number:21,wall:0xd6c7b3,stone:0xb6a99b,wood:0x94654d,
     split:73.10,masonry:()=>false,roofType:"slate",roof:0xb27e62,plainRoof:true},
-  BATIMENT0000000216586899:{number:18,wall:0xb2ada1,stone:0xb8af9f,wood:0x9c7659,
-    split:(e,i)=>i>=4?73.42:i===3?69.97:70.04,masonry:()=>false,roofType:"zinc",plainRoof:true},
+  BATIMENT0000000216586899:{number:18,wall:0xb2ada1,stone:0xaaa293,wood:0x8a5c3c,
+    split:(e,i)=>i>=4?73.42:i===3?69.97:70.04,masonry:()=>true,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216586898:{number:49,wall:0xbab5a8,stone:0xb7aea0,wood:0x9c7456,
     split:(e,i)=>i===1?74.04:i===15?67.83:i===10?68.50:i>=18?69.30:68.47,
     masonry:(e,i)=>i!==1&&i!==10&&i!==15,roofType:"zinc",plainRoof:true},
@@ -9438,6 +9439,27 @@ function addStreetFacade(model,site) {
     beam("timber",e.at(left,base,.136),e.at(right,top,.136),.112,0x8e7256);
     beam("timber",e.at(right,base,.151),e.at(left,top,.151),.102,0x816852);
   } else if(number===172){
+    {
+      // mC3C30 / 9FEW7C (2024): weathered double plank barn door with iron straps under a segmental
+      // arch in the grey render of the west wall (columns projected: right jamb at u = 9.7 m).
+      const W=segment([94.0,-34.7],[101.0,-47.9],Math.sign(signedArea(ring))),u=10.75;
+      const [x,,z]=W.at(u,0,.3),b=ground(x,z)+.04,dw=1.95,dh=2.35;
+      fixtureBox(W,"timber",u,b+dh/2,.04,dw,dh,.08,0x8f8e86);
+      for(let k=1;k<9;k++)fixtureBox(W,"timber",u-dw/2+k*dw/9,b+dh/2,.085,.02,dh-.04,.012,0x5f5e58);
+      fixtureBox(W,"timber",u,b+dh/2,.09,.04,dh,.02,0x4d4c47);
+      for(const h of [.55,1.75])for(const s of [-1,1])fixtureBox(W,"iron",u+s*.5,b+h,.1,.75,.05,.02,0x5a3a26);
+      for(let k=0;k<12;k++){
+        const t0=Math.PI*(.12+.76*k/12),t1=Math.PI*(.12+.76*(k+1)/12);
+        beam("plaster",W.at(u+Math.cos(t0)*1.12,b+dh-.32+Math.sin(t0)*.42,.04),W.at(u+Math.cos(t1)*1.12,b+dh-.32+Math.sin(t1)*.42,.04),.07,0xa9a69e);
+      }
+      // umPUcE: plank-shuttered window painted green, north of the door.
+      windowFrame(W,4.6,72.0,.62,1.0,color(0x7a4c33),false);
+      for(const s of [-1,1]){
+        fixtureBox(W,"timber",4.6+s*.5,72.0,.08,.36,1.08,.05,0x4f8a72);
+        for(const h of [-.3,.3])fixtureBox(W,"timber",4.6+s*.5,72.0+h,.11,.3,.05,.02,0x3e6f5c);
+      }
+      fixtureBox(W,"stone",u,b-.02,.25,dw+.3,.08,.5,0xa8a59c);
+    }
     const gable=segment(edges[0].a,edges[1].b,Math.sign(signedArea(ring)));
     const ridge=gable.len*.477;
     const eaves=(u)=>u<ridge?mix(76.35,79.27,u/ridge):mix(79.27,75.63,(u-ridge)/(gable.len-ridge));
