@@ -1,0 +1,159 @@
+{
+ "fid": "BATIMENT0000000216583852",
+ "overhang": 0.45,
+ "note": "Chalet 29: the surveyed mesh had a 7 m near-vertical spike and an 8 m wall face rising above the lower roofs where the north gable meets the middle volumes. Rebuilt from the LiDAR grid: north gable (ridge 72.4 m), middle shed roof rising east (66.5 to 71.3 m), south and east roofs falling east (69.0 to 65.4 m), low annex (63.5 to 64.4 m).",
+ "pieces": [
+  {
+   "name": "north gable west",
+   "poly": [
+    [
+     -72,
+     -24
+    ],
+    [
+     -63.2,
+     -24
+    ],
+    [
+     -60.6,
+     -9.35
+    ],
+    [
+     -72,
+     -9.35
+    ]
+   ],
+   "group": "north"
+  },
+  {
+   "name": "north gable east",
+   "poly": [
+    [
+     -63.2,
+     -24
+    ],
+    [
+     -48,
+     -24
+    ],
+    [
+     -48,
+     -12.2
+    ],
+    [
+     -58.4,
+     -12.2
+    ],
+    [
+     -58.9,
+     -9.35
+    ],
+    [
+     -60.6,
+     -9.35
+    ]
+   ],
+   "group": "north"
+  },
+  {
+   "name": "low annex",
+   "poly": [
+    [
+     -58.9,
+     -12.2
+    ],
+    [
+     -48,
+     -12.2
+    ],
+    [
+     -48,
+     -7.6
+    ],
+    [
+     -57.4,
+     -7.6
+    ],
+    [
+     -58.25,
+     -7.6
+    ]
+   ],
+   "plane": [
+    62.6,
+    -0.35,
+    0.15
+   ]
+  },
+  {
+   "name": "middle shed",
+   "poly": [
+    [
+     -72,
+     -9.35
+    ],
+    [
+     -58.9,
+     -9.35
+    ],
+    [
+     -58.25,
+     -7.6
+    ],
+    [
+     -57.6,
+     -3.3
+    ],
+    [
+     -60.2,
+     -2.6
+    ],
+    [
+     -59.2,
+     -1.5
+    ],
+    [
+     -60,
+     4
+    ],
+    [
+     -72,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "south and east",
+   "poly": [
+    [
+     -58.25,
+     -7.6
+    ],
+    [
+     -48,
+     -7.6
+    ],
+    [
+     -48,
+     8
+    ],
+    [
+     -58,
+     8
+    ],
+    [
+     -59.2,
+     -1.5
+    ],
+    [
+     -60.2,
+     -2.6
+    ],
+    [
+     -57.6,
+     -3.3
+    ]
+   ]
+  }
+ ]
+}
