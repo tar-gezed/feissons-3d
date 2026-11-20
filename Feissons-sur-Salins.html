@@ -10158,8 +10158,9 @@ function addStreetFacade(model,site) {
           const seed=(i*31+j*19+k*23)*.357;
           const y=mix((lowA+lowB)*.5,(topA+topB)*.5,(k+.5)/rows)+(noise(seed)-.5)*.12;
           const [x,,z]=e.at(u+(noise(seed+1)-.5)*.20,0,.14);
-          object(rock,"stone",x,y,z,(b-a)*(.72+noise(seed+3)*.21),h/rows*.68,.33+noise(seed)*.12,
-            e.yaw+noise(seed+2)*.42,color(0xcec9bc).multiplyScalar(.79+noise(seed+4)*.29));
+          // MRh4PN / b4DaA_ (2024): the riprap is pale limestone; the dark "stone" map made it brown.
+          object(rock,"block",x,y,z,(b-a)*(.72+noise(seed+3)*.21),h/rows*.68,.33+noise(seed)*.12,
+            e.yaw+noise(seed+2)*.42,color(0xd9d5ca).multiplyScalar(.82+noise(seed+4)*.22));
         }
       }
       const slats=Math.ceil(e.len/.22);
