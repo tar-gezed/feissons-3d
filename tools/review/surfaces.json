@@ -155,6 +155,10 @@
     {"kind": "asphalt", "note": "House 157: asphalt parking north-west of the house, in front of shed 48 (Savoie PCRS 5 cm; Street View MMMds5 shows asphalt, not gravel)",
      "points": [[-110.0, -13.0], [-104.5, -13.5], [-101.5, -9.5], [-102.3, -6.1], [-106.0, -4.5], [-110.0, -7.0]]},
     {"kind": "asphalt", "note": "Shed 48 / house 157: asphalt between the north-west parking and the lane, without the grass wedge (Street View MMMds5, Oct. 2024)",
-     "points": [[-104.5, -13.5], [-99.0, -14.2], [-95.4, -13.0], [-95.4, -9.0], [-96.5, -8.8], [-101.5, -9.5]]}
+     "points": [[-104.5, -13.5], [-99.0, -14.2], [-95.4, -13.0], [-95.4, -9.0], [-96.5, -8.8], [-101.5, -9.5]]},
+    {"kind": "gravel", "note": "Buildings 165/86: gravel yard west of 165, behind the lane houses (Savoie PCRS 5 cm; no Street View coverage)",
+     "points": [[-96.0, 65.8], [-91.5, 66.4], [-87.6, 67.0], [-87.5, 72.2], [-90.0, 72.0], [-96.0, 71.0]]},
+    {"kind": "gravel", "note": "Building 87: pale gravel strip along its south front, up to the garden (Savoie PCRS 5 cm)",
+     "points": [[-74.2, 70.4], [-60.0, 70.0], [-60.0, 73.6], [-66.0, 73.8], [-72.0, 74.0], [-74.0, 73.0]]}
   ]
 }
