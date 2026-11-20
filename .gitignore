@@ -1,2 +1,5 @@
 # Local Street View reference archive (raw captures and web exports).
 /street-view2/
+
+# Savoie PCRS 5 cm tiles fetched on demand by tools/review/pcrs.py.
+/tools/review/cache/pcrs/
