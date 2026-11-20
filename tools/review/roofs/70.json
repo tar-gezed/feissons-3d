@@ -1,0 +1,109 @@
+{
+ "fid": "BATIMENT0000000216586886",
+ "overhang": 0.45,
+ "note": "Barn 70: the BD TOPO prism roof stuck out through the annex 15 roof at the joint. Main gable fitted on the LiDAR (ridge 74.1 m along x = -175), west wing as one plane falling north-west.",
+ "pieces": [
+  {
+   "name": "west wing",
+   "poly": [
+    [
+     -186,
+     -74
+    ],
+    [
+     -178.6,
+     -74
+    ],
+    [
+     -178.6,
+     -68.0
+    ],
+    [
+     -186,
+     -68.0
+    ]
+   ],
+   "trim": 0.15
+  },
+  {
+   "name": "main west",
+   "group": "main",
+   "poly": [
+    [
+     -178.6,
+     -76
+    ],
+    [
+     -168,
+     -76
+    ],
+    [
+     -168,
+     -60
+    ],
+    [
+     -178.6,
+     -60
+    ]
+   ],
+   "fitPoly": [
+    [
+     -178.4,
+     -74
+    ],
+    [
+     -175.4,
+     -74
+    ],
+    [
+     -175.4,
+     -62
+    ],
+    [
+     -178.4,
+     -62
+    ]
+   ]
+  },
+  {
+   "name": "main east",
+   "group": "main",
+   "poly": [
+    [
+     -178.6,
+     -76
+    ],
+    [
+     -168,
+     -76
+    ],
+    [
+     -168,
+     -60
+    ],
+    [
+     -178.6,
+     -60
+    ]
+   ],
+   "fitPoly": [
+    [
+     -174.6,
+     -74
+    ],
+    [
+     -170.5,
+     -74
+    ],
+    [
+     -170.5,
+     -62
+    ],
+    [
+     -174.6,
+     -62
+    ]
+   ]
+  }
+ ]
+}
