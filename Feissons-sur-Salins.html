@@ -6276,6 +6276,7 @@ const streetFacades = {
     split:(e,i)=>i<2?25.47:i===2?26.5:24.9,masonry:()=>false,plainRoof:true},
   BATIMENT0000002223236623:{number:155,wall:0xa69b87,stone:0xaca898,wood:0x95765b,
     split:34.04,roofType:"zinc",roof:0x788087,plainRoof:true},
+  BATIMENT0000000334738770:{number:72, wall:0xeeede8, stone:0xb9b4a8, wood:0xb27c4b, split:54.9, roof:0x4d5358, overhang:.8, plainRoof:true},
   BATIMENT0000000216583889:{number:63,wall:0xb4a391,stone:0xaaa18e,wood:0xc4bcab,
     split:46.62,masonry:()=>true,roofType:"zinc",roof:0x929595,plainRoof:true},
   BATIMENT0000000216583925:{number:10,wall:0xb5aa94,stone:0xa79f8b,wood:0x857869,
@@ -11201,6 +11202,15 @@ function addStreetFacade(model,site) {
       [-3.65,ground(-3.65,50.19)+.83,50.19],.042,0x454b48);
     chimney(3.69,48.81,roofTop-.14,0xc6b9a4);
     box("iron",1.10,roofTop+.13,52.23,.105,.73,.105,0,0xaeb4b2);
+  } else if(number===72){
+    // 2OGQcn / hBUe91 (2024, from the road above): white ground storey with a door and two windows,
+    // larch board storey with two windows on the uphill (north) front; small windows on the west side.
+    const north=face(.19,-.98),west=face(-.98,-.2),wood=0x6f4f36;
+    door(north,.62,ground(...north.at(north.len*.62,0,.4).filter((_,i)=>i!==1))+.05,.9,2.0,0x8a6646);
+    window(north,.3,54.2,.8,.95,wood);
+    for(const f of [.3,.72])window(north,f,56.5,.75,.95,wood);
+    for(const f of [.25,.6,.85])window(west,f,f<.5?53.6:52.4,.6,.75,wood);
+    window(west,.5,56.2,.7,.8,wood);
   } else if(number===26){
     const upper=face(.78,-.62),side=face(-.59,-.81);
     const y=-11.57, wood=0x786458;
