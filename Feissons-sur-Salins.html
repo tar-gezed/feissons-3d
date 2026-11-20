@@ -1167,9 +1167,36 @@ function terrainMesh(box, steps, terrain, material, holes = [], options = {}) {
     }
   }
   const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.BufferAttribute(pos, 3));
-  g.setIndex(new T.BufferAttribute(idx.subarray(0, face), 1));
+  if (options.skirt) {
+    // Vertical skirt hanging under the border: it hides the T-junction cracks where a 0.5 m patch
+    // meets the 2 m grid around it.
+    const ring = [];
+    for (let i = 0; i < w; i++) ring.push(i);
+    for (let j = 1; j < h; j++) ring.push(j * w + w - 1);
+    for (let i = w - 2; i >= 0; i--) ring.push((h - 1) * w + i);
+    for (let j = h - 2; j > 0; j--) ring.push(j * w);
+    const base = w * h, all = new Float32Array((base + ring.length) * 3), more = new Uint32Array(face + ring.length * 6);
+    all.set(pos); more.set(idx.subarray(0, face));
+    ring.forEach((v, k) => { all[(base + k) * 3] = pos[v * 3]; all[(base + k) * 3 + 1] = pos[v * 3 + 1] - options.skirt; all[(base + k) * 3 + 2] = pos[v * 3 + 2]; });
+    let f = face;
+    for (let k = 0; k < ring.length; k++) {
+      const a = ring[k], b = ring[(k + 1) % ring.length], c = base + k, d = base + (k + 1) % ring.length;
+      more[f++] = a; more[f++] = c; more[f++] = b; more[f++] = b; more[f++] = c; more[f++] = d;
+    }
+    g.setAttribute("position", new T.BufferAttribute(all, 3));
+    g.setIndex(new T.BufferAttribute(more, 1));
+  } else {
+    g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    g.setIndex(new T.BufferAttribute(idx.subarray(0, face), 1));
+  }
   g.computeVertexNormals();
+  if (options.skirt) {
+    // Skirt vertices take the normal of the edge vertex above them, so lighting stays continuous.
+    const n = g.attributes.normal.array, base = w * h, count = g.attributes.position.count - base;
+    const ringIdx = []; for (let i = 0; i < w; i++) ringIdx.push(i); for (let j = 1; j < h; j++) ringIdx.push(j * w + w - 1);
+    for (let i = w - 2; i >= 0; i--) ringIdx.push((h - 1) * w + i); for (let j = h - 2; j > 0; j--) ringIdx.push(j * w);
+    for (let k = 0; k < count; k++) for (let c = 0; c < 3; c++) n[(base + k) * 3 + c] = n[ringIdx[k] * 3 + c];
+  }
   if (options.detached) return g;
   const meshes = options.chunk ? terrainChunks(g, w, h, options.chunk) : [g];
   for (const geometry of meshes) {
@@ -1339,12 +1366,23 @@ async function addTerrain() {
   // The 59 roadside patches share the material and shadow flags: merge them by 160 m cell,
   // which keeps culling local but replaces 59 draw calls (and 59 shadow draws) by a few.
   const clusters=new Map();
+  // The enclosing grid drops every cell whose centre lies in a patch box, so its hole is the patch box
+  // rounded out to whole cells (2 m in the village, 0.25 m in the house grid). Draw each patch over that
+  // rounded box: outside the patch, ground() falls back to the enclosing grid, so the seam is continuous
+  // and no strip of sky shows through (the 1 m gap reported along the road above Grand Pré).
+  const village=terrainGrids.get("village");
+  const cutBox=(b,grid,s)=>{
+    const lo=(v,o)=>o+s*Math.ceil((v-o-s/2)/s),hi=(v,o)=>o+s+s*Math.floor((v-o-s/2)/s);
+    return [lo(b[0],grid.box[0]),lo(b[1],grid.box[1]),hi(b[2],grid.box[0]),hi(b[3],grid.box[1])];
+  };
   for(const key of geo.roadsideTerrain||[]){
     await slice();
     const patch=terrainGrids.get(key),[x0,z0,x1,z1]=patch.box;
+    const inHome=housePatch&&inBox(housePatch.box,(x0+x1)/2,(z0+z1)/2);
+    const drawBox=inHome?cutBox(patch.box,housePatch,.25):village?cutBox(patch.box,village,2):patch.box;
     const cell=Math.floor((x0+x1)/320)+","+Math.floor((z0+z1)/320);
     if(!clusters.has(cell))clusters.set(cell,[]);
-    clusters.get(cell).push(terrainMesh(patch.box,.50,ground,mat,[],{detached:true}));
+    clusters.get(cell).push(terrainMesh(drawBox,.50,ground,mat,[],{detached:true,skirt:.4}));
   }
   for(const geometries of clusters.values()){
     const mesh=new T.Mesh(mergedTerrain(geometries),mat);
