@@ -6195,7 +6195,7 @@ const streetFacades = {
   BATIMENT0000000216583863:{number:32, wall:0xf7f5ee, wood:0xf2bc87, split:49.56, overhang:.80},
   BATIMENT0000000216583875:{number:35, wall:0xf0eee6, roof:0xbec3c1, overhang:.60, rust:true},
   BATIMENT0000000216583834:{number:26, block:true, stone:0xbab9ad, roof:0xa8adae, overhang:.61},
-  BATIMENT0000000216583836:{number:27, block:true, stone:0xacaaa0, wood:0x81654f, split:e=>e.normal[0]<-.9?-21:-24.52, roof:0x939ba0},
+  BATIMENT0000000216583836:{number:27, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
   BATIMENT0000000216583879:{number:37, wood:0x9d785e, floor:-27.11, split:-27.11, roof:0x6d7d87, overhang:.46},
   BATIMENT0000000216583883:{number:38, masonry:true, stone:0xa29988, wood:0xa09a88, split:52.65, roof:0x977965, overhang:.47, roofType:"slate"},
   BATIMENT0000000216583903:{number:40, wall:0xded6c7, roof:0x8a949b},
@@ -11006,8 +11006,9 @@ function addStreetFacade(model,site) {
     const east=face(.96,-.27),north=face(.17,-.98),south=face(.03,1);
     const garage=-28.83,w=east.len;
     fixtureBox(east,"block",w*.62,garage+1.25,.045,3.40,2.63,.095,0xaaa69a);
-    door(east,.62,garage,3.10,2.10,0x62584e,.14);
-    for(const f of [-.48,0,.48])fixtureBox(east,"timber",w*.62+f*3.10,garage+1.07,.24,.073,2.17,.088,0x84796a);
+    door(east,.62,garage,3.05,2.24,0x6c6559,.14);
+    for(const f of [-.48,0,.48])fixtureBox(east,"timber",w*.62+f*3.05,garage+1.14,.24,.073,2.31,.088,0x7e776a);
+    for(let i=1;i<14;i++)fixtureBox(east,"timber",w*.62-1.52+i*.218,garage+1.12,.215,.018,2.20,.02,0x575148);
     window(east,.22,-24.58,.56,.65,0x876e54);
     door(north,.64,-26.05,3.72,3.37,0x996952,.12);
     fixtureBox(north,"block",north.len*.64,-22.68,.095,3.91,.19,.17,0xb7ae9e);
@@ -11024,9 +11025,20 @@ function addStreetFacade(model,site) {
       box("timber",x,(floor+top)/2,z,.15,top-floor,.17,.12,0x796957);
     }
     beam("timber",[-108.46,-24.51,325.47],[-105.08,-23.63,326.00],.16,0x7c6a56);
-    door(bay,.53,-27.24,.84,1.74,0x776555);
-    window(south,.47,-26.31,.74,.76,0x725f51);
-    door(south,.61,-29.78,1.08,1.98,0x706454);
+    // 2024 Street View WOFY45/HPncx6/OsHs3A: the road elevation is a block storey with two
+    // two-light windows under a red-brown board storey with two small windows, the west one barred.
+    const sw=south.len,frame=0x7d5a40;
+    for(const [u,ww,hh] of [[sw*.72,.84,1.02],[sw*.33,.78,.98]]){
+      window(south,u/sw,-27.62,ww,hh,frame);
+      fixtureBox(south,"timber",u,-27.62,.15,.045,hh,.05,frame);
+    }
+    for(const [u,y] of [[sw*.76,-25.18],[sw*.40,-25.12]])window(south,u/sw,y,.66,.78,0x6e4a35);
+    for(let i=0;i<5;i++)fixtureBox(south,"iron",sw*.76-.24+i*.12,-25.18,.17,.022,.76,.022,0x3f403d);
+    fixtureBox(south,"block",sw*.5,-26.47,.06,sw,.07,.14,0xa29d91);
+    beam("zinc",south.at(-.25,-23.86,.52),south.at(sw+.30,-23.70,.52),.07,0xa9b1ae);
+    beam("zinc",south.at(sw-.12,-23.74,.50),south.at(sw-.12,-23.74,.10),.05,0xa9b1ae);
+    const [px,,pz]=south.at(sw-.12,0,.10);
+    beam("zinc",south.at(sw-.12,-23.78,.10),[px,ground(px,pz)+.05,pz],.05,0xa9b1ae,true);
   } else if(number===37){
     const floor=model.floor;
     polygonSurface(ring.map(([x,z])=>[x,z]),batches.timber,color(0x655244),()=>floor-.02);
