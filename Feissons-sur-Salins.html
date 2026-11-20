@@ -6357,8 +6357,10 @@ const streetFacades = {
     split:(e,i)=>i===1?26.44:i===2?25.28:i===0?26.0:24.50,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216583927:{number:11,wall:0xd2c5af,stone:0xb9aa92,wood:0x8f6449,
     split:9.80,horizontal:true,roofType:"zinc",roof:0x6c7378,plainRoof:true},
-  BATIMENT0000000216583835:{number:160,wall:0xc3bfb0,stone:0xc5c1b4,
-    block:e=>e.a[0]>-139,roofType:"rustedZinc",plainRoof:true},
+  BATIMENT0000000216583835:{number:160,wall:0xe8e6de,stone:0xc5c1b4,wood:0x5b4433,
+    block:e=>(e.a[0]+e.b[0])/2>-139&&!(e.normal[0]>.6&&e.normal[1]<-.6&&(e.a[0]+e.b[0])/2<-131),
+    split:e=>{const m=(e.a[0]+e.b[0])/2;return e.normal[0]<-.6&&e.normal[1]>.6&&m>-142?(m<-138?-9.1:-10.15):-1;},
+    roofType:"rustedZinc",plainRoof:true},
   BATIMENT0000000216583887:{number:128,wall:0xf1d9c7,stone:0xb9ad9c,wood:0x87644e,
     split:(e,i)=>i===1||i===4?20.81:i===2||i===3?19.72:i>=6?19.48:19.80,
     masonry:()=>false,plainRoof:true},
@@ -8249,6 +8251,46 @@ function addStreetFacade(model,site) {
       const origin=.70+j*.142;
       beam("timber",rear.at(rear.len*.47+origin,s+.13,.31),rear.at(rear.len*.47+origin-.28,s+1.68,.17),.059,0xa59175);
     }
+    // 2024 Street View pLE1HE (south-west), 6QaudqS (lane, north-east) and FTfixD (east), with image
+    // columns projected on the footprint (tools/review/project.py): a white-rendered west house with
+    // pale blue plank doors and a balcony, a block barn with a double barn door, a dark board storey
+    // on the south-west side; white render with carved eave brackets and a tall plank door on the lane.
+    const e4=segment([-141.6,215.1],[-137.0,219.4],-1),e3=segment([-137.0,219.4],[-125.9,230.3],-1);
+    const lane=segment([-146.2,198.1],[-130.4,211.9],1),east=segment([-131.1,212.9],[-119.4,223.8],1);
+    const at=(e,u)=>{const [x,,z]=e.at(u,0,.4);return ground(x,z);};
+    const blue=0xa9bcc3;
+    const planks=(e,u,b,w,h,shade,n)=>{
+      fixtureBox(e,"timber",u,b+h/2,.06,w,h,.10,shade);
+      for(let k=1;k<n;k++)fixtureBox(e,"timber",u-w/2+k*w/n,b+h/2,.115,.016,h-.04,.014,0x7d8b90);
+    };
+    planks(e4,1.45,at(e4,1.45),.82,2.05,blue,5);
+    planks(e4,5.0,at(e4,5.0),1.25,2.15,blue,8);
+    fixtureBox(e4,"timber",5.0,at(e4,5.0)+1.08,.125,.03,2.1,.02,0x6d7a7f);
+    window(e4,3.3/e4.len,-11.0,.42,.38,0x8e9a9a);
+    fittedBalcony(e4,2.95,-9.1,5.3,1.05,0x6b4c36,piercedBaluster());
+    for(const u of [2.0,4.2])window(e4,u/e4.len,-7.05,.72,.95,0x7a5a3e,true);
+    const bd=1.75,bb=at(e3,bd);
+    planks(e3,bd,bb,2.25,2.25,0x9fadb1,12);
+    fixtureBox(e3,"timber",bd,bb+1.12,.13,.035,2.2,.02,0x5f6b6f);
+    for(const u of [.9,1.7,2.5])fixtureBox(e3,"glass",u,-10.35,.10,.55,.32,.03,0x46525a);
+    for(const u of [1.5,2.6])window(e3,u/e3.len,-6.6,.85,.75,0x6b5340);
+    // lane side: carved brackets under the eaves, tall plank door, small window, far door
+    for(const [e,from,to,t0,t1] of [[lane,.8,lane.len-.4,-3.68,-4.27],[east,.6,east.len-.5,-3.60,-3.77]]){
+      const n=Math.max(1,Math.round((to-from)/2.4));
+      for(let k=0;k<=n;k++){
+        const u=mix(from,to,k/n),top=mix(t0,t1,u/e.len);
+        beam("timber",e.at(u,top-1.35,.02),e.at(u,top-.72,.42),.07,0x6e5440);
+        beam("timber",e.at(u,top-.68,0),e.at(u,top-.68,.44),.065,0x6e5440);
+      }
+    }
+    const tall=7.4,tb=at(lane,tall);
+    fixtureBox(lane,"timber",tall,tb+1.72,.06,1.02,3.44,.10,0xc27b4c);
+    for(const h of [.7,1.5,2.3,3.0])fixtureBox(lane,"timber",tall,tb+h,.115,.98,.03,.015,0xa0623d);
+    window(lane,8.9/lane.len,-6.3,.46,.56,0x7d5a3e);
+    door(lane,15.7/lane.len,at(lane,15.7),.86,2.0,0x5e4632);
+    const strap=7.3,sb=at(east,strap);
+    fixtureBox(east,"timber",strap,sb+1.35,.06,1.9,2.7,.11,0x6b4a33);
+    for(const h of [.45,2.25])fixtureBox(east,"iron",strap-.3,sb+h,.125,1.2,.05,.02,0x2f2c29);
   } else if(number===128){
     const front=segment([-50.2,168.9],[-61.4,169.9],1),w=front.len;
     const east=edges[4],oak=0x795b45;
