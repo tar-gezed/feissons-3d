@@ -133,6 +133,10 @@
     {"kind": "asphalt", "note": "Lower Villard: asphalt apron north-west of building 1, between the road and the stair (Savoie PCRS 5 cm, Street View SZXQwm, Oct. 2024)",
      "points": [[-123.6, 252.0], [-121.0, 255.6], [-118.6, 258.6], [-117.0, 261.0], [-115.6, 262.7], [-113.4, 263.5], [-110.8, 263.8], [-109.0, 261.5], [-108.5, 256.0], [-110.5, 251.5]]},
     {"kind": "gravel", "note": "Lower Villard: gravel strip along the north-west wall of buildings 1 and 161, at the foot of the stair (Savoie PCRS 5 cm, Street View SZXQwm/OqPqJJ, Oct. 2024)",
-     "points": [[-124.6, 268.6], [-122.4, 266.4], [-118.8, 263.9], [-115.6, 262.7], [-113.4, 263.5], [-115.3, 264.3], [-120.5, 267.8], [-122.8, 270.2], [-124.0, 271.4]]}
+     "points": [[-124.6, 268.6], [-122.4, 266.4], [-118.8, 263.9], [-115.6, 262.7], [-113.4, 263.5], [-115.3, 264.3], [-120.5, 267.8], [-122.8, 270.2], [-124.0, 271.4]]},
+    {"kind": "asphalt", "note": "Barn 117: asphalt apron from the road to the gable gate, where the roadside rail stops (Savoie PCRS 5 cm, Street View nDkDBQ/pLE1HE, Oct. 2024)",
+     "points": [[-141.0, 236.3], [-140.0, 233.5], [-137.5, 231.5], [-134.0, 234.0], [-133.0, 238.5], [-134.6, 240.6], [-136.6, 241.0]]},
+    {"kind": "trail", "note": "Barn 117: bare-earth vegetable garden south-west of the barn, rows visible on the Savoie PCRS 5 cm",
+     "points": [[-151.5, 242.8], [-148.5, 242.0], [-145.5, 243.6], [-142.0, 245.6], [-139.6, 247.8], [-137.8, 250.5], [-137.0, 254.0], [-151.8, 254.2]]}
   ]
 }
