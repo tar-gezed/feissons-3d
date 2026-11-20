@@ -3652,7 +3652,9 @@ async function addBuildings() {
 }
 
 function addSolarArray(){
-  const roofHeight=(x,z)=>59.46-(.415*(z-103.76)+.180*(x-186.57));
+  // Plane refitted on the rendered roof of 121 (ray casts, residuals < 4 mm): the earlier plane sat
+  // 0.1-0.6 m under the surveyed roof and hid the whole array (Savoie PCRS 5 cm shows 30 panels).
+  const roofHeight=(x,z)=>59.514-(.3335*(z-103.76)+.1416*(x-186.57));
   const start=[187.93,104.75],across=[.902,-.432],down=[.432,.902];
   const at=(u,v,lift)=>{const x=start[0]+u*across[0]+v*down[0],z=start[1]+u*across[1]+v*down[1];
     return [x,roofHeight(x,z)+lift,z];};
@@ -6307,6 +6309,11 @@ const streetFacades = {
   BATIMENT0000000216586877:{number:68, wall:0xd88e99, stone:0xa9a395, wood:0xb98a5c, masonry:()=>false, split:78.7},
   BATIMENT0000000216586924:{number:97, wall:0xe6dcc0, stone:0xb2ab9c, wood:0x8a5f40, masonry:()=>false, split:78.6,
     roof:0x6f5d50, roofType:"slate", plainRoof:true},
+  // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.
+  BATIMENT0000000216583861:{number:31, wall:0xe8d8c3, wood:0x885a41, roof:0xb9bdbc, roofType:"zinc"},
+  BATIMENT0000000216586903:{number:20, wall:0xc0aa91, wood:0x876048, roof:0xc3c6c3, roofType:"zinc"},
+  BATIMENT0000000012689456:{number:109, wall:0xb9b2a3, roof:0xc8cbc8, roofType:"zinc"},
+  BATIMENT0000000216583862:{number:121, wall:0xe4e2d8, roof:0xaeb4b3, roofType:"zinc"},
   BATIMENT0000000216586900:{number:149, wall:0xf3f2ee, stone:0xbcb6a8, wood:0xc4945e, masonry:()=>false, split:66.1},
   BATIMENT0000000216583896:{number:129, wall:0xd9b98d, stone:0xb7ab98, wood:0x5f4532, masonry:()=>false,
     split:e=>e.normal[1]>.59?61.42:e.normal[1]<-.6?66:59.44},
