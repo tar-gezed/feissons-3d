@@ -145,6 +145,8 @@
     {"kind": "concrete", "note": "Chalet 105: paved terrace in front of the south-east wall (Savoie PCRS 5 cm)",
      "points": [[-132.6, 192.0], [-129.0, 188.6], [-127.0, 190.0], [-126.6, 191.4], [-130.6, 195.0], [-131.6, 194.6]]},
     {"kind": "gravel", "note": "Building 160: gravel lane along the north-east front, replacing the asphalt of the base mask (Street View 6QaudqS/Z3vkMg, Savoie PCRS 5 cm)",
-     "points": [[-147.4, 196.8], [-146.07, 197.95], [-130.27, 211.75], [-128.8, 213.0], [-126.9, 210.8], [-128.4, 209.4], [-144.2, 195.6], [-145.6, 194.5]]}
+     "points": [[-147.4, 196.8], [-146.07, 197.95], [-130.27, 211.75], [-128.8, 213.0], [-126.9, 210.8], [-128.4, 209.4], [-144.2, 195.6], [-145.6, 194.5]]},
+    {"kind": "asphalt", "note": "House 6 and annex 5: the D89B asphalt reaches the road wall and the car port apron, without the grass strip of the base mask (Savoie PCRS 5 cm, Street View choq6o/V49zEd, Oct. 2024)",
+     "points": [[31.4, 111.0], [36.2, 113.9], [39.17, 115.74], [45.9, 119.9], [47.2, 120.6], [49.6, 118.0], [44.0, 114.2], [36.0, 108.6], [31.5, 108.4]]}
   ]
 }
