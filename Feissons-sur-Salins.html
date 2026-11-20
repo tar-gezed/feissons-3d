@@ -1483,7 +1483,7 @@ function canvasMap(type) {
   const random = seedRandom(792 + type.length * 149);
   const data = ctx.createImageData(size,size);
   const knots = Array.from({length: 12},()=>[random()*size,random()*size,3+random()*10]);
-  const base = {plaster:206, stone:154, block:199, timber:161, freshTimber:218, zinc:193, slate:181, asphalt:176, dirt:187, sandstone:149}[type];
+  const base = {plaster:206, stone:194, block:199, timber:161, freshTimber:218, zinc:193, slate:181, asphalt:176, dirt:187, sandstone:149}[type];
   for (let y=0,k=0;y<size;y++) for(let x=0;x<size;x++,k+=4) {
     let value = base + (random()-.5)*19 + Math.sin(x*.17+y*.053)*3+ Math.sin(y*.087-x*.115)*3;
     if(type==="timber"||type==="freshTimber"){
@@ -1532,28 +1532,42 @@ function canvasMap(type) {
     }
   }
   if(type==="stone"){
-    for(let y=-20,row=0;y<550;y+=29,row++){
-      let x=-24-(row%2)*16;
-      while(x<535){
-        const w=23+random()*39, h=17+random()*12, grey=141+random()*68;
+    // Alpine rubble ("pierre vue"): irregular grey gneiss and schist of mixed sizes in uneven courses,
+    // bedded in abundant light lime mortar, as on the old walls of Feissons (Street View 2024).
+    // The texture must tile, so every stone is drawn again shifted by the tile size where it crosses an edge.
+    const stones=[];
+    for(let y=-6,row=0;y<size;row++){
+      const rowH=15+random()*22;
+      let x=-random()*30;
+      while(x<size){
+        const w=rowH*(1.0+random()*1.9)*(random()<.12?1.6:1), h=rowH*(.72+random()*.36);
+        stones.push([x+random()*3,y+random()*(rowH-h+3),w-3-random()*4,h-2,random()]);
+        x+=w+2.5+random()*6;
+      }
+      y+=rowH+2.5+random()*4;
+    }
+    for(const [x,y,w,h,r] of stones){
+      const grey=128+random()*80, warm=random();
+      const rgb=[grey*(1+.07*(warm-.45)),grey*(.995+.01*random()),grey*(.92+.07*random()-.06*warm)];
+      const pts=[[.06,.38+.2*random()],[.14+.1*random(),.04*random()],[.55+.2*random(),.02*random()],[.96,.25+.2*random()],
+        [.9+.08*random(),.82+.12*random()],[.5+.2*random(),1],[.08*random(),.86+.1*random()]];
+      for(const dx of [0,-size,size])for(const dy of [0,-size,size]){
+        if(x+dx>size||x+w+dx<0||y+dy>size||y+h+dy<0)continue;
         ctx.beginPath();
-        ctx.moveTo(x+3,y+h*.42);
-        ctx.lineTo(x+7,y+2+random()*4);
-        ctx.lineTo(x+w*.64,y+2+random()*4);
-        ctx.lineTo(x+w-2,y+7);
-        ctx.lineTo(x+w-4,y+h-3);
-        ctx.lineTo(x+w*.30,y+h);
+        pts.forEach(([u,v],i)=>{const px=x+dx+u*w,py=y+dy+v*h;i?ctx.lineTo(px,py):ctx.moveTo(px,py);});
         ctx.closePath();
-        ctx.fillStyle="rgba("+[grey,grey*.98,grey*.91,.81].join(",")+")";
+        ctx.fillStyle="rgba("+rgb.map(Math.round).join(",")+",.93)";
         ctx.fill();
-        ctx.strokeStyle="#4e4a4050";ctx.lineWidth=1.8;ctx.stroke();
+        ctx.strokeStyle="#57524634";ctx.lineWidth=1.1;ctx.stroke();
         ctx.save();ctx.clip();
-        for(let i=0;i<45;i++){
-          const g=random()>.5?"#f0e9ce35":"#302a2838";
-          ctx.fillStyle=g;ctx.fillRect(x+random()*w,y+random()*h,1+random()*4,1+random()*1.7);
+        // lit top edge and a soft shadow under each stone give it relief under the bump map
+        ctx.fillStyle="#fffbe81c";ctx.fillRect(x+dx,y+dy,w,h*.22);
+        ctx.fillStyle="#2a26201f";ctx.fillRect(x+dx,y+dy+h*.78,w,h*.22);
+        for(let i=0;i<Math.round(w*h/40);i++){
+          ctx.fillStyle=r>.5?(i%2?"#f3ecd82a":"#2e292530"):(i%2?"#e9e4d424":"#3a353036");
+          ctx.fillRect(x+dx+((i*37.7+r*91)%w),y+dy+((i*13.3+r*47)%h),1+((i*7)%4),1+((i*3)%2));
         }
         ctx.restore();
-        x+=w;
       }
     }
   }
