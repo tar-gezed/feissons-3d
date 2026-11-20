@@ -1961,8 +1961,10 @@ function addVillardComplex(){
 function addJosephBarn(){
   const {planes,walls,steps}=geo.josephBarn;
   const toWorld=([x,z,y])=>[x,y,z];
-  const roofColors=[0xaab5b8,0xc4825b,0xa2a6a4,0x8f685c,0x9a8c81,0x846350,0x876c5d];
-  const roofMaterials=["zinc","slate","zinc","rustedZinc","zinc","rustedZinc","rustedZinc"];
+  // Savoie PCRS 5 cm: light standing-seam sheet on the west slope of the house, orange tiles on the
+  // east slope, rusty corrugated sheet on the north barn and on the whole southern barn.
+  const roofColors=[0xc0c8cc,0xc77a52,0x9a8170,0x9a8170,0x9a8170,0x9a8170,0x9a8170];
+  const roofMaterials=["zinc","slate","rustedZinc","rustedZinc","rustedZinc","rustedZinc","rustedZinc"];
   const roofJoin = point => -.1263*(point[0]+90)+.992*(point[2]-225)+9.40;
   const uv=([x,y,z])=>[(-x*.1263+z*.992)*.36,(x*.992+z*.1263)*.42+y*.12];
   function clipRoof(poly,side){
@@ -2041,7 +2043,7 @@ function addJosephBarn(){
       continue;
     }
     const material=lowWing?"timber":"stone";
-    const tint=lowWing?0x847569:0xc4c5bf;
+    const tint=lowWing?0x7a5a42:0xc4c5bf;
     const opening=k===6&&frontal>.38&&e.len>1.65;
     if(opening){
       const foot=Math.max(y0,y1)+.07;
@@ -2062,10 +2064,8 @@ function addJosephBarn(){
       continue;
     }
     facadePanel(e,material,0,e.len,y0,y1,ha,hb,color(tint));
-    if(!lowWing&&e.len>1.25){
-      const lowA=Math.min(ha-.10,y0+2.60),lowB=Math.min(hb-.10,y1+2.60);
-      facadePanel(e,"plaster",0,e.len,y0,y1,lowA,lowB,color(0xb8b8ad),.014);
-    }
+    // The grey cement band at the wall foot was a guess and read as a separate beige plinth; the
+    // photographs show the rubble down to the ground, with the lime-washed chapel next to it.
     if(lowWing){
       for(let h=Math.max(y0,y1)+.28;h<Math.min(ha,hb)-.12;h+=.23){
         beam("timber",e.at(0,h,.043),e.at(e.len,h,.043),.065,0x63503e,false,.040);
