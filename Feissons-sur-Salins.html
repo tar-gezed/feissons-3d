@@ -2319,6 +2319,24 @@ const pcrsRoofTint={
   BATIMENT0000000216583867:0xc9dce4, // 75: tint a3aaae (recon), PCRS median c9dce4
   BATIMENT0000000216586880:0xbcc6be, // 144: tint 87908f (recon), PCRS median bcc6be
   BATIMENT0000000295082984:0x848e8f, // 24: tint 4d5256 (street), PCRS median 848e8f
+  // Second batch: red/grey class mismatches (value error below 0.2) checked on the PCRS sheets.
+  BATIMENT0000000216583866:0xa8c1ce, // 122 (its joined roof also covers 75): PCRS a8c1ce
+  BATIMENT0000000216583925:0xc7c7c1, // 10: light grey sheet with rust streaks (kept rustedZinc)
+  BATIMENT0000000216586895:0x6a7478, // 48: grey sheet
+  BATIMENT0000002223236623:0x97a0a2, // 155: grey sheet over the log shed
+  BATIMENT0000000216583900:0x788182, // 167: grey sheet
+  BATIMENT0000000216583834:0x9a7262, // 26: rusty corrugated sheet
+  BATIMENT0000000216586892:0xb3a894, // 47: weathered sheet, half rusted
+  BATIMENT0000000216586912:0xb29684, // 92: rusty sheet
+  BATIMENT0000000216586931:0xa69388, // 98: rusty sheet
+  BATIMENT0000000216583877:0xb8c8d0, // 125: light blue-grey sheet (the PCRS median mixed in the red tiles next door)
+  BATIMENT0000000216583932:0xa4867a, // 139: rusty sheet
+};
+// Roof material where the PCRS shows rust on a roof drawn as clean sheet, or the reverse.
+const pcrsRoofMaterial={
+  BATIMENT0000000216583834:"rustedZinc",BATIMENT0000000216586892:"rustedZinc",BATIMENT0000000216586912:"rustedZinc",
+  BATIMENT0000000216586931:"rustedZinc",BATIMENT0000000216583877:"zinc",BATIMENT0000000216583932:"rustedZinc",
+  BATIMENT0000000216586895:"zinc",BATIMENT0000002223236623:"zinc",BATIMENT0000000216583900:"zinc"
 };
 function addReconstructedRoof(roof,material,shade,fascia,timber,uv){
   const toWorld=(points,index)=>[points[index],points[index+2],points[index+1]];
@@ -3440,7 +3458,7 @@ async function addBuildings() {
     const woodUpper=facade?.wood?true:street?Boolean(street.wood):evidence?Boolean(evidence.wood):!isChurch&&!isChapel&&!isMairie&&!isVillardChapel&&!presbytery&&!modernHall&&(isBarn||random()<.70);
     const roofColor=pcrsRoofTint[fid]!=null?color(pcrsRoofTint[fid]):reconstructed?.color!=null?color(reconstructed.color):street?.roof?color(street.roof):evidence?color(evidence.roof):new T.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,T.SRGBColorSpace);
     const metal=isChurch||isMairie||(!isChapel&&random()<.72);
-    const roofType=reconstructed?.material??street?.roofType??(street?.rust||evidence?.rust?"rustedZinc":modernHall?"dirt":presbytery?"slate":street||evidence||metal||solar?"zinc":"slate");
+    const roofType=pcrsRoofMaterial[fid]??reconstructed?.material??street?.roofType??(street?.rust||evidence?.rust?"rustedZinc":modernHall?"dirt":presbytery?"slate":street||evidence||metal||solar?"zinc":"slate");
     const edges=[];
     const verandas=facade?.balcony??(evidence?Boolean(evidence.balcony):close&&!isBarn&&!landmark&&!isVillardChapel&&!presbytery&&!modernHall&&random()<.58);
     const eaveBoards=(woodUpper||metal||isChurch||isChapel)&&street?.number!==40&&street?.number!==27&&street?.number!==46&&street?.number!==54&&street?.number!==89&&street?.number!==93&&!street?.plainRoof;
