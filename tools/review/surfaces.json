@@ -147,6 +147,8 @@
     {"kind": "gravel", "note": "Building 160: gravel lane along the north-east front, replacing the asphalt of the base mask (Street View 6QaudqS/Z3vkMg, Savoie PCRS 5 cm)",
      "points": [[-147.4, 196.8], [-146.07, 197.95], [-130.27, 211.75], [-128.8, 213.0], [-126.9, 210.8], [-128.4, 209.4], [-144.2, 195.6], [-145.6, 194.5]]},
     {"kind": "asphalt", "note": "House 6 and annex 5: the D89B asphalt reaches the road wall and the car port apron, without the grass strip of the base mask (Savoie PCRS 5 cm, Street View choq6o/V49zEd, Oct. 2024)",
-     "points": [[31.4, 111.0], [36.2, 113.9], [39.17, 115.74], [45.9, 119.9], [47.2, 120.6], [49.6, 118.0], [44.0, 114.2], [36.0, 108.6], [31.5, 108.4]]}
+     "points": [[31.4, 111.0], [36.2, 113.9], [39.17, 115.74], [45.9, 119.9], [47.2, 120.6], [49.6, 118.0], [44.0, 114.2], [36.0, 108.6], [31.5, 108.4]]},
+    {"kind": "asphalt", "note": "Building 126: the lane asphalt runs to the north wall and its arched door, without the grass strip of the base mask (Savoie PCRS 5 cm, Street View CWw02z, Oct. 2024)",
+     "points": [[-91.5, 47.9], [-89.1, 47.7], [-83.2, 47.3], [-83.2, 46.1], [-77.54, 45.71], [-75.8, 45.6], [-75.5, 43.0], [-78.0, 41.0], [-80.5, 43.0], [-86.0, 43.4], [-91.5, 43.6]]}
   ]
 }
