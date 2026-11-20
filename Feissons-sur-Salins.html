@@ -6369,7 +6369,7 @@ const streetFacades = {
     split:(e,i)=>i===2?69.72:i>=3?67.75:67.11,masonry:()=>false,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216586885:{number:15,wall:0xb6b2a1,stone:0xa49e8e,wood:0x7d654f,
     split:(e,i)=>i===1?66.34:68.55,masonry:()=>false,roofType:"zinc",plainRoof:true},
-  BATIMENT0000000216586879:{number:69,wall:0xd2c8b5,stone:0xb5aa96,wood:0x967456,
+  BATIMENT0000000216586879:{number:69,wall:0xd2c8b5,stone:0xcfc7b6,wood:0x967456,
     split:(e,i)=>i>=13?81.75:i>=3&&i<=8?77.66:80.41,
     masonry:(e,i)=>i<3||i>=9,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216583850:{number:60,wall:0xded1b4,stone:0xb6ab9b,wood:0x786451,
@@ -9915,6 +9915,16 @@ function addStreetFacade(model,site) {
       openGlazing(south,u,y+.92,.73,1.54,0x866c52,true);
     }
     const lane=edges[2],l=lane.len;
+    // avnBmJ / DYYMb4 (2024): the northern 17.5 m of the lane wall is white render (house with the carved
+    // stair), the southern end keeps the weathered "pierre vue" render (lighter stone tint above).
+    {
+      const g=u=>{const [x,,z]=lane.at(u,0,.4);return ground(x,z)-.15;};
+      for(let k=0;k<7;k++){
+        const a=.1+k*2.5,b=Math.min(17.5,a+2.5);
+        facadePanel(lane,"plaster",a,b,g(a),g(b),80.35,80.35,color(0xf2f0ea),.02);
+      }
+      fixtureBox(lane,"plaster",17.55,77.0,.03,.08,6.5,.05,0xc8c3b8);
+    }
     for(const f of [.22,.58,.77])window(lane,f,mix(78.19,73.83,f),.70,.89,0x8b725d,true);
     const threshold=lane.at(l*.71,0,.20);
     door(lane,.71,ground(threshold[0],threshold[2])+.056,.79,1.97,0x986853);
