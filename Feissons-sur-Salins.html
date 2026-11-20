@@ -4123,7 +4123,32 @@ function addCivicCampus(){
     beam("timber",[x,ground(x,z)-.13,z],[x,galleryY-.19,z],.143,0x8c674b);
   }
   const side=wing[3],back=wing[0];
-  for(const e of [side,back])for(let i=1;i<=3;i++){
+  {
+    // Street frontage of the wing (Street View n21lflZk, 2024, columns projected on the wall): red-brown
+    // boards over a corrugated skirt, a 3.5 m corrugated sliding door, a small window, the notice board,
+    // a wall cupboard and the picket fence along the parking.
+    const L=back.len,base=55.42,top=u=>wingHeight(...[back.at(u,0,0)].map(p=>[p[0],p[2]])[0])-.14;
+    const boards=color(0x8a4f33);
+    for(const [a,b,lo] of [[.1,4.75,56.2],[8.3,L-.3,base]]){
+      const n=Math.ceil((b-a)/1.2);
+      for(let k=0;k<n;k++){const p=a+(b-a)*k/n,q=a+(b-a)*(k+1)/n;facadePanel(back,"timber",p,q,lo,lo,top(p),top(q),boards,.03);}
+    }
+    facadePanel(back,"timber",4.75,8.3,58.25,58.25,top(4.75),top(8.3),boards,.03);
+    facadePanel(back,"zinc",.1,4.75,base,base,56.2,56.2,color(0xa6acab),.05);
+    fixtureBox(back,"zinc",6.52,(base+58.25)/2,.09,3.55,58.25-base,.06,0xb3b8b6);
+    for(let k=0;k<=24;k++)fixtureBox(back,"zinc",4.75+3.55*k/24,(base+58.25)/2,.125,.035,58.25-base,.02,0x8f9694);
+    beam("iron",back.at(4.6,58.32,.16),back.at(10.2,58.32,.16),.04,0x4b4e4c);
+    windowFrame(back,3.65,57.45,.55,1.0,color(0x3f3a35),false);
+    fixtureBox(back,"paint",2.4,57.0,.07,.82,.56,.04,0xe7d9a9);
+    fixtureBox(back,"timber",9.4,57.3,.12,.46,.62,.2,0x7a5a3f);
+    fixtureBox(back,"iron",2.85,58.1,.1,.22,.1,.12,0x2f3130);
+    for(let k=0;k<=70;k++){
+      const u=.5+(L-.6)*k/70,[x,,z]=back.at(u,0,1.45),g=ground(x,z);
+      box("timber",x,g+.5+(k%2)*.04,z,.09,1.0+(k%2)*.08,.025,back.yaw,0x8c8172);
+    }
+    for(const h of [.3,.8])beam("timber",back.at(.5,ground(...[back.at(.5,0,1.47)].map(p=>[p[0],p[2]])[0])+h,1.47),back.at(L-.1,ground(...[back.at(L-.1,0,1.47)].map(p=>[p[0],p[2]])[0])+h,1.47),.04,0x7a6f60);
+  }
+  for(const e of [side])for(let i=1;i<=3;i++){
     const u=e.len*i/4;
     for(const yy of [53.92,56.86]){
       const pos=e.at(u,0,.19);
