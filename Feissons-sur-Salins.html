@@ -1803,7 +1803,8 @@ function addProfileRoof(profile,mat,shade){
 function addVillardComplex(){
   const {planes,walls,steps}=geo.villardComplex;
   const toWorld=([x,z,y])=>[x,y,z];
-  const colorFor=[0x8996a5,0xb0b8bf,0x707880,0x6c747c,0x8295a9,0x8b9aac];
+  // Street View 0kBZla / EBiHEQ / Pus67R (2024): dark teal-grey corrugated sheet on every roof plane.
+  const colorFor=[0x5f7076,0x66777d,0x5a6a70,0x5c6c72,0x627379,0x5e6f75];
   const uv=([x,y,z])=>[(x*.8448+z*.5351)*.31,(-x*.5351+z*.8448)*.30+y*.11];
   for(const [j,vertices] of planes.entries()){
     const shade=color(colorFor[j]);
@@ -8776,7 +8777,7 @@ function addStreetFacade(model,site) {
     beam("zinc",road.at(0,y-.13,-.18),road.at(road.len,y+.04,-.18),.075,0x63747b,true);
     for(const d of [3.25,6.45,9.30]){
       const onRoof=u=>road.at(u,y+.433*d+.0050*u+.085,d);
-      beam("iron",onRoof(.66),onRoof(road.len-.58),.048,0x656d6f);
+      beam("iron",onRoof(.66),onRoof(road.len-.58),.03,0x8a9496);
       for(let u=1.3;u<road.len-1;u+=1.42){
         beam("iron",onRoof(u),road.at(u,y+.433*d+.0050*u-.055,d-.35),.028,0x646c6b);
       }
@@ -8804,19 +8805,28 @@ function addStreetFacade(model,site) {
     beam("zinc",[99.66,29.40,191.80],bend,.102,0x798987,true);
     beam("zinc",bend,wall,.102,0x798987,true);
     beam("zinc",wall,[wall[0],baseY+.13,wall[2]],.097,0x778780,true);
+    // Under the east canopy (c1SbMO, 2024): white render with a row of stable windows, two doors and
+    // a white end wall; boards only above the canopy.
     const back=segment([106.0,173.60],[92.0,181.45],1);
-    facadePanel(back,"stone",0,back.len,25.01,25.22,27.71,27.71,color(0x95948a));
-    facadePanel(back,"timber",0,back.len,27.71,27.71,32.35,31.9,color(0x82604d));
+    facadePanel(back,"plaster",0,back.len,25.01,25.22,28.6,28.6,color(0xe6e2d8));
+    facadePanel(back,"timber",0,back.len,28.6,28.6,32.35,31.9,color(0x82604d));
     door(back,.34,25.28,2.33,2.96,0x736455);
-    for(const f of [.53,.72,.86])window(back,f,27.17,.59,.55,0x807161);
+    door(back,.12,25.28,.95,2.05,0x7a6a58);
+    for(const f of [.47,.58,.69,.80,.91])window(back,f,26.9,.78,.7,0x6d6a62);
     for(const f of [.21,.42,.63,.82]){
       const u=f*field.len;
       fixtureBox(field,"stone",u,27.48,.053,.24,2.42,.117,0xb7b1a1);
     }
-    facadePanel(field,"plaster",field.len*.22,field.len*.39,28.55,28.55,33.68,33.68,color(0xd9d6c8),.036);
-    for(const [f,width] of [[.16,1.41],[.51,1.21],[.71,1.14],[.88,1.10]]){
-      const [x,,z]=field.at(field.len*f,0,.17);
-      door(field,f,ground(x,z)+.07,width,1.95,0x8a7663);
+    // pnulw5 / spsYL- (2024): the white panel runs down to the concrete base, which carries a row of
+    // small stable windows; one door at the west end.
+    facadePanel(field,"plaster",field.len*.22,field.len*.39,27.35,27.35,33.68,33.68,color(0xe8e5dc),.036);
+    for(let k=0;k<11;k++){
+      const f=.07+k*.083,[x,,z]=field.at(field.len*f,0,.17);
+      window(field,f,Math.max(ground(x,z)+.75,26.75),.62,.48,0x6d6a62);
+    }
+    {
+      const [x,,z]=field.at(field.len*.95,0,.17);
+      door(field,.95,ground(x,z)+.07,1.1,1.95,0x8a7663);
     }
     const apron=[[100.0,191.91],[98.7,199.0],[94.6,199.6],[91.7,190.9],[83.6,184.2],
       [69.3,175.3],[65.8,170.9],[69.15,166.9],[89.8,180.17]];
