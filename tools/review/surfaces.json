@@ -149,6 +149,10 @@
     {"kind": "asphalt", "note": "House 6 and annex 5: the D89B asphalt reaches the road wall and the car port apron, without the grass strip of the base mask (Savoie PCRS 5 cm, Street View choq6o/V49zEd, Oct. 2024)",
      "points": [[31.4, 111.0], [36.2, 113.9], [39.17, 115.74], [45.9, 119.9], [47.2, 120.6], [49.6, 118.0], [44.0, 114.2], [36.0, 108.6], [31.5, 108.4]]},
     {"kind": "asphalt", "note": "Building 126: the lane asphalt runs to the north wall and its arched door, without the grass strip of the base mask (Savoie PCRS 5 cm, Street View CWw02z, Oct. 2024)",
-     "points": [[-91.5, 47.9], [-89.1, 47.7], [-83.2, 47.3], [-83.2, 46.1], [-77.54, 45.71], [-75.8, 45.6], [-75.5, 43.0], [-78.0, 41.0], [-80.5, 43.0], [-86.0, 43.4], [-91.5, 43.6]]}
+     "points": [[-91.5, 47.9], [-89.1, 47.7], [-83.2, 47.3], [-83.2, 46.1], [-77.54, 45.71], [-75.8, 45.6], [-75.5, 43.0], [-78.0, 41.0], [-80.5, 43.0], [-86.0, 43.4], [-91.5, 43.6]]},
+    {"kind": "asphalt", "note": "House 157: asphalt lane and parking along the uphill front, from the wall to the lane north (Savoie PCRS 5 cm, Street View yUX9ug/MMMds5, Oct. 2024)",
+     "points": [[-102.3, -6.1], [-101.5, -9.5], [-96.5, -8.8], [-95.4, -20.0], [-91.2, -20.0], [-91.0, -9.5], [-88.6, -4.0], [-86.6, 0.6], [-88.3, 0.4], [-95.65, -3.02]]},
+    {"kind": "gravel", "note": "House 157: gravel parking north-west of the house (Savoie PCRS 5 cm)",
+     "points": [[-110.0, -13.0], [-104.5, -13.5], [-101.5, -9.5], [-102.3, -6.1], [-106.0, -4.5], [-110.0, -7.0]]}
   ]
 }
