@@ -6223,7 +6223,7 @@ const streetFacades = {
   BATIMENT0000000216583839:{number:1, wall:0xe6cdb1, wood:0xc4925f, split:e=>e.normal[0]>.7&&e.normal[1]>.4?-11.92:-10.23, overhang:.94},
   BATIMENT0000000216583838:{number:161, wall:0xe6cdb1, wood:0xae7849, split:-8.6, overhang:.6, plainRoof:true},
   BATIMENT0000000216583874:{number:3, wall:0xece7da, wood:0xa2694a, split:-16.68, overhang:.76},
-  BATIMENT0000000216583894:{number:7, wall:0xe4dbca, wood:0xa87951, split:60.41, overhang:.83},
+  BATIMENT0000000216583894:{number:7, wall:0xa3a5a3, wood:0xc29463, split:60.41, overhang:.83},
   BATIMENT0000000216586876:{number:13, wall:0xb8b0a1, wood:0x716d5a, split:81.43, overhang:.41},
   BATIMENT0000000216583863:{number:32, wall:0xf7f5ee, wood:0xf2bc87, split:49.56, overhang:.80},
   BATIMENT0000000216583875:{number:35, wall:0xf0eee6, roof:0xbec3c1, overhang:.60, rust:true},
@@ -11174,20 +11174,28 @@ function addStreetFacade(model,site) {
     chimney(center[0]+.7,center[1]+1.47,roofTop-.43,0x938775);
   } else if(number===7){
     const e=face(.41,.91),rear=face(-.40,-.92),gable=face(.92,-.39);
-    const wood=0x947253;
+    const wood=0x86725f;
     const span=e.len*.92,u=e.len*.51;
+    // Street View taBQjS / tD2nWT / cBqVvC (2024): the south front is white render under the balconies,
+    // the three other walls grey roughcast with a darker plinth (MKbOq9, l5l04W, 49FxC9).
+    facadePanel(e,"plaster",.02,e.len-.02,52.8,52.8,60.35,60.35,color(0xf1f0eb),.018);
+    for(const s of [rear,gable]){
+      const g=u=>{const [x,,z]=s.at(u,0,.3);return ground(x,z);};
+      facadePanel(s,"plaster",.02,s.len-.02,g(.02)-.2,g(s.len-.02)-.2,g(.02)+.95,g(s.len-.02)+.95,color(0x6c7072),.025);
+    }
+    window(e,.08,56.9,.62,.9,0x7a6a58,true);
     fittedBalcony(e,u,58.66,e.len*.84,.94,wood);
     for(const f of [.23,.48,.75])openGlazing(e,e.len*f,59.64,.81,1.47,wood,true);
     const terraceY=56.54,depth=2.07;
     fixtureBox(e,"plaster",u,terraceY-.16,depth*.48,span,.33,depth,0xbeb4a1);
-    rail(e,u-span/2,u+span/2,terraceY,depth,0xa6937f);
+    rail(e,u-span/2,u+span/2,terraceY,depth,0x8a7867);
     for(const f of [.31,.65])openGlazing(e,e.len*f,57.42,.83,1.55,wood,true);
     fixtureBox(e,"plaster",e.len*.82,54.62,.96,e.len*.26,3.54,1.91,0xe4dbc7);
     fixtureBox(e,"timber",e.len*.82,54.38,1.937,.66,.93,.14,wood);
     fixtureBox(e,"glass",e.len*.82,54.38,2.02,.52,.76,.035,0x5e5e54);
     const lower=e.len*.34;
     fixtureBox(e,"plaster",lower,53.14,.67,e.len*.58,.81,1.34,0xc6bba7);
-    rail(e,lower-e.len*.29,lower+e.len*.29,53.54,1.34,0xa5937a);
+    rail(e,lower-e.len*.29,lower+e.len*.29,53.54,1.34,0x8a7867);
     for(const f of [.29,.51])openGlazing(e,e.len*f,54.47,.70,1.55,wood,true);
     facadePanel(rear,"plaster",0,rear.len,53.1,53.1,55.43,55.43,color(0xa69b89),.025);
     window(rear,.24,56.47,.42,.41,0x87715c);
