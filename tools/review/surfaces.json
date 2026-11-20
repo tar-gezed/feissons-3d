@@ -159,6 +159,8 @@
     {"kind": "gravel", "note": "Buildings 165/86: gravel yard west of 165, behind the lane houses (Savoie PCRS 5 cm; no Street View coverage)",
      "points": [[-96.0, 65.8], [-91.5, 66.4], [-87.6, 67.0], [-87.5, 72.2], [-90.0, 72.0], [-96.0, 71.0]]},
     {"kind": "gravel", "note": "Building 87: pale gravel strip along its south front, up to the garden (Savoie PCRS 5 cm)",
-     "points": [[-74.2, 70.4], [-60.0, 70.0], [-60.0, 73.6], [-66.0, 73.8], [-72.0, 74.0], [-74.0, 73.0]]}
+     "points": [[-74.2, 70.4], [-60.0, 70.0], [-60.0, 73.6], [-66.0, 73.8], [-72.0, 74.0], [-74.0, 73.0]]},
+    {"kind": "asphalt", "note": "Chalet 55: asphalt forecourt from the road to the two garage doors of the road gable (Savoie PCRS 5 cm, Street View 8oNLYp, Oct. 2024)",
+     "points": [[-23.0, 173.0], [-11.6, 170.4], [-11.0, 175.8], [-13.5, 174.7], [-16.11, 175.28], [-19.08, 175.95], [-22.18, 176.64], [-23.3, 176.9]]}
   ]
 }
