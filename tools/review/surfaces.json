@@ -163,6 +163,8 @@
     {"kind": "asphalt", "note": "Chalet 55: asphalt forecourt from the road to the two garage doors of the road gable (Savoie PCRS 5 cm, Street View 8oNLYp, Oct. 2024)",
      "points": [[-23.0, 173.0], [-11.6, 170.4], [-11.0, 175.8], [-13.5, 174.7], [-16.11, 175.28], [-19.08, 175.95], [-22.18, 176.64], [-23.3, 176.9]]},
     {"kind": "asphalt", "note": "Building 89: the lane asphalt runs up to the white service wall and its plank doors (Savoie PCRS 5 cm, Street View vKrYay, Oct. 2024)",
-     "points": [[61.0, 101.6], [83.6, 112.9], [85.6, 108.8], [63.4, 97.6]]}
+     "points": [[61.0, 101.6], [83.6, 112.9], [85.6, 108.8], [63.4, 97.6]]},
+    {"kind": "asphalt", "note": "House 169: the lane asphalt runs up to the stone-paved strip along the north front (Street View qFhOdK, 8E_SH6, Oct. 2024)",
+     "points": [[-42.5, 44.0], [-31.0, 41.6], [-30.3, 47.4], [-31.6, 46.8], [-41.3, 49.0], [-42.4, 49.6]]}
   ]
 }
