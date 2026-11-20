@@ -137,6 +137,14 @@
     {"kind": "asphalt", "note": "Barn 117: asphalt apron from the road to the gable gate, where the roadside rail stops (Savoie PCRS 5 cm, Street View nDkDBQ/pLE1HE, Oct. 2024)",
      "points": [[-141.0, 236.3], [-140.0, 233.5], [-137.5, 231.5], [-134.0, 234.0], [-133.0, 238.5], [-134.6, 240.6], [-136.6, 241.0]]},
     {"kind": "trail", "note": "Barn 117: bare-earth vegetable garden south-west of the barn, rows visible on the Savoie PCRS 5 cm",
-     "points": [[-151.5, 242.8], [-148.5, 242.0], [-145.5, 243.6], [-142.0, 245.6], [-139.6, 247.8], [-137.8, 250.5], [-137.0, 254.0], [-151.8, 254.2]]}
+     "points": [[-151.5, 242.8], [-148.5, 242.0], [-145.5, 243.6], [-142.0, 245.6], [-139.6, 247.8], [-137.8, 250.5], [-137.0, 254.0], [-151.8, 254.2]]},
+    {"kind": "gravel", "note": "Chalet 105: gravel forecourt at the south corner, in front of the garage doors (Savoie PCRS 5 cm, Street View DVlwKP/myYKw0, Oct. 2024)",
+     "points": [[-143.6, 190.6], [-141.9, 193.0], [-139.6, 190.9], [-138.0, 192.6], [-136.8, 194.8], [-135.0, 196.4], [-137.5, 197.6], [-140.6, 197.0], [-143.4, 195.0], [-145.0, 192.4]]},
+    {"kind": "gravel", "note": "Chalet 105: gravel drive from the forecourt down to the lane along building 160 (Savoie PCRS 5 cm, Street View DVlwKP)",
+     "points": [[-137.2, 195.6], [-135.4, 195.4], [-131.0, 203.5], [-128.6, 208.6], [-130.2, 209.6], [-132.8, 204.5]]},
+    {"kind": "concrete", "note": "Chalet 105: paved terrace in front of the south-east wall (Savoie PCRS 5 cm)",
+     "points": [[-132.6, 192.0], [-129.0, 188.6], [-127.0, 190.0], [-126.6, 191.4], [-130.6, 195.0], [-131.6, 194.6]]},
+    {"kind": "gravel", "note": "Building 160: gravel lane along the north-east front, replacing the asphalt of the base mask (Street View 6QaudqS/Z3vkMg, Savoie PCRS 5 cm)",
+     "points": [[-147.4, 196.8], [-146.07, 197.95], [-130.27, 211.75], [-128.8, 213.0], [-126.9, 210.8], [-128.4, 209.4], [-144.2, 195.6], [-145.6, 194.5]]}
   ]
 }
