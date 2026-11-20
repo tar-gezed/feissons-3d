@@ -1,0 +1,6 @@
+{"fid": "BATIMENT0000000216586873", "overhang": 0.55, "material": "zinc", "color": 7172980,
+ "note": "House 170: the BD TOPO roof had a notch at the north-east eave and the white gable wall rose above it. Gable fitted on the LiDAR returns, ridge along the building axis, as in Street View zhV1Ej / yUX9ug (2024).",
+ "pieces": [
+  {"name": "south slope", "group": "main", "poly": [[-120,-27.6],[-104,-18.2],[-100,-26],[-110,-33]]},
+  {"name": "north slope", "group": "main", "poly": [[-120,-27.6],[-104,-18.2],[-108,-12],[-122,-20]]}
+ ]}

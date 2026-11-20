@@ -184,6 +184,12 @@ data = json.loads(gzip.decompress(base64.b64decode(json.loads(blob))))
 roof = data["roofs"].get(fid, {})
 before = len(roof.get("mesh", [])) // 9
 roof.update({"mesh": mesh, "eaves": eaves, "steps": steps, "wallJoins": [joins]})
+hs = mesh[2::3]
+if not before:   # a roof that had no survey: give the wall generator its height range
+    roof["minHeight"], roof["maxHeight"] = round(min(hs), 3), round(max(hs), 3)
+for key in ("material", "color"):
+    if key in spec:
+        roof[key] = spec[key]
 roof.pop("materialRuns", None)
 roof.setdefault("stats", {})
 roof["rebuilt"] = {"note": spec.get("note", ""), "pieces": [
