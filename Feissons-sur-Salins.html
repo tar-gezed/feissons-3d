@@ -6364,8 +6364,8 @@ const streetFacades = {
     split:(e,i)=>i===29?-17.58:i===30?-13.96:i===31?-14.24:i===27?-18.63:i===26?-19.66:
       i===0||i===1?-14.66:i>=32?-15.36:-19.8,
     plainRoof:true},
-  BATIMENT0000000216583840:{number:28,wall:0xd5c7b1,stone:0xaaa595,wood:0x946449,
-    split:(e,i)=>i===17?-11.18:i===0?-11.56:i===1?-16.28:-15.25,
+  BATIMENT0000000216583840:{number:28,wall:0xe4e0d6,stone:0xaaa595,wood:0x946449,
+    split:(e,i)=>i===17?-11.18:i===0?-14.0:i===1?-16.95:-15.25,
     masonry:(e,i)=>i>=7&&i<=13,plainRoof:true},
   BATIMENT0000000216583833:{number:159,wall:0xd6d1be,stone:0xada596,wood:0x806149,
     split:(e,i)=>i===9?-8.50:i>=10?-7.73:i===0||i===6?-9.66:i>=7?-8.3:-10.0,plainRoof:true},
@@ -8105,23 +8105,57 @@ function addStreetFacade(model,site) {
       window(north,f,y,width,height,0x9e8267);
     }
     for(const f of [.102,.397])window(north,f,-12.75,.74,.88,0xada08c);
-    const east=segment([-103.8,285.7],[-102.5,301.9],1);
-    facadePanel(east,"plaster",.04,3.83,-16.14,-16.40,-11.77,-11.77,color(0x869172),.025);
-    window(east,.12,-13.43,.60,.83,0xa7977a);
-    const deck=-16.10;
-    fittedBalcony(east,5.59,deck,3.36,.73,0xa17a55);
-    openGlazing(east,5.24,deck+.89,.77,1.72,0x9b7255,true);
-    window(east,.436,deck+1.10,.64,.90,0x9b7556);
-    window(east,.352,-13.20,.54,.78,0x8e694c,true);
-    window(east,.523,-13.43,.56,.74,0x856548,true);
-    const hood=5.02;
-    sheet("zinc",east.at(hood-.94,-13.59,0),east.at(hood+.95,-13.59,0),
-      east.at(hood+.95,-14.02,1.12),east.at(hood-.94,-14.02,1.12),0x7d8072);
-    for(const u of [hood-.85,hood+.85])beam("timber",east.at(u,-14.75,-.01),east.at(u,-14.06,.95),.097,0x936d50);
-    const bay=9.45,y=-18.0;
-    fixtureBox(east,"timber",bay,y+1.24,.065,1.50,2.28,.115,0x97754f);
-    fixtureBox(east,"glass",bay+.24,y+1.62,.136,.38,.69,.046,0x56636a);
-    window(east,.614,-14.63,.50,.56,0x8b755d);
+    // Lane elevation, read bay by bay from the 2024 panoramas X1r5UQ, 7H6943, LQu1 and 7Z4tWt
+    // aimed square at the wall (tools/review/pairs.py --along): sage render on the north bays with an
+    // arched loggia, white roughcast in the middle under a stepped board storey, a long gallery with
+    // pierced balusters reached by a short stair, and a tall plank barn door on the south bays.
+    const east=segment([-103.8,285.7],[-102.5,301.9],1),el=east.len;
+    const eave=u=>mix(-12.71,-12.89,u/el),foot=u=>{const [x,,z]=east.at(u,0,.3);return ground(x,z)-.12;};
+    const sage=color(0x98a283);
+    facadePanel(east,"plaster",.03,6.0,foot(.03),foot(6.0),-12.35,-12.35,sage,.025);
+    facadePanel(east,"plaster",6.0,9.8,foot(6.0),foot(9.8),-13.5,-13.5,sage,.025);
+    facadePanel(east,"plaster",9.8,11.8,-14.02,-14.02,-13.5,-13.5,color(0xe4e0d6),.025);
+    fixtureBox(east,"timber",11.8,-13.75,.045,.05,.5,.06,0x6f452e);
+    fixtureBox(east,"plaster",3.3,-14.9,.03,1.42,1.5,.05,0xf1efe8);
+    window(east,3.3/el,-14.9,1.05,1.12,0x9a6a45);
+    fixtureBox(east,"timber",3.3,-14.9,.15,.05,1.12,.05,0x9a6a45);
+    window(east,3.1/el,-12.95,.62,.55,0x9a6a45);
+    // arched loggia on the sage bays
+    const deck=-15.72,loggia=7.65;
+    const arc=t=>east.at(loggia+Math.cos(t)*1.22,deck+2.02+Math.sin(t)*1.05,.05);
+    for(let i=0;i<14;i++)beam("plaster",arc(Math.PI*i/14),arc(Math.PI*(i+1)/14),.075,0xeeece4);
+    for(const s of [-1,1])beam("plaster",east.at(loggia+s*1.22,deck+.05,.05),east.at(loggia+s*1.22,deck+2.02,.05),.075,0xeeece4);
+    fittedBalcony(east,loggia,deck,2.62,.78,0x9a6440);
+    openGlazing(east,loggia,deck+1.0,.80,1.95,0x8f5f40,true);
+    // gallery with pierced balusters, entrance porch and its stair down to the lane
+    const gallery=-18.18,g0=9.0,g1=16.05,carved=piercedBaluster();
+    fittedBalcony(east,(g0+g1)/2,gallery,g1-g0,1.02,0x9a5f3c,carved,true);
+    door(east,10.45/el,gallery+.02,.88,1.98,0x6b4a33);
+    fixtureBox(east,"glass",10.45,gallery+1.35,.13,.42,.55,.03,0x4f5a5c);
+    const porch=10.45,ph=gallery+2.32;
+    for(const s of [-1,1])sheet("timber",east.at(porch+s*.02,ph+.42,.06),east.at(porch+s*.02,ph+.42,1.0),
+      east.at(porch+s*.86,ph,1.0),east.at(porch+s*.86,ph,.06),0x5e4230);
+    for(const s of [-1,1])beam("timber",east.at(porch+s*.70,ph-.62,.02),east.at(porch+s*.70,ph-.04,.86),.08,0x7a5238);
+    beam("timber",east.at(porch-.9,ph-.03,.98),east.at(porch+.9,ph-.03,.98),.07,0x7a5238);
+    for(const u of [12.3,15.3]){window(east,u/el,gallery+1.12,.92,1.05,0x8a5b3b);fixtureBox(east,"timber",u,gallery+1.12,.15,.05,1.05,.05,0x8a5b3b);}
+    for(const u of [12.05,14.8])window(east,u/el,-14.45,.62,.84,0x7b5034,true);
+    const [sx,,sz]=east.at(g0,0,.55),stepsDown=Math.max(2,Math.round((gallery-ground(sx,sz))/.19)),run=.27;
+    for(let i=1;i<=stepsDown;i++){
+      const u=g0-.12-i*run,top=gallery-(gallery-foot(g0-stepsDown*run)-.12)*i/stepsDown;
+      fixtureBox(east,"stone",u,top-.09,.55,run+.02,.18,.92,0xb9b3a6);
+      fixtureBox(east,"stone",u,(top+foot(u))/2-.05,.55,run,Math.max(.05,top-foot(u)-.1),.88,0xa9a395);
+    }
+    beam("timber",east.at(g0,gallery+.92,1.0),east.at(g0-stepsDown*run,foot(g0-stepsDown*run)+1.02,1.0),.045,0x7a5238);
+    door(east,13.6/el,foot(13.6)+.1,.86,1.88,0x7a5a42);
+    for(let i=0;i<6;i++)fixtureBox(east,"iron",13.6,foot(13.6)+1.3+i*.07,.13,.42,.02,.02,0x3e3a35);
+    // tall plank barn door on the south bays (LQu1): two leaves, a glazed upper panel and a wicket light
+    const east1=segment([-102.5,301.9],[-101.8,314.9],1),bd=3.05,bf=(()=>{const [x,,z]=east1.at(bd,0,.3);return ground(x,z)-.05;})();
+    fixtureBox(east1,"timber",bd,bf+2.15,.06,2.55,4.30,.12,0x8d6446);
+    for(let i=1;i<12;i++)fixtureBox(east1,"timber",bd-1.27+i*.212,bf+2.15,.125,.016,4.26,.02,0x5c4232);
+    fixtureBox(east1,"timber",bd+.05,bf+2.15,.13,.06,4.26,.03,0x4c3628);
+    fixtureBox(east1,"glass",bd+.62,bf+3.35,.13,.82,1.35,.03,0x5d6c72);
+    fixtureBox(east1,"glass",bd+.45,bf+1.45,.13,.55,.40,.03,0x5d6c72);
+    beam("zinc",east1.at(3.5,-12.95,.12),east1.at(3.5,bf+.1,.12),.05,0xa4aaa6,true);
     const rear=segment([-125.1,306.7],[-115.4,296.3],1);
     for(const [f,y] of [[.23,-18.2],[.66,-17.39]])window(rear,f,y,.50,.63,0x7b7163);
   } else if(number===159){
