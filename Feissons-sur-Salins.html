@@ -6196,7 +6196,7 @@ const streetFacades = {
   BATIMENT0000000216583875:{number:35, wall:0xf0eee6, roof:0xbec3c1, overhang:.60, rust:true},
   BATIMENT0000000216583834:{number:26, block:true, stone:0xbab9ad, roof:0xa8adae, overhang:.61},
   BATIMENT0000000216583836:{number:27, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
-  BATIMENT0000000216583879:{number:37, wood:0x9d785e, floor:-27.11, split:-27.11, roof:0x6d7d87, overhang:.46},
+  BATIMENT0000000216583879:{number:37, wood:0xb58254, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, masonry:true, stone:0xa29988, wood:0xa09a88, split:52.65, roof:0x977965, overhang:.47, roofType:"slate"},
   BATIMENT0000000216583903:{number:40, wall:0xded6c7, roof:0x8a949b},
   BATIMENT0000000216586882:{number:46, masonry:true, stone:0xb5ac9c, wood:0xa57558, split:71.64, roof:0x7d8388, overhang:.60, roofType:"slate"},
@@ -11076,9 +11076,25 @@ function addStreetFacade(model,site) {
   } else if(number===37){
     const floor=model.floor;
     polygonSurface(ring.map(([x,z])=>[x,z]),batches.timber,color(0x655244),()=>floor-.02);
-    const e=face(-.83,-.56);
-    fixtureBox(e,"paint",e.len*.52,floor+1.00,.052,2.53,2.02,.06,0x3e3630);
-    for(const f of [.32,.72])fixtureBox(e,"timber",e.len*f,floor+1.01,.117,.11,2.06,.15,0x89654d);
+    // 2024 Street View QzTm5t, rkezi0 and yOwysK: the road gable has its open garage bay on the
+    // right-hand half under a framed upper triangle (tie beam, king post, struts) carrying a
+    // basketball board; the lane side has a plank door and a downpipe at the road corner.
+    const e=face(-.83,-.56),gl=e.len,open=gl*.66;
+    fixtureBox(e,"paint",open,floor+1.04,.052,2.32,2.08,.06,0x2f2a25);
+    for(const f of [-.5,.5])fixtureBox(e,"timber",open+f*2.32,floor+1.05,.117,.13,2.10,.15,0x8e6a49);
+    beam("timber",e.at(-.12,floor+2.14,.10),e.at(gl+.12,floor+2.14,.10),.09,0x86603f);
+    const tie=-24.18,apex=-22.78;
+    beam("timber",e.at(-.25,tie,.12),e.at(gl+.25,tie,.12),.10,0x83603f);
+    beam("timber",e.at(gl/2,tie,.13),e.at(gl/2,apex-.12,.13),.08,0x83603f);
+    for(const s of [-1,1])beam("timber",e.at(gl/2,tie+.05,.13),e.at(gl/2+s*1.55,tie+(apex-tie)*.46,.13),.07,0x83603f);
+    fixtureBox(e,"paint",gl*.58,tie+.55,.17,.72,.50,.03,0xe9ebe7);
+    fixtureBox(e,"iron",gl*.58,tie+.42,.42,.40,.02,.40,0xd0612a);
+    for(const u of [.14,gl-.14]){
+      const [px,,pz]=e.at(u,0,.11);
+      beam("zinc",e.at(u,tie-.02,.11),[px,ground(px,pz)+.05,pz],.045,0xa7aeab,true);
+    }
+    const lane=face(.60,-.80);
+    door(lane,.30,floor+.02,.86,1.92,0x7c5536);
     const side=face(-.58,.81);
     for(const f of [.16,.53,.86]){
       const [x,,z]=side.at(side.len*f,0,-.26),y=ground(x,z)-.21;

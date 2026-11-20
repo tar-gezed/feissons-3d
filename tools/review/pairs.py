@@ -58,7 +58,8 @@ for k, (p, target, hfov) in enumerate(pairs):
     poses.append({"name": f"pair-{k}", "eye": eye, "target": target, "fov": vfov(hfov, size)})
     print(k, p["id"], str(p["date"])[9:13], "eye", [round(c, 2) for c in eye], "target", [round(c, 2) for c in target], flush=True)
 out = Path(a.out)
-files = [] if a.only == "street" else shoot(poses, out.parent / "_pairs", size)[0]
+import tempfile
+files = [] if a.only == "street" else shoot(poses, Path(tempfile.gettempdir()) / "feissons-pairs", size)[0]
 cols = (0 if a.only == "scene" else 1) + (1 if files else 0)
 sheet = Image.new("RGB", (size[0] * cols, (size[1] + 22) * len(pairs)), "#162127"); d = ImageDraw.Draw(sheet)
 for k, (p, target, _) in enumerate(pairs):
