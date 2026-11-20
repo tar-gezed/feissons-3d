@@ -6224,7 +6224,7 @@ const streetFacades = {
   BATIMENT0000000216583838:{number:161, wall:0xe6cdb1, wood:0xae7849, split:-8.6, overhang:.6, plainRoof:true},
   BATIMENT0000000216583874:{number:3, wall:0xece7da, wood:0xa2694a, split:-16.68, overhang:.76},
   BATIMENT0000000216583894:{number:7, wall:0xa3a5a3, wood:0xc29463, split:60.41, overhang:.83},
-  BATIMENT0000000216586876:{number:13, wall:0xb8b0a1, wood:0x716d5a, split:81.43, overhang:.41},
+  BATIMENT0000000216586876:{number:13, wall:0xb8b0a1, stone:0xcdc8bc, wood:0xb0ab9c, split:81.43, overhang:.41},
   BATIMENT0000000216583863:{number:32, wall:0xf7f5ee, wood:0xf2bc87, split:49.56, overhang:.80},
   BATIMENT0000000216583875:{number:35, wall:0xf0eee6, roof:0xbec3c1, overhang:.60, rust:true},
   BATIMENT0000000216583834:{number:26, block:true, stone:0xbab9ad, roof:0xa8adae, overhang:.61},
@@ -6233,7 +6233,7 @@ const streetFacades = {
   BATIMENT0000000216583883:{number:38, masonry:true, stone:0xa29988, wood:0xa09a88, split:52.65, roof:0x977965, overhang:.47, roofType:"slate"},
   BATIMENT0000000216583903:{number:40, wall:0xded6c7, roof:0x8a949b},
   BATIMENT0000000216586882:{number:46, masonry:true, stone:0xb5ac9c, wood:0xa57558, split:71.64, roof:0x7d8388, overhang:.60, roofType:"slate"},
-  BATIMENT0000000216586918:{number:51, wall:0xeee3cb, wood:0x92735c, split:e=>e.normal[0]<-.85?91.60:96.45, roof:0x9a7f69, overhang:.61},
+  BATIMENT0000000216586918:{number:51, wall:0xf4f2ec, wood:0x92735c, split:e=>e.normal[0]<-.85?91.60:96.45, roof:0x9a7f69, overhang:.61},
   BATIMENT0000000216586929:{number:54, wall:0xc2ad97, wood:0xa26a4a, split:73.19, roof:0x8a8882, overhang:.93, horizontal:true},
   BATIMENT0000000216583882:{number:62, masonry:true, stone:0xd3cec2, wood:0x927456, split:e=>e.normal[1]<-.90?54.70:56.52, roof:0x909797},
   BATIMENT0000000216583913:{number:65, floor:-2.62, wall:0xdcd1bf, roof:0x626665, roofType:"slate"},
@@ -6265,7 +6265,7 @@ const streetFacades = {
     split:37.29,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216583892:{number:6,wall:0xd5ccbc,stone:0xb6ad9f,wood:0x8d735c,
     split:e=>e.normal[1]>.49?38.57:39.06,masonry:()=>false,plainRoof:true},
-  BATIMENT0000000216586875:{number:142,wall:0xb4ad9b,stone:0xb1a797,wood:0x888075,
+  BATIMENT0000000216586875:{number:142,wall:0xb4ad9b,stone:0xcdc8bc,wood:0xb0ab9c,
     split:(e,i)=>i===0?80.31:i===2?78.46:i===3?79.65:80.12,masonry:()=>true,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216586883:{number:93, wall:0xd8d4c4, wood:0x927458, roof:0x7d8993,
     split:e=>(e.a[0]+e.b[0])*.5> -194?71.50:70.51},
@@ -11463,10 +11463,13 @@ function addStreetFacade(model,site) {
     }
     for(const [y,fs] of [[86.73,[.15,.36,.82]],[89.34,[.15,.39,.61,.82]]]){
       for(const f of fs){
-        const u=w*f,body=0xd4bd96;
+        // V9nlIKgW (2024): small white concrete balconies with a dark iron rail on top.
+        const u=w*f,body=0xf0eee8;
         fixtureBox(e,"plaster",u,y-.09,.43,1.39,.21,.88,body);
         fixtureBox(e,"plaster",u,y+.33,.83,1.37,.67,.16,body);
         for(const d of [-.62,.62])fixtureBox(e,"plaster",u+d,y+.33,.45,.15,.67,.77,body);
+        fixtureBox(e,"iron",u,y+.75,.85,1.37,.04,.05,0x3a3a38);
+        for(const d of [-.62,.62])fixtureBox(e,"iron",u+d,y+.75,.45,.04,.04,.77,0x3a3a38);
       }
     }
     fittedBalcony(e,w*.53,92.59,w*.57,.81,wood);
