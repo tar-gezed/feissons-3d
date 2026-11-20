@@ -152,7 +152,9 @@
      "points": [[-91.5, 47.9], [-89.1, 47.7], [-83.2, 47.3], [-83.2, 46.1], [-77.54, 45.71], [-75.8, 45.6], [-75.5, 43.0], [-78.0, 41.0], [-80.5, 43.0], [-86.0, 43.4], [-91.5, 43.6]]},
     {"kind": "asphalt", "note": "House 157: asphalt lane and parking along the uphill front, from the wall to the lane north (Savoie PCRS 5 cm, Street View yUX9ug/MMMds5, Oct. 2024)",
      "points": [[-102.3, -6.1], [-101.5, -9.5], [-96.5, -8.8], [-95.4, -20.0], [-91.2, -20.0], [-91.0, -9.5], [-88.6, -4.0], [-86.6, 0.6], [-88.3, 0.4], [-95.65, -3.02]]},
-    {"kind": "gravel", "note": "House 157: gravel parking north-west of the house (Savoie PCRS 5 cm)",
-     "points": [[-110.0, -13.0], [-104.5, -13.5], [-101.5, -9.5], [-102.3, -6.1], [-106.0, -4.5], [-110.0, -7.0]]}
+    {"kind": "asphalt", "note": "House 157: asphalt parking north-west of the house, in front of shed 48 (Savoie PCRS 5 cm; Street View MMMds5 shows asphalt, not gravel)",
+     "points": [[-110.0, -13.0], [-104.5, -13.5], [-101.5, -9.5], [-102.3, -6.1], [-106.0, -4.5], [-110.0, -7.0]]},
+    {"kind": "asphalt", "note": "Shed 48 / house 157: asphalt between the north-west parking and the lane, without the grass wedge (Street View MMMds5, Oct. 2024)",
+     "points": [[-104.5, -13.5], [-99.0, -14.2], [-95.4, -13.0], [-95.4, -9.0], [-96.5, -8.8], [-101.5, -9.5]]}
   ]
 }
