@@ -1,0 +1,161 @@
+{
+ "fid": "BATIMENT0000000334738925",
+ "overhang": 0.6,
+ "color": 8227729,
+ "note": "Chalet 99: the scanned roof turned the low north-east shed into a long lean-to falling to the ground. Rebuilt from the LiDAR grid: main gable (ridge 74.6 m along the building axis, eaves 71 m) and the low L-shaped roof (68.4 to 70 m) over the south porch and the north-east shed.",
+ "pieces": [
+  {
+   "name": "low porch and shed",
+   "poly": [
+    [
+     179.6,
+     8.6
+    ],
+    [
+     180.4,
+     5.2
+    ],
+    [
+     184.5,
+     6.3
+    ],
+    [
+     194.0,
+     9.8
+    ],
+    [
+     191.2,
+     17.2
+    ],
+    [
+     187.2,
+     16.0
+    ],
+    [
+     187.4,
+     11.0
+    ],
+    [
+     181.3,
+     9.6
+    ]
+   ]
+  },
+  {
+   "name": "main west",
+   "group": "main",
+   "poly": [
+    [
+     173.0,
+     6.5
+    ],
+    [
+     179.6,
+     8.6
+    ],
+    [
+     181.3,
+     9.6
+    ],
+    [
+     187.4,
+     11.0
+    ],
+    [
+     190.2,
+     15.4
+    ],
+    [
+     185.8,
+     26
+    ],
+    [
+     177.0,
+     23.5
+    ],
+    [
+     171.5,
+     19.5
+    ]
+   ],
+   "fitPoly": [
+    [
+     173,
+     6.5
+    ],
+    [
+     181.5,
+     9.3
+    ],
+    [
+     177.2,
+     22.8
+    ],
+    [
+     171.5,
+     19.5
+    ]
+   ]
+  },
+  {
+   "name": "main east",
+   "group": "main",
+   "poly": [
+    [
+     173.0,
+     6.5
+    ],
+    [
+     179.6,
+     8.6
+    ],
+    [
+     181.3,
+     9.6
+    ],
+    [
+     187.4,
+     11.0
+    ],
+    [
+     190.2,
+     15.4
+    ],
+    [
+     185.8,
+     26
+    ],
+    [
+     177.0,
+     23.5
+    ],
+    [
+     171.5,
+     19.5
+    ]
+   ],
+   "fitPoly": [
+    [
+     183.2,
+     9.9
+    ],
+    [
+     187.4,
+     11.0
+    ],
+    [
+     187.2,
+     16.0
+    ],
+    [
+     184.9,
+     25
+    ],
+    [
+     178.6,
+     22.9
+    ]
+   ]
+  }
+ ]
+}

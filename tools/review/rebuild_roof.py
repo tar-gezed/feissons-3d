@@ -8,7 +8,8 @@ spec.json:
                "trim": 0.6}, ...]}
 
 Each piece is a polygon in scene metres; pieces listed later lose the area they share with earlier
-ones. With "plane": "fit" the plane h = a + bx*(x - x0) + bz*(z - z0) is a least-squares fit to the
+ones. Gable halves share a "group" (and may give the same polygon: the second one reuses the first's area);
+"fitPoly" restricts the returns used for a piece's fit, e.g. to one side of the ridge. With "plane": "fit" the plane h = a + bx*(x - x0) + bz*(z - z0) is a least-squares fit to the
 LiDAR returns inside the piece shrunk by "trim" metres (x0, z0 = piece centroid); otherwise the given
 coefficients are used with the same origin. The roof is the union of the pieces clipped to the
 footprint grown by "overhang". The script writes, for that building, in the embedded
@@ -39,14 +40,22 @@ foot = Polygon([(p[0], p[1]) for p in ring]).buffer(0)
 outline = foot.buffer(spec.get("overhang", .4), join_style="mitre", mitre_limit=2.5)
 
 pieces, taken = [], None
+group_poly = {}
 for p in spec["pieces"]:
     poly = Polygon(p["poly"]).buffer(0)
-    if taken is not None:
-        poly = poly.difference(taken)
+    if p.get("group") in group_poly:
+        # second half of a gable: same area as its mate, split later along the ridge
+        poly = group_poly[p["group"]]
+    else:
+        if taken is not None:
+            poly = poly.difference(taken)
+        if p.get("group"):
+            group_poly[p["group"]] = poly
     taken = poly if taken is None else taken.union(poly)
     c = poly.centroid
     if p.get("plane", "fit") == "fit":
-        shrunk = poly.intersection(foot).buffer(-p.get("trim", .6))
+        area = Polygon(p["fitPoly"]).buffer(0) if p.get("fitPoly") else poly
+        shrunk = area.intersection(foot).buffer(-p.get("trim", .6))
         b = shrunk.bounds
         pts = points_in([b[0], b[1], b[2], b[3]])
         inside = shapely.contains_xy(shrunk, pts[:, 0], pts[:, 1])
