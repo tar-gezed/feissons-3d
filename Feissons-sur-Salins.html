@@ -6276,6 +6276,8 @@ const streetFacades = {
     split:(e,i)=>i<2?25.47:i===2?26.5:24.9,masonry:()=>false,plainRoof:true},
   BATIMENT0000002223236623:{number:155,wall:0xa69b87,stone:0xaca898,wood:0x95765b,
     split:34.04,roofType:"zinc",roof:0x788087,plainRoof:true},
+  BATIMENT0000000216583896:{number:129, wall:0xd9b98d, stone:0xb7ab98, wood:0x5f4532, masonry:()=>false,
+    split:e=>e.normal[1]>.59?61.42:e.normal[1]<-.6?66:59.44},
   BATIMENT0000000334738770:{number:72, wall:0xeeede8, stone:0xb9b4a8, wood:0xb27c4b, split:54.9, roof:0x4d5358, overhang:.8, plainRoof:true},
   BATIMENT0000000216583889:{number:63,wall:0xb4a391,stone:0xaaa18e,wood:0xc4bcab,
     split:46.62,masonry:()=>true,roofType:"zinc",roof:0x929595,plainRoof:true},
@@ -11591,6 +11593,26 @@ function addLodgingFronts(sites){
     for(const f of [.18,.81])openGlazing(e,w*f,low+1.0,.84,1.81,0x8b735e,true);
     windowFrame(e,w*.51,low+1.29,.37,.53,color(0x806b55),false);
     for(const [f,h,ww] of [[.28,62.57,.44],[.52,62.90,.61],[.76,62.57,.46]])windowFrame(e,w*f,h,ww,.47,color(0x9a7758),false);
+    // Lane (north) wall and east entrance, from Street View MRh4PN and UvUQ2P (2024) with image columns
+    // projected on the footprint (tools/review/project.py), altitudes referenced to the wall foot.
+    const north=segment([-57.4,20.6],[-44.9,11.6],1),eave=u=>60.48-1.02*u/north.len-.08;
+    for(let k=0;k<12;k++){
+      const a=7.8+k*(north.len-.3-7.8)/12,b=7.8+(k+1)*(north.len-.3-7.8)/12;
+      facadePanel(north,"timber",a,b,57.4,57.4,eave(a),eave(b),color(0x5f4532),.045);
+    }
+    for(const u of [6.7,4.5])windowFrame(north,u,57.95,.8,.65,color(0x6a4a34),false);
+    windowFrame(north,6.65,59.45,.55,.62,color(0xe9e6df),false);
+    fixtureBox(north,"timber",8.9,56.9,.06,.42,.36,.03,0x9a6a40);
+    const east=segment([-42.8,15.2],[-39.98,20.59],1),sill=55.05,du=.55;
+    fixtureBox(east,"timber",du,sill+1.0,.06,.92,2.0,.10,0x5a3d2a);
+    fixtureBox(east,"glass",du,sill+1.45,.12,.5,.7,.02,0x3d4446);
+    windowFrame(segment([-44.9,11.6],[-43.86,13.38],1),.95,57.9,.5,.6,color(0x6a4a34),false);
+    const riser=Math.max(2,Math.round((sill-54.4)/.17));
+    for(let i=0;i<riser;i++){
+      const y=sill-(i+1)*(sill-54.4)/riser;
+      fixtureBox(east,"iron",du,y+.04,.25+i*.30,1.15,.05,.30,0x3b3d3c);
+      fixtureBox(east,"stone",du,(y+54.2)/2,.25+i*.30,1.15,Math.max(.05,y-54.2),.30,0x9d988d);
+    }
   }
   const nw=sites.get("schoolNorthwest");
   if(nw){
