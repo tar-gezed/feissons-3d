@@ -1254,6 +1254,9 @@ function edgeSmoothing(inner, spacing, x, z, sample, outerSample) {
 // a polyline of [x, z, height] points: the ground takes the line height over `width` metres and
 // blends back to the survey over `feather` metres on each side.
 const terrainEdits=[
+  // Car port of annex 5 on the D89B: its concrete floor is level with the road (V49zEd, Oct. 2024);
+  // the LiDAR grid rises 0.1-0.2 m above it on the east side and pierced the slab.
+  {width:6.4,feather:.6,points:[[33.6,109.4,32.44],[32.3,115.6,32.44]]},
   // Barn 117: the asphalt apron runs down from the road to the gate sill (-14.95 m) without the
   // 0.4 m hump left by the LiDAR grid in front of the gable (Street View nDkDBQ, Oct. 2024).
   {width:5.0,feather:1.0,points:[[-138.42,238.43,-14.98],[-137.5,237.58,-14.76],[-135.68,235.88,-14.36]]},
@@ -3381,7 +3384,8 @@ async function addBuildings() {
         const chapelMasonry=isChapel&&(e.normal[0]*.453+e.normal[1]*.892<.80);
         if(j===0)edges.push(e);
         if(j===0&&(street?.number===175&&i===1||street?.number===73&&i<2||street?.number===47&&i<2||
-          street?.number===81&&(i===1||i===2)||street?.number===111&&e.normal[0]>.78&&e.normal[1]>.28))continue;
+          street?.number===81&&(i===1||i===2)||street?.number===111&&e.normal[0]>.78&&e.normal[1]>.28||
+          street?.number===5&&i===5))continue;
         const groundA=close?Math.min(base+.05,ground(a[0],a[1]))-.20:base-.29;
         const groundB=close?Math.min(base+.05,ground(b[0],b[1]))-.20:base-.29;
         const shed=lodging==="roadBarnWest"||lodging==="roadBarnEast";
@@ -7874,6 +7878,32 @@ function addStreetFacade(model,site) {
     beam("zinc",front.at(.025,head(.025)-.138,.07),front.at(v-.028,head(v-.028)-.138,.07),.078,0x969e96,true);
     beam("zinc",front.at(v*.88,head(v*.88)-.20,.073),front.at(v*.72,head(v*.72)-.65,.079),.066,0x8c9891,true);
     beam("zinc",front.at(v*.72,head(v*.72)-.65,.079),front.at(v*.72,floorY-.055,.079),.066,0x8c9891,true);
+    // Street View V49zEd / AqQRKl (2024): at road level the annex is an open car port under a lean-to
+    // canopy on timber posts, with the green two-leaf garage door and a red-latticed window on its back
+    // wall; the rendered upper storey closes the north wall above the canopy.
+    const north=segment([31.4,111.0],[36.2,113.9],1),back=segment([34.3,116.9],[29.2,114.0],1),nl=north.len;
+    const port=32.52,lintel=35.95;
+    facadePanel(north,"plaster",0,nl,lintel,lintel,37.29,37.29,color(0xe2d3c4));
+    facadePanel(north,"timber",0,nl,37.29,37.29,37.84,37.84,color(0x8f7362));
+    beam("timber",north.at(-.05,lintel-.08,.02),north.at(nl+.05,lintel-.08,.02),.13,0x6f5644);
+    polygonSurface([[31.4,111.0],[36.2,113.9],[34.3,116.9],[29.2,114.0]].map(p=>p),batches.plaster,color(0xa9a59c),()=>port);
+    const apron=[north.at(0,0,0),north.at(nl,0,0),north.at(nl,0,1.75),north.at(0,0,1.75)].map(([x,,z])=>[x,z]);
+    polygonSurface(apron,batches.plaster,color(0xa9a59c),()=>port-.03);
+    sheet("zinc",north.at(-.25,lintel+.30,0),north.at(nl+.25,lintel+.30,0),north.at(nl+.25,lintel-.05,1.85),north.at(-.25,lintel-.05,1.85),0x8f958f);
+    beam("zinc",north.at(-.25,lintel-.10,1.88),north.at(nl+.25,lintel-.10,1.88),.07,0x9aa39d,true);
+    beam("timber",north.at(-.1,lintel-.25,1.72),north.at(nl+.1,lintel-.25,1.72),.12,0x6f5644);
+    for(const u of [.12,nl-.12])beam("timber",north.at(u,port,1.72),north.at(u,lintel-.25,1.72),.13,0x6f5644);
+    beam("zinc",north.at(nl+.18,lintel-.12,1.86),north.at(nl+.18,port+.05,1.86),.05,0x9aa39d,true);
+    // back wall seen from inside the port (negative depth = inner face)
+    const bl=back.len,gd=bl*.48;
+    fixtureBox(back,"paint",gd,port+1.08,-.06,2.05,2.15,.06,0x7f9168);
+    fixtureBox(back,"iron",gd,port+1.08,-.10,.03,2.1,.02,0x55604a);
+    for(const h of [.6,1.3])fixtureBox(back,"iron",gd,port+h,-.10,2.0,.02,.02,0x66744f);
+    const rw=bl*.16;
+    fixtureBox(back,"plaster",rw,port+1.5,-.03,1.12,1.42,.05,0xe7ddd0);
+    fixtureBox(back,"glass",rw,port+1.5,-.07,.90,1.20,.03,0x3f4648);
+    for(const k of [-1.5,-.5,.5,1.5])fixtureBox(back,"timber",rw+k*.22,port+1.5,-.09,.045,1.2,.03,0x8e3b34);
+    for(const k of [-2,-1,0,1,2])fixtureBox(back,"timber",rw,port+1.5+k*.24,-.09,.90,.04,.03,0x8e3b34);
   } else if(number===6){
     const low=edges[9],v=low.len;
     const deckY=33.52;
