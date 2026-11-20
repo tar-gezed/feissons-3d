@@ -1638,9 +1638,14 @@ function materials() {
     }),
     rustedZinc:physical({map:maps.zinc,bumpMap:maps.zinc,bumpScale:.025,roughness:.76,metalness:.20,vertexColors:true,side:T.DoubleSide},{
       key:"oxidized corrugated sheet",declarations:glslNoise,
-      fragment:`float scale=fbm2(vWorld.xz*.54)+n2(vWorld.xz*11.)*.12;
-      float oxidation=smoothstep(.36,.62,scale);
-      diffuseColor.rgb*=mix(vec3(.94,1.07,1.15),vec3(1.63,.82,.56),oxidation);`
+      // Rust runs down the corrugations in streaks (vMapUv follows the sheet) over a weathered grey;
+      // the old blue-tinted base turned red roofs into purple and blue blotches.
+      fragment:`float wide=fbm2(vWorld.xz*.31);
+      float run=n2(vMapUv*vec2(44.,3.2))*.55+n2(vMapUv*vec2(90.,9.))*.2;
+      float oxidation=smoothstep(.42,.70,wide*.55+run*.6);
+      vec3 grey=vec3(dot(diffuseColor.rgb,vec3(.3333)));
+      vec3 base=mix(diffuseColor.rgb,grey*vec3(.99,1.,1.01),.30);
+      diffuseColor.rgb=mix(base,diffuseColor.rgb*vec3(1.30,.86,.68),oxidation);`
     }),
     streakedZinc:physical({map:maps.zinc,bumpMap:maps.zinc,bumpScale:.022,roughness:.84,metalness:.16,vertexColors:true,side:T.DoubleSide},{
       key:"streaked galvanized roof",declarations:glslNoise,
