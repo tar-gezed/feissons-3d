@@ -6272,7 +6272,7 @@ const streetFacades = {
   BATIMENT0000000216586912:{number:92, wall:0x989b91, stone:0x93978f, roof:0x88948d, fascia:0xc3c8bd, block:true, roofType:"rustedZinc", plainRoof:true},
   BATIMENT0000000216586909:{number:95, wall:0xdbd0bc, stone:0xb5a89a, wood:0x7d6552, roof:0x9da7a5, split:72.05, plainRoof:true},
   BATIMENT0000000216586931:{number:98, wall:0xafafa6, stone:0xa9aaa2, roof:0x888a80, block:true, roofType:"rustedZinc", plainRoof:true},
-  BATIMENT0000000216586907:{number:78, wall:0xc9c2b4, stone:0xada396, wood:0x725242, roof:0x969f9d,
+  BATIMENT0000000216586907:{number:78, wall:0xaaa9a2, stone:0xada396, wood:0x725242, roof:0x969f9d,
     split:e=>e.normal[1]<-.28&&e.normal[0]<-.40?71.5:e.normal[0]>.80?72.13:73.12, plainRoof:true},
   BATIMENT0000000216583915:{number:88, wall:0xb2a797, stone:0xc4beb0, wood:0x866147, masonry:true, split:35.62, roof:0x68757a, plainRoof:true},
   BATIMENT0000000216586915:{number:96, wall:0xede4d4, stone:0xb6a99b, wood:0x94654d, masonry:false, split:73.10, roof:0xb27e62, roofType:"slate", plainRoof:true},
@@ -10886,17 +10886,27 @@ function addStreetFacade(model,site) {
     const faceFinish=(e,shade)=>{
       facadePanel(e,"plaster",0,e.len,63.15,63.15,73.12,73.12,color(shade),.012);
     };
-    faceFinish(left,0xbab9ae);
-    facadePanel(right,"stone",0,right.len,63.16,63.16,66.87,66.87,color(0xa4a092),.014);
-    facadePanel(right,"plaster",0,right.len,66.88,66.88,73.12,73.12,color(0xd2b39c),.014);
-    const gallery=(e,f,y,w,d,shade,doors)=>{
-      fittedBalcony(e,e.len*f,y,w,d,shade);
+    // MX71NB / VlOQLu (2024): grey roughcast on the west house and on the whole ground storey,
+    // peach render above it on the east house, white window surrounds with orange shutters, and
+    // carved (pierced) balusters on the two east balconies.
+    faceFinish(left,0x9f9e98);
+    facadePanel(right,"plaster",0,right.len,63.16,63.16,66.87,66.87,color(0x9c9b95),.014);
+    facadePanel(right,"plaster",0,right.len,66.88,66.88,73.12,73.12,color(0xd9ae8c),.014);
+    const carved=piercedBaluster();
+    const gallery=(e,f,y,w,d,shade,doors,c=null)=>{
+      fittedBalcony(e,e.len*f,y,w,d,shade,c);
       for(const u of doors)openGlazing(e,e.len*u,y+.91,.90,1.67,shade,true);
     };
+    for(const [u,y] of [[.16,68.65],[.83,68.65],[.83,71.4],[.2,71.4]]){
+      fixtureBox(right,"plaster",right.len*u,y,.03,1.05,1.3,.05,0xf1efe9);
+      window(right,u,y,.66,.95,0x6f5240,false);
+      for(const s of [-1,1])fixtureBox(right,"timber",right.len*u+s*.62,y,.08,.36,1.0,.05,0xb2602f);
+    }
     gallery(left,.56,67.82,left.len*.91,.99,0x776655,[.34,.66]);
     gallery(outer,.39,69.95,2.11,.78,wood,[.39]);
-    gallery(right,.40,67.33,right.len*.74,1.21,wood,[.31,.63]);
-    gallery(right,.56,70.05,right.len*.79,1.18,wood,[.36,.69]);
+    gallery(right,.40,67.33,right.len*.74,1.21,0x8a5a3a,[.31,.63],carved);
+    gallery(right,.56,70.05,right.len*.79,1.18,0x8a5a3a,[.36,.69],carved);
+    carved.dispose();
     door(right,.61,63.60,1.04,2.13,0x776452);
     for(const f of [.23,.88])window(right,f,65.04,.62,.61,0x746b5e);
     for(const f of [.25,.67])window(right,f,74.23,.74,.72,0x786250);
