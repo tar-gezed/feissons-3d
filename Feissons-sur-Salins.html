@@ -3409,7 +3409,9 @@ async function addBuildings() {
         const carport=j===0&&street?.number===122&&i===3;
         const gallery=j===0&&street?.number===120&&i===5;
         const openBarn142=j===0&&street?.number===142&&i===1;
-        const shedOpening=openBarn142||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5);
+        // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
+        const garage114=j===0&&street?.number===114&&(i===4||i===5);
+        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5);
         const roadBays=j===0&&street?.number===42&&i<2;
         const barnLoft=j===0&&(street?.number===9&&i>=4||street?.number===136&&(i===2||i===3));
         const annexPorch=j===0&&street?.number===34&&i===6;
@@ -3427,7 +3429,7 @@ async function addBuildings() {
           (center+radius*Math.cos(k*Math.PI/14))/e.len));
         const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
           [(center-radius)/e.len,(center+radius)/e.len]):roadBays?(i===0?[[.65,.99]]:[[.05,.82]]):sharedPorch?[[.51,.83]]:openGarage?[[100.51,102.58],[106.24,109.18]].map(
-          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?[[.555,.862]]:[];
+          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):[[.085,.48]]):carport?[[.065,.494]]:gallery?[[.555,.862]]:[];
         const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
         const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
         const isOpen=(t)=>ranges.some(([a,b])=>t>=a-.0001&&t<=b+.0001);
@@ -7849,6 +7851,14 @@ function addStreetFacade(model,site) {
     box("zinc",x,29.50,z,.21,.63,.20,-.6,0x64706a);
     box("zinc",x,29.80,z,.31,.087,.27,-.6,0x545d56);
   } else if(number===114){
+    {
+      // Open car bay: concrete floor level with the lane and a dark interior behind the opening.
+      const bay=segment([4.4,94.64],[7.9,94.68],1),floorY=ground(6.2,95.6)+.03;
+      polygonSurface([[2.4,94.7],[8.9,94.8],[8.3,101.2],[2.8,101.7]],batches.plaster,color(0x8d8a84),()=>floorY);
+      fixtureBox(bay,"paint",bay.len/2,floorY+1.5,-4.2,bay.len+.8,3.0,.05,0x2b2926);
+      for(const s of [0,bay.len])fixtureBox(bay,"paint",s,floorY+1.5,-2.1,.05,3.0,4.2,0x3a3632);
+      fixtureBox(bay,"timber",bay.len/2,floorY+3.02,.05,bay.len+.3,.18,.16,0x6f4f38);
+    }
     const wall=edges[0],w=wall.len;
     const y=ground(9.02,96.79);
     door(wall,.36,y+.046,1.08,1.89,0x8f6851);
