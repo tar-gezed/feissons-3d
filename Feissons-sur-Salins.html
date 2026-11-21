@@ -6394,7 +6394,7 @@ const streetFacades = {
   BATIMENT0000000216583894:{number:7, wall:0xa3a5a3, wood:0xc29463, split:60.41, overhang:.83},
   BATIMENT0000000216586876:{number:13, wall:0xb8b0a1, stone:0xcdc8bc, wood:0xb0ab9c, split:81.43, overhang:.41},
   BATIMENT0000000216583863:{number:32, wall:0xf7f5ee, wood:0xf2bc87, split:49.56, overhang:.80},
-  BATIMENT0000000216583875:{number:35, wall:0xf0eee6, roof:0xbec3c1, overhang:.60, rust:true},
+  BATIMENT0000000216583875:{number:35, wall:0xfbfaf6, roof:0xbec3c1, overhang:.60, rust:true},
   // JEnTYS / m0DXS1 (2024): grey rubble walls, the upper part of the road front boarded in grey
   // weathered planks (no concrete block).
   BATIMENT0000000216583834:{number:26, masonry:()=>true, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.6?-13.6:-12.2, roof:0xa8adae, overhang:.61},
@@ -6402,7 +6402,7 @@ const streetFacades = {
   BATIMENT0000000216583879:{number:37, wood:0xb58254, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, masonry:true, stone:0xa29988, wood:0xa09a88, split:52.65, roof:0x977965, overhang:.47, roofType:"slate"},
   BATIMENT0000000216583903:{number:40, wall:0xded6c7, roof:0x8a949b},
-  BATIMENT0000000216586882:{number:46, masonry:true, stone:0xb5ac9c, wood:0xa57558, split:71.64, roof:0x7d8388, overhang:.60, roofType:"slate"},
+  BATIMENT0000000216586882:{number:46, masonry:true, stone:0xb5ac9c, wood:0xa8a294, split:71.64, roof:0x7d8388, overhang:.60, roofType:"slate"},
   BATIMENT0000000216586918:{number:51, wall:0xf4f2ec, wood:0x92735c, split:e=>e.normal[0]<-.85?91.60:96.45, roof:0x9a7f69, overhang:.61},
   BATIMENT0000000216586929:{number:54, wall:0xc2ad97, wood:0xa26a4a, split:73.19, roof:0x8a8882, overhang:.93, horizontal:true},
   BATIMENT0000000216583882:{number:62, masonry:true, stone:0xd3cec2, wood:0x927456, split:e=>e.normal[1]<-.90?54.70:56.52, roof:0x909797},
@@ -11742,9 +11742,14 @@ function addStreetFacade(model,site) {
   } else if(number===51){
     const e=face(0,1),west=face(-1,0),w=e.len;
     const wood=0xa7855d;
-    for(const f of [.14,.39,.61,.82]){
-      window(e,f,87.45,.66,1.17,wood);
-      window(e,f,90.03,.67,1.15,wood);
+    // V9nlIK / Jor1NF (2024): each balcony opens on a tall glazed door between brown plank shutters.
+    for(const f of [.14,.39,.61,.82])for(const y of [86.73,89.34]){
+      const u=w*f;
+      openGlazing(e,u,y+.98,.78,1.9,0x8a5a3a,true);
+      for(const s of [-1,1]){
+        fixtureBox(e,"timber",u+s*.66,y+.98,.07,.5,1.95,.06,0x7a4a2c);
+        for(const h of [-.6,0,.6])fixtureBox(e,"timber",u+s*.66,y+.98+h,.105,.46,.05,.02,0x5e3820);
+      }
     }
     for(const [y,fs] of [[86.73,[.15,.36,.82]],[89.34,[.15,.39,.61,.82]]]){
       for(const f of fs){
