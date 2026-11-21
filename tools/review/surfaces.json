@@ -167,6 +167,12 @@
     {"kind": "asphalt", "note": "House 169: the lane asphalt runs up to the stone-paved strip along the north front (Street View qFhOdK, 8E_SH6, Oct. 2024)",
      "points": [[-42.5, 44.0], [-31.0, 41.6], [-30.3, 47.4], [-31.6, 46.8], [-41.3, 49.0], [-42.4, 49.6]]},
     {"kind": "gravel", "note": "Farm 101: the large gravel yard along the south-west side of the barn and its access track (Savoie PCRS 5 cm)",
-     "points": [[214, 318], [216, 332], [221, 346], [228, 357], [238, 368], [248, 378], [258, 385], [270, 390], [285, 393], [300, 395], [300, 386], [285, 384], [272, 382], [262, 376], [252, 368], [244, 360], [236, 352], [228, 343], [223, 333], [220, 322]]}
+     "points": [[214, 318], [216, 332], [221, 346], [228, 357], [238, 368], [248, 378], [258, 385], [270, 390], [285, 393], [300, 395], [300, 386], [285, 384], [272, 382], [262, 376], [252, 368], [244, 360], [236, 352], [228, 343], [223, 333], [220, 322]]},
+    {"kind": "asphalt", "note": "Church: the lane from the west to the cemetery gate and on to the salle des fetes, asphalt on the PCRS and in Street View BGK_W6/Z56dnu (2024)",
+     "points": [[222, 41], [230, 45], [238, 50], [246, 53], [256, 52], [266, 49], [276, 48], [277, 53], [266, 55], [256, 57], [246, 58], [238, 57], [230, 52], [222, 47]]},
+    {"kind": "asphalt", "note": "Church: the road down the west side of the cemetery to the church door (Savoie PCRS 5 cm)",
+     "points": [[234, 55], [241, 57], [244, 64], [247, 71], [250, 79], [252, 86], [246, 86], [243, 79], [240, 71], [237, 63]]},
+    {"kind": "asphalt", "note": "Church: the wide road and car park west of the cemetery (Savoie PCRS 5 cm)",
+     "points": [[222, 50], [230, 55], [235, 64], [239, 74], [242, 86], [230, 86], [226, 76], [222, 64]]}
   ]
 }
