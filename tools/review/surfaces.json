@@ -189,6 +189,8 @@
     {"kind": "asphalt", "note": "Le Tredard: asphalt parking yard west of the chalet (Savoie PCRS 5 cm)",
      "points": [[-247, -114], [-240.5, -114], [-240.5, -103], [-246, -103]]},
     {"kind": "asphalt", "note": "Le Tredard: the asphalt loop south of the chalet down to the road east (Savoie PCRS 5 cm)",
-     "points": [[-255, -107], [-252, -101.5], [-246, -97.5], [-236, -95.5], [-225, -95], [-215, -94.5], [-205, -94], [-205, -98.5], [-215, -99], [-225, -99.5], [-236, -100], [-245, -101.5], [-250, -104.5], [-251, -108]]}
+     "points": [[-255, -107], [-252, -101.5], [-246, -97.5], [-236, -95.5], [-225, -95], [-215, -94.5], [-205, -94], [-205, -98.5], [-215, -99], [-225, -99.5], [-236, -100], [-245, -101.5], [-250, -104.5], [-251, -108]]},
+    {"kind": "asphalt", "note": "Shed 98: the lane asphalt reaches the open front of the shed (Savoie PCRS 5 cm, Street View _M9IJ/rIJnm9, Oct. 2024)",
+     "points": [[-53.5, -52.6], [-41.6, -53.3], [-41.5, -50.8], [-53.5, -50.2]]}
   ]
 }
