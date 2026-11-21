@@ -2440,6 +2440,9 @@ function addReconstructedRoof(roof,material,shade,fascia,timber,uv,purlins=false
       const t=k===0?.07:k===n?.96:k/n;
       const x=mix(a[0],b[0],t),z=mix(a[2],b[2],t),y=mix(a[1],b[1],t)-.25;
       const nx=-uz*side,nz=ux*side;
+      // An inner verge over a slightly lower roof piece: the end would poke through that roof.
+      const below=roofHeightAt(roof.mesh,x-nx*.3,z-nz*.3);
+      if(below!==null&&below>y-.45)continue;
       const wood=timber.clone().multiplyScalar(.84);
       beam("timber",[x-nx*.13,y-.02,z-nz*.13],[x+nx*.85,y-.02,z+nz*.85],.16,wood,false,.21);
       // Console cut under the end (the usual carved profile), drawn as a short raking block.
@@ -2454,6 +2457,19 @@ function addReconstructedRoof(roof,material,shade,fascia,timber,uv,purlins=false
     if(d)stepBatch.quad(a,b,c,d,stepShade);
     else stepBatch.tri(a,b,c,stepShade,[[a[0]+a[2],a[1]],[b[0]+b[2],b[1]],[c[0]+c[2],c[1]]]);
   }
+}
+function roofHeightAt(mesh,x,z){
+  let best=null;
+  for(let i=0;i<mesh.length;i+=9){
+    const ax=mesh[i],az=mesh[i+1],bx=mesh[i+3],bz=mesh[i+4],cx=mesh[i+6],cz=mesh[i+7];
+    const den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);
+    if(Math.abs(den)<1e-12)continue;
+    const l1=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,l2=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den,l3=1-l1-l2;
+    if(l1<-1e-6||l2<-1e-6||l3<-1e-6)continue;
+    const y=l1*mesh[i+2]+l2*mesh[i+5]+l3*mesh[i+8];
+    if(best===null||y>best)best=y;
+  }
+  return best;
 }
 function roofCovers(mesh,x,z){
   for(let i=0;i<mesh.length;i+=9){
