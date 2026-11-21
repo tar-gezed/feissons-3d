@@ -2398,7 +2398,7 @@ const pcrsRoofMaterial={
   BATIMENT0000000216586923:"zinc",BATIMENT0000000216583856:"zinc",BATIMENT0000000216583859:"zinc",
   BATIMENT0000000216583930:"rustedZinc"
 };
-function addReconstructedRoof(roof,material,shade,fascia,timber,uv,purlins=false){
+function addReconstructedRoof(roof,material,shade,fascia,timber,uv,purlins=false,stepWall=null){
   const toWorld=(points,index)=>[points[index],points[index+2],points[index+1]];
   const down=([x,y,z])=>[x,y-.12,z];
   const undersideBatch=batches[material];
@@ -2446,10 +2446,13 @@ function addReconstructedRoof(roof,material,shade,fascia,timber,uv,purlins=false
       beam("timber",[x-nx*.06,y-.13,z-nz*.06],[x+nx*.42,y-.27,z+nz*.42],.13,wood.clone().multiplyScalar(.9),false,.12);
     }
   }
+  // Step faces close a height change between roof pieces: boards by default, the wall render where the
+  // photographs show the upper wall rendered (stepWall = [batch name, colour]).
+  const stepBatch=batches[stepWall?.[0]??"timber"],stepShade=stepWall?stepWall[1]:timber;
   for(const face of roof.steps??[]){
     const [a,b,c,d]=face.map(([x,z,y])=>[x,y,z]);
-    if(d)batches.timber.quad(a,b,c,d,timber);
-    else batches.timber.tri(a,b,c,timber,[[a[0]+a[2],a[1]],[b[0]+b[2],b[1]],[c[0]+c[2],c[1]]]);
+    if(d)stepBatch.quad(a,b,c,d,stepShade);
+    else stepBatch.tri(a,b,c,stepShade,[[a[0]+a[2],a[1]],[b[0]+b[2],b[1]],[c[0]+c[2],c[1]]]);
   }
 }
 function roofCovers(mesh,x,z){
@@ -2460,6 +2463,9 @@ function roofCovers(mesh,x,z){
   }
   return false;
 }
+// Roofs whose step faces (the wall between a lower and a higher roof piece) are rendered like the walls
+// below, not boarded. 129: the ochre wall of the tall volume above the porch roof (UvUQ2PsK, b4DaA_LM).
+const renderedStepWalls=new Set(["BATIMENT0000000216583896"]);
 const carpentryWorkshopId="BATIMENT0000002008963796";
 function carpentryWorkshopRoof(footprint){
   // PCRS eaves in the workshop's local frame. The four heights are fits to
@@ -3601,7 +3607,9 @@ async function addBuildings() {
         const groundB=close?Math.min(base+.05,ground(b[0],b[1]))-.20:base-.29;
         const shed=lodging==="roadBarnWest"||lodging==="roadBarnEast";
         const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="yodine"?(e.normal[1]<-.62?57.80:61.03):lodging==="next"?58.68:lodging==="tredard"?base+3.11:
-          lodging==="schoolWest"?(e.normal[1]>.59?61.42:59.44):shed?base+.74:
+          // 129: only the lower (north) volume has boards under its eaves; the tall volume is ochre render up
+          // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
+          lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:
           lodging==="schoolSoutheast"?base+2.87:Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
         const plinth=street?.floor??Math.min(roofMin-.24,base+(street?.number===35?.15:isChurch?.80:isVillardChapel?.22:close?.61:.28));
         const concreteBlock=typeof street?.block==="function"?street.block(e):street?.block;
@@ -3816,7 +3824,8 @@ async function addBuildings() {
     }else if(reconstructed){
       const fascia=street?.fascia?color(street.fascia):roofColor;
       reconstructed.pcrsTint=pcrsRoofTint[fid]!=null;
-      addReconstructedRoof(reconstructed,roofType,roofColor,fascia,timber,roofUv,close&&!landmark&&!isChurch&&!isMairie&&!modernHall);
+      addReconstructedRoof(reconstructed,roofType,roofColor,fascia,timber,roofUv,close&&!landmark&&!isChurch&&!isMairie&&!modernHall,
+        renderedStepWalls.has(fid)?["plaster",plaster]:null);
       for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
         const yaw=-Math.atan2(axis[1],axis[0]);
         box(mat,x,(foot+top)*.5,z,width,top-foot,width,yaw,shade);
@@ -3842,10 +3851,11 @@ async function addBuildings() {
         const a=[p[0],p[1]-.18,p[2]],b=[q[0],q[1]-.18,q[2]];
         batches.zinc.quad(q,p,a,b,fascia);
       }
+      const [stepMat,stepShade]=renderedStepWalls.has(fid)?["plaster",plaster]:["timber",timber];
       for(const face of scan.steps||[]){
         const points=face.map(([x,z,y])=>[x,y,z]);
-        batches.timber.quad(...points,timber);
-        batches.timber.quad(...points.toReversed(),timber);
+        batches[stepMat].quad(...points,stepShade);
+        batches[stepMat].quad(...points.toReversed(),stepShade);
       }
     }else{
       for(let i=0;i<roof.length;i+=9){
