@@ -6395,7 +6395,9 @@ const streetFacades = {
   BATIMENT0000000216586876:{number:13, wall:0xb8b0a1, stone:0xcdc8bc, wood:0xb0ab9c, split:81.43, overhang:.41},
   BATIMENT0000000216583863:{number:32, wall:0xf7f5ee, wood:0xf2bc87, split:49.56, overhang:.80},
   BATIMENT0000000216583875:{number:35, wall:0xf0eee6, roof:0xbec3c1, overhang:.60, rust:true},
-  BATIMENT0000000216583834:{number:26, block:true, stone:0xbab9ad, roof:0xa8adae, overhang:.61},
+  // JEnTYS / m0DXS1 (2024): grey rubble walls, the upper part of the road front boarded in grey
+  // weathered planks (no concrete block).
+  BATIMENT0000000216583834:{number:26, masonry:()=>true, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.6?-13.6:-12.2, roof:0xa8adae, overhang:.61},
   BATIMENT0000000216583836:{number:27, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
   BATIMENT0000000216583879:{number:37, wood:0xb58254, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, masonry:true, stone:0xa29988, wood:0xa09a88, split:52.65, roof:0x977965, overhang:.47, roofType:"slate"},
@@ -6523,7 +6525,8 @@ const streetFacades = {
     split:(e,i)=>i<2?74.29:i===2?73.83:80.0,masonry:()=>false,roofType:"zinc",roof:0x909393,plainRoof:true},
   BATIMENT0000000216586925:{number:175,wall:0xd5cdb8,stone:0xa6a08e,wood:0x827764,
     split:(e,i)=>i===0?71.25:70.97,masonry:(e,i)=>i===0||i===3,roofType:"zinc",roof:0x8f9392,plainRoof:true},
-  BATIMENT0000000216586926:{number:22,wall:0xe5e0d0,stone:0xa59e8b,wood:0x8f7663,
+  // lALM4H / jFlrzw (2024): the road wall is grey lime render worn to "pierre vue" over rubble.
+  BATIMENT0000000216586926:{number:22,wall:0xe5e0d0,stone:0xc9c6bc,wood:0x8f7663,
     split:(e,i)=>i===4?70.42:i===7||i===8?74.65:i===9?71.01:70.93,
     masonry:(e,i)=>i===0||i===7||i===8||i===9,roofType:"zinc",roof:0x8f9693,plainRoof:true},
   BATIMENT0000000334738780:{number:73,wall:0xc6b8a0,stone:0xa49a84,wood:0xa87e5e,
@@ -9819,9 +9822,11 @@ function addStreetFacade(model,site) {
       const [x,,z]=face.at(u,0),y=ground(x,z);
       return [y+.34+.08*Math.sin(u*1.93),y+1.49+.16*Math.sin(u*.88)+.10*Math.sin(u*3.6)];
     };
+    // lALM4H / jFlrzw (2024): grey lime render over the wall from about 1 m above the lane, with the
+    // rubble exposed in a ragged band at the foot (the inverse of the earlier beige band).
     for(let j=0;j<18;j++){
       const a=face.len*j/18,b=face.len*(j+1)/18,P=weathering(a),Q=weathering(b);
-      facadePanel(face,"plaster",a,b,P[0],Q[0],P[1],Q[1],color(0xa8a393),.021);
+      facadePanel(face,"plaster",a,b,P[1]-.35,Q[1]-.35,74.6,74.6,color(0xbdbab0),.021);
     }
     fixtureBox(face,"timber",q,73.12,.063,1.28,1.35,.096,0x847e70);
     for(let j=0;j<8;j++)fixtureBox(face,"timber",q+(j-3.5)*.143,73.12,.131,.129,1.33,.039,j%2?0x8a8372:0x7d7768);
