@@ -694,10 +694,13 @@ const qualityProfiles = {
   //   block centre, so treeFar must exceed the fade end by the block reach plus half a tile
   //   (651 m): everything that is cut has already shrunk to nothing.
   // forestRadius: radius around the surveyed canopy filled from the IGN forest mask.
+  // releaseCpuCopies: drop the JavaScript copy of the static geometry and the decoded land-cover
+  //   images once they are on the GPU (a few hundred MB on a phone). A lost WebGL context then
+  //   cannot be restored in place: the page offers to reload instead.
   desktop: {name: "desktop", pixelRatio: 1.65, motionScale: [1, .7, 1], anisotropy: 16, treeNear: 370, treeFade: [6300, 9300], treeFar: 10000,
-    coarseTreeFar: true, forestRadius: 10000},
+    coarseTreeFar: true, forestRadius: 10000, releaseCpuCopies: false},
   mobile: {name: "mobile", pixelRatio: 1.65, motionScale: [.65, .5, .85], anisotropy: 4, treeNear: 290, treeFade: [4800, 6300], treeFar: 7000,
-    coarseTreeFar: true, forestRadius: 7000},
+    coarseTreeFar: true, forestRadius: 7000, releaseCpuCopies: true},
 };
 const mobileDevice = navigator.userAgentData?.mobile ??
   (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
@@ -711,9 +714,19 @@ const landscape = new T.Group();
 const architecture = new T.Group();
 const foliage = new T.Group();
 let groundDetail, roadDetailUniforms, forestFarTexture;
+// Batches lying on the terrain (roads, gravel, earth). They are drawn right after it, see below.
+const groundCover = new T.Group();
 const scene = new T.Scene();
 scene.add(stageGroup);
-stageGroup.add(landscape, architecture, foliage);
+stageGroup.add(landscape, architecture, foliage, groundCover);
+// Draw order. three.js sorts opaque objects by the renderOrder of their closest group, then by
+// material, then by depth. The terrain has by far the costliest fragment shader: drawing it after
+// the buildings and the trees lets the depth test reject the ground they hide (15-30 % of the
+// frame on the village views). Only the ground-cover batches can meet the terrain at exactly the
+// same depth; they still come after it, so such ties resolve as before and the image is unchanged.
+landscape.renderOrder = 1;
+groundCover.renderOrder = 2;
+const groundCoverBatches = new Set(["asphaltGround","gravelGround","asphalt","dirt"]);
 const terrainGrids = new Map();
 let renderer, camera, geo, post, activeView, sky, lighting, viewTarget;
 let controlsReady = false;
@@ -808,8 +821,18 @@ function roadsideGround(patch,x,z) {
   const [x0,z0,x1,z1]=patch.box,blend=Math.min(7,Math.max(2,.25*Math.min(x1-x0,z1-z0)));
   return mix(villageGround(x,z),sampleGrid(patch,x,z),smooth(0,blend,edgeDist(patch.box,x,z)));
 }
+// Box around the 59 roadside patches: points outside it skip their loop (labels and the free
+// camera call ground() thousands of times per frame).
+let roadsideBounds=null;
 function ground(x, z) {
-  for(const key of geo?.roadsideTerrain||[]){
+  if(!roadsideBounds&&geo){
+    roadsideBounds=[Infinity,Infinity,-Infinity,-Infinity];
+    for(const key of geo.roadsideTerrain||[]){
+      const [x0,z0,x1,z1]=terrainGrids.get(key).box;
+      roadsideBounds=[Math.min(roadsideBounds[0],x0),Math.min(roadsideBounds[1],z0),Math.max(roadsideBounds[2],x1),Math.max(roadsideBounds[3],z1)];
+    }
+  }
+  if(!roadsideBounds||inBox(roadsideBounds,x,z))for(const key of geo?.roadsideTerrain||[]){
     const patch=terrainGrids.get(key);
     if(inBox(patch.box,x,z)){
       return edgeSmoothing(patch.box,2,x,z,(a,b)=>roadsideGround(patch,a,b),villageGround);
@@ -879,8 +902,14 @@ function physical(options, customization = {}) {
 }
 
 async function loadLandCover(key) {
+  // <img> decoding is kept: an ImageBitmap decode (off the main thread) gave texels a few 1/255
+  // steps apart from the <img> upload, which showed in the rendered image.
   const texture = await new T.TextureLoader().loadAsync(textureURLs[key]);
   texture.anisotropy = anisotropy(6);
+  // Phones: once on the GPU the decoded image (up to 46 MB for the 3560 x 3240 road mask) is
+  // let go. Every land-cover raster is read by the terrain material, uploaded at the first frame;
+  // the forest mask is read by addMaskedForest() before that.
+  if (quality.releaseCpuCopies) texture.onUpdate = () => { texture.image = null; };
   return texture;
 }
 function groundDetailTexture() {
@@ -1224,7 +1253,7 @@ function terrainMesh(box, steps, terrain, material, holes = [], options = {}) {
   if (options.detached) return g;
   const meshes = options.chunk ? terrainChunks(g, w, h, options.chunk) : [g];
   for (const geometry of meshes) {
-    const mesh = new T.Mesh(geometry, material);
+    const mesh = new T.Mesh(releaseOnUpload(geometry), material);
     mesh.receiveShadow = steps <= 12;
     mesh.castShadow = steps <= 5;
     landscape.add(mesh);
@@ -1414,7 +1443,7 @@ async function addTerrain() {
     clusters.get(cell).push(terrainMesh(drawBox,.50,ground,mat,[],{detached:true,skirt:.4}));
   }
   for(const geometries of clusters.values()){
-    const mesh=new T.Mesh(mergedTerrain(geometries),mat);
+    const mesh=new T.Mesh(releaseOnUpload(mergedTerrain(geometries)),mat);
     mesh.receiveShadow=mesh.castShadow=true;
     landscape.add(mesh);
   }
@@ -1455,7 +1484,20 @@ function makeSky() {
   const mesh = new T.Mesh(skyGeo, skyMat);
   mesh.frustumCulled = false;
   mesh.renderOrder = -100;
-  scene.add(mesh);
+  // The sky used to be drawn first, untested, under the whole frame. With the reversed float depth
+  // buffer, the sphere (97 km, centred on the camera) lies behind every terrain point while the
+  // camera is within 96 km of the farthest corner of the 88 km terrain: it is then drawn last with
+  // the depth test and its cloud shader only runs on the pixels the scene leaves empty. Further
+  // out (free camera near the border) and with the logarithmic fallback, which writes gl_FragDepth
+  // in the scene materials, it keeps the former order. See post.render().
+  const layer = new T.Group();
+  layer.add(mesh);
+  scene.add(layer);
+  mesh.userData.late = (eye) => {
+    if (!renderer.state.buffers.depth.getReversed()) return false;
+    const [x0, z0, x1, z1] = terrainGrids.get("far").box;
+    return Math.hypot(Math.max(eye.x - x0, x1 - eye.x), Math.max(eye.z - z0, z1 - eye.z), 6000 + Math.abs(eye.y)) < 96000;
+  };
   return mesh;
 }
 function makeLighting() {
@@ -1692,12 +1734,71 @@ function materials() {
   };
 }
 
+// Static geometry: compute the culling sphere now, and on phones drop the JavaScript copy of each
+// buffer once it has been uploaded (quality.releaseCpuCopies).
+function dropArray(){this.array=null;}
+function releaseOnUpload(geometry){
+  if(!quality.releaseCpuCopies)return geometry;
+  geometry.computeBoundingSphere();
+  for(const attribute of [...Object.values(geometry.attributes),geometry.index])attribute?.onUpload(dropArray);
+  return geometry;
+}
+// The batches hold separate triangles with flat normals. Vertices whose position, normal, uv and
+// colour are bitwise equal (mostly the two corners each quad shares) are stored once and drawn
+// through an index: the same triangles in the same order, with about 40 % fewer vertices to store
+// and transform.
+function indexedGeometry(g){
+  const names=["position","normal","uv","color"],sizes=[3,3,2,3];
+  const n=g.attributes.position.count;
+  const views=names.map(k=>{const a=g.attributes[k].array;return new Uint32Array(a.buffer,a.byteOffset,a.length);});
+  let size=1;while(size<n*2)size<<=1;
+  const table=new Int32Array(size).fill(-1),mask=size-1,remap=new Uint32Array(n),first=new Uint32Array(n),key=new Uint32Array(11);
+  let unique=0;
+  for(let v=0;v<n;v++){
+    let hash=2166136261,o=0;
+    for(let a=0;a<4;a++){
+      const s=sizes[a],view=views[a];
+      for(let q=0;q<s;q++){const bits=view[v*s+q];key[o++]=bits;hash=Math.imul(hash^bits,16777619);}
+    }
+    for(let slot=(hash^hash>>>15)&mask;;slot=(slot+1)&mask){
+      const e=table[slot];
+      if(e<0){table[slot]=unique;first[unique]=v;remap[v]=unique++;break;}
+      const w=first[e];
+      let same=true;
+      for(let a=0,o2=0;a<4&&same;a++){
+        const s=sizes[a],view=views[a];
+        for(let q=0;q<s;q++,o2++)if(view[w*s+q]!==key[o2]){same=false;break;}
+      }
+      if(same){remap[v]=e;break;}
+    }
+  }
+  const out=new T.BufferGeometry();
+  names.forEach((k,a)=>{
+    const s=sizes[a],from=g.attributes[k].array,to=new Float32Array(unique*s);
+    for(let e=0;e<unique;e++)for(let q=0;q<s;q++)to[e*s+q]=from[first[e]*s+q];
+    out.setAttribute(k,new T.BufferAttribute(to,s));
+  });
+  out.setIndex(new T.BufferAttribute(unique<65536?Uint16Array.from(remap):remap,1));
+  return out;
+}
 class Batch {
-  constructor(material,parent) {this.material=material;this.parent=parent;this.p=[];this.u=[];this.c=[];}
+  constructor(material,parent) {this.material=material;this.parent=parent;this.reset();}
+  // Growable Float32 storage: the former number[] filled with push(...spread) boxed several hundred
+  // MB of doubles while the village was built. Float32Array stores the same rounded values that
+  // Float32BufferAttribute made of them.
+  reset() {this.n=0;this.p=new Float32Array(9*256);this.u=new Float32Array(6*256);this.c=new Float32Array(9*256);}
   tri(a,b,c,shade,uv) {
-    this.p.push(...a,...b,...c);
-    this.u.push(...uv[0],...uv[1],...uv[2]);
-    this.c.push(shade.r,shade.g,shade.b,shade.r,shade.g,shade.b,shade.r,shade.g,shade.b);
+    const k=this.n;
+    if(3*(k+3)>this.p.length){
+      const vertices=Math.max(2*this.p.length/3,k+3);
+      const grow=(old,size)=>{const next=new Float32Array(size);next.set(old);return next;};
+      this.p=grow(this.p,3*vertices);this.u=grow(this.u,2*vertices);this.c=grow(this.c,3*vertices);
+    }
+    const p=this.p,u=this.u,col=this.c,i=3*k,j=2*k;
+    p[i]=a[0];p[i+1]=a[1];p[i+2]=a[2];p[i+3]=b[0];p[i+4]=b[1];p[i+5]=b[2];p[i+6]=c[0];p[i+7]=c[1];p[i+8]=c[2];
+    u[j]=uv[0][0];u[j+1]=uv[0][1];u[j+2]=uv[1][0];u[j+3]=uv[1][1];u[j+4]=uv[2][0];u[j+5]=uv[2][1];
+    for(let v=i;v<i+9;v+=3){col[v]=shade.r;col[v+1]=shade.g;col[v+2]=shade.b;}
+    this.n=k+3;
   }
   quad(a,b,c,d,shade,uv=[[0,0],[1,0],[1,1],[0,1]]) {
     this.tri(a,b,c,shade,[uv[0],uv[1],uv[2]]);
@@ -1713,16 +1814,16 @@ class Batch {
     }
   }
   bake(shadow=true) {
-    if(!this.p.length)return;
-    const g = new T.BufferGeometry();
-    g.setAttribute("position",new T.Float32BufferAttribute(this.p,3));
-    g.setAttribute("uv",new T.Float32BufferAttribute(this.u,2));
-    g.setAttribute("color",new T.Float32BufferAttribute(this.c,3));
+    if(!this.n)return;
+    const n=this.n,g=new T.BufferGeometry();
+    g.setAttribute("position",new T.BufferAttribute(this.p.slice(0,3*n),3));
+    g.setAttribute("uv",new T.BufferAttribute(this.u.slice(0,2*n),2));
+    g.setAttribute("color",new T.BufferAttribute(this.c.slice(0,3*n),3));
     g.computeVertexNormals();
-    const m=new T.Mesh(g,this.material);
+    const m=new T.Mesh(releaseOnUpload(indexedGeometry(g)),this.material);
     m.castShadow=shadow;m.receiveShadow=true;
     this.parent.add(m);
-    this.p=[];this.u=[];this.c=[];
+    this.reset();
     return m;
   }
 }
@@ -5712,11 +5813,15 @@ function makePostProcessing(){
       " vec3 c=scene(base).rgb;",
       " c.r=scene(base+aberration).r;c.b=scene(base-aberration).b;",
       " float blur=smoothstep(.29,.53,abs(vUv.y-.49))*dof;",
-      " vec3 soft=scene(base+pixel*vec2(1.7,.8)).rgb;",
-      " soft+=scene(base-pixel*vec2(1.7,.8)).rgb;",
-      " soft+=scene(base+pixel*vec2(-.8,1.7)).rgb;",
-      " soft+=scene(base-pixel*vec2(-.8,1.7)).rgb;",
-      " c=mix(c,soft*.25,blur);",
+      // The four depth-of-field taps only matter where blur > 0: they are skipped in the sharp band
+      // across the middle 58 % of the height, where the mix returned c unchanged.
+      " if(blur>0.){",
+      "  vec3 soft=scene(base+pixel*vec2(1.7,.8)).rgb;",
+      "  soft+=scene(base-pixel*vec2(1.7,.8)).rgb;",
+      "  soft+=scene(base+pixel*vec2(-.8,1.7)).rgb;",
+      "  soft+=scene(base-pixel*vec2(-.8,1.7)).rgb;",
+      "  c=mix(c,soft*.25,blur);",
+      " }",
       " c+=texture2D(glowTex,vUv).rgb*.105;",
       " c*=vec3(1.035,1.0,.969);",
       " c=aces(c*exposure);",
@@ -5739,6 +5844,8 @@ function makePostProcessing(){
     },
     render(renderCamera=camera,target=null){
       sky.position.copy(renderCamera.position);
+      const late=sky.userData.late(renderCamera.position);
+      sky.parent.renderOrder=late?3:-1;sky.material.depthTest=late;
       const w=image.width,h=image.height;
       const rw=Math.max(1,Math.min(w,Math.round(w*this.scale))),rh=Math.max(1,Math.min(h,Math.round(h*this.scale)));
       image.viewport.set(0,0,rw,rh);image.scissor.set(0,0,rw,rh);image.scissorTest=rw<w||rh<h;
@@ -6363,6 +6470,27 @@ function interaction(){
   },{passive:false});
   window.addEventListener("resize",resize);
 }
+// Phones may take the WebGL context back (memory pressure, long background). three.js restores
+// its state when the context returns; the scene then needs a new shadow map and a frame. When the
+// geometry copies were released (quality.releaseCpuCopies), or when the context does not come back
+// within 4 s, the page explains it and offers to reload.
+function watchContextLoss(){
+  let timer=0;
+  const fail=()=>{
+    const screen=byId("loading");
+    screen.hidden=false;screen.classList.remove("is-loaded");
+    chargement.erreur("Le navigateur a interrompu l’affichage 3D, souvent faute de mémoire graphique disponible. Rechargez la page pour reprendre la visite.");
+  };
+  renderer.domElement.addEventListener("webglcontextlost",()=>{
+    clearTimeout(timer);
+    if(quality.releaseCpuCopies)fail();else timer=setTimeout(fail,4000);
+  });
+  renderer.domElement.addEventListener("webglcontextrestored",()=>{
+    clearTimeout(timer);
+    if(quality.releaseCpuCopies||!lighting)return;
+    lighting.sun.shadow.needsUpdate=true;invalidate();
+  });
+}
 async function init(){
   try {
     await chargement.phase("decompression");
@@ -6399,6 +6527,7 @@ async function init(){
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
     renderer.domElement.setAttribute("aria-label","Feissons-sur-Salins, reconstitué à partir des données géographiques de l’IGN");
     renderer.domElement.tabIndex=0;stage.prepend(renderer.domElement);
+    watchContextLoss();
     camera=new T.PerspectiveCamera(47,1,.1,120000);
     if(renderer.state.buffers.depth.getReversed()){
       // Use the reversed projection from the first frame on, for the tree and label culling too.
@@ -6424,8 +6553,11 @@ async function init(){
     await chargement.phase("assemblage");
     for(const [k,batch] of Object.entries(batches)){
       await slice();
+      if(groundCoverBatches.has(k))batch.parent=groundCover;
       batch.bake(!["water","asphaltGround","gravelGround","asphalt","dirt","balustradeGlass"].includes(k));
     }
+    // The terrain and the baked batches never move: their (identity) matrices are set once.
+    for(const group of [landscape,architecture,groundCover])for(const mesh of group.children){mesh.updateMatrix();mesh.matrixAutoUpdate=false;}
     await chargement.phase("arbres");
     await addTrees();
     await chargement.phase("shaders");
@@ -6473,7 +6605,7 @@ async function init(){
       },
       diagnostics:()=>({
         buildings:geo.buildings.length,trees:geo.trees.length,
-        architecture:{batches:architecture.children.length,triangles:architecture.children.reduce((total,mesh)=>total+(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3,0)},
+        architecture:{batches:architecture.children.length+groundCover.children.length,triangles:[...architecture.children,...groundCover.children].reduce((total,mesh)=>total+(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3,0)},
         draw:renderer.info.render,memory:renderer.info.memory,quality:quality.name,
         pixelRatio:renderer.getPixelRatio(),motionScale:+resolution.scale.toFixed(2),
         treeInstances:treeMegas.reduce((n,m)=>n+m.group.children.reduce((c,mesh)=>c+mesh.count,0),0),
