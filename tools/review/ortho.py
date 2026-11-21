@@ -4,7 +4,8 @@ Sources, best first:
   - cache/ortho-villard-sud.jpg: IGN BD ORTHO (HR.ORTHOIMAGERY.ORTHOPHOTOS, data.geopf.fr WMS, Licence Ouverte),
     Lambert-93 box 977910,6491580 - 978440,6491770 at 0.20 m, i.e. the lower Villard, which the embedded
     reference does not cover.
-  - the "reference" orthophoto embedded in the application (village box, 0.25 m).
+  - the "reference" orthophoto (village box, 0.25 m), formerly embedded in the application and kept in
+    reference-ortho.jpg since tools/perf/pack_payload.py baked the only texture the page derived from it.
 """
 import base64, io, json
 from functools import lru_cache
@@ -19,6 +20,8 @@ VILLARD_BOX = (VILLARD_L93[0] - FRAME["x"], FRAME["north"] - VILLARD_L93[3], VIL
 @lru_cache(maxsize=1)
 def _reference():
     textures = json.loads(html_block(HTML.read_bytes(), "orthophotos"))
+    if "reference" not in textures:
+        return Image.open(HERE / "reference-ortho.jpg").convert("RGB")
     return Image.open(io.BytesIO(base64.b64decode(textures["reference"].split(",", 1)[1]))).convert("RGB")
 
 

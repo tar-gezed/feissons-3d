@@ -26,14 +26,35 @@ def html_block(text: bytes, block_id: str) -> bytes:
 @lru_cache(maxsize=1)
 def geography():
     raw = html_block(HTML.read_bytes(), "geography")
-    return json.loads(gzip.decompress(base64.b64decode(raw)))
+    return restore_roof_scan_meshes(json.loads(gzip.decompress(base64.b64decode(raw))))
+
+
+def restore_roof_scan_meshes(geo):
+    """Put back the roof-scan meshes the page never reads (moved out by tools/perf/split_roof_meshes.py)."""
+    sidecar = HERE / "roof-scan-meshes.json.gz"
+    if sidecar.exists():
+        for fid, mesh in json.loads(gzip.decompress(sidecar.read_bytes())).items():
+            geo["roofScans"].setdefault(fid, {}).setdefault("mesh", mesh)
+    return geo
 
 
 @lru_cache(maxsize=8)
 def _grid(key):
     import numpy as np
     d = geography()["terrain"][key]
-    arr = np.frombuffer(gzip.decompress(base64.b64decode(d["b64"])), dtype="<u2").reshape(d["h"], d["w"])
+    raw = gzip.decompress(base64.b64decode(d["b64"]))
+    if d.get("codec") == "grad":  # see tools/perf/pack_payload.py
+        n = d["w"] * d["h"]
+        b = np.frombuffer(raw, np.uint8).astype(np.int64)
+        z = (b[:n] | b[n:] << 8).reshape(d["h"], d["w"])
+        s = (z >> 1) ^ -(z & 1)
+        v = np.zeros_like(s)
+        v[0] = np.cumsum(s[0]) & 0xffff
+        for j in range(1, d["h"]):
+            r = s[j].copy(); r[1:] += v[j - 1, 1:] - v[j - 1, :-1]; r[0] += v[j - 1, 0]
+            v[j] = np.cumsum(r) & 0xffff
+        return v.astype(float) / d.get("scale", 10) - d.get("offset", 1250)
+    arr = np.frombuffer(raw, dtype="<u2").reshape(d["h"], d["w"])
     return np.cumsum(arr, axis=1, dtype="uint16").astype(float) / d.get("scale", 10) - d.get("offset", 1250)
 
 
