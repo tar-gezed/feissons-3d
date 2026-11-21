@@ -2377,7 +2377,7 @@ const pcrsRoofMaterial={
   BATIMENT0000000216586923:"zinc",BATIMENT0000000216583856:"zinc",BATIMENT0000000216583859:"zinc",
   BATIMENT0000000216583930:"rustedZinc"
 };
-function addReconstructedRoof(roof,material,shade,fascia,timber,uv){
+function addReconstructedRoof(roof,material,shade,fascia,timber,uv,purlins=false){
   const toWorld=(points,index)=>[points[index],points[index+2],points[index+1]];
   const down=([x,y,z])=>[x,y-.12,z];
   const undersideBatch=batches[material];
@@ -2403,12 +2403,38 @@ function addReconstructedRoof(roof,material,shade,fascia,timber,uv){
     const a=toWorld(eaves,i),b=toWorld(eaves,i+3);
     const c=[b[0],b[1]-.12,b[2]],d=[a[0],a[1]-.12,a[2]];
     undersideBatch.quad(a,b,c,d,fascia);
+    // Gable verges (sloping eaves): the ridge, middle and wall-plate purlins of Savoie roofs run out
+    // through the gable and carry the verge, their ends showing under the overhang.
+    const run=Math.hypot(b[0]-a[0],b[2]-a[2]),rise=Math.abs(b[1]-a[1]);
+    if(!purlins||run<1.6||rise<.3*run||rise>2.2*run)continue;
+    const ux=(b[0]-a[0])/run,uz=(b[2]-a[2])/run;
+    let side=0;
+    for(const s of [1,-1]){
+      const px=(a[0]+b[0])/2-uz*s*.35,pz=(a[2]+b[2])/2+ux*s*.35;
+      if(roofCovers(roof.mesh,px,pz)){side=s;break;}
+    }
+    if(!side)continue;
+    const n=Math.max(2,Math.round(run/1.7));
+    for(let k=0;k<=n;k++){
+      const t=k===0?.07:k===n?.96:k/n;
+      const x=mix(a[0],b[0],t),z=mix(a[2],b[2],t),y=mix(a[1],b[1],t)-.25;
+      const nx=-uz*side,nz=ux*side;
+      beam("timber",[x-nx*.13,y-.02,z-nz*.13],[x+nx*.85,y-.02,z+nz*.85],.16,timber.clone().multiplyScalar(.84),false,.21);
+    }
   }
   for(const face of roof.steps??[]){
     const [a,b,c,d]=face.map(([x,z,y])=>[x,y,z]);
     if(d)batches.timber.quad(a,b,c,d,timber);
     else batches.timber.tri(a,b,c,timber,[[a[0]+a[2],a[1]],[b[0]+b[2],b[1]],[c[0]+c[2],c[1]]]);
   }
+}
+function roofCovers(mesh,x,z){
+  for(let i=0;i<mesh.length;i+=9){
+    const ax=mesh[i],az=mesh[i+1],bx=mesh[i+3],bz=mesh[i+4],cx=mesh[i+6],cz=mesh[i+7];
+    const d1=(x-bx)*(az-bz)-(ax-bx)*(z-bz),d2=(x-cx)*(bz-cz)-(bx-cx)*(z-cz),d3=(x-ax)*(cz-az)-(cx-ax)*(z-az);
+    if(!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0)))return true;
+  }
+  return false;
 }
 const carpentryWorkshopId="BATIMENT0000002008963796";
 function carpentryWorkshopRoof(footprint){
@@ -3766,7 +3792,7 @@ async function addBuildings() {
     }else if(reconstructed){
       const fascia=street?.fascia?color(street.fascia):roofColor;
       reconstructed.pcrsTint=pcrsRoofTint[fid]!=null;
-      addReconstructedRoof(reconstructed,roofType,roofColor,fascia,timber,roofUv);
+      addReconstructedRoof(reconstructed,roofType,roofColor,fascia,timber,roofUv,close&&!landmark&&!isChurch&&!isMairie&&!modernHall);
       for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
         const yaw=-Math.atan2(axis[1],axis[0]);
         box(mat,x,(foot+top)*.5,z,width,top-foot,width,yaw,shade);
