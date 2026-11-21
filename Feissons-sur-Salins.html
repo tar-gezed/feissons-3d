@@ -784,7 +784,11 @@ function villageGround(x,z) {
   return broad(x,z);
 }
 function roadsideGround(patch,x,z) {
-  return mix(villageGround(x,z),sampleGrid(patch,x,z),smooth(0,2,edgeDist(patch.box,x,z)));
+  // The roadside LiDAR grids differ from the 2 m village grid by up to 1.4 m along their edges: a 2 m
+  // blend made a visible crease along every straight patch border. Blend over up to 7 m instead
+  // (at most a quarter of the patch's short side), so the road detail in the middle is kept.
+  const [x0,z0,x1,z1]=patch.box,blend=Math.min(7,Math.max(2,.25*Math.min(x1-x0,z1-z0)));
+  return mix(villageGround(x,z),sampleGrid(patch,x,z),smooth(0,blend,edgeDist(patch.box,x,z)));
 }
 function ground(x, z) {
   for(const key of geo?.roadsideTerrain||[]){
@@ -1190,6 +1194,21 @@ function terrainMesh(box, steps, terrain, material, holes = [], options = {}) {
     g.setIndex(new T.BufferAttribute(idx.subarray(0, face), 1));
   }
   g.computeVertexNormals();
+  {
+    // Grid normals from central differences over at least 2 m, reading the terrain function past the
+    // border: neighbouring meshes (0.25-0.5 m patches, 2 m village grid, outer rings) then agree on
+    // the normal along their shared edge. Per-mesh computeVertexNormals() saw one side only at the
+    // borders and resolved finer relief in the patches, which drew a light/dark line along every
+    // patch boundary.
+    const n = g.attributes.normal.array, dx = (x1 - x0) / (w - 1), dz = (z1 - z0) / (h - 1);
+    const kx = Math.max(1, Math.round(Math.max(2, steps) / dx)), kz = Math.max(1, Math.round(Math.max(2, steps) / dz));
+    const Y = (i, j) => (i >= 0 && i < w && j >= 0 && j < h) ? pos[(j * w + i) * 3 + 1] : terrain(x0 + i * dx, z0 + j * dz);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const gx = (Y(i + kx, j) - Y(i - kx, j)) / (2 * kx * dx), gz = (Y(i, j + kz) - Y(i, j - kz)) / (2 * kz * dz);
+      const l = Math.hypot(gx, 1, gz), v = (j * w + i) * 3;
+      n[v] = -gx / l; n[v + 1] = 1 / l; n[v + 2] = -gz / l;
+    }
+  }
   if (options.skirt) {
     // Skirt vertices take the normal of the edge vertex above them, so lighting stays continuous.
     const n = g.attributes.normal.array, base = w * h, count = g.attributes.position.count - base;
