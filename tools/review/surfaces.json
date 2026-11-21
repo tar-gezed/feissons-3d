@@ -173,6 +173,14 @@
     {"kind": "asphalt", "note": "Church: the road down the west side of the cemetery to the church door (Savoie PCRS 5 cm)",
      "points": [[234, 55], [241, 57], [244, 64], [247, 71], [250, 79], [252, 86], [246, 86], [243, 79], [240, 71], [237, 63]]},
     {"kind": "asphalt", "note": "Church: the wide road and car park west of the cemetery (Savoie PCRS 5 cm)",
-     "points": [[222, 50], [230, 55], [235, 64], [239, 74], [242, 86], [230, 86], [226, 76], [222, 64]]}
+     "points": [[222, 50], [230, 55], [235, 64], [239, 74], [242, 86], [230, 86], [226, 76], [222, 64]]},
+    {"kind": "asphalt", "note": "Upper road north of the Villard house (IGN road 191), missing from the mask (Savoie PCRS 5 cm)",
+     "points": [[-48, 149], [-30, 150], [-10, 151], [2, 152], [2, 157], [-10, 156], [-30, 155], [-48, 155]]},
+    {"kind": "asphalt", "note": "D89B east of the Villard house (IGN road 88): gap in the mask closed (Savoie PCRS 5 cm)",
+     "points": [[36, 178], [55, 184], [54, 189], [35, 183]]},
+    {"kind": "gravel", "note": "Gravel track from the D89B junction down to the lower lane (IGN road 231, Savoie PCRS 5 cm)",
+     "points": [[4, 160], [9, 163], [14, 175], [19, 188], [22, 198], [18, 199], [14, 190], [9, 177], [5, 165]]},
+    {"kind": "asphalt", "note": "Lower lane below the Villard house (IGN road 233, Savoie PCRS 5 cm)",
+     "points": [[-48, 214], [-30, 207], [-10, 201], [10, 198], [26, 197], [26, 201], [10, 202], [-10, 205], [-30, 211], [-48, 218]]}
   ]
 }
