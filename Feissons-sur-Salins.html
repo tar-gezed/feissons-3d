@@ -3572,7 +3572,7 @@ async function addBuildings() {
         const openBarn142=j===0&&street?.number===142&&i===1;
         // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
         const garage114=j===0&&street?.number===114&&(i===4||i===5);
-        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5);
+        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5||street?.number===68&&(i===2||i===3));
         const roadBays=j===0&&street?.number===42&&i<2;
         const barnLoft=j===0&&(street?.number===9&&i>=4||street?.number===136&&(i===2||i===3));
         const annexPorch=j===0&&street?.number===34&&i===6;
@@ -3590,7 +3590,7 @@ async function addBuildings() {
           (center+radius*Math.cos(k*Math.PI/14))/e.len));
         const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
           [(center-radius)/e.len,(center+radius)/e.len]):roadBays?(i===0?[[.65,.99]]:[[.05,.82]]):sharedPorch?[[.51,.83]]:openGarage?[[100.51,102.58],[106.24,109.18]].map(
-          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?[[.555,.862]]:[];
+          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===68?(i===2?[[.377,.995]]:[[.03,.97]]):[[.085,.48]]):carport?[[.065,.494]]:gallery?[[.555,.862]]:[];
         const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
         const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
         const isOpen=(t)=>ranges.some(([a,b])=>t>=a-.0001&&t<=b+.0001);
@@ -6479,7 +6479,7 @@ const streetFacades = {
   BATIMENT0000000216586906:{number:94, wall:0xa9a8a1, stone:0xa79f90, wood:0x8a5c3c, masonry:()=>false, split:70.6, plainRoof:true},
   // Le Tredard (gite 73G113117): Gites de France Savoie listing photos and Street View VZtcjb (2024).
   BATIMENT0000000295082984:{number:24, wall:0xe9e5dc, stone:0xd8d5cd, wood:0xa36a40, roof:0x4d5256, masonry:true},
-  BATIMENT0000000216586877:{number:68, wall:0xd88e99, stone:0xa9a395, wood:0xb98a5c, masonry:()=>false, split:78.7},
+  BATIMENT0000000216586877:{number:68, wall:0xd88e99, stone:0xa9a395, wood:0xb98a5c, masonry:()=>false, split:e=>e.normal[1]<-.9?70:80.4},
   BATIMENT0000000216586924:{number:97, wall:0xe6dcc0, stone:0xb2ab9c, wood:0x8a5f40, masonry:()=>false, split:78.6,
     roof:0x6f5d50, roofType:"slate", plainRoof:true},
   // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.
@@ -11612,7 +11612,69 @@ function addStreetFacade(model,site) {
     // 409ewN / g8488f (2024): at the south end of the pink lane wall a rubble-stone round arch opens on
     // the cellar steps, below the white door of 69; the stone shows in the lower part of the wall.
     const L=segment([-107.6,-79.1],[-108.5,-86.2],1),g=u=>{const [x,,z]=L.at(u,0,.3);return ground(x,z);};
-    facadePanel(L,"stone",0,3.4,g(0)-.25,g(3.4)-.25,g(0)+1.25,g(3.4)+1.05,color(0xb9b5aa),.025);
+    facadePanel(L,"stone",0,2.7,g(0)-.25,g(2.7)-.25,g(0)+1.25,g(2.7)+1.1,color(0xb9b5aa),.025);
+    // 409ewN / -c2rDM / eoPnMS (2024): only the southern 2.7 m of the strip is the pink block; the rest
+    // is the open porch of 69 under the same roof: a sunken flagged court at lane level in front of the
+    // glazed doors (u 2.7-4.5), a red-railed stair up to a raised porch on a rubble plinth with a small
+    // cellar door (u 4.5-7.16), timber posts, and an upper balcony with the same carved red boards.
+    {
+      const B=segment([-105.4,-79.4],[-106.3,-86.5],1),red=0xa0552e,carved=shapedBaluster();
+      const floor=77.9,upper=80.36,eaves=82.42,court=g(3.6)+.02;
+      const cross=u=>segment(B.at(u,0).filter((_,k)=>k!==1),L.at(u,0).filter((_,k)=>k!==1),-1);
+      // Pink end wall of the block, seen from the porch; boards above the upper balcony.
+      const P=cross(2.7);
+      facadePanel(P,"plaster",0,P.len,court-.2,court-.2,upper,upper,color(0xd88e99));
+      facadePanel(P,"timber",0,P.len,upper,upper,eaves+.3,eaves+.3,color(0xb98a5c));
+      fixtureBox(P,"timber",P.len*.42,floor+1.02,.05,.86,2.02,.07,0x6b4a35);
+      fixtureBox(P,"timber",P.len*.42,floor+2.16,.22,1.1,.07,.42,0x5d4433);
+      fixtureBox(P,"paint",P.len*.78,floor+1.55,.04,.36,.36,.03,0x9c3f35);
+      // Back wall of the porch (front of 69): rubble up to the balcony, boards above.
+      facadePanel(B,"stone",2.7,7.16,court-.2,court-.2,upper,upper,color(0xb3ab9c),.04);
+      facadePanel(B,"timber",2.7,7.16,upper,upper,eaves+.3,eaves+.3,color(0xa47a52),.04);
+      // The porch is also open at its north end (eoPnMS): the plinth is a solid rubble block.
+      const Nw=segment([-108.5,-86.2],[-106.3,-86.5],1);
+      // Court flags, raised porch on its rubble plinth, and the plinth face towards the court.
+      fixtureBox(L,"stone",3.6,court,-1.1,1.8,.06,2.2,0xb9b2a5);
+      facadePanel(L,"stone",4.5,7.16,g(4.5)-.25,g(7.16)-.25,floor,floor,color(0xb3ab9c),.02);
+      fixtureBox(L,"stone",5.83,(court-.2+floor)/2,-1.1,2.66,floor-court+.2,2.2,0xa9a091);
+      fixtureBox(L,"timber",6.35,g(6.35)+.47,.05,.72,.9,.06,0x5d4a39);
+      // Stair from the court up to the porch along the lane face, red carved rail on its open side.
+      const n=8,run=1.55/n,rise=(floor-court)/n;
+      for(let k=0;k<n;k++){
+        const u=2.95+(k+.5)*run,top=court+(k+1)*rise;
+        fixtureBox(L,"stone",u,(court+top)/2,-.55,run+.01,top-court,.9,0xb6afa3);
+      }
+      // Timber ceiling under the upper balcony and under the roof.
+      fixtureBox(L,"timber",4.93,upper-.07,-1.1,4.46,.14,2.2,0x7b5c43);
+      fixtureBox(L,"timber",4.93,eaves,-1.1,4.46,.06,2.2,0x6e5442);
+      const oak=0x6a5140;
+      for(const [u,y0] of [[2.8,court],[4.5,court],[7.05,floor]])
+        fixtureBox(L,"timber",u,(y0+eaves)/2,-.1,.19,eaves-y0,.19,oak);
+      fixtureBox(Nw,"timber",.12,(floor+eaves)/2,-.1,.19,eaves-floor,.19,oak);
+      // Raking braces from the posts to the eaves beam and to the balcony beam (eoPnMS / 409ewN).
+      beam("timber",L.at(4.6,eaves-.05,-.06),L.at(6.95,eaves-.05,-.06),.17,oak);
+      for(const [u,s] of [[4.5,1],[7.05,-1],[2.8,1]])
+        beam("timber",L.at(u+s*.05,eaves-.95,-.1),L.at(u+s*.85,eaves-.08,-.1),.11,oak);
+      beam("timber",Nw.at(.15,upper-.95,-.1),Nw.at(1.05,upper-.1,-.1),.11,oak);
+      const rail=(S,u0,u1,y0,y1)=>{
+        beam("timber",S.at(u0,y0+.95,-.08),S.at(u1,y1+.95,-.08),.07,red);
+        beam("timber",S.at(u0,y0+.08,-.08),S.at(u1,y1+.08,-.08),.06,red);
+        const k=Math.max(2,Math.round(Math.hypot(u1-u0,y1-y0)/.23));
+        for(let j=0;j<k;j++){
+          const t=(j+.5)/k,[x,,z]=S.at(mix(u0,u1,t),0,-.08);
+          object(carved,"timber",x,mix(y0,y1,t)+.52,z,.2,.78,.045,S.yaw,color(red).multiplyScalar(.92+.16*((j*7)%3)/2));
+        }
+      };
+      rail(L,2.95,4.5,court+.15,floor);
+      rail(L,4.6,6.98,floor,floor);
+      rail(L,2.85,6.98,upper,upper);
+      rail(Nw,.25,2.1,floor,floor);
+      rail(Nw,.25,2.1,upper,upper);
+      // Glazed double door to the court and red-shuttered window on the porch (back wall of 69).
+      openGlazing(B,3.6,court+1.12,1.3,2.2,0x8a6646,true);
+      windowFrame(B,6.0,floor+1.45,.8,1.05,0x8a6646);
+      for(const s of [-1,1])fixtureBox(B,"timber",6.0+s*.68,floor+1.45,.09,.42,1.12,.06,0x9a3d33);
+    }
     // Opening 2.0 m wide, crown about 1.75 m above the lane, sill below the lane (steps down).
     const c=1.6,b=g(c)-.5;
     archFace(L,c,b,2.0,2.25,"glass",0xa29d91,.05,"stone");
