@@ -6448,9 +6448,9 @@ const streetFacades = {
     split:(e,i)=>i===3||i===4?87.16:e.normal[0]>.8?87.87:87.33,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586891:{number:146,wall:0xe9e3d8,stone:0xb8b0a2,wood:0x9f7355,
     split:(e,i)=>i===0?84.86:i===1?84.89:84.74,masonry:()=>false,plainRoof:true},
-  BATIMENT0000000216586880:{number:144,wall:0xd5cbb8,stone:0xe9e5db,wood:0x9f7558,
+  BATIMENT0000000216586880:{number:144,wall:0xebe8e0,stone:0xe9e5db,wood:0x9f7558,
     split:(e,i)=>e.normal[1]>.68?73.63:e.normal[1]<-.55?75.44:75.20,
-    masonry:e=>e.normal[1]<.58,plainRoof:true},
+    masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586892:{number:47,wall:0xaea392,stone:0xaba293,wood:0x8a7866,
     split:74.14,masonry:()=>true,plainRoof:true},
   BATIMENT0000000216586873:{number:170,wall:0xe3dfd1,stone:0xc1bbab,wood:0x9d6e50,
@@ -7737,6 +7737,8 @@ function addStreetFacade(model,site) {
       window(east,f,y,w,h,win,true);
     const [dx,,dz]=east.at(east.len*.22,0,.08);
     door(east,.22,ground(dx,dz)+.064,.88,2.03,0x9b8061);
+    // e720PZ0n (2024): the louvred double door sits in a broad white dressed-stone surround.
+    fixtureBox(east,"plaster",east.len*.22,ground(dx,dz)+1.13,.025,1.28,2.3,.05,0xf3f1ea);
     window(east,.26,76.64,.44,.56,0xb49778);
     window(north,.34,74.43,.69,.98,win,true);
     window(north,.62,74.50,.70,.99,win,true);
@@ -10108,8 +10110,16 @@ function addStreetFacade(model,site) {
     const [x,,z]=north.at(.04,0,.11),floor=ground(x,z);
     beam("zinc",north.at(.035,75.43,.135),north.at(.035,floor+.13,.135),.069,0x858881,true);
     const west=segment([-94.52,-27.4],[-98.31,-38.2],Math.sign(signedArea(ring)));
-    const w0=west.len*.20,w1=west.len*.74;
-    fittedBalcony(west,(w0+w1)*.5,70.69,w1-w0,.88,0x917152);
+    // zhV1Eju7 (2024; station about 1.5 m off, positions measured against the wall line): a long
+    // gallery runs above the stone ground storey, and a round stone arch opens on the cellar/barn
+    // near the south end of the lane front (u 1.7-3.7 m, crown about 2.4 m above the lane).
+    const w0=west.len*.08,w1=west.len*.85;
+    fittedBalcony(west,(w0+w1)*.5,69.55,w1-w0,1.05,0x7d5f45);
+    {
+      const [ax,,az]=west.at(2.7,0,.3),foot=ground(ax,az);
+      archFace(west,2.7,foot-.05,2.0,2.45,"glass",0x9e978a,.06,"stone");
+      archFace(west,2.7,foot-.02,2.4,2.65,"glass",0x8c867a,.04,"stone");
+    }
     for(const f of [.26,.60])openGlazing(west,west.len*f,71.60,.69,1.54,0x806147,true);
     const apron=[[-99.09,-42.48],[-92.59,-44.31],[-91.81,-46.10],[-92.23,-48.74],
       [-97.18,-48.60],[-100.23,-46.33]];
