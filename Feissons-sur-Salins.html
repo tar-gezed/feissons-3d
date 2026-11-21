@@ -2331,6 +2331,12 @@ const pcrsRoofTint={
   BATIMENT0000000216586931:0xa69388, // 98: rusty sheet
   BATIMENT0000000216583877:0xb8c8d0, // 125: light blue-grey sheet (the PCRS median mixed in the red tiles next door)
   BATIMENT0000000216583932:0xa4867a, // 139: rusty sheet
+  // Fourth batch, from the sheets of buildings 91-120.
+  BATIMENT0000000216586924:0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
+  BATIMENT0000000012689856:0x987970, // 114: rusty red sheet
+  BATIMENT0000000216586906:0xafaca7, // 94: grey sheet (drawn off-white from the BD TOPO colour)
+  BATIMENT0000000216586883:0x9ea8aa, // 93: grey sheet
+  BATIMENT0000002331805688:0x9fa8ab, // 103: grey sheet
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893:0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
   BATIMENT0000000216583840:0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
@@ -2351,7 +2357,8 @@ const pcrsRoofTint={
 const pcrsRoofMaterial={
   BATIMENT0000000216583834:"rustedZinc",BATIMENT0000000216586892:"rustedZinc",BATIMENT0000000216586912:"rustedZinc",
   BATIMENT0000000216586931:"rustedZinc",BATIMENT0000000216583877:"zinc",BATIMENT0000000216583932:"rustedZinc",
-  BATIMENT0000000216586895:"zinc",BATIMENT0000002223236623:"zinc",BATIMENT0000000216583900:"zinc"
+  BATIMENT0000000216586895:"zinc",BATIMENT0000002223236623:"zinc",BATIMENT0000000216583900:"zinc",
+  BATIMENT0000000216586924:"zinc",BATIMENT0000000012689856:"rustedZinc"
 };
 function addReconstructedRoof(roof,material,shade,fascia,timber,uv){
   const toWorld=(points,index)=>[points[index],points[index+2],points[index+1]];
