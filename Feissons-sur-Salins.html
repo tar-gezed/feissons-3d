@@ -1284,6 +1284,8 @@ const terrainEdits=[
   // Shed 98: its floor is level with the lane (_M9IJ, rIJnm9, Oct. 2024); the LiDAR grid rose 1.5 m
   // inside the open shed up to the back wall.
   {width:4.2,feather:.3,points:[[-52.3,-55.4,68.5],[-42.2,-55.9,68.25]]},
+  // House 17: sunken area in front of the cellar arch on the lane (avnBmJ, 2024).
+  {width:1.1,feather:.35,points:[[-111.6,-63.95,71.55],[-111.36,-66.75,71.55]]},
   // Car port of annex 5 on the D89B: its concrete floor is level with the road (V49zEd, Oct. 2024);
   // the LiDAR grid rises 0.1-0.2 m above it on the east side and pierced the slab.
   {width:6.4,feather:.6,points:[[33.6,109.4,32.44],[32.3,115.6,32.44]]},
@@ -7878,6 +7880,17 @@ function addStreetFacade(model,site) {
     facadePanel(east,"stone",d*.66,d,y-.27,y-.29,74.59,74.57,color(0xaaa191),-.15);
     beam("timber",east.at(d*.68,y-.09,.04),east.at(d*.69,74.57,.04),.178,0x927e67);
   } else if(number===17){
+    // avnBmJ_G (2024), columns projected on the lane wall: a low segmental rubble arch (u -0.05 to 2.85 m,
+    // crown about 73.6 m) opens on the cellar below the lane level, closed by weathered planks with a
+    // small hatch; a narrow sunken area lies in front of it (terrainEdits).
+    {
+      const E=segment([-112.2,-63.94],[-111.94,-67.0],-1),base=71.4;
+      archFace(E,1.4,base,2.9,2.25,"timber",0xa39684,.08,"stone");
+      fixtureBox(E,"timber",1.4,base+.8,.03,2.4,1.6,.05,0x6c5a46);
+      for(let k=0;k<7;k++)fixtureBox(E,"timber",.4+k*.33,base+.8,.06,.025,1.6,.02,0x4a3d30);
+      fixtureBox(E,"glass",1.75,base+1.2,.07,.42,.32,.02,0x1d2123);
+      fixtureBox(E,"stone",1.4,base-.03,.5,3.0,.08,1.0,0x8a8478);
+    }
     const gable=segment([-111.70,-69.90],[-122.30,-73.00],-1),w=gable.len;
     const y=ground(-114.52,-70.92)+.025;
     door(gable,.235,y,1.96,2.48,0x827861);
