@@ -185,12 +185,16 @@
     {"kind": "asphalt", "note": "Upper lane along houses 68 and 69: asphalt from wall to wall, no grass verge (Savoie PCRS 5 cm, Street View avnBmJ/409ewN/oBJWwz, Oct. 2024)",
      "points": [[-112.8, -92], [-108.9, -92], [-108.5, -86.2], [-107.6, -79.1], [-105.8, -66], [-103.9, -53.4], [-103.5, -50], [-108.5, -50], [-110.5, -62], [-111.5, -72], [-112.3, -82]]},
     {"kind": "asphalt", "note": "Le Tredard: asphalt drive from the upper road to the west yard (Savoie PCRS 5 cm)",
-     "points": [[-255, -118], [-248, -119.5], [-241, -118.5], [-240.5, -114], [-247, -114], [-255, -114]]},
+     "points": [[-250, -116.3], [-249, -118.3], [-241, -118.6], [-240.5, -114], [-247, -114], [-250, -114.2]]},
     {"kind": "asphalt", "note": "Le Tredard: asphalt parking yard west of the chalet (Savoie PCRS 5 cm)",
      "points": [[-247, -114], [-240.5, -114], [-240.5, -103], [-246, -103]]},
     {"kind": "asphalt", "note": "Le Tredard: the asphalt loop south of the chalet down to the road east (Savoie PCRS 5 cm)",
      "points": [[-255, -107], [-252, -101.5], [-246, -97.5], [-236, -95.5], [-225, -95], [-215, -94.5], [-205, -94], [-205, -98.5], [-215, -99], [-225, -99.5], [-236, -100], [-245, -101.5], [-250, -104.5], [-251, -108]]},
     {"kind": "asphalt", "note": "Shed 98: the lane asphalt reaches the open front of the shed (Savoie PCRS 5 cm, Street View _M9IJ/rIJnm9, Oct. 2024)",
-     "points": [[-53.5, -52.6], [-41.6, -53.3], [-41.5, -50.8], [-53.5, -50.2]]}
+     "points": [[-53.5, -52.6], [-41.6, -53.3], [-41.5, -50.8], [-53.5, -50.2]]},
+    {"kind": "asphalt", "note": "Le Tredard: the drive curves down the west side of the yard to the lower road, outside the hedge (Savoie PCRS 5 cm); replaces the grass slope the first trace painted at x < -250",
+     "points": [[-262, -108.8], [-260, -110.4], [-257.5, -112.3], [-255, -113.8], [-252, -115.2], [-250, -116.3], [-248, -116.6], [-248, -114.3], [-251, -113.2], [-253.5, -111.5], [-255, -109.5], [-256, -106.5], [-255, -104.5], [-257, -103.2], [-262, -103.6]]},
+    {"kind": "asphalt", "note": "Le Tredard: west half of the parking yard between the hedge, the tree and the chalet (Savoie PCRS 5 cm)",
+     "points": [[-253.5, -110], [-250, -112.6], [-247, -114], [-246, -103], [-250, -103.8], [-253, -106]]}
   ]
 }
