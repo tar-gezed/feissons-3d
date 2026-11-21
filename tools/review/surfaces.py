@@ -44,7 +44,7 @@ def current_mask():
     return _decode(_textures(text)["ignRoadVillage"]), box
 
 
-def build():
+def build(auto_surfaces=True):
     text = HTML.read_bytes()
     textures = _textures(text)
     width, height = (BOX[2] - BOX[0]) * PX, (BOX[3] - BOX[1]) * PX
@@ -63,7 +63,7 @@ def build():
     # 3. hand-traced polygons
     surfaces = json.loads((HERE / "surfaces.json").read_text(encoding="utf8"))["surfaces"]
     auto = HERE / "surfaces_auto.json"
-    if auto.exists():
+    if auto_surfaces and auto.exists():
         # PCRS-detected aprons (ground_auto.py) go first, so every hand-traced polygon still wins.
         surfaces = json.loads(auto.read_text(encoding="utf8"))["surfaces"] + surfaces
     ss = 4
