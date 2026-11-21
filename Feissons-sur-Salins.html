@@ -2364,7 +2364,10 @@ function addReconstructedRoof(roof,material,shade,fascia,timber,uv){
     const run=runs[runIndex];
     const batch=run?batches[run[1]]:undersideBatch;
     const a=toWorld(roof.mesh,i),b=toWorld(roof.mesh,i+3),c=toWorld(roof.mesh,i+6);
-    topTri(batch,a,b,c,run?color(run[2]):shade,[uv(a),uv(b),uv(c)]);
+    // A PCRS-measured tint (pcrsRoofTint) replaces the stored colour of the grey sheet runs only;
+    // coloured runs (tiles, rust drawn with the zinc batch) keep their own colour.
+    const grey=run&&run[1]==="zinc"&&(()=>{const c=color(run[2]);return c.r<=Math.max(c.g,c.b)+.01;})();
+    topTri(batch,a,b,c,run&&!(roof.pcrsTint&&grey)?color(run[2]):shade,[uv(a),uv(b),uv(c)]);
     // Keep the projecting roof visible from below at ground level.
     const underside=[down(a),down(b),down(c)];
     const cross=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);
@@ -3712,6 +3715,7 @@ async function addBuildings() {
       for(const u of [-2.70,2.82])beam("zinc",chapelAt(u,-.14,chapelHeight(u,-.14)-.09),chapelAt(u,6.49,chapelHeight(u,6.49)-.09),.091,0x9ba09c,true);
     }else if(reconstructed){
       const fascia=street?.fascia?color(street.fascia):roofColor;
+      reconstructed.pcrsTint=pcrsRoofTint[fid]!=null;
       addReconstructedRoof(reconstructed,roofType,roofColor,fascia,timber,roofUv);
       for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
         const yaw=-Math.atan2(axis[1],axis[0]);
