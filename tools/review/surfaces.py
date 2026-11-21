@@ -5,7 +5,8 @@ A = total coverage (A minus R+G+B is concrete). This script rebuilds it from thr
 
   1. cache/ignRoadVillage-base.png   the mask as traced by the earlier road passes (village box, z <= 260);
   2. the embedded 1 m "ignRoadCore" mask, upsampled for the rows south of z = 260 (lower Villard);
-  3. surfaces.json                    hand-traced polygons in scene metres, painted last, in order.
+  3. surfaces_auto.json (optional)    aprons detected on the PCRS by ground_auto.py, painted first;
+  4. surfaces.json                    hand-traced polygons in scene metres, painted last, in order.
 
 surfaces.json: {"surfaces": [{"kind": "asphalt|gravel|trail|concrete|grass", "points": [[x, z], ...],
 "note": "..."}]}. "grass" erases. Polygons are antialiased (4x supersampling).
@@ -61,6 +62,10 @@ def build():
     mask.paste(base, (0, 0))
     # 3. hand-traced polygons
     surfaces = json.loads((HERE / "surfaces.json").read_text(encoding="utf8"))["surfaces"]
+    auto = HERE / "surfaces_auto.json"
+    if auto.exists():
+        # PCRS-detected aprons (ground_auto.py) go first, so every hand-traced polygon still wins.
+        surfaces = json.loads(auto.read_text(encoding="utf8"))["surfaces"] + surfaces
     ss = 4
     for surface in surfaces:
         pts = surface["points"]
