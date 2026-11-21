@@ -11547,6 +11547,16 @@ function addStreetFacade(model,site) {
     window(N,8.1/N.len,g(8.1)+1.3,.45,.55,0x5a5047);
     fixtureBox(N,"plaster",5.2,g(5.2)+.08,.6,1.2,.16,1.0,0xb8b2a6);
     beam("zinc",N.at(13.8,g(13.8)+5.6,.12),N.at(13.8,g(13.8)+.05,.12),.05,0xb7bcb9,true);
+  } else if(number===68){
+    // 409ewN / g8488f (2024): at the south end of the pink lane wall a rubble-stone round arch opens on
+    // the cellar steps, below the white door of 69; the stone shows in the lower part of the wall.
+    const L=segment([-107.6,-79.1],[-108.5,-86.2],1),g=u=>{const [x,,z]=L.at(u,0,.3);return ground(x,z);};
+    facadePanel(L,"stone",0,3.4,g(0)-.25,g(3.4)-.25,g(0)+1.25,g(3.4)+1.05,color(0xb9b5aa),.025);
+    // Opening 2.0 m wide, crown about 1.75 m above the lane, sill below the lane (steps down).
+    const c=1.6,b=g(c)-.5;
+    archFace(L,c,b,2.0,2.25,"glass",0xa29d91,.05,"stone");
+    archFace(L,c,b+.04,2.34,2.4,"glass",0x8f8a7f,.035,"stone");
+    for(let i=0;i<3;i++)fixtureBox(L,"stone",c,g(c)-.12-i*.17,.18+i*.28,1.9,.09,.3,0xb3afa5);
   } else if(number===72){
     // 2OGQcn / hBUe91 (2024, from the road above): white ground storey with a door and two windows,
     // larch board storey with two windows on the uphill (north) front; small windows on the west side.
