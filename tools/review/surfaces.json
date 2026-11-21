@@ -197,7 +197,7 @@
     {"kind": "asphalt", "note": "Le Tredard: west half of the parking yard between the hedge, the tree and the chalet (Savoie PCRS 5 cm)",
      "points": [[-253.5, -110], [-250, -112.6], [-247, -114], [-246, -103], [-250, -103.8], [-253, -106]]},
     {"kind": "asphalt", "note": "Church: the asphalt of the lane runs up to the foot of the cemetery wall on its west side (Street View 8mpWlK0O, 2024; Savoie PCRS 5 cm)",
-     "points": [[244.5, 57.5], [247.4, 58.8], [249.0, 70.9], [251.5, 71.5], [252.5, 75], [250.2, 79.5], [247, 71], [244, 64]]},
+     "points": [[244.5, 57.5], [246.5, 58.8], [252.4, 71.0], [253, 74.5], [250.2, 79.5], [247.4, 72.2], [244.4, 65.6]]},
     {"kind": "asphalt", "note": "Lane between barn 38 and the barn to its east, asphalt from wall to wall down to the road (Savoie PCRS 5 cm; Street View hFeHvlpE/btpzFrHl/mMI_6tGY, 2024)",
      "points": [[-63.0, 49.4], [-60.2, 48.5], [-58.9, 49.4], [-58.9, 53], [-58.6, 57], [-57.8, 62], [-61.6, 62], [-62.3, 58], [-62.6, 55.4], [-63.1, 51.0]]}
   ]
