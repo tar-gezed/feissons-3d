@@ -7464,9 +7464,11 @@ function addStreetFacade(model,site) {
         door(e,f,ground(x,z)+.06,1.46,2.04,0x7b624d);
       }
     }
-    for(const [f,width,height] of [[.16,2.78,2.85],[.68,1.44,2.37]]){
+    // vKrYay1e (2024), sized against the three-window group beside it: the east door is a 2.4 x 2.75 m
+    // weathered plank barn door under a sheet hood as wide as the door.
+    for(const [f,width,height,shade] of [[.16,2.78,2.85,0x767673],[.647,2.4,2.75,0x8a7d6b]]){
       const [x,,z]=service.at(service.len*f,0,.36);
-      door(service,f,ground(x,z)+.08,width,height,0x767673);
+      door(service,f,ground(x,z)+.08,width,height,shade);
     }
     for(const y of [40.25,42.53,44.74]){
       for(const f of [.849,.889,.929]){
@@ -7474,10 +7476,10 @@ function addStreetFacade(model,site) {
         if(y+.51<roofAt(x,z))openGlazing(service,u,y,.32,.78,0xb9b2a0);
       }
     }
-    const hoodU=service.len*.68;
-    const [hx,,hz]=service.at(hoodU,0,.33),hood=ground(hx,hz)+2.47;
-    sheet("zinc",service.at(hoodU-.91,hood+.21,.01),service.at(hoodU+.91,hood+.21,.01),
-      service.at(hoodU+.91,hood,.65),service.at(hoodU-.91,hood,.65),0x777a78);
+    const hoodU=service.len*.647;
+    const [hx,,hz]=service.at(hoodU,0,.33),hood=ground(hx,hz)+2.98;
+    sheet("zinc",service.at(hoodU-1.4,hood+.21,.01),service.at(hoodU+1.4,hood+.21,.01),
+      service.at(hoodU+1.4,hood,.65),service.at(hoodU-1.4,hood,.65),0x777a78);
     const east=edges[1];
     window(east,.63,42.17,.67,.75,0x8c8478);
   } else if(number===93){
