@@ -165,6 +165,8 @@
     {"kind": "asphalt", "note": "Building 89: the lane asphalt runs up to the white service wall and its plank doors (Savoie PCRS 5 cm, Street View vKrYay, Oct. 2024)",
      "points": [[61.0, 101.6], [83.6, 112.9], [85.6, 108.8], [63.4, 97.6]]},
     {"kind": "asphalt", "note": "House 169: the lane asphalt runs up to the stone-paved strip along the north front (Street View qFhOdK, 8E_SH6, Oct. 2024)",
-     "points": [[-42.5, 44.0], [-31.0, 41.6], [-30.3, 47.4], [-31.6, 46.8], [-41.3, 49.0], [-42.4, 49.6]]}
+     "points": [[-42.5, 44.0], [-31.0, 41.6], [-30.3, 47.4], [-31.6, 46.8], [-41.3, 49.0], [-42.4, 49.6]]},
+    {"kind": "gravel", "note": "Farm 101: the large gravel yard along the south-west side of the barn and its access track (Savoie PCRS 5 cm)",
+     "points": [[214, 318], [216, 332], [221, 346], [228, 357], [238, 368], [248, 378], [258, 385], [270, 390], [285, 393], [300, 395], [300, 386], [285, 384], [272, 382], [262, 376], [252, 368], [244, 360], [236, 352], [228, 343], [223, 333], [220, 322]]}
   ]
 }
