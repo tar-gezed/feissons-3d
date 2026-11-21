@@ -6400,7 +6400,7 @@ const streetFacades = {
   BATIMENT0000000216583875:{number:35, wall:0xfbfaf6, roof:0xbec3c1, overhang:.60, rust:true},
   // JEnTYS / m0DXS1 (2024): grey rubble walls, the upper part of the road front boarded in grey
   // weathered planks (no concrete block).
-  BATIMENT0000000216583834:{number:26, masonry:()=>true, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.6?-13.6:-12.2, roof:0xa8adae, overhang:.61},
+  BATIMENT0000000216583834:{number:26, masonry:()=>true, block:e=>e.normal[1]<-.5, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.5?0:-12.2, roof:0xa8adae, overhang:.61},
   BATIMENT0000000216583836:{number:27, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
   BATIMENT0000000216583879:{number:37, wood:0xb58254, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, masonry:true, stone:0xa29988, wood:0xa09a88, split:52.65, roof:0x977965, overhang:.47, roofType:"slate"},
@@ -11631,7 +11631,10 @@ function addStreetFacade(model,site) {
     const upper=face(.78,-.62),side=face(-.59,-.81);
     const y=-11.57, wood=0x786458;
     door(upper,.64,y,2.08,2.25,0x6f6252);
-    fixtureBox(upper,"zinc",upper.len*.30,y+1.18,.08,2.10,2.32,.095,0x8b938b);
+    // JEnTYS / m0DXS1 (2024): concrete-block road gable up to the roof; the right bay is closed by
+    // grey corrugated sheet held by three weathered rails.
+    fixtureBox(upper,"zinc",upper.len*.30,y+1.18,.08,2.10,2.32,.095,0xa3a7a5);
+    for(let k=1;k<21;k++)fixtureBox(upper,"zinc",upper.len*.30-1.05+k*.10,y+1.18,.13,.022,2.3,.014,0x7d8280);
     for(const f of [.13,.46])fixtureBox(upper,"timber",upper.len*f,y+1.15,.16,.13,2.40,.10,0x837765);
     for(const dy of [.07,1.19,2.29])fixtureBox(upper,"timber",upper.len*.30,y+dy,.17,2.23,.145,.105,0x837765);
     const edge=segment([-159.83,203.33],[-154.85,202.44],-1);
