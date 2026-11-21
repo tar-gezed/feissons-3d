@@ -2472,8 +2472,9 @@ function carpentryWorkshopRoof(footprint){
   return {rings,joins,mesh,eaves,steps,materialRuns,trim,minHeight:49.62,maxHeight:55.00,material:"zinc",color:0x858e93};
 }
 const reconstructedFacades={
-  BATIMENT0000000216583855:{stone:0xb6aa95,wood:0x886a53,masonry:true,split:e=>e.normal[1]>.62?79.75:81.30},
-  BATIMENT0000000216583854:{stone:0xbdb09a,wood:0x93816a,masonry:true,split:80.25},
+  // Building 2: hHiPD7 / e5RyDr / acqEMY (2024) show grey-white roughcast under dark timber, not rubble.
+  BATIMENT0000000216583855:{stone:0xb6aa95,wall:0xd6d2c8,wood:0x5e4532,masonry:false,split:e=>e.normal[1]>.62?79.75:81.30},
+  BATIMENT0000000216583854:{stone:0xbdb09a,wall:0xd6d2c8,wood:0x5e4532,masonry:false,split:78.3},
   BATIMENT0000000216583933:{stone:0x9b9282,wood:0x847461,masonry:true,split:-15.76},
   BATIMENT0000000216586889:{wall:0xe7d7bc,wood:0x825841,masonry:false,split:88.43},
 
@@ -2490,6 +2491,15 @@ const reconstructedRoofFixtures={
 };
 function addReconstructedFacadeDetails(fid,e,i,low,height,timber,spans){
   if(fid==="BATIMENT0000000216583855"){
+    // South front (edges 20-21, e5RyDr): long first-floor balcony with pierced balusters and flower
+    // boxes, double windows behind it; porch with a glazed veranda and a pierced rail at the
+    // south-west entrance (edge 0, hHiPD7).
+    if(i===0){
+      const carved=addReconstructedFacadeDetails.carved??=piercedBaluster();
+      fittedBalcony(e,e.len*.5,low+.75,e.len*.9,1.6,0x5a3f2c,carved);
+      for(const f of [.3,.7])openGlazing(e,e.len*f,low+1.95,.85,1.8,0x6b4a33,true);
+      for(const f of [.05,.5,.95])fixtureBox(e,"timber",e.len*f,low+1.85,1.55,.12,2.2,.12,0x5a3f2c);
+    }
     if([0,6,18,20,21].includes(i)){
       const wide=i===6||i===21;
       const doorHeight=wide?2.33:1.92;
@@ -2500,6 +2510,18 @@ function addReconstructedFacadeDetails(fid,e,i,low,height,timber,spans){
     return true;
   }
   if(fid==="BATIMENT0000000216583854"){
+    // 119 is the narrow south front of the chalet 2 (e5RyDr, hHiPD7): glazed veranda at ground level
+    // under a long first-floor balcony with pierced (club-shaped) balusters and flower boxes.
+    if(i===2||i===4){
+      const carved=addReconstructedFacadeDetails.carved??=piercedBaluster();
+      for(let k=0;k<Math.max(2,Math.round(e.len/1.1));k++){
+        const n=Math.max(2,Math.round(e.len/1.1)),u=e.len*(k+.5)/n;
+        openGlazing(e,u,low+1.35,e.len/n-.18,2.2,0x6b4a33,true);
+      }
+      fittedBalcony(e,e.len*.5,78.45,e.len*.98,1.1,0x5a3f2c,carved);
+      fixtureBox(e,"timber",e.len*.5,79.42,1.08,e.len*.85,.2,.2,0x6b4a33);
+      openGlazing(e,e.len*.5,79.4,1.0,1.55,0x6b4a33,true);
+    }
     if(i===2){
       fixtureBox(e,"timber",e.len*.33,low+1.03,.071,.85,2.06,.13,0x805d42);
       windowFrame(e,e.len*.67,low+1.65,.57,.64,color(0x7a654d),false);
