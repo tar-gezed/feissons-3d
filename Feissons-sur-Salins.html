@@ -1548,7 +1548,9 @@ function canvasMap(type) {
     }
     for(const [x,y,w,h,r] of stones){
       const grey=128+random()*80, warm=random();
-      const rgb=[grey*(1+.07*(warm-.45)),grey*(.995+.01*random()),grey*(.92+.07*random()-.06*warm)];
+      // Grey gneiss and schist: only a slight warm or cool cast per stone (the earlier blue factor of
+      // 0.92 averaged out to a tan wall).
+      const rgb=[grey*(1+.05*(warm-.5)),grey*(.995+.01*random()),grey*(.985+.03*random()-.05*warm)];
       const pts=[[.06,.38+.2*random()],[.14+.1*random(),.04*random()],[.55+.2*random(),.02*random()],[.96,.25+.2*random()],
         [.9+.08*random(),.82+.12*random()],[.5+.2*random(),1],[.08*random(),.86+.1*random()]];
       for(const dx of [0,-size,size])for(const dy of [0,-size,size]){
@@ -3491,6 +3493,9 @@ async function addBuildings() {
     const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(presbytery?0xf2f1e8:modernHall?0xe8e5d9:isChurch?0xf7f4e9:isVillardChapel?0xece4cf:isChapel?0xe8cfc6:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
     const timber=color(facade?.wood||street?.wood||evidence?.wood||timberColors[Math.floor(random()*timberColors.length)]);
     const stone=color(facade?.stone||street?.stone||(isChurch?0xc6b7a2:0xb1a18f)).multiplyScalar(facade?.stone||street?.stone?1:.84+random()*.24);
+    // The village rubble is grey gneiss and schist: keep each tint's value but take 60 % of its
+    // beige cast out, which the warm evening light would otherwise push to tan (Street View 2024).
+    {const l=(stone.r+stone.g+stone.b)/3;stone.r=mix(stone.r,l,.6);stone.g=mix(stone.g,l,.6);stone.b=mix(stone.b,l*1.02,.6);}
     const isBarn=facade?.balcony?false:evidence?Boolean(evidence.simple):style===1||random()<.14;
     const oldWall=street?.masonry??(evidence?Boolean(evidence.stone):close&&!isChurch&&!isChapel&&!isMairie&&!isVillardChapel&&!presbytery&&!modernHall&&random()<.35);
     const woodUpper=facade?.wood?true:street?Boolean(street.wood):evidence?Boolean(evidence.wood):!isChurch&&!isChapel&&!isMairie&&!isVillardChapel&&!presbytery&&!modernHall&&(isBarn||random()<.70);
