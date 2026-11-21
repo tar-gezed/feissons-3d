@@ -5037,21 +5037,6 @@ function basin(x,z,kind){
   beam("iron",e.at(.77,h+.91,-.35),e.at(.77,h+.91,-.10),.028,0x696b5d,true);
   beam("water",e.at(.77,h+.90,-.105),e.at(.77,h+.59,-.102),.013,0xabbcb1,true);
 }
-function car(x,z,yaw,shade){
-  const y=ground(x,z)+.09;
-  box("paint",x,y+.53,z,1.73,.72,3.90,yaw,shade);
-  box("glass",x,y+1.03,z,1.59,.49,2.09,yaw,0x475764);
-  const e=rectEdge(x,z,1.73,yaw);
-  fixtureBox(e,"paint",.865,y+1.285,-.10,1.59,.13,1.64,shade);
-  for(const d of [-1,1]){
-    for(const w of [-1.28,1.25]){
-      const u=e.at(.865+d*.82,y+.27,w);
-      beam("iron",[u[0]-.11*Math.cos(yaw),u[1],u[2]+.11*Math.sin(yaw)],[u[0]+.11*Math.cos(yaw),u[1],u[2]-.11*Math.sin(yaw)],.32,0x2b2b29,true);
-    }
-    fixtureBox(e,"paint",.865+d*.65,y+.58,1.957,.29,.16,.042,0xf6e9cd);
-    fixtureBox(e,"paint",.865+d*.65,y+.58,-1.957,.26,.16,.046,0xa83732);
-  }
-}
 function addFixtures(sites){
   addChurch(sites.get("church"));
   addChapels(sites.get("chapel"),sites.get("villardChapel"));
@@ -5085,8 +5070,7 @@ function addFixtures(sites){
     }
   }
   addVillardBendFixtures();
-  const parked=[[-29.6,24.3,1.41,0xd6d1c6],[-33.2,25.2,1.43,0x687884],[-37.1,25.7,1.42,0xd8d8d0],[-7.4,3.8,.12,0x973c33],[-4.9,3.1,.12,0xe0ddd5],[5.9,2.5,.08,0xc8c2b7],[8.2,2.5,.08,0x727a7a],[222.7,71.6,-.34,0xede9d9],[220.4,67.3,-.35,0xa4aab1]];
-  for(const p of parked)car(...p);
+  // No parked cars: they are transient, low-poly boxes that read as glitches in close views.
 }
 
 function addVillardBendFixtures(){
