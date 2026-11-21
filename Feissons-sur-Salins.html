@@ -2419,7 +2419,10 @@ function addReconstructedRoof(roof,material,shade,fascia,timber,uv,purlins=false
       const t=k===0?.07:k===n?.96:k/n;
       const x=mix(a[0],b[0],t),z=mix(a[2],b[2],t),y=mix(a[1],b[1],t)-.25;
       const nx=-uz*side,nz=ux*side;
-      beam("timber",[x-nx*.13,y-.02,z-nz*.13],[x+nx*.85,y-.02,z+nz*.85],.16,timber.clone().multiplyScalar(.84),false,.21);
+      const wood=timber.clone().multiplyScalar(.84);
+      beam("timber",[x-nx*.13,y-.02,z-nz*.13],[x+nx*.85,y-.02,z+nz*.85],.16,wood,false,.21);
+      // Console cut under the end (the usual carved profile), drawn as a short raking block.
+      beam("timber",[x-nx*.06,y-.13,z-nz*.06],[x+nx*.42,y-.27,z+nz*.42],.13,wood.clone().multiplyScalar(.9),false,.12);
     }
   }
   for(const face of roof.steps??[]){
