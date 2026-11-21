@@ -183,6 +183,12 @@
     {"kind": "asphalt", "note": "Lower lane below the Villard house (IGN road 233, Savoie PCRS 5 cm)",
      "points": [[-48, 214], [-30, 207], [-10, 201], [10, 198], [26, 197], [26, 201], [10, 202], [-10, 205], [-30, 211], [-48, 218]]},
     {"kind": "asphalt", "note": "Upper lane along houses 68 and 69: asphalt from wall to wall, no grass verge (Savoie PCRS 5 cm, Street View avnBmJ/409ewN/oBJWwz, Oct. 2024)",
-     "points": [[-112.8, -92], [-108.9, -92], [-108.5, -86.2], [-107.6, -79.1], [-105.8, -66], [-103.9, -53.4], [-103.5, -50], [-108.5, -50], [-110.5, -62], [-111.5, -72], [-112.3, -82]]}
+     "points": [[-112.8, -92], [-108.9, -92], [-108.5, -86.2], [-107.6, -79.1], [-105.8, -66], [-103.9, -53.4], [-103.5, -50], [-108.5, -50], [-110.5, -62], [-111.5, -72], [-112.3, -82]]},
+    {"kind": "asphalt", "note": "Le Tredard: asphalt drive from the upper road to the west yard (Savoie PCRS 5 cm)",
+     "points": [[-255, -118], [-248, -119.5], [-241, -118.5], [-240.5, -114], [-247, -114], [-255, -114]]},
+    {"kind": "asphalt", "note": "Le Tredard: asphalt parking yard west of the chalet (Savoie PCRS 5 cm)",
+     "points": [[-247, -114], [-240.5, -114], [-240.5, -103], [-246, -103]]},
+    {"kind": "asphalt", "note": "Le Tredard: the asphalt loop south of the chalet down to the road east (Savoie PCRS 5 cm)",
+     "points": [[-255, -107], [-252, -101.5], [-246, -97.5], [-236, -95.5], [-225, -95], [-215, -94.5], [-205, -94], [-205, -98.5], [-215, -99], [-225, -99.5], [-236, -100], [-245, -101.5], [-250, -104.5], [-251, -108]]}
   ]
 }
