@@ -9290,6 +9290,17 @@ function addStreetFacade(model,site) {
     }
   } else if(number===9||number===136){
     const main=number===9;
+    if(main){
+      // pA-qMTfo / 2SNm3KBC (2024): the open upper storey is a hay loft floored on top of the stone walls;
+      // without the floor the open frame showed the empty, grassed inside and the stepped wall heads.
+      const loft=[[-38.25,67.9],[-39.7,61.17],[-34.24,59.75],[-28.58,58.3],[-26.9,64.93],[-32.49,66.4]];
+      polygonSurface(loft,batches.timber,color(0x7e6a52),()=>47.88);
+      for(let k=0;k<loft.length;k++){
+        const [ax,az]=loft[k],[bx,bz]=loft[(k+1)%loft.length];
+        beam("timber",[ax,47.79,az],[bx,47.79,bz],.17,0x6a5642,false,.17);
+      }
+      for(const [x,z] of [[-33.6,62.4],[-31.9,63.0],[-35.3,61.9]])box("plaster",x,48.3,z,1.1,.8,1.7,.26,0xcbb27a);
+    }
     const frame=main?segment([-26.8,65],[-38.3,68],1):segment([-44.1,68.9],[-38.3,68.0],-1);
     const w=frame.len,deck=main?47.91:46.03,oak=0x94745c;
     const peak=w*.493;
