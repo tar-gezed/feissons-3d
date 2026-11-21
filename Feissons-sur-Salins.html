@@ -10135,7 +10135,7 @@ function addStreetFacade(model,site) {
       // avnBmJ / oBJWwz (2024), columns projected on the wall: an outside concrete stair against the
       // lane wall climbs north from the lane (u = 16.5 m, DYYMb4) to a landing at 75.4 m (u = 8.5-12.5 m),
       // both closed by a red-brown balustrade of carved (pierced) boards on a timber rail.
-      const deck=75.4,d=1.05,carved=piercedBaluster(),red=0xa0552e,s0=16.5,s1=12.5,e1=8.5;
+      const deck=75.4,d=1.05,carved=shapedBaluster(),red=0xa0552e,s0=16.5,s1=12.5,e1=8.5;
       fixtureBox(lane,"plaster",(s1+e1)/2,deck-.11,d/2,e1-s1,.22,d,0xd9d6ce);
       for(const u of [s1+.1,e1-.1]){const y=g(u)+.15;fixtureBox(lane,"plaster",u,(y+deck-.2)/2,d-.12,.22,deck-.2-y,.22,0xd2cfc6);}
       const n=Math.max(2,Math.round((deck-g(s0)-.15)/.185)),run=(s1-s0)/n;
@@ -10151,7 +10151,7 @@ function addStreetFacade(model,site) {
         const k=Math.max(2,Math.round(Math.hypot(u1-u0,y1-y0)/.24));
         for(let j=0;j<k;j++){
           const t=(j+.5)/k,[x,,z]=lane.at(mix(u0,u1,t),0,d-.04);
-          object(carved,"timber",x,mix(y0,y1,t)+.54,z,.22,.78,.05,lane.yaw,color(red).multiplyScalar(.92+.16*((j*7)%3)/2));
+          object(carved,"timber",x,mix(y0,y1,t)+.54,z,.2,.8,.045,lane.yaw,color(red).multiplyScalar(.92+.16*((j*7)%3)/2));
         }
       };
       along(s0,s1,g(s0)+.15,deck);along(s1,e1,deck,deck);
@@ -11797,6 +11797,24 @@ function piercedBaluster(){
   const carving=new T.ExtrudeGeometry(panel,{depth:1,bevelEnabled:false,curveSegments:3});
   carving.translate(0,0,-.5);
   return carving;
+}
+// Savoyard "balustre chantourne": a flat board sawn to a double-bellied outline, so that the gaps
+// between neighbouring boards draw the classic pattern (houses 69 and 68, Street View avnBmJ / g8488f).
+function shapedBaluster(){
+  const s=new T.Shape();
+  s.moveTo(-.30,-.5);s.lineTo(.30,-.5);
+  s.bezierCurveTo(.30,-.40,.52,-.36,.50,-.20);
+  s.bezierCurveTo(.48,-.06,.16,-.10,.16,0);
+  s.bezierCurveTo(.16,.10,.50,.06,.50,.22);
+  s.bezierCurveTo(.52,.38,.30,.40,.30,.5);
+  s.lineTo(-.30,.5);
+  s.bezierCurveTo(-.30,.40,-.52,.38,-.50,.22);
+  s.bezierCurveTo(-.50,.06,-.16,.10,-.16,0);
+  s.bezierCurveTo(-.16,-.10,-.48,-.06,-.50,-.20);
+  s.bezierCurveTo(-.52,-.36,-.30,-.40,-.30,-.5);
+  const board=new T.ExtrudeGeometry(s,{depth:1,bevelEnabled:false,curveSegments:4});
+  board.translate(0,0,-.5);
+  return board;
 }
 function fittedBalcony(edge,center,y,span,depth,shade,carved=null,openLeft=false){
   fixtureBox(edge,"timber",center,y-.075,depth*.49,span,.156,depth,shade);
