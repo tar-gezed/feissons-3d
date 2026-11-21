@@ -237,7 +237,7 @@ dialog::backdrop{background:#080d10bb;backdrop-filter:blur(5px)}
         <div><div class="site-type" id="site-type">Vallée de la Tarentaise</div><div class="site-name" id="site-name">Feissons-sur-Salins</div><div class="site-caption" id="site-caption"></div></div>
       </section>
       <nav class="dock" id="views" aria-label="Points de vue de la scène"></nav>
-      <div class="meta"><span>© IGN · BD ORTHO, BD TOPO, LiDAR HD, RGE ALTI · © contributeurs OpenStreetMap</span><span><span id="orbit-camera-hint">Glisser pour tourner · Molette : zoom</span><span id="free-camera-hint">Flèches · ZQSD · WASD : explorer</span></span></div>
+      <div class="meta"><span>© IGN · BD ORTHO, BD TOPO, LiDAR HD, RGE ALTI · © contributeurs OpenStreetMap</span><span><span id="orbit-camera-hint">Glisser : tourner · Pincer ou molette : zoom · Deux doigts : déplacer</span><span id="free-camera-hint">Flèches · ZQSD · WASD : explorer</span></span></div>
     </div>
   </div>
   <section class="loading" id="loading" aria-busy="true" aria-labelledby="loading-title">
@@ -6403,33 +6403,61 @@ function interaction(){
   desktopCamera.addEventListener("change",clearCameraKeys);
   const canvas=renderer.domElement;
   let dragging=null;
+  // Pointers held on the canvas (mouse, pen or fingers) by id, at their latest position. One pointer
+  // orbits the view (looks around in the free camera; pans with the right button or Shift). Two
+  // fingers pinch to zoom and move together to pan. Each gesture works from the pose at its start;
+  // when a finger is added or lifted the gesture restarts from the current pose, without a jump.
+  const pointers=new Map();
+  const press=(x,y,pan)=>activeView===freeView&&!pan?{look:true,x,y}:
+    {x,y,spherical:new T.Spherical().setFromVector3(camera.position.clone().sub(viewTarget)),pan,target:viewTarget.clone(),position:camera.position.clone()};
+  const pinch=()=>{
+    const [a,b]=pointers.values();
+    return {pinch:true,x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),
+      target:viewTarget.clone(),position:camera.position.clone(),radius:camera.position.distanceTo(viewTarget)};
+  };
   canvas.addEventListener("pointerdown",(event)=>{
     stopCameraFlight();
     invalidate();
     const pan=event.button===2||event.shiftKey;
-    if(activeView===freeView&&!pan){
-      if(event.button!==0)return;
-      dragging={look:true,x:event.clientX,y:event.clientY};
-      canvas.setPointerCapture(event.pointerId);
-      return;
-    }
-    dragging={x:event.clientX,y:event.clientY,spherical:new T.Spherical().setFromVector3(camera.position.clone().sub(viewTarget)),pan,target:viewTarget.clone(),position:camera.position.clone()};
+    if(activeView===freeView&&!pan&&event.button!==0)return;
+    if(pendingPointer)applyPointerDrag();
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     canvas.setPointerCapture(event.pointerId);
+    if(pointers.size===1)dragging=press(event.clientX,event.clientY,pan);
+    else if(pointers.size===2)dragging=pinch();
   });
   // Touch screens report pointermove at 120 Hz or more: keep the latest position and apply it
-  // once per rendered frame. Orbit and pan use the offset from the press, and look sums its
+  // once per rendered frame. Orbit, pan and pinch use the offset from the press, and look sums its
   // increments, so the camera ends where per-event processing would have put it.
-  let pendingPointer=null;
+  let pendingPointer=false;
   canvas.addEventListener("pointermove",(event)=>{
+    const pointer=pointers.get(event.pointerId);
+    if(!pointer)return;
+    pointer.x=event.clientX;pointer.y=event.clientY;
     if(!dragging)return;
-    pendingPointer={x:event.clientX,y:event.clientY};
+    pendingPointer=true;
     invalidate();
   });
   applyPointerDrag=()=>{
-    const event=pendingPointer;pendingPointer=null;
-    if(!event||!dragging)return;
+    const moved=pendingPointer;pendingPointer=false;
+    if(!moved||!dragging||!pointers.size)return;
     markMotion();
-    const clientX=event.x,clientY=event.y;
+    if(dragging.pinch){
+      const [a,b]=pointers.values();
+      if(!b)return;
+      // Pan like the right-button drag, then set the distance to the target in proportion to the
+      // change of finger spread, within the wheel's limits.
+      const dx=((a.x+b.x)/2-dragging.x)/stageLayout.w,dy=((a.y+b.y)/2-dragging.y)/stageLayout.h;
+      const right=vector(1,0,0).applyQuaternion(camera.quaternion),forward=vector(0,1,0).applyQuaternion(camera.quaternion);
+      const offset=right.multiplyScalar(-dx*dragging.radius*1.4).add(forward.multiplyScalar(dy*dragging.radius));
+      viewTarget.copy(dragging.target).add(offset);
+      const span=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+      const distance=clamp(dragging.radius*dragging.span/span,activeView.id==="stone"?.65:3,9000);
+      camera.position.copy(dragging.position).sub(dragging.target).setLength(distance).add(viewTarget);
+      camera.lookAt(viewTarget);camera.updateMatrixWorld();updateBearing();
+      return;
+    }
+    const [{x:clientX,y:clientY}]=pointers.values();
     const dx=(clientX-dragging.x)/stageLayout.w,dy=(clientY-dragging.y)/stageLayout.h;
     if(dragging.look){
       if(activeView!==freeView){dragging=null;return;}
@@ -6453,9 +6481,16 @@ function interaction(){
     }
     camera.lookAt(viewTarget);camera.updateMatrixWorld();updateBearing();
   };
-  const end=()=>{
-    if(pendingPointer){applyPointerDrag();invalidate();}
-    dragging=null;
+  const end=(event)=>{
+    if(!pointers.has(event.pointerId))return;
+    if(pendingPointer)applyPointerDrag();
+    pointers.delete(event.pointerId);
+    if(!pointers.size)dragging=null;
+    else if(dragging){
+      const [first]=pointers.values();
+      dragging=pointers.size===1?press(first.x,first.y,false):pinch();
+    }
+    invalidate();
   };
   canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("lostpointercapture",end);
   canvas.addEventListener("contextmenu",e=>e.preventDefault());
