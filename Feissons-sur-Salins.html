@@ -11706,6 +11706,16 @@ function addStreetFacade(model,site) {
     archFace(L,c,b,2.0,2.25,"glass",0xa29d91,.05,"stone");
     archFace(L,c,b+.04,2.34,2.4,"glass",0x8f8a7f,.035,"stone");
     for(let i=0;i<3;i++)fixtureBox(L,"stone",c,g(c)-.12-i*.17,.18+i*.28,1.9,.09,.3,0xb3afa5);
+    // g8488f / 409ewN: the boarded storey over the pink block juts about 0.4 m out over the lane.
+    facadePanel(L,"timber",0,2.72,80.36,80.36,82.36,82.36,color(0xb98a5c),.42);
+    fixtureBox(L,"timber",1.36,80.31,.21,2.72,.1,.42,0x8a6a4e);
+    fixtureBox(L,"timber",.02,81.36,.21,.05,2.0,.42,0xa47a52);
+    const J=segment(L.at(0,0,.42).filter((_,k)=>k!==1),L.at(L.len,0,.42).filter((_,k)=>k!==1),1);
+    windowFrame(J,1.45,81.45,.5,.62,color(0x9a7450),false);
+    // Small deep window in a rough stone surround above the arch.
+    fixtureBox(L,"stone",1.55,78.95,.04,.78,.66,.09,0x9d978b);
+    fixtureBox(L,"timber",1.55,78.95,.07,.46,.36,.03,0x7a5c42);
+    fixtureBox(L,"glass",1.55,78.95,.085,.36,.26,.02,0x2c3236);
   } else if(number===72){
     // 2OGQcn / hBUe91 (2024, from the road above): white ground storey with a door and two windows,
     // larch board storey with two windows on the uphill (north) front; small windows on the west side.
