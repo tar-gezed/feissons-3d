@@ -1,0 +1,165 @@
+{
+ "fid": "BATIMENT0000000216586918",
+ "overhang": 0.5,
+ "note": "Building 51: LiDAR shows a main gable with its ridge north-south at x = -87 (96.3 m, eaves 93.3 m) and an east wing with its ridge east-west at z = -131.5 (95.1 m) running into the main east slope through two valleys. The former reconstruction had several loose sheets at different heights on the east side, leaving jagged wall tops and roof shards (second pass, 22 Nov 2026).",
+ "pieces": [
+  {
+   "name": "wing north",
+   "poly": [
+    [
+     -83.2,
+     -131.556
+    ],
+    [
+     -74.0,
+     -131.556
+    ],
+    [
+     -74.0,
+     -137.2
+    ],
+    [
+     -76.91,
+     -137.2
+    ]
+   ],
+   "fitPoly": [
+    [
+     -81,
+     -132.2
+    ],
+    [
+     -75.5,
+     -132.2
+    ],
+    [
+     -75.5,
+     -135
+    ],
+    [
+     -80,
+     -135
+    ]
+   ]
+  },
+  {
+   "name": "wing south",
+   "poly": [
+    [
+     -83.2,
+     -131.556
+    ],
+    [
+     -76.95,
+     -127.0
+    ],
+    [
+     -74.0,
+     -127.0
+    ],
+    [
+     -74.0,
+     -131.556
+    ]
+   ],
+   "fitPoly": [
+    [
+     -80,
+     -128.6
+    ],
+    [
+     -75.5,
+     -128.6
+    ],
+    [
+     -75.5,
+     -130.8
+    ],
+    [
+     -81,
+     -130.8
+    ]
+   ]
+  },
+  {
+   "name": "main west",
+   "group": "main",
+   "poly": [
+    [
+     -95.5,
+     -149
+    ],
+    [
+     -77.0,
+     -149
+    ],
+    [
+     -77.0,
+     -126.8
+    ],
+    [
+     -95.5,
+     -126.8
+    ]
+   ],
+   "fitPoly": [
+    [
+     -93.5,
+     -145
+    ],
+    [
+     -88,
+     -145
+    ],
+    [
+     -88,
+     -130
+    ],
+    [
+     -93.5,
+     -130
+    ]
+   ]
+  },
+  {
+   "name": "main east",
+   "group": "main",
+   "poly": [
+    [
+     -95.5,
+     -149
+    ],
+    [
+     -77.0,
+     -149
+    ],
+    [
+     -77.0,
+     -126.8
+    ],
+    [
+     -95.5,
+     -126.8
+    ]
+   ],
+   "fitPoly": [
+    [
+     -86,
+     -146
+    ],
+    [
+     -80,
+     -146
+    ],
+    [
+     -80,
+     -138
+    ],
+    [
+     -86,
+     -138
+    ]
+   ]
+  }
+ ]
+}
