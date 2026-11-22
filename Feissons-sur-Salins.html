@@ -2269,7 +2269,7 @@ function addJosephBarn(){
       continue;
     }
     const material=lowWing?"timber":"stone";
-    const tint=lowWing?0x7a5a42:0xc4c5bf;
+    const tint=lowWing?0x74685a:0xc4c5bf;
     const opening=k===6&&frontal>.38&&e.len>1.65;
     if(opening){
       const foot=Math.max(y0,y1)+.07;
@@ -2289,7 +2289,23 @@ function addJosephBarn(){
       }
       continue;
     }
-    facadePanel(e,material,0,e.len,y0,y1,ha,hb,color(tint));
+    // Oct. 2024 Street View K6VuW5 (the owner's photo of 45 ruelle de la Chapelle), -q5yMr, J2ej4F
+    // and _gWUoN: white render on the tall west house (piece 0); grey roughcast on the lower walls of
+    // the middle block (piece 2) under exposed rubble and a boarded gable above the eaves (0.66 m);
+    // weathered vertical boards over a rubble base on the south-east barn (piece 3).
+    const band=(lo,hi,mat,shade)=>{
+      const ba=Math.max(y0,lo),bb=Math.max(y1,lo),ta=Math.min(ha,hi),tb=Math.min(hb,hi);
+      if(ta<=ba+.01&&tb<=bb+.01)return;
+      facadePanel(e,mat,0,e.len,ba,bb,Math.max(ta,ba),Math.max(tb,bb),color(shade));
+    };
+    if(k===0)facadePanel(e,"plaster",0,e.len,y0,y1,ha,hb,color(0xe4e0d5));
+    else if(k===2){
+      const split=-1.0;
+      band(-99,split,"plaster",0x96928a);band(split,.66,"stone",0xbab4a6);band(.66,99,"timber",0x6c5d4f);
+    }else if(k===3){
+      const split=Math.max(y0,y1)+2.3;
+      band(-99,split,"stone",0xb3ad9f);band(split,99,"timber",0x7b6957);
+    }else facadePanel(e,material,0,e.len,y0,y1,ha,hb,color(tint));
     // The grey cement band at the wall foot was a guess and read as a separate beige plinth; the
     // photographs show the rubble down to the ground, with the lime-washed chapel next to it.
     if(lowWing){
@@ -2302,6 +2318,23 @@ function addJosephBarn(){
   }
   const barn=segment([-95.00,210.50],[-84.00,211.90],1);
   const grade=(e,u)=>{ const [x,,z]=e.at(u,0,.14);return ground(x,z); };
+  // West face of the middle block (-q5yMr, K6VuW5): an arched plank door on the ground storey and
+  // a balcony with a metal railing across the first floor.
+  {
+    const w2=segment([-95.9,232.7],[-95.3,226.5],1),g=grade(w2,4.7);
+    archFace(w2,4.7,g,1.45,2.35,"timber",0x96928a,.19,"plaster");
+    const deck=-3.45,a=.9,b=5.6,depth=1.05,rail=0x4f514d;
+    fixtureBox(w2,"plaster",(a+b)/2,deck-.08,depth/2,b-a,.16,depth,0xb9b5aa);
+    for(const h of [.10,.95])fixtureBox(w2,"iron",(a+b)/2,deck+h,depth-.03,b-a,.04,.045,rail);
+    for(const u of [a,b])for(const h of [.10,.95])fixtureBox(w2,"iron",u,deck+h,depth/2,.04,.04,depth,rail);
+    for(let u=a;u<=b+.001;u+=.13)fixtureBox(w2,"iron",u,deck+.52,depth-.03,.022,.84,.022,rail);
+    for(const u of [a+.3,(a+b)/2,b-.3])beam("iron",w2.at(u,deck-.55,.03),w2.at(u,deck-.14,depth*.72),.045,rail);
+    openGlazing(w2,3.2,deck+1.02,.82,1.95,0x7b6150,true);
+    // Tall west house: shuttered windows on its rendered west front.
+    const w0=segment([-98.2,221.05],[-97.63,216.58],1);
+    for(const f of [.28,.72])windowFrame(w0,w0.len*f,.15,.66,1.02,color(0x7a6250),true);
+    windowFrame(w0,w0.len*.5,-2.35,.55,.62,color(0x7a6250),false);
+  }
   const head=3.54;
   const infill=(a,b,material,tint,offset)=>{
     facadePanel(barn,material,a,b,grade(barn,a)-.11,grade(barn,b)-.11,head,head,color(tint),offset);
