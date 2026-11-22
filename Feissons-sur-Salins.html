@@ -4080,7 +4080,7 @@ async function addBuildings() {
             facadePanel(e,chapelMasonry?"stone":lowerMaterial,x0,x1,lowA,lowB,ta,tb,chapelMasonry?stone:lowerColor);
           }
           const beneathSharedRoof=fid==="BATIMENT0000000216586881"&&i>=10;
-          if(close&&eaveBoards&&!reconstructed&&!beneathSharedRoof&&e.len>1.1&&x1-x0>.025){
+          if(close&&eaveBoards&&!reconstructed&&!beneathSharedRoof&&lodging!=="schoolWest"&&e.len>1.1&&x1-x0>.025){
             beam("timber",e.at(x0,ta-.04,.10),e.at(x1,tb-.04,.10),.13,timber);
           }
         }
