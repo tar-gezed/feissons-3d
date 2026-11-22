@@ -1373,6 +1373,9 @@ const terrainEdits=[
   {width:.95,feather:.22,points:[[-71.58,23.14,54.30],[-67.87,19.24,54.30]]},
   {width:.95,feather:.22,points:[[-72.16,22.58,54.30],[-68.45,18.69,54.30]]},
   {width:.95,feather:.22,points:[[-72.74,22.03,54.30],[-69.02,18.14,54.30]]},
+  // Chalet 81: the drive apron in front of its two garage doors is level, about 2.3 m below the
+  // first-floor balcony (Street View iupHTK, Oct. 2024); the grid ran 0.4-0.7 m higher.
+  {width:6.2,feather:1.2,points:[[-5.37,141.55,19.85],[-19.36,143.11,19.85]]},
   // Route du Couvent bend: the upper road stops at its kerb and the D89B lies 0.6-3 m lower
   // (Street View MKbOq9, qfAsB9, Oct. 2024); the 0.5 m LiDAR grid smeared the step over 2-3 m.
   {width:.8,feather:.3,points:[[-73.1,37.15,52.9],[-72.66,38.95,52.7],[-71.78,41.61,52.5],[-70.24,44.25,52.4],[-68.53,45.95,52.0],[-66.39,47.02,51.6],[-63.76,47.5,51.8],[-61.06,47.68,51.6],[-59.03,47.77,51.5]]},
@@ -9403,6 +9406,15 @@ function addStreetFacade(model,site) {
       guard(e,.035,e.len,upper,.021);
     }
     carved.dispose();
+    // Two brown garage doors on the ground storey (Street View iupHTK, Wikimedia aerial view of the
+    // village): one east of the balcony, one under it. The drive apron in front of them lies about
+    // 2.3 m below the first floor (terrainEdits).
+    for(const [u,wd] of [[1.95,2.3],[w*.55,2.4]]){
+      const b=sample(front,u,.4)+.02,h=Math.min(2.15,lower-.32-b),n=Math.max(2,Math.round(h/.45));
+      fixtureBox(front,"paint",u,b+h/2,.05,wd,h,.06,0x7b5336);
+      for(let k=1;k<n;k++)fixtureBox(front,"timber",u,b+k*h/n,.085,wd-.06,.03,.015,0x5f3f28);
+      fixtureBox(front,"plaster",u,b+h+.08,.07,wd+.2,.14,.1,0xd9d2c4);
+    }
     const landing=segment([-6.06,138.17],[-19.46,139.67],1);
     openGlazing(landing,landing.len*.504,upper+.99,1.70,1.79,0x957051,true);
     const wide=w*.644;
