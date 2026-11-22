@@ -2661,6 +2661,7 @@ function lowestRoofAlong(spans,start,end,fallback){
 // for the roofs whose rendered tint was more than 0.2 off in value (mostly light galvanized sheet drawn
 // dark navy). Applied before every other roof colour source, but not to material runs.
 const pcrsRoofTint={
+  BATIMENT0000002489935190:0xa89e92, // 107: weathered silver with rust patches, PCRS
   BATIMENT0000000216583870:0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
   BATIMENT0000000216583913:0xb3b6b2, // 65: tint 626665 (street), PCRS median b3b6b2
   BATIMENT0000000216583914:0xb5b4ae, // 132: tint 626665 (street), PCRS median b5b4ae
@@ -2719,6 +2720,7 @@ const pcrsRoofTint={
 };
 // Roof material where the PCRS shows rust on a roof drawn as clean sheet, or the reverse.
 const pcrsRoofMaterial={
+  BATIMENT0000002489935190:"zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
   BATIMENT0000000216583834:"rustedZinc",BATIMENT0000000216586892:"rustedZinc",BATIMENT0000000216586912:"rustedZinc",
   BATIMENT0000000216586931:"rustedZinc",BATIMENT0000000216583877:"zinc",BATIMENT0000000216583932:"rustedZinc",
   BATIMENT0000000216586895:"zinc",BATIMENT0000002223236623:"zinc",BATIMENT0000000216583900:"zinc",
