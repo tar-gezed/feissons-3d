@@ -12359,15 +12359,46 @@ function addStreetFacade(model,site) {
       beam("timber",E.at(u0,top-.12,-.12),E.at(u1,top-.12,-.12),.18,oak);
     }
   } else if(number===40){
-    const west=face(-1,0),north=face(-.09,-1),south=face(.99,-.13);
+    // Street View Wg7TZo / DcE6HI / iWeUCX (Oct. 2024). The face named `south` is the east front.
+    const west=face(-1,0),south=face(.99,-.13);
     const wood=0x9c795b;
-    window(north,.35,-13.68,1.05,.57,wood,true);
     for(const y of [-14.31,-11.61])for(const f of [.29,.72])window(west,f,y,.59,1.08,wood,true);
-    const ash=0x9d836a;
-    for(const [y,span] of [[-15.63,.77],[-12.67,.55]]){
-      fittedBalcony(south,south.len*.52,y,south.len*span,.90,ash);
-      openGlazing(south,south.len*.43,y+.94,.77,1.68,ash,true);
-      window(south,.67,y+1.01,.52,.92,ash);
+    // North wall on the lane: one low, wide shuttered window a third of the way from the east
+    // corner, a round no-parking disc on its east shutter and a white house plaque above.
+    const north=segment([-98.1,274.9],[-91.4,274.3],1);
+    windowFrame(north,4.2,-13.68,1.05,.57,color(wood),true);
+    sign(north,5.03,-13.66,.175,.30,.30,(ctx,W,H)=>{
+      ctx.fillStyle="#8a6a4c";ctx.fillRect(0,0,W,H);
+      const r=H*.46;ctx.fillStyle="#c8232c";ctx.beginPath();ctx.arc(W/2,H/2,r,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#1f4ea3";ctx.beginPath();ctx.arc(W/2,H/2,r*.78,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#c8232c";ctx.lineWidth=r*.24;ctx.beginPath();
+      ctx.moveTo(W/2-r*.55,H/2-r*.55);ctx.lineTo(W/2+r*.55,H/2+r*.55);ctx.stroke();
+    });
+    fixtureBox(north,"paint",6.05,-12.25,.03,.52,.34,.02,0xf1efe8);
+    // East front: a low terrace with a board railing across the front at the entrance door, a
+    // single balcony at the second floor with a plank door, a ladder from it to a loft hatch under
+    // the eaves, and two raking struts under the deep east overhang.
+    const ash=0x6f5440,w=south.len,g=-17.0;
+    fittedBalcony(south,w*.5,-16.47,w*.96,1.55,ash);
+    for(const q of [-.48,.48])fixtureBox(south,"timber",w*(.5+q),(g+.1-16.55)/2,1.5,.11,-16.55-g+.1,.11,ash);
+    door(south,.30,-16.47,.92,2.02,0xcfc9ba);
+    fixtureBox(south,"glass",w*.30,-15.0,.135,.46,.52,.03,0x4c5458);
+    window(south,.70,-15.25,.42,.52,wood);
+    window(south,.09,-12.45,.40,.95,wood,true);
+    fittedBalcony(south,w*.52,-13.05,2.3,1.0,ash);
+    door(south,.52,-13.05,.82,1.92,0xd8d3c6);
+    fixtureBox(south,"glass",w*.52,-11.75,.135,.46,.48,.03,0x4c5458);
+    for(const s of [-.21,.21]){
+      const foot=south.at(w*.64+s,-12.08,.42),top=south.at(w*.67+s,-9.62,.09);
+      beam("timber",foot,top,.055,0x9a8466);
+    }
+    for(let k=1;k<9;k++){
+      const t=k/9;
+      beam("timber",south.at(w*.64-.21+w*.03*t,mix(-12.08,-9.62,t),mix(.42,.09,t)),south.at(w*.64+.21+w*.03*t,mix(-12.08,-9.62,t),mix(.42,.09,t)),.035,0x9a8466);
+    }
+    fixtureBox(south,"paint",w*.67,-9.75,.025,.72,.62,.03,0x2f2a25);
+    for(const u of [.18,w-.18]){
+      beam("timber",south.at(u,-10.75,.04),south.at(u,-9.30,.40),.13,0x5f4836);
     }
     const x=-93.46,z=279.39,foot=-7.48,cap=-5.36;
     box("block",x,(cap+foot)/2,z,.68,cap-foot,.61,.12,0xb1aa99);
