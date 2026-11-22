@@ -1,0 +1,87 @@
+{
+ "fid": "BATIMENT0000000216583861",
+ "overhang": 0.6,
+ "note": "Chalet 31: the LiDAR returns rise from 57.0 m at the north-north-west end to a ridge 61.1 m across the building 10.5 m along it, and fall to 59.7 m at the south-south-east end; the former roof was one plane rising to the south-south-east. Gable fronts on the long sides (Wikimedia aerial view).",
+ "pieces": [
+  {
+   "name": "north slope",
+   "group": "main",
+   "poly": [
+    [
+     193.66,
+     118.23
+    ],
+    [
+     201.03,
+     134.65
+    ],
+    [
+     211.98,
+     129.74
+    ],
+    [
+     204.61,
+     113.32
+    ]
+   ],
+   "fitPoly": [
+    [
+     196.81,
+     119.89
+    ],
+    [
+     200.41,
+     127.91
+    ],
+    [
+     207.35,
+     124.8
+    ],
+    [
+     203.74,
+     116.77
+    ]
+   ]
+  },
+  {
+   "name": "south slope",
+   "group": "main",
+   "poly": [
+    [
+     193.66,
+     118.23
+    ],
+    [
+     201.03,
+     134.65
+    ],
+    [
+     211.98,
+     129.74
+    ],
+    [
+     204.61,
+     113.32
+    ]
+   ],
+   "fitPoly": [
+    [
+     201.11,
+     129.47
+    ],
+    [
+     201.97,
+     131.38
+    ],
+    [
+     208.9,
+     128.27
+    ],
+    [
+     208.04,
+     126.35
+    ]
+   ]
+  }
+ ]
+}
