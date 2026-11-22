@@ -2879,7 +2879,8 @@ const reconstructedFacades={
   BATIMENT0000000216583855:{stone:0xb6aa95,wall:0xd6d2c8,wood:0x5e4532,masonry:false,split:e=>e.normal[1]>.62?79.75:81.30},
   BATIMENT0000000216583854:{stone:0xbdb09a,wall:0xd6d2c8,wood:0x5e4532,masonry:false,split:78.3},
   BATIMENT0000000216583933:{stone:0x9b9282,wood:0x847461,masonry:true,split:-15.76},
-  BATIMENT0000000216586889:{wall:0xe7d7bc,wood:0x825841,masonry:false,split:88.43},
+  // 145 (NyFLvc, fjIb4o): render up to the eaves, boards only above the top-floor windows.
+  BATIMENT0000000216586889:{wall:0xe7d7bc,wood:0x825841,masonry:false,split:89.0},
 
 };
 // Chimneys and vents identified in the panoramas and classified LiDAR.
@@ -3900,7 +3901,10 @@ const villardBarnArches=[[1.16,.94,-22.25,.95],[4.19,.83,-21.48,1.02]];
 async function addBuildings() {
   const accent = new Map();
   const sharedExtensions=new Set(Object.values(geo.roofScans).flatMap(scan=>scan.joinedFootprints??(scan.joinedFootprint?[scan.joinedFootprint]:[])));
-  const vacantFootprints=new Set(geo.surveyedVacantFootprints??[]);
+  // 176 (BATIMENT0000000216586930): a 5 m-high BD TOPO block west of the sheds below the parking; the
+  // Savoie PCRS 5 cm shows only tree cover there and Street View sDH9N / Z48HXH (13 m, Oct. 2024) show
+  // the hedge and nothing above it. It stood as a lone stone tower: left out.
+  const vacantFootprints=new Set([...(geo.surveyedVacantFootprints??[]),"BATIMENT0000000216586930"]);
   const slice=timeSlicer();
   for (const [rings, roof, base, rgb, style, near, landmark, axis, fid] of geo.buildings) {
     await slice();
@@ -7119,7 +7123,9 @@ const streetFacades = {
   BATIMENT0000000216583924:{number:89, wall:0xe8e7e1, stone:0xa5a5a2, roof:0x788995,
     block:e=>(e.normal[1]<.2&&e.normal[1]>-.8)||(e.normal[1]>.75&&(e.a[0]+e.b[0])*.5<65)},
   BATIMENT0000000216586890:{number:16,wall:0xe9e4da,stone:0xb5ac9b,wood:0x9d7053,
-    split:(e,i)=>i===3||i===4?87.16:e.normal[0]>.8?87.87:87.33,masonry:()=>false,plainRoof:true},
+    // Gables (edges 1-2 south, 8-9 north): render up to the eave level of the long walls, boards in the
+    // gable triangle only (NyFLvc, fjIb4o, Oct. 2024).
+    split:(e,i)=>i===1||i===2||i===8||i===9?89.0:i===3||i===4?87.16:e.normal[0]>.8?87.87:87.33,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586891:{number:146,wall:0xe9e3d8,stone:0xb8b0a2,wood:0x9f7355,
     split:(e,i)=>i===0?84.86:i===1?84.89:84.74,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586880:{number:144,wall:0xebe8e0,stone:0xe9e5db,wood:0x9f7558,
