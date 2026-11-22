@@ -8977,7 +8977,7 @@ function addStreetFacade(model,site) {
     const sill=-11.79;
     door(end,.24,sill,.72,1.93,0x9e6c46);
     const approachDoor=north.len*.906,landing=-10.47;
-    facadePanel(north,"plaster",north.len*.70,north.len,landing-.28,landing-.34,-7.95,-7.95,color(0xd9d0bd),.025);
+
     door(north,.904,landing+.06,.75,1.98,0xa0714e);
     window(north,.773,-9.26,.57,.71,0xa07852,true);
     fixtureBox(north,"plaster",approachDoor,landing-.044,.27,1.22,.12,.56,0xbcb4a4);
@@ -8992,8 +8992,10 @@ function addStreetFacade(model,site) {
     // south-east wall, a shorter one under the gable; plain concrete garage annex with roller doors.
     const render=color(0xefeee9);
     for(const i of [0,1,6,7,8,9,10,11]){
-      const e=edges[i];
-      facadePanel(e,"plaster",0,e.len,-10.3,-10.3,-7.42,-7.42,render,.02);
+      // Edge 1 runs on along the garage annex, whose flat roof is at -10.31: only its first third
+      // (wallJoins t < 0.324) belongs to the house; the full-length panel stood 2.9 m above the slab.
+      const e=edges[i],end=i===1?e.len*.3242:e.len;
+      facadePanel(e,"plaster",0,end,-10.3,-10.3,-7.42,-7.42,render,.02);
     }
     const sw=segment([-108.9,252.0],[-116.8,245.3],1),se=segment([-106.0,248.3],[-108.9,252.0],1);
     const ax=segment([-98.7,254.2],[-106.0,248.3],1),shutter=0xb0663e,rail=0x857563;
@@ -9017,6 +9019,36 @@ function addStreetFacade(model,site) {
     }
     door(ax,7.3/ax.len,foot(ax,7.3),.86,2.0,0x7a5236);
     window(ax,6.0/ax.len,foot(ax,6.0)+1.55,.95,1.0,0x7c5a40);
+    // Garage annex roof (okPx8e, RhUU0z, eUdkw1): a flat concrete slab used as a terrace, dark
+    // membrane over the reconstructed flat roof (-10.31 m), a white concrete upstand on the open
+    // edges and a 1 m concrete parapet along the road on the north-east edge.
+    const slab=-10.31,slabTop=slab+.035;
+    // House front over the terrace (step face of the reconstructed roof, -10.31 to -5.9): white
+    // render on the ground storey with a glazed door between two shuttered windows, boards above
+    // with two small shuttered windows (okPx8e).
+    const terrace=segment([-104.49,250.01],[-99.73,243.26],-1),tl=terrace.len;
+    facadePanel(terrace,"plaster",.05,tl-.05,slab,slab,-7.62,-7.62,render,.03);
+    door(terrace,.53,slabTop,1.0,2.12,0x8a5a38);
+    fixtureBox(terrace,"glass",tl*.53,slabTop+1.45,.11,.62,.80,.03,0x4a5257);
+    for(const f of [.27,.79])window(terrace,f,-9.05,.82,.98,0x8c5c3a,true);
+    for(const f of [.36,.66])window(terrace,f,-6.95,.62,.72,0x8c5c3a,true);
+    fixtureBox(terrace,"iron",tl*.43,-8.05,.10,.10,.16,.10,0x3d3b37);
+    // Bench on the terrace.
+    {
+      const b=segment([-98.6,247.2],[-97.2,249.1],1),y=slabTop;
+      fixtureBox(b,"timber",b.len/2,y+.44,0,b.len,.06,.38,0x7e5a3c);
+      fixtureBox(b,"timber",b.len/2,y+.75,-.17,b.len,.32,.05,0x7e5a3c);
+      for(const u of [.12,b.len-.12])fixtureBox(b,"timber",u,y+.22,0,.07,.44,.36,0x6b4b32);
+    }
+    const deck=[[-99.73,243.26],[-96.27,245.7],[-92.68,248.53],[-95.22,252.07],[-98.71,254.68],[-104.49,250.01]];
+    polygonSurface(deck,batches.plaster,color(0x6f6e69),()=>slabTop);
+    const concrete=0xcfccc3;
+    for(let k=1;k<deck.length;k++){
+      const e=segment(deck[k-1],deck[k],1);
+      const parapet=k<3;
+      const h=parapet?1.0:.17,t=parapet?.20:.24;
+      fixtureBox(e,"plaster",e.len/2,slab+h/2-.02,-t/2*Math.sign(e.normal[0]*(-98.6-deck[k][0])+e.normal[1]*(249-deck[k][1])||1)*-1,e.len+t,h+.04,t,concrete);
+    }
   } else if(number===160){
     const nose=edges[10],side=edges[9],rear=segment([-119.40,223.8],[-125.9,230.3],1);
     const u=nose.len*.43, sill=-10.76, head=-8.56;
