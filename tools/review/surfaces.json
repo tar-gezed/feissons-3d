@@ -223,6 +223,10 @@
     {"kind": "gravel", "note": "Yard south of 108 beside the road (Savoie PCRS 5 cm)",
      "points": [[197, 298], [206, 296], [208, 305], [200, 306]]},
     {"kind": "concrete", "note": "Concrete courtyard between 4 and 169, open to the road (Savoie PCRS 5 cm, 14 px/m grid crop)",
-     "points": [[-50, 44.5], [-43.5, 44], [-43, 50], [-44, 56.5], [-47.5, 57.5], [-49, 53]]}
+     "points": [[-50, 44.5], [-43.5, 44], [-43, 50], [-44, 56.5], [-47.5, 57.5], [-49, 53]]},
+    {"kind": "concrete", "note": "Paved area between the road and 71, below house 2 (Savoie PCRS 5 cm, 9 px/m grid crop)",
+     "points": [[262.5, 11.5], [270.5, 11.0], [272.5, 17.5], [270, 19.5], [264, 19.5], [262.5, 15]]},
+    {"kind": "concrete", "note": "Paved yard between the two blocks of 156, where the car parks (Savoie PCRS 5 cm, 12 px/m grid crop)",
+     "points": [[90.5, 51.2], [101, 50.5], [101, 56], [96.5, 56.5], [96, 52.5], [90.5, 52.5]]}
   ]
 }
