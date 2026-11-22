@@ -221,6 +221,8 @@
     {"kind": "gravel", "note": "Track branching east from the road at 108 (Savoie PCRS 5 cm, 12 px/m grid crop)",
      "points": [[203, 288], [212, 287.5], [222, 289], [222, 294], [212, 293], [205, 293.5]]},
     {"kind": "gravel", "note": "Yard south of 108 beside the road (Savoie PCRS 5 cm)",
-     "points": [[197, 298], [206, 296], [208, 305], [200, 306]]}
+     "points": [[197, 298], [206, 296], [208, 305], [200, 306]]},
+    {"kind": "concrete", "note": "Concrete courtyard between 4 and 169, open to the road (Savoie PCRS 5 cm, 14 px/m grid crop)",
+     "points": [[-50, 44.5], [-43.5, 44], [-43, 50], [-44, 56.5], [-47.5, 57.5], [-49, 53]]}
   ]
 }
