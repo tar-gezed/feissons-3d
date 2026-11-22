@@ -12334,8 +12334,10 @@ function addStreetFacade(model,site) {
     const side=face(-.56,-.83);
     const start=1.16,run=Math.min(side.len-.42,4.75),depth=1.02;
     const [x,,z]=side.at(run,0,.57);
-    const lo=ground(x,z)+.06,hi=-10.47;
-    const n=16,going=(run-start)/n;
+    // SZXQwm: the stair lands at a door whose head meets the board line (-10.23 on this wall); it
+    // climbed to -10.47, 6.4 m above the lane at 60 degrees, to a door standing in the boards.
+    const lo=ground(x,z)+.06,hi=-12.3;
+    const n=19,going=(run-start)/n;
     for(let i=0;i<n;i++){
       const f=i/n,u=mix(run,start,f),y=mix(lo,hi,f);
       const p=side.at(u,0,depth*.50);
@@ -12359,7 +12361,7 @@ function addStreetFacade(model,site) {
       fixtureBox(side,"timber",u,y+.46,depth,.107,.95,.09,0x8c8171);
     }
     fixtureBox(side,"timber",run+.075,lo+.39,depth*.65,.070,.79,depth*.55,0x948574);
-    door(side,.12,hi,.83,1.76,0x6c6156);
+    door(side,.12,hi,.85,1.98,0x6c6156);
     window(side,.55,-12.01,.50,.65,0x776854);
     chimney(center[0]-.9,center[1]+1.75,roofTop-.56,0x9e9485);
     // Garden elevation, from 6ZpM35 and X1r5UQ (Oct. 2024) with image columns projected on the wall:
