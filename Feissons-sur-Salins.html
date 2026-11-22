@@ -5251,7 +5251,12 @@ function addCoveredBasins(){
     for(let i=0;i<roof.length;i+=9){
       const tri=[];
       for(let j=0;j<9;j+=3)tri.push([roof[i+j],roof[i+j+2]+.018,roof[i+j+1]]);
-      topTri(batches[roofMaterial],...tri,color(isVillard?0xb8bbb3:0x9c9e99),tri.map(([x,y,z])=>[x*.42,z*.39]));
+      // Villard: the Savoie PCRS 5 cm shows the north slope in rusted corrugated sheet and the south
+      // (road) slope in silver sheet with darker strips (7DNfy9, Oct. 2024). Ridge from
+      // (-47.52, 263.48) to (-41.12, 260.35).
+      const cx=tri.reduce((s,p)=>s+p[0],0)/3,cz=tri.reduce((s,p)=>s+p[2],0)/3;
+      const rusty=isVillard&&(cx+47.52)*(260.35-263.48)-(cz-263.48)*(-41.12+47.52)>0;
+      topTri(batches[rusty?"rustedZinc":roofMaterial],...tri,color(rusty?0x9b6a4c:isVillard?0xb8bbb3:0x9c9e99),tri.map(([x,y,z])=>[x*.42,z*.39]));
       const under=tri.map(([x,y,z])=>[x,y-.075,z]);
       topTri(batches.timber,...under,color(0xa18c6d),under.map(([x,y,z])=>[x*.53,z*.37]));
     }
