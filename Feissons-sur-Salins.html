@@ -2565,6 +2565,29 @@ function finishSaintJoseph(e,m,y,roofTop){
     ctx.fillStyle="#f3e6c9";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.font="600 139px Georgia";ctx.fillText("ST·JOSEPH",W/2,H*.52,W*.92);
   });
+  // Wrought-iron arch over the fanlight with "ST JOSEPH" in cut letters (RhUU0z, okPx8e, 2024):
+  // a flat iron band with the letters standing on it, about 1.9 m wide, springing beside the door.
+  {
+    const R=.60,cy=y+2.42,n=24,band=.26;
+    for(let k=0;k<n;k++){
+      const t0=Math.PI*k/n,t1=Math.PI*(k+1)/n;
+      for(const r of [R,R+band]){
+        const a=e.at(m+r*Math.cos(t0),cy+r*Math.sin(t0)*.62,.17),b=e.at(m+r*Math.cos(t1),cy+r*Math.sin(t1)*.62,.17);
+        beam("iron",a,b,.024,0x3f413f);
+      }
+    }
+    const letters="ST JOSEPH";
+    for(let k=0;k<letters.length;k++){
+      if(letters[k]===" ")continue;
+      const t=Math.PI*(k+.5)/letters.length,r=R+band/2;
+      const [x,yy,z]=e.at(m+r*Math.cos(t),cy+r*Math.sin(t)*.62,.18);
+      sign({...e,at:()=>[x,yy,z]},0,yy,0,.2,.22,(ctx,W,H)=>{
+        ctx.clearRect(0,0,W,H);ctx.fillStyle="#f4f2ec";ctx.fillRect(0,0,W,H);
+        ctx.fillStyle="#2f312f";ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.font="700 230px Georgia";ctx.fillText(letters[k],W/2,H*.55);
+      });
+    }
+  }
   // The surveyed forecourt uses the same terrain surface mask as the village roads.
   fixtureBox(e,"paint",m,y+3.39,.14,.40,.72,.065,0x8b8172);
   const [sx,sy,sz]=e.at(m,y+3.37,.20);
@@ -3898,7 +3921,7 @@ async function addBuildings() {
     const modernHall=fid==="BATIMENT0000000295082975";
     const roofMin=reconstructed?.minHeight??Math.min(...ring.map(p=>p[2]));
     const roofTop=reconstructed?.maxHeight??Math.max(...ring.map(p=>p[2]));
-    const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(presbytery?0xf2f1e8:modernHall?0xe8e5d9:isChurch?0xf7f4e9:isVillardChapel?0xece4cf:isChapel?0xe8cfc6:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
+    const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(presbytery?0xf2f1e8:modernHall?0xe8e5d9:isChurch?0xf7f4e9:isVillardChapel?0xf4f2ec:isChapel?0xe8cfc6:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
     const timber=color(facade?.wood||street?.wood||evidence?.wood||timberColors[Math.floor(random()*timberColors.length)]);
     const stone=color(facade?.stone||street?.stone||(isChurch?0xc6b7a2:0xb1a18f)).multiplyScalar(facade?.stone||street?.stone?1:.84+random()*.24);
     // The village rubble is grey gneiss and schist: keep each tint's value but take 60 % of its
