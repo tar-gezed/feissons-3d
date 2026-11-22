@@ -2264,7 +2264,8 @@ function addJosephBarn(){
     // plane of walls that are already drawn: drawn again they z-fought ("double texture").
     if(mz<225.2&&mx<-93)continue;
     const bands=mz>232.8&&mx<-88.2?[[-99,-1.0,"plaster",0x84868a],[-1.0,.66,"stone",0xbab4a6],[.66,99,"timber",0x6c5d4f]]:
-      mz>232.8?[[-99,-4.0,"stone",0xb3ad9f],[-4.0,99,"timber",0x7b6957]]:[[-99,99,"stone",0xb3ad9f]];
+      mz>232.8?[[-99,-4.0,"stone",0xb3ad9f],[-4.0,99,"timber",0x7b6957]]:
+      mx>-87.5?[[-99,99,"plaster",0xe6e2d6]]:[[-99,99,"stone",0xb3ad9f]];
     for(const [lo,hi,mat,shade] of bands){
       const a0=Math.max(A.lo,lo),a1=Math.min(A.hi,hi),b0=Math.max(B.lo,lo),b1=Math.min(B.hi,hi);
       if(a1<=a0+.01&&b1<=b0+.01)continue;
@@ -2448,21 +2449,37 @@ function addSaintJosephBarnFront(){
   // South-facing gable of the upper barn, behind the lower lean-to roofs.
   const at=(u,v)=>[-90+.992*u-.1263*v,225+.1263*u+.992*v];
   const e=segment(at(-8.22,.48),at(8.51,.48),-1);
-  const roof=(u)=>7.53-Math.max(0,-.80-u)*.498-Math.max(0,u+.80)*.500;
+  // Gable top and verge follow the LiDAR roof planes of geo.josephBarn sampled on the gable line: the
+  // former analytic slope stood up to 0.4 m above the real planes, so the gable boards rose out of the
+  // east slope and the verge rafters showed as blocks on the roof (owner's review, 22 Nov 2026).
+  const planeTris=geo.josephBarn.planes.flatMap(v=>{const t=[];for(let i=0;i<v.length;i+=9)t.push(v.slice(i,i+9));return t;});
+  const planeY=(x,z)=>{
+    let best=null;
+    for(const [ax,az,ay,bx,bz,by,cx,cz,cy] of planeTris){
+      const den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-9)continue;
+      const l1=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,l2=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den;
+      if(Math.min(l1,l2,1-l1-l2)>=-1e-6){const y=l1*ay+l2*by+(1-l1-l2)*cy;best=best==null?y:Math.max(best,y);}
+    }
+    return best;
+  };
+  const analytic=(u)=>7.53-Math.max(0,-.80-u)*.498-Math.max(0,u+.80)*.500;
+  const roof=(u)=>{const [x,,z]=e.at(u+8.22,0,-.08);const y=planeY(x,z);return y==null?analytic(u):Math.min(y,analytic(u))-.02;};
   const balcony=segment(at(-8.65,-7.12),at(-8.65,-.56),-1);
   // Only the north part of the west front carries this balcony (-q5yMr shows bare render with two
   // windows and a small metal balcony on its south part).
   fittedBalcony(balcony,balcony.len*.24,.88,balcony.len*.40,.72,0x8c8271);
-  for(const [a,b,material,tint] of [[-8.10,-.80,"zinc",0xaab5b8],[-.80,8.41,"slate",0xc4825b]]){
-    const under=(u)=>e.at(u+8.22,roof(u)-.075,.43);
-    const cover=(u,d)=>e.at(u+8.22,roof(u)+.016,d);
-    const p=cover(a,.53),q=cover(b,.53),r=cover(b,-.62),s=cover(a,-.62);
+  // Verge overhang: the roof sheet carried 0.5 m past the gable at the sampled height, with a verge
+  // board; it starts at the white house's east wall (u = -5.37), not over the white house.
+  for(const [a,b,material,tint] of [[-5.37,-.80,"zinc",0xaab5b8],[-.80,4.46,"slate",0xc4825b]]){
     const uv=([x,y,z])=>[(-x*.1263+z*.992)*.36,(x*.992+z*.1263)*.42+y*.12];
-    const shade=color(tint);
-    topTri(batches[material],p,q,r,shade,[uv(p),uv(q),uv(r)]);
-    topTri(batches[material],p,r,s,shade,[uv(p),uv(r),uv(s)]);
-    beam("zinc",under(a),under(b),.114,0xa6a9a0);
-    for(let u=a+.22;u<b-.05;u+=.54)beam("timber",under(u),e.at(u+8.22,roof(u)-.13,-.45),.090,0x6d5143);
+    const shade=color(tint),n=Math.max(2,Math.ceil((b-a)/.5));
+    for(let k=0;k<n;k++){
+      const u0=mix(a,b,k/n),u1=mix(a,b,(k+1)/n),y0=roof(u0)+.035,y1=roof(u1)+.035;
+      const p=e.at(u0+8.22,y0,.52),q=e.at(u1+8.22,y1,.52),r=e.at(u1+8.22,y1,-.1),s=e.at(u0+8.22,y0,-.1);
+      topTri(batches[material],p,q,r,shade,[uv(p),uv(q),uv(r)]);
+      topTri(batches[material],p,r,s,shade,[uv(p),uv(r),uv(s)]);
+      beam("timber",e.at(u0+8.22,y0-.09,.52),e.at(u1+8.22,y1-.09,.52),.05,0x6d5143,false,.16);
+    }
   }
   // Downpipe: K6VuW5 shows it down the north-west corner of the tall rubble block (piece 2), not at
   // the white house, where it stood detached from the wall.
@@ -2479,11 +2496,13 @@ function addSaintJosephBarnFront(){
   // it stops at its east wall now (x = -95.0).
   // The upper barn gable starts at the east wall of the white house (u = -5.37, x = -95.33): it
   // used to run on over the white house and stood above its roof.
-  for(const [a,b] of [[-5.37,-2.35],[4.46,8.51]]){
-    facadePanel(e,"stone",a+8.22,b+8.22,.86,.86,4.28,4.28,color(0x989084),.03);
-  }
+  // The gable stops at u = 4.46 (x = -85.6): east of it the white east house runs on 1.1 m further
+  // south under the same roof, so a gable there stood inside its roof slope (owner's review). The
+  // house's own south wall above the barn roof is the plaster step face of geo.josephBarn.
+  facadePanel(e,"stone",-5.37+8.22,-2.35+8.22,.86,.86,4.28,4.28,color(0x989084),.03);
   facadePanel(e,"timber",5.87,12.68,1.36,1.36,4.36,4.36,color(0x523e34),.05);
-  gable(-5.37,8.51,4.27,"timber",0x4d3930,.055);
+  gable(-5.37,4.46,4.27,"timber",0x4d3930,.055);
+
   for(const [u,y,w,h] of [[-1.23,2.53,1.45,1.56],[1.00,2.55,1.72,1.46],[1.45,5.16,.76,1.14]]){
     windowFrame(e,u+8.22,y,w,h,color(0x715748),false);
   }
@@ -3928,7 +3947,9 @@ async function addBuildings() {
       .map(([u,v])=>{const [x,y,z]=chapelAt(u,v);return [x,z,y-.11];});
     const rearRoof=lodging==="yodine"&&geo.roofProfiles?.yodineRear?roofProfileShape(geo.roofProfiles.yodineRear,.43):null;
     const wallRings=reconstructed?(reconstructed.rings??rings):isChapel?[chapelRing]:roofProfile?[roofProfile.ring]:scan?.wallRing?[scan.wallRing]:rings;
-    for(const [j,r] of wallRings.entries()){
+    // 162 (covered terrace) and 163 (loggia) of chalet 120 are open structures built in its branch.
+    const openStructure=fid==="BATIMENT0000000216583856"||fid==="BATIMENT0000000216583859";
+    for(const [j,r] of openStructure?[]:wallRings.entries()){
       const orientation=Math.sign(signedArea(r))||1;
       for(let i=0;i<r.length;i++){
         const a=r[i],b=r[(i+1)%r.length];
@@ -3962,11 +3983,14 @@ async function addBuildings() {
         const sharedPorch=fid==="BATIMENT0000000216586881"&&j===0&&i===10;
         const openGarage=street?.number===76&&j===0&&e.normal[1]>.85&&Math.abs(b[0]-a[0])>.1;
         const carport=j===0&&street?.number===122&&i===3;
-        const gallery=j===0&&street?.number===120&&i===5;
+        // 120: the loggia (BD TOPO 163) opens the gable (edge 5) and its south-east end (edge 6) above
+        // the first floor; the covered terrace (162) opens the north-west band (edges 0-4) under the eave.
+        const gallery=j===0&&street?.number===120&&(i===5||i===6);
+        const terrace120=j===0&&street?.number===120&&i<=4;
         const openBarn142=j===0&&street?.number===142&&i===1;
         // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
         const garage114=j===0&&street?.number===114&&(i===4||i===5);
-        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5||street?.number===68&&(i===2||i===3)||street?.number===38&&i===4);
+        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5||street?.number===68&&(i===2||i===3)||street?.number===38&&i===4)||terrace120;
         const roadBays=j===0&&street?.number===42&&i<2;
         const barnLoft=j===0&&(street?.number===9&&i>=4||street?.number===136&&(i===2||i===3));
         const annexPorch=j===0&&street?.number===34&&i===6;
@@ -3984,7 +4008,7 @@ async function addBuildings() {
           (center+radius*Math.cos(k*Math.PI/14))/e.len));
         const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
           [(center-radius)/e.len,(center+radius)/e.len]):roadBays?(i===0?[[.65,.99]]:[[.05,.82]]):sharedPorch?[[.51,.83]]:openGarage?[[100.51,102.58],[106.24,109.18]].map(
-          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===68?(i===2?[[.377,.995]]:[[.03,.97]]):street?.number===38?[[.214,.925]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?[[.555,.862]]:[];
+          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===68?(i===2?[[.377,.995]]:[[.03,.97]]):street?.number===38?[[.214,.925]]:terrace120?[[0,1]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?(i===5?[[.5696,1]]:[[0,1]]):[];
         const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
         const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
         const isOpen=(t)=>ranges.some(([a,b])=>t>=a-.0001&&t<=b+.0001);
@@ -4015,10 +4039,10 @@ async function addBuildings() {
           const x0=e.len*start,x1=e.len*end;
           const opening=isOpen((start+end)*.5);
           if(gallery&&opening){
-            const deck=64.84,headA=Math.max(deck,ha-.18),headB=Math.max(deck,hb-.18);
-            facadePanel(e,lowerMaterial,x0,x1,plinth,plinth,64.58,64.58,lowerColor);
-            facadePanel(e,"timber",x0,x1,64.58,64.58,deck,deck,timber);
-            facadePanel(e,"timber",x0,x1,deck,deck,headA,headB,timber,-.70);
+            // Closed white ground floor up to the loggia floor, open above it up to the eave beam;
+            // the recessed back wall, its return and the railing are drawn in the 120 branch.
+            const deck=65.5,headA=Math.max(deck,ha-.2),headB=Math.max(deck,hb-.2);
+            facadePanel(e,lowerMaterial,x0,x1,plinth,plinth,deck,deck,lowerColor);
             facadePanel(e,"timber",x0,x1,headA,headB,ha,hb,timber);
             continue;
           }
@@ -9343,15 +9367,8 @@ function addStreetFacade(model,site) {
     fixtureBox(e3,"timber",bd,bb+1.12,.13,.035,2.2,.02,0x5f6b6f);
     for(const u of [.9,1.7,2.5])fixtureBox(e3,"glass",u,-10.35,.10,.55,.32,.03,0x46525a);
     for(const u of [1.5,2.6])window(e3,u/e3.len,-6.6,.85,.75,0x6b5340);
-    // lane side: carved brackets under the eaves, tall plank door, small window, far door
-    for(const [e,from,to,t0,t1] of [[lane,.8,lane.len-.4,-3.68,-4.27],[east,.6,east.len-.5,-3.60,-3.77]]){
-      const n=Math.max(1,Math.round((to-from)/2.4));
-      for(let k=0;k<=n;k++){
-        const u=mix(from,to,k/n),top=mix(t0,t1,u/e.len);
-        beam("timber",e.at(u,top-1.95,.02),e.at(u,top-1.32,.42),.07,0x6e5440);
-        beam("timber",e.at(u,top-1.28,0),e.at(u,top-1.28,.44),.065,0x6e5440);
-      }
-    }
+    // lane side: tall plank door, small window, far door. The carved eave brackets were removed: placed
+    // 1.3 m under the eaves they carried nothing and read as hooks hanging on the wall (owner's review).
     const tall=7.4,tb=at(lane,tall);
     fixtureBox(lane,"timber",tall,tb+1.72,.06,1.02,3.44,.10,0xc27b4c);
     for(const h of [.7,1.5,2.3,3.0])fixtureBox(lane,"timber",tall,tb+h,.115,.98,.03,.015,0xa0623d);
@@ -11538,32 +11555,91 @@ function addStreetFacade(model,site) {
     const roofAt=(x,z)=>Math.min(-9.743-.4011*(x+140)-.4217*(z-240),-8.9099+.4*(x+140)+.4142*(z-240));
     eaves(edges.filter(e=>e.len>1.45),roofAt,.43);
   } else if(number===120){
-    const front=edges[5],w=front.len,ash=0x8e6145,deck=64.84;
+    // One chalet drawn as one building (BGK_W6, Z56dnu, Oct. 2024). BD TOPO splits it in four: core 120,
+    // the loggia slot 163 in the north-east gable, the covered terrace 162 along the north-west long side,
+    // the band 83 along the west gable. 162 and 163 have no walls of their own (wall loop); they are built
+    // here as what they are: an open terrace under the eave, and a loggia over a closed ground floor.
+    const ash=0x6f4c34,shut=0x6a4128,white=0xeae8dd,floor=63.09,deck=65.5;
     const roofAt=(x,z)=>Math.min(69.6584+.2378*(x-213)+.3868*(z-63),69.6212-.2376*(x-213)-.3949*(z-63));
-    const floor=63.09;
-    door(front,.594,floor,.83,1.77,0x987954);
-    window(front,.132,64.63,.57,.69,0x8e6a4d,true);
-    window(front,.335,64.72,.53,.78,0x846447,true);
-    window(front,.802,63.94,.67,.79,0x5a6551,true);
-    door(front,.364,65.85,.51,1.13,0x987551);
-    const a=w*.555,b=w*.862,balcony=segment(front.at(a,0,-.69).filter((_,i)=>i!==1),front.at(b,0,-.69).filter((_,i)=>i!==1),-1);
-    openGlazing(balcony,balcony.len*.52,65.52,.77,1.29,ash,true);
-    rail(front,a,b,deck,.035,ash);
-    fixtureBox(front,"timber",(a+b)/2,deck-.07,-.31,b-a,.16,.73,ash);
-    for(const u of [a,b]){
-      const p=front.at(u,0);
-      const y=roofAt(p[0],p[2])-.14;
-      beam("timber",front.at(u,deck-1.76,.035),front.at(u,y,.035),.14,ash);
-      const column=segment([p[0],p[2]],[p[0]-front.normal[0]*.70,p[2]-front.normal[1]*.70],-1);
-      facadePanel(column,"timber",0,column.len,deck,deck,y-.02,y-.02,color(ash));
+    const G=segment([220.4,64.8],[214.2,54.7],-1),W=G.len;            // north-east gable, faces the road
+    const xz=p=>[p[0],p[2]],up=(e,u,d=0)=>{const p=e.at(u,0,d);return roofAt(p[0],p[2]);};
+    // Gable ground floor: shuttered window, small window, door, shuttered window, letterbox.
+    windowFrame(G,2.6,floor+1.05,.82,1.05,color(shut),true);
+    windowFrame(G,5.1,floor+1.15,.55,.75,color(shut),false);
+    door(G,7.45/W,floor,.95,2.05,0x7a5233);
+    windowFrame(G,9.1,floor+1.05,.8,1.05,color(shut),true);
+    fixtureBox(G,"paint",10.6,floor+1.2,.08,.32,.38,.16,0x7a5233);
+    // Gable first floor (boards): two shuttered windows on the left half, a small one under the apex.
+    windowFrame(G,2.8,deck+1.15,.75,1.0,color(shut),true);
+    windowFrame(G,5.0,deck+1.25,.7,.95,color(shut),true);
+    windowFrame(G,5.3,deck+3.05,.5,.6,color(shut),false);
+    // Loggia 163 (open in the wall generator above the first floor, edges 5-6): slab, railing on the gable
+    // and on its south-east end, recessed boarded back wall 1.17 m behind the gable with two glazed doors,
+    // boarded return wall on its north-west side, corner post with its brace to the eave beam.
+    {
+      const u0=6.75,D=-1.17,side=segment([214.2,54.7],[213.1,55.4],-1);
+      polygonSurface([[213.1,55.4],[215.9,59.7],[216.9,59.1],[214.2,54.7]],batches.plaster,color(0xb9b3a6),()=>deck+.02);
+      fixtureBox(G,"timber",(u0+W)/2,deck-.06,.05,W-u0,.14,.12,ash);
+      rail(G,u0+.05,W-.12,deck,-.04,ash);
+      rail(side,.12,side.len,deck,-.04,ash);
+      const backA=G.at(u0,0,D),backB=G.at(W,0,D),back=segment(xz(backA),xz(backB),-1);
+      for(let k=0;k<4;k++){
+        const a=back.len*k/4,b=back.len*(k+1)/4;
+        facadePanel(back,"timber",a,b,deck,deck,up(back,a)-.05,up(back,b)-.05,color(ash));
+      }
+      const ret=segment(xz(G.at(u0,0,0)),xz(G.at(u0,0,D)),1);
+      facadePanel(ret,"timber",0,ret.len,deck,deck,up(ret,0)-.05,up(ret,ret.len)-.05,color(ash));
+      for(const f of [.3,.72])openGlazing(back,back.len*f,deck+1.02,.86,1.95,0x7a5233,true);
+      const post=G.at(W-.1,0,-.1),top=roofAt(post[0],post[2])-.2;
+      box("timber",post[0],(deck+top)/2,post[2],.16,top-deck,.16,G.yaw,ash);
+      beam("timber",G.at(W-.1,top-.85,-.1),G.at(W-.95,top-.05,-.1),.09,ash);
     }
-    const side=edges[3];
-    for(const f of [.25,.56,.81])window(side,f,64.07,.80,.98,ash,true);
-    const downhill=segment([214.2,54.7],[204.7,60.6],-1);
-    fittedBalcony(downhill,downhill.len*.27,63.50,3.91,.87,ash);
-    for(const f of [.18,.37])openGlazing(downhill,downhill.len*f,64.40,.67,1.57,ash,true);
-    for(const f of [.61,.81])window(downhill,f,64.32,.68,.87,ash,true);
-    eaves([front,side,downhill,edges[9]],roofAt,.57);
+    // Covered terrace 162 along the north-west wall: deck at the ground floor on a rubble wall (the ground
+    // falls 2.2 m along it), plank railing on the outer edge and the far end, posts to the eave; open at the
+    // gable end, where it meets the yard 0.45 m below, with one stone step.
+    {
+      const O=segment([221.0,65.7],[211.4,71.6],1),L=O.len,end=segment([211.4,71.6],[210.8,70.7],1);
+      const band=[[220.4,64.8],[210.8,70.7],[211.01,71.0],[211.4,71.6],[221.0,65.7],[220.61,65.1]];
+      polygonSurface(band,batches.plaster,color(0xb3aea3),()=>floor-.04);
+      const g=(e,u)=>{const [x,,z]=e.at(u,0,.3);return ground(x,z);};
+      for(const [e,len] of [[O,L],[end,end.len]]){
+        const n=Math.ceil(len/1.5);
+        for(let k=0;k<n;k++){
+          const a=len*k/n,b=len*(k+1)/n;
+          facadePanel(e,"stone",a,b,Math.min(g(e,a),floor)-.3,Math.min(g(e,b),floor)-.3,floor-.04,floor-.04,color(0x9d978a),.0);
+        }
+      }
+      rail(O,.6,L,floor-.04,-.06,ash);
+      rail(end,0,end.len,floor-.04,-.06,ash);
+      for(const u of [.1,L*.36,L*.68,L-.1]){
+        const p=O.at(u,0,-.1),top=Math.min(66.8,roofAt(p[0],p[2])-.1);
+        box("timber",p[0],(floor+top)/2,p[2],.16,top-floor,.16,O.yaw,ash);
+      }
+      box("stone",221.15,floor-.25,64.95,.9,.42,.5,G.yaw,0xa8a294);
+      // Back wall of the terrace (the core wall, inside the open band): white up to 65.75, boards above.
+      const N=segment([220.4,64.8],[212.9,69.4],1);
+      for(let k=0;k<4;k++){
+        const a=N.len*k/4,b=N.len*(k+1)/4;
+        facadePanel(N,"plaster",a,b,floor-.05,floor-.05,65.75,65.75,color(white));
+        facadePanel(N,"timber",a,b,65.75,65.75,up(N,a)-.04,up(N,b)-.04,color(ash));
+      }
+      const nearEnd=segment([220.4,64.8],[221.0,65.7],1);
+      facadePanel(nearEnd,"stone",0,nearEnd.len,g(nearEnd,0)-.3,g(nearEnd,nearEnd.len)-.3,floor-.04,floor-.04,color(0x9d978a));
+      openGlazing(N,2.2,floor+1.02,.9,2.0,0x7a5233,true);
+      for(const u of [4.6,6.6])windowFrame(N,u,floor+1.15,.8,1.0,color(shut),true);
+    }
+    // South-east long wall: shuttered windows on the ground floor and under the eave.
+    {
+      const S=segment([213.1,55.4],[205.7,60.0],-1);
+      for(const u of [1.6,4.2,6.8])windowFrame(S,u,floor+1.05,.8,1.0,color(shut),true);
+      for(const u of [2.6,5.8])windowFrame(S,u,65.95,.6,.6,color(shut),false);
+    }
+    // West gable (band 83): windows on both floors.
+    {
+      const Wg=segment([204.7,60.6],[210.8,70.7],-1);
+      for(const u of [3.0,8.6])windowFrame(Wg,u,floor+1.05,.8,1.0,color(shut),true);
+      for(const u of [3.4,8.2])windowFrame(Wg,u,deck+1.2,.7,.9,color(shut),true);
+    }
     chimney(212.6,62.3,69.07,0xb6b7a3);
   } else if(number===122){
     const front=edges[3],w=front.len,oak=0x8f694a,floor=62.93;
