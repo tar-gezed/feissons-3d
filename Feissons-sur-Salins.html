@@ -10446,24 +10446,30 @@ function addStreetFacade(model,site) {
       for(let k=0;k<n;k++){
         const a=e.len*k/n,b=e.len*(k+1)/n,u=(a+b)*.5;
         facadePanel(e,"stone",a,b,toe(a),toe(b),top(a),top(b),color(0x8f8c79),.012);
-        const [x,,z]=e.at(u,0,.122);
-        const dy=top(u)-toe(u);
-        for(let r=0;r<3;r++)object(rock,"stone",x+(noise(i+k+r*.51)-.5)*.18,toe(u)+dy*(r+.5)/3,z,
-          (b-a)*(.68+noise(k+r)*.22),dy*(.19+noise(k*.77+r)*.09),.20,e.yaw+.13*r,
-          color(0xb4b0a0).multiplyScalar(.81+noise(k+r*.73)*.32));
+        // The faceted rock blobs stacked on this wall read as polygon lumps; the rubble texture alone
+        // reads as the dry-stone wall of ANC0ER. Cap stones along the top instead.
+        fixtureBox(e,"stone",u,top(u)+.04,-.06,b-a+.02,.1,.42,0xa29e90);
       }
     }
     rock.dispose();
     const trail=segment([117.57,1.93],[118.72,2.19],-1),u=trail.len*.49,p=trail.at(u,0);
     const height=ground(p[0],p[2]);
-    beam("zinc",trail.at(u,height-.09),trail.at(u,height+2.23),.052,0xa1a094,true);
-    sign(trail,u,height+2.01,.048,1.15,.47,(ctx,W,H)=>{
-      ctx.fillStyle="#805938";ctx.fillRect(0,0,W,H);
-      ctx.fillStyle="#eee5cb";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="600 40px Arial";
-      for(const [i,line] of ["CROIX DE FEISSONS","PRÉ-BENOÎT","GRAND PRÉ","MONTJOVET"].entries())
-        ctx.fillText(line,W/2,H*(.16+i*.225),W*.91);
+    // ANC0ER (Oct. 2024): a timber post carrying separate brown arrow boards (about 0.75 x 0.13 m) and a
+    // small red plate; the former single 1.15 m panel and 1.58 m board were far too large.
+    fixtureBox(trail,"timber",u,height+1.1,0,.11,2.3,.11,0x6a4d36);
+    const arrow=(y,text,left)=>sign(trail,u+(left?-.3:.3),y,.065,.76,.13,(ctx,W,H)=>{
+      ctx.clearRect(0,0,W,H);ctx.fillStyle="#8a5233";ctx.beginPath();
+      if(left){ctx.moveTo(0,H/2);ctx.lineTo(W*.1,0);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.lineTo(W*.1,H);}
+      else{ctx.moveTo(W,H/2);ctx.lineTo(W*.9,0);ctx.lineTo(0,0);ctx.lineTo(0,H);ctx.lineTo(W*.9,H);}
+      ctx.closePath();ctx.fill();ctx.fillStyle="#f1e9d6";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.font="600 70px Arial";ctx.fillText(text,W*.53,H*.56,W*.8);
     });
-    textSign(trail,u,height+1.62,.050,1.58,.216,"SALLE POLYVALENTE – ÉGLISE","#eee5cb","#805938");
+    arrow(height+2.05,"CROIX DE FEISSONS",true);
+    arrow(height+1.89,"PRÉ-BENOÎT · GRAND PRÉ",true);
+    arrow(height+1.73,"MONTJOVET",false);
+    arrow(height+1.57,"SALLE POLYVALENTE – ÉGLISE",false);
+    sign(trail,u,height+1.36,.065,.13,.13,(ctx,W,H)=>{ctx.fillStyle="#c0262d";ctx.fillRect(0,0,W,H);
+      ctx.fillStyle="#fff";ctx.fillRect(W*.2,H*.42,W*.6,H*.16);});
   } else if(number===52){
     const gableL=edges[3],gableR=edges[4];
     const north=segment(gableL.a,gableR.b,Math.sign(signedArea(ring)));
