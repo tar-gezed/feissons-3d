@@ -3136,6 +3136,15 @@ function addVillardTrackShelter(){
   const height=(x,z)=>Math.min(north(x,z),south(x,z));
   walls([[33.25,233.89],[38.11,231.88],ridge(39.16),[40.25,237.08],[35.41,239.13],ridge(34.07)],height);
   walls([[38.47,231.94],[40.84,231.42],[41.87,235.53],[39.72,236.60]],lean);
+  // West gable (Wikimedia aerial view of the village): a light plank door in the middle and a small
+  // window above it under the ridge.
+  // The wall runs through ridge(34.07), 0.27 m west of the straight line between the gable corners:
+  // the gable line is drawn through that point.
+  const gable=segment([35.16,239.23],[33.0,233.99],1),u=gable.len/2,[gx,,gz]=gable.at(u,0,.3),g=ground(gx,gz)+.2;
+  fixtureBox(gable,"timber",u,g+.95,.05,.95,1.9,.07,0xa8774a);
+  for(let k=0;k<5;k++)fixtureBox(gable,"timber",u-.38+k*.19,g+.95,.09,.012,1.86,.012,0x6d4b2e);
+  fixtureBox(gable,"timber",u,g+1.95,.06,1.15,.12,.12,0x5e4734);
+  windowFrame(gable,u,g+2.75,.5,.55,color(0x6a5a4b),false);
 }
 function addAboveD89bChalet(){
   // Chalet 12. The folded roof was fitted to the IGN LiDAR HD returns; the eaves, chimney
