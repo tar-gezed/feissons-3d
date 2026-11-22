@@ -2250,10 +2250,31 @@ function addJosephBarn(){
       beam("iron",b,c,.036,0x77786d);
     }
   }
+  // Step faces: the walls of a taller piece above a lower roof, up to 7 m high. They were one stone
+  // quad each with unit UVs, so a single stone tile stretched over the whole face (the owner's
+  // screenshot), and stone even on the white house. Each face is now split into the finish bands of
+  // the wall it belongs to, with world-scaled UVs like facadePanel (Street View K6VuW5, -q5yMr).
   for(const vertices of steps){
     const point=vertices.map(toWorld);
-    batches.stone.quad(...point,color(0x938d81));
-    batches.stone.quad(...point.toReversed(),color(0x938d81));
+    const cols=[];
+    for(const p of point){
+      const c=cols.find(q=>Math.hypot(q.x-p[0],q.z-p[2])<.01);
+      if(c){c.lo=Math.min(c.lo,p[1]);c.hi=Math.max(c.hi,p[1]);}else cols.push({x:p[0],z:p[2],lo:p[1],hi:p[1]});
+    }
+    if(cols.length!==2)continue;
+    const [A,B]=cols,len=Math.hypot(B.x-A.x,B.z-A.z);
+    const mx=(A.x+B.x)/2,mz=(A.z+B.z)/2;
+    const bands=mz<225.2&&mx<-93?[[-99,2.0,"plaster",0xe4e0d5],[2.0,99,"timber",0x6c5d4f]]:
+      mz>232.8&&mx<-88.2?[[-99,-1.0,"plaster",0x84868a],[-1.0,.66,"stone",0xbab4a6],[.66,99,"timber",0x6c5d4f]]:
+      mz>232.8?[[-99,-4.0,"stone",0xb3ad9f],[-4.0,99,"timber",0x7b6957]]:[[-99,99,"stone",0xb3ad9f]];
+    for(const [lo,hi,mat,shade] of bands){
+      const a0=Math.max(A.lo,lo),a1=Math.min(A.hi,hi),b0=Math.max(B.lo,lo),b1=Math.min(B.hi,hi);
+      if(a1<=a0+.01&&b1<=b0+.01)continue;
+      const q=[[A.x,a0,A.z],[B.x,b0,B.z],[B.x,Math.max(b1,b0),B.z],[A.x,Math.max(a1,a0),A.z]];
+      const uv=[[0,a0*.39],[len*.44,b0*.39],[len*.44,Math.max(b1,b0)*.39],[0,Math.max(a1,a0)*.39]];
+      batches[mat].quad(...q,color(shade),uv);
+      batches[mat].quad(q[3],q[2],q[1],q[0],color(shade),[uv[3],uv[2],uv[1],uv[0]]);
+    }
   }
   for(const [a,b,k] of walls){
     const e=segment(a,b,1);
@@ -2301,10 +2322,13 @@ function addJosephBarn(){
       if(ta<=ba+.01&&tb<=bb+.01)return;
       facadePanel(e,mat,0,e.len,ba,bb,Math.max(ta,ba),Math.max(tb,bb),color(shade));
     };
-    if(k===0)facadePanel(e,"plaster",0,e.len,y0,y1,ha,hb,color(0xe4e0d5));
+    if(k===0&&frontal>.9){band(-99,2.0,"plaster",0xe4e0d5);band(2.0,99,"timber",0x6c5d4f);}
+    else if(k===0)facadePanel(e,"plaster",0,e.len,y0,y1,ha,hb,color(0xe4e0d5));
     else if(k===2){
-      const split=-1.0;
-      band(-99,split,"plaster",0x96928a);band(split,.66,"stone",0xbab4a6);band(.66,99,"timber",0x6c5d4f);
+      // The west front is roughcast up to the eaves (-q5yMr); the south front shows its rubble above
+      // the first floor (K6VuW5).
+      const split=frontal<.5?.66:-1.0;
+      band(-99,split,"plaster",0x84868a);band(split,.66,"stone",0xbab4a6);band(.66,99,"timber",0x6c5d4f);
     }else if(k===3){
       const split=Math.max(y0,y1)+2.3;
       band(-99,split,"stone",0xb3ad9f);band(split,99,"timber",0x7b6957);
@@ -2325,14 +2349,52 @@ function addJosephBarn(){
   // a balcony with a metal railing across the first floor.
   {
     const w2=segment([-95.9,232.7],[-95.3,226.5],1),g=grade(w2,4.7);
-    archFace(w2,4.7,g,1.45,2.35,"timber",0x96928a,.19,"plaster");
-    const deck=-3.45,a=.9,b=5.6,depth=1.05,rail=0x4f514d;
+    archFace(w2,5.0,grade(w2,5.0),1.45,2.35,"timber",0x84868a,.19,"plaster");
+    // Balcony on the south half of that front, at the arch springing level (-q5yMr) and seen from
+    // the lane in K6VuW5: slab on brackets, dark slatted railing, glazed door behind.
+    const deck=-3.9,a=.25,b=3.85,depth=1.05,rail=0x463b32;
     fixtureBox(w2,"plaster",(a+b)/2,deck-.08,depth/2,b-a,.16,depth,0xb9b5aa);
-    for(const h of [.10,.95])fixtureBox(w2,"iron",(a+b)/2,deck+h,depth-.03,b-a,.04,.045,rail);
-    for(const u of [a,b])for(const h of [.10,.95])fixtureBox(w2,"iron",u,deck+h,depth/2,.04,.04,depth,rail);
-    for(let u=a;u<=b+.001;u+=.13)fixtureBox(w2,"iron",u,deck+.52,depth-.03,.022,.84,.022,rail);
-    for(const u of [a+.3,(a+b)/2,b-.3])beam("iron",w2.at(u,deck-.55,.03),w2.at(u,deck-.14,depth*.72),.045,rail);
-    openGlazing(w2,3.2,deck+1.02,.82,1.95,0x7b6150,true);
+    for(const h of [.10,.95])fixtureBox(w2,"timber",(a+b)/2,deck+h,depth-.03,b-a,.06,.06,rail);
+    for(const u of [a,b])for(const h of [.10,.95])fixtureBox(w2,"timber",u,deck+h,depth/2,.06,.06,depth,rail);
+    for(let u=a+.06;u<=b-.05;u+=.12)fixtureBox(w2,"timber",u,deck+.52,depth-.03,.075,.84,.022,rail);
+    for(const u of [a+.3,(a+b)/2,b-.3])fixtureBox(w2,"timber",u,deck-.26,depth*.45,.12,.22,depth*.9,0x4f4237);
+    openGlazing(w2,2.05,deck+1.02,.82,1.95,0x6b5444,true);
+    // White house, south front on the lane (K6VuW5): a terrace on a rubble wall with a slatted
+    // railing, an entrance door and a shuttered window on the ground floor, a first-floor balcony
+    // across the front, a shuttered window under the boarded gable.
+    {
+      const S0=segment([-98.6,224.2],[-95.1,224.5],-1),L=S0.len,floor=-4.55,wood=0x5e4636,shut=0x7a5a40;
+      const td=2.0,lane=Math.min(grade(S0,.3),grade(S0,L-.3))-.15;
+      const tw=segment(S0.at(-.15,0,0).filter((_,i)=>i!==1),S0.at(-.15,0,td).filter((_,i)=>i!==1),1);
+      fixtureBox(S0,"stone",L/2-.075,(floor+lane-.3)/2,td-.15,L+.15,floor-lane+.3,.3,0xa9a295);
+      fixtureBox(tw,"stone",td/2,(floor+lane-.3)/2,-.15,td,floor-lane+.3,.3,0xa9a295);
+      fixtureBox(S0,"plaster",L/2,floor-.05,td/2,L,.1,td,0xa8a49b);
+      const slats=(e,u0,u1,d,h0)=>{
+        for(const h of [h0+.08,h0+.92])fixtureBox(e,"timber",(u0+u1)/2,h,d,u1-u0,.07,.07,wood);
+        for(let u=u0+.05;u<=u1-.04;u+=.11)fixtureBox(e,"timber",u,h0+.5,d,.08,.86,.025,wood);
+      };
+      slats(S0,0,L,td-.1,floor);
+      slats(tw,.05,td,.12,floor);
+      fixtureBox(S0,"timber",L*.68,floor+1.01,.06,.9,2.02,.14,0x6b4630);
+      fixtureBox(S0,"iron",L*.68+.29,floor+.99,.145,.06,.11,.04,0x625951);
+      windowFrame(S0,L*.2,floor+1.45,.62,.85,color(shut),true);
+      fittedBalcony(S0,L/2,floor+2.75,L-.2,.95,wood);
+      openGlazing(S0,L*.66,floor+2.75+.98,.78,1.85,0x6b4630,true);
+      windowFrame(S0,L*.22,floor+2.75+1.15,.6,.9,color(shut),true);
+      windowFrame(S0,L*.5,1.25,.62,.82,color(shut),true);
+    }
+    // White house, south end of its west front (-q5yMr): a high and a low shuttered window and a
+    // small black metal balcony by the corner.
+    {
+      const ws=segment([-98.6,224.2],[-98.2,221.05],1),L=ws.len,dark=0x2f2f2d;
+      windowFrame(ws,L*.55,1.0,.66,.95,color(0x5c4a3c),true);
+      windowFrame(ws,L*.5,-2.0,.7,1.0,color(0x3d3a36),true);
+      const bd=-1.25,u0=.05,u1=1.15;
+      fixtureBox(ws,"plaster",(u0+u1)/2,bd-.06,.4,u1-u0,.12,.8,0x8a8781);
+      for(const h of [.1,.95])fixtureBox(ws,"iron",(u0+u1)/2,bd+h,.78,u1-u0,.04,.04,dark);
+      for(const u of [u0,u1])for(const h of [.1,.95])fixtureBox(ws,"iron",u,bd+h,.4,.04,.04,.8,dark);
+      for(let u=u0;u<=u1+.001;u+=.12)fixtureBox(ws,"iron",u,bd+.52,.78,.02,.84,.02,dark);
+    }
     // Front lean-to (piece 4) on the lane, K6VuW5: a weathered plank door in its log wall with a
     // small white notice beside it.
     const w4=segment([-94.6,236.9],[-95.05,233.75],1),g4=grade(w4,1.35);
@@ -2396,7 +2458,9 @@ function addSaintJosephBarnFront(){
   const e=segment(at(-8.22,.48),at(8.51,.48),-1);
   const roof=(u)=>7.53-Math.max(0,-.80-u)*.498-Math.max(0,u+.80)*.500;
   const balcony=segment(at(-8.65,-7.12),at(-8.65,-.56),-1);
-  fittedBalcony(balcony,balcony.len*.52,.88,balcony.len*.90,.72,0x8c8271);
+  // Only the north part of the west front carries this balcony (-q5yMr shows bare render with two
+  // windows and a small metal balcony on its south part).
+  fittedBalcony(balcony,balcony.len*.24,.88,balcony.len*.40,.72,0x8c8271);
   for(const [a,b,material,tint] of [[-8.10,-.80,"zinc",0xaab5b8],[-.80,8.41,"slate",0xc4825b]]){
     const under=(u)=>e.at(u+8.22,roof(u)-.075,.43);
     const cover=(u,d)=>e.at(u+8.22,roof(u)+.016,d);
@@ -2408,8 +2472,10 @@ function addSaintJosephBarnFront(){
     beam("zinc",under(a),under(b),.114,0xa6a9a0);
     for(let u=a+.22;u<b-.05;u+=.54)beam("timber",under(u),e.at(u+8.22,roof(u)-.13,-.45),.090,0x6d5143);
   }
-  const corner=at(-8.52,.62);
-  beam("zinc",[corner[0],ground(...corner)+.14,corner[1]],[corner[0],roof(-8.52)-.10,corner[1]],.062,0x929b96,true);
+  // Downpipe: K6VuW5 shows it down the north-west corner of the tall rubble block (piece 2), not at
+  // the white house, where it stood detached from the wall.
+  const corner=[-96.06,232.82];
+  beam("zinc",[corner[0],ground(...corner)+.05,corner[1]],[corner[0],.52,corner[1]],.062,0x929b96,true);
   const gable=(lo,hi,base,mat,shade,depth=0)=>{
     const cuts=[lo,...(-.80>lo&&-.80<hi?[-.80]:[]),hi];
     for(let i=1;i<cuts.length;i++){
@@ -2417,7 +2483,9 @@ function addSaintJosephBarnFront(){
       facadePanel(e,mat,a+8.22,b+8.22,base,base,roof(a),roof(b),color(shade),depth);
     }
   };
-  for(const [a,b] of [[-8.22,-2.35],[4.46,8.51]]){
+  // The left rubble panel started at u = -8.22 (x = -98.2), over the white rendered house (piece 0):
+  // it stops at its east wall now (x = -95.0).
+  for(const [a,b] of [[-5.0,-2.35],[4.46,8.51]]){
     facadePanel(e,"stone",a+8.22,b+8.22,.86,.86,4.28,4.28,color(0x989084),.03);
   }
   facadePanel(e,"timber",5.87,12.68,1.36,1.36,4.36,4.36,color(0x523e34),.05);
