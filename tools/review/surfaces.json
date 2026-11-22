@@ -215,6 +215,12 @@
     {"kind": "concrete", "note": "Building 8: paved courtyard west of the house (Savoie PCRS 5 cm, 14 px/m grid crop)",
      "points": [[-48, 85], [-35.5, 85], [-35, 95], [-38, 96.5], [-48, 96.5]]},
     {"kind": "gravel", "note": "Farm 101: gravel and earth yard at the south-east end of the barns (Savoie PCRS 5 cm)",
-     "points": [[278, 377], [285, 371.5], [293, 370], [297, 376], [300, 384], [301, 393], [298, 398], [290, 397], [285, 392], [280, 386]]}
+     "points": [[278, 377], [285, 371.5], [293, 370], [297, 376], [300, 384], [301, 393], [298, 398], [290, 397], [285, 392], [280, 386]]},
+    {"kind": "gravel", "note": "Lane of beaten earth and gravel along the east side of 69, between it and the barns (Savoie PCRS 5 cm, 14 px/m grid crop)",
+     "points": [[-95.5, -80], [-91.5, -80], [-90, -70], [-89.5, -60], [-90.5, -55], [-94, -55], [-95, -60], [-95.6, -70]]},
+    {"kind": "gravel", "note": "Track branching east from the road at 108 (Savoie PCRS 5 cm, 12 px/m grid crop)",
+     "points": [[203, 288], [212, 287.5], [222, 289], [222, 294], [212, 293], [205, 293.5]]},
+    {"kind": "gravel", "note": "Yard south of 108 beside the road (Savoie PCRS 5 cm)",
+     "points": [[197, 298], [206, 296], [208, 305], [200, 306]]}
   ]
 }
