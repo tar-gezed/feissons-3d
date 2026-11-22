@@ -12432,11 +12432,29 @@ function addStreetFacade(model,site) {
     window(side,.30,-19.85,1.12,1.03,wood);
     const start=side.len*.12,end=side.len*.91,deckDepth=2.82;
     const deck=-21.08;
-    fixtureBox(side,"timber",(start+end)/2,deck-.11,deckDepth/2,end-start,.21,deckDepth,0xa29988);
+    // fabnS8 / SiJxNk (Oct. 2024): a paved terrace on a rendered base along the east wall, its plank
+    // railing on the downhill (south) edge; the deck used to float over the slope at its south end.
+    fixtureBox(side,"plaster",(start+end)/2,deck-.08,deckDepth/2,end-start,.16,deckDepth,0x8d8a84);
+    {
+      const xz=p=>[p[0],p[2]],outer=segment(xz(side.at(start,0,deckDepth)),xz(side.at(end,0,deckDepth)),side.normal[0]*side.along[1]-side.normal[1]*side.along[0]>0?-1:1);
+      const southEnd=segment(xz(side.at(start,0,0)),xz(side.at(start,0,deckDepth)),1);
+      for(const e of [outer,southEnd]){
+        const n=Math.ceil(e.len/.8);
+        for(let k=0;k<n;k++){
+          const a=e.len*k/n,b=e.len*(k+1)/n,[ax,,az]=e.at(a,0),[bx,,bz]=e.at(b,0);
+          const ga=Math.min(ground(ax,az),deck-.2)-.25,gb=Math.min(ground(bx,bz),deck-.2)-.25;
+          facadePanel(e,"plaster",a,b,ga,gb,deck-.16,deck-.16,color(0xd8d3c8),.0);
+          facadePanel(e,"plaster",a,b,ga,gb,deck-.16,deck-.16,color(0xd8d3c8),-.02);
+        }
+      }
+    }
     rail(side,start,side.len*.70,deck,deckDepth,0x967358);
+    // Striped fabric awning over the terrace window, rolled out on its two arms.
     const awning=side.len*.30;
-    sheet("timber",side.at(awning-1.22,-19.04,.04),side.at(awning+1.22,-19.04,.04),
-      side.at(awning+1.22,-19.37,1.12),side.at(awning-1.22,-19.37,1.12),0xb7a17f);
+    for(let k=0;k<8;k++){
+      const a=awning-1.22+k*2.44/8,b=a+2.44/8;
+      sheet("paint",side.at(a,-19.04,.04),side.at(b,-19.04,.04),side.at(b,-19.37,1.12),side.at(a,-19.37,1.12),k%2?0xe9e4d6:0x7a5a43);
+    }
     for(const direction of [-1,1]){
       const x=awning+direction*1.18;
       beam("iron",side.at(x,-19.70,.06),side.at(x,-19.35,1.12),.037,0x8f7c63);
