@@ -5380,7 +5380,30 @@ function addCoveredBasins(){
     for(const f of [.08,.92])fixtureBox(front,"stone",span*f,floor+.42,-depth*.66,.25,.85,depth*.61,stone);
     const w=Math.min(span*.79,4.35),mid=span*.49,d=-.62;
     if(isVillard){
+      // WP0ws / 7DNfy9 (Oct. 2024): brown arrow sign "CHALET de la YODINE" with a "1 Km" plate and a
+      // small red plate below, nailed to the front post at the west corner; white notices on the
+      // front boards; an "EAU POTABLE" plaque on the back beam.
+      {
+        const [px,,pz]=at(span*.095,0,-.22),[qx,,qz]=at(span*.905,0,-.22);
+        const [sx,sz]=px<qx?[px,pz]:[qx,qz];
+        const g=ground(sx,sz),E=segment([sx-1,sz+.20],[sx+1,sz+.20],-1);
+        box("timber",sx,g+1.85,sz+.15,.06,.4,.05,0,0x5a4130);
+        sign(E,1-.32,g+1.95,0,.78,.19,(ctx,W,H)=>{
+          ctx.clearRect(0,0,W,H);ctx.fillStyle="#a6532f";ctx.beginPath();
+          ctx.moveTo(0,H/2);ctx.lineTo(W*.12,0);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.lineTo(W*.12,H);ctx.closePath();ctx.fill();
+          ctx.fillStyle="#f2ece0";ctx.textAlign="center";ctx.textBaseline="middle";
+          ctx.font="italic 600 150px Georgia";ctx.fillText("CHALET de la YODINE",W*.57,H*.55,W*.82);
+        });
+        sign(E,1-.25,g+1.76,0,.26,.12,(ctx,W,H)=>{
+          ctx.fillStyle="#a6532f";ctx.fillRect(0,0,W,H);ctx.fillStyle="#f2ece0";ctx.textAlign="center";
+          ctx.textBaseline="middle";ctx.font="600 170px Georgia";ctx.fillText("1 Km",W/2,H*.55);
+        });
+        sign(E,1,g+1.52,.0,.14,.14,(ctx,W,H)=>{ctx.fillStyle="#c0262d";ctx.fillRect(0,0,W,H);
+          ctx.fillStyle="#fff";ctx.fillRect(W*.2,H*.42,W*.6,H*.16);});
+      }
       const street=segment([-46.9,264.7],[-40.6,261.4],-1),w=street.len;
+      // White notice on the closed board bay (it hung in the open bay before).
+      fixtureBox(street,"paint",w*.79,-16.0,.055,.42,.52,.015,0xeeeae0);
       const bottom=-17.52,top=-14.97,bay=w*.81;
       fixtureBox(street,"timber",bay,(bottom+top)*.5,-.11,w*.27,top-bottom,.19,0x897460);
       fixtureBox(street,"timber",bay,(bottom+top)*.5,.010,w*.23,top-bottom-.13,.060,0x796755);
