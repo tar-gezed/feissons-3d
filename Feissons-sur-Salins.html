@@ -2333,6 +2333,13 @@ function addJosephBarn(){
     for(let u=a;u<=b+.001;u+=.13)fixtureBox(w2,"iron",u,deck+.52,depth-.03,.022,.84,.022,rail);
     for(const u of [a+.3,(a+b)/2,b-.3])beam("iron",w2.at(u,deck-.55,.03),w2.at(u,deck-.14,depth*.72),.045,rail);
     openGlazing(w2,3.2,deck+1.02,.82,1.95,0x7b6150,true);
+    // Front lean-to (piece 4) on the lane, K6VuW5: a weathered plank door in its log wall with a
+    // small white notice beside it.
+    const w4=segment([-94.6,236.9],[-95.05,233.75],1),g4=grade(w4,1.35);
+    fixtureBox(w4,"timber",1.35,g4+.95,.06,.95,1.9,.07,0x6a5c4c);
+    for(let k=0;k<6;k++)fixtureBox(w4,"timber",1.35-.4+k*.16,g4+.95,.1,.012,1.86,.015,0x4a3f34);
+    for(const h of [.35,1.55])fixtureBox(w4,"timber",1.35,g4+h,.105,.9,.12,.03,0x5e5244);
+    fixtureBox(w4,"paint",2.15,g4+1.5,.07,.30,.24,.015,0xeeebe3);
     // Tall west house: shuttered windows on its rendered west front.
     const w0=segment([-98.2,221.05],[-97.63,216.58],1);
     for(const f of [.28,.72])windowFrame(w0,w0.len*f,.15,.66,1.02,color(0x7a6250),true);
