@@ -2921,9 +2921,16 @@ function addReconstructedFacadeDetails(fid,e,i,low,height,timber,spans){
         const n=Math.max(2,Math.round(e.len/1.1)),u=e.len*(k+.5)/n;
         openGlazing(e,u,low+1.35,e.len/n-.18,2.2,0x6b4a33,true);
       }
-      fittedBalcony(e,e.len*.5,78.45,e.len*.98,1.1,0x5a3f2c,carved);
-      fixtureBox(e,"timber",e.len*.5,79.42,1.08,e.len*.85,.2,.2,0x6b4a33);
       openGlazing(e,e.len*.5,79.4,1.0,1.55,0x6b4a33,true);
+    }
+    if(i===2){
+      // One continuous balcony across the whole south front (e5RyDr): the footprint jogs 0.2-0.4 m at
+      // x = 262.3, and a balcony per edge made two pieces stopping at the jog. Drawn on one straight line
+      // against the outermost wall, with its flower-box rail.
+      const carved=addReconstructedFacadeDetails.carved??=piercedBaluster();
+      const B=segment([266.95,8.92],[259.85,8.92],1);
+      fittedBalcony(B,B.len*.5,78.45,B.len,1.1,0x5a3f2c,carved);
+      fixtureBox(B,"timber",B.len*.5,79.42,1.08,B.len*.9,.2,.2,0x6b4a33);
     }
     if(i===2){
       fixtureBox(e,"timber",e.len*.33,low+1.03,.071,.85,2.06,.13,0x805d42);
