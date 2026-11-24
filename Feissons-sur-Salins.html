@@ -13095,8 +13095,6 @@ function addLodgingFronts(sites){
       fixtureBox(F,"timber",13.95,58.12,.22,1.1,.08,.36,0x5a3e2a);
       // psfAJA (Oct. 2024): the painted sign sits just above the glazed door; the first floor above it
       // has two windows with brown shutters and flower boxes, and a white plaque between them.
-      // Lettering painted straight on the render (no board), grey: "GÎTE DE SÉJOURS  HOLIDAY GITE /
-      // CHAMBRES  ROOMS" (psfAJA, 2024).
       const decal=(e,u,y,d,ww,hh,draw)=>{
         const c=document.createElement("canvas");c.width=1024;c.height=Math.round(1024*hh/ww);
         draw(c.getContext("2d"),c.width,c.height);
@@ -13105,11 +13103,27 @@ function addLodgingFronts(sites){
         const rev=-e.along[1]*e.normal[0]+e.along[0]*e.normal[1]<0;
         m.position.set(...e.at(u,y,d));m.rotation.y=e.yaw+(rev?Math.PI:0);m.receiveShadow=true;architecture.add(m);
       };
-      decal(F,14.95,58.6,.025,2.6,.34,(c,W,H)=>{
-        c.fillStyle="#65686d";c.textAlign="center";c.textBaseline="middle";
-        c.font="500 "+Math.round(H*.42)+"px Arial";c.fillText("GÎTE DE SÉJOURS    HOLIDAY GITE",W/2,H*.34,W*.96);
-        c.font="500 "+Math.round(H*.24)+"px Arial";c.fillText("CHAMBRES                      ROOMS",W/2,H*.78,W*.6);
-      });
+      // Three white panels in one row just above the doors and under the first-floor windows (Street View
+      // May 2023 and the owner's photo), lilac-grey lettering with lilac arrows:
+      // "ENTRÉE ÉTÉ / SUMMER - BAR RESTAURANT TERRASSE" (arrow left), "GÎTE DE SÉJOURS / HOLIDAY GITE -
+      // CHAMBRES / ROOMS", "ENTRÉE HIVER / WINTER - CASIERS À SKI / SKI LOCKERS" (arrow down).
+      const panel=(u,ww,l1,l2,arrow)=>{
+        fixtureBox(F,"paint",u,58.56,.05,ww,.42,.025,0xf6f6f4);
+        decal(F,u,58.56,.066,ww-.02,.40,(c,W,H)=>{
+          c.fillStyle="#f6f6f4";c.fillRect(0,0,W,H);
+          const tx=arrow==="left"?W*.58:arrow==="down"?W*.45:W*.5,tw=W*(arrow?.78:.92);
+          c.fillStyle="#6c6283";c.textAlign="center";c.textBaseline="middle";
+          c.font="500 "+Math.round(H*.36)+"px Arial";c.fillText(l1,tx,H*.36,tw);
+          c.font="500 "+Math.round(H*.24)+"px Arial";c.fillText(l2,tx,H*.72,tw);
+          c.strokeStyle="#9a86b8";c.lineWidth=H*.06;c.lineCap="round";c.beginPath();
+          if(arrow==="left"){c.moveTo(W*.04,H/2);c.lineTo(W*.13,H/2);c.moveTo(W*.04,H/2);c.lineTo(W*.075,H*.3);c.moveTo(W*.04,H/2);c.lineTo(W*.075,H*.7);}
+          if(arrow==="down"){const x=W*.93;c.moveTo(x,H*.2);c.lineTo(x,H*.8);c.moveTo(x,H*.8);c.lineTo(x-H*.15,H*.6);c.moveTo(x,H*.8);c.lineTo(x+H*.15,H*.6);}
+          c.stroke();
+        });
+      };
+      panel(17.8,2.66,"ENTRÉE ÉTÉ / SUMMER","BAR RESTAURANT TERRASSE","left");
+      panel(14.84,3.04,"GÎTE DE SÉJOURS / HOLIDAY GITE","CHAMBRES / ROOMS",null);
+      panel(12.27,1.86,"ENTRÉE HIVER / WINTER","CASIERS À SKI / SKI LOCKERS","down");
       for(const u of [17.09,12.76]){
         // French windows to the floor behind a small plank guard, flower box on its rail.
         windowFrame(F,u,59.72,.86,1.75,color(0x6b4b33),true);
@@ -13121,11 +13135,11 @@ function addLodgingFronts(sites){
       // Logo plaque of the Chalet de la Yodine between the two windows (Street View 2021-2024 and
       // chaletdelayodine.com): white board, lilac cloud, the leaping sheep, "Chalet de la Yodine" in white
       // script, "GÎTE DE SÉJOURS + SAVOIE" in dark capitals; a small floodlight above it.
-      fixtureBox(F,"paint",14.54,59.72,.035,.98,.86,.03,0xf2f1ee);
-      decal(F,14.54,59.72,.055,.96,.84,(c,W,H)=>{
-        const s=W/840;c.fillStyle="#f4f3f1";c.fillRect(0,0,W,H);
+      fixtureBox(F,"paint",14.6,59.38,.035,1.06,1.16,.03,0xf2f1ee);
+      decal(F,14.6,59.38,.055,1.04,1.14,(c,W,H)=>{
+        const s=W/840;c.fillStyle="#f4f3f1";c.fillRect(0,0,W,H);c.translate(0,(H-600*s)/2);
         c.fillStyle="#a689c0";
-        for(const [x,y,r] of [[170,300,150],[330,230,165],[520,230,170],[680,320,140],[560,440,150],[340,450,155],[160,440,120],[720,450,100]]){
+        for(const [x,y,r] of [[170,300,150],[330,230,165],[520,230,170],[680,320,140],[560,440,150],[340,450,155],[160,440,120],[720,450,100],[210,60,150],[460,30,160],[690,90,130],[230,610,150],[480,640,160],[700,590,120],[120,180,110],[760,200,90]]){
           c.beginPath();c.arc(x*s,y*s,r*s,0,Math.PI*2);c.fill();
         }
         c.lineWidth=6*s;c.strokeStyle="#1b1b1b";c.fillStyle="#fff";
@@ -13140,13 +13154,13 @@ function addLodgingFronts(sites){
         c.beginPath();c.ellipse(470*s,142*s,14*s,26*s,.4,0,Math.PI*2);c.fill();
         c.beginPath();c.arc(500*s,140*s,5*s,0,Math.PI*2);c.arc(522*s,140*s,5*s,0,Math.PI*2);c.fill();
         c.fillStyle="#ffffff";c.textAlign="center";c.textBaseline="middle";
-        c.font="italic 400 "+Math.round(96*s)+"px 'Brush Script MT','Segoe Script',cursive";
-        c.fillText("Chalet de la Yodine",420*s,395*s,760*s);
-        c.fillStyle="#2b2340";c.font="700 "+Math.round(44*s)+"px Arial";
+        c.font="italic 400 "+Math.round(118*s)+"px 'Brush Script MT','Segoe Script',cursive";
+        c.fillText("Chalet de la Yodine",420*s,395*s,780*s);
+        c.fillStyle="#2b2340";c.font="700 "+Math.round(50*s)+"px Arial";
         c.fillText("GÎTE DE SÉJOURS",255*s,495*s,330*s);c.fillText("SAVOIE",640*s,495*s,190*s);
         c.fillRect(468*s,474*s,40*s,42*s);c.fillStyle="#fff";c.fillRect(483*s,479*s,10*s,32*s);c.fillRect(473*s,489*s,30*s,10*s);
       });
-      fixtureBox(F,"iron",14.54,60.3,.12,.22,.18,.16,0x2b2a28);
+      fixtureBox(F,"iron",14.6,60.16,.12,.22,.18,.16,0x2b2a28);
       // Larch stair along the wall, rising west from the street (x -1.8) to the terrace (x -5.4).
       const sA=16.35,sB=20.25,top=59.2,low=g(sA)+.02,n=Math.max(2,Math.round((top-low)/.18)),run=(sB-sA)/n,sd=.62;
       for(let i=0;i<n;i++){
