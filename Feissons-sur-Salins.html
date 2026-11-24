@@ -4085,7 +4085,8 @@ async function addBuildings() {
           }
         }
         if(close&&eaveBoards&&e.len>1.1){
-          if(isChurch||isChapel){
+          // Church: no rafter stubs; they stood out of the wall top under the soffit (owner's rule on hooks).
+          if(isChapel){
             const count=Math.floor(e.len/.89);
             for(let n=0;n<=count;n++){
               const f=(n+.25)/(count+1),h=mix(upperA,upperB,f)-.105;
