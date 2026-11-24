@@ -4630,7 +4630,8 @@ function addCivicCampus(){
     return Math.min(...planes.map(([a,b,c])=>a*u+b*v+c));
   };
   const house=[[-.50,.42],[12.79,.47],[12.76,8.81],[-.45,8.79]].map(q=>at(...q));
-  const outside=[[-.97,-.11],[13.22,-.10],[13.20,9.29],[-.90,9.26]];
+  // LqfyHs / n21lfl (2024): deep eaves, about 0.8 m, with a dark boarded soffit and a thick fascia.
+  const outside=[[-1.30,-.42],[13.55,-.41],[13.53,9.62],[-1.23,9.59]];
   // Street View LqfyHs / n21lfl (2024): salmon roughcast, smooth light grey surrounds and door arch.
   const wallEdges=surveyWalls(house,(x,z)=>height(x,z)-.095,"plaster",color(0xffcfae),52.53);
   const front=wallEdges[0],east=wallEdges[1],south=wallEdges[2];
@@ -4648,18 +4649,26 @@ function addCivicCampus(){
       }
       polygon=clipped;
     }
-    if(polygon.length>=3)roofSurface(polygon.map(q=>at(...q)),height,"zinc",color(0xa2a5a4));
+    if(polygon.length>=3){
+      const pts=polygon.map(q=>at(...q));
+      roofSurface(pts,height,"zinc",color(0xa2a5a4));
+      // Boarded soffit under the whole roof (seen from below between the wall and the fascia).
+      const idx=T.ShapeUtils.triangulateShape(pts.map(p=>new T.Vector2(...p)),[]);
+      const under=([x,z])=>[x,height(x,z)-.16,z],soffit=color(0x5b3d2a);
+      for(const [a,b,c] of idx){
+        const A=under(pts[a]),B=under(pts[b]),C=under(pts[c]),uv=[[A[0]*.5,A[2]*.5],[B[0]*.5,B[2]*.5],[C[0]*.5,C[2]*.5]];
+        topTri(batches.timber,A,C,B,soffit,[uv[0],uv[2],uv[1]]);
+        batches.timber.tri(A,C,B,soffit,[uv[0],uv[2],uv[1]]);batches.timber.tri(A,B,C,soffit,uv);
+      }
+    }
   }
   const eaves=outside.map(q=>at(...q));
   for(let i=0;i<eaves.length;i++){
     const a=eaves[i],b=eaves[(i+1)%eaves.length];
-    gutterEdge(a,b,height);
-    const edge=segment(a,b,1);
-    for(let j=0;j<9;j++){
-      const p=edge.at(edge.len*j/9,0);
-      const pt=[p[0],height(p[0],p[2])-.17,p[2]];
-      beam("timber",pt,[pt[0]-edge.normal[0]*.56,pt[1]-.006,pt[2]-edge.normal[1]*.56],.097,0x896952);
-    }
+    // Fascia board along the eave, from the sheet down past the soffit (the former loose rafter tails
+    // hung 0.12 m under a bare sheet and read as floating blocks).
+    const edge=segment(a,b,1),fascia=color(0x4f3524);
+    for(const off of [0,-.03])facadePanel(edge,"timber",0,edge.len,height(...a)-.30,height(...b)-.30,height(...a)-.01,height(...b)-.01,fascia,off);
   }
   const threshold=front.at(front.len*.163,0,.31);
   const floor=ground(threshold[0],threshold[2])+.115;
@@ -13081,7 +13090,18 @@ function addLodgingFronts(sites){
       fixtureBox(F,"timber",12.55,g(12.55)+1.05,.07,.95,2.1,.08,brown);
       fixtureBox(F,"timber",13.95,57.7,.1,.9,.7,.08,0x6b4b33);
       fixtureBox(F,"timber",13.95,58.12,.22,1.1,.08,.36,0x5a3e2a);
-      textSign(F,15.2,58.95,.06,3.3,.22,"GÎTE DE SÉJOURS · HOLIDAY GÎTE","#5b5f66","#eeece6");
+      // psfAJA (Oct. 2024): the painted sign sits just above the glazed door; the first floor above it
+      // has two windows with brown shutters and flower boxes, and a white plaque between them.
+      textSign(F,14.95,58.62,.06,2.5,.22,"GÎTE DE SÉJOURS · HOLIDAY GÎTE","#5b5f66","#eeece6");
+      for(const u of [17.09,12.76]){
+        // French windows to the floor behind a small plank guard, flower box on its rail.
+        windowFrame(F,u,59.72,.86,1.75,color(0x6b4b33),true);
+        for(const h of [.05,.82])fixtureBox(F,"timber",u,58.85+h,.2,1.0,.06,.06,0x5e4130);
+        for(let k=0;k<7;k++)fixtureBox(F,"timber",u-.42+k*.14,59.28,.2,.08,.78,.025,0x6b4b33);
+        fixtureBox(F,"paint",u,59.76,.26,.7,.13,.15,0x7a5a43);
+        for(let k=0;k<5;k++)ball("paint",...F.at(u-.28+k*.14,59.87,.27),.08,.08,.08,0,k%2?0xd2464a:0x4f7a3a);
+      }
+      fixtureBox(F,"paint",14.54,59.7,.05,.72,.86,.02,0xf1efe9);
       // Larch stair along the wall, rising west from the street (x -1.8) to the terrace (x -5.4).
       const sA=16.35,sB=20.25,top=59.2,low=g(sA)+.02,n=Math.max(2,Math.round((top-low)/.18)),run=(sB-sA)/n,sd=.62;
       for(let i=0;i<n;i++){
