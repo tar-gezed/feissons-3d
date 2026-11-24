@@ -13181,9 +13181,10 @@ function addLodgingFronts(sites){
       boards(F,sA+.1,sB,low,top,sd+.5);
       // Garage block between the gite and house 158 (x -10.2 to -6.3): render, larch garage door
       // (x -9.1 to -6.75), and the terrace on its flat roof at the stair head, larch railing, planters.
-      // The block's front stands in the plane of the stair's outer edge (z -6.98), so the flight lands on
-      // its terrace; it used to stop 1 m short of it, in the air in front of the terrace (owner's review).
-      const zG=-6.98,G=segment([-6.31,zG],[-10.2,zG],1),gg=ground(-8.2,-7.0);
+      // The block's front is on its Savoie PCRS outline (z -8.08, the gite wall plane). The flight stands
+      // 0.1-1.1 m in front of that plane, so it ends on a larch landing (x -6.2 to -7.4) that bridges to
+      // the terrace edge, on two posts; the terrace rail is open where the landing meets it.
+      const zG=-8.08,G=segment([-6.31,zG],[-10.2,zG],1),gg=ground(-8.2,-7.6);
       for(let k=0;k<3;k++){
         const a=k*1.3,b=a+1.3;
         facadePanel(G,"plaster",a,b,gg-.2,gg-.2,top-.12,top-.12,color(0xeeece6),.02);
@@ -13192,7 +13193,16 @@ function addLodgingFronts(sites){
       fixtureBox(G,"timber",1.6,gg+1.1,.06,2.35,2.2,.06,0x7b5135);
       for(let i=1;i<9;i++)fixtureBox(G,"timber",.43+i*.26,gg+1.1,.095,.02,2.2,.01,0x5c3c26);
       box("plaster",-8.25,top-.06,(zG-12.6)/2,4.05,.14,12.6+zG,G.yaw,0xc9c6bd);
-      boards(G,.15,3.8,top,top,.12);
+      boards(G,1.25,3.8,top,top,.12);
+      {
+        const L=segment([-6.15,zG],[-7.4,zG],1),ld=1.06;
+        fixtureBox(L,"timber",L.len/2,top-.04,-ld/2,L.len,.08,ld,larch);
+        fixtureBox(L,"timber",L.len/2,top-.2,-ld+.04,L.len,.26,.08,0x7d5638);
+        for(const u of [.08,L.len-.08]){const [x,,z]=L.at(u,0,-ld+.06);const y=ground(x,z);box("timber",x,(y+top-.1)/2,z,.12,top-.1-y,.12,L.yaw,0x7d5638);}
+        boards(L,L.len,0,top,top,-ld+.04);
+        const W=segment(L.at(L.len,0,-ld).filter((_,i)=>i!==1),L.at(L.len,0,0).filter((_,i)=>i!==1),1);
+        boards(W,0,W.len,top,top,0);
+      }
       for(const u of [1.0,2.9])fixtureBox(G,"timber",u,top+.2,.5,.9,.3,.32,0x6f4a30);
       for(const u of [1.0,2.9])ball("hedge",...G.at(u,top+.5,.5),.35,.32,.22,0,0x4f6a36);
     }
