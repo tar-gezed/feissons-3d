@@ -4501,7 +4501,10 @@ function addChurch(site){
         // Lane side (west, s=3): coping level near 70.9 m as projected from 8mpWlK0O; the road side
         // (north) shows about 1.6 m of wall in BGK_W6el; never less than 0.6 m above the graves.
         const inner=Math.max(ground(x0-ox*1.2,z0-oz*1.2),ground(x1-ox*1.2,z1-oz*1.2));
-        const hi=Math.max(s===3?Math.max(70.9,Math.max(g0,g1)+1.9):Math.max(g0,g1)+1.6,inner+.6);
+        let hi=Math.max(s===3?Math.max(70.9,Math.max(g0,g1)+1.9):Math.max(g0,g1)+1.6,inner+.6);
+        // The north wall starts at the lane corner at the lane wall's coping and steps down over its
+        // first piece only, so the two copings meet at the corner (a 0.5 m step stood there).
+        if(s===0&&i===0)hi=Math.max(hi,70.9);
         // box(), not beam(): a beam's cross-section rolls with its direction and lays walls flat.
         const yawS=-Math.atan2(z1-z0,x1-x0),mx=(x0+x1)/2,mz=(z0+z1)/2,l=Math.hypot(x1-x0,z1-z0)+.2;
         box("plaster",mx,(lo+hi)/2,mz,l,hi-lo,.42,yawS,0xb7b5ad);
