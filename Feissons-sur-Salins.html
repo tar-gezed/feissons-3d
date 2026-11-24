@@ -836,6 +836,11 @@ const groundFloors=[
   {a:[-71.5,23.7],along:[.69048,-.72336],u:[-.05,6.13],d:[-2.50,.25],level:54.30,feather:.15},
   // East patio of the Maison du Villard (slab top 7.93): the slope rose through the pavers (owner's review).
   {a:[-62.55,201.65],along:[.98499,-.17263],u:[6.1,11.75],d:[-5.5,-1.45],level:7.78,feather:.25},
+  // Woodshed 44 next to it, dug into the bank: earth floor of the open bay, floor of the closed bay.
+  // The cut reaches half a metre past the walls (one patch cell) so no slope crosses inside; the roof
+  // overhangs cover that strip.
+  {a:[-56.55,262.45],along:[.9947,-.1024],u:[-.45,3.55],d:[-3.15,.05],level:-16.95,feather:.15},
+  {a:[-56.55,262.45],along:[.9947,-.1024],u:[3.55,7.0],d:[-3.15,.05],level:-17.35,feather:.15},
   // Bread oven shelter of Le Villard: its floor slab is level; the slope rose 1 m inside it.
   {a:[-47.52,263.48],along:[.898,-.439],u:[0,7.13],d:[-2.79,1.37],level:-17.48,feather:.3}
 ].map(f=>{
@@ -1392,6 +1397,19 @@ const terrainEdits=[
   // between its kerb and the path (nadir drone photo DJI_0050, 30 Aug 2020).
   {width:2.6,feather:.7,points:[[-51.87,195.44,7.93],[-51.46,194.98,8.02],[-51.14,194.50,8.18],[-50.91,194.13,8.34],[-50.73,193.76,8.50],[-50.52,193.37,8.66],[-50.35,193.00,8.83],[-50.17,192.62,8.99],[-50.02,192.26,9.15],[-49.88,191.96,9.31],[-49.68,191.58,9.47],[-49.58,191.14,9.63],[-49.51,190.84,9.79],[-49.36,190.47,9.96],[-49.23,190.13,10.12],[-49.11,189.70,10.28],[-49.04,189.12,10.44],[-49.16,188.63,10.60],[-49.27,188.17,10.74]]}
 ];
+// Half-metre patches resampled from the 1 m village grid where a building is dug into a bank: the
+// village terrain mesh (2 m cells, sampled from its grid) ignores groundFloors, so a floor cut into the
+// slope only shows on a patch meshed through ground(). The heights are the village surface itself.
+function addDerivedTerrainPatches(){
+  // Woodshed 44 of Le Villard (addVillardWoodShed); roadside3 starts at z = 262 and holds its front.
+  for(const [key,box] of [["roadsideWoodshed44",[-60,256,-46,262]]]){
+    const w=Math.round((box[2]-box[0])/.5)+1,h=Math.round((box[3]-box[1])/.5)+1,heights=new Float32Array(w*h);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++)heights[j*w+i]=villageGround(box[0]+i*.5,box[1]+j*.5);
+    terrainGrids.set(key,{box,w,h,heights});
+    geo.roadsideTerrain=[...(geo.roadsideTerrain||[]),key];
+  }
+  roadsideBounds=null;
+}
 function applyTerrainEdits(){
   for(const {width,feather,points} of terrainEdits){
     const reach=width/2+feather;
@@ -2950,16 +2968,6 @@ function addReconstructedFacadeDetails(fid,e,i,low,height,timber,spans){
     }
     return true;
   }
-  if(fid==="BATIMENT0000000216583933"){
-    if(i===0){
-      const doorTop=lowestRoofAlong(spans,.12,.93,height)-.19;
-      const sill=Math.min(doorTop-1.75,low);
-      for(const f of [.32,.72])fixtureBox(e,"timber",e.len*f,(doorTop+sill)*.5,.071,
-        e.len*.39,doorTop-sill,.13,f<.5?0x756452:0x88715b);
-      fixtureBox(e,"timber",e.len*.52,doorTop+.03,.096,e.len*.86,.14,.20,0x7e6953);
-    }
-    return true;
-  }
   if(fid==="BATIMENT0000000216586890"&&e.normal[1]<-.85){
     if(i===2)fixtureBox(e,"timber",e.len*.18,height-.69,.082,.67,.27,.10,0x51443a);
     return true;
@@ -3915,6 +3923,7 @@ async function addBuildings() {
     if(vacantFootprints.has(fid))continue;
     if(fid==="BATIMENT0000000216583934"){addRoadsideBasin140();continue;}
     if(fid==="BATIMENT0000000216583868"){addVirageChalet();continue;}
+    if(fid==="BATIMENT0000000216583933"){addVillardWoodShed();continue;}
     if(fid==="BATIMENT0000000216583912"){addVillardTrackShelter();continue;}
     if(fid==="BATIMENT0000000216583919"){addVillardOrchardChalet();continue;}
     if(fid==="BATIMENT0000000295082920"){addLaneEndChalet();continue;}
@@ -5353,6 +5362,134 @@ function addVillardOvenShelter(){
   });
   sign(S,1.12,floor+1.22,.04,.14,.14,(ctx,W,H)=>{ctx.fillStyle="#c0262d";ctx.fillRect(0,0,W,H);
     ctx.fillStyle="#fff";ctx.fillRect(W*.2,H*.42,W*.6,H*.16);});
+}
+// Woodshed 44 beside the Villard oven shelter (BD TOPO BATIMENT0000000216583933), rebuilt as one designed
+// lean-to. The BD TOPO footprint lies 2 m north of it, under the walnut tree; the Savoie PCRS 5 cm and
+// Street View VDHGHQ / WP0wsJ (Oct. 2024) put it on the road edge, dug into the bank: an open west bay
+// stacked with firewood behind a rusty pipe post, a rendered concrete pillar, then a closed east bay
+// of weathered vertical planks with a white round plate. A mono-pitch roof rises gently towards the
+// bank: rusted corrugated sheet over the bay, grey sheet over the closed part. On the bank west of it
+// stand the "FEISSONS s/ SALINS - Le Villard" entry sign with its D 89 plate and the children warning
+// triangle over its "4 ARRETS" plate.
+function addVillardWoodShed(){
+  const A=[-56.55,262.45],d=[.9947,-.1024];
+  const L=segment(A,[A[0]+d[0],A[1]+d[1]],-1),P=(u,y,v)=>L.at(u,y,v),xz=p=>[p[0],p[2]];
+  const U1=6.8,UP=3.55,VN=-2.7,VS=0,floorBay=-16.95,floor=-17.35,eave=-14.92,back=-14.52;
+  const roofY=v=>eave+(back-eave)*(VS-v)/(VS-VN);
+  const board=color(0x7d6b57),dark=0x56483a,rust=0x7a4f37;
+  const edge=(v,a,b)=>segment(xz(P(a,0,v)),xz(P(b,0,v)),-1);
+  const across=u=>segment(xz(P(u,0,VS)),xz(P(u,0,VN)),1);
+  // Board walls: back against the bank, both ends, the closed east bay. Planks run down to the floor.
+  const back0=edge(VN+.03,0,U1);
+  for(const [a,b,f] of [[0,UP,floorBay],[UP,U1,floor]]){
+    facadePanel(back0,"timber",a,b,f-.1,f-.1,roofY(VN)-.06,roofY(VN)-.06,board);
+    facadePanel(edge(VN+.03,b,a),"timber",0,b-a,f-.1,f-.1,roofY(VN)-.06,roofY(VN)-.06,board);
+  }
+  for(const [u,f] of [[.03,floorBay],[U1-.03,floor]]){
+    const e=across(u),r=segment(e.b,e.a,1);
+    facadePanel(e,"timber",0,e.len,f-.1,f-.1,roofY(VS)-.06,roofY(VN)-.06,board);
+    facadePanel(r,"timber",0,r.len,f-.1,f-.1,roofY(VN)-.06,roofY(VS)-.06,board);
+  }
+  const front=edge(VS-.03,0,U1);
+  facadePanel(front,"timber",UP+.2,U1,floor-.12,floor-.12,eave-.22,eave-.22,color(0x86735d));
+  facadePanel(edge(VS-.03,U1,UP+.2),"timber",0,U1-UP-.2,floor-.12,floor-.12,eave-.22,eave-.22,board);
+  for(let k=0;k<16;k++){
+    const u=UP+.2+(k+.5)*(U1-UP-.2)/16;
+    fixtureBox(front,"timber",u,(floor+eave-.24)/2,.02,.018,eave-.24-floor,.02,dark);
+  }
+  fixtureBox(front,"timber",(UP+U1)/2+.1,eave-.36,.06,U1-UP-.1,.14,.06,0x5d4d3e);
+  for(const u of [4.25,5.9])fixtureBox(front,"iron",u,eave-.32,.09,.09,.22,.05,0x9a9a92);
+  sign(front,4.95,eave-.62,.035,.28,.3,(ctx,W,H)=>{
+    ctx.fillStyle="#6d5d4c";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#f1efe8";ctx.beginPath();ctx.ellipse(W/2,H/2,W*.42,H*.42,0,0,Math.PI*2);ctx.fill();
+  });
+  // Rendered concrete pillar between the bays, rusty pipe post and header beam on the open bay.
+  fixtureBox(L,"plaster",UP+.08,(floor+eave)/2,VS-.18,.3,eave-floor,.3,0x8f8c84);
+  beam("iron",P(1.85,floorBay,VS-.12),P(1.85,eave-.2,VS-.12),.045,rust,true);
+  fixtureBox(L,"timber",UP/2,eave-.12,VS-.12,UP+.1,.2,.14,0x5f4f40);
+  fixtureBox(L,"timber",U1/2,roofY(VS+.33)-.1,VS+.33,U1+.5,.18,.04,0x77664f);
+  // Roof sheets, rusty west and grey east, with a board underside (the open bay is seen from below).
+  for(const [u0,u1,mat,shade] of [[-.55,UP+.08,"rustedZinc",0x86695a],[UP+.08,U1+.3,"zinc",0x7d817c]]){
+    const v0=VS+.35,v1=VN-.6,q=[P(u0,roofY(v0),v0),P(u1,roofY(v0),v0),P(u1,roofY(v1),v1),P(u0,roofY(v1),v1)];
+    const uv=q.map(([x,,z])=>[x*.42,z*.39]);
+    batches[mat].quad(q[0],q[1],q[2],q[3],color(shade),uv);
+    batches[mat].quad(q[3],q[2],q[1],q[0],color(shade),[uv[3],uv[2],uv[1],uv[0]]);
+    const w=q.map(p=>[p[0],p[1]-.04,p[2]]);
+    batches.timber.quad(w[0],w[1],w[2],w[3],color(0x5c4c3d),uv);
+    batches.timber.quad(w[3],w[2],w[1],w[0],color(0x5c4c3d),[uv[3],uv[2],uv[1],uv[0]]);
+  }
+  // Firewood in the open bay: logs laid front to back, ends to the road, on a pair of sleepers.
+  const random=seedRandom(44044);
+  for(const v of [VN+.5,VS-.6])fixtureBox(L,"timber",2.05,floorBay+.05,v,2.4,.1,.1,0x4a3d31);
+  for(let row=0;row<7;row++){
+    let u=.95+(row%2)*.07+row*.04;
+    while(u<UP-.32-row*.05){
+      const r=.07+random()*.06,len=1.6+random()*.5,h=floorBay+.1+r+row*.155;
+      if(h+r>eave-.35)break;
+      const v1=VS-.3-random()*.15,v0=v1-len,n=7,shade=color(0xb8a48c).multiplyScalar(.6+random()*.4);
+      const ring=[];for(let k=0;k<n;k++){const a=k/n*Math.PI*2,rr=r*(.8+random()*.3);ring.push([Math.cos(a)*rr,Math.sin(a)*rr]);}
+      for(let k=0;k<n;k++){
+        const a=ring[k],b=ring[(k+1)%n],p=(c,v)=>P(u+c[0],h+c[1],v);
+        batches.timber.quad(p(a,v0),p(b,v0),p(b,v1),p(a,v1),color(0x6e5b48));
+        const uvA=[.5+a[0]/(r*2.3),.5+a[1]/(r*2.3)],uvB=[.5+b[0]/(r*2.3),.5+b[1]/(r*2.3)];
+        batches.logEnd.tri(P(u,h,v1+.006),p(b,v1),p(a,v1),shade,[[.5,.5],uvB,uvA]);
+      }
+      u+=r*2.05;
+    }
+  }
+  // Road signs on one green post on the bank (PCRS 5 cm: the plate seen edge-on at (-57.3, 263.15)).
+  const S=segment([-57.75,263.70],[-56.95,262.60],-1),sx=S.len/2,[px,,pz]=S.at(sx,0,-.03);
+  // Plate heights from VDHGHQ: "4 ARRETS" at -15.6, entry sign at -14.6 (camera at -14.8).
+  const g=-16.6;
+  beam("iron",[px,Math.min(ground(px,pz),g)-.15,pz],[px,g+2.82,pz],.03,0x3d5c45,true);
+  const plate=(w,y,ww,hh,draw)=>{
+    const c=document.createElement("canvas");c.width=512;c.height=Math.round(512*hh/ww);
+    draw(c.getContext("2d"),c.width,c.height);
+    const back=document.createElement("canvas");back.width=c.width;back.height=c.height;
+    const b=back.getContext("2d");b.drawImage(c,0,0);b.globalCompositeOperation="source-in";b.fillStyle="#9a9c98";b.fillRect(0,0,c.width,c.height);
+    for(const [cv,flip] of [[c,0],[back,Math.PI]]){
+      const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=anisotropy(4);
+      const mesh=new T.Mesh(new T.PlaneGeometry(ww,hh),physical({map:tex,alphaTest:.5,side:T.FrontSide,roughness:.6}));
+      mesh.position.set(...S.at(w,y,flip?-.006:.006));mesh.rotation.y=S.yaw+flip;
+      mesh.receiveShadow=true;architecture.add(mesh);
+    }
+  };
+  const round=(ctx,x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);};
+  plate(sx,g+2.45,.44,.24,(ctx,W,H)=>{
+    ctx.fillStyle="#3a3027";round(ctx,0,0,W,H,H*.18);ctx.fill();
+    ctx.fillStyle="#efd75c";round(ctx,W*.06,H*.1,W*.88,H*.8,H*.12);ctx.fill();
+    ctx.fillStyle="#111";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold "+H*.62+"px Arial";ctx.fillText("D 89",W/2,H*.54);
+  });
+  plate(sx,g+2.0,1.3,.5,(ctx,W,H)=>{
+    ctx.fillStyle="#fff";round(ctx,0,0,W,H,H*.1);ctx.fill();
+    ctx.strokeStyle="#c8202a";ctx.lineWidth=H*.08;round(ctx,H*.07,H*.07,W-H*.14,H*.86,H*.07);ctx.stroke();
+    ctx.fillStyle="#111";ctx.textBaseline="alphabetic";ctx.textAlign="left";
+    const big="bold "+H*.3+"px Arial",small="bold "+H*.17+"px Arial",parts=[["FEISSONS ",big],["s/",small],[" SALINS",big]];
+    let total=0;for(const [t,f] of parts){ctx.font=f;total+=ctx.measureText(t).width;}
+    let x=(W-total)/2;for(const [t,f] of parts){ctx.font=f;ctx.fillText(t,x,f===small?H*.36:H*.5);x+=ctx.measureText(t).width;}
+    ctx.textAlign="center";ctx.font=H*.2+"px Arial";ctx.fillText("Le Villard",W/2,H*.8);
+  });
+  plate(sx,g+1.45,.7,.62,(ctx,W,H)=>{
+    const t=[[W/2,H*.03],[W*.98,H*.97],[W*.02,H*.97]];
+    ctx.lineJoin="round";ctx.fillStyle="#c8202a";ctx.strokeStyle="#c8202a";ctx.lineWidth=W*.05;
+    ctx.beginPath();ctx.moveTo(...t[0]);ctx.lineTo(...t[1]);ctx.lineTo(...t[2]);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(W/2,H*.2);ctx.lineTo(W*.83,H*.86);ctx.lineTo(W*.17,H*.86);ctx.closePath();ctx.fill();
+    // Two children walking hand in hand (pictogram of the A13a sign).
+    ctx.fillStyle="#111";ctx.strokeStyle="#111";ctx.lineCap="round";
+    const kid=(x,y,s,skirt)=>{
+      ctx.beginPath();ctx.arc(x,y,s*.11,0,Math.PI*2);ctx.fill();
+      ctx.lineWidth=s*.12;ctx.beginPath();ctx.moveTo(x,y+s*.14);ctx.lineTo(x,y+s*.5);ctx.stroke();
+      if(skirt){ctx.beginPath();ctx.moveTo(x-s*.03,y+s*.3);ctx.lineTo(x+s*.18,y+s*.62);ctx.lineTo(x-s*.18,y+s*.62);ctx.closePath();ctx.fill();}
+      ctx.lineWidth=s*.08;ctx.beginPath();ctx.moveTo(x-s*.03,y+s*.5);ctx.lineTo(x-s*.16,y+s*.95);ctx.moveTo(x+s*.03,y+s*.5);ctx.lineTo(x+s*.15,y+s*.95);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x,y+s*.22);ctx.lineTo(x-s*.2,y+s*.42);ctx.moveTo(x,y+s*.22);ctx.lineTo(x+s*.2,y+s*.44);ctx.stroke();
+    };
+    kid(W*.44,H*.42,H*.4,false);kid(W*.58,H*.53,H*.29,true);
+  });
+  plate(sx,g+1.0,.66,.2,(ctx,W,H)=>{
+    ctx.fillStyle="#fff";round(ctx,0,0,W,H,H*.15);ctx.fill();
+    ctx.strokeStyle="#222";ctx.lineWidth=H*.05;round(ctx,H*.06,H*.06,W-H*.12,H*.88,H*.1);ctx.stroke();
+    ctx.fillStyle="#111";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold "+H*.6+"px Arial";ctx.fillText("4 ARRETS",W/2,H*.55);
+  });
 }
 function addCoveredBasins(){
   for(const [id,direction] of coveredBasins){
@@ -6971,6 +7108,7 @@ async function init(){
     await chargement.phase("grilles");
     await Promise.all(Object.entries(geo.terrain).map(([k,g])=>decodeGrid(k,g)));
     applyTerrainEdits();
+    addDerivedTerrainPatches();
     await chargement.phase("moteur");
     // The scene is drawn into the post-processing target, which has its own depth buffer and no
     // multisampling. The canvas only receives the final full-screen pass, so it needs neither
@@ -11602,16 +11740,6 @@ function addStreetFacade(model,site) {
       return [x+lean*.61,y+.60,z+.053];
     });
     for(let i=0;i<rails.length-1;i++)beam("timber",rails[i],rails[i+1],.048,0x96927d,true);
-  } else if(number===44){
-    const front=segment([-51.91,261.82],[-47.8,261.63],-1),w=front.len;
-    const floor=-16.77,top=-14.45;
-    for(const f of [.28,.71]){
-      fixtureBox(front,"timber",w*f,(floor+top)*.5,.073,w*.40,top-floor,.14,f<.5?0x715a45:0x81634b);
-      fixtureBox(front,"iron",w*f-.12,-15.56,.16,.045,.105,.04,0x514c42);
-    }
-    fixtureBox(front,"timber",w*.50,top+.02,.116,w*.92,.154,.16,0x807260);
-    fixtureBox(front,"paint",w*.66,-15.10,.156,.19,.20,.021,0xd3cfc1);
-    fixtureBox(front,"timber",w*.49,floor+.054,.11,w*.90,.112,.19,0x89735f);
   } else if(number===117){
     const front=segment([-136.77,240.56],[-140.52,236.50],-1),w=front.len;
     const sill=-14.95,head=-11.72,first=.60,last=w-.39,doorWidth=last-first;
