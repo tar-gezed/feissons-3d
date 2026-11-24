@@ -235,6 +235,8 @@
     {"kind": "gravel", "note": "Chalet 123: the gravel runs right to the road edge along its north wall, no grass verge (Street View vAi1NJ, Oct. 2024)",
      "points": [[132.36, 10.5], [147.7, 17.35], [148.68, 15.16], [133.18, 8.67]]},
     {"kind": "trail", "note": "Beaten-earth yard around shed 104 where sheets and timber are stored, joined to the track to the east (Savoie PCRS 5 cm, 18 px/m grid crop)",
-     "points": [[-213.5, -194.5], [-197.5, -195.0], [-195.0, -191.0], [-197.5, -187.0], [-199.0, -181.5], [-204.0, -179.5], [-212.5, -180.0], [-214.0, -186.0]]}
+     "points": [[-213.5, -194.5], [-197.5, -195.0], [-195.0, -191.0], [-197.5, -187.0], [-199.0, -181.5], [-204.0, -179.5], [-212.5, -180.0], [-214.0, -186.0]]},
+    {"kind": "concrete", "note": "Pale paved courtyard south of 146 between the house, its outside stair and the road (Savoie PCRS 5 cm, 16 px/m grid crop)",
+     "points": [[-124.0, -119.6], [-115.4, -119.9], [-114.9, -117.2], [-116.8, -115.0], [-124.2, -115.4]]}
   ]
 }
