@@ -5369,8 +5369,8 @@ function addVillardOvenShelter(){
 // stacked with firewood behind a rusty pipe post, a rendered concrete pillar, then a closed east bay
 // of weathered vertical planks with a white round plate. A mono-pitch roof rises gently towards the
 // bank: rusted corrugated sheet over the bay, grey sheet over the closed part. On the bank west of it
-// stand the "FEISSONS s/ SALINS - Le Villard" entry sign with its D 89 plate and the children warning
-// triangle over its "4 ARRETS" plate.
+// stand the "FEISSONS s/ SALINS - Le Villard" entry sign on two green posts with its flush D 89 plate,
+// and the children warning triangle over its "4 ARRETS" plate mounted on the roadside (left) post.
 function addVillardWoodShed(){
   const A=[-56.55,262.45],d=[.9947,-.1024];
   const L=segment(A,[A[0]+d[0],A[1]+d[1]],-1),P=(u,y,v)=>L.at(u,y,v),xz=p=>[p[0],p[2]];
@@ -5437,58 +5437,130 @@ function addVillardWoodShed(){
       u+=r*2.05;
     }
   }
-  // Road signs on one green post on the bank (PCRS 5 cm: the plate seen edge-on at (-57.3, 263.15)).
-  const S=segment([-57.75,263.70],[-56.95,262.60],-1),sx=S.len/2,[px,,pz]=S.at(sx,0,-.03);
-  // Plate heights from VDHGHQ: "4 ARRETS" at -15.6, entry sign at -14.6 (camera at -14.8).
-  const g=-16.6;
-  beam("iron",[px,Math.min(ground(px,pz),g)-.15,pz],[px,g+2.82,pz],.03,0x3d5c45,true);
-  const plate=(w,y,ww,hh,draw)=>{
-    const c=document.createElement("canvas");c.width=512;c.height=Math.round(512*hh/ww);
+  // Road signs on two green posts on the bank (PCRS 5 cm: sign line around [-57.85,263.74] to [-56.88,262.56]).
+  const S=segment([-57.85,263.74],[-56.88,262.56],-1),sx=S.len/2;
+  const wLeft=sx-.44,wRight=sx+.44;
+  // Heights from VDHGHQ / WP0wsJqQ: D 89 flush on FEISSONS s/ SALINS, A13a + 4 ARRETS on the left post.
+  const yMain=-14.55,yD89=-14.195,yTri=-15.12,yArr=-15.565,yPostTop=-14.19;
+  for(const w of [wLeft,wRight]){
+    const [px,,pz]=S.at(w,0,-.044);
+    beam("iron",[px,Math.min(ground(px,pz),-16.6)-.35,pz],[px,yPostTop,pz],.028,0x2d4a36,true);
+  }
+  for(const yRail of [yMain-.14,yMain+.14])
+    beam("iron",S.at(wLeft-.06,yRail,-.022),S.at(wRight+.06,yRail,-.022),.012,0x4b4a43);
+  for(const yClip of [yTri-.14,yTri+.04,yArr])
+    beam("iron",S.at(wLeft-.045,yClip,-.022),S.at(wLeft+.045,yClip,-.022),.01,0x6e706c);
+  const round=(ctx,x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);};
+  const roundShape=(w,h,rt,rb)=>{
+    const hw=w/2,hh=h/2,s=new T.Shape();
+    s.moveTo(-hw+rb,-hh);s.lineTo(hw-rb,-hh);s.quadraticCurveTo(hw,-hh,hw,-hh+rb);
+    s.lineTo(hw,hh-rt);s.quadraticCurveTo(hw,hh,hw-rt,hh);
+    s.lineTo(-hw+rt,hh);s.quadraticCurveTo(-hw,hh,-hw,hh-rt);
+    s.lineTo(-hw,-hh+rb);s.quadraticCurveTo(-hw,-hh,-hw+rb,-hh);
+    return s;
+  };
+  const plate=(w,y,ww,hh,draw,{cw=512,backColor="#969994",thick=.006,boxRadius=0,boxBottomRadius=0}={})=>{
+    const c=document.createElement("canvas");c.width=cw;c.height=Math.round(cw*hh/ww);
     draw(c.getContext("2d"),c.width,c.height);
     const back=document.createElement("canvas");back.width=c.width;back.height=c.height;
-    const b=back.getContext("2d");b.drawImage(c,0,0);b.globalCompositeOperation="source-in";b.fillStyle="#9a9c98";b.fillRect(0,0,c.width,c.height);
+    const b=back.getContext("2d");b.drawImage(c,0,0);b.globalCompositeOperation="source-in";b.fillStyle=backColor;b.fillRect(0,0,c.width,c.height);
+    if(thick>=.012){
+      const d=thick*2-.004,rt=boxRadius||hh*.08,rb=boxBottomRadius||rt;
+      const g=new T.ExtrudeGeometry(roundShape(ww-.004,hh-.004,rt,rb),{depth:d,bevelEnabled:false,curveSegments:6});
+      g.translate(0,0,-d/2);
+      const body=new T.Mesh(g,physical({color:0x4f4c43,roughness:.82}));
+      body.position.set(...S.at(w,y,0));body.rotation.y=S.yaw;
+      body.castShadow=true;body.receiveShadow=true;architecture.add(body);
+    }
     for(const [cv,flip] of [[c,0],[back,Math.PI]]){
       const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=anisotropy(4);
-      const mesh=new T.Mesh(new T.PlaneGeometry(ww,hh),physical({map:tex,alphaTest:.5,side:T.FrontSide,roughness:.6}));
-      mesh.position.set(...S.at(w,y,flip?-.006:.006));mesh.rotation.y=S.yaw+flip;
+      const mesh=new T.Mesh(new T.PlaneGeometry(ww,hh),physical({map:tex,alphaTest:.5,side:T.FrontSide,roughness:.62}));
+      mesh.position.set(...S.at(w,y,flip?-thick:thick));mesh.rotation.y=S.yaw+flip;
       mesh.receiveShadow=true;architecture.add(mesh);
     }
   };
-  const round=(ctx,x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);};
-  plate(sx,g+2.45,.44,.24,(ctx,W,H)=>{
-    ctx.fillStyle="#3a3027";round(ctx,0,0,W,H,H*.18);ctx.fill();
-    ctx.fillStyle="#efd75c";round(ctx,W*.06,H*.1,W*.88,H*.8,H*.12);ctx.fill();
-    ctx.fillStyle="#111";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold "+H*.62+"px Arial";ctx.fillText("D 89",W/2,H*.54);
-  });
-  plate(sx,g+2.0,1.3,.5,(ctx,W,H)=>{
-    ctx.fillStyle="#fff";round(ctx,0,0,W,H,H*.1);ctx.fill();
-    ctx.strokeStyle="#c8202a";ctx.lineWidth=H*.08;round(ctx,H*.07,H*.07,W-H*.14,H*.86,H*.07);ctx.stroke();
-    ctx.fillStyle="#111";ctx.textBaseline="alphabetic";ctx.textAlign="left";
-    const big="bold "+H*.3+"px Arial",small="bold "+H*.17+"px Arial",parts=[["FEISSONS ",big],["s/",small],[" SALINS",big]];
-    let total=0;for(const [t,f] of parts){ctx.font=f;total+=ctx.measureText(t).width;}
-    let x=(W-total)/2;for(const [t,f] of parts){ctx.font=f;ctx.fillText(t,x,f===small?H*.36:H*.5);x+=ctx.measureText(t).width;}
-    ctx.textAlign="center";ctx.font=H*.2+"px Arial";ctx.fillText("Le Villard",W/2,H*.8);
-  });
-  plate(sx,g+1.45,.7,.62,(ctx,W,H)=>{
-    const t=[[W/2,H*.03],[W*.98,H*.97],[W*.02,H*.97]];
-    ctx.lineJoin="round";ctx.fillStyle="#c8202a";ctx.strokeStyle="#c8202a";ctx.lineWidth=W*.05;
-    ctx.beginPath();ctx.moveTo(...t[0]);ctx.lineTo(...t[1]);ctx.lineTo(...t[2]);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(W/2,H*.2);ctx.lineTo(W*.83,H*.86);ctx.lineTo(W*.17,H*.86);ctx.closePath();ctx.fill();
-    // Two children walking hand in hand (pictogram of the A13a sign).
-    ctx.fillStyle="#111";ctx.strokeStyle="#111";ctx.lineCap="round";
-    const kid=(x,y,s,skirt)=>{
-      ctx.beginPath();ctx.arc(x,y,s*.11,0,Math.PI*2);ctx.fill();
-      ctx.lineWidth=s*.12;ctx.beginPath();ctx.moveTo(x,y+s*.14);ctx.lineTo(x,y+s*.5);ctx.stroke();
-      if(skirt){ctx.beginPath();ctx.moveTo(x-s*.03,y+s*.3);ctx.lineTo(x+s*.18,y+s*.62);ctx.lineTo(x-s*.18,y+s*.62);ctx.closePath();ctx.fill();}
-      ctx.lineWidth=s*.08;ctx.beginPath();ctx.moveTo(x-s*.03,y+s*.5);ctx.lineTo(x-s*.16,y+s*.95);ctx.moveTo(x+s*.03,y+s*.5);ctx.lineTo(x+s*.15,y+s*.95);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(x,y+s*.22);ctx.lineTo(x-s*.2,y+s*.42);ctx.moveTo(x,y+s*.22);ctx.lineTo(x+s*.2,y+s*.44);ctx.stroke();
+  plate(sx,yD89,.48,.22,(ctx,W,H)=>{
+    ctx.fillStyle="#5a554a";round(ctx,0,0,W,H,[H*.16,H*.16,H*.04,H*.04]);ctx.fill();
+    ctx.strokeStyle="#3f3b33";ctx.lineWidth=H*.03;round(ctx,H*.02,H*.02,W-H*.04,H-H*.04,[H*.14,H*.14,H*.03,H*.03]);ctx.stroke();
+    ctx.fillStyle="#efe098";round(ctx,W*.045,H*.09,W*.91,H*.82,[H*.10,H*.10,H*.03,H*.03]);ctx.fill();
+    ctx.fillStyle="#2d2720";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font="bold "+H*.65+"px 'Arial Narrow',Arial,sans-serif";
+    ctx.save();ctx.translate(W/2,H*.54);ctx.scale(.88,1);ctx.fillText("D 89",0,0);ctx.restore();
+  },{backColor:"#555346",thick:.014,boxRadius:.035,boxBottomRadius:.008});
+  plate(sx,yMain,1.55,.50,(ctx,W,H)=>{
+    ctx.fillStyle="#59554b";round(ctx,0,0,W,H,H*.09);ctx.fill();
+    ctx.strokeStyle="#444139";ctx.lineWidth=H*.02;round(ctx,H*.01,H*.01,W-H*.02,H-H*.02,H*.08);ctx.stroke();
+    ctx.fillStyle="#f3f2ec";round(ctx,H*.055,H*.055,W-H*.11,H-H*.11,H*.065);ctx.fill();
+    ctx.strokeStyle="#cc2b29";ctx.lineWidth=H*.064;round(ctx,H*.105,H*.105,W-H*.21,H-H*.21,H*.045);ctx.stroke();
+    ctx.fillStyle="#26282a";ctx.textBaseline="alphabetic";ctx.textAlign="left";
+    const big="bold "+H*.36+"px 'Arial Narrow',Arial,sans-serif",sup="bold "+H*.16+"px 'Arial Narrow',Arial,sans-serif";
+    ctx.font=big;const wF=ctx.measureText("FEISSONS").width,wSa=ctx.measureText("SALINS").width;
+    ctx.font=sup;const wSup=ctx.measureText("S").width;
+    const gap=H*.08,slashW=H*.14,wMid=wSup+slashW*.55,total=wF+gap+wMid+gap+wSa;
+    const maxW=W-H*.44,sxText=Math.min(.88,maxW/total);
+    ctx.save();ctx.translate(W/2,0);ctx.scale(sxText,1);
+    let x=-total/2;
+    ctx.font=big;ctx.fillText("FEISSONS",x,H*.51);x+=wF+gap;
+    ctx.font=sup;ctx.fillText("S",x,H*.36);
+    ctx.strokeStyle="#26282a";ctx.lineWidth=H*.024;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(x+wSup+slashW*.45,H*.24);ctx.lineTo(x+wSup*.35,H*.53);ctx.stroke();
+    x+=wMid+gap;
+    ctx.font=big;ctx.fillText("SALINS",x,H*.51);
+    ctx.restore();
+    // "Le Villard" in italic condensed sans-serif with generous tracking.
+    const sub="Le Villard",track=H*.036;
+    ctx.font="italic 600 "+H*.23+"px 'Arial Narrow',Arial,sans-serif";ctx.fillStyle="#2c2e30";
+    let subW=0;for(let i=0;i<sub.length;i++)subW+=ctx.measureText(sub[i]).width+(i<sub.length-1?track:0);
+    ctx.save();ctx.translate(W/2,0);ctx.scale(.90,1);
+    let cx=-subW/2;
+    for(const ch of sub){ctx.fillText(ch,cx,H*.80);cx+=ctx.measureText(ch).width+track;}
+    ctx.restore();
+  },{cw:1024,backColor:"#555346",thick:.014,boxRadius:.045});
+  plate(wLeft,yTri,.68,.59,(ctx,W,H)=>{
+    const tri=(pts,r)=>{
+      ctx.beginPath();
+      for(let i=0;i<3;i++){
+        const p0=pts[(i+2)%3],p1=pts[i],p2=pts[(i+1)%3];
+        if(i===0){const dx=p1[0]-p0[0],dy=p1[1]-p0[1],l=Math.hypot(dx,dy);ctx.moveTo(p0[0]+dx/l*r,p0[1]+dy/l*r);}
+        ctx.arcTo(p1[0],p1[1],p2[0],p2[1],r);
+      }
+      ctx.closePath();
     };
-    kid(W*.44,H*.42,H*.4,false);kid(W*.58,H*.53,H*.29,true);
+    const inset=(pts,d)=>pts.map((p,i)=>{
+      const a=pts[(i+2)%3],b=pts[(i+1)%3],va=[a[0]-p[0],a[1]-p[1]],vb=[b[0]-p[0],b[1]-p[1]];
+      const la=Math.hypot(...va),lb=Math.hypot(...vb);
+      const bx=va[0]/la+vb[0]/lb,by=va[1]/la+vb[1]/lb,bl=Math.hypot(bx,by),k=d/Math.sin(Math.acos((va[0]*vb[0]+va[1]*vb[1])/(la*lb))/2);
+      return [p[0]+bx/bl*k,p[1]+by/bl*k];
+    });
+    const outer=[[W/2,H*.02],[W*.975,H*.975],[W*.025,H*.975]];
+    const redPts=inset(outer,H*.034),inner=inset(outer,H*.112);
+    ctx.fillStyle="#f5f4f0";tri(outer,H*.07);ctx.fill();
+    ctx.fillStyle="#d6352c";tri(redPts,H*.045);ctx.fill();
+    ctx.fillStyle="#f5f4f0";tri(inner,H*.022);ctx.fill();
+    // French A13a two children walking hand in hand: taller boy left, smaller girl in flared skirt right.
+    ctx.fillStyle="#1e2022";ctx.strokeStyle="#1e2022";ctx.lineCap="round";ctx.lineJoin="round";
+    ctx.beginPath();ctx.arc(W*.44,H*.455,H*.040,0,Math.PI*2);ctx.fill();
+    ctx.lineWidth=H*.042;ctx.beginPath();ctx.moveTo(W*.435,H*.510);ctx.lineTo(W*.435,H*.650);ctx.stroke();
+    ctx.lineWidth=H*.028;ctx.beginPath();
+    ctx.moveTo(W*.425,H*.530);ctx.lineTo(W*.350,H*.615);
+    ctx.moveTo(W*.445,H*.530);ctx.lineTo(W*.512,H*.595);
+    ctx.moveTo(W*.428,H*.645);ctx.lineTo(W*.392,H*.805);
+    ctx.moveTo(W*.442,H*.645);ctx.lineTo(W*.485,H*.795);ctx.stroke();
+    ctx.beginPath();ctx.arc(W*.575,H*.530,H*.032,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(W*.560,H*.568);ctx.lineTo(W*.590,H*.568);ctx.lineTo(W*.616,H*.710);ctx.lineTo(W*.535,H*.710);ctx.closePath();ctx.fill();
+    ctx.lineWidth=H*.022;ctx.beginPath();
+    ctx.moveTo(W*.560,H*.580);ctx.lineTo(W*.512,H*.595);
+    ctx.moveTo(W*.590,H*.580);ctx.lineTo(W*.632,H*.638);
+    ctx.moveTo(W*.560,H*.705);ctx.lineTo(W*.532,H*.805);
+    ctx.moveTo(W*.592,H*.705);ctx.lineTo(W*.622,H*.795);ctx.stroke();
   });
-  plate(sx,g+1.0,.66,.2,(ctx,W,H)=>{
-    ctx.fillStyle="#fff";round(ctx,0,0,W,H,H*.15);ctx.fill();
-    ctx.strokeStyle="#222";ctx.lineWidth=H*.05;round(ctx,H*.06,H*.06,W-H*.12,H*.88,H*.1);ctx.stroke();
-    ctx.fillStyle="#111";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold "+H*.6+"px Arial";ctx.fillText("4 ARRETS",W/2,H*.55);
+  plate(wLeft,yArr,.70,.21,(ctx,W,H)=>{
+    ctx.fillStyle="#f5f4f0";round(ctx,0,0,W,H,H*.18);ctx.fill();
+    ctx.strokeStyle="#c6c6c0";ctx.lineWidth=H*.025;round(ctx,H*.015,H*.015,W-H*.03,H-H*.03,H*.165);ctx.stroke();
+    ctx.fillStyle="#242628";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font="bold "+H*.64+"px 'Arial Narrow',Arial,sans-serif";
+    const sxArr=Math.min(.92,(W*.88)/ctx.measureText("4 ARRETS").width);
+    ctx.save();ctx.translate(W/2,H*.54);ctx.scale(sxArr,1);ctx.fillText("4 ARRETS",0,0);ctx.restore();
   });
 }
 function addCoveredBasins(){
