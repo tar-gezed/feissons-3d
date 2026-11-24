@@ -9341,6 +9341,24 @@ function addStreetFacade(model,site) {
       const h=parapet?1.0:.17,t=parapet?.20:.24;
       fixtureBox(e,"plaster",e.len/2,slab+h/2-.02,-t/2*Math.sign(e.normal[0]*(-98.6-deck[k][0])+e.normal[1]*(249-deck[k][1])||1)*-1,e.len+t,h+.04,t,concrete);
     }
+    // eUdkw1: the garage is bare grey concrete and its slab ends in a thick concrete edge flush with the
+    // walls; the reconstructed flat roof runs 0.5 m past the walls as a thin sheet. A 0.45 m concrete
+    // edge band closes that overhang on every open side (outer face and soffit), and the annex walls
+    // (footprint edges 2-5) are dressed in the same grey concrete from the ground to the slab.
+    const grey=color(0xa9a8a2);
+    for(let k=1;k<deck.length;k++){
+      const [a,b]=[deck[k-1],deck[k]],e=segment(a,b,1);
+      const out=Math.sign(e.normal[0]*((a[0]+b[0])/2+98.6)+e.normal[1]*((a[1]+b[1])/2-249))||1;
+      const E=segment(a,b,out);
+      facadePanel(E,"plaster",0,E.len,slab-.45,slab-.45,slabTop,slabTop,grey,.0);
+      const s=[E.at(0,slab-.45,0),E.at(E.len,slab-.45,0),E.at(E.len,slab-.45,-.6),E.at(0,slab-.45,-.6)];
+      batches.plaster.quad(...s,grey);batches.plaster.quad(s[3],s[2],s[1],s[0],grey);
+    }
+    for(const i of [2,3,4,5]){
+      const e=edges[i],g=u=>{const [x,,z]=e.at(u,0,.4);return ground(x,z);};
+      const n=Math.ceil(e.len/1.5);
+      for(let k=0;k<n;k++){const a=e.len*k/n,b=e.len*(k+1)/n;facadePanel(e,"plaster",a,b,g(a)-.2,g(b)-.2,slab,slab,grey,.025);}
+    }
   } else if(number===160){
     const nose=edges[10],side=edges[9],rear=segment([-119.40,223.8],[-125.9,230.3],1);
     const u=nose.len*.43, sill=-10.76, head=-8.56;
