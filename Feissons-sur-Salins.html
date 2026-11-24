@@ -834,6 +834,8 @@ let roadsideBounds=null;
 const groundFloors=[
   // Lavoir on the D89B: the shelter straddles the southern border of the roadside7 patch (z = 18).
   {a:[-71.5,23.7],along:[.69048,-.72336],u:[-.05,6.13],d:[-2.50,.25],level:54.30,feather:.15},
+  // East patio of the Maison du Villard (slab top 7.93): the slope rose through the pavers (owner's review).
+  {a:[-62.55,201.65],along:[.98499,-.17263],u:[6.1,11.75],d:[-5.5,-1.45],level:7.78,feather:.25},
   // Bread oven shelter of Le Villard: its floor slab is level; the slope rose 1 m inside it.
   {a:[-47.52,263.48],along:[.898,-.439],u:[0,7.13],d:[-2.79,1.37],level:-17.48,feather:.3}
 ].map(f=>{
@@ -13779,6 +13781,15 @@ function addSurveyHouse(){
     glazed(east,east.len*.33,8.54,9.79,1.07,2);
     for(const sgn of [-1,1])shutter(east,east.len*.33+sgn*(1.07*.5+.33),9.16,.56,1.25,sgn);
     for(const sgn of [-1,1])shutter(east,east.len*.73+sgn*.24,11.76,.46,.97,sgn);
+    // Entry door on the patio, between the window and the north corner (owner's review): plank door with
+    // a small glazed panel, white lintel and a stone sill, standing on the patio slab (7.93 m).
+    const du=east.len*.79,dy=7.93;
+    fixtureBox(east,"timber",du,dy+1.03,.06,.95,2.06,.1,0x7a5236);
+    for(let k=1;k<6;k++)fixtureBox(east,"timber",du-.475+k*.158,dy+1.03,.115,.012,2.02,.012,0x5a3b24);
+    fixtureBox(east,"glass",du,dy+1.62,.12,.42,.42,.02,0x404a50);
+    fixtureBox(east,"paint",du,dy+2.13,.08,1.15,.12,.14,0xe6e2d6);
+    fixtureBox(east,"stone",du,dy+.03,.18,1.15,.06,.3,0xbab3a6);
+    fixtureBox(east,"iron",du+.33,dy+1.0,.13,.1,.03,.05,0x2a2a2a);
   }
 
   // Garage door on East-North-East gable extension (facades[3], u = wRight + 1.58, v = 5.45..9.05)
@@ -13864,7 +13875,8 @@ function addSurveyHouse(){
   // and to the west. At the back a rendered wall continues the house for a good metre, then rough
   // stone holds the garden; the slab corner stands on a slim steel post. There is no pillar or door.
   localBox("homePlaster",wLeft-.62,2.50,6.35,1.24,.24,2.90,0xf3efe6);
-  localBox("stone",(terraceLeft+wLeft-1.24)/2,2.50,6.35,wLeft-1.24-terraceLeft,.30,2.90,0x8f8a80);
+  // Same continuous rubble wall and stone scale as the garden retaining wall next to it (owner's review).
+  rubbleWall([terraceLeft,2.50],[wLeft-1.24,2.50],(u,v)=>Math.min(sample(u,v),sample(u,v-.3))-.3,7.70,.15,false,0x8f8a80);
   localBeam("iron",[terraceLeft+.09,-1.76,sample(terraceLeft+.09,-1.76)-.1],[terraceLeft+.09,-1.76,7.68],.035,0x6f7473,true);
   // Two white sun loungers (transats) on the West concrete terrace return
   for(const [lu,lv] of [[-4.65,2.05],[-4.55,.85]]){
@@ -13896,12 +13908,34 @@ function addSurveyHouse(){
   const wallStart=[-5.80,2.88],wallEnd=[-10.15,3.92];
   const wallLen=Math.hypot(wallEnd[0]-wallStart[0],wallEnd[1]-wallStart[1]);
   const wallYaw=Math.atan2(wallEnd[1]-wallStart[1],wallEnd[0]-wallStart[0]);
-  for(let i=0;i<11;i++){
-    const t=(i+.5)/11;
-    const wu=mix(wallStart[0],wallEnd[0],t),wv=mix(wallStart[1],wallEnd[1],t);
-    const bot=Math.min(sample(wu,wv)-.45,sample(wu,wv-.45)-.25),topH=7.86;
-    if(topH>bot+.05){
-      localBox("stone",wu,wv,(bot+topH)*.5,wallLen/11+.08,.46,topH-bot,0xb0a794,wallYaw);
+  // One continuous wall (owner's review): 11 separate boxes each mapped the stone texture on their own
+  // faces, so the joints showed as vertical seams and the stones changed size from box to box. Faces
+  // are drawn with world-scaled UVs at about 1.7 times the facade scale (larger stones, as in reality).
+  rubbleWall(wallStart,wallEnd,(u,v)=>Math.min(sample(u,v)-.45,sample(u,v-.45)-.25),7.86,.23,true,0xb0a794);
+  function rubbleWall(a,b,botFn,topH,half,cap,shade){
+    const wallLen=Math.hypot(b[0]-a[0],b[1]-a[1]),stoneShade=color(shade),capShade=color(0xbcb4a3);
+    const P=(t,d,h)=>{const u=mix(a[0],b[0],t),v=mix(a[1],b[1],t);
+      const nu=-(b[1]-a[1])/wallLen,nv=(b[0]-a[0])/wallLen;return position(u+nu*d,v+nv*d,h);};
+    const botAt=t=>botFn(mix(a[0],b[0],t),mix(a[1],b[1],t));
+    const n=Math.max(2,Math.ceil(wallLen/.2)),uv=(s,h)=>[s*.26,h*.23];
+    for(let k=0;k<n;k++){
+      const t0=k/n,t1=(k+1)/n,s0=t0*wallLen,s1=t1*wallLen,b0=botAt(t0),b1=botAt(t1);
+      for(const d of [-half,half]){
+        const q=[P(t0,d,b0),P(t1,d,b1),P(t1,d,topH),P(t0,d,topH)],w=[uv(s0,b0),uv(s1,b1),uv(s1,topH),uv(s0,topH)];
+        batches.stone.quad(...q,stoneShade,w);batches.stone.quad(q[3],q[2],q[1],q[0],stoneShade,[w[3],w[2],w[1],w[0]]);
+      }
+      if(!cap)continue;
+      const c=[P(t0,-half-.03,topH+.07),P(t1,-half-.03,topH+.07),P(t1,half+.03,topH+.07),P(t0,half+.03,topH+.07)];
+      batches.stone.quad(...c,capShade,[uv(s0,0),uv(s1,0),uv(s1,.5),uv(s0,.5)]);
+      batches.stone.quad(c[3],c[2],c[1],c[0],capShade);
+      for(const d of [-half-.03,half+.03]){
+        const f=[P(t0,d,topH),P(t1,d,topH),P(t1,d,topH+.07),P(t0,d,topH+.07)];
+        batches.stone.quad(...f,capShade);batches.stone.quad(f[3],f[2],f[1],f[0],capShade);
+      }
+    }
+    for(const t of [0,1]){
+      const b=botAt(t),e=[P(t,-half,b),P(t,half,b),P(t,half,topH),P(t,-half,topH)],w=[uv(0,b),uv(2*half,b),uv(2*half,topH),uv(0,topH)];
+      batches.stone.quad(...e,stoneShade,w);batches.stone.quad(e[3],e[2],e[1],e[0],stoneShade,[w[3],w[2],w[1],w[0]]);
     }
   }
   // Narrow terrain-blended olive turf fill behind retaining wall where LiDAR terrain drops below 7.86
@@ -14052,7 +14086,10 @@ function addSurveyHouse(){
       let u=x0+(row%2)*.08;
       while(u<x1-.08){
         const r=.045+random()*.089;
-        const h=5.55+row*.166+(random()-.5)*.067;
+        // Stacked on the ground under each log (owner's review: the stack floated above the falling
+        // ground at a fixed 5.55 m).
+        const g=Math.min(sample(u,-1.45-.3),sample(u,-1.45+.3))+.05;
+        const h=g+r+row*.166+(random()-.5)*.03;
         firewood(u,-1.45+random()*.11,h,r,.46+random()*.26,random()<.43);
         u+=r*1.79;
       }
