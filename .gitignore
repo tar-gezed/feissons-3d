@@ -3,3 +3,15 @@
 
 # Savoie PCRS 5 cm tiles fetched on demand by tools/review/pcrs.py.
 /tools/review/cache/pcrs/
+
+# Node / Vite build artifacts
+node_modules/
+dist/
+.vite/
+
+# Python / E2E artifacts
+__pycache__/
+*.pyc
+.venv/
+test-results/
+playwright-report/

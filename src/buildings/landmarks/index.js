@@ -1,0 +1,40 @@
+export { sundial, addChurch } from "./church.js";
+export { finishSaintJoseph, addChapels } from "./chapels.js";
+export { civicParts, addCivicCampus, addVillageHall } from "./civic.js";
+export { addVillardComplex } from "./villardComplex.js";
+export { addJosephBarn, addSaintJosephBarnFront } from "./josephBarn.js";
+export { highlightedHouseId, addSurveyHouse } from "./surveyHouse.js";
+export { lodgingIds, lodgingById, addLodgingFronts, addPhotoVerifiedBuildings } from "./lodging.js";
+export {
+  makeCrossFence,
+  addCrossPines,
+  crossPlatform,
+  cupuleStones,
+  coveredBasins,
+  addVillardOvenShelter,
+  addVillardWoodShed,
+  addCoveredBasins,
+  basinDuVirage,
+  basin,
+} from "./heritage.js";
+export {
+  addMainRoadEdges,
+  addVillardBendWall,
+  addCouventBendRail,
+  addMaterialStacks,
+  addRoadsideWalls,
+  addSharedStonePorch,
+  addVillardBendFixtures,
+  addFixtures,
+} from "./roadside.js";
+export {
+  addFarmAboveVillard,
+  addRoadsideBasin140,
+  addVillardTrackShelter,
+  addAboveD89bChalet,
+  addLowerLaneWorkshop,
+  addLaneEndChalet,
+  addVillardOrchardChalet,
+  addLowerVillardChalet,
+  addVirageChalet,
+} from "./houses.js";

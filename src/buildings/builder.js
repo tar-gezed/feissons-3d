@@ -1,0 +1,426 @@
+import * as T from "three";
+import { clamp, color, mix, noise, seedRandom, timeSlicer } from "../core/utils.js";
+import {
+  addProfileRoof,
+  balcony,
+  ball,
+  beam,
+  box,
+  facadeColors,
+  facadePanel,
+  faceToward,
+  fixtureBox,
+  roofProfileShape,
+  segment,
+  signedArea,
+  timberColors,
+  topTri,
+  windowFrame,
+} from "./primitives.js";
+import { bindBuildings, getBuildingContext } from "./context.js";
+import {
+  addReconstructedFacadeDetails,
+  addReconstructedRoof,
+  lowestRoofAlong,
+  pcrsRoofMaterial,
+  pcrsRoofTint,
+  reconstructedFacades,
+  reconstructedRoofFixtures,
+  renderedStepWalls,
+  roofWallSpans,
+} from "./roofs.js";
+import { addStreetFacade, bindFacades, streetFacades, villardBarnArches } from "./facades/index.js";
+import { civicParts } from "./landmarks/civic.js";
+import { addVillardWoodShed, coveredBasins } from "./landmarks/heritage.js";
+import {
+  addAboveD89bChalet,
+  addLaneEndChalet,
+  addLowerLaneWorkshop,
+  addLowerVillardChalet,
+  addRoadsideBasin140,
+  addVillardOrchardChalet,
+  addVillardTrackShelter,
+  addVirageChalet,
+} from "./landmarks/houses.js";
+import { lodgingById } from "./landmarks/lodging.js";
+import { addSharedStonePorch } from "./landmarks/roadside.js";
+import { highlightedHouseId } from "./landmarks/surveyHouse.js";
+
+export async function addBuildings(ctx = null) {
+  const resolved = ctx ? bindBuildings(ctx) : getBuildingContext();
+  const { geo, batches, ground, slice: passedSlice } = resolved;
+  if (batches && geo) bindFacades({ batches, geo });
+  const accent = new Map();
+  const sharedExtensions=new Set(Object.values(geo.roofScans).flatMap(scan=>scan.joinedFootprints??(scan.joinedFootprint?[scan.joinedFootprint]:[])));
+  // 176 (BATIMENT0000000216586930): a 5 m-high BD TOPO block west of the sheds below the parking; the
+  // Savoie PCRS 5 cm shows only tree cover there and Street View sDH9N / Z48HXH (13 m, Oct. 2024) show
+  // the hedge and nothing above it. It stood as a lone stone tower: left out.
+  const vacantFootprints=new Set([...(geo.surveyedVacantFootprints??[]),"BATIMENT0000000216586930"]);
+  const slice = passedSlice ?? timeSlicer();
+  for (const [rings, roof, base, rgb, style, near, landmark, axis, fid] of geo.buildings) {
+    await slice();
+    if(vacantFootprints.has(fid))continue;
+    if(fid==="BATIMENT0000000216583934"){addRoadsideBasin140(resolved);continue;}
+    if(fid==="BATIMENT0000000216583868"){addVirageChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000216583933"){addVillardWoodShed(resolved);continue;}
+    if(fid==="BATIMENT0000000216583912"){addVillardTrackShelter(resolved);continue;}
+    if(fid==="BATIMENT0000000216583919"){addVillardOrchardChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000295082920"){addLaneEndChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000216583900"){addLowerLaneWorkshop(resolved);continue;}
+    if(fid==="BATIMENT0000000216583928"){addAboveD89bChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000334738873"){addLowerVillardChalet(resolved);continue;}
+    if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.villardComplex.id||fid===geo.josephBarn.id||fid===geo.farm101.id||civicParts.has(fid)||coveredBasins.has(fid))continue;
+    const scan=geo.roofScans[fid];
+    const reconstructed=scan?.streetModel?null:geo.reconstructedRoofs[fid];
+    const detailedScan=scan&&fid!=="BATIMENT0000000216583927";
+    const ring=rings[0];
+    const center=ring.reduce((s,p)=>[s[0]+p[0]/ring.length,s[1]+p[1]/ring.length],[0,0]);
+    const close=Boolean(near);
+    const random=seedRandom((Math.round(center[0]*31+center[1]*91)+63244)>>>0);
+    const evidence=geo.residentialPalette[fid],street=streetFacades[fid];
+    const facade=reconstructed&&reconstructedFacades[fid];
+    const lodging=lodgingById.get(fid);
+    const name=lodging==="next"?"yodineNeighbor":lodging;
+    const roofProfile=name&&geo.roofProfiles?.[name]?roofProfileShape(geo.roofProfiles[name],lodging==="tredard"?.61:.54):null;
+    const solar=fid==="BATIMENT0000000216583862";
+    const isChurch=landmark==="church",isChapel=landmark==="chapel",isMairie=landmark==="mairie";
+    const isVillardChapel=fid==="BATIMENT0000000334738825";
+    const presbytery=fid==="BATIMENT0000000216583860";
+    const modernHall=fid==="BATIMENT0000000295082975";
+    const roofMin=reconstructed?.minHeight??Math.min(...ring.map(p=>p[2]));
+    const roofTop=reconstructed?.maxHeight??Math.max(...ring.map(p=>p[2]));
+    const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(presbytery?0xf2f1e8:modernHall?0xe8e5d9:isChurch?0xf7f4e9:isVillardChapel?0xf4f2ec:isChapel?0xe8cfc6:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
+    const timber=color(facade?.wood||street?.wood||(lodging==="yodine"?0xb57b4b:null)||evidence?.wood||timberColors[Math.floor(random()*timberColors.length)]);
+    const stone=color(facade?.stone||street?.stone||(isChurch?0xc6b7a2:0xb1a18f)).multiplyScalar(facade?.stone||street?.stone?1:.84+random()*.24);
+    // The village rubble is grey gneiss and schist: keep each tint's value but take 60 % of its
+    // beige cast out, which the warm evening light would otherwise push to tan (Street View 2024).
+    {const l=(stone.r+stone.g+stone.b)/3;stone.r=mix(stone.r,l,.6);stone.g=mix(stone.g,l,.6);stone.b=mix(stone.b,l*1.02,.6);}
+    const isBarn=facade?.balcony?false:evidence?Boolean(evidence.simple):style===1||random()<.14;
+    const oldWall=street?.masonry??(evidence?Boolean(evidence.stone):close&&!isChurch&&!isChapel&&!isMairie&&!isVillardChapel&&!presbytery&&!modernHall&&random()<.35);
+    const woodUpper=facade?.wood?true:street?Boolean(street.wood):evidence?Boolean(evidence.wood):!isChurch&&!isChapel&&!isMairie&&!isVillardChapel&&!presbytery&&!modernHall&&(isBarn||random()<.70);
+    const roofColor=pcrsRoofTint[fid]!=null?color(pcrsRoofTint[fid]):reconstructed?.color!=null?color(reconstructed.color):street?.roof?color(street.roof):evidence?color(evidence.roof):new T.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,T.SRGBColorSpace);
+    const metal=isChurch||isMairie||(!isChapel&&random()<.72);
+    const roofType=pcrsRoofMaterial[fid]??reconstructed?.material??street?.roofType??(street?.rust||evidence?.rust?"rustedZinc":modernHall?"dirt":presbytery?"slate":street||evidence||metal||solar?"zinc":"slate");
+    const edges=[];
+    const verandas=facade?.balcony??(evidence?Boolean(evidence.balcony):close&&!isBarn&&!landmark&&!isVillardChapel&&!presbytery&&!modernHall&&random()<.58);
+    const eaveBoards=(woodUpper||metal||isChurch||isChapel)&&street?.number!==40&&street?.number!==27&&street?.number!==46&&street?.number!==54&&street?.number!==89&&street?.number!==93&&!street?.plainRoof;
+    const chapelHeight=(u,v)=>239.953-.47249*Math.max(0,-.0543-u)-.48302*Math.max(0,u+.0543)-.00277*v;
+    const chapelAt=(u,v,h=chapelHeight(u,v))=>[-45.28+.892*u+.453*v,h,-525.39-.453*u+.892*v];
+    const chapelRing=[[-1.86,.49],[-.0543,.49],[1.85,.49],[1.85,5.73],[-.0543,5.73],[-1.86,5.73]]
+      .map(([u,v])=>{const [x,y,z]=chapelAt(u,v);return [x,z,y-.11];});
+    const rearRoof=lodging==="yodine"&&geo.roofProfiles?.yodineRear?roofProfileShape(geo.roofProfiles.yodineRear,.43):null;
+    const wallRings=reconstructed?(reconstructed.rings??rings):isChapel?[chapelRing]:roofProfile?[roofProfile.ring]:scan?.wallRing?[scan.wallRing]:rings;
+    // 162 (covered terrace) and 163 (loggia) of chalet 120 are open structures built in its branch.
+    const openStructure=fid==="BATIMENT0000000216583856"||fid==="BATIMENT0000000216583859";
+    for(const [j,r] of openStructure?[]:wallRings.entries()){
+      const orientation=Math.sign(signedArea(r))||1;
+      for(let i=0;i<r.length;i++){
+        const a=r[i],b=r[(i+1)%r.length];
+        if(Math.hypot(a[0]-b[0],a[1]-b[1])<.035)continue;
+        const e=segment(a,b,orientation);
+        const chapelMasonry=isChapel&&(e.normal[0]*.453+e.normal[1]*.892<.80);
+        if(j===0)edges.push(e);
+        if(j===0&&(street?.number===175&&i===1||street?.number===73&&i<2||street?.number===47&&i<2||
+          street?.number===81&&(i===1||i===2)||street?.number===111&&e.normal[0]>.78&&e.normal[1]>.28||
+          street?.number===5&&i===5))continue;
+        const groundA=close?Math.min(base+.05,ground(a[0],a[1]))-.20:base-.29;
+        const groundB=close?Math.min(base+.05,ground(b[0],b[1]))-.20:base-.29;
+        const shed=lodging==="roadBarnWest"||lodging==="roadBarnEast";
+        const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="yodine"?(e.normal[1]<-.62?57.80:61.03):lodging==="next"?58.68:lodging==="tredard"?base+3.11:
+          // 129: only the lower (north) volume has boards under its eaves; the tall volume is ochre render up
+          // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
+          lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:
+          lodging==="schoolSoutheast"?base+2.87:Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
+        const plinth=street?.floor??Math.min(roofMin-.24,base+(street?.number===35?.15:isChurch?.80:isVillardChapel?.22:close?.61:.28));
+        const concreteBlock=typeof street?.block==="function"?street.block(e):street?.block;
+        const masonry=typeof facade?.masonry==="function"?facade.masonry(e):facade?.masonry??(typeof street?.masonry==="function"?street.masonry(e,i):oldWall);
+        const lowerMaterial=concreteBlock?"block":masonry?"stone":"plaster";
+        const lowerColor=street?.number===28&&i===17?color(0x859173):masonry||concreteBlock?stone:typeof facade?.wall==="function"?color(facade.wall(e)):plaster;
+        const useScanWall=detailedScan&&!reconstructed&&!roofProfile&&j===0;
+        const roofA=useScanWall?scan.wall[i]:a[2];
+        const roofB=useScanWall?scan.wall[(i+1)%r.length]:b[2];
+        const upperA=Math.max(roofA,groundA+1),upperB=Math.max(roofB,groundB+1);
+        const roofJoins=reconstructed?.wallJoins?.[j]?.[i]??(j===0?reconstructed?.joins?.[i]:null);
+        const repair=reconstructed?roofJoins:!roofProfile&&j===0?scan?.joins?.[i]:null;
+        let spans=roofWallSpans(repair,upperA,upperB,reconstructed?0:.035);
+        const sharedPorch=fid==="BATIMENT0000000216586881"&&j===0&&i===10;
+        const openGarage=street?.number===76&&j===0&&e.normal[1]>.85&&Math.abs(b[0]-a[0])>.1;
+        const carport=j===0&&street?.number===122&&i===3;
+        // 120: the loggia (BD TOPO 163) opens the gable (edge 5) and its south-east end (edge 6) above
+        // the first floor; the covered terrace (162) opens the north-west band (edges 0-4) under the eave.
+        const gallery=j===0&&street?.number===120&&(i===5||i===6);
+        const terrace120=j===0&&street?.number===120&&i<=4;
+        const openBarn142=j===0&&street?.number===142&&i===1;
+        // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
+        const garage114=j===0&&street?.number===114&&(i===4||i===5);
+        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5||street?.number===68&&(i===2||i===3)||street?.number===38&&i===4)||terrace120;
+        const roadBays=j===0&&street?.number===42&&i<2;
+        const barnLoft=j===0&&(street?.number===9&&i>=4||street?.number===136&&(i===2||i===3));
+        const annexPorch=j===0&&street?.number===34&&i===6;
+        const logShed=j===0&&street?.number===155&&i!==0;
+        const terraceArch=street?.number===29&&i===28;
+        const arches=j!==0?[]:terraceArch?[[e.len*.57,.71,60.27,.65]]:
+          street?.number===41&&i===29?[[e.len*.494,.86,-19.72,.64]]:
+          street?.number===41&&i===27?villardBarnArches:[];
+        const stoneArch=arches.length>0;
+        const archRoof=(u,spanCenter)=>{
+          const [center,radius,spring,rise]=arches.find(([center,radius])=>Math.abs(spanCenter-center)<=radius+e.len*.0001);
+          return spring+rise*Math.sqrt(Math.max(0,1-((u-center)/radius)**2));
+        };
+        const archCuts=arches.flatMap(([center,radius])=>Array.from({length:15},(_,k)=>
+          (center+radius*Math.cos(k*Math.PI/14))/e.len));
+        const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
+          [(center-radius)/e.len,(center+radius)/e.len]):roadBays?(i===0?[[.65,.99]]:[[.05,.82]]):sharedPorch?[[.51,.83]]:openGarage?[[100.51,102.58],[106.24,109.18]].map(
+          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===68?(i===2?[[.377,.995]]:[[.03,.97]]):street?.number===38?[[.214,.925]]:terrace120?[[0,1]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?(i===5?[[.5696,1]]:[[0,1]]):[];
+        const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
+        const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
+        const isOpen=(t)=>ranges.some(([a,b])=>t>=a-.0001&&t<=b+.0001);
+        if(bounds){
+          spans=spans.flatMap(([a,b,h0,h1])=>{
+            const levels=[a,...bounds.filter(t=>t>a+.0001&&t<b-.0001),b];
+            const height=t=>mix(h0,h1,(t-a)/(b-a));
+            return levels.slice(1).map((t,j)=>[levels[j],t,height(levels[j]),height(t)]);
+          });
+        }
+        if(close&&street?.floor==null){
+          const plasterFoot=isVillardChapel||street?.number===151||street?.number===45||lodging==="yodine";
+          const material=plasterFoot?"plaster":concreteBlock?"block":"stone";
+          const shade=plasterFoot?color(street?.number===151?0xc9c5b5:0xd9d2bf):stone;
+          if(openGarage||shedOpening||carport||roadBays||stoneArch||logShed||annexPorch){
+            for(const [a,b] of spans)if(!isOpen((a+b)*.5)){
+              facadePanel(e,material,e.len*a,e.len*b,mix(groundA,groundB,a),mix(groundA,groundB,b),plinth,plinth,shade);
+            }
+          }else facadePanel(e,material,0,e.len,groundA,groundB,plinth,plinth,shade);
+        }
+        for(const [start,end,ha,hb] of spans){
+          if(logShed&&i>=4)continue;
+          if(barnLoft){
+            const h=street.number===9?47.08:45.88;
+            facadePanel(e,"stone",e.len*start,e.len*end,plinth,plinth,Math.min(ha,h),Math.min(hb,h),stone);
+            continue;
+          }
+          const x0=e.len*start,x1=e.len*end;
+          const opening=isOpen((start+end)*.5);
+          if(gallery&&opening){
+            // Closed white ground floor up to the loggia floor, open above it up to the eave beam;
+            // the recessed back wall, its return and the railing are drawn in the 120 branch.
+            const deck=65.5,headA=Math.max(deck,ha-.2),headB=Math.max(deck,hb-.2);
+            facadePanel(e,lowerMaterial,x0,x1,plinth,plinth,deck,deck,lowerColor);
+            facadePanel(e,"timber",x0,x1,headA,headB,ha,hb,timber);
+            continue;
+          }
+          const lintel=annexPorch?50.64:logShed?Math.min(ha,hb)-.12:roadBays?Math.min(ha,hb)-.19:openGarage?40.81:shedOpening?Math.min(ha,hb)-.18:carport?Math.min(ha,hb)-.16:72.80;
+          const lowA=opening?(stoneArch?archRoof(x0,(x0+x1)*.5):Math.max(plinth,Math.min(ha,lintel))):close?plinth:mix(groundA,groundB,start);
+          const lowB=opening?(stoneArch?archRoof(x1,(x0+x1)*.5):Math.max(plinth,Math.min(hb,lintel))):close?plinth:mix(groundA,groundB,end);
+          const ta=Math.max(lowA+.025,ha),tb=Math.max(lowB+.025,hb);
+          const bayX=e.at((x0+x1)*.5,0)[0];
+          if(street?.number===27&&e.normal[1]<-.91&&bayX<-104.82)continue;
+          if(woodUpper&&close){
+            const splitA=clamp(splitY,lowA,ta),splitB=clamp(splitY,lowB,tb);
+            if(!street?.floor)facadePanel(e,lowerMaterial,x0,x1,lowA,lowB,splitA,splitB,lowerColor);
+            if(street?.number===32){
+              const eaves=51.76;
+              const h0=clamp(eaves,splitA,ta),h1=clamp(eaves,splitB,tb);
+               facadePanel(e,"freshTimber",x0,x1,splitA,splitB,h0,h1,timber,0,true);
+               facadePanel(e,"freshTimber",x0,x1,h0,h1,ta,tb,timber);
+            }else if(gableRecess==null||(start+end)*.5<gableRecess){
+              facadePanel(e,"timber",x0,x1,splitA,splitB,ta,tb,timber,0,street?.horizontal);
+            }
+          }else{
+            facadePanel(e,chapelMasonry?"stone":lowerMaterial,x0,x1,lowA,lowB,ta,tb,chapelMasonry?stone:lowerColor);
+          }
+          const beneathSharedRoof=fid==="BATIMENT0000000216586881"&&i>=10;
+          if(close&&eaveBoards&&!reconstructed&&!beneathSharedRoof&&lodging!=="schoolWest"&&e.len>1.1&&x1-x0>.025){
+            beam("timber",e.at(x0,ta-.04,.10),e.at(x1,tb-.04,.10),.13,timber);
+          }
+        }
+        if(close&&eaveBoards&&e.len>1.1){
+          // Church: no rafter stubs; they stood out of the wall top under the soffit (owner's rule on hooks).
+          if(isChapel){
+            const count=Math.floor(e.len/.89);
+            for(let n=0;n<=count;n++){
+              const f=(n+.25)/(count+1),h=mix(upperA,upperB,f)-.105;
+              beam("timber",e.at(e.len*f,h,-.12),e.at(e.len*f,h,isChurch?.61:.47),.105,0x80684d);
+            }
+          }
+        }
+        if(sharedPorch)addSharedStonePorch(e, resolved);
+        const customFront=street&&(street.number!==132||e.normal[1]>.85);
+        if(!close||landmark||isVillardChapel||presbytery||modernHall||lodging||customFront||sharedPorch||j>0||e.len<2.2)continue;
+        const low=Math.max(ground(e.at(e.len*.5,0,.3)[0],e.at(e.len*.5,0,.3)[2]),base);
+        const edgeHeight=roofJoins?.length?Math.max(...spans.flatMap(span=>span.slice(2))):Math.min(a[2],b[2]);
+        const h=edgeHeight-low;
+        if(h<2.0)continue;
+        if(reconstructed&&addReconstructedFacadeDetails(fid, e, i, low, edgeHeight, timber, spans, resolved))continue;
+        if(evidence?.loft&&e.normal[1]>.48&&e.len>3.0){
+          const opening=e.len*.52,center=e.len*.49;
+          const reveal=Math.min(1.28,h*.31);
+          // A wide opening needs to fit below the eaves over its whole width.
+          const from=(center-opening*.53)/e.len,to=(center+opening*.53)/e.len;
+          const ceiling=roofJoins?lowestRoofAlong(spans,from,to,edgeHeight):edgeHeight;
+          const y=Math.min(edgeHeight-Math.max(.78,h*.19),ceiling-reveal*.5-.18);
+          if(y-reveal*.5>low+1.8){
+            fixtureBox(e,"timber",center,y,.06,opening,reveal,.101,0x554639);
+            fixtureBox(e,"paint",center,y,.112,opening*.89,reveal*.87,.024,0x34312a);
+            for(let j=0;j<5;j++)fixtureBox(e,"timber",center+opening*(j/4-.5),y,.137,.083,reveal,.073,0x6b5240);
+            fixtureBox(e,"timber",center,y-reveal*.47,.15,opening*1.03,.097,.096,0x725f4c);
+          }
+        }
+        const columns=Math.max(1,Math.floor(e.len/(isBarn?4.9:2.5)));
+        const floors=Math.min(3,Math.max(1,Math.floor((h-.55)/2.2)));
+        const shutterColor=evidence?.shutter?color(evidence.shutter):isBarn?timber:random()<.24?color(0x596460):timber;
+        const balconySide=verandas&&e.len>3.4&&h>4.6&&(evidence?e.normal[1]>.55:e.normal[1]>.46||e.normal[0]<-.7);
+        const balconyFloor=f=>balconySide&&(f===1||evidence?.balcony===2&&f===2);
+        for(let f=0;f<floors;f++){
+          const y=low+1.55+f*2.28;
+          if(y+1.05>edgeHeight)continue;
+          for(let k=0;k<columns;k++){
+            const w=e.len*(k+1)/(columns+1);
+            if(repair?.length){
+              const f=w/e.len;
+              const span=spans.find(([a,b])=>f>=a&&f<=b);
+              if(span&&y+.81>mix(span[2],span[3],(f-span[0])/(span[1]-span[0])))continue;
+            }
+            if(isBarn&&f===0&&k===Math.floor(columns/2)&&e.normal[1]>.05) {
+              fixtureBox(e,"timber",w,low+1.01,.05,Math.min(1.67,e.len*.42),2.02,.125,timber);
+            } else {
+              windowFrame(e,w,y,isBarn?.54:.73+random()*.23,isBarn?.60:.96+random()*.26,shutterColor,evidence?Boolean(evidence.shutter):!isBarn&&random()<.76);
+              if(!evidence&&f===1&&balconySide&&random()<.44){
+                fixtureBox(e,"timber",w,y-.58,.22,.92,.20,.24,0x72513a);
+                for(let j=0;j<5;j++){
+                  const [x,Y,z]=e.at(w-.35+j*.17,y-.41+random()*.05,.28);
+                  ball("paint",x,Y,z,.079,.07,.07,0,j%2?0xaa3530:0xd96350);
+                }
+              }
+            }
+          }
+          if(balconyFloor(f)&&(!roofJoins||roofJoins.every(([, ,h0,h1])=>Math.min(h0,h1)>y+.4))){
+            balcony(e,e.len*.5,y-1.08,e.len*.86,timber);
+          }
+        }
+        if (!evidence && isBarn && e.normal[1]>.15 && e.len>4 && random()<.45) {
+          for(let row=0;row<5;row++)for(let k=0;k<10;k++){
+            const [x,y,z]=e.at(.53+k*.18,low+.10+row*.147,.34+(row%2)*.02);
+            const end=e.at(.53+k*.18,y,.70);
+            beam("timber",[x,y,z],end,.073,0xa17950,true);
+          }
+        }
+      }
+    }
+    if(rearRoof){
+      const r=rearRoof.ring, edges=[];
+      for(let i=0;i<r.length;i++){
+        const a=r[i],b=r[(i+1)%r.length],e=segment(a,b,Math.sign(signedArea(r)));
+        facadePanel(e,"timber",0,e.len,62.63,62.63,a[2],b[2],color(0x94664c));edges.push(e);
+      }
+      const face=faceToward({edges},[0,-1]);
+      for(const f of [.25,.63])windowFrame(face,face.len*f,67.18,.93,1.31,color(0x7d5d49),false);
+      addProfileRoof(rearRoof,"zinc",roofColor);
+    }
+    const fall=[-axis[1],axis[0]];
+    const overhang=close?(street?.overhang??(isChurch?.66:isVillardChapel?.63:isChapel?.43:modernHall?.65:isMairie?.16:.38)):.03;
+    const roofUv=(p)=>[(p[0]*axis[0]+p[2]*axis[1])*.28,(p[0]*fall[0]+p[2]*fall[1])*.25+p[1]*.14];
+    const expand=(x,z,y)=>{
+      const r=Math.hypot(x-center[0],z-center[1]);
+      const a=1+overhang/Math.max(r,1);
+      return [center[0]+(x-center[0])*a,y+.055,center[1]+(z-center[1])*a];
+    };
+    if(isVillardChapel){
+      // Its separate eaves and open bell gable are built in finishSaintJoseph.
+    }else if(isChapel){
+      const material=batches.slate,shade=color(0x777b7d),oak=color(0xb99370);
+      for(const [u0,u1] of [[-2.70,-.0543],[-.0543,2.82]]){
+        const v0=-.15,v1=6.49, a=chapelAt(u0,v0),b=chapelAt(u1,v0),c=chapelAt(u1,v1),d=chapelAt(u0,v1);
+        topTri(material,a,b,c,shade,[[0,0],[1,0],[1,2]]);
+        topTri(material,a,c,d,shade,[[0,0],[1,2],[0,2]]);
+        const under=(u,v)=>chapelAt(u,v,chapelHeight(u,v)-.085);
+        topTri(batches.timber,under(u0,v0),under(u1,v0),under(u1,v1),oak,[[0,0],[1,0],[1,2]]);
+        topTri(batches.timber,under(u0,v0),under(u1,v1),under(u0,v1),oak,[[0,0],[1,2],[0,2]]);
+        for(const v of [v0,v1]){
+          beam("zinc",chapelAt(u0,v,chapelHeight(u0,v)-.036),chapelAt(u1,v,chapelHeight(u1,v)-.036),.105,0x939b9e);
+          for(let i=1;i<=5;i++){
+            const u=mix(u0,u1,i/6),inner=v<0?.79:5.55;
+            beam("timber",chapelAt(u,v,chapelHeight(u,v)-.16),chapelAt(u,inner,chapelHeight(u,inner)-.16),.090,0x947150);
+          }
+        }
+      }
+      for(const u of [-2.70,2.82])beam("zinc",chapelAt(u,-.14,chapelHeight(u,-.14)-.09),chapelAt(u,6.49,chapelHeight(u,6.49)-.09),.091,0x9ba09c,true);
+    }else if(reconstructed){
+      const fascia=street?.fascia?color(street.fascia):roofColor;
+      reconstructed.pcrsTint=pcrsRoofTint[fid]!=null;
+      // Purlin ends under the verges are off: where a verge has little or no overhang they stood on
+      // the wall or in the air ("crochets dans le vide", owner's review, 22 Nov 2026).
+      addReconstructedRoof(reconstructed, roofType, roofColor, fascia, timber, roofUv, false,
+        renderedStepWalls.has(fid) ? ["plaster", plaster] : null, resolved);
+      for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
+        const yaw=-Math.atan2(axis[1],axis[0]);
+        box(mat,x,(foot+top)*.5,z,width,top-foot,width,yaw,shade);
+        box("zinc",x,top,z,width+.11,.09,width+.11,yaw,0x7e8180);
+      }
+    }else if(roofProfile){
+      addProfileRoof(roofProfile,roofType,roofColor);
+    }else if(detailedScan){
+      const [verts,mesh]=[[],scan.fill?scan.mesh.concat(scan.fill):scan.mesh],boundary=new Map();
+      for(let i=0;i<mesh.length;i+=3)verts.push([mesh[i],mesh[i+2]+.03,mesh[i+1]]);
+      function addEdge(a,b){
+        const ka=a.map(v=>v.toFixed(4)).join(","),kb=b.map(v=>v.toFixed(4)).join(",");
+        const k=ka<kb?ka+"|"+kb:kb+"|"+ka;
+        if(boundary.has(k))boundary.delete(k);else boundary.set(k,[a,b]);
+      }
+      for(let i=0;i<verts.length;i+=3){
+        const [p,q,r]=verts.slice(i,i+3);
+        topTri(batches[roofType],p,q,r,roofColor,[roofUv(p),roofUv(q),roofUv(r)]);
+        addEdge(p,q);addEdge(q,r);addEdge(r,p);
+      }
+      const fascia=street?.fascia?color(street.fascia):roofColor;
+      for(const [p,q] of boundary.values()){
+        const a=[p[0],p[1]-.18,p[2]],b=[q[0],q[1]-.18,q[2]];
+        batches.zinc.quad(q,p,a,b,fascia);
+      }
+      const [stepMat,stepShade]=renderedStepWalls.has(fid)?["plaster",plaster]:["timber",timber];
+      for(const face of scan.steps||[]){
+        const points=face.map(([x,z,y])=>[x,y,z]);
+        batches[stepMat].quad(...points,stepShade);
+        batches[stepMat].quad(...points.toReversed(),stepShade);
+      }
+    }else{
+      for(let i=0;i<roof.length;i+=9){
+        const p=expand(roof[i],roof[i+1],roof[i+2]),q=expand(roof[i+3],roof[i+4],roof[i+5]),r=expand(roof[i+6],roof[i+7],roof[i+8]);
+        topTri(batches[roofType],p,q,r,roofColor,[roofUv(p),roofUv(q),roofUv(r)]);
+      }
+    }
+    if(close&&!reconstructed&&!evidence&&!street?.plainRoof&&roofTop-roofMin>.47&&!landmark&&!isVillardChapel&&!isBarn&&random()<.60){
+      const x=center[0]+axis[0]*.82,z=center[1]+axis[1]*.82;
+      box("stone",x,roofTop+.21,z,.58,1.07,.61,-Math.atan2(axis[1],axis[0]),0xa18b7d);
+      box("iron",x,roofTop+.80,z,.71,.12,.75,-Math.atan2(axis[1],axis[0]),0x504945);
+    }
+    if(street)addStreetFacade(street, { edges, center, roofTop, ring }, resolved);
+    if(solar)addSolarArray(resolved);
+    if(landmark||isVillardChapel||presbytery||modernHall||lodging)accent.set(lodging||landmark||(presbytery?"presbytery":modernHall?"modernHall":"villardChapel"),{edges,roofTop,base,axis,center,ring});
+  }
+  return accent;
+}
+
+export function addSolarArray(ctx = null) {
+  const { batches } = ctx ? bindBuildings(ctx) : getBuildingContext();
+  // Plane refitted on the rendered roof of 121 (ray casts, residuals < 4 mm): the earlier plane sat
+  // 0.1-0.6 m under the surveyed roof and hid the whole array (Savoie PCRS 5 cm shows 30 panels).
+  const roofHeight=(x,z)=>59.514-(.3335*(z-103.76)+.1416*(x-186.57));
+  const start=[187.93,104.75],across=[.902,-.432],down=[.432,.902];
+  const at=(u,v,lift)=>{const x=start[0]+u*across[0]+v*down[0],z=start[1]+u*across[1]+v*down[1];
+    return [x,roofHeight(x,z)+lift,z];};
+  for(let i=0;i<5;i++)for(let j=0;j<6;j++){
+    const u=i*1.10,v=j*.77;
+    const patch=(a,b,c,d,shade,batch,lift)=>{
+      const A=at(a,b,lift),B=at(c,b,lift),C=at(c,d,lift),D=at(a,d,lift);
+      topTri(batch,A,B,C,shade,[[0,0],[1,0],[1,1]]);topTri(batch,A,C,D,shade,[[0,0],[1,1],[0,1]]);
+    };
+    patch(u,v,u+1.075,v+.74,color(0xb5bcc0),batches.paint,.104);
+    patch(u+.035,v+.028,u+1.045,v+.714,color(0x343d57).multiplyScalar(.84+.25*noise(i*5+j)),batches.paint,.109);
+    for(const a of [.25,.50,.75])beam("iron",at(u+a,v+.05,.114),at(u+a,v+.70,.114),.008,0xabb3b9);
+  }
+  for(const [x,z,h] of [[193.18,99.63,60.12],[196.82,100.81,59.82]]){
+    box("plaster",x,h-.32,z,.39,.68,.36,.45,0xc6c4b9);
+    box("zinc",x,h+.022,z,.47,.086,.43,.45,0x626769);
+  }
+}

@@ -14,6 +14,11 @@ import sys, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+TOOLS_DIR = str(Path(__file__).resolve().parents[1])
+if TOOLS_DIR not in sys.path:
+    sys.path.insert(0, TOOLS_DIR)
+from http_target import open_target_url, target_label, with_query_params
+
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 STATIC = """(()=>{const groups=alpine.scene.children[0].children;const out={};
  [0,1,3].forEach(k=>{let n=0,s1=0,s2=0,meshes=0;
@@ -39,13 +44,20 @@ TREES = """(()=>{const f=alpine.scene.children[0].children[2];let meshes=0,s1=0,
  return {meshes,tri,s1,s2};})()"""
 
 for html in sys.argv[1:]:
-    with sync_playwright() as pw:
+    with open_target_url(html) as base_url, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         page = browser.new_page(viewport={"width": 640, "height": 400})
-        page.goto(Path(html).resolve().as_uri() + "?quality=desktop", timeout=120000)
-        page.wait_for_function("window.alpine?.ready", timeout=300000, polling=200)
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        page.on("console", lambda e: errs.append(e.text) if e.type == "error" else None)
+        page.on("requestfailed", lambda req: errs.append(f"requestfailed: {req.url} ({req.failure})"))
+        page.on("response", lambda res: errs.append(f"http {res.status}: {res.url}") if res.status >= 400 else None)
+        page.goto(with_query_params(base_url, quality="desktop"), timeout=120000)
+        page.wait_for_function('window.alpine?.ready || document.querySelector("#loading")?.getAttribute("role")==="alert"', timeout=300000, polling=200)
+        if not page.evaluate("Boolean(window.alpine?.ready)"):
+            raise RuntimeError(f"scene failed to load ({html}): {errs}")
         static = page.evaluate(STATIC)
         for view in ["church", "house", "cross"]:
             page.evaluate("v=>alpine.setView(v)", view); page.evaluate("alpine.render()")
-        print(Path(html).name, json.dumps({"static": static, "trees": page.evaluate(TREES)}))
+        print(target_label(html), json.dumps({"static": static, "trees": page.evaluate(TREES)}))
         browser.close()

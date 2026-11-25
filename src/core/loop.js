@@ -1,0 +1,153 @@
+import { clamp } from "../core/utils.js";
+
+// Dynamic resolution scaling. Frames rendered while the camera flies, explores, is dragged or
+// zoomed use resolution.scale; MOTION_HOLD ms after the last motion a still frame is rendered
+// at full resolution. The scale follows the measured frame interval: it drops by 5 % when the
+// average interval exceeds 19.5 ms (below about 51 fps) and probes 5 % higher after 90 frames
+// at 60 fps or better, within the profile's bounds.
+export const MOTION_HOLD = 180;
+
+export function createLoop({
+  stage,
+  renderer,
+  cameraState,
+  post,
+  quality,
+  geo,
+  updateTreeLevels,
+  updateBearing,
+  framedFov,
+  cameraPose,
+  viewpoints,
+}) {
+  const reducedFlightMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // Layout of the stage and of the interface boxes the labels avoid. Reading it in the render
+  // loop, after the readout was written, forced a synchronous layout on every frame. It is
+  // measured once and re-measured only when one of these elements changes size.
+  const stageLayout = { w: 0, h: 0, boxes: null };
+  const layoutObserver = new ResizeObserver(() => {
+    stageLayout.w = stage.clientWidth;
+    stageLayout.h = stage.clientHeight;
+    stageLayout.boxes = null;
+    invalidate();
+  });
+  layoutObserver.observe(stage);
+  for (const node of document.querySelectorAll(".hero h1,.hero .kicker,.readout,.geography-controls,.top-actions")) {
+    layoutObserver.observe(node);
+  }
+
+  let controlsReady = false;
+  let pendingFrame = 0;
+  let motionUntil = 0;
+  let settleTimer = 0;
+  let applyPointerDrag = () => {};
+  let drawGeographicLabels = () => {};
+  let advanceExploration = () => false;
+  let stopCameraFlight = () => {};
+
+  const resolution = { scale: 1, min: 1, max: 1, last: 0, average: 0, good: 0, cooldown: 0 };
+
+  function markMotion() {
+    motionUntil = performance.now() + MOTION_HOLD;
+  }
+
+  function adaptResolution(now) {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(invalidate, MOTION_HOLD + 20);
+    if (resolution.last && now - resolution.last < 150) {
+      const interval = now - resolution.last;
+      resolution.average = resolution.average ? resolution.average * 0.8 + interval * 0.2 : interval;
+      if (resolution.cooldown > 0) resolution.cooldown--;
+      else if (resolution.average > 19.5 && resolution.scale > resolution.min) {
+        resolution.scale = Math.max(resolution.min, resolution.scale - 0.05);
+        resolution.cooldown = 8;
+        resolution.good = 0;
+      } else if (resolution.average < 17.5 && resolution.scale < resolution.max && ++resolution.good >= 90) {
+        resolution.scale = Math.min(resolution.max, resolution.scale + 0.05);
+        resolution.cooldown = 8;
+        resolution.good = 0;
+      }
+    }
+    resolution.last = now;
+  }
+
+  function resize() {
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    stageLayout.w = w;
+    stageLayout.h = h;
+    stageLayout.boxes = null;
+    const dpr = Math.min(devicePixelRatio || 1, quality.pixelRatio);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(w, h);
+    // Motion frames never go below quality.motionFloor device pixels per CSS pixel.
+    const [start, lowest, highest] = quality.motionScale;
+    const floor = Math.min(1, Math.max(lowest, quality.motionFloor / dpr));
+    const top = Math.max(floor, highest);
+    Object.assign(resolution, {
+      min: floor,
+      max: top,
+      scale: clamp(resolution.initialised ? resolution.scale : start, floor, top),
+      initialised: true,
+    });
+    const { camera } = cameraState;
+    camera.aspect = w / h;
+    if (cameraState.activeView && !cameraState.cameraFlight && viewpoints.includes(cameraState.activeView)) {
+      camera.fov = framedFov(cameraPose(cameraState.activeView, geo).fov, camera.aspect);
+    }
+    camera.updateProjectionMatrix();
+    post.resize(Math.round(w * dpr), Math.round(h * dpr));
+    invalidate();
+  }
+
+  function invalidate() {
+    if (pendingFrame || !controlsReady) return;
+    pendingFrame = requestAnimationFrame((now) => {
+      pendingFrame = 0;
+      applyPointerDrag();
+      const { camera, cameraFlight } = cameraState;
+      if (cameraFlight) {
+        cameraFlight.start ??= now;
+        const t = clamp((now - cameraFlight.start) / cameraFlight.duration);
+        if (t === 1 || reducedFlightMotion.matches) stopCameraFlight(true);
+        else cameraFlight.frame(t);
+        updateBearing(camera);
+      }
+      const exploring = advanceExploration(now);
+      camera.updateMatrixWorld();
+      updateTreeLevels(camera);
+      const moving = Boolean(cameraState.cameraFlight) || exploring || now < motionUntil;
+      post.scale = moving ? resolution.scale : 1;
+      post.render();
+      if (moving) adaptResolution(now);
+      else resolution.last = 0;
+      if (!cameraState.cameraFlight) drawGeographicLabels();
+      if (cameraState.cameraFlight || exploring) invalidate();
+    });
+  }
+
+  return {
+    stageLayout,
+    resolution,
+    markMotion,
+    adaptResolution,
+    resize,
+    invalidate,
+    isControlsReady: () => controlsReady,
+    setControlsReady: (v) => {
+      controlsReady = v;
+    },
+    setApplyPointerDrag: (fn) => {
+      applyPointerDrag = fn;
+    },
+    setDrawGeographicLabels: (fn) => {
+      drawGeographicLabels = fn;
+    },
+    setAdvanceExploration: (fn) => {
+      advanceExploration = fn;
+    },
+    setStopCameraFlight: (fn) => {
+      stopCameraFlight = fn;
+    },
+  };
+}

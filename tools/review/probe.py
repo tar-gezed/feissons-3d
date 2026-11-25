@@ -2,21 +2,31 @@
 
   python tools/review/probe.py "alpine.ground(-105,340)"
   python tools/review/probe.py --file snippet.js
+  python tools/review/probe.py --target dist/ "alpine.diagnostics()"
 """
-import json, sys
+import argparse, json, os, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from common import HTML
 from shoot import CHROME
 
+TOOLS_DIR = str(Path(__file__).resolve().parents[1])
+if TOOLS_DIR not in sys.path:
+    sys.path.insert(0, TOOLS_DIR)
+from http_target import open_target_url
 
-def probe(expression):
-    with sync_playwright() as pw:
+
+def probe(expression, target=None):
+    resolved_target = target or os.environ.get("FEISSONS_TARGET") or HTML
+    with open_target_url(resolved_target) as url, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         page = browser.new_page(viewport={"width": 640, "height": 480})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(HTML.resolve().as_uri(), timeout=90000)
+        page.on("console", lambda e: errors.append(e.text) if e.type == "error" else None)
+        page.on("requestfailed", lambda req: errors.append(f"requestfailed: {req.url} ({req.failure})"))
+        page.on("response", lambda res: errors.append(f"http {res.status}: {res.url}") if res.status >= 400 else None)
+        page.goto(url, timeout=90000)
         page.wait_for_function('window.alpine?.ready || document.querySelector("#loading")?.getAttribute("role")==="alert"', timeout=240000, polling=500)
         if not page.evaluate("Boolean(window.alpine?.ready)"):
             raise RuntimeError(errors)
@@ -26,5 +36,15 @@ def probe(expression):
 
 
 if __name__ == "__main__":
-    expr = Path(sys.argv[2]).read_text(encoding="utf8") if sys.argv[1] == "--file" else sys.argv[1]
-    print(json.dumps(probe(expr)))
+    ap = argparse.ArgumentParser(description="Evaluate JS in the loaded Feissons-3D scene.")
+    ap.add_argument("--target", "--url", "--html", dest="target", default=None, help="HTML file, dist/ directory, or http(s):// URL")
+    ap.add_argument("--file", dest="file_path", default=None, help="Read JS expression from file")
+    ap.add_argument("expr", nargs="?", help="JS expression to evaluate")
+    args = ap.parse_args()
+    if args.file_path:
+        expr = Path(args.file_path).read_text(encoding="utf8")
+    elif args.expr is not None:
+        expr = args.expr
+    else:
+        ap.error("provide an expression or --file PATH")
+    print(json.dumps(probe(expr, target=args.target)))

@@ -11,18 +11,30 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 import numpy as np
 from PIL import Image
+
+TOOLS_DIR = str(Path(__file__).resolve().parents[1])
+if TOOLS_DIR not in sys.path:
+    sys.path.insert(0, TOOLS_DIR)
+from http_target import open_target_url, with_query_params
+
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 A, B, q, size, dpr = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5])
 W, H = map(int, size.split("x"))
 VIEWS = ["panorama","house","church","cross","stone","chapel","mairie","hall","vanoise",[[-20,64,30],[-60,62,0],60],[[60,120,150],[-40,60,20],55],[[-30,22,230],[-80,12,190],60],[[1500,1500,1500],[0,0,0],50]]
 def run(html, caps):
-    with sync_playwright() as pw:
+    with open_target_url(html) as base_url, sync_playwright() as pw:
         br = pw.chromium.launch(executable_path=CHROME, headless=True,
             args=["--use-angle=d3d11","--enable-gpu","--ignore-gpu-blocklist","--disable-gpu-vsync","--disable-frame-rate-limit"])
         page = br.new_page(viewport={"width": W, "height": H}, device_scale_factor=dpr)
-        errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
-        page.goto(Path(html).resolve().as_uri()+f"?quality={q}", timeout=120000)
-        page.wait_for_function("window.alpine?.ready", timeout=300000, polling=200)
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        page.on("console", lambda e: errs.append(e.text) if e.type == "error" else None)
+        page.on("requestfailed", lambda req: errs.append(f"requestfailed: {req.url} ({req.failure})"))
+        page.on("response", lambda res: errs.append(f"http {res.status}: {res.url}") if res.status >= 400 else None)
+        page.goto(with_query_params(base_url, quality=q), timeout=120000)
+        page.wait_for_function('window.alpine?.ready || document.querySelector("#loading")?.getAttribute("role")==="alert"', timeout=300000, polling=200)
+        if not page.evaluate("Boolean(window.alpine?.ready)"):
+            raise RuntimeError(f"scene failed to load ({html}): {errs}")
         page.wait_for_timeout(1500)
         page.evaluate('document.getElementById("chrome").hidden=true')
         page.evaluate("""window.__b=(n)=>{const r=alpine.renderer,gl=r.getContext(),px=new Uint8Array(4);

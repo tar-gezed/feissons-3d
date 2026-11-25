@@ -1,0 +1,467 @@
+import * as T from "three";
+import { color, mix } from "../core/utils.js";
+import {
+  balcony,
+  beam,
+  fittedBalcony,
+  fixtureBox,
+  openGlazing,
+  piercedBaluster,
+  segment,
+  topTri,
+  windowFrame,
+} from "./primitives.js";
+import { getBuildingContext } from "./context.js";
+
+export function roofWallSpans(profile, a, b, lift = 0.035) {
+  if (!profile?.length) return [[0, 1, a, b]];
+  const spans = [];
+  let cursor = 0;
+  for (const [start, end, h0, h1] of profile) {
+    if (end <= cursor + 0.00008) continue;
+    if (start > cursor + 0.00008) spans.push([cursor, start, mix(a, b, cursor), mix(a, b, start)]);
+    const lo = Math.max(start, cursor);
+    spans.push([lo, end, mix(h0, h1, (lo - start) / (end - start)) + lift, h1 + lift]);
+    cursor = end;
+  }
+  if (cursor < 0.99992) spans.push([cursor, 1, mix(a, b, cursor), b]);
+  return spans;
+}
+
+export function lowestRoofAlong(spans, start, end, fallback) {
+  let height = fallback;
+  for (const [a, b, y0, y1] of spans) {
+    const left = Math.max(a, start);
+    const right = Math.min(b, end);
+    if (right <= left) continue;
+    height = Math.min(height, mix(y0, y1, (left - a) / (b - a)), mix(y0, y1, (right - a) / (b - a)));
+  }
+  return height;
+}
+
+// Roof tints measured on the Savoie PCRS 5 cm (median of the roof pixels, tools/review/roof_colors.py)
+// for the roofs whose rendered tint was more than 0.2 off in value (mostly light galvanized sheet drawn
+// dark navy). Applied before every other roof colour source, but not to material runs.
+export const pcrsRoofTint = {
+  BATIMENT0000002489935190: 0xa89e92, // 107: weathered silver with rust patches, PCRS
+  BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
+  BATIMENT0000000216583913: 0xb3b6b2, // 65: tint 626665 (street), PCRS median b3b6b2
+  BATIMENT0000000216583914: 0xb5b4ae, // 132: tint 626665 (street), PCRS median b5b4ae
+  BATIMENT0000000216583903: 0xd1e0e4, // 40: tint 8a949b (street), PCRS median d1e0e4
+  BATIMENT0000000216586873: 0xa3b3b8, // 170: tint 6d7374 (recon), PCRS median a3b3b8
+  BATIMENT0000000216583920: 0x505963, // 135: tint a37763 (palette), PCRS median 505963
+  BATIMENT0000000295082920: 0x565a5e, // 23: tint 9b7c65 (palette), PCRS median 565a5e
+  BATIMENT0000000216583878: 0x94a1a7, // 164: tint 4d5a6d (palette), PCRS median 94a1a7
+  BATIMENT0000000216583839: 0xc8d4d5, // 1: tint 7e8d9e (palette), PCRS median c8d4d5
+  BATIMENT0000000216583867: 0xc9dce4, // 75: tint a3aaae (recon), PCRS median c9dce4
+  BATIMENT0000000216586880: 0xbcc6be, // 144: tint 87908f (recon), PCRS median bcc6be
+  BATIMENT0000000295082984: 0x848e8f, // 24: tint 4d5256 (street), PCRS median 848e8f
+  // Second batch: red/grey class mismatches (value error below 0.2) checked on the PCRS sheets.
+  BATIMENT0000000216583866: 0xa8c1ce, // 122 (its joined roof also covers 75): PCRS a8c1ce
+  BATIMENT0000000216583925: 0xc7c7c1, // 10: light grey sheet with rust streaks (kept rustedZinc)
+  BATIMENT0000000216586895: 0x6a7478, // 48: grey sheet
+  BATIMENT0000002223236623: 0x97a0a2, // 155: grey sheet over the log shed
+  BATIMENT0000000216583900: 0x788182, // 167: grey sheet
+  BATIMENT0000000216583834: 0x9a7262, // 26: rusty corrugated sheet
+  BATIMENT0000000216586892: 0xb3a894, // 47: weathered sheet, half rusted
+  BATIMENT0000000216586912: 0xb29684, // 92: rusty sheet
+  BATIMENT0000000216586931: 0xa69388, // 98: rusty sheet
+  BATIMENT0000000216583877: 0xb8c8d0, // 125: light blue-grey sheet (the PCRS median mixed in the red tiles next door)
+  BATIMENT0000000216583932: 0xa4867a, // 139: rusty sheet
+  // Fifth batch, from the sheets of buildings 121-176.
+  BATIMENT0000000216586923: 0x6c7777, // 152: grey sheet (drawn brown)
+  BATIMENT0000000216583856: 0x50575b, // 162: anthracite, same chalet as 120/83 (Z56dnu, BGK_W6; PCRS glint)
+  BATIMENT0000000216583859: 0x50575b, // 163: anthracite, same chalet as 120/83 (Z56dnu, IHmXat; PCRS glint)
+  BATIMENT0000000216586904: 0xc9cbcd, // 172: light grey sheet
+  BATIMENT0000000216583918: 0x94a8b0, // 133: light blue-grey sheet
+  BATIMENT0000000216583930: 0x9a8c80, // 138: weathered sheet with rust
+  BATIMENT0000002331805700: 0x667073, // 156: dark grey sheet
+  BATIMENT0000002493159819: 0x9aa8a8, // 157: grey sheet
+  BATIMENT0000000216583835: 0xaf9486, // 160: rusty sheet, lighter than drawn
+  // Fourth batch, from the sheets of buildings 91-120.
+  BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
+  BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
+  BATIMENT0000000216586906: 0xafaca7, // 94: grey sheet (drawn off-white from the BD TOPO colour)
+  BATIMENT0000000216586883: 0x9ea8aa, // 93: grey sheet
+  BATIMENT0000002331805688: 0x9fa8ab, // 103: grey sheet
+  // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
+  BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
+  BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
+  BATIMENT0000000216583879: 0x828c8d, // 37: tint 606669 (street), PCRS 828c8d, dv +0.14
+  BATIMENT0000000216583911: 0xafc4ca, // 42: tint 818c96 (recon), PCRS afc4ca, dv +0.20
+  BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
+  BATIMENT0000000216583871: 0xdae3e4, // 61: tint a2afb4 (palette), PCRS dae3e4, dv +0.19
+  BATIMENT0000000334738770: 0x697579, // 72: tint 4d5358 (street), PCRS 697579, dv +0.13
+  BATIMENT0000000216583857: 0x50575b, // 83: anthracite, same roof as 120
+  BATIMENT0000002331805702: 0xa9b3b5, // 105: tint 80878a (street), PCRS a9b3b5, dv +0.17
+  BATIMENT0000000216583858: 0x50575b, // 120 (its roof also covers 83): anthracite in Street View Z56dnu / IHmXat; the light PCRS median was a sun glint
+  BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
+  BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
+  BATIMENT0000000216586919: 0xccd9dd, // 151: tint a6aeb0 (palette), PCRS ccd9dd, dv +0.18
+  BATIMENT0000000216583833: 0x97a1a3, // 159: tint 6c7780 (palette), PCRS 97a1a3, dv +0.14
+};
+
+// Roof material where the PCRS shows rust on a roof drawn as clean sheet, or the reverse.
+export const pcrsRoofMaterial = {
+  BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
+  BATIMENT0000000216583834: "rustedZinc",
+  BATIMENT0000000216586892: "rustedZinc",
+  BATIMENT0000000216586912: "rustedZinc",
+  BATIMENT0000000216586931: "rustedZinc",
+  BATIMENT0000000216583877: "zinc",
+  BATIMENT0000000216583932: "rustedZinc",
+  BATIMENT0000000216586895: "zinc",
+  BATIMENT0000002223236623: "zinc",
+  BATIMENT0000000216583900: "zinc",
+  BATIMENT0000000216586924: "zinc",
+  BATIMENT0000000012689856: "rustedZinc",
+  BATIMENT0000000216586923: "zinc",
+  BATIMENT0000000216583856: "zinc",
+  BATIMENT0000000216583859: "zinc",
+  BATIMENT0000000216583930: "rustedZinc",
+};
+
+export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, purlins = false, stepWall = null, ctx = null) {
+  const { batches } = getBuildingContext(ctx);
+  const toWorld = (points, index) => [points[index], points[index + 2], points[index + 1]];
+  const down = ([x, y, z]) => [x, y - 0.12, z];
+  const undersideBatch = batches[material];
+  const runs = roof.materialRuns ?? [];
+  let runIndex = 0;
+  for (let i = 0; i < roof.mesh.length; i += 9) {
+    if (runs[runIndex]?.[0] === i / 9) runIndex++;
+    const run = runs[runIndex];
+    const batch = run ? batches[run[1]] : undersideBatch;
+    const a = toWorld(roof.mesh, i);
+    const b = toWorld(roof.mesh, i + 3);
+    const c = toWorld(roof.mesh, i + 6);
+    // A PCRS-measured tint (pcrsRoofTint) replaces the stored colour of the grey sheet runs only;
+    // coloured runs (tiles, rust drawn with the zinc batch) keep their own colour.
+    const grey =
+      run &&
+      run[1] === "zinc" &&
+      (() => {
+        const col = color(run[2]);
+        return col.r <= Math.max(col.g, col.b) + 0.01;
+      })();
+    topTri(batch, a, b, c, run && !(roof.pcrsTint && grey) ? color(run[2]) : shade, [uv(a), uv(b), uv(c)]);
+    // Keep the projecting roof visible from below at ground level.
+    const underside = [down(a), down(b), down(c)];
+    const cross = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+    if (cross > 0) underside.reverse();
+    undersideBatch.tri(...underside, fascia, underside.map(uv));
+  }
+  const eaves = roof.eaves ?? [];
+  for (let i = 0; i < eaves.length; i += 6) {
+    const a = toWorld(eaves, i);
+    const b = toWorld(eaves, i + 3);
+    const c = [b[0], b[1] - 0.12, b[2]];
+    const d = [a[0], a[1] - 0.12, a[2]];
+    undersideBatch.quad(a, b, c, d, fascia);
+    // Gable verges (sloping eaves): the ridge, middle and wall-plate purlins of Savoie roofs run out
+    // through the gable and carry the verge, their ends showing under the overhang.
+    const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    const rise = Math.abs(b[1] - a[1]);
+    if (!purlins || run < 1.6 || rise < 0.3 * run || rise > 2.2 * run) continue;
+    const ux = (b[0] - a[0]) / run;
+    const uz = (b[2] - a[2]) / run;
+    let side = 0;
+    for (const s of [1, -1]) {
+      const px = (a[0] + b[0]) / 2 - uz * s * 0.35;
+      const pz = (a[2] + b[2]) / 2 + ux * s * 0.35;
+      if (roofCovers(roof.mesh, px, pz)) {
+        side = s;
+        break;
+      }
+    }
+    if (!side) continue;
+    const n = Math.max(2, Math.round(run / 1.7));
+    for (let k = 0; k <= n; k++) {
+      const t = k === 0 ? 0.07 : k === n ? 0.96 : k / n;
+      const x = mix(a[0], b[0], t);
+      const z = mix(a[2], b[2], t);
+      const y = mix(a[1], b[1], t) - 0.25;
+      const nx = -uz * side;
+      const nz = ux * side;
+      // An inner verge over a slightly lower roof piece: the end would poke through that roof.
+      const below = roofHeightAt(roof.mesh, x - nx * 0.3, z - nz * 0.3);
+      if (below !== null && below > y - 0.45) continue;
+      const wood = timber.clone().multiplyScalar(0.84);
+      beam("timber", [x - nx * 0.13, y - 0.02, z - nz * 0.13], [x + nx * 0.85, y - 0.02, z + nz * 0.85], 0.16, wood, false, 0.21);
+      // Console cut under the end (the usual carved profile), drawn as a short raking block.
+      beam(
+        "timber",
+        [x - nx * 0.06, y - 0.13, z - nz * 0.06],
+        [x + nx * 0.42, y - 0.27, z + nz * 0.42],
+        0.13,
+        wood.clone().multiplyScalar(0.9),
+        false,
+        0.12
+      );
+    }
+  }
+  // Step faces close a height change between roof pieces: boards by default, the wall render where the
+  // photographs show the upper wall rendered (stepWall = [batch name, colour]).
+  const stepBatch = batches[stepWall?.[0] ?? "timber"];
+  const stepShade = stepWall ? stepWall[1] : timber;
+  for (const face of roof.steps ?? []) {
+    const [a, b, c, d] = face.map(([x, z, y]) => [x, y, z]);
+    if (d) stepBatch.quad(a, b, c, d, stepShade);
+    else stepBatch.tri(a, b, c, stepShade, [[a[0] + a[2], a[1]], [b[0] + b[2], b[1]], [c[0] + c[2], c[1]]]);
+  }
+}
+
+export function roofHeightAt(mesh, x, z) {
+  let best = null;
+  for (let i = 0; i < mesh.length; i += 9) {
+    const ax = mesh[i];
+    const az = mesh[i + 1];
+    const bx = mesh[i + 3];
+    const bz = mesh[i + 4];
+    const cx = mesh[i + 6];
+    const cz = mesh[i + 7];
+    const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (Math.abs(den) < 1e-12) continue;
+    const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / den;
+    const l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / den;
+    const l3 = 1 - l1 - l2;
+    if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+    const y = l1 * mesh[i + 2] + l2 * mesh[i + 5] + l3 * mesh[i + 8];
+    if (best === null || y > best) best = y;
+  }
+  return best;
+}
+
+export function roofCovers(mesh, x, z) {
+  for (let i = 0; i < mesh.length; i += 9) {
+    const ax = mesh[i];
+    const az = mesh[i + 1];
+    const bx = mesh[i + 3];
+    const bz = mesh[i + 4];
+    const cx = mesh[i + 6];
+    const cz = mesh[i + 7];
+    const d1 = (x - bx) * (az - bz) - (ax - bx) * (z - bz);
+    const d2 = (x - cx) * (bz - cz) - (bx - cx) * (z - cz);
+    const d3 = (x - ax) * (cz - az) - (cx - ax) * (z - az);
+    if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
+  }
+  return false;
+}
+
+// Roofs whose step faces (the wall between a lower and a higher roof piece) are rendered like the walls
+// below, not boarded. 129: the ochre wall of the tall volume above the porch roof (UvUQ2PsK, b4DaA_LM).
+export const renderedStepWalls = new Set(["BATIMENT0000000216583835", "BATIMENT0000000216583896"]);
+export const carpentryWorkshopId = "BATIMENT0000002008963796";
+
+export function carpentryWorkshopRoof(footprint) {
+  // PCRS eaves in the workshop's local frame. The four heights are fits to
+  // separate groups of IGN building returns, away from stacked materials.
+  const east = new T.Vector2(0.9375, 0.348).normalize();
+  const local = ([x, z]) => [(x - 20) * east.x + (z - 36) * east.y, (z - 36) * east.x - (x - 20) * east.y];
+  const world = (u, v, y) => [20 + u * east.x - v * east.y, 36 + u * east.y + v * east.x, y];
+  const lower = {
+    limits: [-14.47, 3.25, -11.94, 2.76],
+    west: (u, v) => 53.8691 + 0.296546 * u + 0.005245 * v,
+    east: (u, v) => 51.34606 - 0.29824 * u - 0.001741 * v,
+    ridge: (v) => (51.34606 - 53.8691 - (0.005245 + 0.001741) * v) / (0.296546 + 0.29824),
+    shade: 0x969d9e,
+  };
+  const taller = {
+    limits: [2.44, 18.23, -12.03, 8.62],
+    west: (u, v) => 51.23316 + 0.354302 * u + 0.006136 * v,
+    east: (u, v) => 58.69713 - 0.357267 * u - 0.007594 * v,
+    ridge: (v) => (58.69713 - 51.23316 - (0.006136 + 0.007594) * v) / (0.354302 + 0.357267),
+    shade: 0x717a7f,
+  };
+  const height = (wing, u, v) => Math.min(wing.west(u, v), wing.east(u, v));
+  const mesh = [];
+  const eaves = [];
+  const materialRuns = [];
+  const trim = [];
+  for (const wing of [lower, taller]) {
+    const [u0, u1, v0, v1] = wing.limits;
+    const point = (u, v) => world(u, v, height(wing, u, v));
+    const a = point(u0, v0);
+    const b = point(wing.ridge(v0), v0);
+    const c = point(u1, v0);
+    const d = point(u0, v1);
+    const e = point(wing.ridge(v1), v1);
+    const f = point(u1, v1);
+    trim.push({
+      gable: [d, e, f].map(([x, z, y]) => [x, y, z]),
+      gutters: [
+        [a, d],
+        [c, f],
+      ].map((edge) => edge.map(([x, z, y]) => [x, y, z])),
+    });
+    materialRuns.push([mesh.length / 9, "zinc", wing.shade]);
+    mesh.push(...a, ...b, ...e, ...a, ...e, ...d, ...b, ...c, ...f, ...b, ...f, ...e);
+    for (const [p, q] of [
+      [a, b],
+      [b, c],
+      [c, f],
+      [f, e],
+      [e, d],
+      [d, a],
+    ]) {
+      eaves.push(...p, ...q);
+    }
+  }
+  // Split both gable wall profiles at each measured ridge and keep the
+  // change of height at the shared wall instead of interpolating across it.
+  const wallRoof = (wing, [u, v]) => height(wing, u, v) - 0.075;
+  const joins = footprint.map((p, i) => {
+    const a = local(p);
+    const b = local(footprint[(i + 1) % footprint.length]);
+    const at = (t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
+    const split = (2.82 - a[0]) / (b[0] - a[0]);
+    const wings = i === 2 ? [[0, split, taller], [split, 1, lower]] : [[0, 1, i < 2 || i >= 5 ? taller : lower]];
+    return wings.flatMap(([start, end, wing]) => {
+      const delta = (t) => {
+        const [u, v] = at(t);
+        return u - wing.ridge(v);
+      };
+      const da = delta(start);
+      const db = delta(end);
+      const cut = mix(start, end, da / (da - db));
+      const cuts = da * db < 0 ? [start, cut, end] : [start, end];
+      const top = (t) => wallRoof(wing, at(t));
+      return cuts.slice(1).map((t, j) => [cuts[j], t, top(cuts[j]), top(t)]);
+    });
+  });
+  const back = local(footprint[2]);
+  const front = local(footprint[5]);
+  const rearCorner = local(footprint[3]);
+  const atJoin = (v) => mix(front[0], taller.limits[0] + 0.28, (front[1] - v) / (front[1] - back[1]));
+  const joinAt = (v, wing) => world(atJoin(v), v, height(wing, atJoin(v), v) - 0.07);
+  // This short section of cladding is exposed above the leaner west wing.
+  // The lower roof extends under the taller roof overhang at the join.
+  const rear = Math.max(rearCorner[1], lower.limits[2] + 0.2);
+  const step = [joinAt(rear, lower), joinAt(front[1], lower), joinAt(front[1], taller), joinAt(rear, taller)];
+  const steps = [step, step.toReversed()];
+  const rings = [footprint.map(([x, z], i) => [x, z, joins[i][0][2]])];
+  return { rings, joins, mesh, eaves, steps, materialRuns, trim, minHeight: 49.62, maxHeight: 55.0, material: "zinc", color: 0x858e93 };
+}
+
+export const reconstructedFacades = {
+  // Building 2: hHiPD7 / e5RyDr / acqEMY (2024) show grey-white roughcast under dark timber, not rubble.
+  BATIMENT0000000216583855: { stone: 0xb6aa95, wall: 0xd6d2c8, wood: 0x5e4532, masonry: false, split: (e) => (e.normal[1] > 0.62 ? 79.75 : 81.3) },
+  BATIMENT0000000216583854: { stone: 0xbdb09a, wall: 0xd6d2c8, wood: 0x5e4532, masonry: false, split: 78.3 },
+  BATIMENT0000000216583933: { stone: 0x9b9282, wood: 0x847461, masonry: true, split: -15.76 },
+  // 145 (NyFLvc, fjIb4o): render up to the eaves, boards only above the top-floor windows.
+  BATIMENT0000000216586889: { wall: 0xe7d7bc, wood: 0x825841, masonry: false, split: 89.0 },
+};
+
+// Chimneys and vents identified in the panoramas and classified LiDAR.
+export const reconstructedRoofFixtures = {
+  [carpentryWorkshopId]: [[13.8, 29.7, 51.44, 52.02, 0.33, "zinc", 0x8c9089]],
+  BATIMENT0000000216586890: [
+    [-117.38, -124.17, 90.86, 92.43, 0.62, "plaster", 0xc2b6a1],
+    [-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0xb9afa0],
+  ],
+  BATIMENT0000000216586889: [[-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0xb9afa0]],
+  BATIMENT0000000216583911: [
+    [-81.5, 282.6, -11.42, -9.08, 0.46, "zinc", 0x8b9396],
+    [-75.94, 277.22, -10.58, -8.86, 0.56, "zinc", 0x8b9396],
+  ],
+};
+
+export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, spans, ctx = null) {
+  if (fid === "BATIMENT0000000216583855") {
+    // South front (edges 20-21, e5RyDr): long first-floor balcony with pierced balusters and flower
+    // boxes, double windows behind it; porch with a glazed veranda and a pierced rail at the
+    // south-west entrance (edge 0, hHiPD7).
+    if (i === 0) {
+      const carved = (addReconstructedFacadeDetails.carved ??= piercedBaluster());
+      fittedBalcony(e, e.len * 0.5, low + 0.75, e.len * 0.9, 1.6, 0x5a3f2c, carved);
+      for (const f of [0.3, 0.7]) openGlazing(e, e.len * f, low + 1.95, 0.85, 1.8, 0x6b4a33, true);
+      for (const f of [0.05, 0.5, 0.95]) fixtureBox(e, "timber", e.len * f, low + 1.85, 1.55, 0.12, 2.2, 0.12, 0x5a3f2c);
+    }
+    if ([0, 6, 18, 20, 21].includes(i)) {
+      const wide = i === 6 || i === 21;
+      const doorHeight = wide ? 2.33 : 1.92;
+      fixtureBox(
+        e,
+        "timber",
+        e.len * (i === 21 ? 0.62 : 0.55),
+        low + doorHeight * 0.5,
+        0.065,
+        Math.min(wide ? 2.08 : 1.02, e.len * 0.63),
+        doorHeight,
+        0.14,
+        0x715944
+      );
+      if (wide) fixtureBox(e, "timber", e.len * 0.28, low + 3.18, 0.069, 0.53, 0.53, 0.11, 0x4d4339);
+    }
+    return true;
+  }
+  if (fid === "BATIMENT0000000216583854") {
+    // 119 is the narrow south front of the chalet 2 (e5RyDr, hHiPD7): glazed veranda at ground level
+    // under a long first-floor balcony with pierced (club-shaped) balusters and flower boxes.
+    if (i === 2 || i === 4) {
+      for (let k = 0; k < Math.max(2, Math.round(e.len / 1.1)); k++) {
+        const n = Math.max(2, Math.round(e.len / 1.1));
+        const u = (e.len * (k + 0.5)) / n;
+        openGlazing(e, u, low + 1.35, e.len / n - 0.18, 2.2, 0x6b4a33, true);
+      }
+      openGlazing(e, e.len * 0.5, 79.4, 1.0, 1.55, 0x6b4a33, true);
+    }
+    if (i === 2) {
+      // One continuous balcony across the whole south front (e5RyDr): the footprint jogs 0.2-0.4 m at
+      // x = 262.3, and a balcony per edge made two pieces stopping at the jog. Drawn on one straight line
+      // against the outermost wall, with its flower-box rail.
+      const carved = (addReconstructedFacadeDetails.carved ??= piercedBaluster());
+      const B = segment([266.95, 8.92], [259.85, 8.92], 1);
+      fittedBalcony(B, B.len * 0.5, 78.45, B.len, 1.1, 0x5a3f2c, carved);
+      fixtureBox(B, "timber", B.len * 0.5, 79.42, 1.08, B.len * 0.9, 0.2, 0.2, 0x6b4a33);
+    }
+    if (i === 2) {
+      fixtureBox(e, "timber", e.len * 0.33, low + 1.03, 0.071, 0.85, 2.06, 0.13, 0x805d42);
+      windowFrame(e, e.len * 0.67, low + 1.65, 0.57, 0.64, color(0x7a654d), false);
+    }
+    return true;
+  }
+  if (fid === "BATIMENT0000000216583936") {
+    if (i === 0) {
+      fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.068, e.len * 0.68, 2.02, 0.13, 0x715845);
+      fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.144, 0.045, 2.02, 0.028, 0x514438);
+    }
+    return true;
+  }
+  if (fid === "BATIMENT0000000216586890" && e.normal[1] < -0.85) {
+    if (i === 2) fixtureBox(e, "timber", e.len * 0.18, height - 0.69, 0.082, 0.67, 0.27, 0.1, 0x51443a);
+    return true;
+  }
+  if (fid === "BATIMENT0000000216586893" && e.normal[1] < -0.9) {
+    if (i === 6) fixtureBox(e, "timber", e.len * 0.6, low + 1.32, 0.068, 1.56, 2.64, 0.12, 0x625a4e);
+    if (i === 7) fixtureBox(e, "timber", e.len * 0.5, height - 0.73, 0.067, 0.52, 0.42, 0.1, 0x4b463f);
+    return true;
+  }
+  if (fid === "BATIMENT0000000216583892" && i === 4) {
+    windowFrame(e, e.len * 0.67, low + 4.05, 0.7, 0.86, color(0x795044), false);
+    fixtureBox(e, "timber", e.len * 0.68, low + 1.03, 0.072, 0.9, 2.06, 0.13, 0x82513b);
+    return true;
+  }
+  if (fid === "BATIMENT0000000216586898" && i === 10) {
+    const w = e.len * 0.5;
+    const y = low + 3.4;
+    const span = e.len * 0.83;
+    const depth = 1.54;
+    fixtureBox(e, "plaster", w, y - 0.1, depth * 0.5, span, 0.24, depth, 0xbab4a7);
+    fixtureBox(e, "iron", w, y + 0.82, depth, span, 0.065, 0.08, 0x8c8c82);
+    fixtureBox(e, "iron", w, y + 0.31, depth, span, 0.045, 0.058, 0x8c8c82);
+    for (const f of [-0.47, -0.24, 0, 0.24, 0.47]) {
+      fixtureBox(e, "iron", w + span * f, y + 0.43, depth, 0.052, 0.87, 0.056, 0x8c8c82);
+    }
+    for (const f of [-0.43, 0.43]) {
+      fixtureBox(e, "plaster", w + span * f, (y + low) * 0.5, depth * 0.89, 0.22, y - low, 0.24, 0xbab4a7);
+      windowFrame(e, w + span * f * 0.63, y + 1.07, 0.81, 1.51, timber, true);
+    }
+    if (height - y > 3.35) {
+      balcony(e, w, y + 2.4, span * 0.81, timber);
+      windowFrame(e, w, y + 3.12, 0.91, 1.35, timber, false);
+    }
+    return true;
+  }
+  return false;
+}

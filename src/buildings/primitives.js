@@ -1,0 +1,447 @@
+import * as T from "three";
+import { mix, color, vector, up, noise, tint } from "../core/utils.js";
+
+export const boxGeometry = new T.BoxGeometry(1, 1, 1);
+export const sphereGeometry = new T.SphereGeometry(1, 10, 7);
+export const cylinderGeometry = new T.CylinderGeometry(1, 1, 1, 10, 1);
+const placeMatrix = new T.Matrix4();
+const placeQuat = new T.Quaternion();
+
+export const facadeColors = [0xe4d1b7, 0xc8b9a5, 0xe4d9c6, 0xd0bda5, 0xb9ae9e, 0xd6bda3, 0xe6dccb, 0xdfc3a4, 0xc8c1b5];
+export const timberColors = [0x63412e, 0x543a2a, 0x79533a, 0x48372e, 0x714936, 0x684e38, 0x91674a, 0x605044];
+
+let _ctx = null;
+
+export function bindPrimitives({ batches, architecture, ground, anisotropy, physical }) {
+  _ctx = { batches, architecture, ground, anisotropy, physical };
+}
+
+function assertBound() {
+  if (!_ctx) throw new Error("buildings/primitives.js: call bindPrimitives(...) before using building primitives.");
+  return _ctx;
+}
+
+export const signedArea = (r) =>
+  r.reduce((s, p, i) => {
+    const q = r[(i + 1) % r.length];
+    return s + p[0] * q[1] - p[1] * q[0];
+  }, 0);
+
+export function object(geom, material, x, y, z, sx, sy, sz, yaw, shade) {
+  const { batches } = assertBound();
+  placeQuat.setFromAxisAngle(up, yaw);
+  placeMatrix.compose(vector(x, y, z), placeQuat, vector(sx, sy, sz));
+  batches[material].geometry(geom, placeMatrix, tint(shade));
+}
+
+export function box(material, x, y, z, sx, sy, sz, yaw, shade) {
+  object(boxGeometry, material, x, y, z, sx, sy, sz, yaw, shade);
+}
+
+export function ball(material, x, y, z, sx, sy, sz, yaw, shade) {
+  object(sphereGeometry, material, x, y, z, sx, sy, sz, yaw, shade);
+}
+
+export function beam(material, a, b, radius, shade, round = false, thickness = radius) {
+  const { batches } = assertBound();
+  const A = vector(...a);
+  const B = vector(...b);
+  const diff = B.clone().sub(A);
+  placeQuat.setFromUnitVectors(up, diff.clone().normalize());
+  placeMatrix.compose(A.add(B).multiplyScalar(0.5), placeQuat, vector(radius, diff.length(), thickness));
+  batches[material].geometry(round ? cylinderGeometry : boxGeometry, placeMatrix, tint(shade));
+}
+
+export function topTri(batch, a, b, c, shade, uv) {
+  const upDir = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+  if (upDir < 0) batch.tri(a, c, b, shade, [uv[0], uv[2], uv[1]]);
+  else if (upDir > 1e-8) batch.tri(a, b, c, shade, uv);
+}
+
+export function segment(a, b, orientation) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len = Math.hypot(dx, dz);
+  const along = [dx / len, dz / len];
+  const normal = [orientation * along[1], -orientation * along[0]];
+  const yaw = -Math.atan2(along[1], along[0]);
+  const at = (w, h, depth = 0) => [a[0] + along[0] * w + normal[0] * depth, h, a[1] + along[1] * w + normal[1] * depth];
+  return { a, b, len, along, normal, yaw, at };
+}
+
+export function facadePanel(edge, mat, x0, x1, y0a, y0b, y1a, y1b, shade, shift = 0, horizontal = false) {
+  const { batches } = assertBound();
+  const points = [edge.at(x0, y0a, shift), edge.at(x1, y0b, shift), edge.at(x1, y1b, shift), edge.at(x0, y1a, shift)];
+  const uv = [
+    [x0 * 0.44, y0a * 0.39],
+    [x1 * 0.44, y0b * 0.39],
+    [x1 * 0.44, y1b * 0.39],
+    [x0 * 0.44, y1a * 0.39],
+  ];
+  if (horizontal) for (const pair of uv) pair.reverse();
+  if (edge.along[1] * edge.normal[0] - edge.along[0] * edge.normal[1] > 0) {
+    batches[mat].quad(points[1], points[0], points[3], points[2], shade, [uv[1], uv[0], uv[3], uv[2]]);
+  } else {
+    batches[mat].quad(...points, shade, uv);
+  }
+}
+
+export function fixtureBox(edge, mat, w, y, d, sx, sy, sz, shade) {
+  const [x, , z] = edge.at(w, y, d);
+  box(mat, x, y, z, sx, sy, sz, edge.yaw, shade);
+}
+
+export function windowFrame(edge, w, y, ww, hh, wood, shutters = false) {
+  fixtureBox(edge, "timber", w, y, 0.033, ww + 0.15, hh + 0.16, 0.13, wood);
+  fixtureBox(edge, "glass", w, y, 0.107, ww, hh, 0.034, 0x343e48);
+  fixtureBox(edge, "timber", w, y, 0.139, 0.047, hh, 0.049, wood);
+  fixtureBox(edge, "timber", w, y, 0.142, ww, 0.046, 0.049, wood);
+  fixtureBox(edge, "stone", w, y - hh * 0.5 - 0.065, 0.124, ww + 0.23, 0.09, 0.26, 0xaaa094);
+  if (shutters) {
+    for (const side of [-1, 1]) {
+      fixtureBox(edge, "timber", w + side * (ww * 0.73 + 0.06), y, 0.067, ww * 0.44, hh + 0.03, 0.082, wood);
+      for (const t of [-0.34, 0.31]) {
+        fixtureBox(edge, "timber", w + side * (ww * 0.73 + 0.06), y + hh * t, 0.13, ww * 0.44, 0.053, 0.026, wood);
+      }
+    }
+  }
+}
+
+export function balcony(edge, w, y, span, shade) {
+  fixtureBox(edge, "timber", w, y - 0.03, 0.54, span, 0.17, 1.12, shade);
+  fixtureBox(edge, "timber", w, y + 0.87, 1.04, span, 0.075, 0.095, shade);
+  fixtureBox(edge, "timber", w, y + 0.16, 1.04, span, 0.08, 0.075, shade);
+  const rails = Math.max(3, Math.floor(span / 0.22));
+  for (let i = 0; i <= rails; i++) {
+    fixtureBox(edge, "timber", w - span / 2 + (span * i) / rails, y + 0.46, 1.04, 0.06, 0.82, 0.069, shade);
+  }
+  for (const s of [-1, 1]) {
+    fixtureBox(edge, "timber", w + s * span * 0.49, y + 0.87, 0.55, 0.078, 0.086, 1.1, shade);
+    beam("timber", edge.at(w + s * span * 0.36, y - 0.71, 0.07), edge.at(w + s * span * 0.36, y - 0.1, 0.92), 0.12, shade);
+  }
+}
+
+export function roofProfileShape(prof, overhang = 0.4) {
+  const [x, z] = prof.origin;
+  const [ax, az] = prof.across;
+  const [bx, bz] = prof.depth;
+  const [ridge, uRidge, a, b, tilt] = prof.plane;
+  const [[u0, v0], [u1, v1]] = prof.bounds;
+  const bBox = [u0 - 0.16, v0 - 0.18, u1 + 0.17, v1 + 0.17];
+  const h = (u, v) => ridge - a * Math.max(0, uRidge - u) - b * Math.max(0, u - uRidge) + tilt * v;
+  const point = (u, v, y = h(u, v)) => [x + ax * u + bx * v, y, z + az * u + bz * v];
+  const ring = [];
+  const lower = bBox[1] + overhang;
+  const upper = bBox[3] - overhang;
+  const left = bBox[0] + overhang;
+  const right = bBox[2] - overhang;
+  for (const [u, v] of [
+    [left, lower],
+    [uRidge, lower],
+    [right, lower],
+    [right, upper],
+    [uRidge, upper],
+    [left, upper],
+  ]) {
+    const [pa, pb, pc] = point(u, v, h(u, v) - 0.124);
+    ring.push([pa, pc, pb]);
+  }
+  return { box: bBox, h, point, ring, ridgeU: uRidge };
+}
+
+export function addProfileRoof(prof, mat, shade) {
+  const { batches } = assertBound();
+  const {
+    point,
+    h,
+    box: [u0, v0, u1, v1],
+    ridgeU,
+  } = prof;
+  for (const [a, b] of [
+    [u0, ridgeU],
+    [ridgeU, u1],
+  ]) {
+    const p = point(a, v0);
+    const q = point(b, v0);
+    const r = point(b, v1);
+    const s = point(a, v1);
+    const uv = (x, z) => [z * 0.37, x * 0.35];
+    topTri(batches[mat], p, q, r, shade, [uv(a, v0), uv(b, v0), uv(b, v1)]);
+    topTri(batches[mat], p, r, s, shade, [uv(a, v0), uv(b, v1), uv(a, v1)]);
+    for (const v of [v0, v1]) {
+      beam("zinc", point(a, v, h(a, v) - 0.048), point(b, v, h(b, v) - 0.048), 0.103, 0x929a99);
+      beam("timber", point(a, v, h(a, v) - 0.154), point(b, v, h(b, v) - 0.154), 0.108, 0x876b54);
+    }
+  }
+  for (const u of [u0, u1]) beam("zinc", point(u, v0, h(u, v0) - 0.068), point(u, v1, h(u, v1) - 0.068), 0.096, 0x979e9c, true);
+  beam("zinc", point(ridgeU, v0, h(ridgeU, v0) + 0.018), point(ridgeU, v1, h(ridgeU, v1) + 0.018), 0.114, 0x9da3a1, true);
+}
+
+export function mergedEdges(edges) {
+  const result = [];
+  const direction = (e) => (e.normal[0] * e.along[1] - e.normal[1] * e.along[0] > 0 ? 1 : -1);
+  const join = (a, b) =>
+    Math.hypot(a.b[0] - b.a[0], a.b[1] - b.a[1]) < 0.025 && a.along[0] * b.along[0] + a.along[1] * b.along[1] > 0.9985;
+  for (const edge of edges) {
+    const previous = result.at(-1);
+    if (previous && join(previous, edge)) result[result.length - 1] = segment(previous.a, edge.b, direction(previous));
+    else result.push(edge);
+  }
+  if (result.length > 1 && join(result.at(-1), result[0])) {
+    result[0] = segment(result.at(-1).a, result[0].b, direction(result[0]));
+    result.pop();
+  }
+  return result;
+}
+
+export function faceToward(site, direction) {
+  return mergedEdges(site.edges)
+    .filter((e) => e.len > 1)
+    .sort((a, b) => {
+      const score = (e) => e.normal[0] * direction[0] + e.normal[1] * direction[1] + Math.min(7, e.len) * 0.017;
+      return score(b) - score(a);
+    })[0];
+}
+
+export function rectEdge(x, z, width, yaw) {
+  const tangent = [Math.cos(yaw), -Math.sin(yaw)];
+  return segment([x - (tangent[0] * width) / 2, z - (tangent[1] * width) / 2, 0], [x + (tangent[0] * width) / 2, z + (tangent[1] * width) / 2, 0], -1);
+}
+
+export function sign(edge, w, y, depth, ww, hh, draw) {
+  const { architecture, anisotropy, physical } = assertBound();
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  draw(canvas.getContext("2d"), canvas.width, canvas.height);
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = anisotropy(4);
+  const mat = physical({ map: tex, side: T.FrontSide, roughness: 0.84 });
+  const mesh = new T.Mesh(new T.PlaneGeometry(ww, hh), mat);
+  const reversed = -edge.along[1] * edge.normal[0] + edge.along[0] * edge.normal[1] < 0;
+  mesh.position.set(...edge.at(w, y, depth));
+  mesh.rotation.y = edge.yaw + (reversed ? Math.PI : 0);
+  mesh.receiveShadow = true;
+  architecture.add(mesh);
+}
+
+export function textSign(edge, w, y, depth, ww, hh, text, front, bg) {
+  sign(edge, w, y, depth, ww, hh, (ctx, W, H) => {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = front;
+    ctx.lineWidth = 7;
+    ctx.strokeRect(10, 10, W - 20, H - 20);
+    ctx.fillStyle = front;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "600 " + (text.length > 13 ? 40 : 58) + "px Georgia";
+    ctx.fillText(text, W / 2, H / 2, W - 56);
+  });
+}
+
+export function archFace(e, w, y, ww, hh, inside, surround, depth = 0.19, surroundMat = "stone") {
+  const { batches } = assertBound();
+  const radius = ww / 2;
+  const spring = y + hh - radius;
+  const inset = color(inside === "glass" ? 0x23272a : inside === "paint" ? surround : 0x685340);
+  facadePanel(e, inside, w - radius, w + radius, y, y, spring, spring, inset, depth);
+  for (let i = 0; i < 18; i++) {
+    const t0 = (i * Math.PI) / 18;
+    const t1 = ((i + 1) * Math.PI) / 18;
+    const p = (r, t) => e.at(w + r * Math.cos(t), spring + r * Math.sin(t), depth + 0.01);
+    const a = p(radius, t0);
+    const b = p(radius, t1);
+    const c = e.at(w, spring, depth + 0.01);
+    const shade = inset;
+    const uv = [
+      [0, 0],
+      [1, 0],
+      [0.5, 1],
+    ];
+    if (e.normal[0] * e.along[1] - e.normal[1] * e.along[0] > 0) batches[inside].tri(a, b, c, shade, uv);
+    else batches[inside].tri(a, c, b, shade, uv);
+    const d = p(radius + 0.15, t0);
+    const f = p(radius + 0.15, t1);
+    const sh = color(surround).multiplyScalar(0.87 + noise(i) * 0.26);
+    if (e.normal[0] * e.along[1] - e.normal[1] * e.along[0] > 0) batches[surroundMat].quad(a, d, f, b, sh);
+    else batches[surroundMat].quad(b, f, d, a, sh);
+  }
+  for (const side of [-1, 1]) {
+    fixtureBox(e, surroundMat, w + side * (radius + 0.073), mix(y, spring, 0.5), depth - 0.018, 0.15, spring - y, 0.22, surround);
+  }
+}
+
+export function profile(x, y, z, levels, rotation, material, shade, sides = 32) {
+  const points = levels.map(([r, h]) => new T.Vector2(r, h));
+  const geometry = new T.LatheGeometry(points, sides);
+  object(geometry, material, x, y, z, 1, 1, 1, rotation, shade);
+  geometry.dispose();
+}
+
+export function roofSurface(points, height, material, shade) {
+  const { batches } = assertBound();
+  const indices = T.ShapeUtils.triangulateShape(
+    points.map((p) => new T.Vector2(...p)),
+    []
+  );
+  const at = ([x, z]) => [x, height(x, z), z];
+  const uv = ([x, z]) => [x * 0.37, z * 0.33];
+  for (const [i, j, k] of indices) {
+    topTri(batches[material], at(points[i]), at(points[j]), at(points[k]), shade, [uv(points[i]), uv(points[j]), uv(points[k])]);
+  }
+}
+
+export function surveyWalls(points, height, mat, shade, base) {
+  const { ground } = assertBound();
+  const o = Math.sign(signedArea(points));
+  const edges = [];
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    const e = segment(a, b, o);
+    const low = base === undefined ? Math.min(ground(...a), ground(...b)) - 0.16 : base;
+    fitWallTop(e, mat, height, shade, low);
+    edges.push(e);
+  }
+  return edges;
+}
+
+export function fitWallTop(edge, mat, height, shade, base, offset = 0) {
+  const n = Math.max(1, Math.ceil(edge.len / 0.67));
+  for (let j = 0; j < n; j++) {
+    const a = (edge.len * j) / n;
+    const b = (edge.len * (j + 1)) / n;
+    const p = edge.at(a, 0);
+    const q = edge.at(b, 0);
+    facadePanel(edge, mat, a, b, base, base, height(p[0], p[2]), height(q[0], q[2]), shade, offset);
+  }
+}
+
+export function gutterEdge(a, b, height, shade = 0x858d8b) {
+  const top = ([x, z]) => [x, height(x, z) - 0.059, z];
+  beam("zinc", top(a), top(b), 0.113, shade, false, 0.091);
+}
+
+export function polygonSurface(points, batch, shade, height) {
+  const contour = points.map(([x, z]) => new T.Vector2(x, z));
+  const indices = T.ShapeUtils.triangulateShape(contour, []);
+  const verts = points.map(([x, z]) => [x, height(x, z), z]);
+  for (const [a, b, c] of indices) {
+    topTri(batch, verts[a], verts[b], verts[c], shade, [
+      points[a].map((k) => k * 0.38),
+      points[b].map((k) => k * 0.38),
+      points[c].map((k) => k * 0.38),
+    ]);
+  }
+}
+
+export function groundPolygon(points, batch, shade, offset, maxSpan = 0.48) {
+  const { ground } = assertBound();
+  const shape = points.map(([x, z]) => new T.Vector2(x, z));
+  const middle = (a, b) => [mix(a[0], b[0], 0.5), mix(a[1], b[1], 0.5)];
+  const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const lifted = ([x, z]) => [x, ground(x, z) + offset, z];
+  function draw(a, b, c) {
+    if (Math.max(length(a, b), length(b, c), length(c, a)) <= maxSpan) {
+      topTri(batch, lifted(a), lifted(b), lifted(c), shade, [
+        a.map((k) => k * 0.68),
+        b.map((k) => k * 0.68),
+        c.map((k) => k * 0.68),
+      ]);
+      return;
+    }
+    const ab = middle(a, b);
+    const bc = middle(b, c);
+    const ca = middle(c, a);
+    draw(a, ab, ca);
+    draw(ab, b, bc);
+    draw(ca, bc, c);
+    draw(ab, bc, ca);
+  }
+  for (const [a, b, c] of T.ShapeUtils.triangulateShape(shape, [])) draw(points[a], points[b], points[c]);
+}
+
+export function benchAt(x, z, yaw, y) {
+  box("timber", x, y + 0.48, z, 1.45, 0.1, 0.46, yaw, 0x88613f);
+  const edge = rectEdge(x, z, 1.45, yaw);
+  for (const d of [-0.55, 0.55]) {
+    fixtureBox(edge, "iron", 0.725 + d, y + 0.24, 0, 0.105, 0.49, 0.36, 0x49483e);
+    fixtureBox(edge, "iron", 0.725 + d, y + 0.66, -0.19, 0.077, 0.47, 0.08, 0x49483e);
+  }
+  fixtureBox(edge, "timber", 0.725, y + 0.79, -0.19, 1.45, 0.18, 0.075, 0x95714a);
+}
+
+export function piercedBaluster() {
+  const panel = new T.Shape();
+  panel.moveTo(-0.48, -0.5);
+  panel.lineTo(0.48, -0.5);
+  panel.lineTo(0.48, 0.5);
+  panel.lineTo(-0.48, 0.5);
+  panel.closePath();
+  for (const y of [-0.2, 0.2]) {
+    const hole = new T.Path();
+    hole.moveTo(0, y - 0.145);
+    hole.bezierCurveTo(-0.52, y + 0.065, -0.38, y + 0.224, 0, y + 0.1);
+    hole.bezierCurveTo(0.38, y + 0.224, 0.52, y + 0.065, 0, y - 0.145);
+    hole.closePath();
+    panel.holes.push(hole);
+  }
+  const carving = new T.ExtrudeGeometry(panel, { depth: 1, bevelEnabled: false, curveSegments: 3 });
+  carving.translate(0, 0, -0.5);
+  return carving;
+}
+
+// Savoyard "balustre chantourne": a flat board sawn to a double-bellied outline, so that the gaps
+// between neighbouring boards draw the classic pattern (houses 69 and 68, Street View avnBmJ / g8488f).
+export function shapedBaluster() {
+  const s = new T.Shape();
+  s.moveTo(-0.3, -0.5);
+  s.lineTo(0.3, -0.5);
+  s.bezierCurveTo(0.3, -0.4, 0.52, -0.36, 0.5, -0.2);
+  s.bezierCurveTo(0.48, -0.06, 0.16, -0.1, 0.16, 0);
+  s.bezierCurveTo(0.16, 0.1, 0.5, 0.06, 0.5, 0.22);
+  s.bezierCurveTo(0.52, 0.38, 0.3, 0.4, 0.3, 0.5);
+  s.lineTo(-0.3, 0.5);
+  s.bezierCurveTo(-0.3, 0.4, -0.52, 0.38, -0.5, 0.22);
+  s.bezierCurveTo(-0.5, 0.06, -0.16, 0.1, -0.16, 0);
+  s.bezierCurveTo(-0.16, -0.1, -0.48, -0.06, -0.5, -0.2);
+  s.bezierCurveTo(-0.52, -0.36, -0.3, -0.4, -0.3, -0.5);
+  const board = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, curveSegments: 4 });
+  board.translate(0, 0, -0.5);
+  return board;
+}
+
+export function fittedBalcony(edge, center, y, span, depth, shade, carved = null, openLeft = false) {
+  fixtureBox(edge, "timber", center, y - 0.075, depth * 0.49, span, 0.156, depth, shade);
+  const railing = depth - 0.06;
+  for (const h of [0.14, 0.87]) fixtureBox(edge, "timber", center, y + h, railing, span, 0.083, 0.084, shade);
+  const count = Math.max(3, Math.round(span / (carved ? 0.248 : 0.174)));
+  for (let i = 0; i < count; i++) {
+    const p = center - span / 2 + (span * (i + 0.5)) / count;
+    if (carved) {
+      const [x, , z] = edge.at(p, 0, railing);
+      object(carved, "timber", x, y + 0.49, z, (span / count) * 0.97, 0.637, 0.065, edge.yaw, shade);
+    } else {
+      fixtureBox(edge, "timber", p, y + 0.49, railing, 0.071, 0.68, 0.059, shade);
+    }
+  }
+  for (const q of [-0.49, 0.49]) {
+    fixtureBox(edge, "timber", center + q * span, y + 0.45, railing, 0.112, 0.93, 0.11, shade);
+    if (openLeft && q < 0) continue;
+    fixtureBox(edge, "timber", center + q * span, y + 0.86, depth * 0.47, 0.09, 0.084, depth * 0.95, shade);
+    for (let i = 1; i < 5; i++) fixtureBox(edge, "timber", center + q * span, y + 0.47, (depth * i) / 5, 0.06, 0.7, 0.075, shade);
+  }
+  for (let i = 0; i < Math.floor(span / 1.48); i++) {
+    const u = center - span * 0.45 + (span * i) / Math.floor(span / 1.48);
+    beam("timber", edge.at(u, y - 0.58, 0.1), edge.at(u, y - 0.13, depth * 0.77), 0.094, shade);
+  }
+}
+
+export function openGlazing(e, w, y, ww, hh, shade, door = false) {
+  fixtureBox(e, "timber", w, y, 0.065, ww + 0.125, hh + 0.13, 0.122, shade);
+  fixtureBox(e, "glass", w, y, 0.138, ww, hh, 0.046, door ? 0x5f676b : 0x768c92);
+  fixtureBox(e, "timber", w, y, 0.168, 0.061, hh, 0.069, shade);
+  if (!door) fixtureBox(e, "stone", w, y - hh / 2 - 0.065, 0.14, ww + 0.23, 0.092, 0.23, 0xbeb3a0);
+}

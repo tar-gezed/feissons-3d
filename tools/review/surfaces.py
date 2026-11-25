@@ -12,13 +12,21 @@ surfaces.json: {"surfaces": [{"kind": "asphalt|gravel|trail|concrete|grass", "po
 "note": "..."}]}. "grass" erases. Polygons are antialiased (4x supersampling).
 
   python tools/review/surfaces.py            rebuild and embed
-  python tools/review/surfaces.py --check    report the size only, do not write
+  python tools/review/surfaces.py --check    verify villageSurfaceBox and report mask size, do not write
+  python tools/review/surfaces.py --check --target src/world/grids.js
+  python tools/review/surfaces.py --check --target dist/
 
 The mask box is the JS constant `villageSurfaceBox`; the script fails if it does not match BOX.
 """
-import base64, io, json, re, sys
+import argparse, base64, gzip, io, json, re, sys, urllib.request
+from pathlib import Path
 from PIL import Image, ImageDraw
-from common import HERE, HTML, geography, html_block, write_html
+from common import HERE, HTML, ROOT, geography, html_block, write_html
+
+TOOLS_DIR = str(Path(__file__).resolve().parents[1])
+if TOOLS_DIR not in sys.path:
+    sys.path.insert(0, TOOLS_DIR)
+from http_target import _is_modular_html, _is_vite_dev_html, _read_html_snippet, is_http_url
 
 Image.MAX_IMAGE_PIXELS = None
 BASE_BOX = (-480, -360, 410, 260)
@@ -26,31 +34,111 @@ BOX = (-480, -360, 410, 450)
 PX = 4  # pixels per metre
 KIND = {"asphalt": (255, 0, 0, 255), "gravel": (0, 255, 0, 255), "trail": (0, 0, 255, 255),
         "concrete": (0, 0, 0, 255), "grass": (0, 0, 0, 0)}
+SURFACE_BOX_RE = rb"(?:export\s+)?(?:const|let|var)\s+villageSurfaceBox\s*=\s*\[([-\d.,\s]+)\]"
+GRIDS_JS = ROOT / "src" / "world" / "grids.js"
+ASSETS_DIR = ROOT / "assets"
 
 
 def _textures(text):
     return json.loads(html_block(text, "orthophotos"))
 
 
-def _decode(url):
-    return Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))).convert("RGBA")
+def _decode(url_or_path):
+    if url_or_path.startswith("data:"):
+        return Image.open(io.BytesIO(base64.b64decode(url_or_path.split(",", 1)[1]))).convert("RGBA")
+    p = ROOT / url_or_path.lstrip("/")
+    return Image.open(p).convert("RGBA")
 
 
-def current_mask():
+def _parse_surface_box(text: bytes):
+    m = re.search(SURFACE_BOX_RE, text)
+    if not m:
+        return None
+    return tuple(float(v) for v in m[1].split(b","))
+
+
+def _is_built_dist_index(index_path: Path) -> bool:
+    if not index_path.is_file():
+        return False
+    snippet = _read_html_snippet(index_path)
+    return _is_modular_html(snippet) and not _is_vite_dev_html(snippet)
+
+
+def _modular_grids_path(root: Path) -> Path:
+    for candidate in (root / "src" / "world" / "grids.js", root / "world" / "grids.js"):
+        if candidate.is_file():
+            return candidate
+    return GRIDS_JS
+
+
+def _classify_target(target=None):
+    if target is None:
+        if HTML.exists():
+            return "html", HTML
+        return "modular", GRIDS_JS
+    if is_http_url(target):
+        return "http", str(target)
+    p = Path(target)
+    if not p.exists():
+        raise FileNotFoundError(f"Target not found: {p}")
+    if p.is_dir():
+        if (p / "chunks").is_dir() or ((p / "assets").is_dir() and _is_built_dist_index(p / "index.html")):
+            return "dist", p
+        return "modular", _modular_grids_path(p)
+    if p.name == "index.html":
+        if (p.parent / "chunks").is_dir() or ((p.parent / "assets").is_dir() and _is_built_dist_index(p)):
+            return "dist", p.parent
+        if _is_vite_dev_html(_read_html_snippet(p)):
+            return "modular", _modular_grids_path(p.parent)
+    if p.suffix.lower() == ".html":
+        return "html", p
+    return "modular", p
+
+
+def _modular_geography():
+    return json.loads(gzip.decompress((ASSETS_DIR / "data" / "geography.json.gz").read_bytes()))
+
+
+def _modular_textures():
+    return json.loads((ASSETS_DIR / "data" / "orthophotos.json").read_text(encoding="utf8"))
+
+
+def current_mask(target=None):
     """The mask embedded right now, with its box."""
-    text = HTML.read_bytes()
-    m = re.search(rb"const villageSurfaceBox=\[([-\d., ]+)\]", text)
-    box = tuple(float(v) for v in m[1].split(b",")) if m else tuple(geography()["texturesBox"]["ignRoadVillage"])
-    return _decode(_textures(text)["ignRoadVillage"]), box
+    mode, path = _classify_target(target)
+    if mode == "html":
+        text = path.read_bytes()
+        box = _parse_surface_box(text)
+        if box is None:
+            box = tuple(geography()["texturesBox"]["ignRoadVillage"])
+        return _decode(_textures(text)["ignRoadVillage"]), box
+    if mode == "modular":
+        box = _parse_surface_box(path.read_bytes()) if path.is_file() else None
+        if box is None:
+            box = tuple(_modular_geography()["texturesBox"]["ignRoadVillage"])
+        return _decode(_modular_textures()["ignRoadVillage"]), box
+    if mode == "dist":
+        img = Image.open(path / "assets" / "textures" / "ignRoadVillage.png").convert("RGBA")
+        return img, tuple(float(v) for v in BOX)
+    raise ValueError(f"Unsupported current_mask target: {target}")
 
 
-def build(auto_surfaces=True):
-    text = HTML.read_bytes()
-    textures = _textures(text)
+def build(auto_surfaces=True, target=None):
+    mode, path = _classify_target(target)
+    if mode == "html":
+        text = path.read_bytes()
+        textures = _textures(text)
+        geo = geography()
+    elif mode == "modular":
+        text = None
+        textures = _modular_textures()
+        geo = _modular_geography()
+    else:
+        raise ValueError(f"Cannot build mask directly for read-only target: {target}")
     width, height = (BOX[2] - BOX[0]) * PX, (BOX[3] - BOX[1]) * PX
     mask = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     # 2. lower rows from the 1 m landscape mask, edges tightened after the bicubic enlargement
-    core = _decode(textures["ignRoadCore"]); cb = geography()["texturesBox"]["ignRoadCore"]
+    core = _decode(textures["ignRoadCore"]); cb = geo["texturesBox"]["ignRoadCore"]
     s = core.width / (cb[2] - cb[0])
     south = core.crop((round((BOX[0] - cb[0]) * s), round((BASE_BOX[3] - cb[1]) * s), round((BOX[2] - cb[0]) * s), round((BOX[3] - cb[1]) * s)))
     south = south.resize((width, (BOX[3] - BASE_BOX[3]) * PX), Image.Resampling.BICUBIC)
@@ -80,20 +168,97 @@ def build(auto_surfaces=True):
     return mask, textures, text, len(surfaces)
 
 
+def verify_surface_box(target=None):
+    expected = tuple(float(v) for v in BOX)
+    expected_size = ((BOX[2] - BOX[0]) * PX, (BOX[3] - BOX[1]) * PX)
+    if target is None:
+        checked = []
+        for candidate in (HTML, GRIDS_JS):
+            if candidate.is_file():
+                box = _parse_surface_box(candidate.read_bytes())
+                if box != expected:
+                    raise SystemExit(f"villageSurfaceBox in {candidate} does not match BOX ({box} != {expected})")
+                checked.append(str(candidate))
+        if not checked:
+            raise SystemExit("Neither Feissons-sur-Salins.html nor src/world/grids.js exists to verify villageSurfaceBox")
+        return checked
+
+    mode, path = _classify_target(target)
+    if mode in ("html", "modular"):
+        box = _parse_surface_box(path.read_bytes())
+        if box != expected:
+            raise SystemExit(f"villageSurfaceBox in {path} does not match BOX ({box} != {expected})")
+        return [str(path)]
+    if mode == "dist":
+        chunks = sorted((path / "chunks").glob("index-*.js"))
+        if not chunks:
+            raise SystemExit(f"No index-*.js bundle found in {path / 'chunks'}")
+        matched = False
+        for chunk in chunks:
+            raw = chunk.read_text(encoding="utf8", errors="ignore")
+            if re.search(r"Vector4\(\s*-480\s*,\s*-360\s*,\s*410\s*,\s*450\s*\)", raw) or "-480,-360,410,450" in raw:
+                matched = True
+                break
+        if not matched:
+            raise SystemExit(f"Inlined Vector4(-480,-360,410,450) not found in {path / 'chunks'}")
+        tex_path = path / "assets" / "textures" / "ignRoadVillage.png"
+        if not tex_path.is_file():
+            raise SystemExit(f"Missing {tex_path}")
+        with Image.open(tex_path) as im:
+            if im.size != expected_size:
+                raise SystemExit(f"{tex_path} size {im.size} != expected {expected_size}")
+        return [str(chunks[0]), str(tex_path)]
+    if mode == "http":
+        base = path.split("#", 1)[0].split("?", 1)[0]
+        if base.endswith(".html"):
+            base = base.rsplit("/", 1)[0] + "/"
+        elif not base.endswith("/"):
+            base += "/"
+        url = base + "assets/textures/ignRoadVillage.png"
+        with urllib.request.urlopen(url, timeout=15) as resp:
+            data = resp.read()
+        with Image.open(io.BytesIO(data)) as im:
+            if im.size != expected_size:
+                raise SystemExit(f"{url} size {im.size} != expected {expected_size}")
+        return [url]
+    raise SystemExit(f"Unsupported target: {target}")
+
+
 def main():
-    mask, textures, text, count = build()
-    buffer = io.BytesIO(); mask.save(buffer, "PNG", optimize=True)
-    url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
-    print(f"mask {mask.size}, {count} traced polygons, PNG {len(buffer.getvalue()) // 1024} KB (was {len(textures['ignRoadVillage']) * 3 // 4 // 1024} KB)")
-    if "--check" in sys.argv:
+    ap = argparse.ArgumentParser(description="Rebuild or check the village surface mask and villageSurfaceBox.")
+    ap.add_argument("--check", action="store_true", help="Report size and verify villageSurfaceBox without writing")
+    ap.add_argument("--target", default=None, help="Feissons-sur-Salins.html, src/world/grids.js, src/, dist/, or http:// URL")
+    args = ap.parse_args()
+
+    mode, path = _classify_target(args.target)
+    if mode in ("dist", "http"):
+        if not args.check:
+            raise SystemExit(f"Cannot write mask into read-only {mode} target: {args.target}")
+        verified = verify_surface_box(args.target)
+        print(f"checked {mode}: {', '.join(verified)}")
         return
-    m = re.search(rb"const villageSurfaceBox=\[([-\d., ]+)\]", text)
-    if not m or tuple(float(v) for v in m[1].split(b",")) != tuple(float(v) for v in BOX):
-        raise SystemExit("villageSurfaceBox in the application does not match BOX")
-    old = textures["ignRoadVillage"].encode()
-    assert text.count(old) == 1
-    write_html(text.replace(old, url.encode()))
-    print("embedded")
+
+    mask, textures, text, count = build(target=args.target)
+    buffer = io.BytesIO(); mask.save(buffer, "PNG", optimize=True)
+    if mode == "html":
+        prev_kb = len(textures["ignRoadVillage"]) * 3 // 4 // 1024
+    else:
+        tex_file = ROOT / textures["ignRoadVillage"].lstrip("/")
+        prev_kb = tex_file.stat().st_size // 1024 if tex_file.is_file() else 0
+    print(f"mask {mask.size}, {count} traced polygons, PNG {len(buffer.getvalue()) // 1024} KB (was {prev_kb} KB)")
+    verify_surface_box(args.target)
+    if args.check:
+        return
+    if mode == "html":
+        url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+        old = textures["ignRoadVillage"].encode()
+        assert text.count(old) == 1
+        write_html(text.replace(old, url.encode()))
+        print("embedded")
+    else:
+        out_path = ROOT / textures["ignRoadVillage"].lstrip("/")
+        out_path.write_bytes(buffer.getvalue())
+        print(f"wrote {out_path}")
 
 
 if __name__ == "__main__":

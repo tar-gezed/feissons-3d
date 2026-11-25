@@ -1,0 +1,21 @@
+[project]
+name = "feissons-3d-tools"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy==2.5.4",
+  "scipy==1.18.1",
+  "shapely==2.2.0",
+  "tifffile==2026.11.8",
+  "pillow==13.0.0",
+  "opencv-python==5.0.0.93",
+  "playwright==1.62.0",
+  "pyproj==3.8.0",
+]
+
+[project.optional-dependencies]
+lidar = [
+  "laspy==2.7.0",
+  "lazrs==0.8.2",
+  "requests==2.34.2",
+]

@@ -1,0 +1,82 @@
+import { color, mix } from "../../core/utils.js";
+import { beam, box, faceToward, fixtureBox, topTri, windowFrame } from "../primitives.js";
+
+export function face(site, x, z) {
+  return faceToward(site, [x, z]);
+}
+
+export function facadeWindow(e, f, y, w, h, wood = 0x715343, shutters = false) {
+  windowFrame(e, e.len * f, y, w, h, wood, shutters);
+}
+
+export function door(e, f, b, w, h, wood = 0x755744, depth = 0.06) {
+  fixtureBox(e, "timber", e.len * f, b + h / 2, depth, w, h, 0.14, wood);
+  fixtureBox(e, "iron", e.len * f + w * 0.32, b + h * 0.49, depth + 0.085, 0.06, 0.11, 0.04, 0x625951);
+}
+
+export function chimney(x, z, y, shade) {
+  box("plaster", x, y + 0.32, z, 0.46, 0.8, 0.43, 0, shade);
+  box("zinc", x, y + 0.76, z, 0.58, 0.105, 0.57, 0, 0x6f7169);
+}
+
+export function sheet(batches, material, a, b, c, d, shade) {
+  const shadeColor = color(shade);
+  const uv = [a, b, c, d].map(([x, y, z]) => [(x + z) * 0.22, y * 0.69]);
+  topTri(batches[material], a, b, c, shadeColor, [uv[0], uv[1], uv[2]]);
+  topTri(batches[material], a, c, d, shadeColor, [uv[0], uv[2], uv[3]]);
+}
+
+export function rail(e, from, to, y, depth, shade) {
+  const span = to - from;
+  fixtureBox(e, "timber", (to + from) / 2, y + 0.87, depth, span, 0.09, 0.095, shade);
+  fixtureBox(e, "timber", (to + from) / 2, y + 0.12, depth, span, 0.066, 0.074, shade);
+  const n = Math.ceil(span / 0.22);
+  for (let i = 0; i <= n; i++) {
+    fixtureBox(e, "timber", mix(from, to, i / n), y + 0.48, depth, 0.061, 0.79, 0.07, shade);
+  }
+}
+
+export function metalRail(e, a, b, y, d, shade) {
+  const w = b - a;
+  for (const h of [0.09, 0.87]) fixtureBox(e, "iron", (a + b) / 2, y + h, d, w, 0.039, 0.044, shade);
+  const bars = Math.ceil(w / 0.18);
+  for (let i = 0; i <= bars; i++) {
+    fixtureBox(e, "iron", a + (w * i) / bars, y + 0.46, d, i % 8 === 0 ? 0.039 : 0.023, 0.81, 0.036, shade);
+  }
+}
+
+export function eaves(batches, sides, roofAt, depth) {
+  for (const e of sides) {
+    const point = (u, d, lift) => {
+      const [x, , z] = e.at(u, 0, d);
+      return [x, roofAt(x, z) + lift, z];
+    };
+    const n = Math.ceil(e.len / 0.54);
+    for (let i = 0; i < n; i++) {
+      const l = (e.len * i) / n;
+      const r = (e.len * (i + 1)) / n;
+      const u = (l + r) / 2;
+      const a = point(l, depth, -0.145);
+      const b = point(r, depth, -0.145);
+      const c = point(r, 0.05, -0.18);
+      const d = point(l, 0.05, -0.18);
+      if (Math.abs(a[1] - b[1]) > 0.42 || Math.abs(d[1] - a[1]) > 0.62) continue;
+      sheet(batches, "timber", a, b, c, d, 0x76624e);
+      beam("zinc", a, b, 0.1, 0x868981);
+      beam("timber", point(u, -0.08, -0.225), point(u, depth - 0.06, -0.205), 0.085, 0x78614d);
+    }
+  }
+}
+
+export function createFacadeHelpers(site, batches) {
+  return {
+    face: (x, z) => face(site, x, z),
+    window: facadeWindow,
+    door,
+    chimney,
+    sheet: (material, a, b, c, d, shade) => sheet(batches, material, a, b, c, d, shade),
+    rail,
+    metalRail,
+    eaves: (sides, roofAt, depth) => eaves(batches, sides, roofAt, depth),
+  };
+}
