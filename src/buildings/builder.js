@@ -46,7 +46,7 @@ import { lodgingById } from "./landmarks/lodging.js";
 import { addSharedStonePorch } from "./landmarks/roadside.js";
 import { highlightedHouseId } from "./landmarks/surveyHouse.js";
 
-export async function addBuildings(ctx = null) {
+export async function addBuildings(ctx = null, list = null) {
   const resolved = ctx ? bindBuildings(ctx) : getBuildingContext();
   const { geo, batches, ground, slice: passedSlice } = resolved;
   if (batches && geo) bindFacades({ batches, geo });
@@ -57,7 +57,7 @@ export async function addBuildings(ctx = null) {
   // the hedge and nothing above it. It stood as a lone stone tower: left out.
   const vacantFootprints=new Set([...(geo.surveyedVacantFootprints??[]),"BATIMENT0000000216586930"]);
   const slice = passedSlice ?? timeSlicer();
-  for (const [rings, roof, base, rgb, style, near, landmark, axis, fid] of geo.buildings) {
+  for (const [rings, roof, base, rgb, style, near, landmark, axis, fid] of list ?? geo.buildings) {
     await slice();
     if(vacantFootprints.has(fid))continue;
     if(fid==="BATIMENT0000000216583934"){addRoadsideBasin140(resolved);continue;}

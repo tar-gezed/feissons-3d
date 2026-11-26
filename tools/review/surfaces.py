@@ -96,11 +96,11 @@ def _classify_target(target=None):
 
 
 def _modular_geography():
-    return json.loads(gzip.decompress((ASSETS_DIR / "data" / "geography.json.gz").read_bytes()))
+    return json.loads((ASSETS_DIR / "data" / "metadata.json").read_text(encoding="utf8"))
 
 
 def _modular_textures():
-    return json.loads((ASSETS_DIR / "data" / "orthophotos.json").read_text(encoding="utf8"))
+    return _modular_geography()["orthophotos"]
 
 
 def current_mask(target=None):
@@ -118,7 +118,7 @@ def current_mask(target=None):
             box = tuple(_modular_geography()["texturesBox"]["ignRoadVillage"])
         return _decode(_modular_textures()["ignRoadVillage"]), box
     if mode == "dist":
-        img = Image.open(path / "assets" / "textures" / "ignRoadVillage.png").convert("RGBA")
+        img = Image.open(path / "assets" / "textures" / "ignRoadVillage.webp").convert("RGBA")
         return img, tuple(float(v) for v in BOX)
     raise ValueError(f"Unsupported current_mask target: {target}")
 
@@ -201,7 +201,7 @@ def verify_surface_box(target=None):
                 break
         if not matched:
             raise SystemExit(f"Inlined Vector4(-480,-360,410,450) not found in {path / 'chunks'}")
-        tex_path = path / "assets" / "textures" / "ignRoadVillage.png"
+        tex_path = path / "assets" / "textures" / "ignRoadVillage.webp"
         if not tex_path.is_file():
             raise SystemExit(f"Missing {tex_path}")
         with Image.open(tex_path) as im:
@@ -214,7 +214,7 @@ def verify_surface_box(target=None):
             base = base.rsplit("/", 1)[0] + "/"
         elif not base.endswith("/"):
             base += "/"
-        url = base + "assets/textures/ignRoadVillage.png"
+        url = base + "assets/textures/ignRoadVillage.webp"
         with urllib.request.urlopen(url, timeout=15) as resp:
             data = resp.read()
         with Image.open(io.BytesIO(data)) as im:
@@ -239,13 +239,17 @@ def main():
         return
 
     mask, textures, text, count = build(target=args.target)
-    buffer = io.BytesIO(); mask.save(buffer, "PNG", optimize=True)
+    buffer = io.BytesIO()
     if mode == "html":
+        mask.save(buffer, "PNG", optimize=True)
         prev_kb = len(textures["ignRoadVillage"]) * 3 // 4 // 1024
+        fmt = "PNG"
     else:
+        mask.save(buffer, "WEBP", lossless=True, exact=True, method=6)
         tex_file = ROOT / textures["ignRoadVillage"].lstrip("/")
         prev_kb = tex_file.stat().st_size // 1024 if tex_file.is_file() else 0
-    print(f"mask {mask.size}, {count} traced polygons, PNG {len(buffer.getvalue()) // 1024} KB (was {prev_kb} KB)")
+        fmt = "WebP"
+    print(f"mask {mask.size}, {count} traced polygons, {fmt} {len(buffer.getvalue()) // 1024} KB (was {prev_kb} KB)")
     verify_surface_box(args.target)
     if args.check:
         return

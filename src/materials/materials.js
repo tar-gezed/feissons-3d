@@ -1,6 +1,7 @@
 import * as T from "three";
-import { clamp, mix, smooth, seedRandom, noise } from "../core/utils.js";
-import { sunDirection } from "../world/grids.js";
+import { mix, smooth, seedRandom } from "../core/utils.js";
+import { quality } from "../core/quality.js";
+import { assetUrl, sunDirection } from "../world/grids.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
@@ -36,168 +37,37 @@ export function physical(options, customization = {}) {
   return mat;
 }
 
-export function canvasMap(type, anisotropy = (w) => w) {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  const random = seedRandom(792 + type.length * 149);
-  const data = ctx.createImageData(size, size);
-  const knots = Array.from({ length: 12 }, () => [random() * size, random() * size, 3 + random() * 10]);
-  const base = {
-    plaster: 206,
-    stone: 194,
-    block: 199,
-    timber: 161,
-    freshTimber: 218,
-    zinc: 193,
-    slate: 181,
-    asphalt: 176,
-    dirt: 187,
-    sandstone: 149,
-  }[type];
-  for (let y = 0, k = 0; y < size; y++) {
-    for (let x = 0; x < size; x++, k += 4) {
-      let value = base + (random() - 0.5) * 19 + Math.sin(x * 0.17 + y * 0.053) * 3 + Math.sin(y * 0.087 - x * 0.115) * 3;
-      if (type === "timber" || type === "freshTimber") {
-        const board = Math.floor(x / 43);
-        const split = x % 43;
-        let twist = x + 1.8 * Math.sin(y * 0.021 + board);
-        for (const [u, v, r] of knots) twist += Math.exp(-(((x - u) / r) ** 2 + ((y - v) / (r * 2.8)) ** 2)) * r * 0.85;
-        value += 13 * Math.sin(twist * 1.18) + 11 * Math.sin(twist * 0.19) + 24 * (noise(board + 15) - 0.5);
-        if (split < 2) value -= 52;
-        if (split === 3) value += 19;
-      } else if (type === "block") {
-        const row = Math.floor(y / 32);
-        const shifted = (x + (row % 2) * 51) % 512;
-        const col = Math.floor(shifted / 102.4);
-        value += 21 * (noise(row * 37 + col * 59) - 0.5);
-        if (y % 32 < 2 || shifted % 102.4 < 2) value += 25;
-        if (y % 32 === 2) value -= 20;
-      } else if (type === "zinc") {
-        const ridge = x % 30;
-        value += 4 * Math.sin(y * 0.025) + 6 * Math.sin(x * 0.53);
-        if (ridge < 2) value -= 56;
-        if (ridge === 2) value += 43;
-        if (y % 169 < 2) value -= 14;
-      } else if (type === "slate") {
-        const course = Math.floor(y / 21);
-        const slot = (x + (course % 2) * 24) % 48;
-        value += 27 * (noise(Math.floor((x + (course % 2) * 24) / 48) + course * 81) - 0.5);
-        if (y % 21 < 2 || slot < 2) value -= 42;
-        if (y % 21 === 2) value += 23;
-      } else if (type === "sandstone") {
-        value += (random() - 0.5) * 21;
-      }
-      data.data[k] = data.data[k + 1] = data.data[k + 2] = clamp(value, 0, 255);
-      data.data[k + 3] = 255;
-    }
-  }
-  ctx.putImageData(data, 0, 0);
-  if (type === "plaster") {
-    for (let i = 0; i < 2700; i++) {
-      const x = random() * size;
-      const y = random() * size;
-      const r = 1 + random() * 5;
-      ctx.fillStyle = random() > 0.47 ? "#4d4a3b0c" : "#f4efdc15";
-      ctx.beginPath();
-      ctx.ellipse(x, y, r, r * 0.46, random() * 3.1, 0, 6.283);
-      ctx.fill();
-    }
-    ctx.strokeStyle = "#4c493b2b";
-    ctx.lineWidth = 0.45;
-    for (let k = 0; k < 5; k++) {
-      let x = random() * size;
-      let y = random() * size;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let j = 0; j < 10; j++) {
-        x += (random() - 0.5) * 8;
-        y += 3 + random() * 9;
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-  }
-  if (type === "stone") {
-    // Alpine rubble ("pierre vue"): irregular grey gneiss and schist of mixed sizes in uneven courses,
-    // bedded in abundant light lime mortar, as on the old walls of Feissons (Street View 2024).
-    // The texture must tile, so every stone is drawn again shifted by the tile size where it crosses an edge.
-    const stones = [];
-    for (let y = -6; y < size; ) {
-      const rowH = 15 + random() * 22;
-      let x = -random() * 30;
-      while (x < size) {
-        const w = rowH * (1.0 + random() * 1.9) * (random() < 0.12 ? 1.6 : 1);
-        const h = rowH * (0.72 + random() * 0.36);
-        stones.push([x + random() * 3, y + random() * (rowH - h + 3), w - 3 - random() * 4, h - 2, random()]);
-        x += w + 2.5 + random() * 6;
-      }
-      y += rowH + 2.5 + random() * 4;
-    }
-    for (const [x, y, w, h, r] of stones) {
-      const grey = 128 + random() * 80;
-      const warm = random();
-      // Grey gneiss and schist: only a slight warm or cool cast per stone (the earlier blue factor of
-      // 0.92 averaged out to a tan wall).
-      const rgb = [
-        grey * (1 + 0.05 * (warm - 0.5)),
-        grey * (0.995 + 0.01 * random()),
-        grey * (0.985 + 0.03 * random() - 0.05 * warm),
-      ];
-      const pts = [
-        [0.06, 0.38 + 0.2 * random()],
-        [0.14 + 0.1 * random(), 0.04 * random()],
-        [0.55 + 0.2 * random(), 0.02 * random()],
-        [0.96, 0.25 + 0.2 * random()],
-        [0.9 + 0.08 * random(), 0.82 + 0.12 * random()],
-        [0.5 + 0.2 * random(), 1],
-        [0.08 * random(), 0.86 + 0.1 * random()],
-      ];
-      for (const dx of [0, -size, size]) {
-        for (const dy of [0, -size, size]) {
-          if (x + dx > size || x + w + dx < 0 || y + dy > size || y + h + dy < 0) continue;
-          ctx.beginPath();
-          pts.forEach(([u, v], i) => {
-            const px = x + dx + u * w;
-            const py = y + dy + v * h;
-            i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-          });
-          ctx.closePath();
-          ctx.fillStyle = "rgba(" + rgb.map(Math.round).join(",") + ",.93)";
-          ctx.fill();
-          ctx.strokeStyle = "#57524634";
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-          ctx.save();
-          ctx.clip();
-          // lit top edge and a soft shadow under each stone give it relief under the bump map
-          ctx.fillStyle = "#fffbe81c";
-          ctx.fillRect(x + dx, y + dy, w, h * 0.22);
-          ctx.fillStyle = "#2a26201f";
-          ctx.fillRect(x + dx, y + dy + h * 0.78, w, h * 0.22);
-          for (let i = 0; i < Math.round((w * h) / 40); i++) {
-            ctx.fillStyle = r > 0.5 ? (i % 2 ? "#f3ecd82a" : "#2e292530") : i % 2 ? "#e9e4d424" : "#3a353036";
-            ctx.fillRect(x + dx + ((i * 37.7 + r * 91) % w), y + dy + ((i * 13.3 + r * 47) % h), 1 + ((i * 7) % 4), 1 + ((i * 3) % 2));
-          }
-          ctx.restore();
-        }
-      }
-    }
-  }
-  const tex = new T.CanvasTexture(canvas);
+const ALBEDO_TYPES = [
+  "plaster",
+  "stone",
+  "block",
+  "timber",
+  "freshTimber",
+  "zinc",
+  "slate",
+  "asphalt",
+  "dirt",
+  "sandstone",
+];
+
+async function loadAlbedoTexture(loader, type, anisotropy) {
+  const tex = await loader.loadAsync(assetUrl(`assets/textures/${type}_albedo.webp`));
+  tex.flipY = true;
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = anisotropy(8);
-  return tex;
+  if (quality.releaseCpuCopies) {
+    tex.onUpdate = () => {
+      tex.image = null;
+    };
+  }
+  return [type, tex];
 }
 
-export function materials({ anisotropy, groundDetail, roadDetailUniforms }) {
+export async function materials({ anisotropy, groundDetail, roadDetailUniforms }) {
+  const loader = new T.TextureLoader();
   const maps = Object.fromEntries(
-    ["plaster", "stone", "block", "timber", "freshTimber", "zinc", "slate", "asphalt", "dirt", "sandstone"].map((n) => [
-      n,
-      canvasMap(n, anisotropy),
-    ])
+    await Promise.all(ALBEDO_TYPES.map((n) => loadAlbedoTexture(loader, n, anisotropy)))
   );
   const mapped = (key, base = 0xffffff, bump = 0.04, roughness = 0.9, metalness = 0) =>
     physical({ color: base, map: maps[key], bumpMap: maps[key], bumpScale: bump, roughness, metalness, vertexColors: true, side: T.DoubleSide });

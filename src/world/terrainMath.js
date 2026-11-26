@@ -1,0 +1,546 @@
+export const clamp = (value, lower = 0, upper = 1) => Math.min(upper, Math.max(lower, value));
+export const mix = (a, b, t) => a + (b - a) * t;
+export const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+export function inBox(b, x, z) {
+  return x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3];
+}
+
+export function edgeDist(b, x, z) {
+  return Math.min(x - b[0], b[2] - x, z - b[1], b[3] - z);
+}
+
+export const terrainGrids = new Map();
+
+let currentGeo = null;
+// Box around the roadside patches: points outside it skip their loop (labels and the free
+// camera call ground() thousands of times per frame).
+let roadsideBounds = null;
+
+export function setGridContext(geo) {
+  currentGeo = geo;
+  roadsideBounds = null;
+}
+
+export function getGridContext() {
+  return currentGeo;
+}
+
+export function resetRoadsideBounds() {
+  roadsideBounds = null;
+}
+
+export function decodeGradBytes(bytes, entry) {
+  const { w, h } = entry;
+  const heights = new Float32Array(w * h);
+  const scale = entry.scale || 10;
+  const offset = entry.offset ?? 1250;
+  if (entry.codec === "grad" || entry.codec == null) {
+    // Lossless "grad" codec: each 16-bit sample is predicted by west + north - north-west and the
+    // zigzag residual (mod 65536) is stored as a plane of low bytes followed by a plane of high bytes.
+    const n = w * h;
+    const values = new Int32Array(n);
+    for (let j = 0, i = 0; j < h; j++) {
+      for (let c = 0; c < w; c++, i++) {
+        const z = bytes[i] | (bytes[n + i] << 8);
+        const residual = (z >>> 1) ^ -(z & 1);
+        const predicted =
+          j === 0
+            ? c === 0
+              ? 0
+              : values[i - 1]
+            : c === 0
+              ? values[i - w]
+              : values[i - 1] + values[i - w] - values[i - w - 1];
+        const value = (predicted + residual) & 65535;
+        values[i] = value;
+        heights[i] = value / scale - offset;
+      }
+    }
+  } else {
+    const delta = new Uint16Array(bytes.buffer, bytes.byteOffset, w * h);
+    for (let row = 0; row < h; row++) {
+      let value = 0;
+      const start = row * w;
+      for (let i = start; i < start + w; i++) {
+        value = (value + delta[i]) & 65535;
+        heights[i] = value / scale - offset;
+      }
+    }
+  }
+  return heights;
+}
+
+export function sampleGrid(grid, x, z) {
+  const [x0, z0, x1, z1] = grid.box;
+  const gx = clamp((x - x0) / (x1 - x0)) * (grid.w - 1);
+  const gz = clamp((z - z0) / (z1 - z0)) * (grid.h - 1);
+  const i = Math.min(grid.w - 2, Math.floor(gx));
+  const j = Math.min(grid.h - 2, Math.floor(gz));
+  const k = i + j * grid.w;
+  const f = gx - i;
+  const g = gz - j;
+  return mix(
+    mix(grid.heights[k], grid.heights[k + 1], f),
+    mix(grid.heights[k + grid.w], grid.heights[k + grid.w + 1], f),
+    g
+  );
+}
+
+export const detailAreas = ["village", "cross", "stone", "chapel"];
+
+export function edgeSmoothing(inner, spacing, x, z, sample, outerSample) {
+  const edge = edgeDist(inner, x, z);
+  if (edge > spacing * 1.4) return sample(x, z);
+  const [a, b, c, d] = inner;
+  const sides = [Math.abs(x - a), Math.abs(z - b), Math.abs(x - c), Math.abs(z - d)];
+  const side = sides.indexOf(Math.min(...sides));
+  const along = side % 2 === 0 ? z : x;
+  const lo = side % 2 === 0 ? b : a;
+  const hi = side % 2 === 0 ? d : c;
+  const l = clamp(lo + Math.floor((along - lo) / spacing) * spacing, lo, hi);
+  const r = Math.min(l + spacing, hi);
+  const f = r > l ? (along - l) / (r - l) : 0;
+  const p = side % 2 === 0 ? (side === 0 ? a : c) : side === 1 ? b : d;
+  const value =
+    side % 2 === 0
+      ? mix(outerSample(p, l), outerSample(p, r), f)
+      : mix(outerSample(l, p), outerSample(r, p), f);
+  return mix(value, sample(x, z), smooth(0, spacing * 1.4, edge));
+}
+
+export function villageGround(x, z) {
+  const village = terrainGrids.get("village");
+  const home = terrainGrids.get("home");
+  const broad = (a, b) => sampleGrid(village, a, b);
+  if (home && inBox(home.box, x, z)) {
+    return edgeSmoothing(home.box, 2, x, z, (a, b) => sampleGrid(home, a, b), broad);
+  }
+  return broad(x, z);
+}
+
+export function roadsideGround(patch, x, z) {
+  const [x0, z0, x1, z1] = patch.box;
+  const blend = Math.min(7, Math.max(2, 0.25 * Math.min(x1 - x0, z1 - z0)));
+  return mix(villageGround(x, z), sampleGrid(patch, x, z), smooth(0, blend, edgeDist(patch.box, x, z)));
+}
+
+export const groundFloors = [
+  // Lavoir on the D89B: the shelter straddles the southern border of the roadside7 patch (z = 18).
+  { a: [-71.5, 23.7], along: [0.69048, -0.72336], u: [-0.05, 6.13], d: [-2.5, 0.25], level: 54.3, feather: 0.15 },
+  // East patio of the Maison du Villard (slab top 7.93): the slope rose through the pavers (owner's review).
+  { a: [-62.55, 201.65], along: [0.98499, -0.17263], u: [6.1, 11.75], d: [-5.5, -1.45], level: 7.78, feather: 0.25 },
+  // Woodshed 44 next to it, dug into the bank: earth floor of the open bay, floor of the closed bay.
+  { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [-0.45, 3.55], d: [-3.15, 0.05], level: -16.95, feather: 0.15 },
+  { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [3.55, 7.0], d: [-3.15, 0.05], level: -17.35, feather: 0.15 },
+  // Bread oven shelter of Le Villard: its floor slab is level; the slope rose 1 m inside it.
+  { a: [-47.52, 263.48], along: [0.898, -0.439], u: [0, 7.13], d: [-2.79, 1.37], level: -17.48, feather: 0.3 },
+].map((f) => {
+  const n = [f.along[1], -f.along[0]].map((v) => -v);
+  const corners = [
+    [f.u[0], f.d[0]],
+    [f.u[1], f.d[0]],
+    [f.u[1], f.d[1]],
+    [f.u[0], f.d[1]],
+  ].map(([u, d]) => [f.a[0] + f.along[0] * u + n[0] * d, f.a[1] + f.along[1] * u + n[1] * d]);
+  const xs = corners.map((p) => p[0]);
+  const zs = corners.map((p) => p[1]);
+  const r = f.feather;
+  return { ...f, n, box: [Math.min(...xs) - r, Math.min(...zs) - r, Math.max(...xs) + r, Math.max(...zs) + r] };
+});
+
+export function ground(x, z) {
+  const h = surveyGround(x, z);
+  for (const f of groundFloors) {
+    if (h <= f.level || !inBox(f.box, x, z)) continue;
+    const dx = x - f.a[0];
+    const dz = z - f.a[1];
+    const u = dx * f.along[0] + dz * f.along[1];
+    const d = dx * f.n[0] + dz * f.n[1];
+    const out = Math.hypot(Math.max(f.u[0] - u, 0, u - f.u[1]), Math.max(f.d[0] - d, 0, d - f.d[1]));
+    if (out < f.feather) return mix(f.level, h, smooth(0, f.feather, out));
+  }
+  return h;
+}
+
+export function surveyGround(x, z) {
+  if (!roadsideBounds && currentGeo) {
+    let minX = Infinity;
+    let minZ = Infinity;
+    let maxX = -Infinity;
+    let maxZ = -Infinity;
+    let count = 0;
+    for (const key of currentGeo.roadsideTerrain || []) {
+      const patch = terrainGrids.get(key);
+      if (!patch) continue;
+      const [x0, z0, x1, z1] = patch.box;
+      minX = Math.min(minX, x0);
+      minZ = Math.min(minZ, z0);
+      maxX = Math.max(maxX, x1);
+      maxZ = Math.max(maxZ, z1);
+      count++;
+    }
+    if (count > 0) roadsideBounds = [minX, minZ, maxX, maxZ];
+  }
+  if (roadsideBounds && inBox(roadsideBounds, x, z)) {
+    for (const key of currentGeo?.roadsideTerrain || []) {
+      const patch = terrainGrids.get(key);
+      if (patch && inBox(patch.box, x, z)) {
+        return edgeSmoothing(patch.box, 2, x, z, (a, b) => roadsideGround(patch, a, b), villageGround);
+      }
+    }
+  }
+  const cross = terrainGrids.get("crossDetail");
+  if (cross && inBox(cross.box, x, z)) {
+    const broad = terrainGrids.get("cross");
+    if (broad) return mix(sampleGrid(broad, x, z), sampleGrid(cross, x, z), smooth(0, 1.2, edgeDist(cross.box, x, z)));
+  }
+  const home = terrainGrids.get("home");
+  if (home && inBox(home.box, x, z)) return villageGround(x, z);
+  for (const key of detailAreas) {
+    const patch = terrainGrids.get(key);
+    if (patch && inBox(patch.box, x, z)) return sampleGrid(patch, x, z);
+  }
+  for (const key of ["core", "mid"]) {
+    const tile = terrainGrids.get(key);
+    if (!tile) continue;
+    const dist = edgeDist(tile.box, x, z);
+    if (dist >= 0) {
+      const outer = terrainGrids.get(key === "core" ? "mid" : "far");
+      return mix(sampleGrid(outer, x, z), sampleGrid(tile, x, z), smooth(0, key === "core" ? 25 : 100, dist));
+    }
+  }
+  return sampleGrid(terrainGrids.get("far"), x, z);
+}
+
+export const terrainEdits = [
+  { width: 4.2, feather: 0.3, points: [[-52.3, -55.4, 68.5], [-42.2, -55.9, 68.25]] },
+  { width: 1.1, feather: 0.35, points: [[-111.6, -63.95, 71.55], [-111.36, -66.75, 71.55]] },
+  { width: 6.4, feather: 0.6, points: [[33.6, 109.4, 32.44], [32.3, 115.6, 32.44]] },
+  { width: 0.95, feather: 0.22, points: [[-71.58, 23.14, 54.3], [-67.87, 19.24, 54.3]] },
+  { width: 0.95, feather: 0.22, points: [[-72.16, 22.58, 54.3], [-68.45, 18.69, 54.3]] },
+  { width: 0.95, feather: 0.22, points: [[-72.74, 22.03, 54.3], [-69.02, 18.14, 54.3]] },
+  { width: 6.2, feather: 1.2, points: [[-5.37, 141.55, 19.85], [-19.36, 143.11, 19.85]] },
+  {
+    width: 0.8,
+    feather: 0.3,
+    points: [
+      [-73.1, 37.15, 52.9], [-72.66, 38.95, 52.7], [-71.78, 41.61, 52.5],
+      [-70.24, 44.25, 52.4], [-68.53, 45.95, 52.0], [-66.39, 47.02, 51.6],
+      [-63.76, 47.5, 51.8], [-61.06, 47.68, 51.6], [-59.03, 47.77, 51.5],
+    ],
+  },
+  {
+    width: 0.8,
+    feather: 0.12,
+    points: [
+      [-74.08, 37.39, 52.3], [-73.62, 39.23, 51.9], [-72.68, 42.03, 51.3],
+      [-71.04, 44.85, 50.6], [-69.11, 46.77, 50.2], [-66.71, 47.98, 49.8],
+      [-63.88, 48.5, 49.1], [-61.12, 48.68, 48.5], [-59.07, 48.77, 48.5],
+    ],
+  },
+  { width: 5.0, feather: 1.0, points: [[-138.42, 238.43, -14.98], [-137.5, 237.58, -14.76], [-135.68, 235.88, -14.36]] },
+  {
+    width: 2.6,
+    feather: 0.7,
+    points: [
+      [-51.87, 195.44, 7.93], [-51.46, 194.98, 8.02], [-51.14, 194.5, 8.18],
+      [-50.91, 194.13, 8.34], [-50.73, 193.76, 8.5], [-50.52, 193.37, 8.66],
+      [-50.35, 193.0, 8.83], [-50.17, 192.62, 8.99], [-50.02, 192.26, 9.15],
+      [-49.88, 191.96, 9.31], [-49.68, 191.58, 9.47], [-49.58, 191.14, 9.63],
+      [-49.51, 190.84, 9.79], [-49.36, 190.47, 9.96], [-49.23, 190.13, 10.12],
+      [-49.11, 189.7, 10.28], [-49.04, 189.12, 10.44], [-49.16, 188.63, 10.6],
+      [-49.27, 188.17, 10.74],
+    ],
+  },
+];
+
+export function addDerivedTerrainPatches(geo) {
+  for (const [key, box] of [["roadsideWoodshed44", [-60, 256, -46, 262]]]) {
+    if (terrainGrids.has(key)) continue;
+    const w = Math.round((box[2] - box[0]) / 0.5) + 1;
+    const h = Math.round((box[3] - box[1]) / 0.5) + 1;
+    const heights = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        heights[j * w + i] = villageGround(box[0] + i * 0.5, box[1] + j * 0.5);
+      }
+    }
+    terrainGrids.set(key, { box, w, h, heights });
+    if (!geo.roadsideTerrain.includes(key)) {
+      geo.roadsideTerrain = [...(geo.roadsideTerrain || []), key];
+    }
+  }
+  resetRoadsideBounds();
+}
+
+export function applyTerrainEdits() {
+  for (const { width, feather, points } of terrainEdits) {
+    const reach = width / 2 + feather;
+    const xs = points.map((p) => p[0]);
+    const zs = points.map((p) => p[1]);
+    const box = [Math.min(...xs) - reach, Math.min(...zs) - reach, Math.max(...xs) + reach, Math.max(...zs) + reach];
+    for (const grid of terrainGrids.values()) {
+      const [x0, z0, x1, z1] = grid.box;
+      const cx = (x1 - x0) / (grid.w - 1);
+      const cz = (z1 - z0) / (grid.h - 1);
+      if (cx > 1.01 || box[0] > x1 || box[2] < x0 || box[1] > z1 || box[3] < z0) continue;
+      const i0 = Math.max(0, Math.floor((box[0] - x0) / cx));
+      const i1 = Math.min(grid.w - 1, Math.ceil((box[2] - x0) / cx));
+      const j0 = Math.max(0, Math.floor((box[1] - z0) / cz));
+      const j1 = Math.min(grid.h - 1, Math.ceil((box[3] - z0) / cz));
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const x = x0 + i * cx;
+          const z = z0 + j * cz;
+          let best = Infinity;
+          let level = 0;
+          for (let k = 0; k < points.length - 1; k++) {
+            const [px, pz, ph] = points[k];
+            const [qx, qz, qh] = points[k + 1];
+            const dx = qx - px;
+            const dz = qz - pz;
+            const t = clamp(((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz));
+            const d = Math.hypot(x - px - dx * t, z - pz - dz * t);
+            if (d < best) {
+              best = d;
+              level = mix(ph, qh, t);
+            }
+          }
+          if (best < reach) {
+            const k = j * grid.w + i;
+            grid.heights[k] = mix(grid.heights[k], level, 1 - smooth(width / 2, reach, best));
+          }
+        }
+      }
+    }
+  }
+}
+
+export function cutBox(b, grid, s) {
+  const lo = (v, o) => o + s * Math.ceil((v - o - s / 2) / s);
+  const hi = (v, o) => o + s + s * Math.floor((v - o - s / 2) / s);
+  return [lo(b[0], grid.box[0]), lo(b[1], grid.box[1]), hi(b[2], grid.box[0]), hi(b[3], grid.box[1])];
+}
+
+export function resolveTerrainSampler(samplerSpec) {
+  if (typeof samplerSpec === "function") return samplerSpec;
+  if (samplerSpec === "far") {
+    const far = terrainGrids.get("far");
+    return (x, z) => sampleGrid(far, x, z);
+  }
+  if (samplerSpec === "midRing") {
+    const far = terrainGrids.get("far");
+    const mid = terrainGrids.get("mid");
+    const midG = (x, z) => mix(sampleGrid(far, x, z), sampleGrid(mid, x, z), smooth(0, 100, edgeDist(mid.box, x, z)));
+    return (x, z) => edgeSmoothing(mid.box, 90, x, z, midG, (a, b) => sampleGrid(far, a, b));
+  }
+  if (samplerSpec === "coreRing") {
+    const far = terrainGrids.get("far");
+    const mid = terrainGrids.get("mid");
+    const core = terrainGrids.get("core");
+    const midG = (x, z) => mix(sampleGrid(far, x, z), sampleGrid(mid, x, z), smooth(0, 100, edgeDist(mid.box, x, z)));
+    const coreG = (x, z) => mix(sampleGrid(mid, x, z), sampleGrid(core, x, z), smooth(0, 25, edgeDist(core.box, x, z)));
+    return (x, z) => edgeSmoothing(core.box, 14, x, z, coreG, midG);
+  }
+  if (samplerSpec && typeof samplerSpec === "object" && samplerSpec.kind === "detail") {
+    const p = terrainGrids.get(samplerSpec.key);
+    const mid = terrainGrids.get("mid");
+    const core = terrainGrids.get("core");
+    const coreG = (x, z) => mix(sampleGrid(mid, x, z), sampleGrid(core, x, z), smooth(0, 25, edgeDist(core.box, x, z)));
+    return (x, z) => edgeSmoothing(p.box, 5, x, z, (a, b) => sampleGrid(p, a, b), coreG);
+  }
+  return ground;
+}
+
+export function terrainChunksRaw(pos, nor, w, h, cells) {
+  const chunks = [];
+  for (let cj = 0; cj < h - 1; cj += cells) {
+    for (let ci = 0; ci < w - 1; ci += cells) {
+      const i1 = Math.min(ci + cells, w - 1);
+      const j1 = Math.min(cj + cells, h - 1);
+      const cw = i1 - ci + 1;
+      const ch = j1 - cj + 1;
+      const p = new Float32Array(cw * ch * 3);
+      const n = new Float32Array(cw * ch * 3);
+      for (let j = 0; j < ch; j++) {
+        const from = ((cj + j) * w + ci) * 3;
+        p.set(pos.subarray(from, from + cw * 3), j * cw * 3);
+        n.set(nor.subarray(from, from + cw * 3), j * cw * 3);
+      }
+      const idx =
+        cw * ch < 65536
+          ? new Uint16Array((cw - 1) * (ch - 1) * 6)
+          : new Uint32Array((cw - 1) * (ch - 1) * 6);
+      let face = 0;
+      for (let j = 0; j < ch - 1; j++) {
+        for (let i = 0; i < cw - 1; i++) {
+          const a = j * cw + i;
+          const b = a + cw;
+          if (Math.abs(p[a * 3 + 1] - p[(b + 1) * 3 + 1]) < Math.abs(p[b * 3 + 1] - p[(a + 1) * 3 + 1])) {
+            idx[face++] = a;
+            idx[face++] = b;
+            idx[face++] = b + 1;
+            idx[face++] = a;
+            idx[face++] = b + 1;
+            idx[face++] = a + 1;
+          } else {
+            idx[face++] = a;
+            idx[face++] = b;
+            idx[face++] = a + 1;
+            idx[face++] = a + 1;
+            idx[face++] = b;
+            idx[face++] = b + 1;
+          }
+        }
+      }
+      chunks.push({ positions: p, normals: n, indices: idx });
+    }
+  }
+  return chunks;
+}
+
+export function mergedTerrainRaw(geometries) {
+  const count = geometries.reduce((s, g) => s + g.positions.length / 3, 0);
+  const faces = geometries.reduce((s, g) => s + g.indices.length, 0);
+  const p = new Float32Array(count * 3);
+  const n = new Float32Array(count * 3);
+  const idx = count < 65536 ? new Uint16Array(faces) : new Uint32Array(faces);
+  let vertex = 0;
+  let face = 0;
+  for (const g of geometries) {
+    p.set(g.positions, vertex * 3);
+    n.set(g.normals, vertex * 3);
+    const source = g.indices;
+    for (let i = 0; i < source.length; i++) idx[face + i] = source[i] + vertex;
+    vertex += g.positions.length / 3;
+    face += source.length;
+  }
+  return { positions: p, normals: n, indices: idx };
+}
+
+export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
+  const [x0, z0, x1, z1] = box;
+  const w = Math.ceil((x1 - x0) / steps) + 1;
+  const h = Math.ceil((z1 - z0) / steps) + 1;
+  if (w < 2 || h < 2) return [];
+  const pos = new Float32Array(w * h * 3);
+  const idx = new Uint32Array((w - 1) * (h - 1) * 6);
+  let index = 0;
+  let face = 0;
+  for (let j = 0; j < h; j++) {
+    const z = mix(z0, z1, j / (h - 1));
+    for (let i = 0; i < w; i++) {
+      const x = mix(x0, x1, i / (w - 1));
+      pos[index++] = x;
+      pos[index++] = terrain(x, z);
+      pos[index++] = z;
+    }
+  }
+  for (let j = 0; j < h - 1; j++) {
+    for (let i = 0; i < w - 1; i++) {
+      const x = mix(x0, x1, i / (w - 1));
+      const z = mix(z0, z1, j / (h - 1));
+      if (holes.some((b) => inBox(b, x + ((x1 - x0) / (w - 1)) * 0.5, z + ((z1 - z0) / (h - 1)) * 0.5))) {
+        continue;
+      }
+      const a = j * w + i;
+      const b = a + w;
+      if (Math.abs(pos[a * 3 + 1] - pos[(b + 1) * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[(a + 1) * 3 + 1])) {
+        idx[face++] = a;
+        idx[face++] = b;
+        idx[face++] = b + 1;
+        idx[face++] = a;
+        idx[face++] = b + 1;
+        idx[face++] = a + 1;
+      } else {
+        idx[face++] = a;
+        idx[face++] = b;
+        idx[face++] = a + 1;
+        idx[face++] = a + 1;
+        idx[face++] = b;
+        idx[face++] = b + 1;
+      }
+    }
+  }
+  let allPos = pos;
+  let finalIdx;
+  let ring = null;
+  if (options.skirt) {
+    ring = [];
+    for (let i = 0; i < w; i++) ring.push(i);
+    for (let j = 1; j < h; j++) ring.push(j * w + w - 1);
+    for (let i = w - 2; i >= 0; i--) ring.push((h - 1) * w + i);
+    for (let j = h - 2; j > 0; j--) ring.push(j * w);
+    const base = w * h;
+    allPos = new Float32Array((base + ring.length) * 3);
+    finalIdx = new Uint32Array(face + ring.length * 6);
+    allPos.set(pos);
+    finalIdx.set(idx.subarray(0, face));
+    for (let k = 0; k < ring.length; k++) {
+      const v = ring[k];
+      allPos[(base + k) * 3] = pos[v * 3];
+      allPos[(base + k) * 3 + 1] = pos[v * 3 + 1] - options.skirt;
+      allPos[(base + k) * 3 + 2] = pos[v * 3 + 2];
+    }
+    let f = face;
+    for (let k = 0; k < ring.length; k++) {
+      const a = ring[k];
+      const b = ring[(k + 1) % ring.length];
+      const c = base + k;
+      const d = base + ((k + 1) % ring.length);
+      finalIdx[f++] = a;
+      finalIdx[f++] = c;
+      finalIdx[f++] = b;
+      finalIdx[f++] = b;
+      finalIdx[f++] = c;
+      finalIdx[f++] = d;
+    }
+  } else {
+    finalIdx = idx.slice(0, face);
+  }
+  const nor = new Float32Array(allPos.length);
+  const dx = (x1 - x0) / (w - 1);
+  const dz = (z1 - z0) / (h - 1);
+  const kx = Math.max(1, Math.round(Math.max(2, steps) / dx));
+  const kz = Math.max(1, Math.round(Math.max(2, steps) / dz));
+  const Y = (i, j) =>
+    i >= 0 && i < w && j >= 0 && j < h ? pos[(j * w + i) * 3 + 1] : terrain(x0 + i * dx, z0 + j * dz);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const gx = (Y(i + kx, j) - Y(i - kx, j)) / (2 * kx * dx);
+      const gz = (Y(i, j + kz) - Y(i, j - kz)) / (2 * kz * dz);
+      const l = Math.hypot(gx, 1, gz);
+      const v = (j * w + i) * 3;
+      nor[v] = -gx / l;
+      nor[v + 1] = 1 / l;
+      nor[v + 2] = -gz / l;
+    }
+  }
+  if (options.skirt && ring) {
+    const base = w * h;
+    for (let k = 0; k < ring.length; k++) {
+      const src = ring[k] * 3;
+      const dst = (base + k) * 3;
+      nor[dst] = nor[src];
+      nor[dst + 1] = nor[src + 1];
+      nor[dst + 2] = nor[src + 2];
+    }
+  }
+  if (options.detached) {
+    return { positions: allPos, normals: nor, indices: finalIdx };
+  }
+  const receiveShadow = steps <= 12;
+  const castShadow = steps <= 5;
+  if (options.chunk) {
+    return terrainChunksRaw(allPos, nor, w, h, options.chunk).map((chunk) => ({
+      ...chunk,
+      receiveShadow,
+      castShadow,
+    }));
+  }
+  return [{ positions: allPos, normals: nor, indices: finalIdx, receiveShadow, castShadow }];
+}

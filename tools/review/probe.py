@@ -27,7 +27,7 @@ def probe(expression, target=None):
         page.on("requestfailed", lambda req: errors.append(f"requestfailed: {req.url} ({req.failure})"))
         page.on("response", lambda res: errors.append(f"http {res.status}: {res.url}") if res.status >= 400 else None)
         page.goto(url, timeout=90000)
-        page.wait_for_function('window.alpine?.ready || document.querySelector("#loading")?.getAttribute("role")==="alert"', timeout=240000, polling=500)
+        page.wait_for_function('(window.alpine?.ready && (window.alpine?.stage2Ready ?? true)) || document.querySelector("#loading")?.getAttribute("role")==="alert"', timeout=240000, polling=500)
         if not page.evaluate("Boolean(window.alpine?.ready)"):
             raise RuntimeError(errors)
         result = page.evaluate(expression)

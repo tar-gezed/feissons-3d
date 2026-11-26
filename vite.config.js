@@ -8,6 +8,10 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const assetsDir = path.join(rootDir, "assets");
 
 const MIME_TYPES = {
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
   ".json": "application/json; charset=utf-8",
   ".gz": "application/octet-stream",
   ".bin": "application/octet-stream",
@@ -100,6 +104,7 @@ export default defineConfig({
     feissonsAssetsPlugin(),
     compression({
       algorithms: ["gzip", "brotliCompress"],
+      include: /\.(html|xml|css|json|js|mjs|svg|yaml|yml|toml|bin)$/i,
       exclude: [/\.(gz|br|png|jpe?g|webp)$/i],
       deleteOriginalAssets: false,
     }),

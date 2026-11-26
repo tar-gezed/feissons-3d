@@ -1,8 +1,8 @@
 import * as T from "three";
-import { clamp, mix, smooth, seedRandom, inBox, edgeDist, timeSlicer } from "../core/utils.js";
+import { clamp, mix, smooth, seedRandom, inBox } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 import { chargement } from "../ui/loading.js";
-import { releaseOnUpload } from "../buildings/batch.js";
+import { releaseOnUpload, splitIntoTiles } from "../buildings/batch.js";
 import { physical } from "../materials/materials.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
@@ -15,19 +15,17 @@ import {
   detailAreas,
   edgeSmoothing,
   ground,
-  decompressed,
-  decompressedUrl,
   villageSurfaceBox,
 } from "./grids.js";
+import { cutBox } from "./terrainMath.js";
 
 export async function loadLandCover(url, anisotropy) {
   // <img> decoding is kept: an ImageBitmap decode (off the main thread) gave texels a few 1/255
   // steps apart from the <img> upload, which showed in the rendered image.
   const texture = await new T.TextureLoader().loadAsync(assetUrl(url));
+  texture.flipY = true;
+  texture.colorSpace = T.NoColorSpace;
   texture.anisotropy = anisotropy(6);
-  // Phones: once on the GPU the decoded image (up to 46 MB for the 3560 x 3240 road mask) is
-  // let go. Every land-cover raster is read by the terrain material, uploaded at the first frame;
-  // the forest mask is read by addMaskedForest() before that.
   if (quality.releaseCpuCopies) {
     texture.onUpdate = () => {
       texture.image = null;
@@ -73,7 +71,6 @@ export function groundDetailTexture(anisotropy) {
       bytes[k + 3] = 128 + 24 * n + 24 * m + 19 * f + 12 * g;
     }
   }
-  // A dark contact rim and a lighter centre suggest embedded aggregate at ground level.
   const stone = (channel, count, lo, hi, strength) => {
     for (let i = 0; i < count; i++) {
       const x = random() * size;
@@ -108,37 +105,52 @@ export function groundDetailTexture(anisotropy) {
 }
 
 export async function meadowToneTexture(meadowMeta, anisotropy) {
-  // Keep grass tones and mowing patterns from the IGN reference, without stamping roofs
-  // or shadows onto the model. This is a colour hint; the land-cover mask still owns the layout.
-  // R holds the blurred ground luminance and G the dryness of grass, 128 elsewhere. The texture is
-  // baked from the 0.25 m reference orthophoto by tools/perf/bake_meadow_tone.py (formerly at every load).
-  const { w, h, b64, url } = meadowMeta;
-  const response = url ? await decompressedUrl(assetUrl(url)) : decompressed(b64);
-  const data = new Uint8Array(await response.arrayBuffer());
-  const tex = new T.DataTexture(data, w, h, T.RGFormat);
+  const url = typeof meadowMeta === "string" ? meadowMeta : meadowMeta?.url;
+  const tex = await new T.TextureLoader().loadAsync(assetUrl(url));
+  // CRITICAL: terrainFrag.glsl samples uMeadowTone directly with north-to-south fieldUV (no V-flip).
+  tex.flipY = false;
+  tex.colorSpace = T.NoColorSpace;
+  tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
   tex.magFilter = T.LinearFilter;
   tex.minFilter = T.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
   tex.anisotropy = anisotropy(4);
-  tex.needsUpdate = true;
+  if (quality.releaseCpuCopies) {
+    tex.onUpdate = () => {
+      tex.image = null;
+    };
+  }
   return tex;
 }
 
 export async function terrainMaterial({ geo, textureURLs, roadDetail, anisotropy }) {
-  const [wearAtlas, wearIndex] = await Promise.all(
-    [roadDetail.atlas, roadDetail.index].map((url) => new T.TextureLoader().loadAsync(assetUrl(url)))
-  );
-  wearAtlas.anisotropy = anisotropy(4);
-  wearIndex.minFilter = wearIndex.magFilter = T.NearestFilter;
-  wearIndex.generateMipmaps = false;
-  const names = ["landMid", "landCore", "landVillage"];
-  const [textures, roadCore, roadVillage, meadowTone, forestFar] = await Promise.all([
-    Promise.all(names.map((key) => loadLandCover(textureURLs[key], anisotropy))),
+  const loader = new T.TextureLoader();
+  const [wearAtlas, wearIndex, textures, roadCore, roadVillage, meadowTone, forestFar] = await Promise.all([
+    loader.loadAsync(assetUrl(roadDetail.atlas)),
+    loader.loadAsync(assetUrl(roadDetail.index)),
+    Promise.all(["landMid", "landCore", "landVillage"].map((key) => loadLandCover(textureURLs[key], anisotropy))),
     loadLandCover(textureURLs.ignRoadCore, anisotropy),
     loadLandCover(textureURLs.ignRoadVillage, anisotropy),
     meadowToneTexture(textureURLs.meadowTone, anisotropy),
     loadLandCover(textureURLs.forestFar, anisotropy),
   ]);
+  wearAtlas.flipY = true;
+  wearAtlas.colorSpace = T.NoColorSpace;
+  wearAtlas.anisotropy = anisotropy(4);
+  wearIndex.flipY = true;
+  wearIndex.colorSpace = T.NoColorSpace;
+  wearIndex.minFilter = wearIndex.magFilter = T.NearestFilter;
+  wearIndex.generateMipmaps = false;
+  if (quality.releaseCpuCopies) {
+    wearAtlas.onUpdate = () => {
+      wearAtlas.image = null;
+    };
+    wearIndex.onUpdate = () => {
+      wearIndex.image = null;
+    };
+  }
+
+  const names = ["landMid", "landCore", "landVillage"];
   const forestFarTexture = forestFar;
   const groundDetail = groundDetailTexture(anisotropy);
   const roadDetailUniforms = {
@@ -170,6 +182,14 @@ export async function terrainMaterial({ geo, textureURLs, roadDetail, anisotropy
     { key: "procedural geographical terrain", uniforms, declarations, fragment: terrainFragGLSL }
   );
   return { material, forestFarTexture, groundDetail, roadDetailUniforms };
+}
+
+function geometryFromRaw(raw) {
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.BufferAttribute(raw.positions, 3));
+  g.setAttribute("normal", new T.BufferAttribute(raw.normals, 3));
+  g.setIndex(new T.BufferAttribute(raw.indices, 1));
+  return g;
 }
 
 export function terrainMesh(box, steps, terrain, material, holes = [], options = {}, landscape = null) {
@@ -218,8 +238,6 @@ export function terrainMesh(box, steps, terrain, material, holes = [], options =
   }
   const g = new T.BufferGeometry();
   if (options.skirt) {
-    // Vertical skirt hanging under the border: it hides the T-junction cracks where a 0.5 m patch
-    // meets the 2 m grid around it.
     const ring = [];
     for (let i = 0; i < w; i++) ring.push(i);
     for (let j = 1; j < h; j++) ring.push(j * w + w - 1);
@@ -256,11 +274,6 @@ export function terrainMesh(box, steps, terrain, material, holes = [], options =
   }
   g.computeVertexNormals();
   {
-    // Grid normals from central differences over at least 2 m, reading the terrain function past the
-    // border: neighbouring meshes (0.25-0.5 m patches, 2 m village grid, outer rings) then agree on
-    // the normal along their shared edge. Per-mesh computeVertexNormals() saw one side only at the
-    // borders and resolved finer relief in the patches, which drew a light/dark line along every
-    // patch boundary.
     const n = g.attributes.normal.array;
     const dx = (x1 - x0) / (w - 1);
     const dz = (z1 - z0) / (h - 1);
@@ -281,7 +294,6 @@ export function terrainMesh(box, steps, terrain, material, holes = [], options =
     }
   }
   if (options.skirt) {
-    // Skirt vertices take the normal of the edge vertex above them, so lighting stays continuous.
     const n = g.attributes.normal.array;
     const base = w * h;
     const count = g.attributes.position.count - base;
@@ -305,9 +317,6 @@ export function terrainMesh(box, steps, terrain, material, holes = [], options =
   return meshes;
 }
 
-// Split a hole-free terrain grid into blocks of `cells` x `cells` quads so that the camera
-// frustum can cull the parts of the 88 km and 11 km rings that are out of view. Normals come
-// from the complete grid and each quad keeps its diagonal, so the surface is unchanged.
 export function terrainChunks(g, w, h, cells) {
   const pos = g.attributes.position.array;
   const nor = g.attributes.normal.array;
@@ -361,7 +370,6 @@ export function terrainChunks(g, w, h, cells) {
   return chunks;
 }
 
-// Concatenate terrain patches that share the material and shadow flags into one geometry.
 export function mergedTerrain(geometries) {
   const count = geometries.reduce((s, g) => s + g.attributes.position.count, 0);
   const faces = geometries.reduce((s, g) => s + g.index.count, 0);
@@ -385,97 +393,182 @@ export function mergedTerrain(geometries) {
   return merged;
 }
 
-export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, landscape }) {
-  const { material: mat, forestFarTexture, groundDetail, roadDetailUniforms } = await terrainMaterial({
-    geo,
-    textureURLs,
-    roadDetail,
-    anisotropy,
+function ringAreas(outer, inner) {
+  const [x0, z0, x1, z1] = outer;
+  const [a, b, c, d] = inner;
+  return [
+    [x0, z0, x1, b],
+    [x0, d, x1, z1],
+    [x0, b, a, d],
+    [c, b, x1, d],
+  ];
+}
+
+async function runWorkerMeshJobs(pool, jobs) {
+  const workerCount = pool.terrainWorkers.length;
+  const buckets = Array.from({ length: workerCount }, () => []);
+  jobs.forEach((job, i) => {
+    buckets[i % workerCount].push(job);
   });
-  await chargement.phase("terrain");
-  const slice = timeSlicer();
+  const responses = await Promise.all(
+    buckets.map((bucket, idx) =>
+      bucket.length ? pool.runTerrain("buildMeshJobs", { jobs: bucket }, [], idx) : Promise.resolve({ jobs: [] })
+    )
+  );
+  return responses.flatMap((r) => r.jobs);
+}
+
+export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, landscape, pool }) {
   const far = terrainGrids.get("far");
   const mid = terrainGrids.get("mid");
   const core = terrainGrids.get("core");
-  const box = (entry) => entry.box;
-  const coreGround = (x, z) => {
-    const d = edgeDist(box(core), x, z);
-    return mix(sampleGrid(mid, x, z), sampleGrid(core, x, z), smooth(0, 25, d));
-  };
-  const midGround = (x, z) => {
-    const d = edgeDist(box(mid), x, z);
-    return mix(sampleGrid(far, x, z), sampleGrid(mid, x, z), smooth(0, 100, d));
-  };
-  // Shared edges use the coarse profile at the boundary and ease into the local LiDAR.
-  function ring(outer, inner, resolution, sample) {
-    const [x0, z0, x1, z1] = outer;
-    const [a, b, c, d] = inner;
-    for (const area of [
-      [x0, z0, x1, b],
-      [x0, d, x1, z1],
-      [x0, b, a, d],
-      [c, b, x1, d],
-    ]) {
-      terrainMesh(area, resolution, sample, mat, [], { chunk: 160 }, landscape);
-    }
-  }
-  ring(box(far), box(mid), 90, (x, z) => sampleGrid(far, x, z));
-  await slice();
-  ring(box(mid), box(core), 14, (x, z) => edgeSmoothing(box(mid), 90, x, z, midGround, (a, b) => sampleGrid(far, a, b)));
-  await slice();
-  const patches = detailAreas.map((k) => terrainGrids.get(k));
-  terrainMesh(box(core), 5, (x, z) => edgeSmoothing(box(core), 14, x, z, coreGround, midGround), mat, patches.map((p) => p.box), {}, landscape);
-  for (const p of patches) {
-    await slice();
-    const step =
-      p === terrainGrids.get("village") ? 2 : p === terrainGrids.get("stone") || p === terrainGrids.get("cross") ? 0.5 : 1;
-    const housePatch = terrainGrids.get("home");
-    const crossPatch = terrainGrids.get("crossDetail");
-    const nested = p === terrainGrids.get("village") ? housePatch : p === terrainGrids.get("cross") ? crossPatch : null;
-    const holes = nested ? [nested.box] : [];
-    if (p === terrainGrids.get("village")) {
-      for (const key of geo.roadsideTerrain || []) holes.push(terrainGrids.get(key).box);
-    }
-    terrainMesh(p.box, step, (x, z) => edgeSmoothing(p.box, 5, x, z, (a, b) => sampleGrid(p, a, b), coreGround), mat, holes, {}, landscape);
-  }
-  await slice();
   const housePatch = terrainGrids.get("home");
-  if (housePatch) {
-    terrainMesh(
-      housePatch.box,
-      0.25,
-      ground,
-      mat,
-      (geo.roadsideTerrain || []).map((key) => terrainGrids.get(key).box),
-      {},
-      landscape
-    );
-  }
   const crossPatch = terrainGrids.get("crossDetail");
-  if (crossPatch) terrainMesh(crossPatch.box, 0.2, ground, mat, [], {}, landscape);
-  // The 59 roadside patches share the material and shadow flags: merge them by 160 m cell,
-  // which keeps culling local but replaces 59 draw calls (and 59 shadow draws) by a few.
-  const clusters = new Map();
+  const patches = detailAreas.map((k) => terrainGrids.get(k));
+
+  const jobs = [];
+  let jobId = 0;
+  for (const area of ringAreas(far.box, mid.box)) {
+    jobs.push({ id: jobId++, kind: "mesh", box: area, steps: 90, sampler: "far", holes: [], options: { chunk: 160 } });
+  }
+  for (const area of ringAreas(mid.box, core.box)) {
+    jobs.push({ id: jobId++, kind: "mesh", box: area, steps: 14, sampler: "midRing", holes: [], options: { chunk: 160 } });
+  }
+  jobs.push({
+    id: jobId++,
+    kind: "mesh",
+    box: core.box,
+    steps: 5,
+    sampler: "coreRing",
+    holes: patches.map((p) => p.box),
+    options: {},
+  });
+  for (const key of detailAreas) {
+    const p = terrainGrids.get(key);
+    const step = key === "village" ? 2 : key === "stone" || key === "cross" ? 0.5 : 1;
+    const nested = key === "village" ? housePatch : key === "cross" ? crossPatch : null;
+    const holes = nested ? [nested.box] : [];
+    // Keep Stage 1 village unholed for roadside patches; Stage 2 swaps to holed village + roadside meshes.
+    const tag = key === "village" ? "swappable" : null;
+    jobs.push({ id: jobId++, kind: "mesh", box: p.box, steps: step, sampler: { kind: "detail", key }, holes, options: {}, tag });
+  }
+  if (housePatch) {
+    jobs.push({
+      id: jobId++,
+      kind: "mesh",
+      box: housePatch.box,
+      steps: 0.25,
+      sampler: "ground",
+      holes: [],
+      options: {},
+      tag: "swappable",
+    });
+  }
+  if (crossPatch) {
+    jobs.push({
+      id: jobId++,
+      kind: "mesh",
+      box: crossPatch.box,
+      steps: 0.2,
+      sampler: "ground",
+      holes: [],
+      options: {},
+    });
+  }
+
+  // Load WebP textures on main thread while terrainWorkers compute Stage 1 terrain meshes in parallel.
+  const matPromise = terrainMaterial({ geo, textureURLs, roadDetail, anisotropy });
+  await chargement.phase("terrain");
+  const [{ material: mat, forestFarTexture, groundDetail, roadDetailUniforms }, meshResults] = await Promise.all([
+    matPromise,
+    runWorkerMeshJobs(pool, jobs),
+  ]);
+  meshResults.sort((a, b) => a.id - b.id);
+  for (const res of meshResults) {
+    for (const raw of res.meshes) {
+      const mesh = new T.Mesh(releaseOnUpload(geometryFromRaw(raw)), mat);
+      mesh.receiveShadow = raw.receiveShadow;
+      mesh.castShadow = raw.castShadow;
+      if (res.tag === "swappable") {
+        mesh.name = "swappable";
+        mesh.userData.swappable = true;
+      }
+      landscape.add(mesh);
+    }
+  }
+  return { material: mat, forestFarTexture, groundDetail, roadDetailUniforms };
+}
+
+export async function addRoadsideTerrainStage2({ geo, mat, landscape, pool }) {
   const village = terrainGrids.get("village");
-  const cutBox = (b, grid, s) => {
-    const lo = (v, o) => o + s * Math.ceil((v - o - s / 2) / s);
-    const hi = (v, o) => o + s + s * Math.floor((v - o - s / 2) / s);
-    return [lo(b[0], grid.box[0]), lo(b[1], grid.box[1]), hi(b[2], grid.box[0]), hi(b[3], grid.box[1])];
-  };
+  const housePatch = terrainGrids.get("home");
+  const roadsideBoxes = (geo.roadsideTerrain || []).map((key) => terrainGrids.get(key).box);
+
+  const jobs = [];
+  let jobId = 0;
+  if (village) {
+    const holes = housePatch ? [housePatch.box, ...roadsideBoxes] : roadsideBoxes;
+    jobs.push({
+      id: jobId++,
+      kind: "mesh",
+      box: village.box,
+      steps: 2,
+      sampler: { kind: "detail", key: "village" },
+      holes,
+      options: {},
+    });
+  }
+  if (housePatch) {
+    jobs.push({
+      id: jobId++,
+      kind: "mesh",
+      box: housePatch.box,
+      steps: 0.25,
+      sampler: "ground",
+      holes: roadsideBoxes,
+      options: {},
+    });
+  }
+
+  const clusters = new Map();
   for (const key of geo.roadsideTerrain || []) {
-    await slice();
     const patch = terrainGrids.get(key);
     const [x0, z0, x1, z1] = patch.box;
     const inHome = housePatch && inBox(housePatch.box, (x0 + x1) / 2, (z0 + z1) / 2);
     const drawBox = inHome ? cutBox(patch.box, housePatch, 0.25) : village ? cutBox(patch.box, village, 2) : patch.box;
     const cell = Math.floor((x0 + x1) / 320) + "," + Math.floor((z0 + z1) / 320);
     if (!clusters.has(cell)) clusters.set(cell, []);
-    clusters.get(cell).push(terrainMesh(drawBox, 0.5, ground, mat, [], { detached: true, skirt: 0.4 }, landscape));
+    clusters.get(cell).push(drawBox);
   }
-  for (const geometries of clusters.values()) {
-    const mesh = new T.Mesh(releaseOnUpload(mergedTerrain(geometries)), mat);
-    mesh.receiveShadow = mesh.castShadow = true;
+  for (const patches of clusters.values()) {
+    jobs.push({ id: jobId++, kind: "roadsideCluster", patches });
+  }
+
+  const meshResults = await runWorkerMeshJobs(pool, jobs);
+  meshResults.sort((a, b) => a.id - b.id);
+
+  // Build new meshes inside a temporary group so splitIntoTiles never touches already-uploaded Stage 1 meshes.
+  const tempGroup = new T.Group();
+  for (const res of meshResults) {
+    for (const raw of res.meshes) {
+      const mesh = new T.Mesh(releaseOnUpload(geometryFromRaw(raw)), mat);
+      mesh.receiveShadow = raw.receiveShadow;
+      mesh.castShadow = raw.castShadow;
+      tempGroup.add(mesh);
+    }
+  }
+  splitIntoTiles(tempGroup);
+
+  // Swap out temporary Stage 1 unholed village/home tiles cleanly.
+  for (const oldMesh of [...landscape.children]) {
+    if (oldMesh.name !== "swappable" && !oldMesh.userData?.swappable) continue;
+    landscape.remove(oldMesh);
+    oldMesh.geometry.dispose();
+  }
+
+  for (const mesh of [...tempGroup.children]) {
+    mesh.updateMatrix();
+    mesh.matrixAutoUpdate = false;
     landscape.add(mesh);
   }
-  return { forestFarTexture, groundDetail, roadDetailUniforms };
 }

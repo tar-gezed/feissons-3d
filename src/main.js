@@ -19,15 +19,16 @@ import { createControls } from "./core/controls.js";
 import { createLoop } from "./core/loop.js";
 import { makePostProcessing } from "./core/postprocessing.js";
 import {
+  absAssetUrl,
   sunDirection,
   terrainGrids,
-  decodeGrid,
   ground,
   setGridContext,
   loadScenePayloads,
+  parseBuildingsNear0,
 } from "./world/grids.js";
 import { addDerivedTerrainPatches, applyTerrainEdits } from "./world/edits.js";
-import { addTerrain } from "./world/terrain.js";
+import { addTerrain, addRoadsideTerrainStage2 } from "./world/terrain.js";
 import { makeSky } from "./world/sky.js";
 import { makeLighting, placeSun } from "./world/lighting.js";
 import { addTransport } from "./world/transport.js";
@@ -54,12 +55,51 @@ import {
 } from "./buildings/landmarks/index.js";
 import { bindFacades } from "./buildings/facades/index.js";
 import { freezeMatrices, createTreeSystem } from "./foliage/trees.js";
+import { getWorkerPool } from "./workers/workerPool.js";
 import { chargement } from "./ui/loading.js";
 import { showViewDetails } from "./ui/chrome.js";
 import { updateCreditsStatistics } from "./ui/credits.js";
 
+async function decodeAllGridsInWorkers(pool, terrainMeta) {
+  const standaloneBuckets = Array.from({ length: pool.terrainWorkers.length }, () => []);
+  const packedEntries = [];
+  let cursor = 0;
+  for (const [key, entry] of Object.entries(terrainMeta)) {
+    if (entry.file === "terrain.roadside.bin") {
+      packedEntries.push({ key, entry });
+    } else {
+      standaloneBuckets[cursor++ % standaloneBuckets.length].push({
+        key,
+        url: absAssetUrl("assets/terrain/" + entry.file),
+        entry,
+      });
+    }
+  }
+  const tasks = standaloneBuckets.map((jobs, idx) =>
+    jobs.length ? pool.runTerrain("decodeStandalone", { jobs }, [], idx) : Promise.resolve({ grids: [] })
+  );
+  if (packedEntries.length) {
+    tasks.push(
+      pool.runTerrain(
+        "decodePacked",
+        { url: absAssetUrl("assets/terrain/terrain.roadside.bin"), entries: packedEntries },
+        [],
+        pool.terrainWorkers.length - 1
+      )
+    );
+  }
+  const results = await Promise.all(tasks);
+  for (const res of results) {
+    for (const { key, entry, heights } of res.grids) {
+      terrainGrids.set(key, { ...entry, heights });
+    }
+  }
+}
+
 async function init() {
   try {
+    const pool = getWorkerPool();
+
     await chargement.phase("decompression");
     const support = probeWebGL();
     if (!support) {
@@ -68,7 +108,17 @@ async function init() {
         { lisible: true }
       );
     }
-    const { geo, roofData, orthophotos: textureURLs, roadDetail } = await loadScenePayloads();
+    const {
+      geo,
+      roofData,
+      orthophotos: textureURLs,
+      roadDetail,
+      buildingsBuf,
+      buildingsHeader,
+      treesBuf,
+      canopyBuf,
+    } = await loadScenePayloads();
+
     setGridContext(geo);
     geo.reconstructedRoofs = roofData.roofs ?? {};
     const workshop = geo.buildings.find((building) => building[8] === carpentryWorkshopId);
@@ -78,10 +128,23 @@ async function init() {
       scan.fill = (scan.fill ?? []).concat(triangles);
     }
 
+    // Transfer trees.bin & tree-canopy.bin zero-copy to forestWorker while grids decode.
+    const treesLoadPromise = pool.runForest(
+      "loadTrees",
+      {
+        treesBuf,
+        treesHeader: geo.treesHeader,
+        canopyBuf,
+        treeCanopyHeader: geo.treeCanopyHeader,
+      },
+      [treesBuf, canopyBuf]
+    );
+
     await chargement.phase("grilles");
-    await Promise.all(Object.entries(geo.terrain).map(([k, g]) => decodeGrid(k, g)));
+    await decodeAllGridsInWorkers(pool, geo.terrain);
     applyTerrainEdits();
     addDerivedTerrainPatches(geo);
+    await Promise.all([pool.syncGrids(terrainGrids, geo.roadsideTerrain), treesLoadPromise]);
 
     await chargement.phase("moteur");
     const renderer = createSceneRenderer(support);
@@ -95,7 +158,6 @@ async function init() {
     );
     const camera = new T.PerspectiveCamera(47, 1, 0.1, 120000);
     if (renderer.state.buffers.depth.getReversed()) {
-      // Use the reversed projection from the first frame on, for the tree and label culling too.
       camera._reversedDepth = true;
       camera.updateProjectionMatrix();
     }
@@ -104,23 +166,24 @@ async function init() {
     lighting = makeLighting({ scene, renderer, sunDirection });
 
     await chargement.phase("textures");
-    const { forestFarTexture, groundDetail, roadDetailUniforms } = await addTerrain({
+    const { material: terrainMat, groundDetail, roadDetailUniforms } = await addTerrain({
       geo,
       textureURLs,
       roadDetail,
       anisotropy,
       landscape,
+      pool,
     });
 
     await chargement.phase("batiments");
-    const mats = materials({ anisotropy, groundDetail, roadDetailUniforms });
+    const mats = await materials({ anisotropy, groundDetail, roadDetailUniforms });
     const batches = createArchitectureState(mats, architecture);
     addHouseMaterials({ mats, batches, architecture, Batch });
     bindPrimitives({ batches, architecture, ground, anisotropy, physical });
     const buildingCtx = { geo, batches, architecture, ground, anisotropy, physical, terrainGrids, slice: timeSlicer() };
     bindBuildings(buildingCtx);
     bindFacades({ batches, geo });
-    const sites = await addBuildings(buildingCtx);
+    const sites = await addBuildings(buildingCtx, geo.buildings);
 
     await chargement.phase("patrimoine");
     const slice = timeSlicer();
@@ -145,7 +208,6 @@ async function init() {
       batch.bake(!["water", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass"].includes(k));
     }
     for (const group of [landscape, architecture, groundCover]) splitIntoTiles(group);
-    // The terrain and the baked batches never move: their (identity) matrices are set once.
     for (const group of [landscape, architecture, groundCover]) {
       for (const mesh of group.children) {
         mesh.updateMatrix();
@@ -154,16 +216,13 @@ async function init() {
     }
 
     await chargement.phase("arbres");
-    const treeSystem = createTreeSystem({ quality, anisotropy, foliage, geo, forestFarTexture });
+    const treeSystem = createTreeSystem({ quality, anisotropy, foliage, geo, textureURLs, pool });
     await treeSystem.addTrees();
     freezeMatrices(foliage);
     for (const obj of [scene, stageGroup, landscape, architecture, groundCover]) {
       obj.updateMatrix();
       obj.matrixAutoUpdate = false;
     }
-    // Even with every matrix frozen, scene.updateMatrixWorld() still walked the 8,000 objects of the
-    // stage on every frame (about 2 ms on a phone). Compute their world matrices once and leave the
-    // stage out of that walk; tree groups built later on demand compute theirs when they are added.
     stageGroup.updateMatrixWorld(true);
     stageGroup.matrixWorldAutoUpdate = false;
 
@@ -211,9 +270,6 @@ async function init() {
     loop.setAdvanceExploration(controls.advanceExploration);
     loop.setStopCameraFlight(flights.stopCameraFlight);
 
-    // controlsReady stays false until the first frame: a frame requested by resize() or setView()
-    // would otherwise render during the asynchronous compilation and compile every program
-    // synchronously.
     controls.interaction();
     const drawGeographicLabels = setupGeographicLabels({
       geo,
@@ -224,9 +280,6 @@ async function init() {
     loop.setDrawGeographicLabels(drawGeographicLabels);
     loop.resize();
     flights.setView(new URLSearchParams(location.search).get("view") || "panorama");
-    // With KHR_parallel_shader_compile, compileAsync lets the driver link the programs in the
-    // background instead of blocking the main thread on each one.
-    // The scene is drawn into post.image: compile the programs for that target.
     renderer.setRenderTarget(post.image);
     if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
     else renderer.compile(scene, camera);
@@ -239,8 +292,17 @@ async function init() {
     chargement.terminer();
     updateCreditsStatistics(geo);
 
+    let stage2Resolve = null;
+    let stage2Reject = null;
+    const stage2Promise = new Promise((resolve, reject) => {
+      stage2Resolve = resolve;
+      stage2Reject = reject;
+    });
+
     window.alpine = {
       ready: true,
+      stage2Ready: false,
+      whenFullReady: () => stage2Promise,
       setView: flights.setView,
       renderer,
       scene,
@@ -253,7 +315,6 @@ async function init() {
         post.scale = 1;
         post.render();
       },
-      // The drawing buffer is not preserved: render and read it in the same task.
       capture: () => {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
@@ -279,7 +340,7 @@ async function init() {
       },
       diagnostics: () => ({
         buildings: geo.buildings.length,
-        trees: geo.trees.length,
+        trees: geo.treeCount ?? geo.trees.length,
         architecture: {
           batches: architecture.children.length + groundCover.children.length,
           triangles: [...architecture.children, ...groundCover.children].reduce(
@@ -313,6 +374,68 @@ async function init() {
     };
     window.addEventListener("hashchange", applyPoseFromUrl);
     applyPoseFromUrl();
+
+    // Stage 2: stream roadside meshes + holed village/home swap, 8,453 near=0 context buildings,
+    // and masked distant forest asynchronously without blocking Stage 1 interaction.
+    (async () => {
+      try {
+        const buildContextBuildingsStage2 = async () => {
+          const near0Buildings = parseBuildingsNear0(
+            buildingsBuf,
+            buildingsHeader,
+            geo.buildingsHeader?.near0CoordScale ?? 0.01
+          );
+          geo.buildings.push(...near0Buildings);
+          const stage2ArchGroup = new T.Group();
+          const stage2Batches = {
+            plaster: new Batch(mats.plaster, stage2ArchGroup),
+            zinc: new Batch(mats.zinc, stage2ArchGroup),
+            slate: new Batch(mats.slate, stage2ArchGroup),
+          };
+          bindPrimitives({ batches: stage2Batches, architecture: stage2ArchGroup, ground, anisotropy, physical });
+          const stage2Ctx = {
+            geo,
+            batches: stage2Batches,
+            architecture: stage2ArchGroup,
+            ground,
+            anisotropy,
+            physical,
+            terrainGrids,
+            slice: timeSlicer(16),
+          };
+          await addBuildings(stage2Ctx, near0Buildings);
+          const s2Slice = timeSlicer(16);
+          for (const batch of Object.values(stage2Batches)) {
+            await s2Slice();
+            batch.bake(true);
+          }
+          splitIntoTiles(stage2ArchGroup);
+          for (const mesh of [...stage2ArchGroup.children]) {
+            mesh.updateMatrix();
+            mesh.matrixAutoUpdate = false;
+            architecture.add(mesh);
+          }
+        };
+
+        await Promise.all([
+          addRoadsideTerrainStage2({ geo, mat: terrainMat, landscape, pool }),
+          buildContextBuildingsStage2(),
+          treeSystem.addMaskedForestStage2(),
+        ]);
+
+        freezeMatrices(foliage);
+        stageGroup.updateMatrixWorld(true);
+        lighting.sun.shadow.needsUpdate = true;
+        treeSystem.updateTreeLevels(camera);
+        await pool.clearTerrainWorkerGrids();
+        window.alpine.stage2Ready = true;
+        loop.invalidate();
+        stage2Resolve();
+      } catch (err) {
+        console.error("Stage 2 streaming failed:", err);
+        stage2Reject(err);
+      }
+    })();
   } catch (error) {
     console.error(error);
     chargement.erreur(

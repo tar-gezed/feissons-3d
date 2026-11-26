@@ -1,0 +1,1291 @@
+"""Offline binary & WebP asset packer for Feissons-3D (M2a).
+
+Deterministic, standalone generator reading transitional M1 payloads
+(`assets/data/{geography.json.gz,reconstructed-roofs.json.gz,orthophotos.json,road-detail.json}`),
+existing raster textures (`assets/textures/*.png`, `assets/textures/meadowTone.rg.gz`),
+and runtime procedural recipes (`src/core/utils.js`, `src/materials/materials.js`,
+`src/foliage/treeGeometry.js`) to produce:
+
+  1. Binary terrain grids in `assets/terrain/*.bin` (raw 2-plane `grad` codec):
+     - Stage 1 priority: `terrain.{far,mid,core,village,surfaceVillage,surfaceCore,cross,stone,chapel,home,crossDetail}.bin`
+       (`terrain.far.bin` bilinearly resampled from 1761x1761 to 979x979 ~90 m step;
+        `terrain.village.bin` and others converted from `row` to `grad` codec)
+     - Stage 2 secondary: `terrain.roadside.bin` (concatenation of all 68 `roadside*` grids in `grad`)
+  2. Binary entity payloads in `assets/data/`:
+     - `trees.bin`: 137,346 x 6 B `<hhBB` (`qx, qz, qh, type`)
+     - `tree-canopy.bin`: 18,775 x 8 B `<IBBh` (`treeIdx, major_dm, minor_dm, bearing_e4`)
+     - `buildings.bin`: `FBLD` schema with 176 `near=1` buildings contiguously before 8,453 `near=0`
+     - `roofs.bin`: 136 reconstructed roofs + 1 patch (`Float32` parity, 9 audit keys stripped)
+     - `metadata.json`: compact runtime metadata & headers
+  3. Pre-baked WebP textures in `assets/textures/*.webp`:
+     - 6 `foliage_{0,1,2}_{0,1}.webp` (1536x1024 RGBA via headless Playwright Chromium)
+     - 10 `{type}_albedo.webp` (512x512 RGB via headless Playwright Chromium)
+     - 10 `{type}_normal.webp` & 10 `{type}_roughness.webp` (512x512 `NoColorSpace`, lossless WebP, periodic)
+     - 8 lossless WebP masks (`forestFar`, `ignRoadCore`, `ignRoadVillage`, `landMid`, `landCore`,
+       `landVillage`, `roadDetailAtlas`, `roadDetailIndex`)
+     - `meadowTone.webp` (RGB `(R, G, 128)`, high-quality WebP)
+
+Usage:
+    python scripts/build_assets.py
+"""
+from __future__ import annotations
+
+import base64
+import gzip
+import io
+import json
+import math
+import os
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from playwright.sync_api import sync_playwright
+from scipy.ndimage import distance_transform_edt, gaussian_filter, maximum_filter
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS_DIR = ROOT / "assets"
+TERRAIN_DIR = ASSETS_DIR / "terrain"
+DATA_DIR = ASSETS_DIR / "data"
+TEX_DIR = ASSETS_DIR / "textures"
+
+CHROME_PATH = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+
+STAGE1_GRIDS = [
+    "far",
+    "mid",
+    "core",
+    "village",
+    "surfaceVillage",
+    "surfaceCore",
+    "cross",
+    "stone",
+    "chapel",
+    "home",
+    "crossDetail",
+]
+
+CANVAS_TYPES = [
+    "plaster",
+    "stone",
+    "block",
+    "timber",
+    "freshTimber",
+    "zinc",
+    "slate",
+    "asphalt",
+    "dirt",
+    "sandstone",
+]
+
+LANDMARK_ENUM = {"": 0, "church": 1, "chapel": 2, "mairie": 3}
+ROOF_MAT_ENUM = {
+    None: 0,
+    "zinc": 1,
+    "rustedZinc": 2,
+    "streakedZinc": 3,
+    "slate": 4,
+    "timber": 5,
+    "plaster": 6,
+}
+
+TREES_HEADER = {
+    "count": 137346,
+    "xOffset": -105.0,
+    "zOffset": -209.0,
+    "xzScale": 0.2,
+    "hMin": 4.5,
+    "hScale": 0.2,
+}
+
+TREE_CANOPY_HEADER = {
+    "count": 18775,
+    "diameterScale": 0.1,
+    "bearingScale": 0.0001,
+}
+
+# Tunable WebP quality knobs (masks are always lossless=True)
+FOLIAGE_WEBP_QUALITY = 85
+ALBEDO_WEBP_QUALITY = 87
+MEADOW_WEBP_QUALITY = 90
+
+ROOF_AUDIT_KEYS = {
+    "stats",
+    "returns",
+    "medianResidual",
+    "p90Residual",
+    "cadastreIds",
+    "cadastreCoverage",
+    "bdTopoIoU",
+    "rebuilt",
+    "reference",
+}
+
+ROOF_SCAN_AUDIT_KEYS = {"fitted", "jointRoofEvidence", "returns"}
+
+# ---------------------------------------------------------------------------
+# Terrain codec & packing
+# ---------------------------------------------------------------------------
+
+def decode_legacy_raw(raw_bytes: bytes, w: int, h: int) -> np.ndarray:
+    delta = np.frombuffer(raw_bytes, "<u2", count=w * h).reshape(h, w)
+    return np.cumsum(delta, axis=1, dtype=np.uint16).astype(np.int64)
+
+
+def decode_grad_raw(raw_bytes: bytes, w: int, h: int) -> np.ndarray:
+    raw = np.frombuffer(raw_bytes, np.uint8)
+    n = w * h
+    assert len(raw) == 2 * n, f"Expected {2*n} grad bytes, got {len(raw)}"
+    z = (raw[:n].astype(np.int64) | (raw[n:].astype(np.int64) << 8)).reshape(h, w)
+    s = (z >> 1) ^ -(z & 1)
+    v = np.zeros_like(s)
+    v[0] = np.cumsum(s[0]) & 0xFFFF
+    for j in range(1, h):
+        d = s[j].copy()
+        d[1:] += v[j - 1, 1:] - v[j - 1, :-1]
+        d[0] += v[j - 1, 0]
+        v[j] = np.cumsum(d) & 0xFFFF
+    return v
+
+
+def encode_grad_raw(v: np.ndarray) -> bytes:
+    v = v.astype(np.int64)
+    p = np.zeros_like(v)
+    p[0, 1:] = v[0, :-1]
+    p[1:, 0] = v[:-1, 0]
+    p[1:, 1:] = v[1:, :-1] + v[:-1, 1:] - v[:-1, :-1]
+    s = (v - p) % 65536
+    s = np.where(s >= 32768, s - 65536, s)
+    z = ((s << 1) ^ (s >> 63)) & 0xFFFF
+    planes = np.frombuffer(z.astype("<u2").tobytes(), np.uint8).reshape(-1, 2)
+    return planes[:, 0].tobytes() + planes[:, 1].tobytes()
+
+
+def decode_legacy_entry(entry: dict) -> np.ndarray:
+    raw = gzip.decompress(base64.b64decode(entry["b64"]))
+    if entry.get("codec") == "grad":
+        return decode_grad_raw(raw, entry["w"], entry["h"])
+    return decode_legacy_raw(raw, entry["w"], entry["h"])
+
+
+def bilinear_resample_grid(src_vals: np.ndarray, scale: float, offset: float, new_w: int, new_h: int) -> tuple[np.ndarray, np.ndarray]:
+    old_h, old_w = src_vals.shape
+    src_heights = src_vals.astype(np.float64) / scale - offset
+
+    gx = np.linspace(0.0, old_w - 1, new_w)
+    gz = np.linspace(0.0, old_h - 1, new_h)
+    i = np.minimum(old_w - 2, np.floor(gx).astype(np.int64))
+    j = np.minimum(old_h - 2, np.floor(gz).astype(np.int64))
+    fx = (gx - i)[None, :]
+    fz = (gz - j)[:, None]
+
+    h00 = src_heights[np.ix_(j, i)]
+    h10 = src_heights[np.ix_(j, i + 1)]
+    h01 = src_heights[np.ix_(j + 1, i)]
+    h11 = src_heights[np.ix_(j + 1, i + 1)]
+
+    top = h00 + (h10 - h00) * fx
+    bot = h01 + (h11 - h01) * fx
+    resampled_heights = top + (bot - top) * fz
+    q_vals = np.clip(np.rint((resampled_heights + offset) * scale), 0, 65535).astype(np.int64)
+    return q_vals, resampled_heights
+
+
+def build_terrain_binaries(geo: dict) -> dict:
+    TERRAIN_DIR.mkdir(parents=True, exist_ok=True)
+    terrain_src = geo["terrain"]
+    roadside_keys = list(geo["roadsideTerrain"])
+    assert len(roadside_keys) == 68, f"Expected 68 roadside grids, got {len(roadside_keys)}"
+    assert len(terrain_src) == 79, f"Expected 79 total terrain grids, got {len(terrain_src)}"
+
+    terrain_meta = {}
+
+    # Stage 1 priority grids
+    for key in STAGE1_GRIDS:
+        entry = terrain_src[key]
+        scale = entry.get("scale") or 10
+        offset = entry.get("offset") if entry.get("offset") is not None else 1250
+        src_vals = decode_legacy_entry(entry)
+
+        if key == "far":
+            new_w, new_h = 979, 979
+            q_vals, expected_heights = bilinear_resample_grid(src_vals, scale, offset, new_w, new_h)
+            raw_grad = encode_grad_raw(q_vals)
+            decoded_vals = decode_grad_raw(raw_grad, new_w, new_h)
+            assert np.array_equal(decoded_vals, q_vals), "far grad round-trip mismatch"
+            decoded_heights = decoded_vals.astype(np.float64) / scale - offset
+            max_err = float(np.max(np.abs(decoded_heights - expected_heights)))
+            assert max_err <= (0.5 / scale) + 1e-9, f"far quantization error {max_err}"
+            out_w, out_h = new_w, new_h
+            print(f"  terrain.far.bin: {entry['w']}x{entry['h']} -> {out_w}x{out_h} grad ({len(raw_grad):,} B), bilinear quantization max_err={max_err:.4f} m")
+        elif key in ("surfaceCore", "surfaceVillage"):
+            # Flight ceiling surface grids (never rendered): conservative max-pool at scale=10 (10 cm)
+            step = 4 if key == "surfaceCore" else 5
+            src_heights = src_vals.astype(np.float64) / scale - offset
+            new_scale = 10
+            q10 = np.clip(np.ceil((src_heights + offset) * new_scale), 0, 65535).astype(np.int64)
+            old_h, old_w = q10.shape
+            out_w = -(-(old_w - 1) // step) + 1
+            out_h = -(-(old_h - 1) // step) + 1
+            pad_h = (out_h - 1) * step + 1 - old_h
+            pad_w = (out_w - 1) * step + 1 - old_w
+            padded = np.pad(q10, ((0, pad_h), (0, pad_w)), mode="edge")
+            pooled = maximum_filter(padded, size=2 * step + 1, mode="nearest")[::step, ::step]
+            raw_grad = encode_grad_raw(pooled)
+            decoded_vals = decode_grad_raw(raw_grad, out_w, out_h)
+            assert np.array_equal(decoded_vals, pooled), f"{key} grad round-trip mismatch"
+            pooled_heights = decoded_vals.astype(np.float64) / new_scale - offset
+            # Verify conservative upper bound on all coarse sample nodes
+            assert np.all(pooled_heights >= src_heights[::step, ::step] - 1e-9), f"{key} conservative surface check failed"
+            scale = new_scale
+            entry = dict(entry)
+            x0, z0, x1, z1 = entry["box"]
+            cx, cz = (x1 - x0) / (old_w - 1), (z1 - z0) / (old_h - 1)
+            entry["box"] = [x0, z0, x0 + (out_w - 1) * step * cx, z0 + (out_h - 1) * step * cz]
+            entry["pooledFrom"] = [old_w, old_h, step]
+            print(f"  terrain.{key}.bin: {old_w}x{old_h} -> {out_w}x{out_h} max-pooled grad scale=10 ({len(raw_grad):,} B)")
+        else:
+            out_w, out_h = entry["w"], entry["h"]
+            raw_grad = encode_grad_raw(src_vals)
+            decoded_vals = decode_grad_raw(raw_grad, out_w, out_h)
+            assert np.array_equal(decoded_vals, src_vals), f"{key} lossless grad round-trip mismatch"
+            # Verify Float32 height equality matching grids.js decodeGrid
+            h_legacy = (src_vals.astype(np.float64) / scale - offset).astype(np.float32)
+            h_new = (decoded_vals.astype(np.float64) / scale - offset).astype(np.float32)
+            assert np.array_equal(h_legacy, h_new), f"{key} Float32 height mismatch"
+
+        fname = f"terrain.{key}.bin"
+        (TERRAIN_DIR / fname).write_bytes(raw_grad)
+        meta_entry = {
+            "w": out_w,
+            "h": out_h,
+            "box": entry["box"],
+            "scale": scale,
+            "offset": offset,
+            "codec": "grad",
+            "file": fname,
+            "byteOffset": 0,
+            "byteLength": len(raw_grad),
+        }
+        if "pooledFrom" in entry:
+            meta_entry["pooledFrom"] = entry["pooledFrom"]
+        terrain_meta[key] = meta_entry
+
+    # Stage 2 roadside concatenated pack
+    roadside_chunks = []
+    byte_offset = 0
+    for key in roadside_keys:
+        entry = terrain_src[key]
+        scale = entry.get("scale") or 10
+        offset = entry.get("offset") if entry.get("offset") is not None else 1250
+        src_vals = decode_legacy_entry(entry)
+        raw_grad = encode_grad_raw(src_vals)
+        decoded_vals = decode_grad_raw(raw_grad, entry["w"], entry["h"])
+        assert np.array_equal(decoded_vals, src_vals), f"{key} lossless grad round-trip mismatch"
+        h_legacy = (src_vals.astype(np.float64) / scale - offset).astype(np.float32)
+        h_new = (decoded_vals.astype(np.float64) / scale - offset).astype(np.float32)
+        assert np.array_equal(h_legacy, h_new), f"{key} Float32 height mismatch"
+
+        roadside_chunks.append(raw_grad)
+        terrain_meta[key] = {
+            "w": entry["w"],
+            "h": entry["h"],
+            "box": entry["box"],
+            "scale": scale,
+            "offset": offset,
+            "codec": "grad",
+            "file": "terrain.roadside.bin",
+            "byteOffset": byte_offset,
+            "byteLength": len(raw_grad),
+        }
+        byte_offset += len(raw_grad)
+
+    roadside_blob = b"".join(roadside_chunks)
+    (TERRAIN_DIR / "terrain.roadside.bin").write_bytes(roadside_blob)
+    print(f"  terrain.roadside.bin: {len(roadside_keys)} grids packed ({len(roadside_blob):,} B), 76/76 drawn non-far grids bit-exact")
+    return terrain_meta
+
+
+# ---------------------------------------------------------------------------
+# Entity binary packing: trees.bin, tree-canopy.bin, buildings.bin, roofs.bin
+# ---------------------------------------------------------------------------
+
+def build_trees_binaries(trees: list) -> None:
+    count = len(trees)
+    assert count == TREES_HEADER["count"], f"Expected {TREES_HEADER['count']} trees, got {count}"
+
+    x0 = TREES_HEADER["xOffset"]
+    z0 = TREES_HEADER["zOffset"]
+    xz_s = TREES_HEADER["xzScale"]
+    h0 = TREES_HEADER["hMin"]
+    hs = TREES_HEADER["hScale"]
+
+    tree_buf = bytearray(count * 6)
+    canopy_records = []
+
+    max_dx = max_dz = max_dh = 0.0
+    for idx, t in enumerate(trees):
+        x, z, h, ttype = t[0], t[1], t[2], t[3]
+        qx = int(round((x - x0) / xz_s))
+        qz = int(round((z - z0) / xz_s))
+        qh = int(round((h - h0) / hs))
+        assert -32768 <= qx <= 32767, f"qx overflow at {idx}: {qx}"
+        assert -32768 <= qz <= 32767, f"qz overflow at {idx}: {qz}"
+        assert 0 <= qh <= 255, f"qh overflow at {idx}: {qh}"
+        assert ttype in (0, 1, 2), f"unexpected tree type {ttype}"
+        struct.pack_into("<hhBB", tree_buf, idx * 6, qx, qz, qh, ttype)
+
+        if len(t) == 7:
+            major, minor, bearing = t[4], t[5], t[6]
+            major_dm = int(round(major / TREE_CANOPY_HEADER["diameterScale"]))
+            minor_dm = int(round(minor / TREE_CANOPY_HEADER["diameterScale"]))
+            bearing_e4 = int(round(bearing / TREE_CANOPY_HEADER["bearingScale"]))
+            assert 0 <= major_dm <= 255 and 0 <= minor_dm <= 255, f"canopy overflow {major}, {minor}"
+            assert -32768 <= bearing_e4 <= 32767, f"bearing overflow {bearing}"
+            canopy_records.append((idx, major_dm, minor_dm, bearing_e4, major, minor, bearing))
+
+    (DATA_DIR / "trees.bin").write_bytes(bytes(tree_buf))
+    assert len(canopy_records) == TREE_CANOPY_HEADER["count"], f"Expected {TREE_CANOPY_HEADER['count']} canopy records, got {len(canopy_records)}"
+
+    canopy_buf = bytearray(len(canopy_records) * 8)
+    for k, (idx, major_dm, minor_dm, bearing_e4, _, _, _) in enumerate(canopy_records):
+        struct.pack_into("<IBBh", canopy_buf, k * 8, idx, major_dm, minor_dm, bearing_e4)
+    (DATA_DIR / "tree-canopy.bin").write_bytes(bytes(canopy_buf))
+
+    # Round-trip verification
+    raw_trees = (DATA_DIR / "trees.bin").read_bytes()
+    assert len(raw_trees) == 824076
+    for idx in range(count):
+        qx, qz, qh, ttype = struct.unpack_from("<hhBB", raw_trees, idx * 6)
+        dx = abs((x0 + qx * xz_s) - trees[idx][0])
+        dz = abs((z0 + qz * xz_s) - trees[idx][1])
+        dh = abs((h0 + qh * hs) - trees[idx][2])
+        max_dx = max(max_dx, dx)
+        max_dz = max(max_dz, dz)
+        max_dh = max(max_dh, dh)
+        assert ttype == trees[idx][3]
+    assert max_dx <= 0.10 + 1e-9 and max_dz <= 0.10 + 1e-9 and max_dh <= 0.10 + 1e-9
+
+    raw_canopy = (DATA_DIR / "tree-canopy.bin").read_bytes()
+    max_dmaj = max_dmin = max_dbear = 0.0
+    for k, expected in enumerate(canopy_records):
+        t_idx, maj_dm, min_dm, b_e4 = struct.unpack_from("<IBBh", raw_canopy, k * 8)
+        assert t_idx == expected[0]
+        max_dmaj = max(max_dmaj, abs(maj_dm * 0.1 - expected[4]))
+        max_dmin = max(max_dmin, abs(min_dm * 0.1 - expected[5]))
+        max_dbear = max(max_dbear, abs(b_e4 * 0.0001 - expected[6]))
+    assert max_dmaj <= 0.05 + 1e-9 and max_dmin <= 0.05 + 1e-9 and max_dbear <= 5e-5 + 1e-9
+    print(f"  trees.bin: {count} trees ({len(raw_trees):,} B), max |dx|={max_dx:.4f}, |dz|={max_dz:.4f}, |dh|={max_dh:.4f} m")
+    print(f"  tree-canopy.bin: {len(canopy_records)} canopy ({len(raw_canopy):,} B), max |dmaj|={max_dmaj:.4f}, |dmin|={max_dmin:.4f}, |dbear|={max_dbear:.6f}")
+
+
+def pack_building_record(b: list) -> bytes:
+    rings, roof, base, rgb, style, near, landmark, axis, fid = b
+    assert near in (0, 1) and style in (0, 1, 2, 3)
+    lm_code = LANDMARK_ENUM[landmark]
+    flags = (near & 1) | ((style & 3) << 1) | ((lm_code & 3) << 3)
+    fid_bytes = fid.encode("ascii")
+    assert len(fid_bytes) <= 255
+    assert len(rings) <= 255
+
+    # Deduplicate roof triangle vertices into Float32 vertex table + Uint16 indices
+    assert len(roof) % 9 == 0
+    n_tris = len(roof) // 9
+    vert_map = {}
+    verts = []
+    indices = []
+    for k in range(0, len(roof), 3):
+        vx = struct.unpack("<f", struct.pack("<f", roof[k]))[0]
+        vz = struct.unpack("<f", struct.pack("<f", roof[k + 1]))[0]
+        vy = struct.unpack("<f", struct.pack("<f", roof[k + 2]))[0]
+        key = (vx, vz, vy)
+        idx = vert_map.get(key)
+        if idx is None:
+            idx = len(verts)
+            vert_map[key] = idx
+            verts.append(key)
+        indices.append(idx)
+    n_verts = len(verts)
+    assert n_verts <= 65535 and n_tris <= 65535
+
+    out = bytearray()
+    out.extend(struct.pack("<BBBBf2fBB", flags, rgb[0], rgb[1], rgb[2], base, axis[0], axis[1], len(rings), len(fid_bytes)))
+    if fid_bytes:
+        out.extend(fid_bytes)
+    for ring in rings:
+        assert len(ring) <= 65535
+        out.extend(struct.pack("<H", len(ring)))
+        for pt in ring:
+            out.extend(struct.pack("<3f", pt[0], pt[1], pt[2]))
+    out.extend(struct.pack("<HH", n_verts, n_tris))
+    for vx, vz, vy in verts:
+        out.extend(struct.pack("<3f", vx, vz, vy))
+    if indices:
+        out.extend(struct.pack(f"<{len(indices)}H", *indices))
+    return bytes(out)
+
+
+def pack_near0_building_record(b: list) -> bytes:
+    rings, roof, base, rgb, style, near, landmark, axis, fid = b
+    assert near == 0 and style in (0, 1) and landmark == "" and fid == ""
+    assert len(rings) <= 255
+    assert len(roof) % 9 == 0
+
+    pts = [p for r in rings for p in r]
+    ox = struct.unpack("<f", struct.pack("<f", round((min(p[0] for p in pts) + max(p[0] for p in pts)) * 0.5, 2)))[0]
+    oz = struct.unpack("<f", struct.pack("<f", round((min(p[1] for p in pts) + max(p[1] for p in pts)) * 0.5, 2)))[0]
+    base_f = struct.unpack("<f", struct.pack("<f", base))[0]
+    flags = (style & 3) << 1
+    ax_q = int(round(max(-1.0, min(1.0, axis[0])) * 32767))
+    az_q = int(round(max(-1.0, min(1.0, axis[1])) * 32767))
+
+    out = bytearray()
+    out.extend(struct.pack("<4B3f2hB", flags, rgb[0], rgb[1], rgb[2], base_f, ox, oz, ax_q, az_q, len(rings)))
+    for r in rings:
+        assert len(r) <= 65535
+        out.extend(struct.pack("<H", len(r)))
+        for pt in r:
+            dx = int(round((pt[0] - ox) * 100.0))
+            dz = int(round((pt[1] - oz) * 100.0))
+            dy = int(round((pt[2] - base_f) * 100.0))
+            assert -32768 <= dx <= 32767 and -32768 <= dz <= 32767 and -32768 <= dy <= 32767
+            out.extend(struct.pack("<3h", dx, dz, dy))
+
+    n_tris = len(roof) // 9
+    vert_map = {}
+    verts = []
+    indices = []
+    for k in range(0, len(roof), 3):
+        dx = int(round((roof[k] - ox) * 100.0))
+        dz = int(round((roof[k + 1] - oz) * 100.0))
+        dy = int(round((roof[k + 2] - base_f) * 100.0))
+        assert -32768 <= dx <= 32767 and -32768 <= dz <= 32767 and -32768 <= dy <= 32767
+        key = (dx, dz, dy)
+        idx = vert_map.get(key)
+        if idx is None:
+            idx = len(verts)
+            vert_map[key] = idx
+            verts.append(key)
+        indices.append(idx)
+    n_verts = len(verts)
+    assert n_verts <= 65535 and n_tris <= 65535
+    out.extend(struct.pack("<HH", n_verts, n_tris))
+    for vx, vz, vy in verts:
+        out.extend(struct.pack("<3h", vx, vz, vy))
+    if indices:
+        out.extend(struct.pack(f"<{len(indices)}H", *indices))
+    return bytes(out)
+
+
+def unpack_all_buildings(buf: bytes) -> tuple[dict, list]:
+    magic, version, near1_count, near0_count, near1_len, near0_len = struct.unpack_from("<4sIIIII", buf, 0)
+    assert magic == b"FBLD" and version == 2
+    assert 24 + near1_len + near0_len == len(buf)
+    inv_lm = {v: k for k, v in LANDMARK_ENUM.items()}
+
+    records = []
+    pos = 24
+    # Near=1 Float32 records
+    for _ in range(near1_count):
+        flags, r, g, b, base, ax, az, ring_count, fid_len = struct.unpack_from("<BBBBf2fBB", buf, pos)
+        pos += struct.calcsize("<BBBBf2fBB")
+        near = flags & 1
+        assert near == 1
+        style = (flags >> 1) & 3
+        landmark = inv_lm[(flags >> 3) & 3]
+        fid = buf[pos : pos + fid_len].decode("ascii") if fid_len else ""
+        pos += fid_len
+        rings = []
+        for _ in range(ring_count):
+            (n_pts,) = struct.unpack_from("<H", buf, pos)
+            pos += 2
+            pts = []
+            for _ in range(n_pts):
+                pts.append(list(struct.unpack_from("<3f", buf, pos)))
+                pos += 12
+            rings.append(pts)
+        n_verts, n_tris = struct.unpack_from("<HH", buf, pos)
+        pos += 4
+        verts = []
+        for _ in range(n_verts):
+            verts.append(struct.unpack_from("<3f", buf, pos))
+            pos += 12
+        idx_list = struct.unpack_from(f"<{n_tris * 3}H", buf, pos) if n_tris else ()
+        pos += n_tris * 6
+        roof = []
+        for vi in idx_list:
+            roof.extend(verts[vi])
+        records.append([rings, roof, base, [r, g, b], style, near, landmark, [ax, az], fid])
+    assert pos == 24 + near1_len
+
+    # Near=0 compact 0.01 m Int16 local-offset records
+    n0_hdr_sz = struct.calcsize("<4B3f2hB")
+    for _ in range(near0_count):
+        flags, r, g, b, base, ox, oz, ax_q, az_q, ring_count = struct.unpack_from("<4B3f2hB", buf, pos)
+        pos += n0_hdr_sz
+        near = flags & 1
+        assert near == 0
+        style = (flags >> 1) & 3
+        ax = ax_q / 32767.0
+        az = az_q / 32767.0
+        rings = []
+        for _ in range(ring_count):
+            (n_pts,) = struct.unpack_from("<H", buf, pos)
+            pos += 2
+            pts = []
+            for _ in range(n_pts):
+                dx, dz, dy = struct.unpack_from("<3h", buf, pos)
+                pos += 6
+                pts.append([ox + dx * 0.01, oz + dz * 0.01, base + dy * 0.01])
+            rings.append(pts)
+        n_verts, n_tris = struct.unpack_from("<HH", buf, pos)
+        pos += 4
+        verts = []
+        for _ in range(n_verts):
+            dx, dz, dy = struct.unpack_from("<3h", buf, pos)
+            pos += 6
+            verts.append((ox + dx * 0.01, oz + dz * 0.01, base + dy * 0.01))
+        idx_list = struct.unpack_from(f"<{n_tris * 3}H", buf, pos) if n_tris else ()
+        pos += n_tris * 6
+        roof = []
+        for vi in idx_list:
+            roof.extend(verts[vi])
+        records.append([rings, roof, base, [r, g, b], style, 0, "", [ax, az], ""])
+
+    assert pos == len(buf)
+    header = {
+        "version": version,
+        "near1Count": near1_count,
+        "near0Count": near0_count,
+        "near1ByteLength": near1_len,
+        "near0ByteLength": near0_len,
+        "near0CoordScale": 0.01,
+    }
+    return header, records
+
+
+def build_buildings_binary(buildings: list) -> dict:
+    near1 = [b for b in buildings if b[5] == 1]
+    near0 = [b for b in buildings if b[5] == 0]
+    assert len(near1) == 176 and len(near0) == 8453 and len(near1) + len(near0) == len(buildings)
+
+    near1_bytes = b"".join(pack_building_record(b) for b in near1)
+    near0_bytes = b"".join(pack_near0_building_record(b) for b in near0)
+    header_bytes = struct.pack("<4sIIIII", b"FBLD", 2, len(near1), len(near0), len(near1_bytes), len(near0_bytes))
+    blob = header_bytes + near1_bytes + near0_bytes
+    (DATA_DIR / "buildings.bin").write_bytes(blob)
+
+    # Round-trip verification
+    b_hdr, decoded = unpack_all_buildings(blob)
+    expected_order = near1 + near0
+    assert len(decoded) == len(expected_order)
+    max_err_n1 = 0.0
+    max_err_n0 = 0.0
+    for idx, (src, dec) in enumerate(zip(expected_order, decoded)):
+        assert src[3] == dec[3], "rgb mismatch"
+        assert src[4] == dec[4], "style mismatch"
+        assert src[5] == dec[5], "near mismatch"
+        assert src[6] == dec[6], "landmark mismatch"
+        assert src[8] == dec[8], "fid mismatch"
+        assert len(src[0]) == len(dec[0]), "ringCount mismatch"
+        assert len(src[1]) == len(dec[1]), "roof len mismatch"
+        err = max(abs(src[2] - dec[2]), abs(src[7][0] - dec[7][0]), abs(src[7][1] - dec[7][1]))
+        for sr, dr in zip(src[0], dec[0]):
+            assert len(sr) == len(dr)
+            for sp, dp in zip(sr, dr):
+                for a, c in zip(sp, dp):
+                    err = max(err, abs(a - c))
+        for a, c in zip(src[1], dec[1]):
+            err = max(err, abs(a - c))
+        if idx < len(near1):
+            max_err_n1 = max(max_err_n1, err)
+        else:
+            max_err_n0 = max(max_err_n0, err)
+    assert max_err_n1 < 1e-3, f"buildings near=1 Float32 error too large: {max_err_n1}"
+    assert max_err_n0 <= 0.0051, f"buildings near=0 1cm error too large: {max_err_n0}"
+    print(
+        f"  buildings.bin (v2): {len(near1)} near=1 ({len(near1_bytes):,} B, err={max_err_n1:.6f}m) + "
+        f"{len(near0)} near=0 ({len(near0_bytes):,} B, err={max_err_n0:.4f}m) = {len(blob):,} B"
+    )
+    return b_hdr
+
+
+def build_roofs_binary(roof_data: dict) -> None:
+    roofs = roof_data["roofs"]
+    patches = roof_data["patches"]
+    roof_items = sorted(roofs.items())
+    patch_items = sorted(patches.items())
+    assert len(roof_items) == 136 and len(patch_items) == 1
+
+    out = bytearray(struct.pack("<HH", len(roof_items), len(patch_items)))
+    for fid, r in roof_items:
+        fid_b = fid.encode("ascii")
+        has_mm = ("minHeight" in r) and ("maxHeight" in r)
+        has_col = "color" in r and r["color"] is not None
+        mat_enum = ROOF_MAT_ENUM[r.get("material")]
+        flags = (1 if has_mm else 0) | (2 if has_col else 0) | ((mat_enum & 7) << 2)
+        out.extend(struct.pack("<BB", len(fid_b), flags))
+        out.extend(fid_b)
+        if has_mm:
+            out.extend(struct.pack("<ff", r["minHeight"], r["maxHeight"]))
+        if has_col:
+            out.extend(struct.pack("<I", r["color"]))
+
+        mesh = r.get("mesh", [])
+        out.extend(struct.pack("<I", len(mesh)))
+        if mesh:
+            out.extend(struct.pack(f"<{len(mesh)}f", *mesh))
+
+        eaves = r.get("eaves", [])
+        out.extend(struct.pack("<I", len(eaves)))
+        if eaves:
+            out.extend(struct.pack(f"<{len(eaves)}f", *eaves))
+
+        steps = r.get("steps", [])
+        out.extend(struct.pack("<H", len(steps)))
+        for face in steps:
+            out.extend(struct.pack("<B", len(face)))
+            for pt in face:
+                out.extend(struct.pack("<3f", pt[0], pt[1], pt[2]))
+
+        runs = r.get("materialRuns", [])
+        out.extend(struct.pack("<H", len(runs)))
+        for tri_idx, mat_name, col in runs:
+            out.extend(struct.pack("<HBI", tri_idx, ROOF_MAT_ENUM[mat_name], col))
+
+        rings = r.get("rings", [])
+        out.extend(struct.pack("<B", len(rings)))
+        for ring in rings:
+            out.extend(struct.pack("<H", len(ring)))
+            for pt in ring:
+                out.extend(struct.pack("<3f", pt[0], pt[1], pt[2]))
+
+        wj = r.get("wallJoins", [])
+        out.extend(struct.pack("<B", len(wj)))
+        for ring in wj:
+            out.extend(struct.pack("<H", len(ring)))
+            for edge in ring:
+                out.extend(struct.pack("<B", len(edge)))
+                for span in edge:
+                    out.extend(struct.pack("<4f", span[0], span[1], span[2], span[3]))
+
+    for fid, floats in patch_items:
+        fid_b = fid.encode("ascii")
+        out.extend(struct.pack("<BI", len(fid_b), len(floats)))
+        out.extend(fid_b)
+        if floats:
+            out.extend(struct.pack(f"<{len(floats)}f", *floats))
+
+    blob = bytes(out)
+    (DATA_DIR / "roofs.bin").write_bytes(blob)
+
+    # Round-trip verification
+    inv_mat = {v: k for k, v in ROOF_MAT_ENUM.items()}
+    pos = 0
+    r_cnt, p_cnt = struct.unpack_from("<HH", blob, pos)
+    pos += 4
+    assert r_cnt == len(roof_items) and p_cnt == len(patch_items)
+    max_err = 0.0
+    for fid, orig in roof_items:
+        fid_len, flags = struct.unpack_from("<BB", blob, pos)
+        pos += 2
+        d_fid = blob[pos : pos + fid_len].decode("ascii")
+        pos += fid_len
+        assert d_fid == fid
+        has_mm = bool(flags & 1)
+        has_col = bool(flags & 2)
+        d_mat = inv_mat[(flags >> 2) & 7]
+        assert d_mat == orig.get("material")
+        if has_mm:
+            d_min, d_max = struct.unpack_from("<ff", blob, pos)
+            pos += 8
+            max_err = max(max_err, abs(d_min - orig["minHeight"]), abs(d_max - orig["maxHeight"]))
+        if has_col:
+            (d_col,) = struct.unpack_from("<I", blob, pos)
+            pos += 4
+            assert d_col == orig["color"]
+        (m_len,) = struct.unpack_from("<I", blob, pos)
+        pos += 4
+        d_mesh = struct.unpack_from(f"<{m_len}f", blob, pos) if m_len else ()
+        pos += m_len * 4
+        for a, c in zip(orig.get("mesh", []), d_mesh):
+            max_err = max(max_err, abs(a - c))
+        (e_len,) = struct.unpack_from("<I", blob, pos)
+        pos += 4
+        d_eaves = struct.unpack_from(f"<{e_len}f", blob, pos) if e_len else ()
+        pos += e_len * 4
+        for a, c in zip(orig.get("eaves", []), d_eaves):
+            max_err = max(max_err, abs(a - c))
+        (s_cnt,) = struct.unpack_from("<H", blob, pos)
+        pos += 2
+        assert s_cnt == len(orig.get("steps", []))
+        for face in orig.get("steps", []):
+            (pt_cnt,) = struct.unpack_from("<B", blob, pos)
+            pos += 1
+            assert pt_cnt == len(face)
+            for pt in face:
+                dp = struct.unpack_from("<3f", blob, pos)
+                pos += 12
+                for a, c in zip(pt, dp):
+                    max_err = max(max_err, abs(a - c))
+        (run_cnt,) = struct.unpack_from("<H", blob, pos)
+        pos += 2
+        assert run_cnt == len(orig.get("materialRuns", []))
+        for tri_idx, mat_name, col in orig.get("materialRuns", []):
+            dt, dm, dc = struct.unpack_from("<HBI", blob, pos)
+            pos += 7
+            assert dt == tri_idx and inv_mat[dm] == mat_name and dc == col
+        (ring_cnt,) = struct.unpack_from("<B", blob, pos)
+        pos += 1
+        assert ring_cnt == len(orig.get("rings", []))
+        for ring in orig.get("rings", []):
+            (pt_cnt,) = struct.unpack_from("<H", blob, pos)
+            pos += 2
+            assert pt_cnt == len(ring)
+            for pt in ring:
+                dp = struct.unpack_from("<3f", blob, pos)
+                pos += 12
+                for a, c in zip(pt, dp):
+                    max_err = max(max_err, abs(a - c))
+        (wj_cnt,) = struct.unpack_from("<B", blob, pos)
+        pos += 1
+        assert wj_cnt == len(orig.get("wallJoins", []))
+        for ring in orig.get("wallJoins", []):
+            (edge_cnt,) = struct.unpack_from("<H", blob, pos)
+            pos += 2
+            assert edge_cnt == len(ring)
+            for edge in ring:
+                (span_cnt,) = struct.unpack_from("<B", blob, pos)
+                pos += 1
+                assert span_cnt == len(edge)
+                for span in edge:
+                    ds = struct.unpack_from("<4f", blob, pos)
+                    pos += 16
+                    for a, c in zip(span, ds):
+                        max_err = max(max_err, abs(a - c))
+    for fid, floats in patch_items:
+        fid_len, f_cnt = struct.unpack_from("<BI", blob, pos)
+        pos += 5
+        d_fid = blob[pos : pos + fid_len].decode("ascii")
+        pos += fid_len
+        assert d_fid == fid and f_cnt == len(floats)
+        df = struct.unpack_from(f"<{f_cnt}f", blob, pos)
+        pos += f_cnt * 4
+        for a, c in zip(floats, df):
+            max_err = max(max_err, abs(a - c))
+    assert pos == len(blob)
+    assert max_err < 1e-4, f"roofs Float32 error too large: {max_err}"
+    print(f"  roofs.bin: {r_cnt} roofs + {p_cnt} patch ({len(blob):,} B), Float32 max_err={max_err:.6g}")
+
+
+def build_metadata_json(
+    geo: dict,
+    terrain_meta: dict,
+    buildings_hdr: dict,
+    orthophotos: dict,
+    road_detail: dict,
+    include_roads: bool = True,
+) -> bytes:
+    cleaned_scans = {}
+    for fid, scan in geo["roofScans"].items():
+        cleaned_scans[fid] = {k: v for k, v in scan.items() if k not in ROOF_SCAN_AUDIT_KEYS}
+
+    webp_orthophotos = {
+        "landCore": "/assets/textures/landCore.webp",
+        "landVillage": "/assets/textures/landVillage.webp",
+        "landMid": "/assets/textures/landMid.webp",
+        "ignRoadCore": "/assets/textures/ignRoadCore.webp",
+        "ignRoadVillage": "/assets/textures/ignRoadVillage.webp",
+        "forestFar": "/assets/textures/forestFar.webp",
+        "meadowTone": {
+            "w": orthophotos["meadowTone"]["w"],
+            "h": orthophotos["meadowTone"]["h"],
+            "url": "/assets/textures/meadowTone.webp",
+        },
+    }
+    webp_road_detail = {
+        "atlas": "/assets/textures/roadDetailAtlas.webp",
+        "index": "/assets/textures/roadDetailIndex.webp",
+        "grid": road_detail["grid"],
+        "size": road_detail["size"],
+    }
+
+    metadata = {
+        "terrain": terrain_meta,
+        "treesHeader": TREES_HEADER,
+        "treeCanopyHeader": TREE_CANOPY_HEADER,
+        "buildingsHeader": buildings_hdr,
+        "roadsideTerrain": geo["roadsideTerrain"],
+        "texturesBox": geo["texturesBox"],
+        "orthophotos": webp_orthophotos,
+        "roadDetail": webp_road_detail,
+        "water": geo["water"],
+        "rivers": geo["rivers"],
+        "fixtures": geo["fixtures"],
+        "landmarks": geo["landmarks"],
+        "statistics": geo["statistics"],
+        "targetHouse": geo["targetHouse"],
+        "stoneSurvey": geo["stoneSurvey"],
+        "residentialPalette": geo["residentialPalette"],
+        "roofScans": cleaned_scans,
+        "civicSurvey": geo["civicSurvey"],
+        "roofProfiles": geo["roofProfiles"],
+        "lowCanopy": geo["lowCanopy"],
+        "toponyms": geo["toponyms"],
+        "villardComplex": geo["villardComplex"],
+        "josephBarn": geo["josephBarn"],
+        "farm101": geo["farm101"],
+        "lavoirRetaining": geo["lavoirRetaining"],
+        "surveyedVacantFootprints": geo["surveyedVacantFootprints"],
+        "survey": geo["survey"],
+        "terrainEdits": geo["terrainEdits"],
+    }
+    if include_roads:
+        metadata["roads"] = geo["roads"]
+
+    encoded = json.dumps(metadata, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
+    (DATA_DIR / "metadata.json").write_bytes(encoded)
+    assert b'"b64"' not in encoded
+    print(f"  metadata.json: {len(encoded):,} B raw (include_roads={include_roads})")
+    return encoded
+
+
+# ---------------------------------------------------------------------------
+# Procedural Texture Baking via Playwright Chromium + M4 Normal/Roughness Maps
+# ---------------------------------------------------------------------------
+
+def _extract_js_recipes() -> str:
+    utils_src = (ROOT / "src" / "core" / "utils.js").read_text(encoding="utf-8")
+    mats_src = (ROOT / "src" / "materials" / "materials.js").read_text(encoding="utf-8")
+    tree_src = (ROOT / "src" / "foliage" / "treeGeometry.js").read_text(encoding="utf-8")
+
+    # Extract only the pure helper functions from utils.js
+    m_utils = re.search(r"export const clamp.*?\n\};\n", utils_src, re.S)
+    utils_clean = re.sub(r"export\s+", "", utils_src)
+    utils_clean = re.sub(r'import\s+\*\s+as\s+T\s+from\s+"three";\s*', "", utils_clean)
+    utils_clean = utils_clean.replace("export const up = vector(0, 1, 0);", "")
+    utils_clean = utils_clean.replace("const fallbackYield =", "const fallbackYield_unused =")
+
+    # Extract canvasMap from materials.js
+    m_cm = re.search(r"export function canvasMap\(.*?\n\}", mats_src, re.S)
+    assert m_cm, "Could not locate canvasMap in src/materials/materials.js"
+    cm_src = m_cm.group(0).replace("export function canvasMap", "function canvasMap")
+
+    # Inject companion height+mask canvas drawing inside canvasMap("stone")
+    stone_hook = """
+    hCanvas = document.createElement("canvas");
+    hCanvas.width = hCanvas.height = size;
+    const hCtx = hCanvas.getContext("2d");
+    hCtx.fillStyle = "rgb(38, 0, 0)";
+    hCtx.fillRect(0, 0, size, size);
+    """
+    stone_draw_hook = """
+          hCtx.beginPath();
+          pts.forEach(([u, v], i) => {
+            const px = x + dx + u * w;
+            const py = y + dy + v * h;
+            i ? hCtx.lineTo(px, py) : hCtx.moveTo(px, py);
+          });
+          hCtx.closePath();
+          const hVal = Math.round((0.68 + 0.20 * r) * 255);
+          hCtx.fillStyle = "rgb(" + hVal + ", 255, 0)";
+          hCtx.fill();
+          hCtx.strokeStyle = "rgb(38, 0, 0)";
+          hCtx.lineWidth = 2.0;
+          hCtx.stroke();
+    """
+    cm_instrumented = cm_src.replace(
+        'if (type === "stone") {',
+        'let hCanvas = null;\n  if (type === "stone") {\n' + stone_hook,
+    ).replace(
+        "ctx.restore();\n        }\n      }",
+        "ctx.restore();\n" + stone_draw_hook + "\n        }\n      }",
+    ).replace(
+        "  const tex = new T.CanvasTexture(canvas);",
+        "  window.__stoneHeightDataUrl = type === 'stone' ? hCanvas.toDataURL('image/png') : null;\n  const tex = new T.CanvasTexture(canvas);",
+    )
+
+    # Extract foliageAtlas from treeGeometry.js
+    m_fa = re.search(r"export async function foliageAtlas\(.*?\n\}", tree_src, re.S)
+    assert m_fa, "Could not locate foliageAtlas in src/foliage/treeGeometry.js"
+    fa_src = m_fa.group(0).replace("export async function foliageAtlas", "async function foliageAtlas")
+
+    stub = """
+    const T = {
+      CanvasTexture: class { constructor(c) { this.image = c; } },
+      RepeatWrapping: 1000,
+      SRGBColorSpace: "srgb",
+      Color: class { constructor(v) { this.v = v; } },
+      Vector3: class { constructor(x,y,z) { this.x=x;this.y=y;this.z=z; } },
+    };
+    """
+    return "\n".join([stub, utils_clean, cm_instrumented, fa_src])
+
+
+def _psnr_rgb(arr_a: np.ndarray, arr_b: np.ndarray) -> float:
+    mse = float(np.mean((arr_a.astype(np.float64) - arr_b.astype(np.float64)) ** 2))
+    if mse == 0.0:
+        return 99.99
+    return 10.0 * math.log10((255.0 * 255.0) / mse)
+
+
+def _normal_from_height(H: np.ndarray, strength: float) -> np.ndarray:
+    """Tangent-space OpenGL (+Y up) normal map with periodic wrap for Three.js flipY=true."""
+    dx = (np.roll(H, -1, axis=1) - np.roll(H, 1, axis=1)) * 0.5
+    dy = (np.roll(H, -1, axis=0) - np.roll(H, 1, axis=0)) * 0.5
+    nx = -strength * dx
+    ny = +strength * dy
+    nz = np.ones_like(H)
+    inv_len = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz)
+    nx *= inv_len
+    ny *= inv_len
+    nz *= inv_len
+    rgb = np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, nz * 0.5 + 0.5], axis=-1)
+    return np.clip(np.rint(rgb * 255.0), 0, 255).astype(np.uint8)
+
+
+def _synthesize_normal_and_roughness(ctype: str, albedo_rgb: np.ndarray, stone_hm: np.ndarray | None) -> tuple[np.ndarray, np.ndarray]:
+    """Deterministic periodic height & roughness synthesis per material type."""
+    size = 512
+    yy, xx = np.mgrid[0:size, 0:size]
+    rng = np.random.default_rng(1000 + sum(ord(ch) * (i + 1) for i, ch in enumerate(ctype)))
+    # Periodic fine grain
+    fine = gaussian_filter(rng.normal(0.0, 1.0, (size, size)), sigma=0.8, mode="wrap")
+    fine = fine / (np.std(fine) + 1e-8)
+    med = gaussian_filter(rng.normal(0.0, 1.0, (size, size)), sigma=4.0, mode="wrap")
+    med = med / (np.std(med) + 1e-8)
+
+    if ctype == "stone":
+        assert stone_hm is not None
+        raw_h = stone_hm[:, :, 0].astype(np.float64) / 255.0
+        mask = stone_hm[:, :, 1].astype(np.float64) / 255.0
+        bevel_mask = gaussian_filter(mask, sigma=1.2, mode="wrap")
+        H = 0.15 + bevel_mask * (raw_h - 0.15 + 0.05 * fine + 0.04 * med)
+        H = np.clip(H, 0.0, 1.0)
+        normal = _normal_from_height(H, strength=6.0)
+        R = 0.95 * (1.0 - bevel_mask) + bevel_mask * np.clip(0.79 + 0.03 * med + 0.02 * fine, 0.74, 0.85)
+    elif ctype == "block":
+        row = yy // 32
+        shifted = (xx + (row % 2) * 51) % 512
+        mortar = ((yy % 32) < 2) | ((shifted % 102.4) < 2)
+        H = np.where(mortar, 0.25, np.clip(0.75 + 0.03 * fine + 0.02 * med, 0.0, 1.0))
+        H = gaussian_filter(H, sigma=0.6, mode="wrap")
+        normal = _normal_from_height(H, strength=4.5)
+        R = np.where(mortar, 0.95, np.clip(0.89 + 0.015 * fine + 0.015 * med, 0.86, 0.92))
+    elif ctype in ("timber", "freshTimber"):
+        seam = (xx % 43) < 2
+        chamfer = ((xx % 43) == 2) | ((xx % 43) == 42)
+        grain_wave = np.sin(xx * 0.45 + 1.5 * np.sin(yy * 0.04)) * 0.5 + 0.5 * np.sin(xx * 1.1 + yy * 0.05)
+        H = np.where(seam, 0.10, np.where(chamfer, 0.45, np.clip(0.78 + 0.06 * grain_wave + 0.03 * fine, 0.0, 1.0)))
+        H = gaussian_filter(H, sigma=0.5, mode="wrap")
+        normal = _normal_from_height(H, strength=4.0)
+        base_r = 0.86 if ctype == "timber" else 0.805
+        lo_r, hi_r = (0.82, 0.90) if ctype == "timber" else (0.76, 0.85)
+        R = np.where(seam, 0.96, np.clip(base_r + 0.025 * grain_wave + 0.015 * fine, lo_r, hi_r))
+    elif ctype == "zinc":
+        rib = (xx % 30) < 2
+        rib_edge = ((xx % 30) == 2) | ((xx % 30) == 29)
+        cross_seam = (yy % 169) < 2
+        oil_canning = np.sin(yy * (2 * np.pi / 128.0)) * 0.5 + 0.5 * med * 0.3
+        H = np.where(rib, 0.92, np.where(rib_edge, 0.55, np.where(cross_seam, 0.45, np.clip(0.30 + 0.04 * oil_canning + 0.015 * fine, 0.0, 1.0))))
+        H = gaussian_filter(H, sigma=0.55, mode="wrap")
+        normal = _normal_from_height(H, strength=4.5)
+        R = np.where(rib | cross_seam, 0.61, np.clip(0.67 + 0.03 * med + 0.02 * fine, 0.58, 0.72))
+    elif ctype == "slate":
+        course = yy // 21
+        slot = (xx + (course % 2) * 24) % 48
+        joint = ((yy % 21) < 2) | (slot < 2)
+        sloped = 0.45 + 0.45 * ((yy % 21) / 21.0) + 0.03 * fine + 0.02 * med
+        H = np.where(joint, 0.20, np.clip(sloped, 0.0, 1.0))
+        H = gaussian_filter(H, sigma=0.55, mode="wrap")
+        normal = _normal_from_height(H, strength=5.0)
+        R = np.where(joint, 0.94, np.clip(0.83 + 0.025 * med + 0.02 * fine, 0.78, 0.88))
+    elif ctype == "plaster":
+        luma = (albedo_rgb.mean(axis=-1) - 206.0) / 255.0
+        H = gaussian_filter(np.clip(0.55 + 0.35 * luma + 0.04 * med + 0.03 * fine, 0.0, 1.0), sigma=0.8, mode="wrap")
+        normal = _normal_from_height(H, strength=2.2)
+        R = np.clip(0.92 + 0.02 * med + 0.015 * fine, 0.88, 0.96)
+    elif ctype == "asphalt":
+        luma = (albedo_rgb.mean(axis=-1) - 176.0) / 255.0
+        H = gaussian_filter(np.clip(0.50 + 0.40 * luma + 0.06 * fine, 0.0, 1.0), sigma=0.7, mode="wrap")
+        normal = _normal_from_height(H, strength=2.5)
+        R = np.clip(0.94 + 0.02 * fine + 0.015 * med, 0.90, 0.98)
+    elif ctype == "dirt":
+        fbm = 0.6 * med + 0.4 * fine
+        H = gaussian_filter(np.clip(0.50 + 0.14 * fbm, 0.0, 1.0), sigma=0.8, mode="wrap")
+        normal = _normal_from_height(H, strength=3.8)
+        R = np.clip(0.965 + 0.015 * fbm, 0.94, 0.99)
+    elif ctype == "sandstone":
+        bedding = np.sin(yy * (2 * np.pi / 64.0) + 0.4 * med) * 0.5
+        H = gaussian_filter(np.clip(0.50 + 0.06 * bedding + 0.04 * fine, 0.0, 1.0), sigma=0.7, mode="wrap")
+        normal = _normal_from_height(H, strength=1.4)
+        R = np.clip(0.915 + 0.015 * fine + 0.015 * med, 0.88, 0.95)
+    else:
+        raise ValueError(f"Unknown material type: {ctype}")
+
+    # Sanity checks for tangent-space normal map and roughness map
+    dx_chk = (np.roll(H, -1, axis=1) - np.roll(H, 1, axis=1)) * 0.5
+    dy_chk = (np.roll(H, -1, axis=0) - np.roll(H, 1, axis=0)) * 0.5
+    assert abs(float(np.mean(dx_chk))) < 1e-7 and abs(float(np.mean(dy_chk))) < 1e-7, f"{ctype} non-periodic gradient"
+    n_vec = (normal.astype(np.float64) / 255.0) * 2.0 - 1.0
+    norm_len = np.linalg.norm(n_vec, axis=-1)
+    assert np.max(np.abs(norm_len - 1.0)) < 0.03, f"{ctype} normal not unit length"
+    assert np.all(normal[:, :, 2] > 128), f"{ctype} normal nz <= 0"
+    assert abs(float(np.mean(normal[:, :, 0])) - 127.5) < 5.0, f"{ctype} normal X bias"
+    y_tol = 25.0 if ctype == "slate" else 5.0
+    assert abs(float(np.mean(normal[:, :, 1])) - 127.5) < y_tol, f"{ctype} normal Y bias ({np.mean(normal[:, :, 1]):.1f})"
+
+    r_u8 = np.clip(np.rint(R * 255.0), 0, 255).astype(np.uint8)
+    rough_rgb = np.stack([r_u8, r_u8, r_u8], axis=-1)
+    return normal, rough_rgb
+
+
+def bake_textures_webp() -> None:
+    TEX_DIR.mkdir(parents=True, exist_ok=True)
+    js_lib = _extract_js_recipes()
+
+    # Software Skia Canvas2D ensures bit-for-bit deterministic rasterization across runs
+    launch_kwargs = {"headless": True, "args": ["--disable-gpu", "--disable-accelerated-2d-canvas"]}
+    if os.path.exists(CHROME_PATH):
+        launch_kwargs["executable_path"] = CHROME_PATH
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(**launch_kwargs)
+        page = browser.new_page()
+        page.set_content("<!doctype html><title>bake</title>")
+        page.add_script_tag(content=js_lib)
+
+        # 1. Bake 6 foliage atlases (1536x1024 RGBA)
+        for ftype in (0, 1, 2):
+            for variant in (0, 1):
+                data_url = page.evaluate(
+                    """async ([t, v]) => {
+                        const tex = await foliageAtlas(t, v);
+                        return tex.image.toDataURL("image/png");
+                    }""",
+                    [ftype, variant],
+                )
+                png_bytes = base64.b64decode(data_url.split(",", 1)[1])
+                src_img = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
+                assert src_img.size == (1536, 1024)
+                src_arr = np.asarray(src_img)
+                # Dilate nearest opaque RGB into alpha==0 pixels to prevent dark mipmap fringes and improve WebP chroma
+                pad_arr = src_arr.copy()
+                opaque_px = src_arr[:, :, 3] > 0
+                _, nn_idx = distance_transform_edt(~opaque_px, return_indices=True)
+                pad_arr[~opaque_px, :3] = src_arr[nn_idx[0][~opaque_px], nn_idx[1][~opaque_px], :3]
+                out_path = TEX_DIR / f"foliage_{ftype}_{variant}.webp"
+                Image.fromarray(pad_arr, mode="RGBA").save(
+                    out_path, "WEBP", quality=FOLIAGE_WEBP_QUALITY, alpha_quality=100, method=6
+                )
+
+                dec_img = Image.open(out_path).convert("RGBA")
+                dec_arr = np.asarray(dec_img)
+                # Alpha IoU at alphaTest = 0.38 (~97/255)
+                src_mask = src_arr[:, :, 3] >= 97
+                dec_mask = dec_arr[:, :, 3] >= 97
+                iou = np.sum(src_mask & dec_mask) / max(1, np.sum(src_mask | dec_mask))
+                full_psnr = _psnr_rgb(pad_arr[:, :, :3], dec_arr[:, :, :3])
+                masked_psnr = _psnr_rgb(src_arr[src_mask][:, :3], dec_arr[src_mask][:, :3])
+                assert iou > 0.998, f"{out_path.name} alpha IoU too low: {iou:.5f}"
+                assert masked_psnr > 32.5, f"{out_path.name} mask RGB PSNR too low: {masked_psnr:.2f} dB"
+                print(f"  {out_path.name}: {out_path.stat().st_size:,} B (q={FOLIAGE_WEBP_QUALITY}, aq=100, mask_PSNR={masked_psnr:.2f} dB, IoU={iou*100:.3f}%)")
+
+        # 2. Bake 10 canvasMap albedos + companion normal & roughness maps (512x512)
+        for ctype in CANVAS_TYPES:
+            res = page.evaluate(
+                """(ctype) => {
+                    const tex = canvasMap(ctype);
+                    return {
+                        albedo: tex.image.toDataURL("image/png"),
+                        stoneHM: window.__stoneHeightDataUrl || null
+                    };
+                }""",
+                ctype,
+            )
+            png_bytes = base64.b64decode(res["albedo"].split(",", 1)[1])
+            src_img = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+            assert src_img.size == (512, 512)
+            albedo_path = TEX_DIR / f"{ctype}_albedo.webp"
+            src_img.save(albedo_path, "WEBP", quality=ALBEDO_WEBP_QUALITY, method=6)
+
+            src_arr = np.asarray(src_img)
+            dec_arr = np.asarray(Image.open(albedo_path).convert("RGB"))
+            psnr = _psnr_rgb(src_arr, dec_arr)
+            assert psnr > 39.0, f"{albedo_path.name} PSNR too low: {psnr:.2f} dB"
+
+            stone_hm = None
+            if res["stoneHM"]:
+                hm_bytes = base64.b64decode(res["stoneHM"].split(",", 1)[1])
+                stone_hm = np.asarray(Image.open(io.BytesIO(hm_bytes)).convert("RGB"))
+
+            norm_arr, rough_arr = _synthesize_normal_and_roughness(ctype, src_arr, stone_hm)
+            norm_path = TEX_DIR / f"{ctype}_normal.webp"
+            rough_path = TEX_DIR / f"{ctype}_roughness.webp"
+            Image.fromarray(norm_arr, mode="RGB").save(norm_path, "WEBP", lossless=True, method=6)
+            Image.fromarray(rough_arr, mode="RGB").save(rough_path, "WEBP", lossless=True, method=6)
+            print(f"  {ctype}_albedo.webp: {albedo_path.stat().st_size:,} B (q={ALBEDO_WEBP_QUALITY}, PSNR={psnr:.2f} dB) | normal={norm_path.stat().st_size:,} B | rough={rough_path.stat().st_size:,} B")
+
+        browser.close()
+
+    # 3. Convert 8 hard-edged/channel-packed masks to lossless WebP
+    lossless_masks = [
+        "forestFar",
+        "ignRoadCore",
+        "ignRoadVillage",
+        "landMid",
+        "landCore",
+        "landVillage",
+        "roadDetailAtlas",
+        "roadDetailIndex",
+    ]
+    for name in lossless_masks:
+        src_png = TEX_DIR / f"{name}.png"
+        dst_webp = TEX_DIR / f"{name}.webp"
+        img = Image.open(src_png)
+        target_mode = "RGBA" if img.mode in ("RGBA", "LA") or "transparency" in img.info else "RGB"
+        img_conv = img.convert(target_mode)
+        img_conv.save(dst_webp, "WEBP", lossless=True, exact=True, method=6)
+
+        src_arr = np.asarray(img_conv)
+        dec_arr = np.asarray(Image.open(dst_webp).convert(target_mode))
+        max_diff = int(np.max(np.abs(src_arr.astype(np.int16) - dec_arr.astype(np.int16))))
+        assert max_diff == 0, f"{dst_webp.name} lossless diff {max_diff} != 0"
+        print(f"  {dst_webp.name}: {dst_webp.stat().st_size:,} B (lossless vs {src_png.stat().st_size:,} B PNG, max_err=0)")
+
+    # 4. Convert meadowTone.rg.gz -> meadowTone.webp RGB (R, G, 128)
+    raw_mt = gzip.decompress((TEX_DIR / "meadowTone.rg.gz").read_bytes())
+    mt_rg = np.frombuffer(raw_mt, dtype=np.uint8).reshape(714, 1024, 2)
+    mt_rgb = np.empty((714, 1024, 3), dtype=np.uint8)
+    mt_rgb[:, :, 0] = mt_rg[:, :, 0]
+    mt_rgb[:, :, 1] = mt_rg[:, :, 1]
+    mt_rgb[:, :, 2] = 128
+    mt_path = TEX_DIR / "meadowTone.webp"
+    Image.fromarray(mt_rgb, mode="RGB").save(mt_path, "WEBP", quality=MEADOW_WEBP_QUALITY, method=6)
+    dec_mt = np.asarray(Image.open(mt_path).convert("RGB"))
+    psnr_mt = _psnr_rgb(mt_rgb[:, :, :2], dec_mt[:, :, :2])
+    print(f"  meadowTone.webp: {mt_path.stat().st_size:,} B (q={MEADOW_WEBP_QUALITY}, RG PSNR={psnr_mt:.2f} dB)")
+
+
+# ---------------------------------------------------------------------------
+# Budget audit helper
+# ---------------------------------------------------------------------------
+
+def _brotli_and_gzip_sizes(paths: list[Path]) -> tuple[int, int, dict[str, tuple[int, int, int]]]:
+    """Return (total_br, total_gz, per_file_dict[name -> (raw, br, gz)]) using dist sidecars or Node zlib."""
+    missing = [p for p in paths if not p.with_name(p.name + ".br").exists()]
+    computed: dict[str, tuple[int, int]] = {}
+    if missing:
+        js = (
+            "const fs=require('fs'),z=require('zlib');const out={};"
+            "for(const p of JSON.parse(process.argv[1])){"
+            "const b=fs.readFileSync(p);"
+            "out[p]=[z.brotliCompressSync(b).length,z.gzipSync(b,{level:9}).length];}"
+            "process.stdout.write(JSON.stringify(out));"
+        )
+        res = subprocess.run(
+            ["node", "-e", js, json.dumps([str(p) for p in missing])],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        computed = {k: tuple(v) for k, v in json.loads(res.stdout).items()}
+
+    total_br = 0
+    total_gz = 0
+    details = {}
+    for p in paths:
+        raw = p.stat().st_size
+        br_p = p.with_name(p.name + ".br")
+        gz_p = p.with_name(p.name + ".gz")
+        if br_p.exists() and gz_p.exists():
+            br, gz = br_p.stat().st_size, gz_p.stat().st_size
+        else:
+            br, gz = computed[str(p)]
+        total_br += br
+        total_gz += gz
+        details[p.name] = (raw, br, gz)
+    return total_br, total_gz, details
+
+
+def measure_dist_budget() -> int:
+    dist_dir = ROOT / "dist"
+    if not dist_dir.exists():
+        print("dist/ not found; skipping dist budget audit")
+        return -1
+
+    shell_files = [dist_dir / "index.html"] + sorted((dist_dir / "chunks").glob("*.js"))
+    stage1_terrain = [dist_dir / "assets" / "terrain" / f"terrain.{k}.bin" for k in STAGE1_GRIDS]
+    stage2_terrain = [dist_dir / "assets" / "terrain" / "terrain.roadside.bin"]
+    data_files = [
+        dist_dir / "assets" / "data" / "buildings.bin",
+        dist_dir / "assets" / "data" / "roofs.bin",
+        dist_dir / "assets" / "data" / "metadata.json",
+        dist_dir / "assets" / "data" / "trees.bin",
+        dist_dir / "assets" / "data" / "tree-canopy.bin",
+    ]
+    active_webp = sorted(
+        p for p in (dist_dir / "assets" / "textures").glob("*.webp")
+        if not p.name.endswith("_normal.webp") and not p.name.endswith("_roughness.webp")
+    )
+
+    b_shell, g_shell, d_shell = _brotli_and_gzip_sizes(shell_files)
+    b_t1, g_t1, d_t1 = _brotli_and_gzip_sizes(stage1_terrain)
+    b_t2, g_t2, d_t2 = _brotli_and_gzip_sizes(stage2_terrain)
+    b_data, g_data, d_data = _brotli_and_gzip_sizes(data_files)
+    b_tex = sum(p.stat().st_size for p in active_webp)
+    total_br = b_shell + b_t1 + b_t2 + b_data + b_tex
+    total_gz = g_shell + g_t1 + g_t2 + g_data + b_tex
+
+    print("\n=== Active M2 Compressed HTTP Transfer Audit (dist/ Brotli + WebP) ===")
+    print(f"  App Shell (index.html + chunks/*.js):       {b_shell:>10,} B br ({b_shell/1048576:.3f} MB) | {g_shell:>10,} B gz")
+    print(f"  Stage 1 Terrain (11 .bin):                  {b_t1:>10,} B br ({b_t1/1048576:.3f} MB) | {g_t1:>10,} B gz")
+    for k, (raw, br, gz) in d_t1.items():
+        print(f"    - {k:<28} raw={raw:>9,} B  br={br:>9,} B  gz={gz:>9,} B")
+    print(f"  Stage 2 Terrain (terrain.roadside.bin):     {b_t2:>10,} B br ({b_t2/1048576:.3f} MB) | {g_t2:>10,} B gz")
+    print(f"  Binary/JSON Data:                           {b_data:>10,} B br ({b_data/1048576:.3f} MB) | {g_data:>10,} B gz")
+    for k, (raw, br, gz) in d_data.items():
+        print(f"    - {k:<28} raw={raw:>9,} B  br={br:>9,} B  gz={gz:>9,} B")
+    print(f"  Active WebP Textures (excl. M4 norm/rough): {b_tex:>10,} B ({b_tex/1048576:.3f} MB)")
+    for p in active_webp:
+        print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
+    print(f"  TOTAL ACTIVE M2 HTTP BROTLI TRANSFER:       {total_br:>10,} B ({total_br/1048576:.3f} MB / 8.000 MB = 8,388,608 B)")
+    print(f"  TOTAL ACTIVE M2 HTTP GZIP TRANSFER:         {total_gz:>10,} B ({total_gz/1048576:.3f} MB)")
+    return total_br
+
+
+def main() -> None:
+    if "--audit-dist" in sys.argv:
+        total = measure_dist_budget()
+        assert total <= 8 * 1024 * 1024, f"Active M2 HTTP Brotli transfer {total} > 8.0 MB!"
+        return
+
+    print("[1/5] Loading transitional payloads...")
+    with gzip.open(DATA_DIR / "geography.json.gz", "rb") as f:
+        geo = json.load(f)
+    with gzip.open(DATA_DIR / "reconstructed-roofs.json.gz", "rb") as f:
+        roof_data = json.load(f)
+    orthophotos = json.loads((DATA_DIR / "orthophotos.json").read_text(encoding="utf-8"))
+    road_detail = json.loads((DATA_DIR / "road-detail.json").read_text(encoding="utf-8"))
+
+    print("[2/5] Packing binary terrain grids...")
+    terrain_meta = build_terrain_binaries(geo)
+
+    print("[3/5] Packing trees, buildings, roofs & metadata...")
+    build_trees_binaries(geo["trees"])
+    b_hdr = build_buildings_binary(geo["buildings"])
+    build_roofs_binary(roof_data)
+    build_metadata_json(geo, terrain_meta, b_hdr, orthophotos, road_detail, include_roads=True)
+
+    print("[4/5] Pre-baking WebP textures & M4 normal/roughness maps...")
+    bake_textures_webp()
+
+    print("[5/5] Done generating M2a assets.")
+
+
+if __name__ == "__main__":
+    main()

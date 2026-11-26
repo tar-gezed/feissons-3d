@@ -8,7 +8,7 @@ export const groundCoverBatches = new Set(["asphaltGround", "gravelGround", "asp
 // buffer once it has been uploaded (quality.releaseCpuCopies).
 export function releaseOnUpload(geometry) {
   if (!quality.releaseCpuCopies) return geometry;
-  geometry.computeBoundingSphere();
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere();
   for (const attribute of [...Object.values(geometry.attributes), geometry.index]) {
     attribute?.onUpload(dropArray);
   }
@@ -120,6 +120,7 @@ export function splitIntoTiles(group) {
       tile.renderOrder = mesh.renderOrder;
       tile.frustumCulled = mesh.frustumCulled;
       tile.name = mesh.name;
+      tile.userData = { ...mesh.userData };
       tile.parent = group;
       return tile;
     });

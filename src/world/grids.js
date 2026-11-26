@@ -1,5 +1,22 @@
-import { clamp, mix, smooth, vector, inBox, edgeDist } from "../core/utils.js";
+import { vector } from "../core/utils.js";
 import { chargement } from "../ui/loading.js";
+import { terrainGrids, decodeGradBytes } from "./terrainMath.js";
+
+export {
+  terrainGrids,
+  setGridContext,
+  getGridContext,
+  resetRoadsideBounds,
+  decodeGradBytes,
+  sampleGrid,
+  detailAreas,
+  edgeSmoothing,
+  villageGround,
+  roadsideGround,
+  groundFloors,
+  ground,
+  surveyGround,
+} from "./terrainMath.js";
 
 export const FRAME = { x: 978100, north: 6492000, datum: 1200 };
 export const sunDirection = vector(-0.77, 0.60, 0.50).normalize();
@@ -10,52 +27,6 @@ export const sunDirection = vector(-0.77, 0.60, 0.50).normalize();
 // checks this box.
 export const villageSurfaceBox=[-480,-360,410,450];
 
-export const terrainGrids = new Map();
-
-let currentGeo = null;
-// Box around the 59 roadside patches: points outside it skip their loop (labels and the free
-// camera call ground() thousands of times per frame).
-let roadsideBounds = null;
-
-export function setGridContext(geo) {
-  currentGeo = geo;
-  roadsideBounds = null;
-}
-
-export function resetRoadsideBounds() {
-  roadsideBounds = null;
-}
-
-export function base64Bytes(base64) {
-  if (typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(base64);
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
-export function decompressed(base64) {
-  const bytes = base64Bytes(base64);
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")));
-}
-
-export async function decompressedUrl(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
-  return new Response(res.body.pipeThrough(new DecompressionStream("gzip")));
-}
-
-async function fetchGzipJson(url) {
-  const response = await decompressedUrl(url);
-  return response.json();
-}
-
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
-  return res.json();
-}
-
 const BASE_URL = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
@@ -65,24 +36,340 @@ export function assetUrl(path) {
   return `${BASE_URL}${path.replace(/^\/+/, "")}`;
 }
 
+export function absAssetUrl(path) {
+  return new URL(assetUrl(path), document.baseURI).href;
+}
+
+export async function fetchJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchArrayBuffer(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
+  return res.arrayBuffer();
+}
+
+const asciiDecoder = new TextDecoder("ascii");
+const LANDMARKS = ["", "church", "chapel", "mairie"];
+const ROOF_MAT_ENUM = [null, "zinc", "rustedZinc", "streakedZinc", "slate", "timber", "plaster"];
+
+export function parseBuildingsHeader(buffer) {
+  if (buffer.byteLength < 24) throw new Error(`buildings.bin too small: ${buffer.byteLength}`);
+  const bytes = new Uint8Array(buffer);
+  if (bytes[0] !== 0x46 || bytes[1] !== 0x42 || bytes[2] !== 0x4c || bytes[3] !== 0x44) {
+    throw new Error("Invalid buildings.bin magic");
+  }
+  const view = new DataView(buffer);
+  const version = view.getUint32(4, true);
+  if (version !== 2) throw new Error(`Unsupported buildings.bin version: ${version}`);
+  const near1Count = view.getUint32(8, true);
+  const near0Count = view.getUint32(12, true);
+  const near1ByteLength = view.getUint32(16, true);
+  const near0ByteLength = view.getUint32(20, true);
+  if (24 + near1ByteLength + near0ByteLength !== buffer.byteLength) {
+    throw new Error(
+      `buildings.bin length mismatch: 24 + ${near1ByteLength} + ${near0ByteLength} !== ${buffer.byteLength}`
+    );
+  }
+  return { version, near1Count, near0Count, near1ByteLength, near0ByteLength };
+}
+
+export function parseBuildingsNear1(buffer, header) {
+  const { near1Count, near1ByteLength } = header;
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const out = new Array(near1Count);
+  let pos = 24;
+  for (let b = 0; b < near1Count; b++) {
+    const flags = bytes[pos];
+    const r = bytes[pos + 1];
+    const g = bytes[pos + 2];
+    const bl = bytes[pos + 3];
+    const near = flags & 1;
+    const style = (flags >> 1) & 3;
+    const landmark = LANDMARKS[(flags >> 3) & 3] || "";
+    const base = view.getFloat32(pos + 4, true);
+    const axisX = view.getFloat32(pos + 8, true);
+    const axisZ = view.getFloat32(pos + 12, true);
+    const ringCount = bytes[pos + 16];
+    const fidLen = bytes[pos + 17];
+    pos += 18;
+    const fid = fidLen ? asciiDecoder.decode(bytes.subarray(pos, pos + fidLen)) : "";
+    pos += fidLen;
+    const rings = new Array(ringCount);
+    for (let ri = 0; ri < ringCount; ri++) {
+      const nPts = view.getUint16(pos, true);
+      pos += 2;
+      const ring = new Array(nPts);
+      for (let pi = 0; pi < nPts; pi++) {
+        ring[pi] = [
+          view.getFloat32(pos, true),
+          view.getFloat32(pos + 4, true),
+          view.getFloat32(pos + 8, true),
+        ];
+        pos += 12;
+      }
+      rings[ri] = ring;
+    }
+    const nVerts = view.getUint16(pos, true);
+    const nTris = view.getUint16(pos + 2, true);
+    pos += 4;
+    const vertsPos = pos;
+    pos += nVerts * 12;
+    const roof = new Array(nTris * 9);
+    for (let ti = 0; ti < nTris * 3; ti++) {
+      const vi = view.getUint16(pos, true);
+      pos += 2;
+      const vo = vertsPos + vi * 12;
+      const ro = ti * 3;
+      roof[ro] = view.getFloat32(vo, true);
+      roof[ro + 1] = view.getFloat32(vo + 4, true);
+      roof[ro + 2] = view.getFloat32(vo + 8, true);
+    }
+    out[b] = [rings, roof, base, [r, g, bl], style, near, landmark, [axisX, axisZ], fid];
+  }
+  if (pos !== 24 + near1ByteLength) {
+    throw new Error(`buildings.bin near=1 end offset ${pos} !== ${24 + near1ByteLength}`);
+  }
+  return out;
+}
+
+export function parseBuildingsNear0(buffer, header, coordScale = 0.01) {
+  const { near0Count, near1ByteLength, near0ByteLength } = header;
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const out = new Array(near0Count);
+  const startPos = 24 + near1ByteLength;
+  let pos = startPos;
+  for (let b = 0; b < near0Count; b++) {
+    const flags = bytes[pos];
+    const r = bytes[pos + 1];
+    const g = bytes[pos + 2];
+    const bl = bytes[pos + 3];
+    const style = (flags >> 1) & 3;
+    const base = view.getFloat32(pos + 4, true);
+    const ox = view.getFloat32(pos + 8, true);
+    const oz = view.getFloat32(pos + 12, true);
+    const axisX = view.getInt16(pos + 16, true) / 32767.0;
+    const axisZ = view.getInt16(pos + 18, true) / 32767.0;
+    const ringCount = bytes[pos + 20];
+    pos += 21;
+    const rings = new Array(ringCount);
+    for (let ri = 0; ri < ringCount; ri++) {
+      const nPts = view.getUint16(pos, true);
+      pos += 2;
+      const ring = new Array(nPts);
+      for (let pi = 0; pi < nPts; pi++) {
+        ring[pi] = [
+          ox + view.getInt16(pos, true) * coordScale,
+          oz + view.getInt16(pos + 2, true) * coordScale,
+          base + view.getInt16(pos + 4, true) * coordScale,
+        ];
+        pos += 6;
+      }
+      rings[ri] = ring;
+    }
+    const nVerts = view.getUint16(pos, true);
+    const nTris = view.getUint16(pos + 2, true);
+    pos += 4;
+    const vertsPos = pos;
+    pos += nVerts * 6;
+    const roof = new Array(nTris * 9);
+    for (let ti = 0; ti < nTris * 3; ti++) {
+      const vi = view.getUint16(pos, true);
+      pos += 2;
+      const vo = vertsPos + vi * 6;
+      const ro = ti * 3;
+      roof[ro] = ox + view.getInt16(vo, true) * coordScale;
+      roof[ro + 1] = oz + view.getInt16(vo + 2, true) * coordScale;
+      roof[ro + 2] = base + view.getInt16(vo + 4, true) * coordScale;
+    }
+    out[b] = [rings, roof, base, [r, g, bl], style, 0, "", [axisX, axisZ], ""];
+  }
+  if (pos !== startPos + near0ByteLength) {
+    throw new Error(`buildings.bin near=0 end offset ${pos} !== ${startPos + near0ByteLength}`);
+  }
+  return out;
+}
+
+export function parseRoofsBin(buffer) {
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const roofCount = view.getUint16(0, true);
+  const patchCount = view.getUint16(2, true);
+  let pos = 4;
+  const roofs = {};
+  for (let r = 0; r < roofCount; r++) {
+    const fidLen = bytes[pos];
+    const flags = bytes[pos + 1];
+    pos += 2;
+    const fid = asciiDecoder.decode(bytes.subarray(pos, pos + fidLen));
+    pos += fidLen;
+    const hasMinMax = Boolean(flags & 1);
+    const hasColor = Boolean(flags & 2);
+    const material = ROOF_MAT_ENUM[(flags >> 2) & 7];
+    const roof = {};
+    if (material != null) roof.material = material;
+    if (hasMinMax) {
+      roof.minHeight = view.getFloat32(pos, true);
+      roof.maxHeight = view.getFloat32(pos + 4, true);
+      pos += 8;
+    }
+    if (hasColor) {
+      roof.color = view.getUint32(pos, true);
+      pos += 4;
+    }
+    const meshCount = view.getUint32(pos, true);
+    pos += 4;
+    const mesh = new Array(meshCount);
+    for (let i = 0; i < meshCount; i++) {
+      mesh[i] = view.getFloat32(pos, true);
+      pos += 4;
+    }
+    roof.mesh = mesh;
+
+    const eavesCount = view.getUint32(pos, true);
+    pos += 4;
+    const eaves = new Array(eavesCount);
+    for (let i = 0; i < eavesCount; i++) {
+      eaves[i] = view.getFloat32(pos, true);
+      pos += 4;
+    }
+    if (eavesCount) roof.eaves = eaves;
+
+    const stepCount = view.getUint16(pos, true);
+    pos += 2;
+    const steps = new Array(stepCount);
+    for (let s = 0; s < stepCount; s++) {
+      const ptCount = bytes[pos++];
+      const face = new Array(ptCount);
+      for (let p = 0; p < ptCount; p++) {
+        face[p] = [
+          view.getFloat32(pos, true),
+          view.getFloat32(pos + 4, true),
+          view.getFloat32(pos + 8, true),
+        ];
+        pos += 12;
+      }
+      steps[s] = face;
+    }
+    if (stepCount) roof.steps = steps;
+
+    const runCount = view.getUint16(pos, true);
+    pos += 2;
+    const materialRuns = new Array(runCount);
+    for (let i = 0; i < runCount; i++) {
+      const triIdx = view.getUint16(pos, true);
+      const matEnum = bytes[pos + 2];
+      const col = view.getUint32(pos + 3, true);
+      pos += 7;
+      materialRuns[i] = [triIdx, ROOF_MAT_ENUM[matEnum], col];
+    }
+    if (runCount) roof.materialRuns = materialRuns;
+
+    const ringCount = bytes[pos++];
+    const rings = new Array(ringCount);
+    for (let ri = 0; ri < ringCount; ri++) {
+      const ptCount = view.getUint16(pos, true);
+      pos += 2;
+      const ring = new Array(ptCount);
+      for (let pi = 0; pi < ptCount; pi++) {
+        ring[pi] = [
+          view.getFloat32(pos, true),
+          view.getFloat32(pos + 4, true),
+          view.getFloat32(pos + 8, true),
+        ];
+        pos += 12;
+      }
+      rings[ri] = ring;
+    }
+    if (ringCount) roof.rings = rings;
+
+    const wjRingCount = bytes[pos++];
+    const wallJoins = new Array(wjRingCount);
+    for (let ri = 0; ri < wjRingCount; ri++) {
+      const edgeCount = view.getUint16(pos, true);
+      pos += 2;
+      const ring = new Array(edgeCount);
+      for (let ei = 0; ei < edgeCount; ei++) {
+        const spanCount = bytes[pos++];
+        const edge = new Array(spanCount);
+        for (let si = 0; si < spanCount; si++) {
+          edge[si] = [
+            view.getFloat32(pos, true),
+            view.getFloat32(pos + 4, true),
+            view.getFloat32(pos + 8, true),
+            view.getFloat32(pos + 12, true),
+          ];
+          pos += 16;
+        }
+        ring[ei] = edge;
+      }
+      wallJoins[ri] = ring;
+    }
+    if (wjRingCount) roof.wallJoins = wallJoins;
+    roofs[fid] = roof;
+  }
+
+  const patches = {};
+  for (let p = 0; p < patchCount; p++) {
+    const fidLen = bytes[pos];
+    const floatCount = view.getUint32(pos + 1, true);
+    pos += 5;
+    const fid = asciiDecoder.decode(bytes.subarray(pos, pos + fidLen));
+    pos += fidLen;
+    const floats = new Array(floatCount);
+    for (let i = 0; i < floatCount; i++) {
+      floats[i] = view.getFloat32(pos, true);
+      pos += 4;
+    }
+    patches[fid] = floats;
+  }
+  if (pos !== buffer.byteLength) {
+    throw new Error(`roofs.bin end offset ${pos} !== ${buffer.byteLength}`);
+  }
+  return { roofs, patches };
+}
+
 export async function loadScenePayloads() {
-  const dataPromise = Promise.all([
-    fetchGzipJson(assetUrl("assets/data/geography.json.gz")),
-    fetchGzipJson(assetUrl("assets/data/reconstructed-roofs.json.gz")),
-  ]).then((res) => {
-    chargement.jalon(0.8);
-    return res;
-  });
+  const [meta, roofsBuf, buildingsBuf, treesBuf, canopyBuf] = await Promise.all([
+    fetchJson(assetUrl("assets/data/metadata.json")).then((m) => {
+      chargement.jalon(0.35);
+      return m;
+    }),
+    fetchArrayBuffer(assetUrl("assets/data/roofs.bin")).then((b) => {
+      chargement.jalon(0.55);
+      return b;
+    }),
+    fetchArrayBuffer(assetUrl("assets/data/buildings.bin")).then((b) => {
+      chargement.jalon(0.75);
+      return b;
+    }),
+    fetchArrayBuffer(assetUrl("assets/data/trees.bin")).then((b) => {
+      chargement.jalon(0.88);
+      return b;
+    }),
+    fetchArrayBuffer(assetUrl("assets/data/tree-canopy.bin")).then((b) => {
+      chargement.jalon(0.98);
+      return b;
+    }),
+  ]);
 
-  const texPromise = Promise.all([
-    fetchJson(assetUrl("assets/data/orthophotos.json")),
-    fetchJson(assetUrl("assets/data/road-detail.json")),
-  ]).then((res) => {
-    chargement.jalon(0.98);
-    return res;
-  });
+  const roofData = parseRoofsBin(roofsBuf);
+  const buildingsHeader = parseBuildingsHeader(buildingsBuf);
+  const near1Buildings = parseBuildingsNear1(buildingsBuf, buildingsHeader);
 
-  const [[geo, roofData], [rawOrthophotos, rawRoadDetail]] = await Promise.all([dataPromise, texPromise]);
+  const geo = {
+    ...meta,
+    buildings: near1Buildings,
+    trees: [],
+    treeCount: meta.treesHeader?.count ?? 0,
+  };
+
+  const rawOrthophotos = meta.orthophotos;
   const orthophotos = {
     ...rawOrthophotos,
     landCore: assetUrl(rawOrthophotos.landCore),
@@ -95,197 +382,33 @@ export async function loadScenePayloads() {
       ? { ...rawOrthophotos.meadowTone, url: assetUrl(rawOrthophotos.meadowTone.url) }
       : rawOrthophotos.meadowTone,
   };
+  const rawRoadDetail = meta.roadDetail;
   const roadDetail = {
     ...rawRoadDetail,
     atlas: assetUrl(rawRoadDetail.atlas),
     index: assetUrl(rawRoadDetail.index),
   };
-  return { geo, roofData, orthophotos, roadDetail };
+
+  return {
+    geo,
+    roofData,
+    orthophotos,
+    roadDetail,
+    buildingsBuf,
+    buildingsHeader,
+    treesBuf,
+    canopyBuf,
+  };
 }
 
-export async function decodeGrid(key, entry) {
-  const encoded = entry.b64;
-  entry.b64 = null; // geo.terrain keeps the metadata; the decoded heights live in terrainGrids.
-  const bytes = new Uint8Array(await decompressed(encoded).arrayBuffer());
-  const { w, h } = entry;
-  const heights = new Float32Array(w * h);
-  if (entry.codec === "grad") {
-    // Lossless "grad" codec of tools/perf/pack_payload.py: each 16-bit sample is predicted by
-    // west + north - north-west and the zigzag residual (mod 65536) is stored as a plane of low
-    // bytes followed by a plane of high bytes, which gzip packs about 30 % tighter than row deltas.
-    const n = w * h;
-    const values = new Int32Array(n);
-    for (let j = 0, i = 0; j < h; j++) {
-      for (let c = 0; c < w; c++, i++) {
-        const z = bytes[i] | (bytes[n + i] << 8);
-        const residual = (z >>> 1) ^ -(z & 1);
-        const predicted =
-          j === 0
-            ? c === 0
-              ? 0
-              : values[i - 1]
-            : c === 0
-              ? values[i - w]
-              : values[i - 1] + values[i - w] - values[i - w - 1];
-        const value = (predicted + residual) & 65535;
-        values[i] = value;
-        heights[i] = value / (entry.scale || 10) - (entry.offset ?? 1250);
-      }
-    }
-  } else {
-    const delta = new Uint16Array(bytes.buffer, 0, w * h);
-    for (let row = 0; row < h; row++) {
-      let value = 0;
-      const start = row * w;
-      for (let i = start; i < start + w; i++) {
-        value = (value + delta[i]) & 65535;
-        heights[i] = value / (entry.scale || 10) - (entry.offset ?? 1250);
-      }
-    }
+export async function decodeGrid(key, entry, bytes = null) {
+  let rawBytes = bytes;
+  if (!rawBytes) {
+    const buf = await fetchArrayBuffer(assetUrl("assets/terrain/" + entry.file));
+    const offset = entry.byteOffset ?? 0;
+    const length = entry.byteLength ?? buf.byteLength - offset;
+    rawBytes = new Uint8Array(buf, offset, length);
   }
-  terrainGrids.set(key, { ...entry, b64: null, heights });
-}
-
-export function sampleGrid(grid, x, z) {
-  const [x0, z0, x1, z1] = grid.box;
-  const gx = clamp((x - x0) / (x1 - x0)) * (grid.w - 1);
-  const gz = clamp((z - z0) / (z1 - z0)) * (grid.h - 1);
-  const i = Math.min(grid.w - 2, Math.floor(gx));
-  const j = Math.min(grid.h - 2, Math.floor(gz));
-  const k = i + j * grid.w;
-  const f = gx - i;
-  const g = gz - j;
-  return mix(
-    mix(grid.heights[k], grid.heights[k + 1], f),
-    mix(grid.heights[k + grid.w], grid.heights[k + grid.w + 1], f),
-    g
-  );
-}
-
-export const detailAreas = ["village", "cross", "stone", "chapel"];
-
-export function edgeSmoothing(inner, spacing, x, z, sample, outerSample) {
-  const edge = edgeDist(inner, x, z);
-  if (edge > spacing * 1.4) return sample(x, z);
-  const [a, b, c, d] = inner;
-  const sides = [Math.abs(x - a), Math.abs(z - b), Math.abs(x - c), Math.abs(z - d)];
-  const side = sides.indexOf(Math.min(...sides));
-  const along = side % 2 === 0 ? z : x;
-  const lo = side % 2 === 0 ? b : a;
-  const hi = side % 2 === 0 ? d : c;
-  const l = clamp(lo + Math.floor((along - lo) / spacing) * spacing, lo, hi);
-  const r = Math.min(l + spacing, hi);
-  const f = r > l ? (along - l) / (r - l) : 0;
-  const p = side % 2 === 0 ? (side === 0 ? a : c) : side === 1 ? b : d;
-  const value =
-    side % 2 === 0
-      ? mix(outerSample(p, l), outerSample(p, r), f)
-      : mix(outerSample(l, p), outerSample(r, p), f);
-  return mix(value, sample(x, z), smooth(0, spacing * 1.4, edge));
-}
-
-export function villageGround(x, z) {
-  const village = terrainGrids.get("village");
-  const home = terrainGrids.get("home");
-  const broad = (a, b) => sampleGrid(village, a, b);
-  if (home && inBox(home.box, x, z)) {
-    return edgeSmoothing(home.box, 2, x, z, (a, b) => sampleGrid(home, a, b), broad);
-  }
-  return broad(x, z);
-}
-
-export function roadsideGround(patch, x, z) {
-  // The roadside LiDAR grids differ from the 2 m village grid by up to 1.4 m along their edges: a 2 m
-  // blend made a visible crease along every straight patch border. Blend over up to 7 m instead
-  // (at most a quarter of the patch's short side), so the road detail in the middle is kept.
-  const [x0, z0, x1, z1] = patch.box;
-  const blend = Math.min(7, Math.max(2, 0.25 * Math.min(x1 - x0, z1 - z0)));
-  return mix(villageGround(x, z), sampleGrid(patch, x, z), smooth(0, blend, edgeDist(patch.box, x, z)));
-}
-
-// Floors cut into the surveyed ground: inside each oriented rectangle the ground never rises above
-// `level`, and recovers the survey over `feather` metres outside it. Applied in ground() itself, so
-// that the 0.5 m roadside patches (meshed through ground()) follow it across their blended borders,
-// where a grid edit alone is pulled back up by the border interpolation.
-export const groundFloors = [
-  // Lavoir on the D89B: the shelter straddles the southern border of the roadside7 patch (z = 18).
-  { a: [-71.5, 23.7], along: [0.69048, -0.72336], u: [-0.05, 6.13], d: [-2.5, 0.25], level: 54.3, feather: 0.15 },
-  // East patio of the Maison du Villard (slab top 7.93): the slope rose through the pavers (owner's review).
-  { a: [-62.55, 201.65], along: [0.98499, -0.17263], u: [6.1, 11.75], d: [-5.5, -1.45], level: 7.78, feather: 0.25 },
-  // Woodshed 44 next to it, dug into the bank: earth floor of the open bay, floor of the closed bay.
-  // The cut reaches half a metre past the walls (one patch cell) so no slope crosses inside; the roof
-  // overhangs cover that strip.
-  { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [-0.45, 3.55], d: [-3.15, 0.05], level: -16.95, feather: 0.15 },
-  { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [3.55, 7.0], d: [-3.15, 0.05], level: -17.35, feather: 0.15 },
-  // Bread oven shelter of Le Villard: its floor slab is level; the slope rose 1 m inside it.
-  { a: [-47.52, 263.48], along: [0.898, -0.439], u: [0, 7.13], d: [-2.79, 1.37], level: -17.48, feather: 0.3 },
-].map((f) => {
-  const n = [f.along[1], -f.along[0]].map((v) => -v);
-  const corners = [
-    [f.u[0], f.d[0]],
-    [f.u[1], f.d[0]],
-    [f.u[1], f.d[1]],
-    [f.u[0], f.d[1]],
-  ].map(([u, d]) => [f.a[0] + f.along[0] * u + n[0] * d, f.a[1] + f.along[1] * u + n[1] * d]);
-  const xs = corners.map((p) => p[0]);
-  const zs = corners.map((p) => p[1]);
-  const r = f.feather;
-  return { ...f, n, box: [Math.min(...xs) - r, Math.min(...zs) - r, Math.max(...xs) + r, Math.max(...zs) + r] };
-});
-
-export function ground(x, z) {
-  const h = surveyGround(x, z);
-  for (const f of groundFloors) {
-    if (h <= f.level || !inBox(f.box, x, z)) continue;
-    const dx = x - f.a[0];
-    const dz = z - f.a[1];
-    const u = dx * f.along[0] + dz * f.along[1];
-    const d = dx * f.n[0] + dz * f.n[1];
-    const out = Math.hypot(Math.max(f.u[0] - u, 0, u - f.u[1]), Math.max(f.d[0] - d, 0, d - f.d[1]));
-    if (out < f.feather) return mix(f.level, h, smooth(0, f.feather, out));
-  }
-  return h;
-}
-
-export function surveyGround(x, z) {
-  if (!roadsideBounds && currentGeo) {
-    roadsideBounds = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const key of currentGeo.roadsideTerrain || []) {
-      const [x0, z0, x1, z1] = terrainGrids.get(key).box;
-      roadsideBounds = [
-        Math.min(roadsideBounds[0], x0),
-        Math.min(roadsideBounds[1], z0),
-        Math.max(roadsideBounds[2], x1),
-        Math.max(roadsideBounds[3], z1),
-      ];
-    }
-  }
-  if (!roadsideBounds || inBox(roadsideBounds, x, z)) {
-    for (const key of currentGeo?.roadsideTerrain || []) {
-      const patch = terrainGrids.get(key);
-      if (inBox(patch.box, x, z)) {
-        return edgeSmoothing(patch.box, 2, x, z, (a, b) => roadsideGround(patch, a, b), villageGround);
-      }
-    }
-  }
-  const cross = terrainGrids.get("crossDetail");
-  if (cross && inBox(cross.box, x, z)) {
-    const broad = terrainGrids.get("cross");
-    return mix(sampleGrid(broad, x, z), sampleGrid(cross, x, z), smooth(0, 1.2, edgeDist(cross.box, x, z)));
-  }
-  const home = terrainGrids.get("home");
-  if (home && inBox(home.box, x, z)) return villageGround(x, z);
-  for (const key of detailAreas) {
-    const patch = terrainGrids.get(key);
-    if (inBox(patch.box, x, z)) return sampleGrid(patch, x, z);
-  }
-  for (const key of ["core", "mid"]) {
-    const tile = terrainGrids.get(key);
-    const dist = edgeDist(tile.box, x, z);
-    if (dist >= 0) {
-      const outer = terrainGrids.get(key === "core" ? "mid" : "far");
-      return mix(sampleGrid(outer, x, z), sampleGrid(tile, x, z), smooth(0, key === "core" ? 25 : 100, dist));
-    }
-  }
-  return sampleGrid(terrainGrids.get("far"), x, z);
+  const heights = decodeGradBytes(rawBytes, entry);
+  terrainGrids.set(key, { ...entry, heights });
 }

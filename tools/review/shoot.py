@@ -32,7 +32,7 @@ def shoot(poses, out_dir, size=(1000, 700), html=HTML, gpu=True, diagnostics=Fal
         page.on("response", lambda res: errors.append(f"http {res.status}: {res.url}") if res.status >= 400 else None)
         t = time.time()
         page.goto(with_query_params(base_url, quality="desktop"), timeout=90000)
-        page.wait_for_function('window.alpine?.ready || document.querySelector("#loading")?.getAttribute("role")==="alert"',
+        page.wait_for_function('(window.alpine?.ready && (window.alpine?.stage2Ready ?? true)) || document.querySelector("#loading")?.getAttribute("role")==="alert"',
                                timeout=240000, polling=500)
         if not page.evaluate("Boolean(window.alpine?.ready)"):
             raise RuntimeError(f"scene failed to load: {errors}")
