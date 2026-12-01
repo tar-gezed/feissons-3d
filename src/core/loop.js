@@ -15,6 +15,7 @@ export function createLoop({
   quality,
   geo,
   updateTreeLevels,
+  updateContextBuildings = () => {},
   updateBearing,
   framedFov,
   cameraPose,
@@ -116,6 +117,7 @@ export function createLoop({
       const exploring = advanceExploration(now);
       camera.updateMatrixWorld();
       updateTreeLevels(camera);
+      updateContextBuildings(camera);
       const moving = Boolean(cameraState.cameraFlight) || exploring || now < motionUntil;
       post.scale = moving ? resolution.scale : 1;
       post.render();

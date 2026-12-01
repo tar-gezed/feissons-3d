@@ -5,6 +5,7 @@ import {
   ball,
   beam,
   benchAt,
+  bottomTri,
   box,
   facadePanel,
   fitWallTop,
@@ -105,9 +106,7 @@ export function addCivicCampus(ctx = null) {
           [B[0] * 0.5, B[2] * 0.5],
           [C[0] * 0.5, C[2] * 0.5],
         ];
-        topTri(batches.timber, A, C, B, soffit, [uv[0], uv[2], uv[1]]);
-        batches.timber.tri(A, C, B, soffit, [uv[0], uv[2], uv[1]]);
-        batches.timber.tri(A, B, C, soffit, uv);
+        bottomTri(batches.timber, A, B, C, soffit, uv);
       }
     }
   }
@@ -241,6 +240,7 @@ export function addCivicCampus(ctx = null) {
   ];
   const wing = surveyWalls(school, (x, z) => wingHeight(x, z) - 0.117, "plaster", color(0xc9bcab), 51.91);
   roofSurface(eave, wingHeight, "zinc", color(0xa4a8a9));
+  roofSurface(eave, (x, z) => wingHeight(x, z) - 0.117, "timber", color(0x5b3d2a), true);
   for (let i = 0; i < eave.length; i++) gutterEdge(eave[i], eave[(i + 1) % eave.length], wingHeight);
   const windows = wing[2];
   const sFloor = 55.73;
@@ -389,7 +389,7 @@ export function addVillageHall(ctx = null) {
   const edges = body.map((p, i) => segment(p, body[(i + 1) % body.length], o));
   const floor = 71.1;
   roofSurface(roof, rim, "sedum", color(0xc2ab80));
-  roofSurface(roof, (x, z) => rim(x, z) - 0.32, "paint", color(0xd3d4cb));
+  roofSurface(roof, (x, z) => rim(x, z) - 0.32, "paint", color(0xd3d4cb), true);
   for (let i = 0; i < roof.length; i++) {
     const p = roof[i];
     const q = roof[(i + 1) % roof.length];

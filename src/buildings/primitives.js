@@ -52,10 +52,16 @@ export function beam(material, a, b, radius, shade, round = false, thickness = r
   batches[material].geometry(round ? cylinderGeometry : boxGeometry, placeMatrix, tint(shade));
 }
 
-export function topTri(batch, a, b, c, shade, uv) {
+export function topTri(batch, a, b, c, shade, uv = [[0, 0], [1, 0], [1, 1]]) {
   const upDir = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
   if (upDir < 0) batch.tri(a, c, b, shade, [uv[0], uv[2], uv[1]]);
   else if (upDir > 1e-8) batch.tri(a, b, c, shade, uv);
+}
+
+export function bottomTri(batch, a, b, c, shade, uv = [[0, 0], [1, 0], [1, 1]]) {
+  const upDir = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+  if (upDir > 0) batch.tri(a, c, b, shade, [uv[0], uv[2], uv[1]]);
+  else if (upDir < -1e-8) batch.tri(a, b, c, shade, uv);
 }
 
 export function segment(a, b, orientation) {
@@ -168,6 +174,10 @@ export function addProfileRoof(prof, mat, shade) {
     const uv = (x, z) => [z * 0.37, x * 0.35];
     topTri(batches[mat], p, q, r, shade, [uv(a, v0), uv(b, v0), uv(b, v1)]);
     topTri(batches[mat], p, r, s, shade, [uv(a, v0), uv(b, v1), uv(a, v1)]);
+    const down = (pt) => [pt[0], pt[1] - 0.1, pt[2]];
+    const soffit = shade.clone().multiplyScalar(0.85);
+    bottomTri(batches[mat], down(p), down(q), down(r), soffit, [uv(a, v0), uv(b, v0), uv(b, v1)]);
+    bottomTri(batches[mat], down(p), down(r), down(s), soffit, [uv(a, v0), uv(b, v1), uv(a, v1)]);
     for (const v of [v0, v1]) {
       beam("zinc", point(a, v, h(a, v) - 0.048), point(b, v, h(b, v) - 0.048), 0.103, 0x929a99);
       beam("timber", point(a, v, h(a, v) - 0.154), point(b, v, h(b, v) - 0.154), 0.108, 0x876b54);
@@ -260,13 +270,14 @@ export function archFace(e, w, y, ww, hh, inside, surround, depth = 0.19, surrou
       [1, 0],
       [0.5, 1],
     ];
-    if (e.normal[0] * e.along[1] - e.normal[1] * e.along[0] > 0) batches[inside].tri(a, b, c, shade, uv);
-    else batches[inside].tri(a, c, b, shade, uv);
+    const flip = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0;
+    if (flip) batches[inside].tri(a, c, b, shade, [uv[0], uv[2], uv[1]]);
+    else batches[inside].tri(a, b, c, shade, uv);
     const d = p(radius + 0.15, t0);
     const f = p(radius + 0.15, t1);
     const sh = color(surround).multiplyScalar(0.87 + noise(i) * 0.26);
-    if (e.normal[0] * e.along[1] - e.normal[1] * e.along[0] > 0) batches[surroundMat].quad(a, d, f, b, sh);
-    else batches[surroundMat].quad(b, f, d, a, sh);
+    if (flip) batches[surroundMat].quad(b, f, d, a, sh);
+    else batches[surroundMat].quad(a, d, f, b, sh);
   }
   for (const side of [-1, 1]) {
     fixtureBox(e, surroundMat, w + side * (radius + 0.073), mix(y, spring, 0.5), depth - 0.018, 0.15, spring - y, 0.22, surround);
@@ -280,7 +291,7 @@ export function profile(x, y, z, levels, rotation, material, shade, sides = 32) 
   geometry.dispose();
 }
 
-export function roofSurface(points, height, material, shade) {
+export function roofSurface(points, height, material, shade, downward = false) {
   const { batches } = assertBound();
   const indices = T.ShapeUtils.triangulateShape(
     points.map((p) => new T.Vector2(...p)),
@@ -288,8 +299,9 @@ export function roofSurface(points, height, material, shade) {
   );
   const at = ([x, z]) => [x, height(x, z), z];
   const uv = ([x, z]) => [x * 0.37, z * 0.33];
+  const emit = downward ? bottomTri : topTri;
   for (const [i, j, k] of indices) {
-    topTri(batches[material], at(points[i]), at(points[j]), at(points[k]), shade, [uv(points[i]), uv(points[j]), uv(points[k])]);
+    emit(batches[material], at(points[i]), at(points[j]), at(points[k]), shade, [uv(points[i]), uv(points[j]), uv(points[k])]);
   }
 }
 
@@ -324,12 +336,13 @@ export function gutterEdge(a, b, height, shade = 0x858d8b) {
   beam("zinc", top(a), top(b), 0.113, shade, false, 0.091);
 }
 
-export function polygonSurface(points, batch, shade, height) {
+export function polygonSurface(points, batch, shade, height, downward = false) {
   const contour = points.map(([x, z]) => new T.Vector2(x, z));
   const indices = T.ShapeUtils.triangulateShape(contour, []);
   const verts = points.map(([x, z]) => [x, height(x, z), z]);
+  const emit = downward ? bottomTri : topTri;
   for (const [a, b, c] of indices) {
-    topTri(batch, verts[a], verts[b], verts[c], shade, [
+    emit(batch, verts[a], verts[b], verts[c], shade, [
       points[a].map((k) => k * 0.38),
       points[b].map((k) => k * 0.38),
       points[c].map((k) => k * 0.38),
@@ -342,7 +355,20 @@ export function groundPolygon(points, batch, shade, offset, maxSpan = 0.48) {
   const shape = points.map(([x, z]) => new T.Vector2(x, z));
   const middle = (a, b) => [mix(a[0], b[0], 0.5), mix(a[1], b[1], 0.5)];
   const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  const lifted = ([x, z]) => [x, ground(x, z) + offset, z];
+  const liftedCache = new Map();
+  const lifted = ([x, z]) => {
+    let byZ = liftedCache.get(x);
+    if (byZ) {
+      const hit = byZ.get(z);
+      if (hit) return hit;
+    } else {
+      byZ = new Map();
+      liftedCache.set(x, byZ);
+    }
+    const pt = [x, ground(x, z) + offset, z];
+    byZ.set(z, pt);
+    return pt;
+  };
   function draw(a, b, c) {
     if (Math.max(length(a, b), length(b, c), length(c, a)) <= maxSpan) {
       topTri(batch, lifted(a), lifted(b), lifted(c), shade, [

@@ -1,5 +1,6 @@
 import { color, mix, seedRandom } from "../../core/utils.js";
-import { archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, segment, topTri, windowFrame } from "../primitives.js";
+import { archFace, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, segment, topTri, windowFrame } from "../primitives.js";
+import { emitOrientedStep, planesHeightAt } from "../roofs.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 
 export function addJosephBarn(ctx = null) {
@@ -25,9 +26,12 @@ export function addJosephBarn(ctx = null) {
     return result;
   }
   function roofPatch(points, material, shade) {
+    const drop = ([x, y, z]) => [x, y - 0.05, z];
+    const underShade = shade.clone().multiplyScalar(0.8);
     for (let i = 1; i < points.length - 1; i++) {
       const [a, b, c] = [points[0], points[i], points[i + 1]];
       topTri(batches[material], a, b, c, shade, [uv(a), uv(b), uv(c)]);
+      bottomTri(batches[material], drop(a), drop(b), drop(c), underShade, [uv(a), uv(b), uv(c)]);
     }
   }
   for (const [j, vertices] of planes.entries()) {
@@ -46,7 +50,11 @@ export function addJosephBarn(ctx = null) {
       roofPatch(barn.map(lower), "rustedZinc", color(0x9d806e));
       const border = house.filter((point) => Math.abs(roofJoin(point)) < 0.0001);
       if (border.length === 2) {
-        batches.timber.quad(border[0], border[1], lower(border[1]), lower(border[0]), color(0x84776a));
+        const p0 = border[0], p1 = border[1], p2 = lower(border[1]), p3 = lower(border[0]);
+        const dx = p1[0] - p0[0], dz = p1[2] - p0[2];
+        const dotJoin = dz * -0.1263 + -dx * 0.992;
+        if (dotJoin > 0) batches.timber.quad(p1, p0, p3, p2, color(0x84776a));
+        else batches.timber.quad(p0, p1, p2, p3, color(0x84776a));
       }
     }
   }
@@ -125,8 +133,7 @@ export function addJosephBarn(ctx = null) {
         [len * 0.44, Math.max(b1, b0) * 0.39],
         [0, Math.max(a1, a0) * 0.39],
       ];
-      batches[mat].quad(...q, color(shade), uvs);
-      batches[mat].quad(q[3], q[2], q[1], q[0], color(shade), [uvs[3], uvs[2], uvs[1], uvs[0]]);
+      emitOrientedStep(batches[mat], q, color(shade), (x, z) => planesHeightAt(planes, x, z), uvs);
     }
   }
   for (const [a, b, k] of walls) {
@@ -388,6 +395,10 @@ export function addSaintJosephBarnFront(ctx = null) {
       const s = e.at(u0 + 8.22, y0, -0.1);
       topTri(batches[material], p, q, r, shade, [uv(p), uv(q), uv(r)]);
       topTri(batches[material], p, r, s, shade, [uv(p), uv(r), uv(s)]);
+      const drop = ([x, y, z]) => [x, y - 0.06, z];
+      const soffitCol = color(0x5b4436);
+      bottomTri(batches.timber, drop(p), drop(q), drop(r), soffitCol, [uv(p), uv(q), uv(r)]);
+      bottomTri(batches.timber, drop(p), drop(r), drop(s), soffitCol, [uv(p), uv(r), uv(s)]);
       beam("timber", e.at(u0 + 8.22, y0 - 0.09, 0.52), e.at(u1 + 8.22, y1 - 0.09, 0.52), 0.05, 0x6d5143, false, 0.16);
     }
   }
@@ -451,6 +462,18 @@ export function addSaintJosephBarnFront(ctx = null) {
       [1, 1],
     ]);
     topTri(batches.rustedZinc, p, r, t, tint, [
+      [0, 0],
+      [1, 1],
+      [0, 1],
+    ]);
+    const drop = ([x, y, z]) => [x, y - 0.085, z];
+    const underTint = tint.clone().multiplyScalar(0.8);
+    bottomTri(batches.rustedZinc, drop(p), drop(q), drop(r), underTint, [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+    ]);
+    bottomTri(batches.rustedZinc, drop(p), drop(r), drop(t), underTint, [
       [0, 0],
       [1, 1],
       [0, 1],

@@ -4,6 +4,7 @@ import {
   ball,
   beam,
   benchAt,
+  bottomTri,
   box,
   facadePanel,
   faceToward,
@@ -75,8 +76,8 @@ export function addCrossPines(context = null) {
             const mid=[root[0]+cs*l*.5,root[1]+.04,root[2]+sn*l*.5];
             const needle=[root[0]+cs*l,root[1]+.08+random()*.05,root[2]+sn*l];
             const shade=color([0x455732,0x65734a,0x4e6240,0x607448,0x384c2c][k%5]);
-            batches.paint.tri(root,[mid[0]-sn*wide,mid[1],mid[2]+cs*wide],needle,shade,[[0,0],[.5,1],[1,0]]);
-            batches.paint.tri(root,needle,[mid[0]+sn*wide,mid[1]+wide,mid[2]-cs*wide],shade,[[0,0],[1,0],[.5,1]]);
+            batches.paintThin.tri(root,[mid[0]-sn*wide,mid[1],mid[2]+cs*wide],needle,shade,[[0,0],[.5,1],[1,0]]);
+            batches.paintThin.tri(root,needle,[mid[0]+sn*wide,mid[1]+wide,mid[2]-cs*wide],shade,[[0,0],[1,0],[.5,1]]);
           }
         }
       }
@@ -147,7 +148,7 @@ export function crossPlatform(context = null) {
   for(let i=1;i<shape.length;i++)add(shape[i-1],shape[i]);
   cap.setAttribute("position",new T.Float32BufferAttribute(vertices,3));cap.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
   cap.computeVertexNormals();
-  const tableChart=new T.Mesh(cap,physical({map:tex,roughness:.72,side:T.DoubleSide}));
+  const tableChart=new T.Mesh(cap,physical({map:tex,roughness:.72,side:T.FrontSide}));
   tableChart.receiveShadow=true;architecture.add(tableChart);
   for(let i=0;i<39;i++){
     const a=(i+.2)/39*Math.PI,j=i%6;
@@ -188,12 +189,17 @@ export function cupuleStones(context = null) {
     return f+g<1?a+f*(b-a)+g*(d-a):e+(1-f)*(d-e)+(1-g)*(b-e);
   }
   const rockDatum=forestFloor(cx,cz);
-  const cut=(a,b)=>[a[0],a[1],b[0],b[1]];
-  const marks=grooves.flatMap(path=>path.map((p,i)=>cut(p,path[(i+1)%path.length])));
-  const lineDistance=(x,z,[a,b,u,v])=>{
-    const dx=u-a,dz=v-b,f=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1));
-    return Math.hypot(x-a-f*dx,z-b-f*dz);
-  };
+  const rawMarks=grooves.flatMap(path=>path.map((p,i)=>[p[0],p[1],path[(i+1)%path.length][0],path[(i+1)%path.length][1]]));
+  const markData=new Float64Array(rawMarks.length*5);
+  for(let i=0;i<rawMarks.length;i++){
+    const [ax,az,bx,bz]=rawMarks[i];
+    const dx=bx-ax,dz=bz-az;
+    const o=i*5;
+    markData[o]=ax;markData[o+1]=az;markData[o+2]=dx;markData[o+3]=dz;markData[o+4]=dx*dx+dz*dz||1;
+  }
+  const markLen=markData.length;
+  const lichenTarget=color(0xe1dccb);
+  const shadeScratch=color(0x9fa1a4);
   function stoneNoise(x,z){
     const a=Math.floor(x),b=Math.floor(z);
     const f=smooth(0,1,x-a),g=smooth(0,1,z-b);
@@ -207,16 +213,23 @@ export function cupuleStones(context = null) {
     const surface=rockDatum+.135+.063*u+.159*(v+front);
     let y=Math.max(surface,forestFloor(x,z)+.059)+.009*Math.sin(u*11+v*4)+.005*Math.sin(v*24+u*10)-.025*r**10;
     let stain=1;
-    for(const [a,b,w] of pits){
-      const f=Math.hypot(a-u,b-v)/w;
-      if(f<1){y-=w*.46*(1-f*f)**1.55;stain=Math.min(stain,.69+.31*f);}
+    for(let pi=0;pi<pits.length;pi++){
+      const pit=pits[pi];
+      const f=Math.hypot(pit[0]-u,pit[1]-v)/pit[2];
+      if(f<1){y-=pit[2]*.46*(1-f*f)**1.55;stain=Math.min(stain,.69+.31*f);}
     }
-    const d=Math.min(...marks.map(m=>lineDistance(u,v,m)));
+    let d=Infinity;
+    for(let m=0;m<markLen;m+=5){
+      const a=markData[m],b=markData[m+1],dx=markData[m+2],dz=markData[m+3];
+      const f=clamp(((u-a)*dx+(v-b)*dz)/markData[m+4]);
+      const dist=Math.hypot(u-a-f*dx,v-b-f*dz);
+      if(dist<d)d=dist;
+    }
     if(d<.007){y-=.0032*(1-d/.007);stain*=.89+.11*d/.007;}
     const grit=stoneNoise(u*83,v*87);
     const lichen=smooth(.58,.76,stoneNoise(u*33,v*30)*.50+stoneNoise(u*11,v*13)*.39+grit*.11);
-    const shade=color(0x9fa1a4).lerp(color(0xe1dccb),lichen*.73+grit*.12);
-    return {p:[x,y,z],shade:shade.multiplyScalar(stain),uv:[u*.66,v*.66]};
+    shadeScratch.setHex(0x9fa1a4).lerp(lichenTarget,lichen*.73+grit*.12).multiplyScalar(stain);
+    return {p:[x,y,z],shade:{r:shadeScratch.r,g:shadeScratch.g,b:shadeScratch.b},uv:[u*.66,v*.66]};
   }
   const bands=77,sides=176,rows=[];
   for(let j=0;j<=bands;j++){
@@ -245,8 +258,8 @@ export function cupuleStones(context = null) {
     const shade=color(0x9a9a8e).lerp(color(0x65675e),noise(i*.31)*.70);
     const av=[mix(a[0],foot[i][0],.46),mix(a[1],foot[i][1],.39),mix(a[2],foot[i][2],.46)];
     const bv=[mix(b[0],foot[j][0],.46),mix(b[1],foot[j][1],.39),mix(b[2],foot[j][2],.46)];
-    batches.sandstone.quad(b,a,av,bv,shade,[rim[j].uv,rim[i].uv,[rim[i].uv[0],rim[i].uv[1]+.035],[rim[j].uv[0],rim[j].uv[1]+.035]]);
-    batches.sandstone.quad(bv,av,foot[i],foot[j],shade.clone().multiplyScalar(.93));
+    batches.sandstone.quad(a,b,bv,av,shade,[rim[i].uv,rim[j].uv,[rim[j].uv[0],rim[j].uv[1]+.035],[rim[i].uv[0],rim[i].uv[1]+.035]]);
+    batches.sandstone.quad(av,bv,foot[j],foot[i],shade.clone().multiplyScalar(.93));
   }
   const [signX,signZ]=toWorld(-.02,-1.11),signY=forestFloor(signX,signZ);
   const signEdge=rectEdge(signX,signZ,.60,-theta);
@@ -367,8 +380,8 @@ export function addVillardOvenShelter(context = null) {
     topTri(batches[mat],q[0],q[1],q[2],color(shade),[uv[0],uv[1],uv[2]]);
     topTri(batches[mat],q[0],q[2],q[3],color(shade),[uv[0],uv[2],uv[3]]);
     const w=q.map(p=>[p[0],p[1]-.06,p[2]]);
-    topTri(batches.timber,w[0],w[1],w[2],color(0x8a7258),[uv[0],uv[1],uv[2]]);
-    topTri(batches.timber,w[0],w[2],w[3],color(0x8a7258),[uv[0],uv[2],uv[3]]);
+    bottomTri(batches.timber,w[0],w[1],w[2],color(0x8a7258),[uv[0],uv[1],uv[2]]);
+    bottomTri(batches.timber,w[0],w[2],w[3],color(0x8a7258),[uv[0],uv[2],uv[3]]);
   }
   for(const v of [VN-oh,VS+oh])beam("timber",P(-og,roofY(v)-.02,v),P(U1+og,roofY(v)-.02,v),.07,oak);
   for(const u of [-og,U1+og])for(const v of [VN-oh,VS+oh])beam("timber",P(u,roofY(v)-.02,v),P(u,ridge-.02,VR),.07,oak);
@@ -464,11 +477,11 @@ export function addVillardWoodShed(context = null) {
   for(const [u0,u1,mat,shade] of [[-.55,UP+.08,"rustedZinc",0x86695a],[UP+.08,U1+.3,"zinc",0x7d817c]]){
     const v0=VS+.35,v1=VN-.6,q=[P(u0,roofY(v0),v0),P(u1,roofY(v0),v0),P(u1,roofY(v1),v1),P(u0,roofY(v1),v1)];
     const uv=q.map(([x,,z])=>[x*.42,z*.39]);
-    batches[mat].quad(q[0],q[1],q[2],q[3],color(shade),uv);
-    batches[mat].quad(q[3],q[2],q[1],q[0],color(shade),[uv[3],uv[2],uv[1],uv[0]]);
+    topTri(batches[mat],q[0],q[1],q[2],color(shade),[uv[0],uv[1],uv[2]]);
+    topTri(batches[mat],q[0],q[2],q[3],color(shade),[uv[0],uv[2],uv[3]]);
     const w=q.map(p=>[p[0],p[1]-.04,p[2]]);
-    batches.timber.quad(w[0],w[1],w[2],w[3],color(0x5c4c3d),uv);
-    batches.timber.quad(w[3],w[2],w[1],w[0],color(0x5c4c3d),[uv[3],uv[2],uv[1],uv[0]]);
+    bottomTri(batches.timber,w[0],w[1],w[2],color(0x5c4c3d),[uv[0],uv[1],uv[2]]);
+    bottomTri(batches.timber,w[0],w[2],w[3],color(0x5c4c3d),[uv[0],uv[2],uv[3]]);
   }
   // Firewood in the open bay: logs laid front to back, ends to the road, on a pair of sleepers.
   const random=seedRandom(44044);
@@ -484,7 +497,7 @@ export function addVillardWoodShed(context = null) {
         const a=ring[k],b=ring[(k+1)%n],p=(c,v)=>P(u+c[0],h+c[1],v);
         batches.timber.quad(p(a,v0),p(b,v0),p(b,v1),p(a,v1),color(0x6e5b48));
         const uvA=[.5+a[0]/(r*2.3),.5+a[1]/(r*2.3)],uvB=[.5+b[0]/(r*2.3),.5+b[1]/(r*2.3)];
-        batches.logEnd.tri(P(u,h,v1+.006),p(b,v1),p(a,v1),shade,[[.5,.5],uvB,uvA]);
+        batches.logEnd.tri(P(u,h,v1+.006),p(a,v1),p(b,v1),shade,[[.5,.5],uvA,uvB]);
       }
       u+=r*2.05;
     }
@@ -520,7 +533,7 @@ export function addVillardWoodShed(context = null) {
       const d=thick*2-.004,rt=boxRadius||hh*.08,rb=boxBottomRadius||rt;
       const g=new T.ExtrudeGeometry(roundShape(ww-.004,hh-.004,rt,rb),{depth:d,bevelEnabled:false,curveSegments:6});
       g.translate(0,0,-d/2);
-      const body=new T.Mesh(g,physical({color:0x4f4c43,roughness:.82}));
+      const body=new T.Mesh(g,physical({color:0x4f4c43,roughness:.82,shadowSide:T.DoubleSide}));
       body.position.set(...S.at(w,y,0));body.rotation.y=S.yaw;
       body.castShadow=true;body.receiveShadow=true;architecture.add(body);
     }
@@ -636,7 +649,7 @@ export function addCoveredBasins(context = null) {
       const rusty=isVillard&&(cx+47.52)*(260.35-263.48)-(cz-263.48)*(-41.12+47.52)>0;
       topTri(batches[rusty?"rustedZinc":roofMaterial],...tri,color(rusty?0x9b6a4c:isVillard?0xb8bbb3:0x9c9e99),tri.map(([x,y,z])=>[x*.42,z*.39]));
       const under=tri.map(([x,y,z])=>[x,y-.075,z]);
-      topTri(batches.timber,...under,color(0xa18c6d),under.map(([x,y,z])=>[x*.53,z*.37]));
+      bottomTri(batches.timber,...under,color(0xa18c6d),under.map(([x,y,z])=>[x*.53,z*.37]));
     }
     for(let i=0;i<ring.length;i++){
       const a=ring[i],b=ring[(i+1)%ring.length],e=segment(a,b,orientation);
@@ -663,7 +676,9 @@ export function addCoveredBasins(context = null) {
         const P=(du,y,d)=>at(u+du,y,d);
         for(const du of [-k,k]){
           const q=[P(du,lo,0),P(du,lo,back),P(du,t1,back),P(du,t0,0)];
-          batches.plaster.quad(...q,white,[plasterUv(0,lo),plasterUv(2.45,lo),plasterUv(2.45,t1),plasterUv(0,t0)]);
+          const uvs=[plasterUv(0,lo),plasterUv(2.45,lo),plasterUv(2.45,t1),plasterUv(0,t0)];
+          if(du<0){q.reverse();uvs.reverse();}
+          batches.plaster.quad(...q,white,uvs);
         }
         batches.plaster.quad(P(-k,t0,0),P(k,t0,0),P(k,t1,back),P(-k,t1,back),color(0xeeebe2),
           [plasterUv(0,0),plasterUv(thick,0),plasterUv(thick,2.6),plasterUv(0,2.6)]);

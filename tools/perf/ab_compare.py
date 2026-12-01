@@ -58,7 +58,14 @@ def run(html, caps):
 ra, ea = run(A, 2); rb, eb = run(B, 1)
 ta = tb = 0
 for v, a, b in zip(VIEWS, ra, rb):
-    d = np.abs(a[0][0] - b[0][0]).max(2); nz = np.abs(a[0][0] - a[0][1]).max(2)
+    b_im = b[0][0]
+    if b_im.shape != a[0][0].shape:
+        b_im = np.asarray(
+            Image.fromarray(b_im.astype(np.uint8)).resize(
+                (a[0][0].shape[1], a[0][0].shape[0]), Image.Resampling.BILINEAR
+            )
+        ).astype(np.int16)
+    d = np.abs(a[0][0] - b_im).max(2); nz = np.abs(a[0][0] - a[0][1]).max(2)
     ta += a[1]; tb += b[1]
     print(str(v)[:22].ljust(22), f"A {a[1]:.2f} B {b[1]:.2f} ms ({(b[1]/a[1]-1)*100:+.0f}%) calls {a[2]}->{b[2]} Mtris {a[3]/1e6:.2f}->{b[3]/1e6:.2f} | diff px {int((d>0).sum())} >2:{int((d>2).sum())} max {d.max()} | noise px {int((nz>0).sum())} max {nz.max()}", flush=True)
 print(f"total A {ta:.2f} B {tb:.2f} ({(tb/ta-1)*100:+.1f}%)", "errors", ea[:2], eb[:2])

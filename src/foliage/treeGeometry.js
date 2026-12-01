@@ -1,6 +1,57 @@
 import * as T from "three";
 import { smooth, seedRandom, vector } from "../core/utils.js";
 
+const SIDE_PROFILES = [
+  {
+    vs: [0.0, 0.06, 0.25, 0.55, 0.976],
+    xL: [0.129, 0.161, 0.088, 0.208, 0.489],
+    xR: [0.909, 0.872, 0.965, 0.761, 0.516],
+  },
+  {
+    vs: [0.0, 0.2, 0.35, 0.62, 0.85, 0.976],
+    xL: [0.484, 0.484, 0.144, 0.032, 0.159, 0.498],
+    xR: [0.516, 0.522, 0.814, 0.981, 0.831, 0.51],
+  },
+  {
+    vs: [0.0, 0.06, 0.25, 0.55, 0.976],
+    xL: [0.489, 0.171, 0.063, 0.244, 0.466],
+    xR: [0.745, 0.906, 0.923, 0.763, 0.518],
+  },
+];
+
+const PATCH_OCTAGONS = [
+  [
+    [0.931, -0.284],
+    [0.931, 0.26],
+    [0.336, 0.855],
+    [-0.371, 0.855],
+    [-0.89, 0.336],
+    [-0.89, -0.363],
+    [-0.417, -0.836],
+    [0.379, -0.836],
+  ],
+  [
+    [0.777, -0.366],
+    [0.777, 0.401],
+    [0.336, 0.842],
+    [-0.486, 0.842],
+    [-0.831, 0.497],
+    [-0.831, -0.307],
+    [-0.302, -0.836],
+    [0.307, -0.836],
+  ],
+  [
+    [0.836, -0.503],
+    [0.836, 0.417],
+    [0.339, 0.914],
+    [-0.318, 0.914],
+    [-0.912, 0.32],
+    [-0.912, -0.346],
+    [-0.408, -0.85],
+    [0.489, -0.85],
+  ],
+];
+
 export function treeGeometry(type, quality, variant) {
   const p = [];
   const uv = [];
@@ -8,6 +59,14 @@ export function treeGeometry(type, quality, variant) {
   const colors = [];
   const rng = seedRandom(512 + type * 813 + variant * 173);
   const yaw = variant * 0.93 + type * 0.48;
+  function tri(points, coords, normal, tint = 1) {
+    for (let i = 0; i < 3; i++) {
+      p.push(...points[i]);
+      uv.push(...coords[i]);
+      normals.push(...normal);
+      colors.push(tint, tint, tint);
+    }
+  }
   function quad(points, coords, normal, tint = 1) {
     for (const i of [0, 1, 2, 0, 2, 3]) {
       p.push(...points[i]);
@@ -23,7 +82,7 @@ export function treeGeometry(type, quality, variant) {
     [0.508, 0.863],
   ];
   const atlasWidth = type === 1 ? 0.54 : 0.46;
-  function cluster(x, y, z, angle, rx, rz, tilt, tint) {
+  function cluster(x, y, z, angle, rx, rz, tilt, tint, octagon = null) {
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
     const xx = dx * rx;
@@ -32,9 +91,24 @@ export function treeGeometry(type, quality, variant) {
     const zz = dx * rz;
     const f = (u, v) => [x + xx * u + zx * v, y + tilt * v, z + xz * u + zz * v];
     const n = vector(dz * tilt, rz, -dx * tilt).normalize();
-    quad([f(-1, -1), f(1, -1), f(1, 1), f(-1, 1)], patchUV, n, tint);
+    if (octagon) {
+      const uvPt = ([nx, ny]) => [0.75 + 0.242 * nx, 0.5 + 0.363 * ny];
+      const p0 = f(octagon[0][0], octagon[0][1]);
+      const c0 = uvPt(octagon[0]);
+      for (let k = 1; k < octagon.length - 1; k++) {
+        tri(
+          [p0, f(octagon[k][0], octagon[k][1]), f(octagon[k + 1][0], octagon[k + 1][1])],
+          [c0, uvPt(octagon[k]), uvPt(octagon[k + 1])],
+          n,
+          tint
+        );
+      }
+    } else {
+      quad([f(-1, -1), f(1, -1), f(1, 1), f(-1, 1)], patchUV, n, tint);
+    }
   }
   if (!quality) {
+    const { vs, xL, xR } = SIDE_PROFILES[type];
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI + yaw;
       const x = Math.cos(a) * atlasWidth * 0.53;
@@ -42,27 +116,38 @@ export function treeGeometry(type, quality, variant) {
       const h = 0.988 + 0.01 * rng();
       const leanX = (rng() - 0.5) * 0.023;
       const leanZ = (rng() - 0.5) * 0.023;
-      quad(
-        [
-          [-x, 0, -z],
-          [x, 0, z],
-          [x + leanX, h, z + leanZ],
-          [-x + leanX, h, -z + leanZ],
-        ],
-        [
-          [0, 0],
-          [0.499, 0],
-          [0.499, 1],
-          [0, 1],
-        ],
-        vector(-z, 0.14, x).normalize()
-      );
+      const n = vector(-z, 0.14, x).normalize();
+      const pt = (fx, v) => {
+        const s = fx * 2 - 1;
+        return [s * x + v * leanX, v * h, s * z + v * leanZ];
+      };
+      const uvPt = (fx, v) => [fx * 0.499, v];
+      for (let k = 0; k < vs.length - 1; k++) {
+        const v0 = vs[k];
+        const v1 = vs[k + 1];
+        quad(
+          [pt(xL[k], v0), pt(xR[k], v0), pt(xR[k + 1], v1), pt(xL[k + 1], v1)],
+          [uvPt(xL[k], v0), uvPt(xR[k], v0), uvPt(xR[k + 1], v1), uvPt(xL[k + 1], v1)],
+          n
+        );
+      }
     }
+    const octagon = PATCH_OCTAGONS[type];
     for (let i = 0; i < 3; i++) {
       const angle = yaw + i * 2.39996;
       const r = atlasWidth * (0.29 - 0.045 * i);
       const y = type === 1 ? 0.69 + 0.077 * i : 0.45 + 0.139 * i;
-      cluster(Math.cos(angle) * r * 0.22, y, Math.sin(angle) * r * 0.22, angle, r, r * 0.84, (i - 1) * 0.026, 0.82);
+      cluster(
+        Math.cos(angle) * r * 0.22,
+        y,
+        Math.sin(angle) * r * 0.22,
+        angle,
+        r,
+        r * 0.84,
+        (i - 1) * 0.026,
+        0.82,
+        octagon
+      );
     }
   } else {
     const barkUV = [

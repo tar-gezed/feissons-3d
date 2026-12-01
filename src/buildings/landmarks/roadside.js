@@ -123,11 +123,18 @@ export function addMainRoadEdges(ctx = null) {
           const p=e.at(a,ya,-batter),q=e.at(b,yb,-batter),r=e.at(b,yb,-depth),s=e.at(a,ya,-depth);
           const lowA=e.at(a,ya-height-.30),lowB=e.at(b,yb-height-.30);
           const wallUV=[[a*.52,lowA[1]*.58],[b*.52,lowB[1]*.58],[b*.52,yb*.58],[a*.52,ya*.58]];
-          batches[mat].quad(lowA,lowB,q,p,shade,wallUV);
-          facadePanel(e,mat,a,b,ya-height-.30,yb-height-.30,ya,yb,shade,-depth);
+          if(side===1)batches[mat].quad(lowB,lowA,p,q,shade,[wallUV[1],wallUV[0],wallUV[3],wallUV[2]]);
+          else batches[mat].quad(lowA,lowB,q,p,shade,wallUV);
+          const backA=e.at(a,ya-height-.30,-depth),backB=e.at(b,yb-height-.30,-depth);
+          const backUV=[[a*.52,backA[1]*.58],[b*.52,backB[1]*.58],[b*.52,yb*.58],[a*.52,ya*.58]];
+          if(side===-1)batches[mat].quad(backB,backA,s,r,shade,[backUV[1],backUV[0],backUV[3],backUV[2]]);
+          else batches[mat].quad(backA,backB,r,s,shade,backUV);
           if((i===1&&j===0)||(i===line.length-1&&j===n-1)){
-            const [u,y,top,back,bottom]=j===0&&i===1?[a,ya,p,s,lowA]:[b,yb,q,r,lowB];
-            batches[mat].quad(bottom,e.at(u,y-height-.30,-depth),back,top,shade);
+            const isStart=j===0&&i===1;
+            const [u,y,top,back,bottom]=isStart?[a,ya,p,s,lowA]:[b,yb,q,r,lowB];
+            const backBot=e.at(u,y-height-.30,-depth);
+            if(isStart?side===1:side===-1)batches[mat].quad(top,back,backBot,bottom,shade);
+            else batches[mat].quad(bottom,backBot,back,top,shade);
           }
           const uv=[[a*.65,0],[b*.65,0],[b*.65,.25],[a*.65,.25]];
           topTri(batches.plaster,p,q,r,color(cap),uv.slice(0,3));
@@ -220,7 +227,8 @@ export function addVillardBendWall(ctx = null) {
     batches.plaster.quad(pt(i+1,-.35,wallBot[i+1]),pt(i,-.35,wallBot[i]),pt(i,-.35,parTop[i]),pt(i+1,-.35,parTop[i+1]),inCol,[[s1*.4,0],[s0*.4,0],[s0*.4,.3],[s1*.4,.3]]);
     batches.plaster.quad(pt(i,.065,parTop[i]),pt(i+1,.065,parTop[i+1]),pt(i+1,-.35,parTop[i+1]),pt(i,-.35,parTop[i]),capCol,[[s0*.4,0],[s1*.4,0],[s1*.4,.25],[s0*.4,.25]]);
     batches.plaster.quad(pt(i,.04,parBot[i]),pt(i+1,.04,parBot[i+1]),pt(i+1,.065,parBot[i+1]),pt(i,.065,parBot[i]),underCol);
-    batches.plaster.quad(pt(i,-.34,rY[i]+.012),pt(i,-.72,rY[i]+.004),pt(i+1,-.72,rY[i+1]+.004),pt(i+1,-.34,rY[i+1]+.012),color(0x9a9892));
+    topTri(batches.plaster,pt(i,-.34,rY[i]+.012),pt(i,-.72,rY[i]+.004),pt(i+1,-.72,rY[i+1]+.004),color(0x9a9892),[[0,0],[0,1],[1,1]]);
+    topTri(batches.plaster,pt(i,-.34,rY[i]+.012),pt(i+1,-.72,rY[i+1]+.004),pt(i+1,-.34,rY[i+1]+.012),color(0x9a9892),[[0,0],[1,1],[1,0]]);
     // Clean continuous battered Savoyard stone masonry body below parapet
     batches.stone.quad(pt(i,.28,wallBot[i]),pt(i+1,.28,wallBot[i+1]),pt(i+1,.04,parBot[i+1]+.02),pt(i,.04,parBot[i]+.02),stoneCol,[[s0*.52,wallBot[i]*.58],[s1*.52,wallBot[i+1]*.58],[s1*.52,(parBot[i+1]+.02)*.58],[s0*.52,(parBot[i]+.02)*.58]]);
   }
@@ -264,12 +272,13 @@ export function addCouventBendRail(ctx = null) {
       const ma=Math.max(ba,ta-.55),mb=Math.max(bb,tb-.55);
       facadePanel(e,"plaster",a,b,ma,mb,ta-.02,tb-.02,shade,-.13);
       if(ma>ba+.05||mb>bb+.05)facadePanel(e,"stone",a,b,ba,bb,ma,mb,color(0xa39d8f),-.16);
-      batches.plaster.quad(e.at(a,ta,.13),e.at(b,tb,.13),e.at(b,tb-.02,-.13),e.at(a,ta-.02,-.13),top,
-        [[a*.44,0],[b*.44,0],[b*.44,.1],[a*.44,.1]]);
+      batches.plaster.quad(e.at(a,ta-.02,-.13),e.at(b,tb-.02,-.13),e.at(b,tb,.13),e.at(a,ta,.13),top,
+        [[a*.44,.1],[b*.44,.1],[b*.44,0],[a*.44,0]]);
     }
     if(i===1||i===line.length-1){
       const u=i===1?0:e.len,t=side(e,u,.45)+.26,bo=Math.min(side(e,u,-.45),t-.3)-.25;
-      batches.plaster.quad(e.at(u,bo,.13),e.at(u,bo,-.13),e.at(u,t-.02,-.13),e.at(u,t,.13),face);
+      if(i===1)batches.plaster.quad(e.at(u,bo,.13),e.at(u,bo,-.13),e.at(u,t-.02,-.13),e.at(u,t,.13),face);
+      else batches.plaster.quad(e.at(u,t,.13),e.at(u,t-.02,-.13),e.at(u,bo,-.13),e.at(u,bo,.13),face);
     }
     // Galvanised posts about every 2.2 m, carried along the whole line.
     for(let s=carry;s<=e.len;s+=2.2){
@@ -385,8 +394,9 @@ export function addRoadsideWalls(ctx = null) {
       for(const [l,r,sill,lintel] of recesses){
         const back=-.155;
         facadePanel(e,"paint",l,r,sill,sill,lintel,lintel,color(0x3b3a32),back);
-        for(const u of [l,r])batches.stone.quad(e.at(u,sill,.034),e.at(u,sill,back),e.at(u,lintel,back),e.at(u,lintel,.034),shade);
-        batches.stone.quad(e.at(l,lintel,.034),e.at(r,lintel,.034),e.at(r,lintel,back),e.at(l,lintel,back),shade);
+        batches.stone.quad(e.at(l,sill,.034),e.at(l,sill,back),e.at(l,lintel,back),e.at(l,lintel,.034),shade);
+        batches.stone.quad(e.at(r,lintel,.034),e.at(r,lintel,back),e.at(r,sill,back),e.at(r,sill,.034),shade);
+        batches.stone.quad(e.at(l,lintel,back),e.at(r,lintel,back),e.at(r,lintel,.034),e.at(l,lintel,.034),shade);
         fixtureBox(e,"timber",(l+r)*.5,lintel+.045,.028,r-l+.11,.09,.16,0x827669);
         if(r-l>.7)fixtureBox(e,"timber",l+.025,(sill+lintel)*.5,.038,.064,lintel-sill,.089,0x807364);
       }
@@ -552,14 +562,14 @@ export function addVillardBendFixtures(ctx = null) {
     const t0=Math.PI*(i/segs),t1=Math.PI*((i+1)/segs);
     const v0=-rH*Math.cos(t0),y0=yhBase+rH*1.12*Math.sin(t0);
     const v1=-rH*Math.cos(t1),y1=yhBase+rH*1.12*Math.sin(t1);
-    batches.zinc.quad(hutPt(-lenH*.5,y0,v0),hutPt(lenH*.5,y0,v0),hutPt(lenH*.5,y1,v1),hutPt(-lenH*.5,y1,v1),metalCol,[[0,i/segs],[4,i/segs],[4,(i+1)/segs],[0,(i+1)/segs]]);
+    batches.zinc.quad(hutPt(-lenH*.5,y1,v1),hutPt(lenH*.5,y1,v1),hutPt(lenH*.5,y0,v0),hutPt(-lenH*.5,y0,v0),metalCol,[[0,(i+1)/segs],[4,(i+1)/segs],[4,i/segs],[0,i/segs]]);
     // Arch-profile end walls so no square corners protrude past the barrel curve
     batches.plaster.quad(hutPt(-lenH*.5+.04,ybHut,v0),hutPt(-lenH*.5+.04,ybHut,v1),hutPt(-lenH*.5+.04,y1,v1),hutPt(-lenH*.5+.04,y0,v0),endCol);
     batches.plaster.quad(hutPt(lenH*.5-.04,ybHut,v1),hutPt(lenH*.5-.04,ybHut,v0),hutPt(lenH*.5-.04,y0,v0),hutPt(lenH*.5-.04,y1,v1),endCol);
     // Front arch trim flange
     batches.plaster.quad(hutPt(-lenH*.5-.01,y0+.04,v0*1.02),hutPt(-lenH*.5-.01,y1+.04,v1*1.02),hutPt(-lenH*.5+.05,y1,v1*.97),hutPt(-lenH*.5+.05,y0,v0*.97),trimCol);
-    if(i===0)batches.zinc.quad(hutPt(-lenH*.5,ySkirt,v0),hutPt(lenH*.5,ySkirt,v0),hutPt(lenH*.5,y0,v0),hutPt(-lenH*.5,y0,v0),trimCol);
-    if(i===segs-1)batches.zinc.quad(hutPt(lenH*.5,ySkirt,v1),hutPt(-lenH*.5,ySkirt,v1),hutPt(-lenH*.5,y1,v1),hutPt(lenH*.5,y1,v1),trimCol);
+    if(i===0)batches.zinc.quad(hutPt(-lenH*.5,y0,v0),hutPt(lenH*.5,y0,v0),hutPt(lenH*.5,ySkirt,v0),hutPt(-lenH*.5,ySkirt,v0),trimCol);
+    if(i===segs-1)batches.zinc.quad(hutPt(lenH*.5,y1,v1),hutPt(-lenH*.5,y1,v1),hutPt(-lenH*.5,ySkirt,v1),hutPt(lenH*.5,ySkirt,v1),trimCol);
   }
   // Light grey-green double front doors with pale frame, crossbars, central seam, and sticker
   batches.plaster.quad(hutPt(-lenH*.5+.02,ybHut,-.98),hutPt(-lenH*.5+.02,ybHut,.98),hutPt(-lenH*.5+.02,yhBase+1.78,.98),hutPt(-lenH*.5+.02,yhBase+1.78,-.98),trimCol);

@@ -1,7 +1,8 @@
 import * as T from "three";
 import { vector } from "../core/utils.js";
+import { quality } from "../core/quality.js";
 
-export function makeLighting({ scene, renderer, sunDirection }) {
+export function makeLighting({ scene, renderer, sunDirection, shadowMapSize = quality.shadowMapSize }) {
   const hemi = new T.HemisphereLight(0xd4e3fa, 0xc9b99f, 0.94);
   const sun = new T.DirectionalLight(0xffe2c2, 2.45);
   const fill = new T.AmbientLight(0xd3dcef, 0.18);
@@ -9,7 +10,7 @@ export function makeLighting({ scene, renderer, sunDirection }) {
   sun.target.position.copy(focus);
   sun.position.copy(focus).addScaledVector(sunDirection, 620);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
   sun.shadow.camera.left = sun.shadow.camera.bottom = -440;
   sun.shadow.camera.right = sun.shadow.camera.top = 440;
   sun.shadow.camera.near = 20;

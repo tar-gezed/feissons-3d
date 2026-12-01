@@ -63,21 +63,47 @@ export function splitIntoTiles(group) {
         return;
       }
       const h = size / 2;
-      const quadrant = (t) => (cx[t] >= ax + h ? 1 : 0) + (cz[t] >= az + h ? 2 : 0);
-      const start = [0, 0, 0, 0];
-      for (let k = from; k < to; k++) start[quadrant(ids[k])]++;
-      for (let q = 0, s = from; q < 4; q++) {
-        const c = start[q];
-        start[q] = s;
-        s += c;
-      }
-      const ends = start.slice();
+      const mx = ax + h;
+      const mz = az + h;
+      let c0 = 0;
+      let c1 = 0;
+      let c2 = 0;
+      let c3 = 0;
       for (let k = from; k < to; k++) {
         const t = ids[k];
-        scratch[ends[quadrant(t)]++] = t;
+        if (cx[t] >= mx) {
+          if (cz[t] >= mz) c3++;
+          else c1++;
+        } else if (cz[t] >= mz) {
+          c2++;
+        } else {
+          c0++;
+        }
+      }
+      const s0 = from;
+      const s1 = s0 + c0;
+      const s2 = s1 + c1;
+      const s3 = s2 + c2;
+      let w0 = s0;
+      let w1 = s1;
+      let w2 = s2;
+      let w3 = s3;
+      for (let k = from; k < to; k++) {
+        const t = ids[k];
+        if (cx[t] >= mx) {
+          if (cz[t] >= mz) scratch[w3++] = t;
+          else scratch[w1++] = t;
+        } else if (cz[t] >= mz) {
+          scratch[w2++] = t;
+        } else {
+          scratch[w0++] = t;
+        }
       }
       ids.set(scratch.subarray(from, to), from);
-      for (let q = 0; q < 4; q++) split(start[q], ends[q], ax + (q & 1 ? h : 0), az + (q & 2 ? h : 0), h);
+      split(s0, w0, ax, az, h);
+      split(s1, w1, mx, az, h);
+      split(s2, w2, ax, mz, h);
+      split(s3, w3, mx, mz, h);
     };
     split(0, n, x0, z0, Math.max(x1 - x0, z1 - z0) * 1.0001 + 1e-3);
     if (leaves.length < 2) continue;
@@ -91,23 +117,57 @@ export function splitIntoTiles(group) {
       let by1 = -Infinity;
       let bz1 = -Infinity;
       for (let k = 0; k < tri.length; k++) {
-        for (let v = 0; v < 3; v++) {
-          const i = ix[3 * tri[k] + v];
-          const q = 3 * i;
-          out[3 * k + v] = i;
-          bx0 = Math.min(bx0, p[q]);
-          bx1 = Math.max(bx1, p[q]);
-          by0 = Math.min(by0, p[q + 1]);
-          by1 = Math.max(by1, p[q + 1]);
-          bz0 = Math.min(bz0, p[q + 2]);
-          bz1 = Math.max(bz1, p[q + 2]);
-        }
+        const t3 = 3 * tri[k];
+        const o3 = 3 * k;
+        const i0 = ix[t3];
+        const i1 = ix[t3 + 1];
+        const i2 = ix[t3 + 2];
+        out[o3] = i0;
+        out[o3 + 1] = i1;
+        out[o3 + 2] = i2;
+        const q0 = 3 * i0;
+        const q1 = 3 * i1;
+        const q2 = 3 * i2;
+        const x0v = p[q0];
+        const y0v = p[q0 + 1];
+        const z0v = p[q0 + 2];
+        const x1v = p[q1];
+        const y1v = p[q1 + 1];
+        const z1v = p[q1 + 2];
+        const x2v = p[q2];
+        const y2v = p[q2 + 1];
+        const z2v = p[q2 + 2];
+        if (x0v < bx0) bx0 = x0v;
+        if (x0v > bx1) bx1 = x0v;
+        if (y0v < by0) by0 = y0v;
+        if (y0v > by1) by1 = y0v;
+        if (z0v < bz0) bz0 = z0v;
+        if (z0v > bz1) bz1 = z0v;
+        if (x1v < bx0) bx0 = x1v;
+        if (x1v > bx1) bx1 = x1v;
+        if (y1v < by0) by0 = y1v;
+        if (y1v > by1) by1 = y1v;
+        if (z1v < bz0) bz0 = z1v;
+        if (z1v > bz1) bz1 = z1v;
+        if (x2v < bx0) bx0 = x2v;
+        if (x2v > bx1) bx1 = x2v;
+        if (y2v < by0) by0 = y2v;
+        if (y2v > by1) by1 = y2v;
+        if (z2v < bz0) bz0 = z2v;
+        if (z2v > bz1) bz1 = z2v;
       }
       const center = new T.Vector3((bx0 + bx1) / 2, (by0 + by1) / 2, (bz0 + bz1) / 2);
+      const cx0 = center.x;
+      const cy0 = center.y;
+      const cz0 = center.z;
       let r2 = 0;
       for (let k = 0; k < out.length; k++) {
         const q = 3 * out[k];
-        r2 = Math.max(r2, (p[q] - center.x) ** 2 + (p[q + 1] - center.y) ** 2 + (p[q + 2] - center.z) ** 2);
+        const dx = p[q] - cx0;
+        const dy = p[q + 1] - cy0;
+        const dz = p[q + 2] - cz0;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > r2) r2 = d2;
       }
       const geometry = new T.BufferGeometry();
       for (const [name, attribute] of Object.entries(g.attributes)) geometry.setAttribute(name, attribute);
@@ -134,33 +194,48 @@ export function splitIntoTiles(group) {
 // through an index: the same triangles in the same order, with about 40 % fewer vertices to store
 // and transform.
 export function indexedGeometry(g) {
-  const names = ["position", "normal", "uv", "color"];
-  const sizes = [3, 3, 2, 3];
+  const posAttr = g.attributes.position.array;
+  const norAttr = g.attributes.normal.array;
+  const uvAttr = g.attributes.uv.array;
+  const colAttr = g.attributes.color.array;
   const n = g.attributes.position.count;
-  const views = names.map((k) => {
-    const a = g.attributes[k].array;
-    return new Uint32Array(a.buffer, a.byteOffset, a.length);
-  });
+  const pv = new Uint32Array(posAttr.buffer, posAttr.byteOffset, posAttr.length);
+  const nv = new Uint32Array(norAttr.buffer, norAttr.byteOffset, norAttr.length);
+  const uv = new Uint32Array(uvAttr.buffer, uvAttr.byteOffset, uvAttr.length);
+  const cv = new Uint32Array(colAttr.buffer, colAttr.byteOffset, colAttr.length);
   let size = 1;
   while (size < n * 2) size <<= 1;
   const table = new Int32Array(size).fill(-1);
   const mask = size - 1;
   const remap = new Uint32Array(n);
   const first = new Uint32Array(n);
-  const key = new Uint32Array(11);
   let unique = 0;
   for (let v = 0; v < n; v++) {
+    const v3 = v * 3;
+    const v2 = v * 2;
+    const p0 = pv[v3];
+    const p1 = pv[v3 + 1];
+    const p2 = pv[v3 + 2];
+    const n0 = nv[v3];
+    const n1 = nv[v3 + 1];
+    const n2 = nv[v3 + 2];
+    const u0 = uv[v2];
+    const u1 = uv[v2 + 1];
+    const c0 = cv[v3];
+    const c1 = cv[v3 + 1];
+    const c2 = cv[v3 + 2];
     let hash = 2166136261;
-    let o = 0;
-    for (let a = 0; a < 4; a++) {
-      const s = sizes[a];
-      const view = views[a];
-      for (let q = 0; q < s; q++) {
-        const bits = view[v * s + q];
-        key[o++] = bits;
-        hash = Math.imul(hash ^ bits, 16777619);
-      }
-    }
+    hash = Math.imul(hash ^ p0, 16777619);
+    hash = Math.imul(hash ^ p1, 16777619);
+    hash = Math.imul(hash ^ p2, 16777619);
+    hash = Math.imul(hash ^ n0, 16777619);
+    hash = Math.imul(hash ^ n1, 16777619);
+    hash = Math.imul(hash ^ n2, 16777619);
+    hash = Math.imul(hash ^ u0, 16777619);
+    hash = Math.imul(hash ^ u1, 16777619);
+    hash = Math.imul(hash ^ c0, 16777619);
+    hash = Math.imul(hash ^ c1, 16777619);
+    hash = Math.imul(hash ^ c2, 16777619);
     for (let slot = (hash ^ (hash >>> 15)) & mask; ; slot = (slot + 1) & mask) {
       const e = table[slot];
       if (e < 0) {
@@ -170,34 +245,53 @@ export function indexedGeometry(g) {
         break;
       }
       const w = first[e];
-      let same = true;
-      for (let a = 0, o2 = 0; a < 4 && same; a++) {
-        const s = sizes[a];
-        const view = views[a];
-        for (let q = 0; q < s; q++, o2++) {
-          if (view[w * s + q] !== key[o2]) {
-            same = false;
-            break;
-          }
-        }
-      }
-      if (same) {
+      const w3 = w * 3;
+      const w2 = w * 2;
+      if (
+        pv[w3] === p0 &&
+        pv[w3 + 1] === p1 &&
+        pv[w3 + 2] === p2 &&
+        nv[w3] === n0 &&
+        nv[w3 + 1] === n1 &&
+        nv[w3 + 2] === n2 &&
+        uv[w2] === u0 &&
+        uv[w2 + 1] === u1 &&
+        cv[w3] === c0 &&
+        cv[w3 + 1] === c1 &&
+        cv[w3 + 2] === c2
+      ) {
         remap[v] = e;
         break;
       }
     }
   }
+  const toP = new Float32Array(unique * 3);
+  const toN = new Float32Array(unique * 3);
+  const toU = new Float32Array(unique * 2);
+  const toC = new Float32Array(unique * 3);
+  for (let e = 0; e < unique; e++) {
+    const src3 = first[e] * 3;
+    const src2 = first[e] * 2;
+    const dst3 = e * 3;
+    const dst2 = e * 2;
+    toP[dst3] = posAttr[src3];
+    toP[dst3 + 1] = posAttr[src3 + 1];
+    toP[dst3 + 2] = posAttr[src3 + 2];
+    toN[dst3] = norAttr[src3];
+    toN[dst3 + 1] = norAttr[src3 + 1];
+    toN[dst3 + 2] = norAttr[src3 + 2];
+    toU[dst2] = uvAttr[src2];
+    toU[dst2 + 1] = uvAttr[src2 + 1];
+    toC[dst3] = colAttr[src3];
+    toC[dst3 + 1] = colAttr[src3 + 1];
+    toC[dst3 + 2] = colAttr[src3 + 2];
+  }
   const out = new T.BufferGeometry();
-  names.forEach((k, a) => {
-    const s = sizes[a];
-    const from = g.attributes[k].array;
-    const to = new Float32Array(unique * s);
-    for (let e = 0; e < unique; e++) {
-      for (let q = 0; q < s; q++) to[e * s + q] = from[first[e] * s + q];
-    }
-    out.setAttribute(k, new T.BufferAttribute(to, s));
-  });
-  out.setIndex(new T.BufferAttribute(unique < 65536 ? Uint16Array.from(remap) : remap, 1));
+  out.setAttribute("position", new T.BufferAttribute(toP, 3));
+  out.setAttribute("normal", new T.BufferAttribute(toN, 3));
+  out.setAttribute("uv", new T.BufferAttribute(toU, 2));
+  out.setAttribute("color", new T.BufferAttribute(toC, 3));
+  out.setIndex(new T.BufferAttribute(unique < 65536 ? new Uint16Array(remap) : remap, 1));
   return out;
 }
 
@@ -216,19 +310,23 @@ export class Batch {
     this.u = new Float32Array(6 * 256);
     this.c = new Float32Array(9 * 256);
   }
+  ensureCapacity(extraVerts) {
+    const needed = this.n + extraVerts;
+    if (3 * needed <= this.p.length) return;
+    let vertices = this.p.length / 3;
+    while (vertices < needed) vertices *= 2;
+    const grow = (old, size) => {
+      const next = new Float32Array(size);
+      next.set(old);
+      return next;
+    };
+    this.p = grow(this.p, 3 * vertices);
+    this.u = grow(this.u, 2 * vertices);
+    this.c = grow(this.c, 3 * vertices);
+  }
   tri(a, b, c, shade, uv) {
     const k = this.n;
-    if (3 * (k + 3) > this.p.length) {
-      const vertices = Math.max((2 * this.p.length) / 3, k + 3);
-      const grow = (old, size) => {
-        const next = new Float32Array(size);
-        next.set(old);
-        return next;
-      };
-      this.p = grow(this.p, 3 * vertices);
-      this.u = grow(this.u, 2 * vertices);
-      this.c = grow(this.c, 3 * vertices);
-    }
+    if (3 * (k + 3) > this.p.length) this.ensureCapacity(3);
     const p = this.p;
     const u = this.u;
     const col = this.c;
@@ -261,35 +359,110 @@ export class Batch {
     this.tri(a, c, d, shade, [uv[0], uv[2], uv[3]]);
   }
   geometry(g, m, shade) {
-    const p = g.attributes.position;
-    const u = g.attributes.uv;
+    const pAttr = g.attributes.position;
+    const uAttr = g.attributes.uv;
     const index = g.index;
-    const v = new T.Vector3();
-    const get = (i) => v.fromBufferAttribute(p, i).applyMatrix4(m).toArray();
-    for (let i = 0, n = index ? index.count : p.count; i < n; i += 3) {
-      const a = index ? index.getX(i) : i;
-      const b = index ? index.getX(i + 1) : i + 1;
-      const c = index ? index.getX(i + 2) : i + 2;
-      this.tri(
-        get(a),
-        get(b),
-        get(c),
-        shade,
-        u
-          ? [
-              [u.getX(a), u.getY(a)],
-              [u.getX(b), u.getY(b)],
-              [u.getX(c), u.getY(c)],
-            ]
-          : [
-              [0, 0],
-              [1, 0],
-              [1, 1],
-            ]
-      );
+    const count = index ? index.count : pAttr.count;
+    if (!count) return;
+    if (pAttr.isInterleavedBufferAttribute || (uAttr && uAttr.isInterleavedBufferAttribute) || (index && index.isInterleavedBufferAttribute)) {
+      const v = new T.Vector3();
+      const get = (i) => v.fromBufferAttribute(pAttr, i).applyMatrix4(m).toArray();
+      for (let i = 0; i < count; i += 3) {
+        const a = index ? index.getX(i) : i;
+        const b = index ? index.getX(i + 1) : i + 1;
+        const c = index ? index.getX(i + 2) : i + 2;
+        this.tri(
+          get(a),
+          get(b),
+          get(c),
+          shade,
+          uAttr
+            ? [
+                [uAttr.getX(a), uAttr.getY(a)],
+                [uAttr.getX(b), uAttr.getY(b)],
+                [uAttr.getX(c), uAttr.getY(c)],
+              ]
+            : [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+              ]
+        );
+      }
+      return;
     }
+    const usable = count - (count % 3);
+    if (!usable) return;
+    this.ensureCapacity(usable);
+    const e = m.elements;
+    const e0 = e[0], e1 = e[1], e2 = e[2], e3 = e[3];
+    const e4 = e[4], e5 = e[5], e6 = e[6], e7 = e[7];
+    const e8 = e[8], e9 = e[9], e10 = e[10], e11 = e[11];
+    const e12 = e[12], e13 = e[13], e14 = e[14], e15 = e[15];
+    const pa = pAttr.array;
+    const ua = uAttr ? uAttr.array : null;
+    const ix = index ? index.array : null;
+    const dstP = this.p;
+    const dstU = this.u;
+    const dstC = this.c;
+    const sr = shade.r;
+    const sg = shade.g;
+    const sb = shade.b;
+    let pOut = this.n * 3;
+    let uOut = this.n * 2;
+    for (let i = 0; i < usable; i += 3) {
+      const a = ix ? ix[i] : i;
+      const b = ix ? ix[i + 1] : i + 1;
+      const c = ix ? ix[i + 2] : i + 2;
+
+      let s = a * 3;
+      let x = pa[s], y = pa[s + 1], z = pa[s + 2];
+      let w = 1 / (e3 * x + e7 * y + e11 * z + e15);
+      dstP[pOut] = (e0 * x + e4 * y + e8 * z + e12) * w;
+      dstP[pOut + 1] = (e1 * x + e5 * y + e9 * z + e13) * w;
+      dstP[pOut + 2] = (e2 * x + e6 * y + e10 * z + e14) * w;
+
+      s = b * 3;
+      x = pa[s]; y = pa[s + 1]; z = pa[s + 2];
+      w = 1 / (e3 * x + e7 * y + e11 * z + e15);
+      dstP[pOut + 3] = (e0 * x + e4 * y + e8 * z + e12) * w;
+      dstP[pOut + 4] = (e1 * x + e5 * y + e9 * z + e13) * w;
+      dstP[pOut + 5] = (e2 * x + e6 * y + e10 * z + e14) * w;
+
+      s = c * 3;
+      x = pa[s]; y = pa[s + 1]; z = pa[s + 2];
+      w = 1 / (e3 * x + e7 * y + e11 * z + e15);
+      dstP[pOut + 6] = (e0 * x + e4 * y + e8 * z + e12) * w;
+      dstP[pOut + 7] = (e1 * x + e5 * y + e9 * z + e13) * w;
+      dstP[pOut + 8] = (e2 * x + e6 * y + e10 * z + e14) * w;
+
+      if (ua) {
+        const ua0 = a * 2, ua1 = b * 2, ua2 = c * 2;
+        dstU[uOut] = ua[ua0];
+        dstU[uOut + 1] = ua[ua0 + 1];
+        dstU[uOut + 2] = ua[ua1];
+        dstU[uOut + 3] = ua[ua1 + 1];
+        dstU[uOut + 4] = ua[ua2];
+        dstU[uOut + 5] = ua[ua2 + 1];
+      } else {
+        dstU[uOut] = 0;
+        dstU[uOut + 1] = 0;
+        dstU[uOut + 2] = 1;
+        dstU[uOut + 3] = 0;
+        dstU[uOut + 4] = 1;
+        dstU[uOut + 5] = 1;
+      }
+
+      dstC[pOut] = sr; dstC[pOut + 1] = sg; dstC[pOut + 2] = sb;
+      dstC[pOut + 3] = sr; dstC[pOut + 4] = sg; dstC[pOut + 5] = sb;
+      dstC[pOut + 6] = sr; dstC[pOut + 7] = sg; dstC[pOut + 8] = sb;
+
+      pOut += 9;
+      uOut += 6;
+    }
+    this.n += usable;
   }
-  bake(shadow = true) {
+  bake(shadow = true, receiveShadow = true) {
     if (!this.n) return;
     const n = this.n;
     const g = new T.BufferGeometry();
@@ -299,7 +472,7 @@ export class Batch {
     g.computeVertexNormals();
     const m = new T.Mesh(releaseOnUpload(indexedGeometry(g)), this.material);
     m.castShadow = shadow;
-    m.receiveShadow = true;
+    m.receiveShadow = receiveShadow;
     this.parent.add(m);
     this.reset();
     return m;

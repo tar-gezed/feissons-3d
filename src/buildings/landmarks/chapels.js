@@ -1,5 +1,5 @@
 import { color, mix } from "../../core/utils.js";
-import { archFace, ball, beam, box, facadePanel, faceToward, fixtureBox, groundPolygon, profile, sign, topTri } from "../primitives.js";
+import { archFace, ball, beam, bottomTri, box, facadePanel, faceToward, fixtureBox, groundPolygon, profile, sign, topTri } from "../primitives.js";
 import { getBuildingContext } from "../context.js";
 
 export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
@@ -91,7 +91,9 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
     const v = under(b, near);
     const w = under(b, far);
     const x = under(a, far);
-    batches.timber.quad(v, u, x, w, color(0x7b6253));
+    const soffit = color(0x7b6253);
+    bottomTri(batches.timber, u, v, w, soffit, [[0, 0], [1, 0], [1, 3]]);
+    bottomTri(batches.timber, u, w, x, soffit, [[0, 0], [1, 3], [0, 3]]);
     beam("zinc", p, q, 0.105, 0xb5bcb8, false, 0.091);
     beam("timber", under(a, near), under(b, near), 0.076, 0x745747, false, 0.15);
     for (let j = 1; j < 6; j++) {

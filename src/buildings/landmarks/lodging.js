@@ -4,6 +4,7 @@ import {
   archFace,
   ball,
   beam,
+  bottomTri,
   box,
   facadePanel,
   faceToward,
@@ -16,6 +17,7 @@ import {
   segment,
   sphereGeometry,
   textSign,
+  topTri,
   windowFrame,
 } from "../primitives.js";
 import { carpentryWorkshopId } from "../roofs.js";
@@ -223,8 +225,12 @@ export function addLodgingFronts(sites, ctx = null) {
       for(const du of [-.55,.55])ball("paint",...S.at(3.4+du,gf+1.75,.1),.06,.06,.02,0,0xeeeeea);
       const roof=(x,z,dy=0)=>[x,mix(eave,back,(zf-z)/(zf-zb))+.08+dy,z];
       const corners=[[x0-.05,zf+.35],[x1+.3,zf+.35],[x1+.3,zb-.3],[x0-.05,zb-.3]].map(([x,z])=>roof(x,z));
-      batches.zinc.quad(corners[0],corners[1],corners[2],corners[3],color(0x8f5f4c));
-      batches.zinc.quad(corners[3],corners[2],corners[1],corners[0],color(0x7a5a4a));
+      const topTint=color(0x8f5f4c),botTint=color(0x7a5a4a),uvs=[[0,0],[1,0],[1,1],[0,1]];
+      topTri(batches.zinc,corners[0],corners[1],corners[2],topTint,[uvs[0],uvs[1],uvs[2]]);
+      topTri(batches.zinc,corners[0],corners[2],corners[3],topTint,[uvs[0],uvs[2],uvs[3]]);
+      const under=corners.map(([x,y,z])=>[x,y-.04,z]);
+      bottomTri(batches.zinc,under[0],under[1],under[2],botTint,[uvs[0],uvs[1],uvs[2]]);
+      bottomTri(batches.zinc,under[0],under[2],under[3],botTint,[uvs[0],uvs[2],uvs[3]]);
       beam("zinc",corners[0],corners[1],.04,0xa7aaa8,false,.16);
     }
   }

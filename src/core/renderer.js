@@ -23,16 +23,6 @@ stageGroup.add(landscape, architecture, foliage, groundCover);
 landscape.renderOrder = 1;
 groundCover.renderOrder = 2;
 
-// Probe WebGL 2 once and report whether a reversed depth buffer is possible. It needs
-// EXT_clip_control; without it the scene keeps the logarithmic depth buffer.
-export function probeWebGL() {
-  const gl = document.createElement("canvas").getContext("webgl2");
-  if (!gl) return null;
-  const clipControl = Boolean(gl.getExtension("EXT_clip_control"));
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
-  return { clipControl };
-}
-
 export function setOpaqueSort(renderer) {
   // three.js r179 orders opaque objects that share group, renderOrder and material by projected
   // depth, ascending. With a reversed depth buffer that runs from far to near (fixed upstream in
@@ -53,7 +43,7 @@ export function setOpaqueSort(renderer) {
   }
 }
 
-export function createSceneRenderer(support) {
+export function createSceneRenderer() {
   // The scene is drawn into the post-processing target, which has its own depth buffer and no
   // multisampling. The canvas only receives the final full-screen pass, so it needs neither
   // MSAA, depth nor a preserved drawing buffer (capture() renders right before reading it).
@@ -70,12 +60,21 @@ export function createSceneRenderer(support) {
       logarithmicDepthBuffer: !reversed,
       preserveDrawingBuffer: false,
     });
-  let renderer = createRenderer(support.clipControl);
-  if (support.clipControl && !renderer.state.buffers.depth.getReversed()) {
-    renderer.dispose();
-    renderer.forceContextLoss();
-    renderer = createRenderer(false);
+  let renderer;
+  try {
+    renderer = createRenderer(true);
+    if (!renderer.state.buffers.depth.getReversed()) {
+      renderer.dispose();
+      renderer.forceContextLoss();
+      renderer = createRenderer(false);
+    }
+  } catch {
+    throw Object.assign(
+      new Error("Ce navigateur doit prendre en charge WebGL 2 pour afficher la scène 3D."),
+      { lisible: true }
+    );
   }
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.setClearColor(0x8b879b);
   setOpaqueSort(renderer);
   renderer.outputColorSpace = T.LinearSRGBColorSpace;

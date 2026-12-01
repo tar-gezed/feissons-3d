@@ -1,5 +1,5 @@
 import { color, mix } from "../../core/utils.js";
-import { beam, box, faceToward, fixtureBox, topTri, windowFrame } from "../primitives.js";
+import { beam, bottomTri, box, faceToward, fixtureBox, topTri, windowFrame } from "../primitives.js";
 
 export function face(site, x, z) {
   return faceToward(site, [x, z]);
@@ -19,11 +19,22 @@ export function chimney(x, z, y, shade) {
   box("zinc", x, y + 0.76, z, 0.58, 0.105, 0.57, 0, 0x6f7169);
 }
 
-export function sheet(batches, material, a, b, c, d, shade) {
+export function sheet(batches, material, a, b, c, d, shade, mode = "top") {
   const shadeColor = color(shade);
   const uv = [a, b, c, d].map(([x, y, z]) => [(x + z) * 0.22, y * 0.69]);
+  if (mode === "bottom" || mode === true) {
+    bottomTri(batches[material], a, b, c, shadeColor, [uv[0], uv[1], uv[2]]);
+    bottomTri(batches[material], a, c, d, shadeColor, [uv[0], uv[2], uv[3]]);
+    return;
+  }
   topTri(batches[material], a, b, c, shadeColor, [uv[0], uv[1], uv[2]]);
   topTri(batches[material], a, c, d, shadeColor, [uv[0], uv[2], uv[3]]);
+  if (mode === "double") {
+    const drop = (p) => [p[0], p[1] - 0.04, p[2]];
+    const under = shadeColor.clone().multiplyScalar(0.85);
+    bottomTri(batches[material], drop(a), drop(b), drop(c), under, [uv[0], uv[1], uv[2]]);
+    bottomTri(batches[material], drop(a), drop(c), drop(d), under, [uv[0], uv[2], uv[3]]);
+  }
 }
 
 export function rail(e, from, to, y, depth, shade) {
@@ -61,7 +72,7 @@ export function eaves(batches, sides, roofAt, depth) {
       const c = point(r, 0.05, -0.18);
       const d = point(l, 0.05, -0.18);
       if (Math.abs(a[1] - b[1]) > 0.42 || Math.abs(d[1] - a[1]) > 0.62) continue;
-      sheet(batches, "timber", a, b, c, d, 0x76624e);
+      sheet(batches, "timber", a, b, c, d, 0x76624e, "bottom");
       beam("zinc", a, b, 0.1, 0x868981);
       beam("timber", point(u, -0.08, -0.225), point(u, depth - 0.06, -0.205), 0.085, 0x78614d);
     }
@@ -74,7 +85,7 @@ export function createFacadeHelpers(site, batches) {
     window: facadeWindow,
     door,
     chimney,
-    sheet: (material, a, b, c, d, shade) => sheet(batches, material, a, b, c, d, shade),
+    sheet: (material, a, b, c, d, shade, mode = "top") => sheet(batches, material, a, b, c, d, shade, mode),
     rail,
     metalRail,
     eaves: (sides, roofAt, depth) => eaves(batches, sides, roofAt, depth),

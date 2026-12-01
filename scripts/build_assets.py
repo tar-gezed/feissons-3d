@@ -1170,6 +1170,66 @@ def bake_textures_webp() -> None:
     psnr_mt = _psnr_rgb(mt_rgb[:, :, :2], dec_mt[:, :, :2])
     print(f"  meadowTone.webp: {mt_path.stat().st_size:,} B (q={MEADOW_WEBP_QUALITY}, RG PSNR={psnr_mt:.2f} dB)")
 
+    bake_wide_patches_webp()
+
+
+def _periodic_fbm(res: int, base_cells: int, seed: int) -> np.ndarray:
+    """Periodic 4-octave Hermite-smoothstep FBM in [0, 1] matching noise.glsl octave weights."""
+    rng = np.random.default_rng(seed)
+    weights = (0.56, 0.27, 0.12, 0.05)
+    coords = np.arange(res, dtype=np.float64) / res
+    yy, xx = np.meshgrid(coords, coords, indexing="ij")
+    out = np.zeros((res, res), dtype=np.float64)
+    for k, w in enumerate(weights):
+        n = base_cells * (1 << k)
+        grid = rng.random((n, n), dtype=np.float64)
+        ux = xx * n
+        uy = yy * n
+        ix = np.floor(ux).astype(np.int32) % n
+        iy = np.floor(uy).astype(np.int32) % n
+        jx = (ix + 1) % n
+        jy = (iy + 1) % n
+        fx = ux - np.floor(ux)
+        fy = uy - np.floor(uy)
+        fx = fx * fx * (3.0 - 2.0 * fx)
+        fy = fy * fy * (3.0 - 2.0 * fy)
+        v00 = grid[iy, ix]
+        v10 = grid[iy, jx]
+        v01 = grid[jy, ix]
+        v11 = grid[jy, jx]
+        val = (v00 * (1.0 - fx) + v10 * fx) * (1.0 - fy) + (v01 * (1.0 - fx) + v11 * fx) * fy
+        out += w * val
+    return np.clip(out, 0.0, 1.0)
+
+
+def bake_wide_patches_webp() -> Path:
+    """Bake tileable 512x512 wide_patches.webp (R=wide 1777.78m period, G=patches 150m period, B=128)."""
+    res = 512
+    wide = _periodic_fbm(res, base_cells=32, seed=101)
+    patches = _periodic_fbm(res, base_cells=24, seed=202)
+    rgb = np.empty((res, res, 3), dtype=np.uint8)
+    rgb[:, :, 0] = np.rint(wide * 255.0).astype(np.uint8)
+    rgb[:, :, 1] = np.rint(patches * 255.0).astype(np.uint8)
+    rgb[:, :, 2] = 128
+    # Pre-compression wrap step across periodic border must stay within smooth 1-texel gradient bounds
+    for ch_idx, ch_name in ((0, "wide"), (1, "patches")):
+        arr_f = rgb[:, :, ch_idx].astype(np.float64) / 255.0
+        interior_step_x = float(np.max(np.abs(arr_f[:, 1:] - arr_f[:, :-1])))
+        interior_step_y = float(np.max(np.abs(arr_f[1:, :] - arr_f[:-1, :])))
+        wrap_step_x = float(np.max(np.abs(arr_f[:, 0] - arr_f[:, -1])))
+        wrap_step_y = float(np.max(np.abs(arr_f[0, :] - arr_f[-1, :])))
+        assert wrap_step_x <= interior_step_x + 1.0 / 255.0, f"{ch_name} X wrap step {wrap_step_x} > interior {interior_step_x}"
+        assert wrap_step_y <= interior_step_y + 1.0 / 255.0, f"{ch_name} Y wrap step {wrap_step_y} > interior {interior_step_y}"
+
+    out_path = TEX_DIR / "wide_patches.webp"
+    Image.fromarray(rgb, mode="RGB").save(out_path, "WEBP", quality=80, method=6)
+    dec = np.asarray(Image.open(out_path).convert("RGB"))
+    mae_r = float(np.mean(np.abs(rgb[:, :, 0].astype(np.float64) - dec[:, :, 0].astype(np.float64))))
+    mae_g = float(np.mean(np.abs(rgb[:, :, 1].astype(np.float64) - dec[:, :, 1].astype(np.float64))))
+    assert mae_r < 5.0 and mae_g < 5.0, f"wide_patches.webp decoded MAE too high: R={mae_r:.2f}, G={mae_g:.2f}"
+    print(f"  wide_patches.webp: {out_path.stat().st_size:,} B (q=80, MAE_R={mae_r:.2f}/255, MAE_G={mae_g:.2f}/255)")
+    return out_path
+
 
 # ---------------------------------------------------------------------------
 # Budget audit helper
@@ -1182,9 +1242,10 @@ def _brotli_and_gzip_sizes(paths: list[Path]) -> tuple[int, int, dict[str, tuple
     if missing:
         js = (
             "const fs=require('fs'),z=require('zlib');const out={};"
+            "const opts={params:{[z.constants.BROTLI_PARAM_LGWIN]:24}};"
             "for(const p of JSON.parse(process.argv[1])){"
             "const b=fs.readFileSync(p);"
-            "out[p]=[z.brotliCompressSync(b).length,z.gzipSync(b,{level:9}).length];}"
+            "out[p]=[z.brotliCompressSync(b,opts).length,z.gzipSync(b,{level:9}).length];}"
             "process.stdout.write(JSON.stringify(out));"
         )
         res = subprocess.run(
@@ -1219,6 +1280,7 @@ def measure_dist_budget() -> int:
         return -1
 
     shell_files = [dist_dir / "index.html"] + sorted((dist_dir / "chunks").glob("*.js"))
+    worker_files = sorted((dist_dir / "assets").glob("*.js"))
     stage1_terrain = [dist_dir / "assets" / "terrain" / f"terrain.{k}.bin" for k in STAGE1_GRIDS]
     stage2_terrain = [dist_dir / "assets" / "terrain" / "terrain.roadside.bin"]
     data_files = [
@@ -1234,15 +1296,19 @@ def measure_dist_budget() -> int:
     )
 
     b_shell, g_shell, d_shell = _brotli_and_gzip_sizes(shell_files)
+    b_workers, g_workers, d_workers = _brotli_and_gzip_sizes(worker_files)
     b_t1, g_t1, d_t1 = _brotli_and_gzip_sizes(stage1_terrain)
     b_t2, g_t2, d_t2 = _brotli_and_gzip_sizes(stage2_terrain)
     b_data, g_data, d_data = _brotli_and_gzip_sizes(data_files)
     b_tex = sum(p.stat().st_size for p in active_webp)
-    total_br = b_shell + b_t1 + b_t2 + b_data + b_tex
-    total_gz = g_shell + g_t1 + g_t2 + g_data + b_tex
+    total_br = b_shell + b_workers + b_t1 + b_t2 + b_data + b_tex
+    total_gz = g_shell + g_workers + g_t1 + g_t2 + g_data + b_tex
 
-    print("\n=== Active M2 Compressed HTTP Transfer Audit (dist/ Brotli + WebP) ===")
+    print("\n=== Active M3 Compressed HTTP Transfer Audit (dist/ Brotli + WebP) ===")
     print(f"  App Shell (index.html + chunks/*.js):       {b_shell:>10,} B br ({b_shell/1048576:.3f} MB) | {g_shell:>10,} B gz")
+    print(f"  Workers (assets/*.js):                      {b_workers:>10,} B br ({b_workers/1048576:.3f} MB) | {g_workers:>10,} B gz")
+    for k, (raw, br, gz) in d_workers.items():
+        print(f"    - {k:<28} raw={raw:>9,} B  br={br:>9,} B  gz={gz:>9,} B")
     print(f"  Stage 1 Terrain (11 .bin):                  {b_t1:>10,} B br ({b_t1/1048576:.3f} MB) | {g_t1:>10,} B gz")
     for k, (raw, br, gz) in d_t1.items():
         print(f"    - {k:<28} raw={raw:>9,} B  br={br:>9,} B  gz={gz:>9,} B")
@@ -1253,15 +1319,19 @@ def measure_dist_budget() -> int:
     print(f"  Active WebP Textures (excl. M4 norm/rough): {b_tex:>10,} B ({b_tex/1048576:.3f} MB)")
     for p in active_webp:
         print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
-    print(f"  TOTAL ACTIVE M2 HTTP BROTLI TRANSFER:       {total_br:>10,} B ({total_br/1048576:.3f} MB / 8.000 MB = 8,388,608 B)")
-    print(f"  TOTAL ACTIVE M2 HTTP GZIP TRANSFER:         {total_gz:>10,} B ({total_gz/1048576:.3f} MB)")
+    print(f"  TOTAL ACTIVE M3 HTTP BROTLI TRANSFER:       {total_br:>10,} B ({total_br/1048576:.3f} MB / 8.000 MB = 8,388,608 B)")
+    print(f"  TOTAL ACTIVE M3 HTTP GZIP TRANSFER:         {total_gz:>10,} B ({total_gz/1048576:.3f} MB)")
     return total_br
 
 
 def main() -> None:
     if "--audit-dist" in sys.argv:
         total = measure_dist_budget()
-        assert total <= 8 * 1024 * 1024, f"Active M2 HTTP Brotli transfer {total} > 8.0 MB!"
+        assert total <= 8 * 1024 * 1024, f"Active M3 HTTP Brotli transfer {total} > 8.0 MB!"
+        return
+
+    if "--bake-wide-patches" in sys.argv:
+        bake_wide_patches_webp()
         return
 
     print("[1/5] Loading transitional payloads...")

@@ -6,9 +6,17 @@ import glslNoise from "../shaders/noise.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
 
-export function physical(options, customization = {}) {
-  const mat = new T.MeshStandardMaterial(options);
-  const { vertex = "", transform = "", declarations = "", fragment = "", uniforms = {}, key = "" } = customization;
+function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = "alpine-fog") {
+  const mat = new MaterialCtor(options);
+  const {
+    vertex = "",
+    transform = "",
+    declarations = "",
+    fragment = "",
+    lightsEnd = "",
+    uniforms = {},
+    key = "",
+  } = customization;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uSun: { value: sunDirection } }, uniforms);
     shader.vertexShader = "varying vec3 vWorld;\n" + vertex + shader.vertexShader;
@@ -28,13 +36,27 @@ export function physical(options, customization = {}) {
     if (fragment) {
       shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n" + fragment);
     }
+    if (lightsEnd) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <lights_fragment_end>",
+        "#include <lights_fragment_end>\n" + lightsEnd
+      );
+    }
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       "outgoingLight=atmosphere(outgoingLight);\n#include <opaque_fragment>"
     );
   };
-  mat.customProgramCacheKey = () => key || "alpine-fog";
+  mat.customProgramCacheKey = () => key || defaultKey;
   return mat;
+}
+
+export function physical(options, customization = {}) {
+  return alpineMaterial(T.MeshStandardMaterial, options, customization, "alpine-fog");
+}
+
+export function lambert(options, customization = {}) {
+  return alpineMaterial(T.MeshLambertMaterial, options, customization, "alpine-fog-lambert");
 }
 
 const ALBEDO_TYPES = [
@@ -50,8 +72,18 @@ const ALBEDO_TYPES = [
   "sandstone",
 ];
 
-async function loadAlbedoTexture(loader, type, anisotropy) {
-  const tex = await loader.loadAsync(assetUrl(`assets/textures/${type}_albedo.webp`));
+async function loadDecodedTexture(url) {
+  const img = new Image();
+  img.decoding = "async";
+  img.src = url;
+  await img.decode();
+  const tex = new T.Texture(img);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+async function loadAlbedoTexture(type, anisotropy, renderer = null) {
+  const tex = await loadDecodedTexture(assetUrl(`assets/textures/${type}_albedo.webp`));
   tex.flipY = true;
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.colorSpace = T.SRGBColorSpace;
@@ -61,34 +93,44 @@ async function loadAlbedoTexture(loader, type, anisotropy) {
       tex.image = null;
     };
   }
+  renderer?.initTexture(tex);
   return [type, tex];
 }
 
-export async function materials({ anisotropy, groundDetail, roadDetailUniforms }) {
-  const loader = new T.TextureLoader();
+export async function materials({ anisotropy, groundDetail, roadDetailUniforms, renderer = null }) {
   const maps = Object.fromEntries(
-    await Promise.all(ALBEDO_TYPES.map((n) => loadAlbedoTexture(loader, n, anisotropy)))
+    await Promise.all(ALBEDO_TYPES.map((n) => loadAlbedoTexture(n, anisotropy, renderer)))
   );
   const mapped = (key, base = 0xffffff, bump = 0.04, roughness = 0.9, metalness = 0) =>
-    physical({ color: base, map: maps[key], bumpMap: maps[key], bumpScale: bump, roughness, metalness, vertexColors: true, side: T.DoubleSide });
+    physical({ color: base, map: maps[key], bumpMap: maps[key], bumpScale: bump, roughness, metalness, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide });
   const solid = (base, roughness = 0.8, metalness = 0) =>
-    physical({ color: base, roughness, metalness, vertexColors: true, side: T.DoubleSide });
+    physical({ color: base, roughness, metalness, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide });
   const detailUniform = { uGroundDetail: { value: groundDetail } };
   const detailSampler = "uniform sampler2D uGroundDetail;";
+  const isFastTerrain = quality.terrainShaderMode === "fast";
   const asphaltGround = physical(
-    { roughness: 0.98, side: T.DoubleSide },
+    { roughness: 0.98, side: T.FrontSide },
     {
-      key: "asphalt surface",
+      key: isFastTerrain ? "asphalt surface fast" : "asphalt surface",
       uniforms: roadDetailUniforms,
-      declarations: glslNoise + asphaltGLSL,
+      declarations:
+        (isFastTerrain ? "#define USE_WIDE_PATCHES_TEX\nuniform sampler2D uWidePatches;\n" : "") +
+        glslNoise +
+        asphaltGLSL,
       fragment: `vec2 xz=vWorld.xz;
-      float patches=fbm2(xz*.16),wide=fbm2(xz*.018),wear=n2(xz*1.15);
+      #ifdef USE_WIDE_PATCHES_TEX
+      float wide=texture2D(uWidePatches,xz*0.0005625).r;
+      float patches=texture2D(uWidePatches,xz*0.00666667).g;
+      #else
+      float patches=fbm2(xz*.16),wide=fbm2(xz*.018);
+      #endif
+      float wear=n2(xz*1.15);
       vec4 grains=groundGrains(xz,wide,patches);
       diffuseColor.rgb=asphaltColor(patches,wear,grains,roadWearAt(xz,dFdx(xz),dFdy(xz)),0.,roadVerge(wear,grains.b));`,
     }
   );
   const gravelGround = physical(
-    { roughness: 0.98, vertexColors: true, side: T.DoubleSide },
+    { roughness: 0.98, vertexColors: true, side: T.FrontSide },
     {
       key: "gravel apron",
       uniforms: detailUniform,
@@ -97,6 +139,16 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms }
       diffuseColor.rgb*=.47*(1.+aggregate*1.28);`,
     }
   );
+  const hedgeConfig = {
+    key: "clipped hedge foliage",
+    declarations: glslNoise,
+    fragment: `
+    vec2 uv=vec2(vWorld.x+vWorld.z*.72,vWorld.y-vWorld.z*.27);
+    float canopy=fbm2(uv*15.8);
+    float foliage=n2(uv*38.);
+    diffuseColor.rgb*=mix(vec3(.64,.73,.61),vec3(1.29,1.26,1.04),smoothstep(.26,.76,canopy*.64+foliage*.36));
+  `,
+  };
   return {
     plaster: mapped("plaster", 0xffffff, 0.035),
     stone: mapped("stone", 0xffffff, 0.13),
@@ -122,10 +174,11 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms }
       side: T.DoubleSide,
     }),
     paint: solid(0xffffff, 0.68),
+    paintThin: physical({ color: 0xffffff, roughness: 0.68, metalness: 0, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }),
     iron: solid(0xffffff, 0.53, 0.68),
     chrome: solid(0xffffff, 0.34, 0.63),
     sedum: physical(
-      { roughness: 0.98, vertexColors: true, side: T.DoubleSide },
+      { roughness: 0.98, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide },
       {
         key: "sedum roof",
         declarations: glslNoise,
@@ -134,21 +187,10 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms }
         diffuseColor.rgb=mix(vec3(.26,.213,.16),vec3(.29,.31,.115),amount)*(1.+(n2(p*39.)-.5)*.38);`,
       }
     ),
-    hedge: physical(
-      { roughness: 0.96, vertexColors: true, side: T.DoubleSide },
-      {
-        key: "clipped hedge foliage",
-        declarations: glslNoise,
-        fragment: `
-        vec2 uv=vec2(vWorld.x+vWorld.z*.72,vWorld.y-vWorld.z*.27);
-        float canopy=fbm2(uv*15.8);
-        float foliage=n2(uv*38.);
-        diffuseColor.rgb*=mix(vec3(.64,.73,.61),vec3(1.29,1.26,1.04),smoothstep(.26,.76,canopy*.64+foliage*.36));
-      `,
-      }
-    ),
+    hedge: physical({ roughness: 0.96, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide }, hedgeConfig),
+    hedgeLeaves: physical({ roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, hedgeConfig),
     churchPatina: physical(
-      { roughness: 0.57, metalness: 0.43, vertexColors: true, side: T.DoubleSide },
+      { roughness: 0.57, metalness: 0.43, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide },
       {
         key: "patinated copper shingles",
         declarations: glslNoise,
@@ -168,7 +210,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms }
       }
     ),
     rustedZinc: physical(
-      { map: maps.zinc, bumpMap: maps.zinc, bumpScale: 0.025, roughness: 0.76, metalness: 0.2, vertexColors: true, side: T.DoubleSide },
+      { map: maps.zinc, bumpMap: maps.zinc, bumpScale: 0.025, roughness: 0.76, metalness: 0.2, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide },
       {
         key: "oxidized corrugated sheet",
         declarations: glslNoise,
@@ -181,7 +223,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms }
       }
     ),
     streakedZinc: physical(
-      { map: maps.zinc, bumpMap: maps.zinc, bumpScale: 0.022, roughness: 0.84, metalness: 0.16, vertexColors: true, side: T.DoubleSide },
+      { map: maps.zinc, bumpMap: maps.zinc, bumpScale: 0.022, roughness: 0.84, metalness: 0.16, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide },
       {
         key: "streaked galvanized roof",
         declarations: glslNoise,
@@ -193,7 +235,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms }
       }
     ),
     water: physical(
-      { color: 0x476f72, roughness: 0.27, metalness: 0.27, transparent: true, opacity: 0.72, side: T.DoubleSide },
+      { color: 0x476f72, roughness: 0.27, metalness: 0.27, transparent: true, opacity: 0.72, side: T.FrontSide },
       {
         key: "stationary water",
         declarations: glslNoise,
@@ -203,7 +245,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms }
   };
 }
 
-export function addHouseMaterials({ mats, batches, architecture, Batch }) {
+export function addHouseMaterials({ mats, batches, architecture, Batch, renderer = null }) {
   // Same procedural maps as materials() builds (canvasMap is seeded by type): reuse them.
   const timber = mats.timber.map;
   const plaster = mats.plaster.map;
@@ -212,7 +254,8 @@ export function addHouseMaterials({ mats, batches, architecture, Batch }) {
     bumpMap: timber,
     bumpScale: 0.028,
     roughness: 0.86,
-    side: T.DoubleSide,
+    side: T.FrontSide,
+    shadowSide: T.DoubleSide,
     vertexColors: true,
     color: 0xb9a08c,
   });
@@ -221,7 +264,8 @@ export function addHouseMaterials({ mats, batches, architecture, Batch }) {
     bumpMap: plaster,
     bumpScale: 0.012,
     roughness: 0.95,
-    side: T.DoubleSide,
+    side: T.FrontSide,
+    shadowSide: T.DoubleSide,
     vertexColors: true,
   });
   const canvas = document.createElement("canvas");
@@ -247,9 +291,10 @@ export function addHouseMaterials({ mats, batches, architecture, Batch }) {
   ctx.putImageData(px, 0, 0);
   const grain = new T.CanvasTexture(canvas);
   grain.colorSpace = T.SRGBColorSpace;
-  mats.logEnd = physical({ map: grain, roughness: 0.95, vertexColors: true, side: T.DoubleSide });
+  renderer?.initTexture(grain);
+  mats.logEnd = physical({ map: grain, roughness: 0.95, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide });
   mats.homeGlass = physical(
-    { color: 0xaac5d9, roughness: 0.17, metalness: 0.32, side: T.DoubleSide, vertexColors: true },
+    { color: 0xaac5d9, roughness: 0.17, metalness: 0.32, side: T.FrontSide, shadowSide: T.DoubleSide, vertexColors: true },
     {
       key: "procedural house glazing",
       declarations: glslNoise,

@@ -1,10 +1,34 @@
-import { Color, Matrix4, Quaternion, Vector3 } from "three";
-import { clamp, smooth, noise, seedRandom } from "../core/utils.js";
-import { terrainGrids, setGridContext, ground } from "../world/terrainMath.js";
+import { clamp, smooth, terrainGrids, setGridContext, ground } from "../world/terrainMath.js";
 
 const TREE_TILE = 230;
 const TREE_MEGA = 4;
-const UP = new Vector3(0, 1, 0);
+
+const seedRandom = (initial) => {
+  let state = initial >>> 0;
+  return () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+};
+
+const noise = (x) => {
+  const n = Math.sin(x * 127.1 + 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+const srgbToLinear = (c) =>
+  c <= 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4);
+
+const hexLinear = (hex) => [
+  srgbToLinear(((hex >> 16) & 255) / 255),
+  srgbToLinear(((hex >> 8) & 255) / 255),
+  srgbToLinear((hex & 255) / 255),
+];
+
+const TINT_OAK = hexLinear(0xffe5a6);
+const TINT_WARM = hexLinear(0xffce83);
+const TINT_DECID = hexLinear(0xe8e3ba);
+const TINT_SPRUCE = hexLinear(0xdae8cf);
 
 let workerTrees = null;
 const surveyedTileCounts = new Map();
@@ -48,11 +72,6 @@ function decodeTreesAndCanopy(treesBuf, treesHeader, canopyBuf, treeCanopyHeader
 }
 
 function buildMegasFromTiles(tiles, surveyed) {
-  const placeQuat = new Quaternion();
-  const placeMatrix = new Matrix4();
-  const posVec = new Vector3();
-  const scaleVec = new Vector3();
-  const tint = new Color();
   const megas = new Map();
 
   for (const tile of tiles.values()) {
@@ -69,14 +88,29 @@ function buildMegasFromTiles(tiles, surveyed) {
           const h = height * 1.035;
           const defaultWidth = h * (type === 1 ? 0.86 + noise(x + z) * 0.38 : 0.83 + noise(x - z) * 0.31);
           const atlasWidth = type === 1 ? 0.54 : 0.46;
-          placeQuat.setFromAxisAngle(UP, major ? -bearing : noise(x * 9 + z * 3) * Math.PI * 2);
-          posVec.set(x, ground(x, z) - 0.1, z);
-          scaleVec.set(major ? major / atlasWidth : defaultWidth, h, minor ? minor / atlasWidth : defaultWidth);
-          placeMatrix.compose(posVec, placeQuat, scaleVec);
-          placeMatrix.toArray(matrices, i * 16);
+          const yaw = major ? -bearing : noise(x * 9 + z * 3) * Math.PI * 2;
+          const py = ground(x, z) - 0.1;
+          const sx = major ? major / atlasWidth : defaultWidth;
+          const sz = minor ? minor / atlasWidth : defaultWidth;
+          const cy = Math.cos(yaw);
+          const sy = Math.sin(yaw);
+          const mo = i * 16;
+          matrices[mo] = cy * sx;
+          matrices[mo + 2] = -sy * sx;
+          matrices[mo + 5] = h;
+          matrices[mo + 8] = sy * sz;
+          matrices[mo + 10] = cy * sz;
+          matrices[mo + 12] = x;
+          matrices[mo + 13] = py;
+          matrices[mo + 14] = z;
+          matrices[mo + 15] = 1;
           const warm = type === 1 && noise(x * 3.41 + z * 12.6) < 0.28;
-          tint.set(type === 2 ? 0xffe5a6 : warm ? 0xffce83 : type === 1 ? 0xe8e3ba : 0xdae8cf);
-          tint.multiplyScalar(0.77 + noise(x * 0.7 + z * 0.3) * 0.35).toArray(colors, i * 3);
+          const base = type === 2 ? TINT_OAK : warm ? TINT_WARM : type === 1 ? TINT_DECID : TINT_SPRUCE;
+          const k = 0.77 + noise(x * 0.7 + z * 0.3) * 0.35;
+          const co = i * 3;
+          colors[co] = base[0] * k;
+          colors[co + 1] = base[1] * k;
+          colors[co + 2] = base[2] * k;
         }
         instanceGroups.push({ type, variant, matrices, colors });
       }

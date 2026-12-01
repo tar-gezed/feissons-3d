@@ -1,4 +1,4 @@
-uniform sampler2D uLand0,uLand1,uLand2,uRoadCore,uRoadVillage,uMeadowTone,uLandFar;
+uniform sampler2D uLand0,uLand1,uLand2,uRoadCore,uRoadVillage,uMeadowTone,uLandFar,uWidePatches;
 uniform vec4 uBoxFar;
 uniform vec4 uBox0,uBox1,uBox2,uRoadCoreBox,uRoadVillageBox,uMeadowBox;
 uniform vec2 uRockXz;

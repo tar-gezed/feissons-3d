@@ -2,6 +2,7 @@ import { clamp, color, mix, noise, seedRandom } from "../../core/utils.js";
 import {
   ball,
   beam,
+  bottomTri,
   box,
   facadePanel,
   fixtureBox,
@@ -71,12 +72,12 @@ export function addSurveyHouse(ctx = null) {
     const a=roofCoord(u0,roofNear),b=roofCoord(u1,roofNear),c=roofCoord(u1,roofFar),d=roofCoord(u0,roofFar);
     topTri(batches.zinc,a,b,c,steel,[ru(u0,roofNear),ru(u1,roofNear),ru(u1,roofFar)]);
     topTri(batches.zinc,a,c,d,steel,[ru(u0,roofNear),ru(u1,roofFar),ru(u0,roofFar)]);
-    for(const [a,b] of [[roofNear,.01],[back-.015,roofFar]]){
+    {
       const under=(u,v)=>position(u,v,height(u,v)-.078);
-      const p=under(u0,a),q=under(u1,a),r=under(u1,b),t=under(u0,b);
+      const p=under(u0,roofNear),q=under(u1,roofNear),r=under(u1,roofFar),t=under(u0,roofFar);
       const shade=color(0x9d7961);
-      topTri(batches.homeTimber,p,q,r,shade,[ru(u0,a),ru(u1,a),ru(u1,b)]);
-      topTri(batches.homeTimber,p,r,t,shade,[ru(u0,a),ru(u1,b),ru(u0,b)]);
+      bottomTri(batches.homeTimber,p,q,r,shade,[ru(u0,roofNear),ru(u1,roofNear),ru(u1,roofFar)]);
+      bottomTri(batches.homeTimber,p,r,t,shade,[ru(u0,roofNear),ru(u1,roofFar),ru(u0,roofFar)]);
     }
     for(const v of [roofNear,roofFar]){
       localBeam("zinc",[u0,v,height(u0,v)-.058],[u1,v,height(u1,v)-.058],.132,0xb8c0bc,false,.083);
@@ -354,20 +355,22 @@ export function addSurveyHouse(ctx = null) {
       const t0=k/n,t1=(k+1)/n,s0=t0*wallLen,s1=t1*wallLen,b0=botAt(t0),b1=botAt(t1);
       for(const d of [-half,half]){
         const q=[P(t0,d,b0),P(t1,d,b1),P(t1,d,topH),P(t0,d,topH)],w=[uv(s0,b0),uv(s1,b1),uv(s1,topH),uv(s0,topH)];
-        batches.stone.quad(...q,stoneShade,w);batches.stone.quad(q[3],q[2],q[1],q[0],stoneShade,[w[3],w[2],w[1],w[0]]);
+        if(d>0)batches.stone.quad(q[3],q[2],q[1],q[0],stoneShade,[w[3],w[2],w[1],w[0]]);
+        else batches.stone.quad(...q,stoneShade,w);
       }
       if(!cap)continue;
       const c=[P(t0,-half-.03,topH+.07),P(t1,-half-.03,topH+.07),P(t1,half+.03,topH+.07),P(t0,half+.03,topH+.07)];
       batches.stone.quad(...c,capShade,[uv(s0,0),uv(s1,0),uv(s1,.5),uv(s0,.5)]);
-      batches.stone.quad(c[3],c[2],c[1],c[0],capShade);
       for(const d of [-half-.03,half+.03]){
         const f=[P(t0,d,topH),P(t1,d,topH),P(t1,d,topH+.07),P(t0,d,topH+.07)];
-        batches.stone.quad(...f,capShade);batches.stone.quad(f[3],f[2],f[1],f[0],capShade);
+        if(d>0)batches.stone.quad(f[3],f[2],f[1],f[0],capShade);
+        else batches.stone.quad(...f,capShade);
       }
     }
     for(const t of [0,1]){
       const b=botAt(t),e=[P(t,-half,b),P(t,half,b),P(t,half,topH),P(t,-half,topH)],w=[uv(0,b),uv(2*half,b),uv(2*half,topH),uv(0,topH)];
-      batches.stone.quad(...e,stoneShade,w);batches.stone.quad(e[3],e[2],e[1],e[0],stoneShade,[w[3],w[2],w[1],w[0]]);
+      if(t===0)batches.stone.quad(e[3],e[2],e[1],e[0],stoneShade,[w[3],w[2],w[1],w[0]]);
+      else batches.stone.quad(...e,stoneShade,w);
     }
   }
   // Narrow terrain-blended olive turf fill behind retaining wall where LiDAR terrain drops below 7.86
@@ -507,10 +510,10 @@ export function addSurveyHouse(ctx = null) {
     for(let i=0;i<count;i++){
       const a=profile[i],b=profile[(i+1)%count];
       const p=(r,vv)=>position(u+r[0],vv,h+r[1]);
-      batches.homeTimber.quad(p(a,ends[0]),p(b,ends[0]),p(b,ends[1]),p(a,ends[1]),color(0x74604f));
+      batches.homeTimber.quad(p(a,ends[1]),p(b,ends[1]),p(b,ends[0]),p(a,ends[0]),color(0x74604f));
       const mid=position(u,ends[0]-.007,h);
       const uv=(t)=>[.5+t[0]/(r*2.25),.5+t[1]/(r*2.25)];
-      batches.logEnd.tri(mid,p(b,ends[0]),p(a,ends[0]),q,[[.5,.5],uv(b),uv(a)]);
+      batches.logEnd.tri(mid,p(a,ends[0]),p(b,ends[0]),q,[[.5,.5],uv(a),uv(b)]);
     }
   }
   for(const [x0,x1,rows] of [[wLeft+.27,-.23,7],[-.20,2.4,6],[2.5,wRight-.24,7]]){
@@ -576,21 +579,23 @@ export function addSurveyHouse(ctx = null) {
     const A=hedgeSamples[i],B=hedgeSamples[i+1];
     for(const side of [-1,1]){
       for(const [bottom,high] of [[0,.38],[.38,.74],[.74,.94],[.94,1]]){
-        batches.hedge.quad(hedgePt(A,side,bottom),hedgePt(B,side,bottom),hedgePt(B,side,high),hedgePt(A,side,high),hedgetint);
+        if(side<0)batches.hedge.quad(hedgePt(A,side,bottom),hedgePt(B,side,bottom),hedgePt(B,side,high),hedgePt(A,side,high),hedgetint);
+        else batches.hedge.quad(hedgePt(B,side,bottom),hedgePt(A,side,bottom),hedgePt(A,side,high),hedgePt(B,side,high),hedgetint);
       }
     }
-    batches.hedge.quad(hedgePt(A,-1,1),hedgePt(A,1,1),hedgePt(B,1,1),hedgePt(B,-1,1),hedgetint);
+    batches.hedge.quad(hedgePt(A,-1,1),hedgePt(B,-1,1),hedgePt(B,1,1),hedgePt(A,1,1),hedgetint);
     for(let j=0;j<15;j++){
       const s=random()<.5?A:B,side=j%2===0?-1:1,f=.18+.82*random();
       const [x,y,z]=hedgePt(s,side,f);
       const blade=.022+random()*.038;
       const stem=position(s.hu+s.nu*side*(s.w+.045),s.hv+s.nv*side*(s.w+.045),y+.014);
       const hue=hedgetint.clone().multiplyScalar(.74+random()*.62);
-      batches.hedge.tri([x-ax*blade,y-.025,z-az*blade],stem,[x+ax*blade,y+.035,z+az*blade],hue,[[0,0],[.5,1],[1,0]]);
+      batches.hedgeLeaves.tri([x-ax*blade,y-.025,z-az*blade],stem,[x+ax*blade,y+.035,z+az*blade],hue,[[0,0],[.5,1],[1,0]]);
     }
   }
-  for(const S of [hedgeSamples[0],hedgeSamples[hedgeSegments]]){
-    batches.hedge.quad(hedgePt(S,-1,0),hedgePt(S,1,0),hedgePt(S,1,1),hedgePt(S,-1,1),hedgetint);
+  for(const [idx,S] of [[0,hedgeSamples[0]],[1,hedgeSamples[hedgeSegments]]]){
+    if(idx===0)batches.hedge.quad(hedgePt(S,1,0),hedgePt(S,-1,0),hedgePt(S,-1,1),hedgePt(S,1,1),hedgetint);
+    else batches.hedge.quad(hedgePt(S,-1,0),hedgePt(S,1,0),hedgePt(S,1,1),hedgePt(S,-1,1),hedgetint);
   }
   // Small dark conifer/shrub poking above hedge near NW corner & red bricks at hedge start
   const [sx,sy,sz]=position(-3.05,9.55,12.05);
@@ -599,7 +604,10 @@ export function addSurveyHouse(ctx = null) {
   // Translucent sheet near the north-west corner of the roof (2020 drone view).
   {
     const p=(u,v)=>position(u,v,height(u,v)+.028);
-    batches.paint.quad(p(-4.45,9.25),p(-3.20,9.25),p(-3.20,10.15),p(-4.45,10.15),color(0xb7d0e2));
+    const q=[p(-4.45,9.25),p(-3.20,9.25),p(-3.20,10.15),p(-4.45,10.15)];
+    const col=color(0xb7d0e2);
+    topTri(batches.paintThin,q[0],q[1],q[2],col,[[0,0],[1,0],[1,1]]);
+    topTri(batches.paintThin,q[0],q[2],q[3],col,[[0,0],[1,1],[0,1]]);
   }
   // Roof snow guards on main roof
   for(const [u0,u1] of [[roofLeft+.27,crown-.18],[crown+.18,roofRight-.26]]){

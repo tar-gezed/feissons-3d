@@ -16,13 +16,16 @@ export function edgeDist(b, x, z) {
 export const terrainGrids = new Map();
 
 let currentGeo = null;
-// Box around the roadside patches: points outside it skip their loop (labels and the free
-// camera call ground() thousands of times per frame).
+// Box and spatial grid around the roadside patches: points outside it skip their loop, and points
+// inside only check patches overlapping their 64 m cell (preserving exact roadsideTerrain order).
 let roadsideBounds = null;
+let roadsideGrid = null;
+const ROADSIDE_CELL = 64;
 
 export function setGridContext(geo) {
   currentGeo = geo;
   roadsideBounds = null;
+  roadsideGrid = null;
 }
 
 export function getGridContext() {
@@ -31,6 +34,7 @@ export function getGridContext() {
 
 export function resetRoadsideBounds() {
   roadsideBounds = null;
+  roadsideGrid = null;
 }
 
 export function decodeGradBytes(bytes, entry) {
@@ -172,7 +176,7 @@ export function surveyGround(x, z) {
     let minZ = Infinity;
     let maxX = -Infinity;
     let maxZ = -Infinity;
-    let count = 0;
+    const patches = [];
     for (const key of currentGeo.roadsideTerrain || []) {
       const patch = terrainGrids.get(key);
       if (!patch) continue;
@@ -181,15 +185,40 @@ export function surveyGround(x, z) {
       minZ = Math.min(minZ, z0);
       maxX = Math.max(maxX, x1);
       maxZ = Math.max(maxZ, z1);
-      count++;
+      patches.push(patch);
     }
-    if (count > 0) roadsideBounds = [minX, minZ, maxX, maxZ];
+    if (patches.length > 0) {
+      roadsideBounds = [minX, minZ, maxX, maxZ];
+      const cols = Math.floor((maxX - minX) / ROADSIDE_CELL) + 1;
+      const rows = Math.floor((maxZ - minZ) / ROADSIDE_CELL) + 1;
+      const cells = new Array(cols * rows);
+      for (const patch of patches) {
+        const [x0, z0, x1, z1] = patch.box;
+        const c0 = Math.max(0, Math.floor((x0 - minX) / ROADSIDE_CELL));
+        const c1 = Math.min(cols - 1, Math.floor((x1 - minX) / ROADSIDE_CELL));
+        const r0 = Math.max(0, Math.floor((z0 - minZ) / ROADSIDE_CELL));
+        const r1 = Math.min(rows - 1, Math.floor((z1 - minZ) / ROADSIDE_CELL));
+        for (let r = r0; r <= r1; r++) {
+          for (let c = c0; c <= c1; c++) {
+            const idx = r * cols + c;
+            if (!cells[idx]) cells[idx] = [patch];
+            else cells[idx].push(patch);
+          }
+        }
+      }
+      roadsideGrid = { minX, minZ, cols, cells };
+    }
   }
   if (roadsideBounds && inBox(roadsideBounds, x, z)) {
-    for (const key of currentGeo?.roadsideTerrain || []) {
-      const patch = terrainGrids.get(key);
-      if (patch && inBox(patch.box, x, z)) {
-        return edgeSmoothing(patch.box, 2, x, z, (a, b) => roadsideGround(patch, a, b), villageGround);
+    const c = Math.floor((x - roadsideGrid.minX) / ROADSIDE_CELL);
+    const r = Math.floor((z - roadsideGrid.minZ) / ROADSIDE_CELL);
+    const cell = roadsideGrid.cells[r * roadsideGrid.cols + c];
+    if (cell) {
+      for (let i = 0; i < cell.length; i++) {
+        const patch = cell[i];
+        if (inBox(patch.box, x, z)) {
+          return edgeSmoothing(patch.box, 2, x, z, (a, b) => roadsideGround(patch, a, b), villageGround);
+        }
       }
     }
   }

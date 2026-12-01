@@ -19,6 +19,7 @@ export function createFlightController({
   viewsDock,
   showViewDetails,
   updateBearing,
+  onPoseApplied = null,
   invalidate,
   onFinishExploration,
 }) {
@@ -119,7 +120,10 @@ export function createFlightController({
     if (!state.cameraFlight) return;
     const { view, pose, arrived } = state.cameraFlight;
     state.cameraFlight = null;
-    if (land) applyCameraPose(state, { ...pose, fov: framedFov(pose.fov, state.camera.aspect) });
+    if (land) {
+      applyCameraPose(state, { ...pose, fov: framedFov(pose.fov, state.camera.aspect) });
+      onPoseApplied?.(state.camera);
+    }
     if (showDetails && !arrived) showViewDetails(view, pose.target);
     stage.classList.remove("is-flying", "is-arriving");
     viewsDock.style.removeProperty("--flight-progress");
@@ -150,6 +154,7 @@ export function createFlightController({
       applyCameraPose(state, { ...pose, fov: framedFov(pose.fov, state.camera.aspect) });
       showViewDetails(view, pose.target);
       updateBearing(state.camera);
+      onPoseApplied?.(state.camera);
     }
     invalidate();
   }

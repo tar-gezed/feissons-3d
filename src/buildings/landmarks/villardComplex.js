@@ -1,5 +1,6 @@
 import { color, mix } from "../../core/utils.js";
-import { beam, box, facadePanel, fitWallTop, fixtureBox, segment, topTri, windowFrame } from "../primitives.js";
+import { beam, bottomTri, box, facadePanel, fitWallTop, fixtureBox, segment, topTri, windowFrame } from "../primitives.js";
+import { emitOrientedStep, planesHeightAt } from "../roofs.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 import { addStreetFacade } from "../facades/index.js";
 
@@ -10,16 +11,22 @@ export function addVillardComplex(ctx = null) {
   // Street View 0kBZla / EBiHEQ / Pus67R (2024): dark teal-grey corrugated sheet on every roof plane.
   const colorFor = [0x5f7076, 0x66777d, 0x5a6a70, 0x5c6c72, 0x627379, 0x5e6f75];
   const uv = ([x, y, z]) => [(x * 0.8448 + z * 0.5351) * 0.31, (-x * 0.5351 + z * 0.8448) * 0.3 + y * 0.11];
+  const drop = ([x, y, z]) => [x, y - 0.06, z];
   for (const [j, vertices] of planes.entries()) {
     const shade = color(colorFor[j]);
+    const isCanopy = j >= 4;
+    const underBatch = isCanopy ? batches.zinc : batches.timber;
+    const underShade = isCanopy ? shade.clone().multiplyScalar(0.8) : color(0x3a241a);
     for (let i = 0; i < vertices.length; i += 9) {
       const a = toWorld(vertices.slice(i, i + 3));
       const b = toWorld(vertices.slice(i + 3, i + 6));
       const c = toWorld(vertices.slice(i + 6, i + 9));
       topTri(batches.zinc, a, b, c, shade, [uv(a), uv(b), uv(c)]);
+      bottomTri(underBatch, drop(a), drop(b), drop(c), underShade, [uv(a), uv(b), uv(c)]);
     }
   }
-  for (const vertices of steps) batches.timber.quad(...vertices.map(toWorld), color(0x785345));
+  const stepHeightAt = (x, z) => planesHeightAt(planes, x, z);
+  for (const vertices of steps) emitOrientedStep(batches.timber, vertices.map(toWorld), color(0x785345), stepHeightAt);
 
   // Extended SW gable overhang + dark soffit + purlins + ridge chimney on the foreground house block (Planes 2 & 3)
   const L_b = [51.65, 34.28, 168.21];
@@ -40,9 +47,13 @@ export function addVillardComplex(ctx = null) {
   topTri(batches.zinc, L_b, R_f, L_f, vergeCol, [uv(L_b), uv(R_f), uv(L_f)]);
   topTri(batches.zinc, R_b, S_b, S_f, vergeCol, [uv(R_b), uv(S_b), uv(S_f)]);
   topTri(batches.zinc, R_b, S_f, R_f, vergeCol, [uv(R_b), uv(S_f), uv(R_f)]);
-  batches.timber.quad(L_f, R_f, R_b, L_b, soffitCol);
-  batches.timber.quad(R_f, S_f, S_b, R_b, soffitCol);
-  batches.timber.quad(L_nw, L_ne, L_ne_b, L_nw_b, soffitCol);
+  const sUv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  bottomTri(batches.timber, L_f, R_f, R_b, soffitCol, [sUv[0], sUv[1], sUv[2]]);
+  bottomTri(batches.timber, L_f, R_b, L_b, soffitCol, [sUv[0], sUv[2], sUv[3]]);
+  bottomTri(batches.timber, R_f, S_f, S_b, soffitCol, [sUv[0], sUv[1], sUv[2]]);
+  bottomTri(batches.timber, R_f, S_b, R_b, soffitCol, [sUv[0], sUv[2], sUv[3]]);
+  bottomTri(batches.timber, L_nw, L_ne, L_ne_b, soffitCol, [sUv[0], sUv[1], sUv[2]]);
+  bottomTri(batches.timber, L_nw, L_ne_b, L_nw_b, soffitCol, [sUv[0], sUv[2], sUv[3]]);
   // Gable bargeboard fascia & projecting purlin beams
   beam("timber", L_f, R_f, 0.09, purlinCol, false, 0.14);
   beam("timber", R_f, S_f, 0.09, purlinCol, false, 0.14);
@@ -112,7 +123,14 @@ export function addVillardComplex(ctx = null) {
           const sB = e.at(7.45, 26.82, 0.02);
           const sC = e.at(7.45, 26.08, 1.72);
           const sD = e.at(1.75, 26.08, 1.72);
-          batches.zinc.quad(sD, sC, sB, sA, color(0x4e545b));
+          const shedCol = color(0x4e545b);
+          const shedUnder = shedCol.clone().multiplyScalar(0.85);
+          const shedUv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+          topTri(batches.zinc, sA, sB, sC, shedCol, [shedUv[0], shedUv[1], shedUv[2]]);
+          topTri(batches.zinc, sA, sC, sD, shedCol, [shedUv[0], shedUv[2], shedUv[3]]);
+          const drop = (p) => [p[0], p[1] - 0.04, p[2]];
+          bottomTri(batches.zinc, drop(sA), drop(sB), drop(sC), shedUnder, [shedUv[0], shedUv[1], shedUv[2]]);
+          bottomTri(batches.zinc, drop(sA), drop(sC), drop(sD), shedUnder, [shedUv[0], shedUv[2], shedUv[3]]);
           for (const px of [1.85, 4.6, 7.35]) fixtureBox(e, "timber", px, shedBase + 0.95, 1.54, 0.11, 2.0, 0.11, 0x2e1c14);
         } else if (e.len > 1.8) {
           // Wall 3 left end bay

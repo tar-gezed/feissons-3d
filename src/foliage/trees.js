@@ -1,13 +1,13 @@
 import * as T from "three";
 import { clamp, smooth, noise, seedRandom, vector, up, timeSlicer } from "../core/utils.js";
 import { indexedGeometry } from "../buildings/batch.js";
-import { physical } from "../materials/materials.js";
+import { physical, lambert } from "../materials/materials.js";
 import { absAssetUrl, assetUrl, ground, terrainGrids } from "../world/grids.js";
 import { treeGeometry } from "./treeGeometry.js";
 import treeFadeGLSL from "../shaders/treeFade.glsl?raw";
 
 // Tree tiles are 230 m squares. Close tiles (< treeNear) show the detailed LOD1 and cast
-// shadows; further tiles show the 12-triangle LOD0 up to treeFar. LOD0 is also merged into
+// shadows; further tiles show the cutout LOD0 up to treeFar. LOD0 is also merged into
 // 920 m "mega tiles" (4 x 4 tiles): when every tile of a mega tile would show LOD0, a single
 // mesh per species/variant replaces up to 16 per-tile meshes. Tiles of a mega tile that
 // straddles a threshold keep their individual meshes, so the result is identical per tile.
@@ -34,11 +34,12 @@ export function treeMesh(geometry, material, matrices, colors, detailed) {
   return mesh;
 }
 
-export function treeGroup(tile, qualityLevel, { treeGeometries, foliageMaterials, foliage }) {
+export function treeGroup(tile, qualityLevel, { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage }) {
   const group = new T.Group();
+  const mats = qualityLevel === 0 ? foliageMaterialsLow : foliageMaterials;
   for (const { type, variant, matrices, colors } of tile.instances) {
     group.add(
-      treeMesh(treeGeometries[type][qualityLevel][variant], foliageMaterials[type][variant], matrices, colors, qualityLevel === 1)
+      treeMesh(treeGeometries[type][qualityLevel][variant], mats[type][variant], matrices, colors, qualityLevel === 1)
     );
   }
   freezeMatrices(group);
@@ -111,7 +112,37 @@ export async function addMaskedForest(place, { geo, forestFarTexture, quality, s
   }
 }
 
-export function createTreeSystem({ quality, anisotropy, foliage, geo, textureURLs, pool }) {
+export function preloadFoliageImages() {
+  const promises = [];
+  for (let type = 0; type < 3; type++) {
+    for (let variant = 0; variant < 2; variant++) {
+      const url = assetUrl(`assets/textures/foliage_${type}_${variant}.webp`);
+      promises.push(
+        (async () => {
+          const img = new Image();
+          img.decoding = "async";
+          img.src = url;
+          await img.decode();
+          return { type, variant, img };
+        })()
+      );
+    }
+  }
+  return Promise.all(promises);
+}
+
+export function createTreeSystem({
+  quality,
+  anisotropy,
+  foliage,
+  geo,
+  textureURLs,
+  pool,
+  renderer = null,
+  foliageImagesPromise = null,
+  surveyedPromise = null,
+  maskedForestPromise = null,
+}) {
   // Trees shrink to nothing between quality.treeFade[0] and [1] (camera distance to the trunk),
   // so the far limit is a gradient. Below the first distance the scale factor is exactly 1.
   const treeFadeUniform = { value: new T.Vector2(...quality.treeFade) };
@@ -119,61 +150,74 @@ export function createTreeSystem({ quality, anisotropy, foliage, geo, textureURL
   const treeFrustum = new T.Frustum();
   const treeViewProjection = new T.Matrix4();
   let foliageMaterials = null;
+  let foliageMaterialsLow = null;
   let treeGeometries = null;
+  let assetsPromise = null;
 
-  async function ensureFoliageAssets() {
-    if (foliageMaterials && treeGeometries) return;
-    const loader = new T.TextureLoader();
-    const texPromises = [];
-    for (let type = 0; type < 3; type++) {
-      for (let variant = 0; variant < 2; variant++) {
-        texPromises.push(
-          loader.loadAsync(assetUrl(`assets/textures/foliage_${type}_${variant}.webp`)).then((map) => {
-            map.flipY = true;
-            map.colorSpace = T.SRGBColorSpace;
-            map.anisotropy = anisotropy(8);
-            if (quality.releaseCpuCopies) {
-              map.onUpdate = () => {
-                map.image = null;
-              };
-            }
-            return { type, variant, map };
-          })
+  function ensureFoliageAssets() {
+    if (assetsPromise) return assetsPromise;
+    assetsPromise = (async () => {
+      if (foliageMaterials && foliageMaterialsLow && treeGeometries) return;
+      const loadedImgs = await (foliageImagesPromise ?? preloadFoliageImages());
+      const loaded = loadedImgs.map(({ type, variant, img }) => {
+        const map = new T.Texture(img);
+        map.needsUpdate = true;
+        map.flipY = true;
+        map.colorSpace = T.SRGBColorSpace;
+        map.anisotropy = anisotropy(8);
+        if (quality.releaseCpuCopies) {
+          map.onUpdate = () => {
+            map.image = null;
+          };
+        }
+        renderer?.initTexture(map);
+        return { type, variant, map };
+      });
+      foliageMaterials = Array.from({ length: 3 }, () => [null, null]);
+      foliageMaterialsLow = Array.from({ length: 3 }, () => [null, null]);
+      for (const { type, variant, map } of loaded) {
+        foliageMaterials[type][variant] = physical(
+          { map, alphaTest: 0.38, alphaToCoverage: true, roughness: 0.99, vertexColors: true, side: T.DoubleSide },
+          {
+            key: "foliage " + type + " " + variant,
+            fragment: "diffuseColor.rgb*=1.27;",
+            vertex: "uniform vec2 uTreeFade;\n",
+            transform: treeFadeGLSL,
+            uniforms: { uTreeFade: treeFadeUniform },
+          }
+        );
+        foliageMaterialsLow[type][variant] = lambert(
+          { map, alphaTest: 0.38, alphaToCoverage: true, vertexColors: true, side: T.DoubleSide },
+          {
+            key: "foliage-lod0 " + type + " " + variant,
+            fragment: "diffuseColor.rgb*=1.27;",
+            vertex: "uniform vec2 uTreeFade;\n",
+            transform: treeFadeGLSL,
+            lightsEnd: "reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(0.240,0.178,0.235);",
+            uniforms: { uTreeFade: treeFadeUniform },
+          }
         );
       }
-    }
-    const loaded = await Promise.all(texPromises);
-    foliageMaterials = Array.from({ length: 3 }, () => [null, null]);
-    for (const { type, variant, map } of loaded) {
-      foliageMaterials[type][variant] = physical(
-        { map, alphaTest: 0.38, alphaToCoverage: true, roughness: 0.99, vertexColors: true, side: T.DoubleSide },
-        {
-          key: "foliage " + type + " " + variant,
-          fragment: "diffuseColor.rgb*=1.27;",
-          vertex: "uniform vec2 uTreeFade;\n",
-          transform: treeFadeGLSL,
-          uniforms: { uTreeFade: treeFadeUniform },
-        }
+      // Indexed like the batches: the same triangles in the same order, a third fewer vertices to
+      // transform (each quad of a tree shares two corners), which counts with 100 k instances in view.
+      treeGeometries = Array.from({ length: 3 }, (_, type) =>
+        Array.from({ length: 2 }, (_, qLevel) =>
+          Array.from({ length: 2 }, (_, variant) => indexedGeometry(treeGeometry(type, qLevel, variant)))
+        )
       );
-    }
-    // Indexed like the batches: the same triangles in the same order, a third fewer vertices to
-    // transform (each quad of a tree shares two corners), which counts with 100 k instances in view.
-    treeGeometries = Array.from({ length: 3 }, (_, type) =>
-      Array.from({ length: 2 }, (_, qLevel) =>
-        Array.from({ length: 2 }, (_, variant) => indexedGeometry(treeGeometry(type, qLevel, variant)))
-      )
-    );
+    })();
+    return assetsPromise;
   }
 
   function ingestWorkerMegas(workerMegas, buildSurveyedHigh = true) {
-    const ctx = { treeGeometries, foliageMaterials, foliage };
+    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
     for (const wm of workerMegas) {
       const megaGroup = new T.Group();
       for (const entry of wm.lod0) {
         megaGroup.add(
           treeMesh(
             treeGeometries[entry.type][0][entry.variant],
-            foliageMaterials[entry.type][entry.variant],
+            foliageMaterialsLow[entry.type][entry.variant],
             entry.matrices,
             entry.colors,
             false
@@ -224,21 +268,24 @@ export function createTreeSystem({ quality, anisotropy, foliage, geo, textureURL
   async function addTrees() {
     const [, res] = await Promise.all([
       ensureFoliageAssets(),
-      pool.runForest("buildSurveyed", {
-        lowCanopy: geo.lowCanopy,
-        cupules: geo.landmarks.cupules,
-      }),
+      surveyedPromise ??
+        pool.runForest("buildSurveyed", {
+          lowCanopy: geo.lowCanopy,
+          cupules: geo.landmarks.cupules,
+        }),
     ]);
     ingestWorkerMegas(res.megas, true);
   }
 
-  async function addMaskedForestStage2() {
+  async function addMaskedForestStage2(overridePromise = null) {
     await ensureFoliageAssets();
     const forestFarPath = textureURLs?.forestFar || geo.orthophotos?.forestFar;
-    const res = await pool.runForest("buildMaskedForest", {
-      forestFarUrl: absAssetUrl(forestFarPath),
-      forestRadius: quality.forestRadius,
-    });
+    const res = await (overridePromise ??
+      maskedForestPromise ??
+      pool.runForest("buildMaskedForest", {
+        forestFarUrl: absAssetUrl(forestFarPath),
+        forestRadius: quality.forestRadius,
+      }));
     ingestWorkerMegas(res.megas, false);
   }
 
@@ -248,7 +295,7 @@ export function createTreeSystem({ quality, anisotropy, foliage, geo, textureURL
     treeFrustum.setFromProjectionMatrix(treeViewProjection, camera.coordinateSystem, camera.reversedDepth);
     const cx = camera.position.x;
     const cz = camera.position.z;
-    const ctx = { treeGeometries, foliageMaterials, foliage };
+    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
     for (const mega of treeMegas) {
       const distance = Math.hypot(cx - mega.x, cz - mega.z);
       const state = coarseTreeFar
@@ -287,6 +334,8 @@ export function createTreeSystem({ quality, anisotropy, foliage, geo, textureURL
   }
 
   return {
+    ensureFoliageAssets,
+    getMaterials: () => ({ foliageMaterials, foliageMaterialsLow }),
     addTrees,
     addMaskedForestStage2,
     updateTreeLevels,

@@ -157,7 +157,26 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
     const b = toWorld(eaves, i + 3);
     const c = [b[0], b[1] - 0.12, b[2]];
     const d = [a[0], a[1] - 0.12, a[2]];
-    undersideBatch.quad(a, b, c, d, fascia);
+    const dx = b[0] - a[0];
+    const dz = b[2] - a[2];
+    const len = Math.hypot(dx, dz);
+    let flip = false;
+    if (len > 1e-6) {
+      const nx = dz / len;
+      const nz = -dx / len;
+      const mx = (a[0] + b[0]) * 0.5;
+      const mz = (a[2] + b[2]) * 0.5;
+      for (const dist of [0.08, 0.03, 0.25]) {
+        const cPlus = roofCovers(roof.mesh, mx + nx * dist, mz + nz * dist);
+        const cMinus = roofCovers(roof.mesh, mx - nx * dist, mz - nz * dist);
+        if (cPlus !== cMinus) {
+          flip = cPlus;
+          break;
+        }
+      }
+    }
+    if (flip) undersideBatch.quad(b, a, d, c, fascia);
+    else undersideBatch.quad(a, b, c, d, fascia);
     // Gable verges (sloping eaves): the ridge, middle and wall-plate purlins of Savoie roofs run out
     // through the gable and carry the verge, their ends showing under the overhang.
     const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
@@ -204,10 +223,81 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
   // photographs show the upper wall rendered (stepWall = [batch name, colour]).
   const stepBatch = batches[stepWall?.[0] ?? "timber"];
   const stepShade = stepWall ? stepWall[1] : timber;
+  const heightAt = (x, z) => roofHeightAt(roof.mesh, x, z);
   for (const face of roof.steps ?? []) {
-    const [a, b, c, d] = face.map(([x, z, y]) => [x, y, z]);
-    if (d) stepBatch.quad(a, b, c, d, stepShade);
-    else stepBatch.tri(a, b, c, stepShade, [[a[0] + a[2], a[1]], [b[0] + b[2], b[1]], [c[0] + c[2], c[1]]]);
+    emitOrientedStep(stepBatch, face.map(([x, z, y]) => [x, y, z]), stepShade, heightAt);
+  }
+}
+
+export function planesHeightAt(planes, x, z) {
+  let best = null;
+  for (const mesh of planes) {
+    const h = roofHeightAt(mesh, x, z);
+    if (h !== null && (best === null || h > best)) best = h;
+  }
+  return best;
+}
+
+export function emitOrientedStep(batch, pts, shade, heightAt, uvs = undefined) {
+  const a = pts[0];
+  const b = pts[1];
+  const c = pts[2];
+  const d = pts[3];
+  const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  let nx = e1[1] * e2[2] - e1[2] * e2[1];
+  let nz = e1[0] * e2[1] - e1[1] * e2[0];
+  if (Math.hypot(nx, nz) < 1e-6 && d) {
+    const e3 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+    nx = e1[1] * e3[2] - e1[2] * e3[1];
+    nz = e1[0] * e3[1] - e1[1] * e3[0];
+  }
+  const hn = Math.hypot(nx, nz);
+  let flip = false;
+  if (hn > 1e-6 && heightAt) {
+    const ux = nx / hn;
+    const uz = nz / hn;
+    let cx = 0;
+    let cy = 0;
+    let cz = 0;
+    for (const p of pts) {
+      cx += p[0];
+      cy += p[1];
+      cz += p[2];
+    }
+    cx /= pts.length;
+    cy /= pts.length;
+    cz /= pts.length;
+    for (const dist of [0.03, 0.14]) {
+      const hPlus = heightAt(cx + ux * dist, cz + uz * dist);
+      const hMinus = heightAt(cx - ux * dist, cz - uz * dist);
+      if (hPlus !== null && hMinus !== null) {
+        if (Math.abs(hPlus - hMinus) > 0.02) {
+          flip = hPlus > hMinus;
+          break;
+        }
+      } else if (dist === 0.14) {
+        if (hPlus !== null) flip = hPlus > cy;
+        else if (hMinus !== null) flip = hMinus <= cy;
+      }
+    }
+  }
+  const ordered = flip ? pts.toReversed() : pts;
+  const orderedUvs = uvs && flip ? uvs.toReversed() : uvs;
+  if (ordered.length === 4) {
+    batch.quad(ordered[0], ordered[1], ordered[2], ordered[3], shade, orderedUvs);
+  } else {
+    batch.tri(
+      ordered[0],
+      ordered[1],
+      ordered[2],
+      shade,
+      orderedUvs ?? [
+        [ordered[0][0] + ordered[0][2], ordered[0][1]],
+        [ordered[1][0] + ordered[1][2], ordered[1][1]],
+        [ordered[2][0] + ordered[2][2], ordered[2][1]],
+      ]
+    );
   }
 }
 
@@ -338,7 +428,7 @@ export function carpentryWorkshopRoof(footprint) {
   // The lower roof extends under the taller roof overhang at the join.
   const rear = Math.max(rearCorner[1], lower.limits[2] + 0.2);
   const step = [joinAt(rear, lower), joinAt(front[1], lower), joinAt(front[1], taller), joinAt(rear, taller)];
-  const steps = [step, step.toReversed()];
+  const steps = [step];
   const rings = [footprint.map(([x, z], i) => [x, z, joins[i][0][2]])];
   return { rings, joins, mesh, eaves, steps, materialRuns, trim, minHeight: 49.62, maxHeight: 55.0, material: "zinc", color: 0x858e93 };
 }

@@ -4,7 +4,7 @@ import thresholdFragment from "../shaders/postThreshold.frag.glsl?raw";
 import blurFragment from "../shaders/postBlur.frag.glsl?raw";
 import finalFragment from "../shaders/postFinal.frag.glsl?raw";
 
-export function makePostProcessing({ renderer, scene, camera, sky }) {
+export function makePostProcessing({ renderer, scene, camera, sky, quality = null }) {
   const halfFloat = renderer.extensions.has("EXT_color_buffer_float");
   const opts = {
     type: halfFloat ? T.HalfFloatType : T.UnsignedByteType,
@@ -67,7 +67,23 @@ export function makePostProcessing({ renderer, scene, camera, sky }) {
   return {
     image,
     final,
+    quality,
     scale: 1,
+    warmup() {
+      const promises = [];
+      for (const [mat, tgt] of [
+        [threshold, glowA],
+        [blur, glowB],
+        [final, null],
+      ]) {
+        fullscreen.material = mat;
+        renderer.setRenderTarget(tgt);
+        if (renderer.compileAsync) promises.push(renderer.compileAsync(world, cam));
+        else renderer.compile(world, cam);
+      }
+      renderer.setRenderTarget(null);
+      return Promise.all(promises);
+    },
     resize(w, h) {
       image.setSize(w, h);
       glowA.setSize(Math.max(1, Math.ceil(w / 4)), Math.max(1, Math.ceil(h / 4)));

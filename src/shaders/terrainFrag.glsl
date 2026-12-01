@@ -18,7 +18,12 @@ if(nearCover>0.)mask=mix(mask,groundMask(uLand2,xz,uBox2,dx,dy).rgb,nearCover);
 // Use the smoothed mesh normal so grass banks do not inherit triangle-shaped rock patches.
 vec3 vertical=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
 float slope=1.-abs(dot(normalize(vNormal),vertical));
+#ifdef USE_WIDE_PATCHES_TEX
+float wide=texture2D(uWidePatches,xz*0.0005625).r;
+float patches=texture2D(uWidePatches,xz*0.00666667).g;
+#else
 float wide=fbm2(xz*.018), patches=fbm2(xz*.16);
+#endif
 float detail=1.-smoothstep(80.,440.,distance(cameraPosition,vWorld));
 vec3 grass=mix(vec3(.143,.171,.062),vec3(.293,.280,.132),smoothstep(.23,.77,wide*.65+patches*.35));
 float grassCover=smoothstep(.24,.88,mask.g);

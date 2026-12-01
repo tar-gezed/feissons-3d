@@ -8,6 +8,7 @@ import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
 import terrainDeclGLSL from "../shaders/terrainDecl.glsl?raw";
 import terrainFragGLSL from "../shaders/terrainFrag.glsl?raw";
+import terrainFarGLSL from "../shaders/terrainFar.glsl?raw";
 import {
   assetUrl,
   terrainGrids,
@@ -19,10 +20,20 @@ import {
 } from "./grids.js";
 import { cutBox } from "./terrainMath.js";
 
-export async function loadLandCover(url, anisotropy) {
+async function loadDecodedTexture(url) {
+  const img = new Image();
+  img.decoding = "async";
+  img.src = url;
+  await img.decode();
+  const tex = new T.Texture(img);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export async function loadLandCover(url, anisotropy, renderer = null) {
   // <img> decoding is kept: an ImageBitmap decode (off the main thread) gave texels a few 1/255
   // steps apart from the <img> upload, which showed in the rendered image.
-  const texture = await new T.TextureLoader().loadAsync(assetUrl(url));
+  const texture = await loadDecodedTexture(assetUrl(url));
   texture.flipY = true;
   texture.colorSpace = T.NoColorSpace;
   texture.anisotropy = anisotropy(6);
@@ -31,6 +42,7 @@ export async function loadLandCover(url, anisotropy) {
       texture.image = null;
     };
   }
+  renderer?.initTexture(texture);
   return texture;
 }
 
@@ -104,9 +116,9 @@ export function groundDetailTexture(anisotropy) {
   return tex;
 }
 
-export async function meadowToneTexture(meadowMeta, anisotropy) {
+export async function meadowToneTexture(meadowMeta, anisotropy, renderer = null) {
   const url = typeof meadowMeta === "string" ? meadowMeta : meadowMeta?.url;
-  const tex = await new T.TextureLoader().loadAsync(assetUrl(url));
+  const tex = await loadDecodedTexture(assetUrl(url));
   // CRITICAL: terrainFrag.glsl samples uMeadowTone directly with north-to-south fieldUV (no V-flip).
   tex.flipY = false;
   tex.colorSpace = T.NoColorSpace;
@@ -120,19 +132,83 @@ export async function meadowToneTexture(meadowMeta, anisotropy) {
       tex.image = null;
     };
   }
+  renderer?.initTexture(tex);
   return tex;
 }
 
-export async function terrainMaterial({ geo, textureURLs, roadDetail, anisotropy }) {
-  const loader = new T.TextureLoader();
-  const [wearAtlas, wearIndex, textures, roadCore, roadVillage, meadowTone, forestFar] = await Promise.all([
-    loader.loadAsync(assetUrl(roadDetail.atlas)),
-    loader.loadAsync(assetUrl(roadDetail.index)),
-    Promise.all(["landMid", "landCore", "landVillage"].map((key) => loadLandCover(textureURLs[key], anisotropy))),
-    loadLandCover(textureURLs.ignRoadCore, anisotropy),
-    loadLandCover(textureURLs.ignRoadVillage, anisotropy),
-    meadowToneTexture(textureURLs.meadowTone, anisotropy),
-    loadLandCover(textureURLs.forestFar, anisotropy),
+export async function loadWidePatchesTexture(anisotropy, renderer = null) {
+  const tex = await loadDecodedTexture(assetUrl("assets/textures/wide_patches.webp"));
+  tex.flipY = true;
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.colorSpace = T.NoColorSpace;
+  tex.minFilter = T.LinearMipmapLinearFilter;
+  tex.magFilter = T.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = anisotropy(4);
+  if (quality.releaseCpuCopies) {
+    tex.onUpdate = () => {
+      tex.image = null;
+    };
+  }
+  renderer?.initTexture(tex);
+  return tex;
+}
+
+export function terrainFarMaterial({
+  geo,
+  landMid,
+  forestFar,
+  widePatches,
+  terrainShaderMode = quality.terrainShaderMode,
+}) {
+  const isFast = terrainShaderMode === "fast";
+  const farDeclarations = [
+    isFast ? "#define USE_WIDE_PATCHES_TEX" : "",
+    glslNoise,
+    "uniform sampler2D uLand0,uLandFar,uWidePatches;",
+    "uniform vec4 uBox0,uBoxFar;",
+    "float edge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}",
+    "vec4 groundMask(sampler2D tex,vec2 x,vec4 b,vec2 dx,vec2 dy){",
+    "  vec2 scale=vec2(1.,-1.)/(b.zw-b.xy);",
+    "  return textureGrad(tex,(x-b.xy)*scale+vec2(0.,1.),dx*scale,dy*scale);",
+    "}",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return physical(
+    { color: 0xffffff, roughness: 0.98 },
+    {
+      key: isFast ? "terrain far fast" : "terrain far",
+      uniforms: {
+        uLand0: { value: landMid },
+        uBox0: { value: new T.Vector4(...geo.texturesBox.landMid) },
+        uLandFar: { value: forestFar },
+        uBoxFar: { value: new T.Vector4(...terrainGrids.get("far").box) },
+        uWidePatches: { value: widePatches },
+      },
+      declarations: farDeclarations,
+      fragment: terrainFarGLSL,
+    }
+  );
+}
+
+export async function terrainMaterial({
+  geo,
+  textureURLs,
+  roadDetail,
+  anisotropy,
+  terrainShaderMode = quality.terrainShaderMode,
+  renderer = null,
+}) {
+  const [wearAtlas, wearIndex, textures, roadCore, roadVillage, meadowTone, forestFar, widePatches] = await Promise.all([
+    loadDecodedTexture(assetUrl(roadDetail.atlas)),
+    loadDecodedTexture(assetUrl(roadDetail.index)),
+    Promise.all(["landMid", "landCore", "landVillage"].map((key) => loadLandCover(textureURLs[key], anisotropy, renderer))),
+    loadLandCover(textureURLs.ignRoadCore, anisotropy, renderer),
+    loadLandCover(textureURLs.ignRoadVillage, anisotropy, renderer),
+    meadowToneTexture(textureURLs.meadowTone, anisotropy, renderer),
+    loadLandCover(textureURLs.forestFar, anisotropy, renderer),
+    loadWidePatchesTexture(anisotropy, renderer),
   ]);
   wearAtlas.flipY = true;
   wearAtlas.colorSpace = T.NoColorSpace;
@@ -149,16 +225,20 @@ export async function terrainMaterial({ geo, textureURLs, roadDetail, anisotropy
       wearIndex.image = null;
     };
   }
+  renderer?.initTexture(wearAtlas);
+  renderer?.initTexture(wearIndex);
 
   const names = ["landMid", "landCore", "landVillage"];
   const forestFarTexture = forestFar;
   const groundDetail = groundDetailTexture(anisotropy);
+  renderer?.initTexture(groundDetail);
   const roadDetailUniforms = {
     uWearAtlas: { value: wearAtlas },
     uWearIndex: { value: wearIndex },
     uWearGrid: { value: new T.Vector2(...roadDetail.grid) },
     uWearSize: { value: new T.Vector2(...roadDetail.size) },
     uGroundDetail: { value: groundDetail },
+    uWidePatches: { value: widePatches },
   };
   const uniforms = {
     ...roadDetailUniforms,
@@ -176,12 +256,25 @@ export async function terrainMaterial({ geo, textureURLs, roadDetail, anisotropy
     uniforms["uLand" + i] = { value: textures[i] };
     uniforms["uBox" + i] = { value: new T.Vector4(...geo.texturesBox[names[i]]) };
   }
-  const declarations = glslNoise + asphaltGLSL + terrainDeclGLSL;
+  const isFast = terrainShaderMode === "fast";
+  const declarations = (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") + glslNoise + asphaltGLSL + terrainDeclGLSL;
   const material = physical(
     { color: 0xffffff, roughness: 0.98 },
-    { key: "procedural geographical terrain", uniforms, declarations, fragment: terrainFragGLSL }
+    {
+      key: isFast ? "procedural geographical terrain fast" : "procedural geographical terrain",
+      uniforms,
+      declarations,
+      fragment: terrainFragGLSL,
+    }
   );
-  return { material, forestFarTexture, groundDetail, roadDetailUniforms };
+  const farMaterial = terrainFarMaterial({
+    geo,
+    landMid: textures[0],
+    forestFar,
+    widePatches,
+    terrainShaderMode,
+  });
+  return { material, farMaterial, forestFarTexture, groundDetail, roadDetailUniforms };
 }
 
 function geometryFromRaw(raw) {
@@ -404,12 +497,32 @@ function ringAreas(outer, inner) {
   ];
 }
 
+function estimateJobCost(job) {
+  if (job.kind === "roadsideCluster") {
+    let verts = 0;
+    for (const b of job.patches) {
+      verts += (Math.ceil((b[2] - b[0]) / 0.5) + 1) * (Math.ceil((b[3] - b[1]) / 0.5) + 1);
+    }
+    return verts;
+  }
+  const [x0, z0, x1, z1] = job.box;
+  const steps = job.steps || 1;
+  return (Math.ceil((x1 - x0) / steps) + 1) * (Math.ceil((z1 - z0) / steps) + 1);
+}
+
 async function runWorkerMeshJobs(pool, jobs) {
   const workerCount = pool.terrainWorkers.length;
   const buckets = Array.from({ length: workerCount }, () => []);
-  jobs.forEach((job, i) => {
-    buckets[i % workerCount].push(job);
-  });
+  const loads = new Float64Array(workerCount);
+  const ranked = jobs.map((job) => ({ job, cost: estimateJobCost(job) })).sort((a, b) => b.cost - a.cost);
+  for (const { job, cost } of ranked) {
+    let best = 0;
+    for (let i = 1; i < workerCount; i++) {
+      if (loads[i] < loads[best]) best = i;
+    }
+    buckets[best].push(job);
+    loads[best] += cost;
+  }
   const responses = await Promise.all(
     buckets.map((bucket, idx) =>
       bucket.length ? pool.runTerrain("buildMeshJobs", { jobs: bucket }, [], idx) : Promise.resolve({ jobs: [] })
@@ -418,7 +531,7 @@ async function runWorkerMeshJobs(pool, jobs) {
   return responses.flatMap((r) => r.jobs);
 }
 
-export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, landscape, pool }) {
+export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, landscape, pool, renderer = null }) {
   const far = terrainGrids.get("far");
   const mid = terrainGrids.get("mid");
   const core = terrainGrids.get("core");
@@ -429,10 +542,28 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
   const jobs = [];
   let jobId = 0;
   for (const area of ringAreas(far.box, mid.box)) {
-    jobs.push({ id: jobId++, kind: "mesh", box: area, steps: 90, sampler: "far", holes: [], options: { chunk: 160 } });
+    jobs.push({
+      id: jobId++,
+      kind: "mesh",
+      box: area,
+      steps: 90,
+      sampler: "far",
+      holes: [],
+      options: { chunk: 160 },
+      materialKey: "far",
+    });
   }
   for (const area of ringAreas(mid.box, core.box)) {
-    jobs.push({ id: jobId++, kind: "mesh", box: area, steps: 14, sampler: "midRing", holes: [], options: { chunk: 160 } });
+    jobs.push({
+      id: jobId++,
+      kind: "mesh",
+      box: area,
+      steps: 14,
+      sampler: "midRing",
+      holes: [],
+      options: { chunk: 160 },
+      materialKey: "far",
+    });
   }
   jobs.push({
     id: jobId++,
@@ -477,18 +608,18 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
   }
 
   // Load WebP textures on main thread while terrainWorkers compute Stage 1 terrain meshes in parallel.
-  const matPromise = terrainMaterial({ geo, textureURLs, roadDetail, anisotropy });
+  const matPromise = terrainMaterial({ geo, textureURLs, roadDetail, anisotropy, renderer });
   await chargement.phase("terrain");
-  const [{ material: mat, forestFarTexture, groundDetail, roadDetailUniforms }, meshResults] = await Promise.all([
-    matPromise,
-    runWorkerMeshJobs(pool, jobs),
-  ]);
+  const [{ material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms }, meshResults] =
+    await Promise.all([matPromise, runWorkerMeshJobs(pool, jobs)]);
   meshResults.sort((a, b) => a.id - b.id);
   for (const res of meshResults) {
+    const isFar = jobs[res.id]?.materialKey === "far";
+    const meshMat = isFar ? farMat : mat;
     for (const raw of res.meshes) {
-      const mesh = new T.Mesh(releaseOnUpload(geometryFromRaw(raw)), mat);
-      mesh.receiveShadow = raw.receiveShadow;
-      mesh.castShadow = raw.castShadow;
+      const mesh = new T.Mesh(releaseOnUpload(geometryFromRaw(raw)), meshMat);
+      mesh.receiveShadow = isFar ? false : raw.receiveShadow;
+      mesh.castShadow = isFar ? false : raw.castShadow;
       if (res.tag === "swappable") {
         mesh.name = "swappable";
         mesh.userData.swappable = true;
@@ -496,7 +627,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
       landscape.add(mesh);
     }
   }
-  return { material: mat, forestFarTexture, groundDetail, roadDetailUniforms };
+  return { material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms };
 }
 
 export async function addRoadsideTerrainStage2({ geo, mat, landscape, pool }) {

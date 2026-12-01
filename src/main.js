@@ -1,6 +1,6 @@
 import * as T from "three";
 import { byId, vector, timeSlicer } from "./core/utils.js";
-import { quality, createAnisotropy } from "./core/quality.js";
+import { quality, resolveAutoQuality, createAnisotropy } from "./core/quality.js";
 import {
   stage,
   scene,
@@ -9,7 +9,6 @@ import {
   architecture,
   foliage,
   groundCover,
-  probeWebGL,
   createSceneRenderer,
   watchContextLoss,
 } from "./core/renderer.js";
@@ -42,7 +41,7 @@ import {
 } from "./buildings/batch.js";
 import { bindPrimitives } from "./buildings/primitives.js";
 import { bindBuildings } from "./buildings/context.js";
-import { addBuildings } from "./buildings/builder.js";
+import { addBuildings, createContextBuildingSystem } from "./buildings/builder.js";
 import { carpentryWorkshopId, carpentryWorkshopRoof } from "./buildings/roofs.js";
 import {
   addRoadsideWalls,
@@ -54,11 +53,54 @@ import {
   addFarmAboveVillard,
 } from "./buildings/landmarks/index.js";
 import { bindFacades } from "./buildings/facades/index.js";
-import { freezeMatrices, createTreeSystem } from "./foliage/trees.js";
+import { preloadFoliageImages, freezeMatrices, createTreeSystem } from "./foliage/trees.js";
 import { getWorkerPool } from "./workers/workerPool.js";
 import { chargement } from "./ui/loading.js";
 import { showViewDetails } from "./ui/chrome.js";
 import { updateCreditsStatistics } from "./ui/credits.js";
+
+function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem }) {
+  const triGeo = new T.BufferGeometry();
+  triGeo.setAttribute("position", new T.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  triGeo.setAttribute("normal", new T.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+  triGeo.setAttribute("uv", new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2));
+  triGeo.setAttribute("color", new T.BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1, 1, 1, 1]), 3));
+  const warmupGroup = new T.Group();
+  const addMesh = (mat, receiveShadow = true) => {
+    if (!mat) return;
+    const m = new T.Mesh(triGeo, mat);
+    m.receiveShadow = receiveShadow;
+    warmupGroup.add(m);
+  };
+  addMesh(terrainMat, true);
+  addMesh(farMat, false);
+  for (const mat of Object.values(mats)) addMesh(mat, true);
+  const { foliageMaterials, foliageMaterialsLow } = treeSystem.getMaterials();
+  const white = new T.Color(1, 1, 1);
+  for (const [group, recv] of [
+    [foliageMaterials, true],
+    [foliageMaterialsLow, false],
+  ]) {
+    if (!group) continue;
+    for (const pair of group) {
+      for (const mat of pair) {
+        if (!mat) continue;
+        const im = new T.InstancedMesh(triGeo, mat, 1);
+        im.setColorAt(0, white);
+        im.receiveShadow = recv;
+        warmupGroup.add(im);
+      }
+    }
+  }
+  renderer.setRenderTarget(post.image);
+  const promise = renderer.compileAsync
+    ? renderer.compileAsync(warmupGroup, camera, scene)
+    : Promise.resolve(renderer.compile(warmupGroup, camera, scene));
+  renderer.setRenderTarget(null);
+  return promise.finally(() => {
+    triGeo.dispose();
+  });
+}
 
 async function decodeAllGridsInWorkers(pool, terrainMeta) {
   const standaloneBuckets = Array.from({ length: pool.terrainWorkers.length }, () => []);
@@ -99,15 +141,21 @@ async function decodeAllGridsInWorkers(pool, terrainMeta) {
 async function init() {
   try {
     const pool = getWorkerPool();
+    let lastPhaseYield = performance.now();
+    const phaseStep = async (id, forceYield = false) => {
+      const pending = chargement.phase(id);
+      const now = performance.now();
+      if (forceYield || now - lastPhaseYield >= 48) {
+        await pending;
+        lastPhaseYield = performance.now();
+      }
+    };
 
-    await chargement.phase("decompression");
-    const support = probeWebGL();
-    if (!support) {
-      throw Object.assign(
-        new Error("Ce navigateur doit prendre en charge WebGL 2 pour afficher la scène 3D."),
-        { lisible: true }
-      );
-    }
+    // Start payload & foliage image fetches immediately before WebGL2 init.
+    const payloadsPromise = loadScenePayloads();
+    const foliageImagesPromise = preloadFoliageImages();
+
+    await phaseStep("decompression", true);
     const {
       geo,
       roofData,
@@ -117,7 +165,7 @@ async function init() {
       buildingsHeader,
       treesBuf,
       canopyBuf,
-    } = await loadScenePayloads();
+    } = await payloadsPromise;
 
     setGridContext(geo);
     geo.reconstructedRoofs = roofData.roofs ?? {};
@@ -140,14 +188,29 @@ async function init() {
       [treesBuf, canopyBuf]
     );
 
-    await chargement.phase("grilles");
+    await phaseStep("grilles");
     await decodeAllGridsInWorkers(pool, geo.terrain);
     applyTerrainEdits();
     addDerivedTerrainPatches(geo);
-    await Promise.all([pool.syncGrids(terrainGrids, geo.roadsideTerrain), treesLoadPromise]);
+    const gridsSyncedPromise = Promise.all([pool.syncGrids(terrainGrids, geo.roadsideTerrain), treesLoadPromise]);
+    // Kick off forestWorker surveyed tree generation immediately so it overlaps Stage 1 CPU work.
+    const surveyedPromise = gridsSyncedPromise.then(() =>
+      pool.runForest("buildSurveyed", {
+        lowCanopy: geo.lowCanopy,
+        cupules: geo.landmarks.cupules,
+      })
+    );
 
-    await chargement.phase("moteur");
-    const renderer = createSceneRenderer(support);
+    await phaseStep("moteur");
+    const renderer = createSceneRenderer();
+    resolveAutoQuality(renderer.getContext());
+    const forestFarPath = textureURLs?.forestFar || geo.orthophotos?.forestFar;
+    const maskedForestPromise = surveyedPromise.then(() =>
+      pool.runForest("buildMaskedForest", {
+        forestFarUrl: absAssetUrl(forestFarPath),
+        forestRadius: quality.forestRadius,
+      })
+    );
     const anisotropy = createAnisotropy(renderer);
     let lighting = null;
     let loop = null;
@@ -163,29 +226,59 @@ async function init() {
     }
     const cameraState = createCameraState(camera);
     const sky = makeSky({ scene, renderer, sunDirection, terrainGrids });
-    lighting = makeLighting({ scene, renderer, sunDirection });
+    lighting = makeLighting({ scene, renderer, sunDirection, shadowMapSize: quality.shadowMapSize });
+    const post = makePostProcessing({ renderer, scene, camera, sky, quality });
+    const postWarmupPromise = post.warmup();
 
-    await chargement.phase("textures");
-    const { material: terrainMat, groundDetail, roadDetailUniforms } = await addTerrain({
+    await gridsSyncedPromise;
+    await phaseStep("textures");
+    const { material: terrainMat, farMaterial: farMat, groundDetail, roadDetailUniforms } = await addTerrain({
       geo,
       textureURLs,
       roadDetail,
       anisotropy,
       landscape,
       pool,
+      renderer,
     });
 
-    await chargement.phase("batiments");
-    const mats = await materials({ anisotropy, groundDetail, roadDetailUniforms });
+    await phaseStep("batiments");
+    const treeSystem = createTreeSystem({
+      quality,
+      anisotropy,
+      foliage,
+      geo,
+      textureURLs,
+      pool,
+      renderer,
+      foliageImagesPromise,
+      surveyedPromise,
+      maskedForestPromise,
+    });
+    const [mats] = await Promise.all([
+      materials({ anisotropy, groundDetail, roadDetailUniforms, renderer }),
+      treeSystem.ensureFoliageAssets(),
+    ]);
     const batches = createArchitectureState(mats, architecture);
-    addHouseMaterials({ mats, batches, architecture, Batch });
+    addHouseMaterials({ mats, batches, architecture, Batch, renderer });
+    const shaderWarmupPromise = startShaderWarmup({
+      renderer,
+      scene,
+      camera,
+      post,
+      terrainMat,
+      farMat,
+      mats,
+      treeSystem,
+    });
+
     bindPrimitives({ batches, architecture, ground, anisotropy, physical });
     const buildingCtx = { geo, batches, architecture, ground, anisotropy, physical, terrainGrids, slice: timeSlicer() };
     bindBuildings(buildingCtx);
     bindFacades({ batches, geo });
     const sites = await addBuildings(buildingCtx, geo.buildings);
 
-    await chargement.phase("patrimoine");
+    await phaseStep("patrimoine");
     const slice = timeSlicer();
     for (const step of [
       () => addTransport({ geo, batches }),
@@ -201,7 +294,7 @@ async function init() {
       step();
     }
 
-    await chargement.phase("assemblage");
+    await phaseStep("assemblage");
     for (const [k, batch] of Object.entries(batches)) {
       await slice();
       if (groundCoverBatches.has(k)) batch.parent = groundCover;
@@ -215,10 +308,24 @@ async function init() {
       }
     }
 
-    await chargement.phase("arbres");
-    const treeSystem = createTreeSystem({ quality, anisotropy, foliage, geo, textureURLs, pool });
+    await phaseStep("arbres");
     await treeSystem.addTrees();
     freezeMatrices(foliage);
+    const restoreStageBindings = () => {
+      bindPrimitives({ batches, architecture, ground, anisotropy, physical });
+      bindBuildings(buildingCtx);
+      bindFacades({ batches, geo });
+    };
+    const contextBuildings = createContextBuildingSystem({
+      quality,
+      architecture,
+      onBuilt: () => {
+        restoreStageBindings();
+        stageGroup.updateMatrixWorld(true);
+        lighting.sun.shadow.needsUpdate = true;
+        loop?.invalidate();
+      },
+    });
     for (const obj of [scene, stageGroup, landscape, architecture, groundCover]) {
       obj.updateMatrix();
       obj.matrixAutoUpdate = false;
@@ -226,8 +333,7 @@ async function init() {
     stageGroup.updateMatrixWorld(true);
     stageGroup.matrixWorldAutoUpdate = false;
 
-    await chargement.phase("shaders");
-    const post = makePostProcessing({ renderer, scene, camera, sky });
+    await phaseStep("shaders");
     loop = createLoop({
       stage,
       renderer,
@@ -236,6 +342,7 @@ async function init() {
       quality,
       geo,
       updateTreeLevels: treeSystem.updateTreeLevels,
+      updateContextBuildings: contextBuildings.updateContextBuildings,
       updateBearing,
       framedFov,
       cameraPose,
@@ -249,6 +356,7 @@ async function init() {
       viewsDock: byId("views"),
       showViewDetails: (view, target) => showViewDetails(view, target, lighting, sunDirection),
       updateBearing,
+      onPoseApplied: contextBuildings.updateContextBuildings,
       invalidate: loop.invalidate,
       onFinishExploration: () => controls?.finishExploration(),
     });
@@ -280,12 +388,13 @@ async function init() {
     loop.setDrawGeographicLabels(drawGeographicLabels);
     loop.resize();
     flights.setView(new URLSearchParams(location.search).get("view") || "panorama");
+    await Promise.all([postWarmupPromise, shaderWarmupPromise]);
     renderer.setRenderTarget(post.image);
     if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
     else renderer.compile(scene, camera);
     renderer.setRenderTarget(null);
 
-    await chargement.phase("image");
+    await phaseStep("image");
     post.render();
     loop.setControlsReady(true);
     loop.invalidate();
@@ -312,12 +421,14 @@ async function init() {
       render: () => {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
+        contextBuildings.updateContextBuildings(camera);
         post.scale = 1;
         post.render();
       },
       capture: () => {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
+        contextBuildings.updateContextBuildings(camera);
         post.scale = 1;
         post.render();
         return renderer.domElement.toDataURL("image/png");
@@ -334,6 +445,7 @@ async function init() {
         camera.updateMatrixWorld();
         updateBearing(camera);
         treeSystem.updateTreeLevels(camera);
+        contextBuildings.updateContextBuildings(camera);
         post.scale = 1;
         post.render();
         drawGeographicLabels();
@@ -341,13 +453,18 @@ async function init() {
       diagnostics: () => ({
         buildings: geo.buildings.length,
         trees: geo.treeCount ?? geo.trees.length,
-        architecture: {
-          batches: architecture.children.length + groundCover.children.length,
-          triangles: [...architecture.children, ...groundCover.children].reduce(
-            (total, mesh) => total + (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3,
-            0
-          ),
-        },
+        architecture: (() => {
+          let batchCount = 0;
+          let triangles = 0;
+          for (const root of [architecture, groundCover]) {
+            root.traverse((o) => {
+              if (!o.isMesh) return;
+              batchCount++;
+              triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
+            });
+          }
+          return { batches: batchCount, triangles };
+        })(),
         draw: renderer.info.render,
         memory: renderer.info.memory,
         quality: quality.name,
@@ -386,35 +503,16 @@ async function init() {
             geo.buildingsHeader?.near0CoordScale ?? 0.01
           );
           geo.buildings.push(...near0Buildings);
-          const stage2ArchGroup = new T.Group();
-          const stage2Batches = {
-            plaster: new Batch(mats.plaster, stage2ArchGroup),
-            zinc: new Batch(mats.zinc, stage2ArchGroup),
-            slate: new Batch(mats.slate, stage2ArchGroup),
-          };
-          bindPrimitives({ batches: stage2Batches, architecture: stage2ArchGroup, ground, anisotropy, physical });
-          const stage2Ctx = {
+          await contextBuildings.build({
+            near0Buildings,
             geo,
-            batches: stage2Batches,
-            architecture: stage2ArchGroup,
+            mats,
             ground,
             anisotropy,
             physical,
             terrainGrids,
-            slice: timeSlicer(16),
-          };
-          await addBuildings(stage2Ctx, near0Buildings);
-          const s2Slice = timeSlicer(16);
-          for (const batch of Object.values(stage2Batches)) {
-            await s2Slice();
-            batch.bake(true);
-          }
-          splitIntoTiles(stage2ArchGroup);
-          for (const mesh of [...stage2ArchGroup.children]) {
-            mesh.updateMatrix();
-            mesh.matrixAutoUpdate = false;
-            architecture.add(mesh);
-          }
+          });
+          restoreStageBindings();
         };
 
         await Promise.all([
@@ -427,6 +525,7 @@ async function init() {
         stageGroup.updateMatrixWorld(true);
         lighting.sun.shadow.needsUpdate = true;
         treeSystem.updateTreeLevels(camera);
+        contextBuildings.updateContextBuildings(camera);
         await pool.clearTerrainWorkerGrids();
         window.alpine.stage2Ready = true;
         loop.invalidate();

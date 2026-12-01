@@ -1,10 +1,13 @@
 import * as T from "three";
 import { clamp, color, mix, noise, seedRandom, timeSlicer } from "../core/utils.js";
+import { Batch, splitIntoTiles } from "./batch.js";
 import {
   addProfileRoof,
   balcony,
   ball,
   beam,
+  bottomTri,
+  bindPrimitives,
   box,
   facadeColors,
   facadePanel,
@@ -21,12 +24,14 @@ import { bindBuildings, getBuildingContext } from "./context.js";
 import {
   addReconstructedFacadeDetails,
   addReconstructedRoof,
+  emitOrientedStep,
   lowestRoofAlong,
   pcrsRoofMaterial,
   pcrsRoofTint,
   reconstructedFacades,
   reconstructedRoofFixtures,
   renderedStepWalls,
+  roofHeightAt,
   roofWallSpans,
 } from "./roofs.js";
 import { addStreetFacade, bindFacades, streetFacades, villardBarnArches } from "./facades/index.js";
@@ -46,16 +51,28 @@ import { lodgingById } from "./landmarks/lodging.js";
 import { addSharedStonePorch } from "./landmarks/roadside.js";
 import { highlightedHouseId } from "./landmarks/surveyHouse.js";
 
+export const CONTEXT_CELL_SIZE = 1500;
+
+function pointInRing(px, pz, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[i];
+    const [bx, bz] = ring[j];
+    if ((az > pz) !== (bz > pz) && px < ((bx - ax) * (pz - az)) / (bz - az) + ax) inside = !inside;
+  }
+  return inside;
+}
+
 export async function addBuildings(ctx = null, list = null) {
   const resolved = ctx ? bindBuildings(ctx) : getBuildingContext();
   const { geo, batches, ground, slice: passedSlice } = resolved;
   if (batches && geo) bindFacades({ batches, geo });
   const accent = new Map();
-  const sharedExtensions=new Set(Object.values(geo.roofScans).flatMap(scan=>scan.joinedFootprints??(scan.joinedFootprint?[scan.joinedFootprint]:[])));
+  const sharedExtensions=resolved.sharedExtensions??new Set(Object.values(geo.roofScans).flatMap(scan=>scan.joinedFootprints??(scan.joinedFootprint?[scan.joinedFootprint]:[])));
   // 176 (BATIMENT0000000216586930): a 5 m-high BD TOPO block west of the sheds below the parking; the
   // Savoie PCRS 5 cm shows only tree cover there and Street View sDH9N / Z48HXH (13 m, Oct. 2024) show
   // the hedge and nothing above it. It stood as a lone stone tower: left out.
-  const vacantFootprints=new Set([...(geo.surveyedVacantFootprints??[]),"BATIMENT0000000216586930"]);
+  const vacantFootprints=resolved.vacantFootprints??new Set([...(geo.surveyedVacantFootprints??[]),"BATIMENT0000000216586930"]);
   const slice = passedSlice ?? timeSlicer();
   for (const [rings, roof, base, rgb, style, near, landmark, axis, fid] of list ?? geo.buildings) {
     await slice();
@@ -113,7 +130,8 @@ export async function addBuildings(ctx = null, list = null) {
     // 162 (covered terrace) and 163 (loggia) of chalet 120 are open structures built in its branch.
     const openStructure=fid==="BATIMENT0000000216583856"||fid==="BATIMENT0000000216583859";
     for(const [j,r] of openStructure?[]:wallRings.entries()){
-      const orientation=Math.sign(signedArea(r))||1;
+      const isHole=j>0&&pointInRing(r[0][0],r[0][1],wallRings[0]);
+      const orientation=(isHole?-1:1)*(Math.sign(signedArea(r))||1);
       for(let i=0;i<r.length;i++){
         const a=r[i],b=r[(i+1)%r.length];
         if(Math.hypot(a[0]-b[0],a[1]-b[1])<.035)continue;
@@ -334,8 +352,8 @@ export async function addBuildings(ctx = null, list = null) {
         topTri(material,a,b,c,shade,[[0,0],[1,0],[1,2]]);
         topTri(material,a,c,d,shade,[[0,0],[1,2],[0,2]]);
         const under=(u,v)=>chapelAt(u,v,chapelHeight(u,v)-.085);
-        topTri(batches.timber,under(u0,v0),under(u1,v0),under(u1,v1),oak,[[0,0],[1,0],[1,2]]);
-        topTri(batches.timber,under(u0,v0),under(u1,v1),under(u0,v1),oak,[[0,0],[1,2],[0,2]]);
+        bottomTri(batches.timber,under(u0,v0),under(u1,v0),under(u1,v1),oak,[[0,0],[1,0],[1,2]]);
+        bottomTri(batches.timber,under(u0,v0),under(u1,v1),under(u0,v1),oak,[[0,0],[1,2],[0,2]]);
         for(const v of [v0,v1]){
           beam("zinc",chapelAt(u0,v,chapelHeight(u0,v)-.036),chapelAt(u1,v,chapelHeight(u1,v)-.036),.105,0x939b9e);
           for(let i=1;i<=5;i++){
@@ -367,26 +385,38 @@ export async function addBuildings(ctx = null, list = null) {
         const k=ka<kb?ka+"|"+kb:kb+"|"+ka;
         if(boundary.has(k))boundary.delete(k);else boundary.set(k,[a,b]);
       }
+      const fascia=street?.fascia?color(street.fascia):roofColor;
+      const underShade=fascia.clone().multiplyScalar(0.85);
+      const down=(pt)=>[pt[0],pt[1]-.12,pt[2]];
       for(let i=0;i<verts.length;i+=3){
         const [p,q,r]=verts.slice(i,i+3);
-        topTri(batches[roofType],p,q,r,roofColor,[roofUv(p),roofUv(q),roofUv(r)]);
-        addEdge(p,q);addEdge(q,r);addEdge(r,p);
+        const upDir=(q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2]);
+        if(upDir<0){
+          batches[roofType].tri(p,r,q,roofColor,[roofUv(p),roofUv(r),roofUv(q)]);
+          addEdge(p,r);addEdge(r,q);addEdge(q,p);
+        }else if(upDir>1e-8){
+          batches[roofType].tri(p,q,r,roofColor,[roofUv(p),roofUv(q),roofUv(r)]);
+          addEdge(p,q);addEdge(q,r);addEdge(r,p);
+        }
+        bottomTri(batches[roofType],down(p),down(q),down(r),underShade,[roofUv(p),roofUv(q),roofUv(r)]);
       }
-      const fascia=street?.fascia?color(street.fascia):roofColor;
       for(const [p,q] of boundary.values()){
         const a=[p[0],p[1]-.18,p[2]],b=[q[0],q[1]-.18,q[2]];
         batches.zinc.quad(q,p,a,b,fascia);
       }
       const [stepMat,stepShade]=renderedStepWalls.has(fid)?["plaster",plaster]:["timber",timber];
+      const scanHeightAt=(x,z)=>roofHeightAt(mesh,x,z);
       for(const face of scan.steps||[]){
         const points=face.map(([x,z,y])=>[x,y,z]);
-        batches[stepMat].quad(...points,stepShade);
-        batches[stepMat].quad(...points.toReversed(),stepShade);
+        emitOrientedStep(batches[stepMat],points,stepShade,scanHeightAt);
       }
     }else{
+      const underShade=roofColor.clone().multiplyScalar(0.85);
+      const down=(pt)=>[pt[0],pt[1]-.12,pt[2]];
       for(let i=0;i<roof.length;i+=9){
         const p=expand(roof[i],roof[i+1],roof[i+2]),q=expand(roof[i+3],roof[i+4],roof[i+5]),r=expand(roof[i+6],roof[i+7],roof[i+8]);
         topTri(batches[roofType],p,q,r,roofColor,[roofUv(p),roofUv(q),roofUv(r)]);
+        if(close)bottomTri(batches[roofType],down(p),down(q),down(r),underShade,[roofUv(p),roofUv(q),roofUv(r)]);
       }
     }
     if(close&&!reconstructed&&!evidence&&!street?.plainRoof&&roofTop-roofMin>.47&&!landmark&&!isVillardChapel&&!isBarn&&random()<.60){
@@ -423,4 +453,270 @@ export function addSolarArray(ctx = null) {
     box("plaster",x,h-.32,z,.39,.68,.36,.45,0xc6c4b9);
     box("zinc",x,h+.022,z,.47,.086,.43,.45,0x626769);
   }
+}
+
+export function createContextBuildingSystem({ quality, architecture, onBuilt = null }) {
+  const contextGroup = new T.Group();
+  contextGroup.name = "contextBuildings";
+  contextGroup.userData.isContext = true;
+  contextGroup.matrixAutoUpdate = false;
+  contextGroup.visible = Boolean(quality.contextBuildingsEnabled);
+  architecture.add(contextGroup);
+
+  const contextCells = [];
+  let pendingArgs = null;
+  let built = false;
+  let buildingPromise = null;
+  let lastEnabled = null;
+  let lastMaxDist = null;
+  let lastCamX = NaN;
+  let lastCamZ = NaN;
+
+  async function build(args) {
+    const {
+      near0Buildings,
+      geo,
+      mats,
+      ground,
+      anisotropy,
+      physical,
+      terrainGrids,
+    } = args;
+    const shadow = args.shadow !== undefined ? Boolean(args.shadow) : Boolean(quality.contextBuildingsShadow);
+    if (!near0Buildings.length) {
+      built = true;
+      pendingArgs = null;
+      contextGroup.visible = false;
+      lastEnabled = false;
+      return;
+    }
+    if (!quality.contextBuildingsEnabled) {
+      pendingArgs = args;
+      contextGroup.visible = false;
+      lastEnabled = false;
+      return;
+    }
+    if (built) return;
+    pendingArgs = null;
+
+    const finiteCells = Number.isFinite(quality.contextBuildingsDistance);
+    const cellSize = finiteCells ? CONTEXT_CELL_SIZE : Infinity;
+    const buckets = new Map();
+    for (const b of near0Buildings) {
+      const rings = b[0];
+      const ring = rings[0];
+      let sx = 0;
+      let sz = 0;
+      for (const p of ring) {
+        sx += p[0];
+        sz += p[1];
+      }
+      const cx = sx / ring.length;
+      const cz = sz / ring.length;
+      const ix = finiteCells ? Math.floor(cx / cellSize) : 0;
+      const iz = finiteCells ? Math.floor(cz / cellSize) : 0;
+      const key = finiteCells ? `${ix}_${iz}` : "all";
+      let cell = buckets.get(key);
+      if (!cell) {
+        cell = {
+          key,
+          ix,
+          iz,
+          buildings: [],
+          minX: Infinity,
+          maxX: -Infinity,
+          minZ: Infinity,
+          maxZ: -Infinity,
+        };
+        buckets.set(key, cell);
+      }
+      cell.buildings.push(b);
+      for (const r of rings) {
+        for (const p of r) {
+          if (p[0] < cell.minX) cell.minX = p[0];
+          if (p[0] > cell.maxX) cell.maxX = p[0];
+          if (p[1] < cell.minZ) cell.minZ = p[1];
+          if (p[1] > cell.maxZ) cell.maxZ = p[1];
+        }
+      }
+    }
+
+    const stage2Batches = {
+      plaster: new Batch(mats.plaster, contextGroup),
+      zinc: new Batch(mats.zinc, contextGroup),
+      slate: new Batch(mats.slate, contextGroup),
+    };
+    const sharedExtensions = new Set(
+      Object.values(geo.roofScans).flatMap((scan) => scan.joinedFootprints ?? (scan.joinedFootprint ? [scan.joinedFootprint] : []))
+    );
+    const vacantFootprints = new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930"]);
+    const slice = args.slice ?? timeSlicer(16);
+
+    for (const cell of buckets.values()) {
+      await slice();
+      const cellGroup = new T.Group();
+      cellGroup.name = `contextCell_${cell.key}`;
+      cellGroup.userData.isContext = true;
+      cellGroup.matrixAutoUpdate = false;
+
+      for (const batch of Object.values(stage2Batches)) batch.parent = cellGroup;
+      bindPrimitives({ batches: stage2Batches, architecture: cellGroup, ground, anisotropy, physical });
+      const cellCtx = {
+        geo,
+        batches: stage2Batches,
+        architecture: cellGroup,
+        ground,
+        anisotropy,
+        physical,
+        terrainGrids,
+        sharedExtensions,
+        vacantFootprints,
+        slice,
+      };
+      await addBuildings(cellCtx, cell.buildings);
+
+      for (const [matKey, batch] of Object.entries(stage2Batches)) {
+        const mesh = batch.bake(shadow, shadow);
+        if (!mesh) continue;
+        mesh.name = `context_${matKey}_${cell.key}`;
+        mesh.userData.isContext = true;
+        mesh.updateMatrix();
+        mesh.matrixAutoUpdate = false;
+      }
+
+      splitIntoTiles(cellGroup);
+      const meshes = [];
+      for (const obj of cellGroup.children) {
+        if (!obj.isMesh) continue;
+        obj.userData.isContext = true;
+        obj.updateMatrix();
+        obj.matrixAutoUpdate = false;
+        meshes.push(obj);
+      }
+      cellGroup.updateMatrix();
+      contextGroup.add(cellGroup);
+
+      if (!finiteCells) {
+        for (const m of meshes) {
+          if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+          const bs = m.geometry.boundingSphere;
+          contextCells.push({
+            group: cellGroup,
+            sharedGroup: true,
+            meshes: [m],
+            cx: bs ? bs.center.x : (cell.minX + cell.maxX) * 0.5,
+            cz: bs ? bs.center.z : (cell.minZ + cell.maxZ) * 0.5,
+            radiusXZ: bs ? bs.radius : Math.hypot(cell.maxX - cell.minX, cell.maxZ - cell.minZ) * 0.5,
+            visible: true,
+          });
+        }
+      } else {
+        contextCells.push({
+          group: cellGroup,
+          sharedGroup: false,
+          meshes,
+          cx: (cell.minX + cell.maxX) * 0.5,
+          cz: (cell.minZ + cell.maxZ) * 0.5,
+          radiusXZ: Math.hypot(cell.maxX - cell.minX, cell.maxZ - cell.minZ) * 0.5,
+          visible: true,
+        });
+      }
+    }
+
+    built = true;
+    contextGroup.visible = Boolean(quality.contextBuildingsEnabled);
+    contextGroup.updateMatrixWorld(true);
+    lastEnabled = null;
+    lastMaxDist = null;
+    lastCamX = NaN;
+    lastCamZ = NaN;
+  }
+
+  function updateContextBuildings(camera) {
+    if (!built) {
+      if (quality.contextBuildingsEnabled && pendingArgs && !buildingPromise) {
+        const args = pendingArgs;
+        buildingPromise = build(args)
+          .then(() => {
+            onBuilt?.();
+            updateContextBuildings(camera);
+          })
+          .catch((err) => {
+            console.error("Lazy context buildings build failed:", err);
+          })
+          .finally(() => {
+            buildingPromise = null;
+          });
+      }
+      return;
+    }
+    if (!contextCells.length) return;
+    if (!quality.contextBuildingsEnabled) {
+      if (lastEnabled !== false) {
+        contextGroup.visible = false;
+        for (const cell of contextCells) {
+          if (cell.visible) {
+            cell.visible = false;
+            if (!cell.sharedGroup) cell.group.visible = false;
+            for (const m of cell.meshes) m.visible = false;
+          }
+        }
+        lastEnabled = false;
+        lastMaxDist = null;
+        lastCamX = NaN;
+        lastCamZ = NaN;
+      }
+      return;
+    }
+
+    if (lastEnabled !== true) {
+      contextGroup.visible = true;
+      for (const cell of contextCells) {
+        if (cell.sharedGroup) cell.group.visible = true;
+      }
+      lastEnabled = true;
+    }
+
+    const maxDist = quality.contextBuildingsDistance;
+    if (!Number.isFinite(maxDist)) {
+      if (lastMaxDist !== Infinity) {
+        for (const cell of contextCells) {
+          if (!cell.visible) {
+            cell.visible = true;
+            if (!cell.sharedGroup) cell.group.visible = true;
+            for (const m of cell.meshes) m.visible = true;
+          }
+        }
+        lastMaxDist = Infinity;
+      }
+      return;
+    }
+
+    const camX = camera.position.x;
+    const camZ = camera.position.z;
+    if (lastMaxDist === maxDist && Math.abs(camX - lastCamX) < 1 && Math.abs(camZ - lastCamZ) < 1) return;
+    lastMaxDist = maxDist;
+    lastCamX = camX;
+    lastCamZ = camZ;
+
+    for (const cell of contextCells) {
+      const dx = cell.cx - camX;
+      const dz = cell.cz - camZ;
+      const limit = maxDist + cell.radiusXZ;
+      const vis = dx * dx + dz * dz <= limit * limit;
+      if (cell.visible !== vis) {
+        cell.visible = vis;
+        if (!cell.sharedGroup) cell.group.visible = vis;
+        for (const m of cell.meshes) m.visible = vis;
+      }
+    }
+  }
+
+  return {
+    contextGroup,
+    contextCells,
+    isBuilt: () => built,
+    build,
+    updateContextBuildings,
+  };
 }

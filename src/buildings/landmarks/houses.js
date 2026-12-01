@@ -3,6 +3,7 @@ import { color, mix, noise, vector } from "../../core/utils.js";
 import {
   ball,
   beam,
+  bottomTri,
   box,
   facadePanel,
   fittedBalcony,
@@ -18,7 +19,7 @@ import {
   topTri,
   windowFrame,
 } from "../primitives.js";
-import { addReconstructedRoof } from "../roofs.js";
+import { addReconstructedRoof, emitOrientedStep, planesHeightAt } from "../roofs.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 
 export function addFarmAboveVillard(ctx = null) {
@@ -55,17 +56,19 @@ export function addFarmAboveVillard(ctx = null) {
       patch(lo+.045,hi-.045,v0+.052,v1-.052,.082,color(0x414c5a).multiplyScalar(.90+.17*noise(j*3.2+v0)));
     }
   }
+  const drop=([x,y,z])=>[x,y-.06,z];
   for(const [j,vertices] of planes.entries()){
     const shade=color(roofColors[j]);
+    const underShade=shade.clone().multiplyScalar(.8);
     for(let i=0;i<vertices.length;i+=9){
       const a=toWorld(vertices.slice(i,i+3)),b=toWorld(vertices.slice(i+3,i+6)),c=toWorld(vertices.slice(i+6,i+9));
       topTri(batches.zinc,a,b,c,shade,[uv(a),uv(b),uv(c)]);
+      bottomTri(batches.zinc,drop(a),drop(b),drop(c),underShade,[uv(a),uv(b),uv(c)]);
     }
   }
+  const stepHeightAt=(x,z)=>planesHeightAt(planes,x,z);
   for(const vertices of steps){
-    const points=vertices.map(toWorld);
-    batches.zinc.quad(...points,color(0x81868c));
-    batches.zinc.quad(...points.toReversed(),color(0x81868c));
+    emitOrientedStep(batches.zinc,vertices.map(toWorld),color(0x81868c),stepHeightAt);
   }
   for(const [a,b,j] of walls){
     const e=segment(a,b,1);
@@ -151,7 +154,11 @@ export function addVillardTrackShelter(ctx = null) {
       const dx=x-base[0],dz=z-base[2];
       return [dx*along.x+dz*along.z,(-dx*along.z+dz*along.x)*1.22];
     });
-    for(const [a,b,c] of [[0,1,2],[0,2,3]])topTri(batches.zinc,vertices[a],vertices[b],vertices[c],color(shade),[uv[a],uv[b],uv[c]]);
+    for(const [a,b,c] of [[0,1,2],[0,2,3]]){
+      topTri(batches.zinc,vertices[a],vertices[b],vertices[c],color(shade),[uv[a],uv[b],uv[c]]);
+      const drop=([x,y,z])=>[x,y-.06,z];
+      bottomTri(batches.timber,drop(vertices[a]),drop(vertices[b]),drop(vertices[c]),color(0x5b4b3c),[uv[a],uv[b],uv[c]]);
+    }
     for(let i=0;i<4;i++){
       const a=vertices[i],b=vertices[(i+1)%4];
       beam("timber",[a[0],a[1]-.066,a[2]],[b[0],b[1]-.066,b[2]],.074,0x6a5a4b);
@@ -200,7 +207,7 @@ export function addAboveD89bChalet(ctx = null) {
   roofSurface([a,b,s,r],north,"slate",color(0x7e8589));
   roofSurface([r,s,c,d],south,"slate",color(0x878e90));
   for(const [points,plane] of [[[a,b,s,r],north],[[r,s,c,d],south]]){
-    roofSurface(points,(x,z)=>plane(x,z)-.074,"timber",color(0x81654f));
+    roofSurface(points,(x,z)=>plane(x,z)-.074,"timber",color(0x81654f),true);
   }
   gutterEdge(a,b,north,0x737a7b);gutterEdge(d,c,south,0x737a7b);
   const pos=(p,h)=>[p[0],h,p[1]];
@@ -310,7 +317,7 @@ export function addLowerLaneWorkshop(ctx = null) {
     const vertices=arr.map(p=>xyz(p,plane(...p)));
     const uv=arr.map(([x,z])=>[(z+x*.122)*.96,x*.68]);
     for(const [i,j,k] of triangles)topTri(batches.zinc,vertices[i],vertices[j],vertices[k],color(0x7e8885),[uv[i],uv[j],uv[k]]);
-    roofSurface(arr,(x,z)=>plane(x,z)-.064,"timber",color(trim));
+    roofSurface(arr,(x,z)=>plane(x,z)-.064,"timber",color(trim),true);
   }
   gutterEdge(b,c,east,0x8c9690);
   for(let i=1;i<25;i++){
@@ -339,9 +346,11 @@ export function addLowerLaneWorkshop(ctx = null) {
   for(const [u,v] of [[0,L],[R,e.len]])facadePanel(e,"stone",u,v,floor(e,u),floor(e,v),head,head,beige);
   facadePanel(e,"timber",0,e.len,head,head,east(...frontStart)-.063,east(...frontEnd)-.063,timber);
   facadePanel(e,"paint",L,R,sill,sill,head,head,color(0x34332d),-1.32);
+  const eFlip=e.along[1]*e.normal[0]-e.along[0]*e.normal[1]>0;
   for(const u of [L,R]){
     const at=(y,n)=>e.at(u,y,n);
-    batches.stone.quad(at(sill,0),at(sill,-1.32),at(head,-1.32),at(head,0),beige);
+    if(eFlip?u===L:u===R)batches.stone.quad(at(head,0),at(head,-1.32),at(sill,-1.32),at(sill,0),beige);
+    else batches.stone.quad(at(sill,0),at(sill,-1.32),at(head,-1.32),at(head,0),beige);
   }
   fixtureBox(e,"plaster",(L+R)*.5,sill-.042,-.58,R-L,.105,1.45,0xaba69a);
   fixtureBox(e,"timber",(L+R)*.5,head+.041,.064,R-L+.29,.14,.194,0x827463);
@@ -368,7 +377,7 @@ export function addLaneEndChalet(ctx = null) {
   for(const [pts,plane,shade] of [[[northWest,northEast,ridgeEast,ridgeWest],north,0x797f83],
         [[ridgeWest,ridgeEast,southEast,southWest],south,0x888d90]]){
     roofSurface(pts,plane,"slate",color(shade));
-    roofSurface(pts,(x,z)=>plane(x,z)-.067,"timber",color(trim));
+    roofSurface(pts,(x,z)=>plane(x,z)-.067,"timber",color(trim),true);
   }
   gutterEdge(northWest,northEast,north,0x828987);
   gutterEdge(southWest,southEast,south,0x828987);
@@ -411,6 +420,7 @@ export function addLaneEndChalet(ctx = null) {
   const awning=[[185.11,169.03],[187.51,168.22],[188.61,171.65],[186.12,172.51]];
   const cover=(x,z)=>48.04-.23*(z-169)-.041*(x-185);
   roofSurface(awning,cover,"zinc",color(0xb1b8ae));
+  roofSurface(awning,(x,z)=>cover(x,z)-.04,"zinc",color(0x989f96),true);
   for(const p of [awning[1],awning[2],awning[3]]){
     beam("timber",pos(p,ground(...p)-.025),pos(p,cover(...p)-.052),.108,trim);
   }
@@ -434,8 +444,8 @@ export function addVillardOrchardChalet(ctx = null) {
   const fascia=0x766353,cladding=0x995b43,trim=0x7c4b34,render=color(0xe2dfd1);
   roofSurface([northwest,ridgeNorth,ridgeSouth,southwest],west,"zinc",color(0x92999a));
   roofSurface([ridgeNorth,northeast,southeast,ridgeSouth],east,"zinc",color(0xa2a4a1));
-  roofSurface([northwest,ridgeNorth,ridgeSouth,southwest],(x,z)=>west(x,z)-.07,"timber",color(0x7e5c45));
-  roofSurface([ridgeNorth,northeast,southeast,ridgeSouth],(x,z)=>east(x,z)-.07,"timber",color(0x7e5c45));
+  roofSurface([northwest,ridgeNorth,ridgeSouth,southwest],(x,z)=>west(x,z)-.07,"timber",color(0x7e5c45),true);
+  roofSurface([ridgeNorth,northeast,southeast,ridgeSouth],(x,z)=>east(x,z)-.07,"timber",color(0x7e5c45),true);
   const edgeRoof=(a,b,mat,width,tint)=>{
     const at=([x,z])=>[x,height(x,z)-.06,z];
     beam(mat,at(a),at(b),width,tint);
@@ -463,7 +473,7 @@ export function addVillardOrchardChalet(ctx = null) {
   const deck=23.88;
   const porch=[[-57.79,137.97],[-50.08,137.57],[-50.17,136.19],[-55.28,136.47],[-55.49,133.84],[-58.10,134.00]];
   roofSurface(porch,()=>deck,"timber",color(0xa18a70));
-  roofSurface(porch,()=>deck-.145,"timber",color(trim));
+  roofSurface(porch,()=>deck-.145,"timber",color(trim),true);
   const rail=(points,y)=>{
     for(let i=1;i<points.length;i++){
       const e=segment(points[i-1],points[i],1);
@@ -527,6 +537,8 @@ export function addVillardOrchardChalet(ctx = null) {
   const garageHeight=(x,z)=>25.52+.013*(x+44.52)-.52*Math.abs(z-(128.24-.037*(x+44.52)));
   roofSurface([garage[0],garage[1],garageRidge[1],garageRidge[0]],garageHeight,"slate",color(0x988784));
   roofSurface([garageRidge[0],garageRidge[1],garage[2],garage[3]],garageHeight,"slate",color(0xa89994));
+  roofSurface([garage[0],garage[1],garageRidge[1],garageRidge[0]],(x,z)=>garageHeight(x,z)-.06,"timber",color(0x7e5c45),true);
+  roofSurface([garageRidge[0],garageRidge[1],garage[2],garage[3]],(x,z)=>garageHeight(x,z)-.06,"timber",color(0x7e5c45),true);
   const shell=[[-44.43,127.48],[-36.66,127.17],[-36.53,129.05],[-44.31,129.39]];
   const outline=[shell[0],shell[1],[-36.60,127.96],shell[2],shell[3],[-44.38,128.23]];
   const threshold=22.03;
@@ -651,21 +663,39 @@ export function addLowerVillardChalet(ctx = null) {
   fixtureBox(wingSide,"stone",2.25/2,-29.12,.045,2.25,.05,.11,0xb9bbb6);
 
   // Roof: five planes, soffit boards, fascias, gutters and the lauze ridges.
+  const roofPolys=[
+    [[9,-4.1],[12.91,-4.1],[12.91,10.04],[6.38,10.04],[6.38,-.2],[9,-.2]],
+    [[5.29,-4.1],[9,-4.1],[9,.5],[5.29,.5]],
+    [[.46,-.2],[6.38,-.2],[6.38,10.04],[.26,10.04],[.26,8.05],[4.72,4.03]],
+    [[-4.26,-.2],[.46,-.2],[4.72,4.03],[-4.26,4.03]],
+    [[-4.26,4.03],[4.72,4.03],[.26,8.05],[.26,8.35],[-4.26,8.35]],
+  ];
+  const inRoof=(u,v)=>roofPolys.some(poly=>{
+    let inside=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const [ax,az]=poly[i],[bx,bz]=poly[j];
+      if((az>v)!==(bz>v)&&u<(bx-ax)*(v-az)/(bz-az)+ax)inside=!inside;
+    }
+    return inside;
+  });
   const sheet=(poly,h,downU)=>{
     const top=poly.map(([u,v])=>xyz(u,v,h(u,v))),under=top.map(([x,y,z])=>[x,y-.16,z]);
     const uv=poly.map(([u,v])=>downU?[v*.21,u*.225]:[u*.21,v*.225]);
     for(const [i,j,k] of T.ShapeUtils.triangulateShape(poly.map(([u,v])=>new T.Vector2(u,v)),[])){
       topTri(batches.slate,top[i],top[j],top[k],lauze,[uv[i],uv[j],uv[k]]);
-      topTri(batches.timber,under[i],under[j],under[k],color(0x9a7a5c),[uv[i],uv[j],uv[k]]);
+      bottomTri(batches.timber,under[i],under[j],under[k],color(0x9a7a5c),[uv[i],uv[j],uv[k]]);
     }
   };
-  sheet([[9,-4.1],[12.91,-4.1],[12.91,10.04],[6.38,10.04],[6.38,-.2],[9,-.2]],u=>east(u),true);
-  sheet([[5.29,-4.1],[9,-4.1],[9,.5],[5.29,.5]],u=>wingWest(u),true);
-  sheet([[.46,-.2],[6.38,-.2],[6.38,10.04],[.26,10.04],[.26,8.05],[4.72,4.03]],u=>west(u),true);
-  sheet([[-4.26,-.2],[.46,-.2],[4.72,4.03],[-4.26,4.03]],(u,v)=>north(v),false);
-  sheet([[-4.26,4.03],[4.72,4.03],[.26,8.05],[.26,8.35],[-4.26,8.35]],(u,v)=>south(v),false);
+  sheet(roofPolys[0],u=>east(u),true);
+  sheet(roofPolys[1],u=>wingWest(u),true);
+  sheet(roofPolys[2],u=>west(u),true);
+  sheet(roofPolys[3],(u,v)=>north(v),false);
+  sheet(roofPolys[4],(u,v)=>south(v),false);
   const edge=(a,b,h,eave)=>{
-    const p=xyz(...a,h(...a)),q=xyz(...b,h(...b));
+    const du=b[0]-a[0],dv=b[1]-a[1],len=Math.hypot(du,dv)||1;
+    const nu=dv/len,nv=-du/len,mu=(a[0]+b[0])*.5,mv=(a[1]+b[1])*.5;
+    const flip=inRoof(mu+nu*.25,mv+nv*.25)&&!inRoof(mu-nu*.25,mv-nv*.25);
+    const p=xyz(...(flip?b:a),h(...(flip?b:a))),q=xyz(...(flip?a:b),h(...(flip?a:b)));
     batches.timber.quad(p,q,[q[0],q[1]-.21,q[2]],[p[0],p[1]-.21,p[2]],color(trim));
     if(eave)beam("paint",[p[0],p[1]-.10,p[2]],[q[0],q[1]-.10,q[2]],.075,gutter,true);
   };
@@ -785,7 +815,7 @@ export function addLowerVillardChalet(ctx = null) {
   // South balcony: deck on posts with a timber guard and a glazed return at the east end.
   const balcony=[[1.3,7.65],[12.0,7.65],[12.0,11.12],[1.3,11.12]].map(([u,v])=>at(u,v));
   polygonSurface(balcony,batches.timber,color(0xab9274),()=>deck);
-  polygonSurface(balcony,batches.timber,color(0x7f6950),()=>deck-.16);
+  polygonSurface(balcony,batches.timber,color(0x7f6950),()=>deck-.16,true);
   const picket=(e)=>{
     fixtureBox(e,"timber",e.len/2,deck+.98,0,e.len,.07,.09,0x9b7c5d);
     for(let i=0,n=Math.ceil(e.len/.24);i<=n;i++)fixtureBox(e,"timber",e.len*i/n,deck+.5,0,.10,.92,.03,0xa5825f);

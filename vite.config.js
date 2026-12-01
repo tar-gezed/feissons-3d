@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
 import { defineConfig } from "vite";
-import { compression } from "vite-plugin-compression2";
+import { compression, defineAlgorithm } from "vite-plugin-compression2";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const assetsDir = path.join(rootDir, "assets");
@@ -103,7 +104,12 @@ export default defineConfig({
   plugins: [
     feissonsAssetsPlugin(),
     compression({
-      algorithms: ["gzip", "brotliCompress"],
+      algorithms: [
+        "gzip",
+        defineAlgorithm("brotliCompress", {
+          params: { [zlib.constants.BROTLI_PARAM_LGWIN]: 24 },
+        }),
+      ],
       include: /\.(html|xml|css|json|js|mjs|svg|yaml|yml|toml|bin)$/i,
       exclude: [/\.(gz|br|png|jpe?g|webp)$/i],
       deleteOriginalAssets: false,
