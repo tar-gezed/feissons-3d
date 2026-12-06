@@ -30,6 +30,7 @@ import { addDerivedTerrainPatches, applyTerrainEdits } from "./world/edits.js";
 import { addTerrain, addRoadsideTerrainStage2 } from "./world/terrain.js";
 import { makeSky } from "./world/sky.js";
 import { makeLighting, placeSun } from "./world/lighting.js";
+import { captureEnvironment } from "./world/environment.js";
 import { addTransport } from "./world/transport.js";
 import { updateBearing, setupGeographicLabels } from "./world/labels.js";
 import { physical, materials, addHouseMaterials } from "./materials/materials.js";
@@ -38,11 +39,12 @@ import {
   groundCoverBatches,
   splitIntoTiles,
   createArchitectureState,
+  bakeArchitectureAO,
 } from "./buildings/batch.js";
 import { bindPrimitives } from "./buildings/primitives.js";
 import { bindBuildings } from "./buildings/context.js";
 import { addBuildings, createContextBuildingSystem } from "./buildings/builder.js";
-import { carpentryWorkshopId, carpentryWorkshopRoof } from "./buildings/roofs.js";
+import { carpentryWorkshopId, carpentryWorkshopRoof, repairReconstructedRoofs } from "./buildings/roofs.js";
 import {
   addRoadsideWalls,
   addMainRoadEdges,
@@ -59,13 +61,14 @@ import { chargement } from "./ui/loading.js";
 import { showViewDetails } from "./ui/chrome.js";
 import { updateCreditsStatistics } from "./ui/credits.js";
 
-function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem }) {
+async function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem }) {
   const triGeo = new T.BufferGeometry();
   triGeo.setAttribute("position", new T.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
   triGeo.setAttribute("normal", new T.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
   triGeo.setAttribute("uv", new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2));
   triGeo.setAttribute("color", new T.BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1, 1, 1, 1]), 3));
   const warmupGroup = new T.Group();
+  const foliageGroup = new T.Group();
   const addMesh = (mat, receiveShadow = true) => {
     if (!mat) return;
     const m = new T.Mesh(triGeo, mat);
@@ -88,18 +91,30 @@ function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, 
         const im = new T.InstancedMesh(triGeo, mat, 1);
         im.setColorAt(0, white);
         im.receiveShadow = recv;
-        warmupGroup.add(im);
+        foliageGroup.add(im);
       }
     }
   }
-  renderer.setRenderTarget(post.image);
-  const promise = renderer.compileAsync
-    ? renderer.compileAsync(warmupGroup, camera, scene)
-    : Promise.resolve(renderer.compile(warmupGroup, camera, scene));
-  renderer.setRenderTarget(null);
-  return promise.finally(() => {
+  warmupGroup.add(foliageGroup);
+  const compileTarget = (targetGroup) => {
+    renderer.setRenderTarget(post.image);
+    const promise = renderer.compileAsync
+      ? renderer.compileAsync(targetGroup, camera, scene)
+      : Promise.resolve(renderer.compile(targetGroup, camera, scene));
+    renderer.setRenderTarget(null);
+    return promise;
+  };
+  try {
+    await compileTarget(warmupGroup);
+    const canMsaa = quality.aaMode === "msaa4" && (renderer.capabilities.maxSamples || 0) >= 2;
+    if (canMsaa) {
+      treeSystem.setAlphaToCoverage(false);
+      await compileTarget(foliageGroup);
+      treeSystem.setAlphaToCoverage(true);
+    }
+  } finally {
     triGeo.dispose();
-  });
+  }
 }
 
 async function decodeAllGridsInWorkers(pool, terrainMeta) {
@@ -169,6 +184,7 @@ async function init() {
 
     setGridContext(geo);
     geo.reconstructedRoofs = roofData.roofs ?? {};
+    repairReconstructedRoofs(geo.reconstructedRoofs);
     const workshop = geo.buildings.find((building) => building[8] === carpentryWorkshopId);
     if (workshop) geo.reconstructedRoofs[carpentryWorkshopId] = carpentryWorkshopRoof(workshop[0][0]);
     for (const [id, triangles] of Object.entries(roofData.patches ?? {})) {
@@ -227,7 +243,15 @@ async function init() {
     const cameraState = createCameraState(camera);
     const sky = makeSky({ scene, renderer, sunDirection, terrainGrids });
     lighting = makeLighting({ scene, renderer, sunDirection, shadowMapSize: quality.shadowMapSize });
-    const post = makePostProcessing({ renderer, scene, camera, sky, quality });
+    let treeSystem = null;
+    const post = makePostProcessing({
+      renderer,
+      scene,
+      camera,
+      sky,
+      quality,
+      onMsaaChange: (useMsaa) => treeSystem?.setAlphaToCoverage(useMsaa),
+    });
     const postWarmupPromise = post.warmup();
 
     await gridsSyncedPromise;
@@ -241,9 +265,15 @@ async function init() {
       pool,
       renderer,
     });
+    splitIntoTiles(landscape);
+    for (const mesh of landscape.children) {
+      mesh.updateMatrix();
+      mesh.matrixAutoUpdate = false;
+    }
+    const envRT = captureEnvironment({ renderer, scene, sky, lighting, stageGroup });
 
     await phaseStep("batiments");
-    const treeSystem = createTreeSystem({
+    treeSystem = createTreeSystem({
       quality,
       anisotropy,
       foliage,
@@ -295,13 +325,21 @@ async function init() {
     }
 
     await phaseStep("assemblage");
+    const builtEntries = [];
     for (const [k, batch] of Object.entries(batches)) {
       await slice();
       if (groundCoverBatches.has(k)) batch.parent = groundCover;
-      batch.bake(!["water", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass"].includes(k));
+      const geometry = batch.buildIndexedGeometry();
+      if (geometry) builtEntries.push({ key: k, batch, geometry });
     }
-    for (const group of [landscape, architecture, groundCover]) splitIntoTiles(group);
-    for (const group of [landscape, architecture, groundCover]) {
+    bakeArchitectureAO(builtEntries, ground);
+    for (const { key, batch, geometry } of builtEntries) {
+      await slice();
+      const shadow = !["water", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass"].includes(key);
+      batch.commitGeometry(geometry, shadow, true);
+    }
+    for (const group of [architecture, groundCover]) splitIntoTiles(group);
+    for (const group of [architecture, groundCover]) {
       for (const mesh of group.children) {
         mesh.updateMatrix();
         mesh.matrixAutoUpdate = false;
@@ -422,6 +460,7 @@ async function init() {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
         contextBuildings.updateContextBuildings(camera);
+        post.moving = false;
         post.scale = 1;
         post.render();
       },
@@ -429,6 +468,7 @@ async function init() {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
         contextBuildings.updateContextBuildings(camera);
+        post.moving = false;
         post.scale = 1;
         post.render();
         return renderer.domElement.toDataURL("image/png");
@@ -446,6 +486,7 @@ async function init() {
         updateBearing(camera);
         treeSystem.updateTreeLevels(camera);
         contextBuildings.updateContextBuildings(camera);
+        post.moving = false;
         post.scale = 1;
         post.render();
         drawGeographicLabels();

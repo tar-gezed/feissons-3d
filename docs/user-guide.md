@@ -1,0 +1,72 @@
+# User & Viewer Guide
+
+Interactive 3D viewer for the Alpine village of **Feissons-sur-Salins** (Tarentaise Valley, Savoie), featuring real terrain relief, reconstructed village facades/roofs, instanced Alpine forest, and responsive desktop/mobile quality scaling.
+
+## Starting Locally
+
+```sh
+npm run dev      # Development server with HMR on http://127.0.0.1:5173/
+npm run build    # Production bundle into dist/
+npm run preview  # Serve dist/ locally on http://127.0.0.1:4173/
+```
+
+For deployment path prefixes such as GitHub Pages, see [Deployment & Maintenance](maintenance.md#github-pages-deployment).
+
+## Loading Screen (`#loading`)
+
+While terrain chunks, architecture payloads, and foliage buffers stream and initialize, the `#loading` overlay displays:
+
+- **Ridge profile & altimeter:** Live altitude progress counter (`473 m` to `1 260 m` elevation) and percentage completion.
+- **Stage steps & Alpine quips:** Progressive milestone updates from payload fetch/worker parse through WebGL scene readiness (`alpine.ready` and `alpine.stage2Ready`).
+- **Smooth fade-out:** Once initial rendering stabilizes, the overlay fades smoothly without blocking interaction.
+
+## Controls & Navigation
+
+### Viewpoint Presets (`1`–`9`)
+
+Press number keys `1` through `9` (or click any preset button in the `#chrome` HUD) to smoothly fly the camera between nine curated viewpoints (`panorama`, `house`, `church`, `cross`, `stone`, `chapel`, `mairie`, `hall`, `vanoise`).
+
+### Free Camera & Hotkeys
+
+- **Move horizontally:** `W` / `A` / `S` / `D` or `Z` / `Q` / `S` / `D` (supports both QWERTY and AZERTY keyboards) and arrow keys
+- **Change altitude:** `PageUp` (ascend) and `PageDown` (descend)
+- **Speed boost:** Hold `Shift` while moving in free camera (`2.4x` speed multiplier)
+- **Orbit / Look:** Left-click + drag (or single-finger drag on touch devices)
+- **Pan:** Right-click + drag, `Shift` + left-drag, or two-finger drag on touch devices
+- **Zoom / Dolly:** Mouse wheel (or pinch gesture on touch devices)
+- **Exit / Interrupt (`Esc`):** Press `Esc` to exit free camera back to the previous viewpoint, interrupt an active camera flight, or close an open `#credits` dialog
+- **Toggle HUD (`#chrome`):** Press `H` to show or hide the navigation chrome for unobstructed screenshots
+- **Fullscreen:** Click the fullscreen button (`#fullscreen`) in the `#chrome` dock to toggle browser fullscreen mode
+- **Geographic Labels (`#geographic-labels`):** Toggle `#show-places` and `#show-peaks` to display valley/summit markers alongside the live bearing and altitude readout
+- **Credits (`#credits`):** Open or close the attribution dialog from `#sources` in the `#chrome` bar for IGN, LiDAR HD, PCRS Savoie, and Street View data sources
+
+### Deep-Link URL Parameters
+
+- `?quality=<profile>` — Force a rendering profile (see below)
+- `?view=<id>` — Start directly on a named viewpoint (`panorama`..`vanoise`)
+- `?pose=x,y,z,tx,ty,tz[,fov]` or `#pose=...` — Open at an exact camera pose
+
+## Quality Profiles (`?quality=...`)
+
+Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatically picks an appropriate profile based on device GPU/screen hints, or can be overridden via `?quality=` (`desktop` aliases `pc-high`; `mobile` aliases `phone-low`):
+
+| Profile | Target Hardware | Key Characteristics |
+|---|---|---|
+| `pc-high` (alias `desktop`) | Dedicated desktop GPU | `pixelRatio: 1.65`, `shadowMapSize: 2048`, `terrainShaderMode: "full"`, `msaa4` + still GTAO/Contact Shadows, full `lod` distances (`treeFar: 10000`) |
+| `pc-office` | Integrated laptop / office GPU | `pixelRatio: 1.25`, `shadowMapSize: 1024`, `terrainShaderMode: "fast"`, `smaa` / `fxaa`, Contact Shadows only, `contextBuildingsDistance: 5000` |
+| `phone-high` | Flagship mobile / tablet | `pixelRatio: 2.0`, `shadowMapSize: 1536`, `terrainShaderMode: "fast"`, `msaa4` + GTAO/Contact Shadows, `releaseCpuCopies: true` |
+| `phone-mid` | Mid-range smartphone | `pixelRatio: 1.65`, `shadowMapSize: 1024`, `smaa` / `fxaa`, AO disabled, `treeFar: 6500`, `contextBuildingsDistance: 3000` |
+| `phone-low` (alias `mobile`) | Entry-level / thermal-throttled phone | `pixelRatio: 1.35`, `shadowMapSize: 1024`, `fxaa` / `none`, `contextBuildingsEnabled: false`, `treeNear: 200`, `treeFar: 5000` |
+
+## Automation & Inspection API (`window.alpine`)
+
+Once initialized, the viewer exposes `window.alpine` for deterministic camera positioning, visual regression captures, and runtime diagnostics:
+
+- `alpine.setView(viewId, { animate })` — Switch to one of the 9 named viewpoint presets (with optional smooth flight animation).
+- `alpine.pose(position, target, fov, cameraUp)` — Place the camera at exact world coordinates `[x, y, z]`, look at `target`, and set vertical `fov`.
+- `alpine.capture()` — Render a clean frame at `scale = 1` and return a PNG data URL.
+- `alpine.render()` — Trigger an immediate synchronous frame render at `scale = 1`.
+- `alpine.ground(x, z)` — Query interpolated terrain elevation (`y` in scene datum coordinates) at `(x, z)`.
+- `alpine.diagnostics()` — Return live counts and telemetry (`buildings`, `trees`, `architecture`, `draw`, `memory`, `quality`, `pixelRatio`, `motionScale`, `treeInstances`, `depth`).
+
+See [Architecture Overview](architecture.md#runtime-bootstrap-and-world-modules) and [Maintenance & Tooling](maintenance.md#qa-and-review-tooling) for CLI scripts that drive `window.alpine` automatically.

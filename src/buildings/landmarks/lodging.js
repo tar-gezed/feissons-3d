@@ -341,7 +341,7 @@ export function addLodgingFronts(sites, ctx = null) {
     for(const [f,h,ww] of [[.28,62.57,.44],[.52,62.90,.61],[.76,62.57,.46]])windowFrame(e,w*f,h,ww,.47,color(0x9a7758),false);
     // Lane (north) wall and east entrance, from Street View MRh4PN and UvUQ2P (2024) with image columns
     // projected on the footprint (tools/review/project.py), altitudes referenced to the wall foot.
-    const north=segment([-57.4,20.6],[-44.9,11.6],1),eave=u=>60.48-1.02*u/north.len-.08;
+    const north=segment([-57.4,20.6],[-44.9,11.6],1),eave=u=>62.44-.475*Math.max(0,u-7.8);
     for(let k=0;k<12;k++){
       const a=7.8+k*(north.len-.3-7.8)/12,b=7.8+(k+1)*(north.len-.3-7.8)/12;
       facadePanel(north,"timber",a,b,57.4,57.4,eave(a),eave(b),color(0x5f4532),.045);
@@ -367,16 +367,20 @@ export function addLodgingFronts(sites, ctx = null) {
     // ground-to-apex span. Low cellar storey with an arched door and a woodpile, a gallery at 2.85 m with
     // outside stairs at both ends, a shorter balcony at 5.1 m, brown plank shutters, white render.
     {
-      const F=segment([-31.9,-14.2],[-50.3,-9.0],1),g=u=>{const [x,,z]=F.at(u,0,.5);return ground(x,z);};
+      const F=segment([-31.9,-14.2],[-50.3,-9.0],1),g=u=>{const [x,,z]=F.at(u,0,.5);return ground(x,z);},gStair=u=>{const [x,,z]=F.at(u,0,1.25);return ground(x,z);};
       const y0=58.5,rail=0x8a7a68,sh=0x8b6448;
       const shutterPair=(u,yc,ww,hh)=>{
-        fixtureBox(F,"glass",u,yc,.05,ww,hh,.03,0x3c4246);
-        for(const s of [-1,1])fixtureBox(F,"timber",u+s*ww*.27,yc,.09,ww*.52,hh,.05,sh);
+        fixtureBox(F,"timber",u,yc,.045,ww+.12,hh+.12,.06,0x5a402c);
+        fixtureBox(F,"glass",u,yc,.08,ww,hh,.04,0x2e3842);
+        fixtureBox(F,"timber",u,yc,.105,.045,hh,.03,0x5a402c);
+        for(const s of [-1,1])fixtureBox(F,"timber",u+s*(ww*.72),yc,.09,ww*.44,hh,.05,sh);
       };
       fittedBalcony(F,6.3,y0+2.85,4.6,1.15,rail);
       fittedBalcony(F,6.35,y0+5.1,3.7,1.0,rail);
       fittedBalcony(F,9.2,y0+2.75,1.6,.9,0xe8e4da);
       fittedBalcony(F,9.2,y0+5.0,1.6,.9,0xe8e4da);
+      openGlazing(F,9.2,y0+2.75+.98,.88,1.96,0x5c4636,true);
+      openGlazing(F,9.2,y0+5.0+.98,.88,1.96,0x5c4636,true);
       shutterPair(6.6,y0+5.95,.9,1.8);shutterPair(6.6,y0+3.6,.9,1.5);
       shutterPair(4.0,y0+3.75,.85,1.8);shutterPair(2.0,y0+3.95,1.0,1.1);
       shutterPair(3.9,y0+6.55,.9,.95);shutterPair(11.4,y0+8.4,.6,.7);shutterPair(10.0,y0+8.4,.6,.7);
@@ -389,13 +393,18 @@ export function addLodgingFronts(sites, ctx = null) {
       }
       fixtureBox(F,"timber",3.5,g(3.5)+.975,.06,.95,1.95,.10,0x6b4a33);
       const flight=(u0,u1,top)=>{
-        const n=Math.max(4,Math.round((top-g(u0))/.19));
-        for(let i=1;i<=n;i++){
-          const u=mix(u0,u1,i/n),yy=mix(g(u0),top,i/n);
+        const g0=gStair(u0),n=Math.max(4,Math.round((top-g0)/.19));
+        for(let i=0;i<=n;i++){
+          const u=mix(u0,u1,i/n),yy=mix(g0,top,i/n);
           fixtureBox(F,"timber",u,yy-.03,1.25,Math.abs(u1-u0)/n+.04,.05,.95,0x8f7b63);
         }
-        beam("timber",F.at(u0,g(u0)+.95,1.7),F.at(u1,top+.95,1.7),.04,rail);
-        for(let i=0;i<=4;i++){const u=mix(u0,u1,i/4),yy=mix(g(u0),top,i/4);beam("timber",F.at(u,yy,1.7),F.at(u,yy+.95,1.7),.035,rail);}
+        for(const d of [.85,1.65]){
+          beam("timber",F.at(u0,g0-.06,d),F.at(u1,top-.06,d),.10,0x6e553f);
+          const [px,,pz]=F.at(u1,0,d);
+          beam("timber",[px,ground(px,pz)-.05,pz],F.at(u1,top-.03,d),.09,0x6e553f);
+        }
+        beam("timber",F.at(u0,g0+.95,1.7),F.at(u1,top+.95,1.7),.04,rail);
+        for(let i=0;i<=4;i++){const u=mix(u0,u1,i/4),yy=mix(g0,top,i/4);beam("timber",F.at(u,yy,1.7),F.at(u,yy+.95,1.7),.035,rail);}
       };
       flight(1.2,3.9,y0+2.85);flight(11.2,8.6,y0+2.75);
       // West half, hidden by the bush in n21lfl, from UvUQ2P (columns projected, u 13.4-18.3 m).

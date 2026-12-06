@@ -3,6 +3,7 @@ import { mix, smooth, seedRandom } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 import { assetUrl, sunDirection } from "../world/grids.js";
 import glslNoise from "../shaders/noise.glsl?raw";
+import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
 
@@ -12,7 +13,9 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
     vertex = "",
     transform = "",
     declarations = "",
+    normalMaps = "",
     fragment = "",
+    colorFragment = "",
     lightsEnd = "",
     uniforms = {},
     key = "",
@@ -32,9 +35,21 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
         "vWorld=(modelMatrix*world).xyz;",
       ].join("\n")
     );
-    shader.fragmentShader = hazeGLSL + "\n" + declarations + "\n" + shader.fragmentShader;
+    shader.fragmentShader = skyHorizonGLSL + "\n" + hazeGLSL + "\n" + declarations + "\n" + shader.fragmentShader;
+    if (normalMaps) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <normal_fragment_maps>",
+        "#include <normal_fragment_maps>\n" + normalMaps
+      );
+    }
     if (fragment) {
       shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n" + fragment);
+    }
+    if (colorFragment) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\n" + colorFragment
+      );
     }
     if (lightsEnd) {
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -82,27 +97,68 @@ async function loadDecodedTexture(url) {
   return tex;
 }
 
-async function loadAlbedoTexture(type, anisotropy, renderer = null) {
-  const tex = await loadDecodedTexture(assetUrl(`assets/textures/${type}_albedo.webp`));
-  tex.flipY = true;
-  tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  tex.colorSpace = T.SRGBColorSpace;
-  tex.anisotropy = anisotropy(8);
-  if (quality.releaseCpuCopies) {
-    tex.onUpdate = () => {
-      tex.image = null;
-    };
+async function loadMaterialTextures(type, anisotropy, renderer = null) {
+  const [albedo, normal, roughness] = await Promise.all([
+    loadDecodedTexture(assetUrl(`assets/textures/${type}_albedo.webp`)),
+    loadDecodedTexture(assetUrl(`assets/textures/${type}_normal.webp`)),
+    loadDecodedTexture(assetUrl(`assets/textures/${type}_roughness.webp`)),
+  ]);
+  albedo.flipY = true;
+  albedo.wrapS = albedo.wrapT = T.RepeatWrapping;
+  albedo.colorSpace = T.SRGBColorSpace;
+  albedo.anisotropy = anisotropy(8);
+
+  normal.flipY = true;
+  normal.wrapS = normal.wrapT = T.RepeatWrapping;
+  normal.colorSpace = T.NoColorSpace;
+  normal.anisotropy = anisotropy(8);
+
+  roughness.flipY = true;
+  roughness.wrapS = roughness.wrapT = T.RepeatWrapping;
+  roughness.colorSpace = T.NoColorSpace;
+  roughness.anisotropy = anisotropy(4);
+
+  for (const tex of [albedo, normal, roughness]) {
+    if (quality.releaseCpuCopies) {
+      tex.onUpdate = () => {
+        tex.image = null;
+      };
+    }
+    renderer?.initTexture(tex);
   }
-  renderer?.initTexture(tex);
-  return [type, tex];
+  return [type, { albedo, normal, roughness }];
 }
+
+const glassFragment = [
+  "float glassLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));",
+  "diffuseColor.rgb *= mix(vec3(0.18, 0.22, 0.27), vec3(0.85), smoothstep(0.45, 0.90, glassLuma));",
+].join("\n");
+
+const glassLightsEnd = [
+  "float gFresnel = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);",
+  "vec3 gReflectW = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);",
+  "float gSunGlint = pow(saturate(dot(gReflectW, uSun)), 24.0);",
+  "reflectedLight.indirectSpecular *= 2.2;",
+  "reflectedLight.indirectSpecular += vec3(1.10, 0.50, 0.22) * (gSunGlint * mix(0.18, 0.85, gFresnel));",
+].join("\n");
 
 export async function materials({ anisotropy, groundDetail, roadDetailUniforms, renderer = null }) {
   const maps = Object.fromEntries(
-    await Promise.all(ALBEDO_TYPES.map((n) => loadAlbedoTexture(n, anisotropy, renderer)))
+    await Promise.all(ALBEDO_TYPES.map((n) => loadMaterialTextures(n, anisotropy, renderer)))
   );
-  const mapped = (key, base = 0xffffff, bump = 0.04, roughness = 0.9, metalness = 0) =>
-    physical({ color: base, map: maps[key], bumpMap: maps[key], bumpScale: bump, roughness, metalness, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide });
+  const mapped = (key, base = 0xffffff, nScale = 0.85, roughness = 1.0, metalness = 0) =>
+    physical({
+      color: base,
+      map: maps[key].albedo,
+      normalMap: maps[key].normal,
+      normalScale: new T.Vector2(nScale, nScale),
+      roughnessMap: maps[key].roughness,
+      roughness,
+      metalness,
+      vertexColors: true,
+      side: T.FrontSide,
+      shadowSide: T.DoubleSide,
+    });
   const solid = (base, roughness = 0.8, metalness = 0) =>
     physical({ color: base, roughness, metalness, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide });
   const detailUniform = { uGroundDetail: { value: groundDetail } };
@@ -150,29 +206,48 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
   `,
   };
   return {
-    plaster: mapped("plaster", 0xffffff, 0.035),
-    stone: mapped("stone", 0xffffff, 0.13),
-    block: mapped("block", 0xffffff, 0.07),
-    timber: mapped("timber", 0xffffff, 0.045),
-    freshTimber: mapped("freshTimber", 0xffffff, 0.037),
-    zinc: mapped("zinc", 0xffffff, 0.034, 0.68, 0.1),
-    slate: mapped("slate", 0xffffff, 0.047, 0.88, 0.06),
-    asphalt: mapped("asphalt", 0xffffff, 0.035, 0.96),
-    dirt: mapped("dirt", 0xffffff, 0.078, 0.99),
-    sandstone: mapped("sandstone", 0xffffff, 0.0018, 0.95),
+    plaster: mapped("plaster", 0xffffff, 0.85, 1.0),
+    stone: mapped("stone", 0xffffff, 1.0, 1.0),
+    block: mapped("block", 0xffffff, 1.0, 1.0),
+    timber: mapped("timber", 0xffffff, 1.0, 1.0),
+    freshTimber: mapped("freshTimber", 0xffffff, 1.0, 1.0),
+    zinc: mapped("zinc", 0xffffff, 1.0, 1.0, 0.1),
+    slate: mapped("slate", 0xffffff, 1.0, 1.0, 0.06),
+    asphalt: mapped("asphalt", 0xffffff, 0.9, 1.0),
+    dirt: mapped("dirt", 0xffffff, 1.0, 1.0),
+    sandstone: mapped("sandstone", 0xffffff, 0.35, 1.0),
     asphaltGround,
     gravelGround,
-    glass: solid(0xffffff, 0.2, 0.52),
-    balustradeGlass: physical({
-      color: 0xc4d7d0,
-      roughness: 0.23,
-      metalness: 0.16,
-      transparent: true,
-      opacity: 0.37,
-      depthWrite: false,
-      vertexColors: true,
-      side: T.DoubleSide,
-    }),
+    glass: alpineMaterial(
+      T.MeshPhysicalMaterial,
+      {
+        color: 0xffffff,
+        roughness: 0.06,
+        metalness: 0.0,
+        reflectivity: 0.9,
+        ior: 1.52,
+        vertexColors: true,
+        side: T.FrontSide,
+        shadowSide: T.DoubleSide,
+      },
+      { key: "architectural glass", colorFragment: glassFragment, lightsEnd: glassLightsEnd }
+    ),
+    balustradeGlass: alpineMaterial(
+      T.MeshPhysicalMaterial,
+      {
+        color: 0xc4d7d0,
+        roughness: 0.06,
+        metalness: 0.0,
+        reflectivity: 0.9,
+        ior: 1.52,
+        transparent: true,
+        opacity: 0.3,
+        depthWrite: false,
+        vertexColors: true,
+        side: T.DoubleSide,
+      },
+      { key: "balustrade glass", lightsEnd: glassLightsEnd }
+    ),
     paint: solid(0xffffff, 0.68),
     paintThin: physical({ color: 0xffffff, roughness: 0.68, metalness: 0, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }),
     iron: solid(0xffffff, 0.53, 0.68),
@@ -210,7 +285,17 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       }
     ),
     rustedZinc: physical(
-      { map: maps.zinc, bumpMap: maps.zinc, bumpScale: 0.025, roughness: 0.76, metalness: 0.2, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide },
+      {
+        map: maps.zinc.albedo,
+        normalMap: maps.zinc.normal,
+        normalScale: new T.Vector2(0.75, 0.75),
+        roughnessMap: maps.zinc.roughness,
+        roughness: 1.14,
+        metalness: 0.2,
+        vertexColors: true,
+        side: T.FrontSide,
+        shadowSide: T.DoubleSide,
+      },
       {
         key: "oxidized corrugated sheet",
         declarations: glslNoise,
@@ -223,7 +308,17 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       }
     ),
     streakedZinc: physical(
-      { map: maps.zinc, bumpMap: maps.zinc, bumpScale: 0.022, roughness: 0.84, metalness: 0.16, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide },
+      {
+        map: maps.zinc.albedo,
+        normalMap: maps.zinc.normal,
+        normalScale: new T.Vector2(0.65, 0.65),
+        roughnessMap: maps.zinc.roughness,
+        roughness: 1.26,
+        metalness: 0.16,
+        vertexColors: true,
+        side: T.FrontSide,
+        shadowSide: T.DoubleSide,
+      },
       {
         key: "streaked galvanized roof",
         declarations: glslNoise,
@@ -247,23 +342,23 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
 
 export function addHouseMaterials({ mats, batches, architecture, Batch, renderer = null }) {
   // Same procedural maps as materials() builds (canvasMap is seeded by type): reuse them.
-  const timber = mats.timber.map;
-  const plaster = mats.plaster.map;
   mats.homeTimber = physical({
-    map: timber,
-    bumpMap: timber,
-    bumpScale: 0.028,
-    roughness: 0.86,
+    map: mats.timber.map,
+    normalMap: mats.timber.normalMap,
+    normalScale: new T.Vector2(0.65, 0.65),
+    roughnessMap: mats.timber.roughnessMap,
+    roughness: 1.0,
     side: T.FrontSide,
     shadowSide: T.DoubleSide,
     vertexColors: true,
     color: 0xb9a08c,
   });
   mats.homePlaster = physical({
-    map: plaster,
-    bumpMap: plaster,
-    bumpScale: 0.012,
-    roughness: 0.95,
+    map: mats.plaster.map,
+    normalMap: mats.plaster.normalMap,
+    normalScale: new T.Vector2(0.45, 0.45),
+    roughnessMap: mats.plaster.roughnessMap,
+    roughness: 1.0,
     side: T.FrontSide,
     shadowSide: T.DoubleSide,
     vertexColors: true,
@@ -293,17 +388,19 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
   grain.colorSpace = T.SRGBColorSpace;
   renderer?.initTexture(grain);
   mats.logEnd = physical({ map: grain, roughness: 0.95, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide });
-  mats.homeGlass = physical(
-    { color: 0xaac5d9, roughness: 0.17, metalness: 0.32, side: T.FrontSide, shadowSide: T.DoubleSide, vertexColors: true },
+  mats.homeGlass = alpineMaterial(
+    T.MeshPhysicalMaterial,
     {
-      key: "procedural house glazing",
-      declarations: glslNoise,
-      fragment: `vec3 ray=normalize(cameraPosition-vWorld);
-      float horizon=clamp(ray.y*.6+.24,0.,1.);
-      float cloud=fbm2(vWorld.xy*.48+ray.xz*.6);
-      vec3 sky=mix(vec3(.07,.13,.20),vec3(.26,.42,.65),horizon+cloud*.18);
-      diffuseColor.rgb=mix(diffuseColor.rgb,sky,.46);`,
-    }
+      color: 0xaac5d9,
+      roughness: 0.06,
+      metalness: 0.0,
+      reflectivity: 0.9,
+      ior: 1.52,
+      side: T.FrontSide,
+      shadowSide: T.DoubleSide,
+      vertexColors: true,
+    },
+    { key: "procedural house glazing", colorFragment: glassFragment, lightsEnd: glassLightsEnd }
   );
   for (const m of ["homeTimber", "homePlaster", "homeGlass", "logEnd"]) {
     batches[m] = new Batch(mats[m], architecture);

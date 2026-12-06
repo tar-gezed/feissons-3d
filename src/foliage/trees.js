@@ -146,6 +146,16 @@ export function createTreeSystem({
   // Trees shrink to nothing between quality.treeFade[0] and [1] (camera distance to the trunk),
   // so the far limit is a gradient. Below the first distance the scale factor is exactly 1.
   const treeFadeUniform = { value: new T.Vector2(...quality.treeFade) };
+  const foliageEnvUniforms = {
+    uFoliageEnv0: { value: new T.Vector3(0.130, 0.120, 0.174) },
+    uFoliageEnvY: { value: new T.Vector3(0.028, 0.028, 0.042) },
+    uFoliageEnvS: { value: new T.Vector3(-0.044, -0.036, -0.050) },
+    uFoliageEnvC: { value: new T.Vector3(0.060, 0.058, 0.048) },
+    uFoliageSpecC: { value: new T.Vector3(0.0056, 0.0048, 0.0032) },
+    uFoliageSpecS: { value: new T.Vector3(0.081, 0.071, 0.046) },
+  };
+  const maxSamples = renderer?.capabilities?.maxSamples ?? 0;
+  let currentAlphaToCoverage = quality.aaMode === "msaa4" && maxSamples >= 2;
   const treeMegas = [];
   const treeFrustum = new T.Frustum();
   const treeViewProjection = new T.Matrix4();
@@ -153,6 +163,22 @@ export function createTreeSystem({
   let foliageMaterialsLow = null;
   let treeGeometries = null;
   let assetsPromise = null;
+
+  function setAlphaToCoverage(enabled) {
+    const next = Boolean(enabled);
+    if (next === currentAlphaToCoverage) return;
+    currentAlphaToCoverage = next;
+    for (const group of [foliageMaterials, foliageMaterialsLow]) {
+      if (!group) continue;
+      for (const pair of group) {
+        for (const mat of pair) {
+          if (!mat) continue;
+          mat.alphaToCoverage = next;
+          mat.needsUpdate = true;
+        }
+      }
+    }
+  }
 
   function ensureFoliageAssets() {
     if (assetsPromise) return assetsPromise;
@@ -177,7 +203,14 @@ export function createTreeSystem({
       foliageMaterialsLow = Array.from({ length: 3 }, () => [null, null]);
       for (const { type, variant, map } of loaded) {
         foliageMaterials[type][variant] = physical(
-          { map, alphaTest: 0.38, alphaToCoverage: true, roughness: 0.99, vertexColors: true, side: T.DoubleSide },
+          {
+            map,
+            alphaTest: 0.38,
+            alphaToCoverage: currentAlphaToCoverage,
+            roughness: 0.99,
+            vertexColors: true,
+            side: T.DoubleSide,
+          },
           {
             key: "foliage " + type + " " + variant,
             fragment: "diffuseColor.rgb*=1.27;",
@@ -187,16 +220,35 @@ export function createTreeSystem({
           }
         );
         foliageMaterialsLow[type][variant] = lambert(
-          { map, alphaTest: 0.38, alphaToCoverage: true, vertexColors: true, side: T.DoubleSide },
+          {
+            map,
+            alphaTest: 0.38,
+            alphaToCoverage: currentAlphaToCoverage,
+            vertexColors: true,
+            side: T.DoubleSide,
+          },
           {
             key: "foliage-lod0 " + type + " " + variant,
+            declarations: "uniform vec3 uFoliageEnv0,uFoliageEnvY,uFoliageEnvS,uFoliageEnvC,uFoliageSpecC,uFoliageSpecS;",
             fragment: "diffuseColor.rgb*=1.27;",
             vertex: "uniform vec2 uTreeFade;\n",
             transform: treeFadeGLSL,
-            lightsEnd: "reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(0.240,0.178,0.235);",
-            uniforms: { uTreeFade: treeFadeUniform },
+            lightsEnd: [
+              "vec3 wN=inverseTransformDirection(geometryNormal,viewMatrix);",
+              "vec3 wV=inverseTransformDirection(geometryViewDir,viewMatrix);",
+              "float backCos=dot(-wV,uSun);",
+              "float fSpec=1.0-saturate(dot(geometryNormal,geometryViewDir));",
+              "float tCross=smoothstep(-0.78,0.05,backCos);",
+              "float tBack=pow(saturate(backCos+0.04)/1.04,2.8);",
+              "float viewElev=0.80+0.40*saturate(wV.y);",
+              "vec3 envIBL=uFoliageEnv0+uFoliageEnvY*wN.y+uFoliageEnvS*dot(wN,uSun)+uFoliageEnvC*tCross;",
+              "vec3 skySpec=uFoliageSpecC*(tCross*viewElev)+uFoliageSpecS*(tBack*viewElev*(0.75+0.45*fSpec));",
+              "reflectedLight.indirectDiffuse+=diffuseColor.rgb*max(envIBL,vec3(0.02))+skySpec;",
+            ].join("\n"),
+            uniforms: { uTreeFade: treeFadeUniform, ...foliageEnvUniforms },
           }
         );
+        foliageMaterialsLow[type][variant].userData.envUniforms = foliageEnvUniforms;
       }
       // Indexed like the batches: the same triangles in the same order, a third fewer vertices to
       // transform (each quad of a tree shares two corners), which counts with 100 k instances in view.
@@ -336,6 +388,8 @@ export function createTreeSystem({
   return {
     ensureFoliageAssets,
     getMaterials: () => ({ foliageMaterials, foliageMaterialsLow }),
+    setAlphaToCoverage,
+    foliageEnvUniforms,
     addTrees,
     addMaskedForestStage2,
     updateTreeLevels,

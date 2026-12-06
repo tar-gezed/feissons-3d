@@ -1668,21 +1668,21 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const f of [-.48,0,.48])fixtureBox(east,"timber",w*.62+f*3.05,garage+1.14,.24,.073,2.31,.088,0x7e776a);
     for(let i=1;i<14;i++)fixtureBox(east,"timber",w*.62-1.52+i*.218,garage+1.12,.215,.018,2.20,.02,0x575148);
     window(east,.22,-24.58,.56,.65,0x876e54);
-    door(north,.64,-26.05,3.72,3.37,0x996952,.12);
-    fixtureBox(north,"block",north.len*.64,-22.68,.095,3.91,.19,.17,0xb7ae9e);
-    for(const f of [-.49,.49])fixtureBox(north,"block",north.len*.64+3.88*f,-24.37,.13,.17,3.37,.18,0xa9a498);
+    door(north,.74,-26.05,3.55,3.37,0x996952,.12);
+    fixtureBox(north,"block",north.len*.74,-22.68,.095,3.74,.19,.17,0xb7ae9e);
+    for(const f of [-.49,.49])fixtureBox(north,"block",north.len*.74+3.71*f,-24.37,.13,.17,3.37,.18,0xa9a498);
     const bay=face(-1,-.07),floor=-26.14;
     const deck=[[-108.64,325.15],[-105.05,325.72],[-105.31,330.51],[-108.99,329.76]];
     polygonSurface(deck,batches.block,color(0xb1aa9b),()=>floor);
     for(let i=0;i<deck.length;i++){
-      const a=deck[i],b=deck[(i+1)%deck.length],e=segment(a,b,-1);
+      const a=deck[i],b=deck[(i+1)%deck.length],e=segment(a,b,1);
       facadePanel(e,"stone",0,e.len,Math.min(floor-.17,ground(...a)-.25),
         Math.min(floor-.17,ground(...b)-.25),floor,floor,color(0xa89d8b));
     }
-    for(const [x,z,top] of [[-108.41,325.49,-24.48],[-105.15,325.98,-23.59]]){
+    for(const [x,z,top] of [[-108.41,325.49,-24.56],[-105.15,325.98,-23.67]]){
       box("timber",x,(floor+top)/2,z,.15,top-floor,.17,.12,0x796957);
     }
-    beam("timber",[-108.46,-24.51,325.47],[-105.08,-23.63,326.00],.16,0x7c6a56);
+    beam("timber",[-108.46,-24.59,325.47],[-105.08,-23.71,326.00],.16,0x7c6a56);
     // 2024 Street View WOFY45/HPncx6/OsHs3A: the road elevation is a block storey with two
     // two-light windows under a red-brown board storey with two small windows, the west one barred.
     const sw=south.len,frame=0x7d5a40;
@@ -1693,10 +1693,10 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const [u,y] of [[sw*.76,-25.18],[sw*.40,-25.12]])window(south,u/sw,y,.66,.78,0x6e4a35);
     for(let i=0;i<5;i++)fixtureBox(south,"iron",sw*.76-.24+i*.12,-25.18,.17,.022,.76,.022,0x3f403d);
     fixtureBox(south,"block",sw*.5,-26.47,.06,sw,.07,.14,0xa29d91);
-    beam("zinc",south.at(-.25,-23.86,.52),south.at(sw+.30,-23.70,.52),.07,0xa9b1ae);
-    beam("zinc",south.at(sw-.12,-23.74,.50),south.at(sw-.12,-23.74,.10),.05,0xa9b1ae);
+    beam("zinc",south.at(0,-22.98,.18),south.at(sw+.08,-23.37,.18),.07,0xa9b1ae);
+    beam("zinc",south.at(sw-.12,-23.37,.18),south.at(sw-.12,-23.37,.10),.05,0xa9b1ae);
     const [px,,pz]=south.at(sw-.12,0,.10);
-    beam("zinc",south.at(sw-.12,-23.78,.10),[px,ground(px,pz)+.05,pz],.05,0xa9b1ae,true);
+    beam("zinc",south.at(sw-.12,-23.37,.10),[px,ground(px,pz)+.05,pz],.05,0xa9b1ae,true);
     break;
   }
   case 37: {

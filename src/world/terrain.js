@@ -154,27 +154,80 @@ export async function loadWidePatchesTexture(anisotropy, renderer = null) {
   return tex;
 }
 
+export async function loadAlpineTexture(url, anisotropy, renderer = null) {
+  const tex = await loadDecodedTexture(assetUrl(url));
+  tex.flipY = false;
+  tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+  tex.colorSpace = T.NoColorSpace;
+  tex.minFilter = T.LinearMipmapLinearFilter;
+  tex.magFilter = T.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = anisotropy(4);
+  if (quality.releaseCpuCopies) {
+    tex.onUpdate = () => {
+      tex.image = null;
+    };
+  }
+  renderer?.initTexture(tex);
+  return tex;
+}
+
+export async function loadMicroReliefTexture(anisotropy, renderer = null) {
+  const tex = await loadDecodedTexture(assetUrl("assets/textures/terrain_micro_relief.webp"));
+  tex.flipY = false;
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.colorSpace = T.NoColorSpace;
+  tex.minFilter = T.LinearMipmapLinearFilter;
+  tex.magFilter = T.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = anisotropy(4);
+  if (quality.releaseCpuCopies) {
+    tex.onUpdate = () => {
+      tex.image = null;
+    };
+  }
+  renderer?.initTexture(tex);
+  return tex;
+}
+
 export function terrainFarMaterial({
   geo,
   landMid,
   forestFar,
   widePatches,
+  alpineMid,
+  alpineFar,
+  microRelief,
   terrainShaderMode = quality.terrainShaderMode,
 }) {
   const isFast = terrainShaderMode === "fast";
   const farDeclarations = [
     isFast ? "#define USE_WIDE_PATCHES_TEX" : "",
     glslNoise,
-    "uniform sampler2D uLand0,uLandFar,uWidePatches;",
+    "uniform sampler2D uLand0,uLandFar,uWidePatches,uAlpineMid,uAlpineFar,uMicroRelief;",
     "uniform vec4 uBox0,uBoxFar;",
     "float edge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}",
     "vec4 groundMask(sampler2D tex,vec2 x,vec4 b,vec2 dx,vec2 dy){",
     "  vec2 scale=vec2(1.,-1.)/(b.zw-b.xy);",
     "  return textureGrad(tex,(x-b.xy)*scale+vec2(0.,1.),dx*scale,dy*scale);",
     "}",
+    "vec2 sampleAlpine(sampler2D tex,vec2 xz,vec4 box){",
+    "  return texture2D(tex,clamp((xz-box.xy)/(box.zw-box.xy),0.,1.)).rg;",
+    "}",
   ]
     .filter(Boolean)
     .join("\n");
+  const farNormalMaps = isFast
+    ? ""
+    : [
+        "vec3 mrFar=texture2D(uMicroRelief,vWorld.xz*0.025).rgb;",
+        "vec2 dHF=-((mrFar.rg-0.5)*2.0);",
+        "vec3 wxFar=(viewMatrix*vec4(1.,0.,0.,0.)).xyz;",
+        "vec3 wzFar=(viewMatrix*vec4(0.,0.,1.,0.)).xyz;",
+        "vec3 gFar=wxFar*dHF.x+wzFar*dHF.y;",
+        "vec3 tgFar=gFar-normal*dot(gFar,normal);",
+        "normal=normalize(normal-tgFar*(0.18+0.16*tAlpineFarSlope));",
+      ].join("\n");
   return physical(
     { color: 0xffffff, roughness: 0.98 },
     {
@@ -185,9 +238,19 @@ export function terrainFarMaterial({
         uLandFar: { value: forestFar },
         uBoxFar: { value: new T.Vector4(...terrainGrids.get("far").box) },
         uWidePatches: { value: widePatches },
+        uAlpineMid: { value: alpineMid },
+        uAlpineFar: { value: alpineFar },
+        uMicroRelief: { value: microRelief },
       },
       declarations: farDeclarations,
       fragment: terrainFarGLSL,
+      normalMaps: farNormalMaps,
+      lightsEnd: [
+        "reflectedLight.directDiffuse*=tAlpineShade.r;",
+        "reflectedLight.directSpecular*=tAlpineShade.r;",
+        "reflectedLight.indirectDiffuse*=tAlpineShade.g;",
+        "reflectedLight.indirectSpecular*=tAlpineShade.g;",
+      ].join("\n"),
     }
   );
 }
@@ -200,7 +263,20 @@ export async function terrainMaterial({
   terrainShaderMode = quality.terrainShaderMode,
   renderer = null,
 }) {
-  const [wearAtlas, wearIndex, textures, roadCore, roadVillage, meadowTone, forestFar, widePatches] = await Promise.all([
+  const [
+    wearAtlas,
+    wearIndex,
+    textures,
+    roadCore,
+    roadVillage,
+    meadowTone,
+    forestFar,
+    widePatches,
+    alpineCore,
+    alpineMid,
+    alpineFar,
+    microRelief,
+  ] = await Promise.all([
     loadDecodedTexture(assetUrl(roadDetail.atlas)),
     loadDecodedTexture(assetUrl(roadDetail.index)),
     Promise.all(["landMid", "landCore", "landVillage"].map((key) => loadLandCover(textureURLs[key], anisotropy, renderer))),
@@ -209,6 +285,10 @@ export async function terrainMaterial({
     meadowToneTexture(textureURLs.meadowTone, anisotropy, renderer),
     loadLandCover(textureURLs.forestFar, anisotropy, renderer),
     loadWidePatchesTexture(anisotropy, renderer),
+    loadAlpineTexture("assets/textures/alpine_core.webp", anisotropy, renderer),
+    loadAlpineTexture("assets/textures/alpine_mid.webp", anisotropy, renderer),
+    loadAlpineTexture("assets/textures/alpine_far.webp", anisotropy, renderer),
+    loadMicroReliefTexture(anisotropy, renderer),
   ]);
   wearAtlas.flipY = true;
   wearAtlas.colorSpace = T.NoColorSpace;
@@ -251,6 +331,10 @@ export async function terrainMaterial({
     uRoadVillageBox: { value: new T.Vector4(...villageSurfaceBox) },
     uLandFar: { value: forestFar },
     uBoxFar: { value: new T.Vector4(...terrainGrids.get("far").box) },
+    uAlpineCore: { value: alpineCore },
+    uAlpineMid: { value: alpineMid },
+    uAlpineFar: { value: alpineFar },
+    uMicroRelief: { value: microRelief },
   };
   for (let i = 0; i < names.length; i++) {
     uniforms["uLand" + i] = { value: textures[i] };
@@ -258,6 +342,29 @@ export async function terrainMaterial({
   }
   const isFast = terrainShaderMode === "fast";
   const declarations = (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") + glslNoise + asphaltGLSL + terrainDeclGLSL;
+  const normalMaps = isFast
+    ? [
+        "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.18).rgb;",
+        "vec2 dH=-((mr0.rg-0.5)*2.0);",
+        "float tMicroStrength=(0.14+0.14*tMicroCliff)*(1.0-tMicroRoad*0.85);",
+        "vec3 wxT=(viewMatrix*vec4(1.,0.,0.,0.)).xyz;",
+        "vec3 wzT=(viewMatrix*vec4(0.,0.,1.,0.)).xyz;",
+        "vec3 gT=wxT*dH.x+wzT*dH.y;",
+        "vec3 tgT=gT-normal*dot(gT,normal);",
+        "normal=normalize(normal-tgT*tMicroStrength);",
+      ].join("\n")
+    : [
+        "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.14).rgb;",
+        "vec3 mr1=texture2D(uMicroRelief,vWorld.xz*0.55).rgb;",
+        "vec2 dH=-((mr0.rg-0.5)*1.3+(mr1.rg-0.5)*0.9*tMicroDetail);",
+        "tMicroAO=mix(1.0,mr0.b*0.7+mr1.b*0.3,0.45*(1.0-tMicroRoad*0.85));",
+        "float tMicroStrength=(0.20+0.20*tMicroCliff)*(1.0-tMicroRoad*0.85);",
+        "vec3 wxT=(viewMatrix*vec4(1.,0.,0.,0.)).xyz;",
+        "vec3 wzT=(viewMatrix*vec4(0.,0.,1.,0.)).xyz;",
+        "vec3 gT=wxT*dH.x+wzT*dH.y;",
+        "vec3 tgT=gT-normal*dot(gT,normal);",
+        "normal=normalize(normal-tgT*tMicroStrength);",
+      ].join("\n");
   const material = physical(
     { color: 0xffffff, roughness: 0.98 },
     {
@@ -265,6 +372,13 @@ export async function terrainMaterial({
       uniforms,
       declarations,
       fragment: terrainFragGLSL,
+      normalMaps,
+      lightsEnd: [
+        "reflectedLight.directDiffuse*=tAlpineShade.r;",
+        "reflectedLight.directSpecular*=tAlpineShade.r;",
+        "reflectedLight.indirectDiffuse*=tAlpineShade.g*tMicroAO;",
+        "reflectedLight.indirectSpecular*=tAlpineShade.g*tMicroAO;",
+      ].join("\n"),
     }
   );
   const farMaterial = terrainFarMaterial({
@@ -272,6 +386,9 @@ export async function terrainMaterial({
     landMid: textures[0],
     forestFar,
     widePatches,
+    alpineMid,
+    alpineFar,
+    microRelief,
     terrainShaderMode,
   });
   return { material, farMaterial, forestFarTexture, groundDetail, roadDetailUniforms };

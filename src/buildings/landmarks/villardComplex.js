@@ -153,7 +153,7 @@ export function addVillardComplex(ctx = null) {
           fixtureBox(e, "iron", bMid, 32.78, 1.0, bLen, 0.06, 0.06, 0x33302d);
           fixtureBox(e, "iron", bStart, 32.78, 0.52, 0.06, 0.06, 1.0, 0x33302d);
           for (let ri = 0; ri <= Math.floor(bLen / 0.65); ri++) fixtureBox(e, "iron", bStart + ri * 0.65, 32.3, 1.0, 0.04, 0.96, 0.04, 0x383430);
-          windowFrame(e, 2.3, 33.05, 1.15, 1.75, color(0x3f2418), false);
+          windowFrame(e, 2.3, 32.9, 1.15, 1.5, color(0x3f2418), false);
           windowFrame(e, 4.8, 33.15, 0.95, 1.15, color(0x3f2418), false);
           windowFrame(e, 2.6, 30.35, 1.05, 1.15, color(0x4b3b32), false);
           windowFrame(e, 5.0, 30.35, 0.95, 1.1, color(0x4b3b32), false);
@@ -176,7 +176,7 @@ export function addVillardComplex(ctx = null) {
         fixtureBox(e, "plaster", rMid, 31.76, 0.98, rLen + 0.04, 0.24, 0.1, 0xf0ebe3);
         fixtureBox(e, "iron", rMid, 32.78, 1.0, rLen, 0.06, 0.06, 0x33302d);
         for (let ri = 0; ri <= Math.floor(rLen / 0.65); ri++) fixtureBox(e, "iron", rStart + ri * 0.65, 32.3, 1.0, 0.04, 0.96, 0.04, 0x383430);
-        windowFrame(e, e.len - 2.2, 33.05, 1.1, 1.75, color(0x3f2418), false);
+        windowFrame(e, e.len - 2.2, 32.9, 1.1, 1.5, color(0x3f2418), false);
         windowFrame(e, e.len - 4.5, 33.05, 0.95, 1.2, color(0x3f2418), false);
         windowFrame(e, e.len - 2.2, 30.35, 1.0, 1.15, color(0x4b3b32), false);
         windowFrame(e, e.len - 4.8, 30.35, 0.95, 1.15, color(0x4b3b32), false);
@@ -185,7 +185,7 @@ export function addVillardComplex(ctx = null) {
     }
 
     // The two low roof planes form an open working canopy on the east end.
-    if (k === 5 || (k === 4 && Math.max(...tops) < 30.0)) continue;
+    if (k === 5 || k === 4) continue;
     if (k === 0 && e.a[0] >= 76.39 && e.b[0] <= 108.0) {
       const split = tops.map((h, i) => Math.max([baseA, baseB][i] + 0.12, h - 0.87));
       facadePanel(e, "block", 0, e.len, baseA, baseB, split[0], split[1], color(0xa6a69c));

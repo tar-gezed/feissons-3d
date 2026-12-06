@@ -1,4 +1,5 @@
 import * as T from "three";
+import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import glslNoise from "../shaders/noise.glsl?raw";
 import skyVert from "../shaders/sky.vert.glsl?raw";
 import skyFrag from "../shaders/sky.frag.glsl?raw";
@@ -11,7 +12,7 @@ export function makeSky({ scene, renderer, sunDirection, terrainGrids }) {
     depthTest: false,
     uniforms: { sun: { value: sunDirection } },
     vertexShader: skyVert,
-    fragmentShader: glslNoise + "\n" + skyFrag,
+    fragmentShader: skyHorizonGLSL + "\n" + glslNoise + "\n" + skyFrag,
   });
   const mesh = new T.Mesh(skyGeo, skyMat);
   mesh.frustumCulled = false;

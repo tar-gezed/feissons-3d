@@ -862,18 +862,21 @@ def _extract_js_recipes() -> str:
     utils_src = (ROOT / "src" / "core" / "utils.js").read_text(encoding="utf-8")
     mats_src = (ROOT / "src" / "materials" / "materials.js").read_text(encoding="utf-8")
     tree_src = (ROOT / "src" / "foliage" / "treeGeometry.js").read_text(encoding="utf-8")
+    legacy_path = ROOT / "Feissons-sur-Salins.html"
+    legacy_src = legacy_path.read_text(encoding="utf-8") if legacy_path.exists() else ""
 
-    # Extract only the pure helper functions from utils.js
-    m_utils = re.search(r"export const clamp.*?\n\};\n", utils_src, re.S)
     utils_clean = re.sub(r"export\s+", "", utils_src)
     utils_clean = re.sub(r'import\s+\*\s+as\s+T\s+from\s+"three";\s*', "", utils_clean)
     utils_clean = utils_clean.replace("export const up = vector(0, 1, 0);", "")
+    utils_clean = utils_clean.replace("const up = vector(0, 1, 0);", "")
     utils_clean = utils_clean.replace("const fallbackYield =", "const fallbackYield_unused =")
 
-    # Extract canvasMap from materials.js
-    m_cm = re.search(r"export function canvasMap\(.*?\n\}", mats_src, re.S)
-    assert m_cm, "Could not locate canvasMap in src/materials/materials.js"
-    cm_src = m_cm.group(0).replace("export function canvasMap", "function canvasMap")
+    # Extract canvasMap from src/materials/materials.js, falling back to Feissons-sur-Salins.html
+    m_cm = re.search(r"(?:export\s+)?function\s+canvasMap\(.*?\n\}", mats_src, re.S)
+    if not m_cm and legacy_src:
+        m_cm = re.search(r"^function\s+canvasMap\(.*?\n\}", legacy_src, re.M | re.S)
+    assert m_cm, "Could not locate canvasMap in src/materials/materials.js or Feissons-sur-Salins.html"
+    cm_src = re.sub(r"^export\s+function\s+canvasMap", "function canvasMap", m_cm.group(0))
 
     # Inject companion height+mask canvas drawing inside canvasMap("stone")
     stone_hook = """
@@ -898,23 +901,39 @@ def _extract_js_recipes() -> str:
           hCtx.lineWidth = 2.0;
           hCtx.stroke();
     """
-    cm_instrumented = cm_src.replace(
-        'if (type === "stone") {',
+    cm_instrumented, n_stone_start = re.subn(
+        r'if\s*\(\s*type\s*===\s*"stone"\s*\)\s*\{',
         'let hCanvas = null;\n  if (type === "stone") {\n' + stone_hook,
-    ).replace(
-        "ctx.restore();\n        }\n      }",
-        "ctx.restore();\n" + stone_draw_hook + "\n        }\n      }",
-    ).replace(
-        "  const tex = new T.CanvasTexture(canvas);",
-        "  window.__stoneHeightDataUrl = type === 'stone' ? hCanvas.toDataURL('image/png') : null;\n  const tex = new T.CanvasTexture(canvas);",
+        cm_src,
+        count=1,
     )
+    assert n_stone_start == 1, "Failed to inject stone_hook into canvasMap"
 
-    # Extract foliageAtlas from treeGeometry.js
-    m_fa = re.search(r"export async function foliageAtlas\(.*?\n\}", tree_src, re.S)
-    assert m_fa, "Could not locate foliageAtlas in src/foliage/treeGeometry.js"
-    fa_src = m_fa.group(0).replace("export async function foliageAtlas", "async function foliageAtlas")
+    cm_instrumented, n_stone_draw = re.subn(
+        r"(ctx\.restore\(\);)(\s*\}\s*\}\s*\}\s*\n\s*const\s+tex\s*=\s*new\s+T\.CanvasTexture\(canvas\);)",
+        r"\1\n" + stone_draw_hook + r"\2",
+        cm_instrumented,
+        count=1,
+    )
+    assert n_stone_draw == 1, "Failed to inject stone_draw_hook into canvasMap"
+
+    cm_instrumented, n_tex = re.subn(
+        r"(const\s+tex\s*=\s*new\s+T\.CanvasTexture\(canvas\);)",
+        "window.__stoneHeightDataUrl = type === 'stone' ? hCanvas.toDataURL('image/png') : null;\n  \\1",
+        cm_instrumented,
+        count=1,
+    )
+    assert n_tex == 1, "Failed to inject __stoneHeightDataUrl into canvasMap"
+
+    # Extract foliageAtlas from src/foliage/treeGeometry.js, falling back to Feissons-sur-Salins.html
+    m_fa = re.search(r"(?:export\s+)?async\s+function\s+foliageAtlas\(.*?\n\}", tree_src, re.S)
+    if not m_fa and legacy_src:
+        m_fa = re.search(r"^async\s+function\s+foliageAtlas\(.*?\n\}", legacy_src, re.M | re.S)
+    assert m_fa, "Could not locate foliageAtlas in src/foliage/treeGeometry.js or Feissons-sur-Salins.html"
+    fa_src = re.sub(r"^export\s+async\s+function\s+foliageAtlas", "async function foliageAtlas", m_fa.group(0))
 
     stub = """
+    const anisotropy = (n) => n;
     const T = {
       CanvasTexture: class { constructor(c) { this.image = c; } },
       RepeatWrapping: 1000,
@@ -1044,6 +1063,246 @@ def _synthesize_normal_and_roughness(ctype: str, albedo_rgb: np.ndarray, stone_h
     return normal, rough_rgb
 
 
+SMOOTH_NORMAL_TYPES = {"plaster", "sandstone", "asphalt", "dirt"}
+NORMAL_WEBP_QUALITY = 92
+ROUGHNESS_WEBP_QUALITY = 85
+ALPINE_WEBP_QUALITY = 88
+M4A_HTTP_BUDGET_BYTES = 10 * 1024 * 1024  # 10.000 MB explicit M4a ceiling (M3 7.989 MB + ~1.07 MB M4a maps)
+
+
+def _save_normal_and_roughness(ctype: str, norm_arr: np.ndarray, rough_arr: np.ndarray) -> tuple[Path, Path]:
+    norm_path = TEX_DIR / f"{ctype}_normal.webp"
+    rough_path = TEX_DIR / f"{ctype}_roughness.webp"
+    if ctype in SMOOTH_NORMAL_TYPES:
+        Image.fromarray(norm_arr, mode="RGB").save(norm_path, "WEBP", quality=NORMAL_WEBP_QUALITY, method=6)
+    else:
+        # 2x2 box-average normal vectors -> renormalize -> 256x256 lossless WebP (zero YUV 4:2:0 seam blur)
+        n_vec = (norm_arr.astype(np.float64) / 255.0) * 2.0 - 1.0
+        n_half = n_vec.reshape(256, 2, 256, 2, 3).mean(axis=(1, 3))
+        n_half_len = np.linalg.norm(n_half, axis=-1, keepdims=True)
+        n_half /= np.maximum(n_half_len, 1e-8)
+        n_half_u8 = np.clip(np.rint((n_half * 0.5 + 0.5) * 255.0), 0, 255).astype(np.uint8)
+        Image.fromarray(n_half_u8, mode="RGB").save(norm_path, "WEBP", lossless=True, exact=True, method=6)
+
+    Image.fromarray(rough_arr, mode="RGB").save(rough_path, "WEBP", quality=ROUGHNESS_WEBP_QUALITY, method=6)
+
+    # Validate decoded WebP normal maps (nz > 0, unit length)
+    dec_norm = np.asarray(Image.open(norm_path).convert("RGB"))
+    dec_vec = (dec_norm.astype(np.float64) / 255.0) * 2.0 - 1.0
+    dec_len = np.linalg.norm(dec_vec, axis=-1)
+    assert np.all(dec_norm[:, :, 2] > 128), f"{norm_path.name} decoded nz <= 0 (min={dec_norm[:, :, 2].min()})"
+    max_len_err = float(np.max(np.abs(dec_len - 1.0)))
+    mean_len_err = float(np.mean(np.abs(dec_len - 1.0)))
+    tol = 0.16 if ctype in SMOOTH_NORMAL_TYPES else 0.03
+    assert max_len_err < tol and mean_len_err < 0.02, (
+        f"{norm_path.name} decoded normal len err max={max_len_err:.4f}, mean={mean_len_err:.4f}"
+    )
+    return norm_path, rough_path
+
+
+def bake_normals_webp() -> None:
+    """Standalone baker for the 10 canvasMap *_normal.webp & *_roughness.webp (and *_albedo.webp)."""
+    TEX_DIR.mkdir(parents=True, exist_ok=True)
+    js_lib = _extract_js_recipes()
+    launch_kwargs = {"headless": True, "args": ["--disable-gpu", "--disable-accelerated-2d-canvas"]}
+    if os.path.exists(CHROME_PATH):
+        launch_kwargs["executable_path"] = CHROME_PATH
+
+    total_norm = 0
+    total_rough = 0
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(**launch_kwargs)
+        page = browser.new_page()
+        page.set_content("<!doctype html><title>bake-normals</title>")
+        page.add_script_tag(content=js_lib)
+        for ctype in CANVAS_TYPES:
+            res = page.evaluate(
+                """(ctype) => {
+                    const tex = canvasMap(ctype);
+                    return {
+                        albedo: tex.image.toDataURL("image/png"),
+                        stoneHM: window.__stoneHeightDataUrl || null
+                    };
+                }""",
+                ctype,
+            )
+            png_bytes = base64.b64decode(res["albedo"].split(",", 1)[1])
+            src_img = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+            assert src_img.size == (512, 512)
+            src_arr = np.asarray(src_img)
+            albedo_path = TEX_DIR / f"{ctype}_albedo.webp"
+            if not albedo_path.exists():
+                src_img.save(albedo_path, "WEBP", quality=ALBEDO_WEBP_QUALITY, method=6)
+            stone_hm = None
+            if res["stoneHM"]:
+                hm_bytes = base64.b64decode(res["stoneHM"].split(",", 1)[1])
+                stone_hm = np.asarray(Image.open(io.BytesIO(hm_bytes)).convert("RGB"))
+            norm_arr, rough_arr = _synthesize_normal_and_roughness(ctype, src_arr, stone_hm)
+            norm_path, rough_path = _save_normal_and_roughness(ctype, norm_arr, rough_arr)
+            nsz = norm_path.stat().st_size
+            rsz = rough_path.stat().st_size
+            total_norm += nsz
+            total_rough += rsz
+            mode_tag = f"512 q={NORMAL_WEBP_QUALITY}" if ctype in SMOOTH_NORMAL_TYPES else "256 lossless"
+            print(f"  {ctype}: normal={nsz:,} B ({mode_tag}) | rough={rsz:,} B (512 q={ROUGHNESS_WEBP_QUALITY})")
+        browser.close()
+    print(f"  Total normals={total_norm:,} B, roughness={total_rough:,} B, combined={total_norm + total_rough:,} B ({(total_norm + total_rough)/1048576:.3f} MB)")
+
+
+def _load_terrain_grid(meta_terrain: dict, key: str) -> dict:
+    entry = meta_terrain[key]
+    raw = (TERRAIN_DIR / entry["file"]).read_bytes()
+    vals = decode_grad_raw(raw, entry["w"], entry["h"])
+    scale = entry.get("scale") or 10
+    offset = entry.get("offset") if entry.get("offset") is not None else 1250
+    heights = vals.astype(np.float64) / scale - offset
+    return {"w": entry["w"], "h": entry["h"], "box": entry["box"], "heights": heights}
+
+
+def _sample_grid_vec(grid: dict, qx: np.ndarray, qz: np.ndarray) -> np.ndarray:
+    x0, z0, x1, z1 = grid["box"]
+    w, h = grid["w"], grid["h"]
+    gx = np.clip((qx - x0) / (x1 - x0), 0.0, 1.0) * (w - 1)
+    gz = np.clip((qz - z0) / (z1 - z0), 0.0, 1.0) * (h - 1)
+    i = np.minimum(w - 2, np.floor(gx).astype(np.int32))
+    j = np.minimum(h - 2, np.floor(gz).astype(np.int32))
+    fx = gx - i
+    fz = gz - j
+    H = grid["heights"]
+    h00 = H[j, i]
+    h10 = H[j, i + 1]
+    h01 = H[j + 1, i]
+    h11 = H[j + 1, i + 1]
+    return (h00 + (h10 - h00) * fx) * (1.0 - fz) + (h01 + (h11 - h01) * fx) * fz
+
+
+def bake_terrain_micro_relief() -> Path:
+    """Bake tileable 256x256 terrain_micro_relief.webp (R=-dh/dx, G=-dh/dz, B=microAO)."""
+    res = 256
+    h_broad = _periodic_fbm(res, base_cells=8, seed=707)
+    h_fine = _periodic_fbm(res, base_cells=32, seed=808)
+    H = 0.60 * h_broad + 0.40 * h_fine
+    dx = (np.roll(H, -1, axis=1) - np.roll(H, 1, axis=1)) * 0.5
+    dz = (np.roll(H, -1, axis=0) - np.roll(H, 1, axis=0)) * 0.5
+    max_g = max(float(np.max(np.abs(dx))), float(np.max(np.abs(dz))), 1e-6)
+    g_scale = 0.46 / max_g
+    micro_ao = np.clip(0.86 + 0.14 * np.tanh((H - float(np.mean(H))) * 3.0), 0.5, 1.0)
+    rgb = np.empty((res, res, 3), dtype=np.uint8)
+    rgb[:, :, 0] = np.clip(np.rint((-dx * g_scale + 0.5) * 255.0), 0, 255).astype(np.uint8)
+    rgb[:, :, 1] = np.clip(np.rint((-dz * g_scale + 0.5) * 255.0), 0, 255).astype(np.uint8)
+    rgb[:, :, 2] = np.clip(np.rint(micro_ao * 255.0), 0, 255).astype(np.uint8)
+
+    for ch_idx, ch_name in ((0, "dHdx"), (1, "dHdz"), (2, "microAO")):
+        arr_f = rgb[:, :, ch_idx].astype(np.float64) / 255.0
+        ix = float(np.max(np.abs(arr_f[:, 1:] - arr_f[:, :-1])))
+        iy = float(np.max(np.abs(arr_f[1:, :] - arr_f[:-1, :])))
+        wx = float(np.max(np.abs(arr_f[:, 0] - arr_f[:, -1])))
+        wy = float(np.max(np.abs(arr_f[0, :] - arr_f[-1, :])))
+        assert wx <= ix + 2.0 / 255.0, f"micro_relief {ch_name} X wrap {wx} > {ix}"
+        assert wy <= iy + 2.0 / 255.0, f"micro_relief {ch_name} Y wrap {wy} > {iy}"
+
+    out_path = TEX_DIR / "terrain_micro_relief.webp"
+    Image.fromarray(rgb, mode="RGB").save(out_path, "WEBP", quality=ALPINE_WEBP_QUALITY, method=6)
+    dec = np.asarray(Image.open(out_path).convert("RGB"))
+    mae_r = float(np.mean(np.abs(rgb[:, :, 0].astype(np.float64) - dec[:, :, 0].astype(np.float64))))
+    mae_g = float(np.mean(np.abs(rgb[:, :, 1].astype(np.float64) - dec[:, :, 1].astype(np.float64))))
+    print(f"  terrain_micro_relief.webp: {out_path.stat().st_size:,} B (q={ALPINE_WEBP_QUALITY}, MAE_RG={mae_r:.2f},{mae_g:.2f}/255)")
+    return out_path
+
+
+def bake_alpine_maps() -> list[Path]:
+    """Bake 512x512 alpine_{core,mid,far}.webp (R=sun_vis, G=valley_ao, B=128) + micro-relief."""
+    TEX_DIR.mkdir(parents=True, exist_ok=True)
+    meta = json.loads((DATA_DIR / "metadata.json").read_text(encoding="utf-8"))
+    t_meta = meta["terrain"]
+    grids = {k: _load_terrain_grid(t_meta, k) for k in ("far", "mid", "core")}
+    far_g, mid_g, core_g = grids["far"], grids["mid"], grids["core"]
+    mb = mid_g["box"]
+    cb = core_g["box"]
+
+    def sample_composite(qx: np.ndarray, qz: np.ndarray) -> np.ndarray:
+        h = _sample_grid_vec(far_g, qx, qz)
+        in_mid = (qx >= mb[0]) & (qx <= mb[2]) & (qz >= mb[1]) & (qz <= mb[3])
+        if np.any(in_mid):
+            h[in_mid] = _sample_grid_vec(mid_g, qx[in_mid], qz[in_mid])
+        in_core = (qx >= cb[0]) & (qx <= cb[2]) & (qz >= cb[1]) & (qz <= cb[3])
+        if np.any(in_core):
+            h[in_core] = _sample_grid_vec(core_g, qx[in_core], qz[in_core])
+        return h
+
+    sun = np.array([-0.77, 0.60, 0.50], dtype=np.float64)
+    sun /= np.linalg.norm(sun)
+    horiz_len = math.hypot(sun[0], sun[2])
+    sun_dx = sun[0] / horiz_len
+    sun_dz = sun[2] / horiz_len
+    sun_slope = sun[1] / horiz_len
+
+    res = 512
+    cascades = [
+        ("core", 24.0, 18000.0),
+        ("mid", 24.0, 22000.0),
+        ("far", 90.0, 28000.0),
+    ]
+    out_paths: list[Path] = []
+    for name, step_base, max_dist in cascades:
+        x0, z0, x1, z1 = grids[name]["box"]
+        xs = x0 + (np.arange(res, dtype=np.float64) + 0.5) / res * (x1 - x0)
+        zs = z0 + (np.arange(res, dtype=np.float64) + 0.5) / res * (z1 - z0)
+        X, Z = np.meshgrid(xs, zs)
+        h0 = sample_composite(X, Z)
+
+        # Sun horizon raymarch
+        max_tan = np.full_like(h0, -10.0)
+        d = step_base
+        while d <= max_dist:
+            hs = sample_composite(X + sun_dx * d, Z + sun_dz * d)
+            tan_h = (hs - h0) / d
+            max_tan = np.maximum(max_tan, tan_h)
+            d = d * 1.18 + step_base * 0.25
+        sun_vis = np.clip((sun_slope - max_tan + 0.03) / 0.06, 0.0, 1.0)
+
+        # 8-azimuth macro valley sky-view factor AO
+        ao_sum = np.zeros_like(h0)
+        ao_dists = []
+        ad = max(25.0, step_base)
+        ao_max = min(8800.0, max_dist)
+        while ad <= ao_max:
+            ao_dists.append(ad)
+            ad = ad * 1.32 + 12.0
+        for k in range(8):
+            ang = k * (math.pi * 0.25)
+            ax, az = math.cos(ang), math.sin(ang)
+            k_tan = np.zeros_like(h0)
+            for d_ao in ao_dists:
+                hs = sample_composite(X + ax * d_ao, Z + az * d_ao)
+                k_tan = np.maximum(k_tan, (hs - h0) / d_ao)
+            ao_sum += 1.0 / (1.0 + k_tan * k_tan)
+        raw_ao = ao_sum / 8.0
+        valley_ao = np.clip(0.25 + 0.75 * raw_ao, 0.25, 1.0)
+
+        rgb = np.empty((res, res, 3), dtype=np.uint8)
+        rgb[:, :, 0] = np.clip(np.rint(sun_vis * 255.0), 0, 255).astype(np.uint8)
+        rgb[:, :, 1] = np.clip(np.rint(valley_ao * 255.0), 0, 255).astype(np.uint8)
+        rgb[:, :, 2] = 128
+
+        out_path = TEX_DIR / f"alpine_{name}.webp"
+        Image.fromarray(rgb, mode="RGB").save(out_path, "WEBP", quality=ALPINE_WEBP_QUALITY, method=6)
+        dec = np.asarray(Image.open(out_path).convert("RGB"))
+        dec_sv = dec[:, :, 0].astype(np.float64) / 255.0
+        dec_ao = dec[:, :, 1].astype(np.float64) / 255.0
+        assert 0.0 <= dec_sv.min() and dec_sv.max() <= 1.0
+        assert 0.20 <= dec_ao.min() and dec_ao.max() <= 1.0
+        print(
+            f"  alpine_{name}.webp: {out_path.stat().st_size:,} B | "
+            f"sunVis min={dec_sv.min():.3f} mean={dec_sv.mean():.3f} frac<0.5={np.mean(dec_sv < 0.5)*100:.1f}% | "
+            f"valleyAO min={dec_ao.min():.3f} mean={dec_ao.mean():.3f}"
+        )
+        out_paths.append(out_path)
+
+    bake_terrain_micro_relief()
+    return out_paths
+
+
 def bake_textures_webp() -> None:
     TEX_DIR.mkdir(parents=True, exist_ok=True)
     js_lib = _extract_js_recipes()
@@ -1095,7 +1354,7 @@ def bake_textures_webp() -> None:
                 assert masked_psnr > 32.5, f"{out_path.name} mask RGB PSNR too low: {masked_psnr:.2f} dB"
                 print(f"  {out_path.name}: {out_path.stat().st_size:,} B (q={FOLIAGE_WEBP_QUALITY}, aq=100, mask_PSNR={masked_psnr:.2f} dB, IoU={iou*100:.3f}%)")
 
-        # 2. Bake 10 canvasMap albedos + companion normal & roughness maps (512x512)
+        # 2. Bake 10 canvasMap albedos + companion normal & roughness maps
         for ctype in CANVAS_TYPES:
             res = page.evaluate(
                 """(ctype) => {
@@ -1124,10 +1383,7 @@ def bake_textures_webp() -> None:
                 stone_hm = np.asarray(Image.open(io.BytesIO(hm_bytes)).convert("RGB"))
 
             norm_arr, rough_arr = _synthesize_normal_and_roughness(ctype, src_arr, stone_hm)
-            norm_path = TEX_DIR / f"{ctype}_normal.webp"
-            rough_path = TEX_DIR / f"{ctype}_roughness.webp"
-            Image.fromarray(norm_arr, mode="RGB").save(norm_path, "WEBP", lossless=True, method=6)
-            Image.fromarray(rough_arr, mode="RGB").save(rough_path, "WEBP", lossless=True, method=6)
+            norm_path, rough_path = _save_normal_and_roughness(ctype, norm_arr, rough_arr)
             print(f"  {ctype}_albedo.webp: {albedo_path.stat().st_size:,} B (q={ALBEDO_WEBP_QUALITY}, PSNR={psnr:.2f} dB) | normal={norm_path.stat().st_size:,} B | rough={rough_path.stat().st_size:,} B")
 
         browser.close()
@@ -1171,6 +1427,7 @@ def bake_textures_webp() -> None:
     print(f"  meadowTone.webp: {mt_path.stat().st_size:,} B (q={MEADOW_WEBP_QUALITY}, RG PSNR={psnr_mt:.2f} dB)")
 
     bake_wide_patches_webp()
+    bake_alpine_maps()
 
 
 def _periodic_fbm(res: int, base_cells: int, seed: int) -> np.ndarray:
@@ -1290,21 +1547,28 @@ def measure_dist_budget() -> int:
         dist_dir / "assets" / "data" / "trees.bin",
         dist_dir / "assets" / "data" / "tree-canopy.bin",
     ]
-    active_webp = sorted(
-        p for p in (dist_dir / "assets" / "textures").glob("*.webp")
-        if not p.name.endswith("_normal.webp") and not p.name.endswith("_roughness.webp")
-    )
+    br_targets = shell_files + worker_files + stage1_terrain + stage2_terrain + data_files
+    missing_br = [p.name for p in br_targets if not p.with_name(p.name + ".br").exists()]
+    assert not missing_br, f"Missing .br sidecars in dist/: {missing_br}"
+
+    all_webp = sorted((dist_dir / "assets" / "textures").glob("*.webp"))
+    m4_pbr_webp = [p for p in all_webp if p.name.endswith("_normal.webp") or p.name.endswith("_roughness.webp")]
+    m4_alpine_webp = [p for p in all_webp if p.name.startswith("alpine_") or p.name == "terrain_micro_relief.webp"]
+    m3_webp = [p for p in all_webp if p not in m4_pbr_webp and p not in m4_alpine_webp]
 
     b_shell, g_shell, d_shell = _brotli_and_gzip_sizes(shell_files)
     b_workers, g_workers, d_workers = _brotli_and_gzip_sizes(worker_files)
     b_t1, g_t1, d_t1 = _brotli_and_gzip_sizes(stage1_terrain)
     b_t2, g_t2, d_t2 = _brotli_and_gzip_sizes(stage2_terrain)
     b_data, g_data, d_data = _brotli_and_gzip_sizes(data_files)
-    b_tex = sum(p.stat().st_size for p in active_webp)
+    b_tex_m3 = sum(p.stat().st_size for p in m3_webp)
+    b_tex_pbr = sum(p.stat().st_size for p in m4_pbr_webp)
+    b_tex_alp = sum(p.stat().st_size for p in m4_alpine_webp)
+    b_tex = b_tex_m3 + b_tex_pbr + b_tex_alp
     total_br = b_shell + b_workers + b_t1 + b_t2 + b_data + b_tex
     total_gz = g_shell + g_workers + g_t1 + g_t2 + g_data + b_tex
 
-    print("\n=== Active M3 Compressed HTTP Transfer Audit (dist/ Brotli + WebP) ===")
+    print("\n=== Active M4a Compressed HTTP Transfer Audit (dist/ Brotli + WebP) ===")
     print(f"  App Shell (index.html + chunks/*.js):       {b_shell:>10,} B br ({b_shell/1048576:.3f} MB) | {g_shell:>10,} B gz")
     print(f"  Workers (assets/*.js):                      {b_workers:>10,} B br ({b_workers/1048576:.3f} MB) | {g_workers:>10,} B gz")
     for k, (raw, br, gz) in d_workers.items():
@@ -1316,22 +1580,41 @@ def measure_dist_budget() -> int:
     print(f"  Binary/JSON Data:                           {b_data:>10,} B br ({b_data/1048576:.3f} MB) | {g_data:>10,} B gz")
     for k, (raw, br, gz) in d_data.items():
         print(f"    - {k:<28} raw={raw:>9,} B  br={br:>9,} B  gz={gz:>9,} B")
-    print(f"  Active WebP Textures (excl. M4 norm/rough): {b_tex:>10,} B ({b_tex/1048576:.3f} MB)")
-    for p in active_webp:
+    print(f"  WebP Textures (M3 base, {len(m3_webp)} files):       {b_tex_m3:>10,} B ({b_tex_m3/1048576:.3f} MB)")
+    for p in m3_webp:
         print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
-    print(f"  TOTAL ACTIVE M3 HTTP BROTLI TRANSFER:       {total_br:>10,} B ({total_br/1048576:.3f} MB / 8.000 MB = 8,388,608 B)")
-    print(f"  TOTAL ACTIVE M3 HTTP GZIP TRANSFER:         {total_gz:>10,} B ({total_gz/1048576:.3f} MB)")
+    print(f"  WebP Textures (M4a norm/rough, {len(m4_pbr_webp)} files): {b_tex_pbr:>10,} B ({b_tex_pbr/1048576:.3f} MB)")
+    for p in m4_pbr_webp:
+        print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
+    print(f"  WebP Textures (M4a alpine/micro, {len(m4_alpine_webp)} files):{b_tex_alp:>10,} B ({b_tex_alp/1048576:.3f} MB)")
+    for p in m4_alpine_webp:
+        print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
+    print(f"  All Active WebP Textures ({len(all_webp)} files):      {b_tex:>10,} B ({b_tex/1048576:.3f} MB)")
+    print(f"  TOTAL ACTIVE M4a HTTP BROTLI TRANSFER:      {total_br:>10,} B ({total_br/1048576:.3f} MB / {M4A_HTTP_BUDGET_BYTES/1048576:.3f} MB = {M4A_HTTP_BUDGET_BYTES:,} B)")
+    print(f"  TOTAL ACTIVE M4a HTTP GZIP TRANSFER:        {total_gz:>10,} B ({total_gz/1048576:.3f} MB)")
     return total_br
 
 
 def main() -> None:
-    if "--audit-dist" in sys.argv:
+    args = set(sys.argv[1:])
+    if "--audit-dist" in args:
         total = measure_dist_budget()
-        assert total <= 8 * 1024 * 1024, f"Active M3 HTTP Brotli transfer {total} > 8.0 MB!"
+        assert total <= M4A_HTTP_BUDGET_BYTES, f"Active M4a HTTP Brotli transfer {total} > {M4A_HTTP_BUDGET_BYTES}!"
         return
 
-    if "--bake-wide-patches" in sys.argv:
+    ran_partial = False
+    if "--bake-wide-patches" in args:
         bake_wide_patches_webp()
+        ran_partial = True
+    if "--bake-normals" in args:
+        print("[M4a] Baking hybrid normal & roughness WebP maps...")
+        bake_normals_webp()
+        ran_partial = True
+    if "--bake-alpine" in args:
+        print("[M4a] Raymarching alpine shadow/valley AO maps & terrain micro-relief...")
+        bake_alpine_maps()
+        ran_partial = True
+    if ran_partial:
         return
 
     print("[1/5] Loading transitional payloads...")

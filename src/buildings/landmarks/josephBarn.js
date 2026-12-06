@@ -101,13 +101,20 @@ export function addJosephBarn(ctx = null) {
     // plane of walls that are already drawn: drawn again they z-fought ("double texture").
     if (mz < 225.2 && mx < -93) continue;
     const bands =
-      mz > 232.8 && mx < -88.2
+      mz > 232.8 && mx < -94.2
         ? [
-            [-99, -1.0, "plaster", 0x84868a],
-            [-1.0, 0.66, "stone", 0xbab4a6],
+            [-99, 0.66, "plaster", 0x84868a],
             [0.66, 99, "timber", 0x6c5d4f],
           ]
-        : mz > 232.8
+        : mz > 232.8 && mx < -91.5
+          ? [[-99, 99, "stone", 0xbab4a6]]
+          : mz > 232.8 && mx < -88.2
+            ? [
+                [-99, -1.0, "plaster", 0x84868a],
+                [-1.0, 0.66, "stone", 0xbab4a6],
+                [0.66, 99, "timber", 0x6c5d4f],
+              ]
+            : mz > 232.8
           ? [
               [-99, -4.0, "stone", 0xb3ad9f],
               [-4.0, 99, "timber", 0x7b6957],
@@ -192,7 +199,7 @@ export function addJosephBarn(ctx = null) {
     else if (k === 2) {
       // The west front is roughcast up to the eaves (-q5yMr); the south front shows its rubble above
       // the first floor (K6VuW5).
-      const split = frontal < 0.5 ? 0.66 : -1.0;
+      const split = frontal < 0.5 || e.len < 1.2 ? 0.66 : -1.0;
       band(-99, split, "plaster", 0x84868a);
       band(split, 0.66, "stone", 0xbab4a6);
       band(0.66, 99, "timber", 0x6c5d4f);
@@ -491,7 +498,7 @@ export function addSaintJosephBarnFront(ctx = null) {
     const w1 = hi - middleLeft;
     facadePanel(lower, mat, w0, w1, base, base, Math.min(top, midRoof(lo) - 0.09), Math.min(top, midRoof(hi) - 0.09), color(tint), depth);
   }
-  portion(-5.37, -0.75, -3.45, timberLine, "stone", 0xb8b9b2);
+  portion(-3.42, -0.75, -5.6, timberLine, "stone", 0xb8b9b2);
   portion(5.48, 8.24, -3.88, timberLine, "stone", 0xafb2ad);
   portion(-0.75, 5.47, -1.63, timberLine, "timber", 0x705343);
   portion(-0.64, 5.47, -4.85, -1.63, "plaster", 0xbab9ac, 0.035);

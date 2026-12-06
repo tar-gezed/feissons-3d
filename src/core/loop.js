@@ -73,8 +73,8 @@ export function createLoop({
   }
 
   function resize() {
-    const w = stage.clientWidth;
-    const h = stage.clientHeight;
+    const w = Math.max(1, stage.clientWidth);
+    const h = Math.max(1, stage.clientHeight);
     stageLayout.w = w;
     stageLayout.h = h;
     stageLayout.boxes = null;
@@ -119,6 +119,7 @@ export function createLoop({
       updateTreeLevels(camera);
       updateContextBuildings(camera);
       const moving = Boolean(cameraState.cameraFlight) || exploring || now < motionUntil;
+      post.moving = moving;
       post.scale = moving ? resolution.scale : 1;
       post.render();
       if (moving) adaptResolution(now);

@@ -30,36 +30,6 @@ export function makeLighting({ scene, renderer, sunDirection, shadowMapSize = qu
   sun.shadow.autoUpdate = false;
   sun.shadow.needsUpdate = true;
   scene.add(hemi, sun, sun.target, fill);
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 128;
-  const context = canvas.getContext("2d");
-  const g = context.createLinearGradient(0, 0, 0, 128);
-  for (const [s, c] of [
-    [0, "#749cdd"],
-    [0.36, "#b2c9db"],
-    [0.48, "#f8bf89"],
-    [0.52, "#bfa184"],
-    [0.65, "#534b39"],
-    [1, "#3c4937"],
-  ]) {
-    g.addColorStop(s, c);
-  }
-  context.fillStyle = g;
-  context.fillRect(0, 0, 256, 128);
-  const g2 = context.createRadialGradient(69, 59, 0, 69, 59, 33);
-  g2.addColorStop(0, "#fff5cddd");
-  g2.addColorStop(1, "#ffd09100");
-  context.fillStyle = g2;
-  context.fillRect(0, 0, 256, 128);
-  const env = new T.CanvasTexture(canvas);
-  env.mapping = T.EquirectangularReflectionMapping;
-  env.colorSpace = T.SRGBColorSpace;
-  const pmrem = new T.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromEquirectangular(env).texture;
-  scene.environmentIntensity = 0.38;
-  env.dispose();
-  pmrem.dispose();
   return { hemi, sun, fill };
 }
 

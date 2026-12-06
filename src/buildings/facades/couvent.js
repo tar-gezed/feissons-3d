@@ -427,7 +427,7 @@ export function buildCouventFacade(model, _site, _ctx) {
       beam("timber",e.at(.12,top1,.06),e.at(l-.10,top2,.06),.179,timber);
       for(const f of [.06,.46,.94]){
         const u=l*f,y=mix(top1,top2,f);
-        beam("timber",e.at(u,grade(e,u)-.03,.045),e.at(u,y+.39,.045),f===.46?.139:.176,timber);
+        beam("timber",e.at(u,grade(e,u)-.03,.045),e.at(u,y,.045),f===.46?.139:.176,timber);
         const near=u+(f<.5?.78:-.78);
         beam("timber",e.at(u,y-.63,.032),e.at(near,y+.04,.032),.141,0xa3917b);
       }
@@ -1150,8 +1150,8 @@ export function buildCouventFacade(model, _site, _ctx) {
     }
     const west=edges[18];
     for(const f of [.24,.59,.81])window(west,f,66.92,.68,.90,0x8f745d,true);
-    const [cx,,cz]=west.at(west.len*.66,0,.09);
-    const laneY=ground(cx,cz);
+    const [xL,,zL]=west.at(west.len*.66-.375,0,.09),[xR,,zR]=west.at(west.len*.66+.375,0,.09);
+    const laneY=Math.max(ground(xL,zL),ground(xR,zR));
     door(west,.66,laneY+.08,.75,1.95,0x816248);
     const main=edges[15],center=main.len*.51,span=main.len*.94,level=64.61,depth=1.99;
     fixtureBox(main,"plaster",center,level-.13,depth*.47,span,.256,depth,0xb5ac99);

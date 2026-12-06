@@ -730,6 +730,7 @@ export function addLowerVillardChalet(ctx = null) {
     for(let v=-3.3;v<9.7;v+=1.6)beam("iron",xyz(u+.03,v,east(u)),xyz(u+.03,v,east(u)+.13),.03,0x4b4743);
   }
   beam("timber",xyz(-3.9,.45,north(.45)+.15),xyz(.5,.45,north(.45)+.15),.065,0xb7a78d,true);
+  for(let u=-3.5;u<=.2;u+=1.2)beam("iron",xyz(u,.45,north(.45)),xyz(u,.45,north(.45)+.14),.03,0x4b4743);
   // Chimneys: the schist one is in the LiDAR returns; the rendered one only shows in the 2024 views.
   for(const [u,v,side,top,mat,shade] of [[4.1,1.4,.56,-23.72,"stone",0x8d959d],[6.45,-1.7,.40,-24.5,"plaster",0xe6e2d8]]){
     const foot=(v<.5?wingRoof(u):mainRoof(u,v))-.25,[x,z]=at(u,v);

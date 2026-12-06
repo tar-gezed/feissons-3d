@@ -1,13 +1,21 @@
-uniform vec3 uSun; varying vec3 vWorld;
-vec3 hazeColor(vec3 ray){
- float sundot=max(0.,dot(ray,uSun));
- vec3 air=mix(vec3(.285,.408,.558),vec3(.77,.435,.29),pow(sundot,5.)*.64);
- return air; }
-vec3 atmosphere(vec3 rgb){
- vec3 delta=vWorld-cameraPosition;float r=length(delta);vec3 ray=delta/max(1.,r);
- float density=.000032+ .000060*exp(-max(0.,(vWorld.y+cameraPosition.y)*.5+460.)*.0022);
- float scattering=1.-exp(-r*density);
- float mist=(1.-exp(-r*.00021))*.15*exp(-max(0.,vWorld.y+670.)*.0044);
- vec3 air=hazeColor(ray);
- return mix(rgb,mix(air,vec3(.65,.59,.60),mist),min(.94,scattering+mist));
+uniform vec3 uSun;
+varying vec3 vWorld;
+vec3 hazeColor(vec3 ray) {
+  return skyHorizonBase(ray, uSun);
+}
+vec3 atmosphere(vec3 rgb) {
+  vec3 delta = vWorld - cameraPosition;
+  float r = length(delta);
+  vec3 ray = delta / max(1.0, r);
+  float density = 0.000032 + 0.000060 * exp(-max(0.0, (vWorld.y + cameraPosition.y) * 0.5 + 460.0) * 0.0022);
+  float scattering = 1.0 - exp(-r * density);
+  float mist = (1.0 - exp(-r * 0.00021)) * 0.15 * exp(-max(0.0, vWorld.y + 670.0) * 0.0044);
+  vec3 air = hazeColor(ray);
+  float distRamp = smoothstep(25000.0, 44000.0, r);
+  float farEdge = smoothstep(38500.0, 43800.0, max(abs(vWorld.x - 900.0), abs(vWorld.z + 2000.0)));
+  float maxBlend = mix(0.94, 1.0, distRamp);
+  float mistFade = 1.0 - max(distRamp, farEdge);
+  vec3 horizonMist = mix(air, vec3(0.65, 0.59, 0.60), mist * mistFade);
+  float blend = max(min(maxBlend, scattering + mist), farEdge);
+  return mix(rgb, horizonMist, blend);
 }

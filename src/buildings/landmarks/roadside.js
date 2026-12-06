@@ -261,7 +261,12 @@ export function addCouventBendRail(ctx = null) {
   const side=(e,u,d)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
   const posts=[];let carry=0;
   for(let i=1;i<line.length;i++){
-    const e=segment(line[i-1],line[i],1),n=Math.max(1,Math.ceil(e.len/.6));
+    const e=segment(line[i-1],line[i],1),eOut=segment(line[i],line[i-1],1),n=Math.max(1,Math.ceil(e.len/.6));
+    const kerbY=s=>{
+      const j=Math.min(n-1,Math.max(0,Math.floor(s*n/e.len)));
+      const a=e.len*j/n,b=e.len*(j+1)/n;
+      return mix(side(e,a,.45),side(e,b,.45),(s-a)/(b-a))+.25;
+    };
     for(let j=0;j<n;j++){
       const a=e.len*j/n,b=e.len*(j+1)/n;
       const ta=side(e,a,.45)+.26,tb=side(e,b,.45)+.26;
@@ -270,8 +275,8 @@ export function addCouventBendRail(ctx = null) {
       facadePanel(e,"plaster",a,b,ba,bb,ta,tb,shade,.13);
       // Outer face: concrete band under the kerb, rubble retaining wall below (CWw02z).
       const ma=Math.max(ba,ta-.55),mb=Math.max(bb,tb-.55);
-      facadePanel(e,"plaster",a,b,ma,mb,ta-.02,tb-.02,shade,-.13);
-      if(ma>ba+.05||mb>bb+.05)facadePanel(e,"stone",a,b,ba,bb,ma,mb,color(0xa39d8f),-.16);
+      facadePanel(eOut,"plaster",e.len-b,e.len-a,mb,ma,tb-.02,ta-.02,shade,.13);
+      if(ma>ba+.05||mb>bb+.05)facadePanel(eOut,"stone",e.len-b,e.len-a,bb,ba,mb,ma,color(0xa39d8f),.16);
       batches.plaster.quad(e.at(a,ta-.02,-.13),e.at(b,tb-.02,-.13),e.at(b,tb,.13),e.at(a,ta,.13),top,
         [[a*.44,.1],[b*.44,.1],[b*.44,0],[a*.44,0]]);
     }
@@ -282,10 +287,10 @@ export function addCouventBendRail(ctx = null) {
     }
     // Galvanised posts about every 2.2 m, carried along the whole line.
     for(let s=carry;s<=e.len;s+=2.2){
-      posts.push([...e.at(s,side(e,s,.45)+.25,-.02)]);
+      posts.push([...e.at(s,kerbY(s),-.02)]);
       carry=s+2.2-e.len;
     }
-    if(i===line.length-1)posts.push([...e.at(e.len-.12,side(e,e.len-.12,.45)+.25,-.02)]);
+    if(i===line.length-1)posts.push([...e.at(e.len-.12,kerbY(e.len-.12),-.02)]);
   }
   for(let k=0;k<posts.length;k++){
     const [x,y,z]=posts[k];
@@ -470,7 +475,7 @@ export function addVillardBendFixtures(ctx = null) {
 
   // Municipal gable-roofed wooden notice board [5.4, 155.8] with red trail arrow & wood slat on upper post
   const yb=ground(5.4,155.8),eb=mkEdge(5.4,155.8,1.50,-.74,.67);
-  fixtureBox(eb,"timber",.75,yb+.95,-.02,.10,2.45,.10,0x5a402b);
+  fixtureBox(eb,"timber",.75,yb+1.005,-.02,.10,2.56,.10,0x5a402b);
   fixtureBox(eb,"timber",.75,yb+1.16,0,1.38,.78,.08,0x6a462f);
   sign(eb,.75,yb+1.16,.044,1.30,.70,(ctx,w,h)=>{
     ctx.fillStyle="#6c4930";ctx.fillRect(0,0,w,h);

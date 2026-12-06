@@ -45,3 +45,5 @@ if(remoteRoad>0.){
   surface=surface*(1.-remoteRoad)+remoteRoad*(remotePaved*asphalt+(1.-remotePaved)*trail);
 }
 diffuseColor.rgb=surface;
+vec2 tAlpineShade=farCover>0.?mix(sampleAlpine(uAlpineFar,xz,uBoxFar),sampleAlpine(uAlpineMid,xz,uBox0),farCover):sampleAlpine(uAlpineFar,xz,uBoxFar);
+float tAlpineFarSlope=max(cliffs,alpine);

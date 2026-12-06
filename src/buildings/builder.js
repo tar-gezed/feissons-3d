@@ -1,6 +1,6 @@
 import * as T from "three";
 import { clamp, color, mix, noise, seedRandom, timeSlicer } from "../core/utils.js";
-import { Batch, splitIntoTiles } from "./batch.js";
+import { Batch, splitIntoTiles, bakeArchitectureAO } from "./batch.js";
 import {
   addProfileRoof,
   balcony,
@@ -250,6 +250,31 @@ export async function addBuildings(ctx = null, list = null) {
           const beneathSharedRoof=fid==="BATIMENT0000000216586881"&&i>=10;
           if(close&&eaveBoards&&!reconstructed&&!beneathSharedRoof&&lodging!=="schoolWest"&&e.len>1.1&&x1-x0>.025){
             beam("timber",e.at(x0,ta-.04,.10),e.at(x1,tb-.04,.10),.13,timber);
+          }
+        }
+        if(openGarage){
+          const dark=color(0x2b2824),floorY=Math.min(groundA,groundB)-.2;
+          for(const [r0,r1] of ranges){
+            const x0=e.len*r0,x1=e.len*r1;
+            if(x1-x0<=.05)continue;
+            const bayX=e.at((x0+x1)*.5,0)[0],shift=bayX<104?-3.55:-3.72,soffit=40.81;
+            facadePanel(e,"paint",x0,x1,floorY,floorY,soffit+.14,soffit+.14,dark,shift);
+            for(const [u,dir] of [[x0,1],[x1,-1]]){
+              const p0=e.at(u,0,0),p1=e.at(u,0,shift);
+              const s=segment([p1[0],p1[2]],[p0[0],p0[2]],1);
+              const dot=s.normal[0]*e.along[0]+s.normal[1]*e.along[1];
+              const side=dot*dir>0?s:segment([p1[0],p1[2]],[p0[0],p0[2]],-1);
+              facadePanel(side,"paint",0,side.len,floorY,floorY,soffit+.14,soffit+.14,dark);
+            }
+            bottomTri(batches.paint,e.at(x0,soffit,0),e.at(x1,soffit,0),e.at(x1,soffit,shift),dark);
+            bottomTri(batches.paint,e.at(x0,soffit,0),e.at(x1,soffit,shift),e.at(x0,soffit,shift),dark);
+            if(bayX>=104){
+              const [bx0,,bz0]=e.at(x0,0,shift),[bx1,,bz1]=e.at(x1,0,shift);
+              const f0=e.at(x0,mix(groundA,groundB,r0)-.02,0),f1=e.at(x1,mix(groundA,groundB,r1)-.02,0);
+              const b0=[bx0,ground(bx0,bz0)+.08,bz0],b1=[bx1,ground(bx1,bz1)+.08,bz1];
+              topTri(batches.paint,f0,f1,b1,dark);
+              topTri(batches.paint,f0,b1,b0,dark);
+            }
           }
         }
         if(close&&eaveBoards&&e.len>1.1){
@@ -575,8 +600,14 @@ export function createContextBuildingSystem({ quality, architecture, onBuilt = n
       };
       await addBuildings(cellCtx, cell.buildings);
 
+      const cellEntries = [];
       for (const [matKey, batch] of Object.entries(stage2Batches)) {
-        const mesh = batch.bake(shadow, shadow);
+        const geometry = batch.buildIndexedGeometry();
+        if (geometry) cellEntries.push({ key: matKey, batch, geometry });
+      }
+      bakeArchitectureAO(cellEntries, ground);
+      for (const { key: matKey, batch, geometry } of cellEntries) {
+        const mesh = batch.commitGeometry(geometry, shadow, shadow);
         if (!mesh) continue;
         mesh.name = `context_${matKey}_${cell.key}`;
         mesh.userData.isContext = true;

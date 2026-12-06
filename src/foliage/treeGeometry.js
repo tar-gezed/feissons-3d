@@ -59,19 +59,50 @@ export function treeGeometry(type, quality, variant) {
   const colors = [];
   const rng = seedRandom(512 + type * 813 + variant * 173);
   const yaw = variant * 0.93 + type * 0.48;
-  function tri(points, coords, normal, tint = 1) {
+  const CROWN_BLEND = 0.75;
+  const crownCy = type === 1 ? 0.68 : 0.48;
+  const crownRyScale = type === 1 ? 1.0 : 0.65;
+
+  function crownNormal(pt, normal) {
+    const nx = normal.x ?? normal[0];
+    const ny = normal.y ?? normal[1];
+    const nz = normal.z ?? normal[2];
+    const rx = pt[0];
+    const ry = (pt[1] - crownCy) * crownRyScale;
+    const rz = pt[2];
+    const rLen = Math.hypot(rx, ry, rz);
+    if (rLen < 1e-6) {
+      const nLen = Math.hypot(nx, ny, nz);
+      return nLen > 1e-6 ? [nx / nLen, ny / nLen, nz / nLen] : [0, 1, 0];
+    }
+    const sx = rx / rLen;
+    const sy = ry / rLen;
+    const sz = rz / rLen;
+    const bx = nx + (sx - nx) * CROWN_BLEND;
+    const by = ny + (sy - ny) * CROWN_BLEND;
+    const bz = nz + (sz - nz) * CROWN_BLEND;
+    const bLen = Math.hypot(bx, by, bz);
+    if (bLen < 1e-6) return [sx, sy, sz];
+    return [bx / bLen, by / bLen, bz / bLen];
+  }
+
+  function tri(points, coords, normal, tint = 1, isCrown = true) {
     for (let i = 0; i < 3; i++) {
-      p.push(...points[i]);
+      const pt = points[i];
+      p.push(...pt);
       uv.push(...coords[i]);
-      normals.push(...normal);
+      if (isCrown) normals.push(...crownNormal(pt, normal));
+      else normals.push(...normal);
       colors.push(tint, tint, tint);
     }
   }
-  function quad(points, coords, normal, tint = 1) {
+  function quad(points, coords, normal, tint = 1, isCrown = true) {
     for (const i of [0, 1, 2, 0, 2, 3]) {
-      p.push(...points[i]);
+      const pt = points[i];
+      p.push(...pt);
       uv.push(...coords[i]);
-      normals.push(...normal);
+      if (isCrown) normals.push(...crownNormal(pt, normal));
+      else normals.push(...normal);
       colors.push(tint, tint, tint);
     }
   }
@@ -128,7 +159,9 @@ export function treeGeometry(type, quality, variant) {
         quad(
           [pt(xL[k], v0), pt(xR[k], v0), pt(xR[k + 1], v1), pt(xL[k + 1], v1)],
           [uvPt(xL[k], v0), uvPt(xR[k], v0), uvPt(xR[k + 1], v1), uvPt(xL[k + 1], v1)],
-          n
+          n,
+          1,
+          !(type === 1 && k === 0)
         );
       }
     }
@@ -173,7 +206,7 @@ export function treeGeometry(type, quality, variant) {
         const d = radial(i);
         const e = radial(i + 1);
         const v = (o, w, r) => o.clone().addScaledVector(w, r);
-        quad([v(center, d, r0), v(center, e, r0), v(tip, e, r1), v(tip, d, r1)], barkUV, d.clone().add(e).normalize());
+        quad([v(center, d, r0), v(center, e, r0), v(tip, e, r1), v(tip, d, r1)], barkUV, d.clone().add(e).normalize(), 1, false);
       }
     }
     const leanX = (rng() - 0.5) * 0.038;

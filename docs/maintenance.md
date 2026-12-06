@@ -1,0 +1,137 @@
+# Maintenance, Tooling & Deployment
+
+Operational and developer guide for building, extending, auditing, tuning, and deploying **Feissons-3D** without regressions.
+
+## Build Commands
+
+All Node scripts are defined in `package.json`:
+
+```sh
+npm run dev      # Start Vite dev server with HMR (http://127.0.0.1:5173/)
+npm run build    # Bundle client + workers + compressed assets into dist/
+npm run preview  # Serve dist/ locally (http://127.0.0.1:4173/)
+```
+
+`vite.config.js` reads `VITE_BASE` (defaulting to `"./"` for portable relative `./chunks/...` output in `dist/index.html`) and generates `.gz` and `.br` sidecar compressed artifacts via `vite-plugin-compression2`.
+
+## GitHub Pages Deployment
+
+The repository includes [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) to publish `dist/` automatically on pushes to `main` (or manual `workflow_dispatch`):
+
+- Builds with `VITE_BASE="/${{ github.event.repository.name }}/"` so all chunk and asset URLs resolve cleanly under the repository subpath on **GitHub Pages** (`https://<owner>.github.io/<repo>/`).
+- Uploads `dist` via `actions/upload-pages-artifact@v3` and deploys via `actions/deploy-pages@v4`.
+
+If testing a subpath build locally, use a temporary `--outDir` (and remove it afterward) so `dist/index.html` retains `./chunks/...` relative paths:
+
+```sh
+VITE_BASE=/Feissons-3D/ npx vite build --outDir /tmp/feissons-pages-check
+```
+
+## Adding New Features
+
+1. **Module Wiring (`src/main.js`):** Register new scene subsystems inside `init()` after `loadScenePayloads()` and `decodeAllGridsInWorkers()` complete. Yield periodically using `timeSlicer()` (`src/core/utils.js`) and `phaseStep()` so `#loading` animations remain smooth on low-end devices.
+2. **Scene Graph Placement (`stageGroup` vs `scene`):**
+   - Static geometry MUST live inside one of the four `stageGroup.children[0..3]` groups (`landscape`, `architecture`, `foliage`, `groundCover`) because `stageGroup.matrixWorldAutoUpdate = false`. Any child added after `init` (such as Stage 2 trees/roads) must call `updateMatrixWorld(true)` explicitly (see `treeGroup()` in `src/foliage/trees.js`).
+   - Dynamic/animated or sky meshes belong directly under `scene` after `stageGroup`.
+3. **Shader Warmup & `window.alpine`:** If a feature introduces a new material or shader, register it in `startShaderWarmup()` (`src/main.js`) to prevent first-frame stalls, and preserve all `window.alpine` methods (`setView`, `pose`, `capture`, `render`, `ground`, `diagnostics`) and `stageGroup` child ordering.
+
+## Updating the 3D World
+
+### Buildings & Facades (`src/buildings/`)
+
+- **Static Batching & Winding (`src/buildings/batch.js`):** Add building geometry exclusively via `Batch` methods (`tri`, `quad`, `geometry`) followed by `bake()`. All closed architectural materials use `T.FrontSide` (`shadowSide: T.DoubleSide`), so verify outward face winding (`segment(a, b, orientation)` in `primitives.js` and `signedArea(ring)`).
+- **Ground Cover & Tiling:** Flat ground-level aprons/slabs must target a batch listed in `groundCoverBatches` (`asphaltGround`, `gravelGround`, `asphalt`, `dirt`) or be raised above terrain, because `landscape` (`renderOrder = 1`) renders after `architecture` (`renderOrder = 0`). Large batches (> `32768` triangles) are automatically partitioned into spatial quadtree leaves by `splitIntoTiles()`.
+- **Near vs Context Split (`src/buildings/builder.js`):** `assets/data/buildings.bin` stores `176` `near=1` detailed village buildings before `8,453` `near=0` context buildings (`createContextBuildingSystem`). Context buildings are gated by `quality.contextBuildingsEnabled`, `contextBuildingsDistance`, and `contextBuildingsShadow`.
+- **Sector Facades (`src/buildings/facades/`):** Per-building wall splits, materials, and fixtures live in `streetFacadesData.js`, `couvent.js`, `villageCore.js`, `villard.js`, and shared helpers in `helpers.js` + `primitives.js` (`box`, `ball`, `beam`, `topTri`, `bottomTri`, `facadePanel`, `fixtureBox`, `windowFrame`, `balcony`, `fittedBalcony`).
+
+### Reconstructed Roofs (`src/buildings/roofs.js`, `assets/data/roofs.bin`)
+
+- `addReconstructedRoof()` emits top roof triangles, `0.12 m` underside soffits, `eaves` fascia boards, optional gable purlins, and `emitOrientedStep()` vertical transition quads (`renderedStepWalls` controls plaster vs timber step walls). `pcrsRoofTint` and `pcrsRoofMaterial` override tints/materials from 5 cm PCRS measurements.
+- For targeted geometry/step/eave/wallJoin repairs on `roofs.bin` buildings (`#27`, `#29`, `#126`), update `repairReconstructedRoofs()` in `src/buildings/roofs.js` rather than hand-patching binary payloads.
+- For full LiDAR/photo roof pipeline regeneration, run `scripts/reconstruct_roofs.py`, `scripts/refine_surveyed_roofs.py`, `scripts/photographed_roofs.py`, `scripts/embed_roofs.py`, and re-pack `assets/data/roofs.bin` via `scripts/build_assets.py`. Whenever roof drawing logic changes, run `python tools/perf/split_roof_meshes.py` and verify with `tools/review/audit_steps.py`, `audit_roofs.py`, and `audit_walls.py`.
+
+### Trees & Forests (`src/foliage/`, `assets/data/trees.bin`)
+
+- `assets/data/trees.bin` encodes `137,346` trees at 6 bytes/record (`Int16 x, z`, `Uint8 h, type`), paired with `assets/data/tree-canopy.bin` and 6 pre-baked `1536x1024` `foliage_{0..2}_{0..1}.webp` atlases.
+- `src/foliage/treeGeometry.js` builds cutout-trimmed LOD0 billboards + octagon crown caps and detailed LOD1 branch/cluster meshes, blending `75%` radial spherical crown normals (`CROWN_BLEND = 0.75`) for volumetric sunset shading.
+- `src/foliage/trees.js` groups trees into `230 m` tiles (`TREE_TILE = 230`) and `4x4` `920 m` LOD0 mega-tiles (`TREE_MEGA = 4`), using `lambert` (`MeshLambertMaterial`) on LOD0 and shadow-casting `physical` (`MeshStandardMaterial`) on LOD1 (`updateTreeLevels()`). Distant masked trees beyond surveyed bounds are generated off-thread in `forestWorker.js` (`addMaskedForest`).
+
+### Mountains, Terrain & Snowy Peaks (`src/world/`, `src/shaders/`)
+
+- **Grids & Math:** `assets/terrain/terrain.*.bin` stores Stage 1 grids (`far` at ~90 m step, `mid`, `core`, `village`, `surface*`, `cross`, `stone`, `chapel`, `home`) and Stage 2 `terrain.roadside.bin` in lossless 2-plane `grad` encoding. `src/world/terrainMath.js` (`decodeGradBytes`, `sampleGrid`, `ground`, `villageGround`, `roadsideGround`) evaluates elevations; `src/world/edits.js` (`applyTerrainEdits`, `addDerivedTerrainPatches`) applies survey grading.
+- **Terrain Meshes & Shaders:** `src/world/terrain.js` (`addTerrain`, `addRoadsideTerrainStage2`) builds nested terrain patches and uploads `wide_patches.webp`, `meadowTone.webp`, `land*.webp`, `terrain_micro_relief.webp`, and `alpine_{core,mid,far}.webp`. Snowy peaks (elevation/slope snow accumulation), alpine rock/scree, valley AO, and pre-raymarched fixed-sun mountain shadows are shaded in `src/shaders/terrainDecl.glsl`, `src/shaders/terrainFrag.glsl`, and `src/shaders/terrainFar.glsl`.
+- **Re-baking Alpine Maps:** Run `python scripts/build_assets.py --bake-alpine` after modifying distant elevation grids or sun parameters (keep `alpine_*.webp` at `q=88`), and `python tools/perf/bake_meadow_tone.py` after updating orthophoto meadow tones.
+
+### Roads & Surfaces (`tools/review/surfaces.py`, `src/world/transport.js`)
+
+- Road surfaces and wear masks are authored in `tools/review/surfaces.json` and baked into `assets/textures/ignRoadCore.webp`, `ignRoadVillage.webp`, `roadDetailAtlas.webp`, and `roadDetailIndex.webp` over `villageSurfaceBox = [-480, -360, 410, 450]`.
+- After editing surface masks or `src/shaders/asphalt.glsl`, run `python tools/review/surfaces.py --check --target dist/` (or rebuild textures with `surfaces.py` and re-pack). Road markings, paths, water channels, and bridges are instantiated in `src/world/transport.js` (`addTransport`).
+
+### Heritage, Landmarks & Geographic Labels (`src/buildings/landmarks/`, `src/world/labels.js`)
+
+- Iconic landmarks are modularized under `src/buildings/landmarks/`: `church.js`, `chapels.js`, `civic.js`, `villardComplex.js`, `josephBarn.js`, `surveyHouse.js`, `lodging.js`, `roadside.js`, `heritage.js` (Croix de Feissons, Pierre à Cupules, covered basins, oven), and `houses.js`.
+- To add or adjust geographic toponyms (`places` and `peaks`), update `toponyms` in `assets/data/metadata.json`; `setupGeographicLabels()` (`src/world/labels.js`) projects coordinates onto `#geographic-labels` with terrain line-of-sight occlusion (`terrainVisible()`).
+
+## Tuning Performance
+
+### Quality Profiles (`src/core/quality.js`)
+
+Edit `qualityProfiles` (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`, with `desktop -> pc-high` and `mobile -> phone-low` aliases) to tune per-tier budgets:
+
+- **Resolution & Motion Scaling:** `pixelRatio` (DPR cap), `motionScale` (`[still, fastMove, ...]` viewport scaling), `motionFloor` (`0.9` desktop / `0.75` mobile), and `MOTION_HOLD = 180 ms` in `src/core/loop.js` (on-demand `rAF` + `adaptResolution`).
+- **Shadows & Filtering:** `shadowMapSize` (`1024`–`2048`) and `anisotropy` (`2`–`16`).
+- **LOD & Culling Thresholds:** `treeNear` (`200`–`370`), `treeFade` (`[min, max]`), `treeFar` (`5000`–`10000`), `coarseTreeFar`, `forestRadius`, `contextBuildingsEnabled`, `contextBuildingsDistance`, and `contextBuildingsShadow`.
+- **Shader, AA & Memory Flags:** `terrainShaderMode` (`"full"` vs `"fast"` using `wide_patches.webp`), `aaMode` (`"msaa4"` / `"smaa"` / `"fxaa"`), `motionAaMode` (`"smaa"` / `"fxaa"` / `"none"`), `gtaoEnabled`, `contactShadowsEnabled`, and `releaseCpuCopies` (`true` on mobile to drop JS geometry/image arrays after GPU upload).
+
+### Workers & Asset Baking (`src/workers/workerPool.js`, `scripts/build_assets.py`)
+
+- `getWorkerPool()` spawns `2–3` `terrainWorker.js` instances (`cores >= 6 ? 3 : 2`) plus `1` dedicated `forestWorker.js` and transfers vertex/matrix `ArrayBuffer`s zero-copy via `Transferable` lists.
+- `scripts/build_assets.py` controls WebP compression (`FOLIAGE_WEBP_QUALITY = 85`, `ALBEDO_WEBP_QUALITY = 87`, `MEADOW_WEBP_QUALITY = 90`, `alpine_*.webp` `q=88`) and enforces the `10.000 MB` Brotli budget via `--audit-dist`.
+
+## Tuning Graphics & Visuals
+
+### Custom Shaders & `alpineMaterial()` (`src/shaders/`, `src/materials/materials.js`)
+
+- `alpineMaterial(MaterialCtor, options, customization)` injects `skyHorizon.glsl` + `haze.glsl` atmospheric scattering (`atmosphere(outgoingLight)`) and world-space `vWorld` coordinates via `onBeforeCompile`. Use its extension hooks (`vertex`, `transform`, `declarations`, `normalMaps`, `fragment`, `colorFragment`, `lightsEnd`, `uniforms`, `key`) rather than editing Three.js shader source directly.
+- Modify `src/shaders/skyHorizon.glsl` and `src/shaders/haze.glsl` together to keep sky horizon gradients and aerial perspective haze seamlessly matched.
+
+### PBR Materials & Analytic Vertex AO (`src/materials/materials.js`, `src/buildings/batch.js`)
+
+- All 10 architectural `ALBEDO_TYPES` (`plaster`, `stone`, `block`, `timber`, `freshTimber`, `zinc`, `slate`, `asphalt`, `dirt`, `sandstone`) load `{type}_albedo.webp` (`SRGBColorSpace`), `{type}_normal.webp` (`NoColorSpace`), and `{type}_roughness.webp` (`NoColorSpace`). Adjust `normalScale` and `roughness` in `materials()`.
+- `glass`, `balustradeGlass`, and `homeGlass` use `MeshPhysicalMaterial` (`roughness: 0.06`, `ior: 1.52`) plus `glassFragment` / `glassLightsEnd` Fresnel sunset reflections.
+- `bakeArchitectureAO()` (`src/buildings/batch.js`) pre-bakes ground contact (`0–0.5 m`), under-eave/balcony/loggia (`0–0.7 m`), and re-entrant corner ambient occlusion directly into `Batch` vertex colors.
+
+### Environment IBL, Lighting, Sky & Post-Processing
+
+- **IBL (`src/world/environment.js`):** `captureEnvironment()` renders the sky and distant alpine terrain into a `256` cubemap via `CubeCamera` + `PMREMGenerator` and sets `scene.environment` (`environmentIntensity: 0.38`).
+- **Lighting & Sky (`src/world/lighting.js`, `src/world/sky.js`):** `makeLighting()` configures `HemisphereLight`, `DirectionalLight` sun (`PCFSoftShadowMap`, reversed-depth shadow bias `+0.00019`, `normalBias: 0.14`, `radius: 2.1`), and `AmbientLight`; `makeSky()` drives the `97 km` sky dome (`late()` depth-test optimization under reversed-Z).
+- **Post-Processing (`src/core/postprocessing.js`, `src/shaders/post*.glsl`, `src/shaders/gtao.frag.glsl`):**
+  - `makePostProcessing()` renders into HDR `HalfFloatType` targets (`image` / 4x MSAA `imageMsaa`), resolves `alphaToCoverage` on foliage during still `msaa4` frames, runs threshold + separable blur bloom (`postThreshold.frag.glsl`, `postBlur.frag.glsl`), optional still-frame depth-based GTAO + Contact Shadows (`gtao.frag.glsl`, `aoBlur.frag.glsl` via `image.depthTexture` — never invalidate `DEPTH_ATTACHMENT` when `runAo` is active), and applies exposure, subtle DoF, chromatic aberration, `AgXToneMapping` (`AgX`), vignette, and grain in `postFinal.frag.glsl`.
+
+## Asset Pipeline (`scripts/`)
+
+- **`python scripts/build_assets.py`** — Rebuilds binary terrain grids (`grad`), `trees.bin`, `buildings.bin`, `roofs.bin`, and WebP textures.
+- **`python scripts/build_assets.py --bake-alpine`** — Recomputes raymarched alpine shadow/horizon and valley AO textures (`alpine_*.webp` at `q=88`).
+- **`python scripts/build_assets.py --audit-dist`** — Audits compressed Brotli (`.br`) payload weights across `dist/` against the `10.000 MB` budget.
+
+## QA and Review Tooling
+
+### Performance & Fingerprinting (`tools/perf/`)
+
+- **`python tools/perf/fingerprint.py dist/`** — Captures scene graph counts (`stageGroup.children[0..3]`), batch/triangle totals, and draw call metrics.
+- **`python tools/perf/ab_compare.py Feissons-sur-Salins.html dist/ desktop 1920x1080 1.65`** — Side-by-side frame-time, pixel-diff, and diagnostics comparison against the legacy reference on desktop (`pc-high`) or mobile (`mobile 393x873 2.75`).
+- **`python tools/perf/phone_flights.py`** — Automated camera-flight stress runs for mobile quality profiles (`phone-high`, `phone-mid`, `phone-low`).
+
+### Visual & Surface Review (`tools/review/`)
+
+- **`python tools/review/surfaces.py --check --target dist/`** — Verifies calibrated material/albedo surfaces across building facades, roads, and roofs.
+- **`python tools/review/probe.py --target dist/ "alpine.diagnostics()"`** — Evaluates expressions against the `window.alpine` API inside headless Chromium.
+- **`python tools/review/shoot.py`**, **`tools/review/compare.py`**, **`tools/review/inspect_building.py`**, **`tools/review/audit_steps.py`**, **`tools/review/audit_walls.py`**, **`tools/review/audit_roofs.py`** — Street View side-by-side comparisons, ortho/LiDAR inspection sheets, and structural geometry audits.
+
+## Quality & Architecture Guardrails
+
+1. Keep `three` pinned at `0.179.1` (`PCFSoftShadowMap`, manual reversed-depth sorting `setOpaqueSort`).
+2. Keep `stageGroup.children[0..3]` ordering intact (`landscape`, `architecture`, `foliage`, `groundCover`) and preserve all 6 `window.alpine` methods.
+3. Keep `alpine_core.webp`, `alpine_mid.webp`, and `alpine_far.webp` baked at `q=88` to preserve telephoto visual quality while staying within the `10.000 MB` Brotli budget.
+4. Verify all five `?quality=` profiles (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`) load with zero console, page, or WebGL errors after shader, `lod`, or `post` edits.
+5. Keep `Feissons-sur-Salins.html`, `package.json`, and `tests/e2e/` unmodified unless explicitly requested; never commit `/street-view2/` or temporary caches.

@@ -1,41 +1,88 @@
 import * as T from "three";
+import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
+import { SMAAEdgesShader, SMAAWeightsShader, SMAABlendShader } from "three/addons/shaders/SMAAShader.js";
+import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
+import { sunDirection } from "../world/grids.js";
 import vertex from "../shaders/post.vert.glsl?raw";
 import thresholdFragment from "../shaders/postThreshold.frag.glsl?raw";
 import blurFragment from "../shaders/postBlur.frag.glsl?raw";
 import finalFragment from "../shaders/postFinal.frag.glsl?raw";
+import gtaoFragment from "../shaders/gtao.frag.glsl?raw";
+import aoBlurFragment from "../shaders/aoBlur.frag.glsl?raw";
 
-export function makePostProcessing({ renderer, scene, camera, sky, quality = null }) {
+export function makePostProcessing({ renderer, scene, camera, sky, quality = null, onMsaaChange = null }) {
   const halfFloat = renderer.extensions.has("EXT_color_buffer_float");
   const opts = {
     type: halfFloat ? T.HalfFloatType : T.UnsignedByteType,
     format: T.RGBAFormat,
     depthBuffer: true,
   };
-  // A reversed depth buffer only gains precision with floating-point depth (DEPTH_COMPONENT32F).
-  // The logarithmic fallback keeps the default 24-bit depth renderbuffer.
   const reversedDepth = renderer.state.buffers.depth.getReversed();
+  const logDepth = !reversedDepth && renderer.capabilities.logarithmicDepthBuffer;
+  const depthMode = reversedDepth ? 0 : logDepth ? 1 : 2;
+  const depthType = reversedDepth ? T.FloatType : T.UnsignedIntType;
+  const maxSamples = renderer.capabilities.maxSamples || 0;
+  const hasGtao = Boolean(quality?.gtaoEnabled);
+  const hasCs = Boolean(quality?.contactShadowsEnabled);
+  const hasAo = hasGtao || hasCs;
+  const stillAa = quality?.aaMode === "msaa4" && maxSamples < 2 ? "smaa" : (quality?.aaMode || "none");
+  const motionAa = quality?.motionAaMode || "none";
+  const usesSmaa = stillAa === "smaa" || motionAa === "smaa";
+  const usesFxaa = stillAa === "fxaa" || motionAa === "fxaa";
+  const usesPostAa = usesSmaa || usesFxaa;
+
   const image = new T.WebGLRenderTarget(
     1,
     1,
-    reversedDepth ? { ...opts, depthTexture: new T.DepthTexture(1, 1, T.FloatType) } : opts
+    reversedDepth || hasAo ? { ...opts, depthTexture: new T.DepthTexture(1, 1, depthType) } : opts
   );
+  const imageMsaa =
+    stillAa === "msaa4"
+      ? new T.WebGLRenderTarget(1, 1, {
+          ...opts,
+          samples: Math.min(4, maxSamples),
+          resolveDepthBuffer: hasAo,
+          ...(hasAo ? { depthTexture: new T.DepthTexture(1, 1, depthType) } : {}),
+        })
+      : null;
+  const ldrRT = usesPostAa
+    ? new T.WebGLRenderTarget(1, 1, {
+        type: T.UnsignedByteType,
+        format: T.RGBAFormat,
+        depthBuffer: false,
+        minFilter: T.LinearFilter,
+        magFilter: T.LinearFilter,
+      })
+    : null;
+
   const gl = renderer.getContext();
   const depthAttachment = [gl.DEPTH_ATTACHMENT];
   const glowA = new T.WebGLRenderTarget(1, 1, { ...opts, depthBuffer: false });
   const glowB = glowA.clone();
+  const aoRawRT = hasAo
+    ? new T.WebGLRenderTarget(1, 1, {
+        type: T.UnsignedByteType,
+        format: T.RGBAFormat,
+        depthBuffer: false,
+        minFilter: T.LinearFilter,
+        magFilter: T.LinearFilter,
+      })
+    : null;
+  const aoBlurRT = hasAo ? aoRawRT.clone() : null;
+
+  const dummyWhiteTex = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, T.RGBAFormat);
+  dummyWhiteTex.needsUpdate = true;
+
   const world = new T.Scene();
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const fullscreen = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial());
   fullscreen.frustumCulled = false;
   world.add(fullscreen);
 
-  // Dynamic resolution: while the camera moves the scene fills only the lower-left part of the
-  // full-size target (no reallocation), and the passes below read that part. uvMax stops linear
-  // filtering at the last rendered texel centre, as clamp-to-edge does at full scale.
   const uvScale = { value: new T.Vector2(1, 1) };
   const uvMax = { value: new T.Vector2(1, 1) };
   const threshold = new T.ShaderMaterial({
-    uniforms: { inputTex: { value: image.texture }, threshold: { value: 1.65 }, uvScale, uvMax },
+    uniforms: { inputTex: { value: image.texture }, threshold: { value: 1.58 }, uvScale, uvMax },
     vertexShader: vertex,
     fragmentShader: thresholdFragment,
   });
@@ -48,15 +95,145 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     uniforms: {
       inputTex: { value: image.texture },
       glowTex: { value: glowA.texture },
+      aoTex: { value: dummyWhiteTex },
       resolution: { value: new T.Vector2(1, 1) },
-      exposure: { value: 0.84 },
+      exposure: { value: 1.03 },
       dof: { value: 0.17 },
+      uAoMix: { value: 0.0 },
+      uApplyGrain: { value: 1.0 },
       uvScale,
       uvMax,
     },
     vertexShader: vertex,
     fragmentShader: finalFragment,
   });
+
+  const gtaoMat = hasAo
+    ? new T.ShaderMaterial({
+        defines: { DEPTH_MODE: depthMode },
+        uniforms: {
+          tDepth: { value: image.depthTexture },
+          uProj: { value: new T.Matrix4() },
+          uResolution: { value: new T.Vector2(1, 1) },
+          uNear: { value: camera.near },
+          uFar: { value: camera.far },
+          uSunView: { value: new T.Vector3(0, 1, 0) },
+          uGtaoEnabled: { value: hasGtao ? 1.0 : 0.0 },
+          uCsEnabled: { value: hasCs ? 1.0 : 0.0 },
+        },
+        vertexShader: vertex,
+        fragmentShader: gtaoFragment,
+      })
+    : null;
+  const aoBlurMat = hasAo
+    ? new T.ShaderMaterial({
+        uniforms: {
+          aoTex: { value: aoRawRT.texture },
+          texelSize: { value: new T.Vector2(1, 1) },
+        },
+        vertexShader: vertex,
+        fragmentShader: aoBlurFragment,
+      })
+    : null;
+
+  let fxaaMat = null;
+  if (usesFxaa) {
+    const fxaaUniforms = T.UniformsUtils.clone(FXAAShader.uniforms);
+    fxaaUniforms.tDiffuse.value = ldrRT.texture;
+    fxaaMat = new T.ShaderMaterial({
+      uniforms: fxaaUniforms,
+      vertexShader: FXAAShader.vertexShader,
+      fragmentShader: FXAAShader.fragmentShader.replace(
+        "gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );",
+        [
+          "vec4 fxaaOut = ApplyFXAA( tDiffuse, resolution.xy, vUv );",
+          "float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.009;",
+          "gl_FragColor = vec4(clamp(fxaaOut.rgb + grain, 0.0, 1.0), 1.0);",
+        ].join("\n")
+      ),
+    });
+  }
+
+  let smaaEdgesRT = null;
+  let smaaWeightsRT = null;
+  let smaaEdgesMat = null;
+  let smaaWeightsMat = null;
+  let smaaBlendMat = null;
+  let smaaAreaImg = null;
+  let smaaSearchImg = null;
+  let smaaAreaTex = null;
+  let smaaSearchTex = null;
+  if (usesSmaa) {
+    const smaaOpts = {
+      type: halfFloat ? T.HalfFloatType : T.UnsignedByteType,
+      format: T.RGBAFormat,
+      depthBuffer: false,
+      minFilter: T.LinearFilter,
+      magFilter: T.LinearFilter,
+    };
+    smaaEdgesRT = new T.WebGLRenderTarget(1, 1, smaaOpts);
+    smaaWeightsRT = new T.WebGLRenderTarget(1, 1, smaaOpts);
+
+    smaaAreaImg = new Image();
+    smaaAreaImg.src = SMAAPass.prototype._getAreaTexture();
+    smaaAreaTex = new T.Texture(smaaAreaImg);
+    smaaAreaTex.minFilter = T.LinearFilter;
+    smaaAreaTex.generateMipmaps = false;
+    smaaAreaTex.flipY = false;
+    smaaAreaImg.onload = () => {
+      smaaAreaTex.needsUpdate = true;
+    };
+
+    smaaSearchImg = new Image();
+    smaaSearchImg.src = SMAAPass.prototype._getSearchTexture();
+    smaaSearchTex = new T.Texture(smaaSearchImg);
+    smaaSearchTex.minFilter = T.NearestFilter;
+    smaaSearchTex.magFilter = T.NearestFilter;
+    smaaSearchTex.generateMipmaps = false;
+    smaaSearchTex.flipY = false;
+    smaaSearchImg.onload = () => {
+      smaaSearchTex.needsUpdate = true;
+    };
+
+    const edgesUniforms = T.UniformsUtils.clone(SMAAEdgesShader.uniforms);
+    edgesUniforms.tDiffuse.value = ldrRT.texture;
+    smaaEdgesMat = new T.ShaderMaterial({
+      defines: { ...SMAAEdgesShader.defines },
+      uniforms: edgesUniforms,
+      vertexShader: SMAAEdgesShader.vertexShader,
+      fragmentShader: SMAAEdgesShader.fragmentShader,
+    });
+
+    const weightsUniforms = T.UniformsUtils.clone(SMAAWeightsShader.uniforms);
+    weightsUniforms.tDiffuse.value = smaaEdgesRT.texture;
+    weightsUniforms.tArea.value = smaaAreaTex;
+    weightsUniforms.tSearch.value = smaaSearchTex;
+    smaaWeightsMat = new T.ShaderMaterial({
+      defines: { ...SMAAWeightsShader.defines },
+      uniforms: weightsUniforms,
+      vertexShader: SMAAWeightsShader.vertexShader,
+      fragmentShader: SMAAWeightsShader.fragmentShader,
+    });
+
+    const blendUniforms = T.UniformsUtils.clone(SMAABlendShader.uniforms);
+    blendUniforms.tDiffuse.value = smaaWeightsRT.texture;
+    blendUniforms.tColor.value = ldrRT.texture;
+    smaaBlendMat = new T.ShaderMaterial({
+      uniforms: blendUniforms,
+      vertexShader: SMAABlendShader.vertexShader,
+      fragmentShader: SMAABlendShader.fragmentShader.replace(
+        "gl_FragColor = SMAANeighborhoodBlendingPS( vUv, vOffset, tColor, tDiffuse );",
+        [
+          "vec4 smaaOut = SMAANeighborhoodBlendingPS( vUv, vOffset, tColor, tDiffuse );",
+          "float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.009;",
+          "gl_FragColor = vec4(clamp(smaaOut.rgb + grain, 0.0, 1.0), 1.0);",
+        ].join("\n")
+      ),
+    });
+  }
+
+  const sunViewVec = new T.Vector3();
+  const savedClearColor = new T.Color();
 
   function pass(mat, target) {
     fullscreen.material = mat;
@@ -66,16 +243,37 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
 
   return {
     image,
+    imageMsaa,
     final,
     quality,
     scale: 1,
-    warmup() {
-      const promises = [];
-      for (const [mat, tgt] of [
+    moving: false,
+    onMsaaChange,
+    async warmup() {
+      if (usesSmaa) {
+        await Promise.all([smaaAreaImg.decode(), smaaSearchImg.decode()]);
+        smaaAreaTex.needsUpdate = true;
+        smaaSearchTex.needsUpdate = true;
+        renderer.initTexture(smaaAreaTex);
+        renderer.initTexture(smaaSearchTex);
+      }
+      renderer.initTexture(dummyWhiteTex);
+      const passes = [
         [threshold, glowA],
         [blur, glowB],
-        [final, null],
-      ]) {
+        [final, ldrRT ?? null],
+      ];
+      if (hasAo) {
+        passes.push([gtaoMat, aoRawRT], [aoBlurMat, aoBlurRT]);
+      }
+      if (usesSmaa) {
+        passes.push([smaaEdgesMat, smaaEdgesRT], [smaaWeightsMat, smaaWeightsRT], [smaaBlendMat, null]);
+      }
+      if (usesFxaa) {
+        passes.push([fxaaMat, null]);
+      }
+      const promises = [];
+      for (const [mat, tgt] of passes) {
         fullscreen.material = mat;
         renderer.setRenderTarget(tgt);
         if (renderer.compileAsync) promises.push(renderer.compileAsync(world, cam));
@@ -85,9 +283,31 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       return Promise.all(promises);
     },
     resize(w, h) {
+      w = Math.max(1, w);
+      h = Math.max(1, h);
       image.setSize(w, h);
+      imageMsaa?.setSize(w, h);
+      ldrRT?.setSize(w, h);
+      smaaEdgesRT?.setSize(w, h);
+      smaaWeightsRT?.setSize(w, h);
+      if (usesSmaa) {
+        smaaEdgesMat.uniforms.resolution.value.set(1 / w, 1 / h);
+        smaaWeightsMat.uniforms.resolution.value.set(1 / w, 1 / h);
+        smaaBlendMat.uniforms.resolution.value.set(1 / w, 1 / h);
+      }
+      if (fxaaMat) {
+        fxaaMat.uniforms.resolution.value.set(1 / w, 1 / h);
+      }
       glowA.setSize(Math.max(1, Math.ceil(w / 4)), Math.max(1, Math.ceil(h / 4)));
       glowB.setSize(glowA.width, glowA.height);
+      if (hasAo) {
+        const aw = Math.max(1, Math.ceil(w / 2));
+        const ah = Math.max(1, Math.ceil(h / 2));
+        aoRawRT.setSize(aw, ah);
+        aoBlurRT.setSize(aw, ah);
+        gtaoMat.uniforms.uResolution.value.set(w, h);
+        aoBlurMat.uniforms.texelSize.value.set(1 / aw, 1 / ah);
+      }
       final.uniforms.resolution.value.set(w, h);
     },
     render(renderCamera = camera, target = null) {
@@ -95,19 +315,34 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       const late = sky.userData.late(renderCamera.position);
       sky.parent.renderOrder = late ? 3 : -1;
       sky.material.depthTest = late;
-      const w = image.width;
-      const h = image.height;
-      const rw = Math.max(1, Math.min(w, Math.round(w * this.scale)));
-      const rh = Math.max(1, Math.min(h, Math.round(h * this.scale)));
-      image.viewport.set(0, 0, rw, rh);
-      image.scissor.set(0, 0, rw, rh);
-      image.scissorTest = rw < w || rh < h;
+
+      const isStill = !this.moving && this.scale === 1;
+      const activeAa = isStill ? stillAa : motionAa;
+      const useMsaa = activeAa === "msaa4" && Boolean(imageMsaa);
+      this.onMsaaChange?.(useMsaa);
+      const activeRT = useMsaa ? imageMsaa : image;
+      const runAo = isStill && hasAo;
+
+      const w = activeRT.width;
+      const h = activeRT.height;
+      const rw = useMsaa ? w : Math.max(1, Math.min(w, Math.round(w * this.scale)));
+      const rh = useMsaa ? h : Math.max(1, Math.min(h, Math.round(h * this.scale)));
+      activeRT.viewport.set(0, 0, rw, rh);
+      activeRT.scissor.set(0, 0, rw, rh);
+      activeRT.scissorTest = rw < w || rh < h;
       uvScale.value.set(rw / w, rh / h);
       uvMax.value.set((rw - 0.5) / w, (rh - 0.5) / h);
-      renderer.setRenderTarget(image);
+
+      if (useMsaa && imageMsaa.depthTexture) {
+        renderer.properties.get(imageMsaa).__useRenderToTexture = false;
+      }
+      renderer.setRenderTarget(activeRT);
       renderer.render(scene, renderCamera);
-      // Nothing samples the scene depth afterwards: let tile-based GPUs skip writing it back.
-      gl.invalidateFramebuffer(gl.FRAMEBUFFER, depthAttachment);
+      if (!runAo && activeRT === image) {
+        gl.invalidateFramebuffer(gl.FRAMEBUFFER, depthAttachment);
+      }
+
+      threshold.uniforms.inputTex.value = activeRT.texture;
       pass(threshold, glowA);
       blur.uniforms.inputTex.value = glowA.texture;
       blur.uniforms.stepUV.value.set(1 / glowA.width, 0);
@@ -115,7 +350,40 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       blur.uniforms.inputTex.value = glowB.texture;
       blur.uniforms.stepUV.value.set(0, 1 / glowA.height);
       pass(blur, glowA);
-      pass(final, target);
+
+      if (runAo) {
+        gtaoMat.uniforms.tDepth.value = activeRT.depthTexture;
+        gtaoMat.uniforms.uProj.value.copy(renderCamera.projectionMatrix);
+        gtaoMat.uniforms.uNear.value = renderCamera.near;
+        gtaoMat.uniforms.uFar.value = renderCamera.far;
+        sunViewVec.copy(sunDirection).transformDirection(renderCamera.matrixWorldInverse);
+        gtaoMat.uniforms.uSunView.value.copy(sunViewVec);
+        pass(gtaoMat, aoRawRT);
+        pass(aoBlurMat, aoBlurRT);
+      }
+
+      final.uniforms.inputTex.value = activeRT.texture;
+      final.uniforms.aoTex.value = runAo ? aoBlurRT.texture : dummyWhiteTex;
+      final.uniforms.uAoMix.value = runAo ? 1.0 : 0.0;
+
+      if (activeAa === "smaa") {
+        final.uniforms.uApplyGrain.value = 0.0;
+        pass(final, ldrRT);
+        renderer.getClearColor(savedClearColor);
+        const savedAlpha = renderer.getClearAlpha();
+        renderer.setClearColor(0x000000, 0);
+        pass(smaaEdgesMat, smaaEdgesRT);
+        pass(smaaWeightsMat, smaaWeightsRT);
+        renderer.setClearColor(savedClearColor, savedAlpha);
+        pass(smaaBlendMat, target);
+      } else if (activeAa === "fxaa") {
+        final.uniforms.uApplyGrain.value = 0.0;
+        pass(final, ldrRT);
+        pass(fxaaMat, target);
+      } else {
+        final.uniforms.uApplyGrain.value = 1.0;
+        pass(final, target);
+      }
     },
   };
 }

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { dropArray } from "../core/utils.js";
+import { clamp, smooth, dropArray } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 
 export const groundCoverBatches = new Set(["asphaltGround", "gravelGround", "asphalt", "dirt"]);
@@ -462,20 +462,273 @@ export class Batch {
     }
     this.n += usable;
   }
-  bake(shadow = true, receiveShadow = true) {
-    if (!this.n) return;
+  buildIndexedGeometry() {
+    if (!this.n) return null;
     const n = this.n;
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.BufferAttribute(this.p.slice(0, 3 * n), 3));
     g.setAttribute("uv", new T.BufferAttribute(this.u.slice(0, 2 * n), 2));
     g.setAttribute("color", new T.BufferAttribute(this.c.slice(0, 3 * n), 3));
     g.computeVertexNormals();
-    const m = new T.Mesh(releaseOnUpload(indexedGeometry(g)), this.material);
+    const indexed = indexedGeometry(g);
+    this.reset();
+    return indexed;
+  }
+  commitGeometry(geometry, shadow = true, receiveShadow = true) {
+    if (!geometry) return null;
+    const m = new T.Mesh(releaseOnUpload(geometry), this.material);
     m.castShadow = shadow;
     m.receiveShadow = receiveShadow;
     this.parent.add(m);
-    this.reset();
     return m;
+  }
+  bake(shadow = true, receiveShadow = true) {
+    return this.commitGeometry(this.buildIndexedGeometry(), shadow, receiveShadow);
+  }
+}
+
+const SKIP_AO_KEYS = new Set([...groundCoverBatches, "water", "balustradeGlass"]);
+
+function growFloatBuffer(buf, needed) {
+  if (needed <= buf.length) return buf;
+  let size = buf.length;
+  while (size < needed) size *= 2;
+  const next = new Float32Array(size);
+  next.set(buf);
+  return next;
+}
+
+// Cross-batch analytic vertex AO: ground contact (0-0.5 m), under eaves/balconies/loggias (0-0.7 m),
+// and re-entrant wall corners, multiplied into linear vertexColors after indexedGeometry() and before
+// releaseOnUpload() / splitIntoTiles().
+export function bakeArchitectureAO(entries, groundFn) {
+  if (!entries?.length) return;
+  const cellKey = (ix, iz) => (ix + 32768) * 65536 + (iz + 32768);
+  const overhangGrid = new Map();
+  const wallGrid = new Map();
+  let overhangTris = new Float32Array(9 * 1024);
+  let overhangCount = 0;
+  let wallSegs = new Float32Array(8 * 1024);
+  let wallCount = 0;
+
+  const insertCell = (grid, minX, minZ, maxX, maxZ, id) => {
+    const ix0 = Math.floor(minX * 0.5);
+    const ix1 = Math.floor(maxX * 0.5);
+    const iz0 = Math.floor(minZ * 0.5);
+    const iz1 = Math.floor(maxZ * 0.5);
+    for (let iz = iz0; iz <= iz1; iz++) {
+      for (let ix = ix0; ix <= ix1; ix++) {
+        const k = cellKey(ix, iz);
+        let arr = grid.get(k);
+        if (!arr) {
+          arr = [];
+          grid.set(k, arr);
+        }
+        arr.push(id);
+      }
+    }
+  };
+
+  // Pass 1: extract overhang triangles and wall segments from all architectural occluders
+  for (const { key, geometry } of entries) {
+    if (!geometry || SKIP_AO_KEYS.has(key)) continue;
+    const pos = geometry.attributes.position?.array;
+    const nor = geometry.attributes.normal?.array;
+    const ix = geometry.index?.array;
+    if (!pos || !nor || !ix) continue;
+    const triCount = (ix.length / 3) | 0;
+    for (let t = 0; t < triCount; t++) {
+      const t3 = t * 3;
+      const a3 = ix[t3] * 3;
+      const b3 = ix[t3 + 1] * 3;
+      const c3 = ix[t3 + 2] * 3;
+      const ax = pos[a3], ay = pos[a3 + 1], az = pos[a3 + 2];
+      const bx = pos[b3], by = pos[b3 + 1], bz = pos[b3 + 2];
+      const cx = pos[c3], cy = pos[c3 + 1], cz = pos[c3 + 2];
+      const avgNy = (nor[a3 + 1] + nor[b3 + 1] + nor[c3 + 1]) / 3;
+
+      if (Math.abs(avgNy) > 0.35) {
+        const areaXZ2 = Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az));
+        const minX = Math.min(ax, bx, cx);
+        const maxX = Math.max(ax, bx, cx);
+        const minZ = Math.min(az, bz, cz);
+        const maxZ = Math.max(az, bz, cz);
+        if (areaXZ2 >= 0.06 && Math.max(maxX - minX, maxZ - minZ) >= 0.25) {
+          const o = overhangCount * 9;
+          overhangTris = growFloatBuffer(overhangTris, o + 9);
+          overhangTris[o] = ax; overhangTris[o + 1] = ay; overhangTris[o + 2] = az;
+          overhangTris[o + 3] = bx; overhangTris[o + 4] = by; overhangTris[o + 5] = bz;
+          overhangTris[o + 6] = cx; overhangTris[o + 7] = cy; overhangTris[o + 8] = cz;
+          insertCell(overhangGrid, minX, minZ, maxX, maxZ, overhangCount);
+          overhangCount++;
+        }
+      } else if (Math.abs(avgNy) < 0.45) {
+        const yMin = Math.min(ay, by, cy);
+        const yMax = Math.max(ay, by, cy);
+        if (yMax - yMin >= 0.25) {
+          const d01 = (bx - ax) * (bx - ax) + (bz - az) * (bz - az);
+          const d12 = (cx - bx) * (cx - bx) + (cz - bz) * (cz - bz);
+          const d20 = (ax - cx) * (ax - cx) + (az - cz) * (az - cz);
+          let pAx, pAz, pBx, pBz, maxD2;
+          if (d01 >= d12 && d01 >= d20) {
+            pAx = ax; pAz = az; pBx = bx; pBz = bz; maxD2 = d01;
+          } else if (d12 >= d20) {
+            pAx = bx; pAz = bz; pBx = cx; pBz = cz; maxD2 = d12;
+          } else {
+            pAx = cx; pAz = cz; pBx = ax; pBz = az; maxD2 = d20;
+          }
+          if (maxD2 >= 0.09) {
+            const snx = nor[a3] + nor[b3] + nor[c3];
+            const snz = nor[a3 + 2] + nor[b3 + 2] + nor[c3 + 2];
+            const snLen = Math.hypot(snx, snz);
+            if (snLen >= 1e-4) {
+              const tnx = snx / snLen;
+              const tnz = snz / snLen;
+              const o = wallCount * 8;
+              wallSegs = growFloatBuffer(wallSegs, o + 8);
+              wallSegs[o] = pAx; wallSegs[o + 1] = pAz;
+              wallSegs[o + 2] = pBx; wallSegs[o + 3] = pBz;
+              wallSegs[o + 4] = yMin; wallSegs[o + 5] = yMax;
+              wallSegs[o + 6] = tnx; wallSegs[o + 7] = tnz;
+              insertCell(
+                wallGrid,
+                Math.min(pAx, pBx),
+                Math.min(pAz, pBz),
+                Math.max(pAx, pBx),
+                Math.max(pAz, pBz),
+                wallCount
+              );
+              wallCount++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Pass 2: evaluate analytic AO per unique indexed vertex and multiply linear RGB
+  const seenSeg = wallCount > 0 ? new Int32Array(wallCount) : null;
+  let stamp = 0;
+  const PROBE_DISTS = [0.16, 0.36];
+
+  for (const { key, geometry } of entries) {
+    if (!geometry || SKIP_AO_KEYS.has(key)) continue;
+    const pos = geometry.attributes.position?.array;
+    const nor = geometry.attributes.normal?.array;
+    const col = geometry.attributes.color?.array;
+    if (!pos || !nor || !col) continue;
+    const vCount = geometry.attributes.position.count;
+
+    for (let v = 0; v < vCount; v++) {
+      const v3 = v * 3;
+      const nx = nor[v3];
+      const ny = nor[v3 + 1];
+      const nz = nor[v3 + 2];
+      if (Math.abs(ny) > 0.70) continue;
+      const hLen = Math.hypot(nx, nz);
+      if (hLen < 1e-4) continue;
+      const hnx = nx / hLen;
+      const hnz = nz / hLen;
+      const x = pos[v3];
+      const y = pos[v3 + 1];
+      const z = pos[v3 + 2];
+
+      // (a) Ground contact AO (0 - 0.50 m)
+      let aoGround = 1.0;
+      if (groundFn) {
+        const gy = groundFn(x, z);
+        if (Number.isFinite(gy)) {
+          const h = y - gy;
+          if (h < 0.50) {
+            const t = clamp(h / 0.50, 0, 1);
+            aoGround = 0.66 + 0.34 * (t * t * (3 - 2 * t));
+          }
+        }
+      }
+
+      // (b) Overhang / eave / balcony / loggia AO (0 - 0.70 m)
+      let minDy = Infinity;
+      if (overhangCount > 0) {
+        for (let pIdx = 0; pIdx < 2; pIdx++) {
+          const d = PROBE_DISTS[pIdx];
+          const qx = x + hnx * d;
+          const qz = z + hnz * d;
+          const cell = overhangGrid.get(cellKey(Math.floor(qx * 0.5), Math.floor(qz * 0.5)));
+          if (!cell) continue;
+          for (let k = 0; k < cell.length; k++) {
+            const o = cell[k] * 9;
+            const ax = overhangTris[o], ay = overhangTris[o + 1], az = overhangTris[o + 2];
+            const bx = overhangTris[o + 3], by = overhangTris[o + 4], bz = overhangTris[o + 5];
+            const cx = overhangTris[o + 6], cy = overhangTris[o + 7], cz = overhangTris[o + 8];
+            const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+            if (Math.abs(den) < 1e-10) continue;
+            const l1 = ((bz - cz) * (qx - cx) + (cx - bx) * (qz - cz)) / den;
+            const l2 = ((cz - az) * (qx - cx) + (ax - cx) * (qz - cz)) / den;
+            const l3 = 1 - l1 - l2;
+            if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
+            const yHit = l1 * ay + l2 * by + l3 * cy;
+            const dy = yHit - y;
+            if (dy > 0.01 && dy <= 0.70 && dy < minDy) minDy = dy;
+          }
+        }
+      }
+      let aoEave = 1.0;
+      if (minDy <= 0.70) {
+        const t = clamp(minDy / 0.70, 0, 1);
+        aoEave = 0.64 + 0.36 * (t * t * (3 - 2 * t));
+      }
+
+      // (c) Re-entrant wall corner AO (dist <= 0.55 m, proj > 0.15 m, dotN <= 0.70)
+      let maxOcc = 0;
+      if (seenSeg) {
+        stamp++;
+        const cx0 = Math.floor(x * 0.5);
+        const cz0 = Math.floor(z * 0.5);
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const cell = wallGrid.get(cellKey(cx0 + dx, cz0 + dz));
+            if (!cell) continue;
+            for (let k = 0; k < cell.length; k++) {
+              const s = cell[k];
+              if (seenSeg[s] === stamp) continue;
+              seenSeg[s] = stamp;
+              const o = s * 8;
+              const yMin = wallSegs[o + 4];
+              const yMax = wallSegs[o + 5];
+              if (y < yMin - 0.15 || y > yMax + 0.15) continue;
+              const tnx = wallSegs[o + 6];
+              const tnz = wallSegs[o + 7];
+              const dotN = hnx * tnx + hnz * tnz;
+              if (dotN > 0.70) continue;
+              const ax = wallSegs[o], az = wallSegs[o + 1];
+              const bx = wallSegs[o + 2], bz = wallSegs[o + 3];
+              const sideDist = (x - ax) * tnx + (z - az) * tnz;
+              if (sideDist < -0.25) continue;
+              const abx = bx - ax;
+              const abz = bz - az;
+              const len2 = abx * abx + abz * abz || 1;
+              const projT = clamp(((x - ax) * abx + (z - az) * abz) / len2, 0, 1);
+              const dist = Math.hypot(x - (ax + abx * projT), z - (az + abz * projT));
+              if (dist >= 0.55) continue;
+              const proj = Math.max((ax - x) * hnx + (az - z) * hnz, (bx - x) * hnx + (bz - z) * hnz);
+              if (proj <= 0.15) continue;
+              const cornerFactor = clamp((0.75 - dotN) / 1.25, 0, 1);
+              const distFactor = 1 - smooth(0, 0.55, dist);
+              const projFactor = smooth(0.15, 0.65, proj);
+              const occ = cornerFactor * distFactor * projFactor;
+              if (occ > maxOcc) maxOcc = occ;
+            }
+          }
+        }
+      }
+      const aoCorner = 1.0 - 0.34 * maxOcc;
+
+      let ao = Math.max(0.50, aoGround * aoEave * aoCorner);
+      if (!Number.isFinite(ao)) ao = 1.0;
+      col[v3] *= ao;
+      col[v3 + 1] *= ao;
+      col[v3 + 2] *= ao;
+    }
   }
 }
 

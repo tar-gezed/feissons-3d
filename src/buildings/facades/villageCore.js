@@ -1509,7 +1509,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       }
     }
     const retaining=geo.lavoirRetaining;
-    const rock=new T.IcosahedronGeometry(1,0);
+    const rock=new T.IcosahedronGeometry(1,1);
     for(let i=1;i<retaining.length;i++){
       const a=retaining[i-1],b=retaining[i],e=segment(a,b,-1);
       const top=u=>mix(a[2],b[2],u/e.len),low=u=>mix(a[3],b[3],u/e.len)-.12;
@@ -1525,7 +1525,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
           const y=mix((lowA+lowB)*.5,(topA+topB)*.5,(k+.5)/rows)+(noise(seed)-.5)*.12;
           const [x,,z]=e.at(u+(noise(seed+1)-.5)*.20,0,.14);
           // MRh4PN / b4DaA_ (2024): the riprap is pale limestone; the dark "stone" map made it brown.
-          object(rock,"block",x,y,z,(b-a)*(.72+noise(seed+3)*.21),h/rows*.68,.33+noise(seed)*.12,
+          object(rock,"stone",x,y,z,(b-a)*(.72+noise(seed+3)*.21),h/rows*.68,.33+noise(seed)*.12,
             e.yaw+noise(seed+2)*.42,color(0xd9d5ca).multiplyScalar(.82+noise(seed+4)*.22));
         }
       }
