@@ -234,6 +234,9 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
 
   const sunViewVec = new T.Vector3();
   const savedClearColor = new T.Color();
+  const AO_FADE_MS = 140;
+  let aoFade = 0.0;
+  let aoLastTime = 0;
 
   function pass(mat, target) {
     fullscreen.material = mat;
@@ -248,7 +251,11 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     quality,
     scale: 1,
     moving: false,
+    aoImmediate: false,
     onMsaaChange,
+    isSettling() {
+      return hasAo && !this.moving && this.scale === 1 && aoFade < 1.0;
+    },
     async warmup() {
       if (usesSmaa) {
         await Promise.all([smaaAreaImg.decode(), smaaSearchImg.decode()]);
@@ -362,9 +369,29 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
         pass(aoBlurMat, aoBlurRT);
       }
 
+      let aoMix = 0.0;
+      if (runAo) {
+        const now = performance.now();
+        if (this.aoImmediate) {
+          aoFade = 1.0;
+          aoLastTime = now;
+          this.aoImmediate = false;
+        } else if (aoLastTime === 0) {
+          aoLastTime = now;
+          aoFade = 0.0;
+        } else {
+          const dt = Math.max(0, now - aoLastTime);
+          aoLastTime = now;
+          aoFade = Math.min(1.0, aoFade + dt / AO_FADE_MS);
+        }
+        aoMix = aoFade * aoFade * (3.0 - 2.0 * aoFade);
+      } else {
+        aoFade = 0.0;
+        aoLastTime = 0;
+      }
       final.uniforms.inputTex.value = activeRT.texture;
       final.uniforms.aoTex.value = runAo ? aoBlurRT.texture : dummyWhiteTex;
-      final.uniforms.uAoMix.value = runAo ? 1.0 : 0.0;
+      final.uniforms.uAoMix.value = aoMix;
 
       if (activeAa === "smaa") {
         final.uniforms.uApplyGrain.value = 0.0;

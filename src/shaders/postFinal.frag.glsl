@@ -31,6 +31,17 @@ vec3 agxDefaultContrastApprox(vec3 x) {
     - 0.00232;
 }
 
+vec3 agxLook(vec3 color) {
+  const vec3 slope = vec3(1.15);
+  const vec3 offset = vec3(-0.023);
+  const vec3 power = vec3(1.24);
+  const float sat = 1.26;
+  const vec3 lumaW = vec3(0.2126, 0.7152, 0.0722);
+  color = pow(max(color * slope + offset, vec3(0.0)), power);
+  float luma = dot(color, lumaW);
+  return max(luma + sat * (color - luma), vec3(0.0));
+}
+
 vec3 AgXToneMapping(vec3 color) {
   const mat3 AgXInsetMatrix = mat3(
     vec3( 0.856627153315983,  0.137318972929847,  0.11189821299995 ),
@@ -45,7 +56,7 @@ vec3 AgXToneMapping(vec3 color) {
   const float AgxMinEv = -12.47393;
   const float AgxMaxEv = 4.026069;
 
-  color *= exposure;
+  color *= exposure * 1.14;
   color = LINEAR_SRGB_TO_LINEAR_REC2020 * color;
   color = AgXInsetMatrix * color;
   color = max(color, 1e-10);
@@ -53,6 +64,7 @@ vec3 AgXToneMapping(vec3 color) {
   color = (color - AgxMinEv) / (AgxMaxEv - AgxMinEv);
   color = clamp(color, 0.0, 1.0);
   color = agxDefaultContrastApprox(color);
+  color = agxLook(color);
   color = AgXOutsetMatrix * color;
   color = pow(max(vec3(0.0), color), vec3(2.2));
   color = LINEAR_REC2020_TO_LINEAR_SRGB * color;
@@ -81,7 +93,11 @@ void main() {
   }
   if (uAoMix > 0.0) {
     vec2 aoSample = texture2D(aoTex, vUv).rg;
-    c *= mix(1.0, aoSample.r * aoSample.g, uAoMix);
+    float lumaC = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float sunlitSup = 1.0 - smoothstep(0.14, 0.45, lumaC) * 0.75;
+    float aoAtt = mix(1.0, aoSample.r, sunlitSup);
+    float csAtt = mix(1.0, aoSample.g, 0.70);
+    c *= mix(1.0, aoAtt * csAtt, uAoMix);
   }
   c += texture2D(glowTex, vUv).rgb * 0.105;
   c *= vec3(1.035, 1.0, 0.969);

@@ -15,6 +15,7 @@ export function createLoop({
   quality,
   geo,
   updateTreeLevels,
+  stepTreePrewarm = () => 0,
   updateContextBuildings = () => {},
   updateBearing,
   framedFov,
@@ -33,8 +34,7 @@ export function createLoop({
     stageLayout.w = w;
     stageLayout.h = h;
     stageLayout.boxes = null;
-    if (stageResized) invalidate();
-    else if (!cameraState.cameraFlight) drawGeographicLabels();
+    if (stageResized || !cameraState.cameraFlight) invalidate();
   });
   layoutObserver.observe(stage);
   for (const node of document.querySelectorAll(".hero h1,.hero .kicker,.readout,.geography-controls,.top-actions")) {
@@ -58,7 +58,7 @@ export function createLoop({
 
   function adaptResolution(now) {
     clearTimeout(settleTimer);
-    settleTimer = setTimeout(invalidate, MOTION_HOLD + 20);
+    settleTimer = setTimeout(invalidate, Math.max(0, motionUntil - performance.now()) + 8);
     if (resolution.last && now - resolution.last < 150) {
       const interval = now - resolution.last;
       resolution.average = resolution.average ? resolution.average * 0.8 + interval * 0.2 : interval;
@@ -112,6 +112,7 @@ export function createLoop({
       applyPointerDrag();
       const { camera, cameraFlight } = cameraState;
       let isFirstFlightFrame = false;
+      let sunPlacedThisFrame = false;
       if (cameraFlight) {
         if (cameraFlight.lastNow == null) {
           cameraFlight.elapsed = 0;
@@ -124,17 +125,23 @@ export function createLoop({
         }
         const t = clamp(cameraFlight.elapsed / cameraFlight.duration);
         if (t === 1 || reducedFlightMotion.matches) {
+          const hadSun = Boolean(cameraFlight.sunPlaced);
           stopCameraFlight(true);
+          sunPlacedThisFrame = !hadSun;
           if (!reducedFlightMotion.matches) markMotion();
         } else {
-          cameraFlight.frame(t);
+          sunPlacedThisFrame = Boolean(cameraFlight.frame(t));
           markMotion();
         }
         updateBearing(camera);
       }
       const exploring = advanceExploration(now);
       camera.updateMatrixWorld();
-      updateTreeLevels(camera);
+      const treeBudget = sunPlacedThisFrame ? 0 : cameraState.cameraFlight ? 1 : 2;
+      const builtTrees = updateTreeLevels(camera, treeBudget);
+      if (cameraState.cameraFlight && !sunPlacedThisFrame && builtTrees === 0) {
+        stepTreePrewarm(1);
+      }
       updateContextBuildings(camera);
       const moving = Boolean(cameraState.cameraFlight) || exploring || now < motionUntil;
       post.moving = moving;
@@ -154,7 +161,7 @@ export function createLoop({
         resolution.scale = clamp(quality.motionScale[0], resolution.min, resolution.max);
       }
       if (!cameraState.cameraFlight) drawGeographicLabels();
-      if (cameraState.cameraFlight || exploring) invalidate();
+      if (cameraState.cameraFlight || exploring || post.isSettling?.()) invalidate();
     });
   }
 

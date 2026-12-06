@@ -10,24 +10,38 @@ export const iconPaths = {
   mountains: '<path d="M2 21 10 6l5 9 4-12 8 18H2Zm6-11 2 3 2-3m5 2 2 2 2-2"/>',
 };
 
-export function showViewDetails(view, target, lighting, sunDirection) {
+export function viewLightingParams(view) {
+  const id = view?.id;
+  return {
+    half:
+      id === "house" ? 28
+      : id === "stone" ? 9
+      : id === "cross" ? 30
+      : id === "chapel" ? 35
+      : id === "church" ? 85
+      : id === "mairie" ? 46
+      : id === "hall" ? 60
+      : 440,
+    normalBias: id === "stone" ? 0.035 : id === "cross" ? 0.065 : 0.14,
+    hemiIntensity: id === "stone" ? 1.35 : 0.94,
+    fillIntensity: id === "stone" ? 0.37 : 0.18,
+  };
+}
+
+export function showViewText(view) {
   document.body.classList.toggle("detail-view", !["panorama", "vanoise"].includes(view.id));
   byId("site-name").textContent = view.title;
   byId("site-type").textContent = view.type;
   byId("site-caption").textContent = view.caption;
+}
+
+export function showViewDetails(view, target, lighting, sunDirection) {
+  showViewText(view);
   if (lighting) {
-    const half =
-      view.id === "house" ? 28
-      : view.id === "stone" ? 9
-      : view.id === "cross" ? 30
-      : view.id === "chapel" ? 35
-      : view.id === "church" ? 85
-      : view.id === "mairie" ? 46
-      : view.id === "hall" ? 60
-      : 440;
+    const { half, normalBias, hemiIntensity, fillIntensity } = viewLightingParams(view);
     placeSun(lighting, target, half, sunDirection);
-    lighting.sun.shadow.normalBias = view.id === "stone" ? 0.035 : view.id === "cross" ? 0.065 : 0.14;
-    lighting.hemi.intensity = view.id === "stone" ? 1.35 : 0.94;
-    lighting.fill.intensity = view.id === "stone" ? 0.37 : 0.18;
+    lighting.sun.shadow.normalBias = normalBias;
+    lighting.hemi.intensity = hemiIntensity;
+    lighting.fill.intensity = fillIntensity;
   }
 }

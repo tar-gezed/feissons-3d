@@ -24,16 +24,25 @@ The repository includes [`.github/workflows/deploy-pages.yml`](../.github/workfl
 If testing a subpath build locally, use a temporary `--outDir` (and remove it afterward) so `dist/index.html` retains `./chunks/...` relative paths:
 
 ```sh
+# POSIX (bash/zsh)
 VITE_BASE=/Feissons-3D/ npx vite build --outDir /tmp/feissons-pages-check
+```
+
+```powershell
+# Windows PowerShell
+$tmp = New-Item -ItemType Directory -Path (Join-Path $env:TEMP "feissons-pages-check") -Force
+$env:VITE_BASE="/Feissons-3D/"; npx vite build --outDir $tmp.FullName; Remove-Item Env:VITE_BASE
+# ...verify subpath output, then clean up:
+Remove-Item $tmp.FullName -Recurse -Force
 ```
 
 ## Adding New Features
 
-1. **Module Wiring (`src/main.js`):** Register new scene subsystems inside `init()` after `loadScenePayloads()` and `decodeAllGridsInWorkers()` complete. Yield periodically using `timeSlicer()` (`src/core/utils.js`) and `phaseStep()` so `#loading` animations remain smooth on low-end devices.
+1. **Module Wiring (`src/main.js`):** Register new scene subsystems inside `init()` after `loadScenePayloads()` and `decodeAllGridsInWorkers()` complete. Yield periodically using `timeSlicer()` (`src/core/utils.js`) and `phaseStep()` during Stage 1 so `#loading` animations remain smooth on low-end devices; for post-`#loading` Stage 2 work, use `createStage2Slicer(cameraState, 4)` and the `*Async` Stage 2 helpers (`parseBuildingsNear0Async`, `addRoadsideTerrainStage2`, `ingestWorkerMegasAsync`) so background streaming pauses cleanly during active camera flights.
 2. **Scene Graph Placement (`stageGroup` vs `scene`):**
    - Static geometry MUST live inside one of the four `stageGroup.children[0..3]` groups (`landscape`, `architecture`, `foliage`, `groundCover`) because `stageGroup.matrixWorldAutoUpdate = false`. Any child added after `init` (such as Stage 2 trees/roads) must call `updateMatrixWorld(true)` explicitly (see `treeGroup()` in `src/foliage/trees.js`).
    - Dynamic/animated or sky meshes belong directly under `scene` after `stageGroup`.
-3. **Shader Warmup & `window.alpine`:** If a feature introduces a new material or shader, register it in `startShaderWarmup()` (`src/main.js`) to prevent first-frame stalls, and preserve all `window.alpine` methods (`setView`, `pose`, `capture`, `render`, `ground`, `diagnostics`) and `stageGroup` child ordering.
+3. **Shader Warmup & `window.alpine`:** If a feature introduces a new material or shader, register it in `startShaderWarmup()` (`src/main.js`) to prevent first-frame stalls — `phaseStep("image")` pre-warms `warmupGroup` across both motion (`post.moving = true`) and still (`post.moving = false`) passes before `#loading` closes — and preserve all `window.alpine` properties/methods (`ready`, `stage2Ready`, `whenFullReady`, `setView`, `pose`, `capture`, `render`, `ground`, `camera`, `renderer`, `scene`, `geo`, `diagnostics`) and `stageGroup` child ordering.
 
 ## Updating the 3D World
 
@@ -54,12 +63,12 @@ VITE_BASE=/Feissons-3D/ npx vite build --outDir /tmp/feissons-pages-check
 
 - `assets/data/trees.bin` encodes `137,346` trees at 6 bytes/record (`Int16 x, z`, `Uint8 h, type`), paired with `assets/data/tree-canopy.bin` and 6 pre-baked `1536x1024` `foliage_{0..2}_{0..1}.webp` atlases.
 - `src/foliage/treeGeometry.js` builds cutout-trimmed LOD0 billboards + octagon crown caps and detailed LOD1 branch/cluster meshes, blending `75%` radial spherical crown normals (`CROWN_BLEND = 0.75`) for volumetric sunset shading.
-- `src/foliage/trees.js` groups trees into `230 m` tiles (`TREE_TILE = 230`) and `4x4` `920 m` LOD0 mega-tiles (`TREE_MEGA = 4`), using `lambert` (`MeshLambertMaterial`) on LOD0 and shadow-casting `physical` (`MeshStandardMaterial`) on LOD1 (`updateTreeLevels()`). Distant masked trees beyond surveyed bounds are generated off-thread in `forestWorker.js` (`addMaskedForest`).
+- `src/foliage/trees.js` groups trees into `230 m` tiles (`TREE_TILE = 230`) and `4x4` `920 m` LOD0 mega-tiles (`TREE_MEGA = 4`), using `lambert` (`MeshLambertMaterial`, `uFoliageEnv0 = (0.102, 0.098, 0.144)`) on LOD0 and shadow-casting `physical` (`MeshStandardMaterial`) on LOD1 (`updateTreeLevels(camera, maxBuilds)`). Distant masked trees beyond surveyed bounds are built off-thread in `forestWorker.js` and streamed in Stage 2 via `addMaskedForestStage2()` -> `ingestWorkerMegasAsync()` (`addMaskedForest` remains as a main-thread fallback), followed by `prewarmTreeTilesAround()` around viewpoints (notably `stone`). During flights `loop.js` caps `updateTreeLevels` to `1` build/frame (`0` on `placeSun()` shadow-update frames), keeps `tile.low` visible while `tile.high` is deferred, and steps destination pre-warming via `queuePrewarm()`/`stepPrewarm()`. `setAlphaToCoverage()` toggles `mat.alphaToCoverage` alongside the `uA2c` uniform (via `alphaTestChunk`) without setting `mat.needsUpdate = true`, preventing runtime shader recompilation during flights.
 
 ### Mountains, Terrain & Snowy Peaks (`src/world/`, `src/shaders/`)
 
-- **Grids & Math:** `assets/terrain/terrain.*.bin` stores Stage 1 grids (`far` at ~90 m step, `mid`, `core`, `village`, `surface*`, `cross`, `stone`, `chapel`, `home`) and Stage 2 `terrain.roadside.bin` in lossless 2-plane `grad` encoding. `src/world/terrainMath.js` (`decodeGradBytes`, `sampleGrid`, `ground`, `villageGround`, `roadsideGround`) evaluates elevations; `src/world/edits.js` (`applyTerrainEdits`, `addDerivedTerrainPatches`) applies survey grading.
-- **Terrain Meshes & Shaders:** `src/world/terrain.js` (`addTerrain`, `addRoadsideTerrainStage2`) builds nested terrain patches and uploads `wide_patches.webp`, `meadowTone.webp`, `land*.webp`, `terrain_micro_relief.webp`, and `alpine_{core,mid,far}.webp`. Snowy peaks (elevation/slope snow accumulation), alpine rock/scree, valley AO, and pre-raymarched fixed-sun mountain shadows are shaded in `src/shaders/terrainDecl.glsl`, `src/shaders/terrainFrag.glsl`, and `src/shaders/terrainFar.glsl`.
+- **Grids & Math:** `assets/terrain/terrain.*.bin` stores 11 Stage 1 grids (`far` at ~90 m step, `mid`, `core`, `village`, `surfaceVillage`, `surfaceCore`, `cross`, `stone`, `chapel`, `home`, `crossDetail`) and Stage 2 `terrain.roadside.bin` in lossless 2-plane `grad` encoding; `surfaceCore` and `surfaceVillage` carry `pooledFrom` flight ceiling metadata (rebuilt 1:1 from `Feissons-sur-Salins.html` via `--rebuild-surfaces`). `src/world/terrainMath.js` (`decodeGradBytes`, `sampleGrid`, `ground`, `villageGround`, `roadsideGround`) evaluates elevations; `src/world/edits.js` (`applyTerrainEdits`, `addDerivedTerrainPatches`) applies survey grading.
+- **Terrain Meshes & Shaders:** `src/world/terrain.js` (`addTerrain`, `addRoadsideTerrainStage2`) builds nested terrain patches and uploads `wide_patches.webp`, `meadowTone.webp`, `land*.webp`, `terrain_micro_relief.webp`, and `alpine_{core,mid,far}.webp`. Snowy peaks (elevation/slope snow accumulation), alpine rock/scree, valley AO, and pre-raymarched fixed-sun mountain shadows are shaded in `src/shaders/terrainDecl.glsl`, `src/shaders/terrainFrag.glsl`, and `src/shaders/terrainFar.glsl`. `terrainMaterial()` binds `sunShadowBox` (`uSunShadowBox` from `src/world/lighting.js`) to fade `tAlpineShade` smoothly to `1.0` inside real-time shadow coverage and remaps `tMicroAO` (`smoothstep(0.66, 0.86, ...)`) so sunlit village meadows never double-shade, while `terrainFarMaterial()` matches `tValleyAo` on outer rings.
 - **Re-baking Alpine Maps:** Run `python scripts/build_assets.py --bake-alpine` after modifying distant elevation grids or sun parameters (keep `alpine_*.webp` at `q=88`), and `python tools/perf/bake_meadow_tone.py` after updating orthophoto meadow tones.
 
 ### Roads & Surfaces (`tools/review/surfaces.py`, `src/world/transport.js`)
@@ -78,7 +87,7 @@ VITE_BASE=/Feissons-3D/ npx vite build --outDir /tmp/feissons-pages-check
 
 Edit `qualityProfiles` (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`, with `desktop -> pc-high` and `mobile -> phone-low` aliases) to tune per-tier budgets:
 
-- **Resolution & Motion Scaling:** `pixelRatio` (DPR cap), `motionScale` (`[still, fastMove, ...]` viewport scaling), `motionFloor` (`0.9` desktop / `0.75` mobile), and `MOTION_HOLD = 180 ms` in `src/core/loop.js` (on-demand `rAF` + `adaptResolution`).
+- **Resolution & Motion Scaling:** `pixelRatio` (DPR cap), `motionScale` (`[start, lowest, highest]` dynamic viewport scaling bounds), `motionFloor` (`0.9` `pc-high`, `0.85` `pc-office`, `0.75` mobile), and `MOTION_HOLD = 180 ms` in `src/core/loop.js` (on-demand `rAF` + `adaptResolution`).
 - **Shadows & Filtering:** `shadowMapSize` (`1024`–`2048`) and `anisotropy` (`2`–`16`).
 - **LOD & Culling Thresholds:** `treeNear` (`200`–`370`), `treeFade` (`[min, max]`), `treeFar` (`5000`–`10000`), `coarseTreeFar`, `forestRadius`, `contextBuildingsEnabled`, `contextBuildingsDistance`, and `contextBuildingsShadow`.
 - **Shader, AA & Memory Flags:** `terrainShaderMode` (`"full"` vs `"fast"` using `wide_patches.webp`), `aaMode` (`"msaa4"` / `"smaa"` / `"fxaa"`), `motionAaMode` (`"smaa"` / `"fxaa"` / `"none"`), `gtaoEnabled`, `contactShadowsEnabled`, and `releaseCpuCopies` (`true` on mobile to drop JS geometry/image arrays after GPU upload).
@@ -92,8 +101,8 @@ Edit `qualityProfiles` (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phon
 
 ### Custom Shaders & `alpineMaterial()` (`src/shaders/`, `src/materials/materials.js`)
 
-- `alpineMaterial(MaterialCtor, options, customization)` injects `skyHorizon.glsl` + `haze.glsl` atmospheric scattering (`atmosphere(outgoingLight)`) and world-space `vWorld` coordinates via `onBeforeCompile`. Use its extension hooks (`vertex`, `transform`, `declarations`, `normalMaps`, `fragment`, `colorFragment`, `lightsEnd`, `uniforms`, `key`) rather than editing Three.js shader source directly.
-- Modify `src/shaders/skyHorizon.glsl` and `src/shaders/haze.glsl` together to keep sky horizon gradients and aerial perspective haze seamlessly matched.
+- `alpineMaterial(MaterialCtor, options, customization)` injects `skyHorizon.glsl` + `haze.glsl` atmospheric scattering (`atmosphere(outgoingLight)`) and world-space `vWorld` coordinates via `onBeforeCompile`. Use its extension hooks (`vertex`, `transform`, `declarations`, `normalMaps`, `fragment`, `colorFragment`, `alphaTestChunk`, `lightsEnd`, `uniforms`, `key`) rather than editing Three.js shader source directly.
+- Modify `src/shaders/skyHorizon.glsl`, `src/shaders/haze.glsl`, and `src/shaders/sky.frag.glsl` together: `hazeColor()` renders pure alpine blue valley haze (`vec3(0.285, 0.408, 0.558)` + `pow(sundot, 5.0) * 0.64`) for `r < 25 km` and blends across `max(distRamp, farEdge)` (`25..44 km`) into `skyHorizonBase()` (`lavender = (0.285, 0.365, 0.62)`, `zenith = (0.065, 0.215, 0.485)`, `peach` solar glow) for a seamless sky-to-terrain horizon.
 
 ### PBR Materials & Analytic Vertex AO (`src/materials/materials.js`, `src/buildings/batch.js`)
 
@@ -104,13 +113,16 @@ Edit `qualityProfiles` (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phon
 ### Environment IBL, Lighting, Sky & Post-Processing
 
 - **IBL (`src/world/environment.js`):** `captureEnvironment()` renders the sky and distant alpine terrain into a `256` cubemap via `CubeCamera` + `PMREMGenerator` and sets `scene.environment` (`environmentIntensity: 0.38`).
-- **Lighting & Sky (`src/world/lighting.js`, `src/world/sky.js`):** `makeLighting()` configures `HemisphereLight`, `DirectionalLight` sun (`PCFSoftShadowMap`, reversed-depth shadow bias `+0.00019`, `normalBias: 0.14`, `radius: 2.1`), and `AmbientLight`; `makeSky()` drives the `97 km` sky dome (`late()` depth-test optimization under reversed-Z).
+- **Lighting, Flights & Sky (`src/world/lighting.js`, `src/world/sky.js`, `src/core/flights.js`, `src/ui/chrome.js`):** `makeLighting()` configures `HemisphereLight`, `DirectionalLight` sun (`PCFSoftShadowMap`, reversed-depth shadow bias `+0.00019`, `normalBias: 0.14`, `radius: 2.1`), `AmbientLight`, and the shared `sunShadowBox` uniform updated by `placeSun()`. `createFlightController()` drives a single C2-continuous drone arc (`smoother` quintic ease, `sin(pi * u)` lift, 1D cubic B-spline `splineFloor` + `softPlus` canopy clearance), splits `showViewText()` (`t >= 0.80`) from `viewLightingParams()` (smoothly lerped over `u`), and defers `placeSun()` to `t >= 0.94` (or `stopCameraFlight()` on early interrupt). `makeSky()` drives the `97 km` sky dome (`late()` depth-test optimization under reversed-Z).
 - **Post-Processing (`src/core/postprocessing.js`, `src/shaders/post*.glsl`, `src/shaders/gtao.frag.glsl`):**
-  - `makePostProcessing()` renders into HDR `HalfFloatType` targets (`image` / 4x MSAA `imageMsaa`), resolves `alphaToCoverage` on foliage during still `msaa4` frames, runs threshold + separable blur bloom (`postThreshold.frag.glsl`, `postBlur.frag.glsl`), optional still-frame depth-based GTAO + Contact Shadows (`gtao.frag.glsl`, `aoBlur.frag.glsl` via `image.depthTexture` — never invalidate `DEPTH_ATTACHMENT` when `runAo` is active), and applies exposure, subtle DoF, chromatic aberration, `AgXToneMapping` (`AgX`), vignette, and grain in `postFinal.frag.glsl`.
+  - `makePostProcessing()` renders into HDR `HalfFloatType` targets (`image` / 4x MSAA `imageMsaa`), resolves `alphaToCoverage` on foliage during still `msaa4` frames, runs threshold + separable blur bloom (`postThreshold.frag.glsl`, `postBlur.frag.glsl`), optional still-frame crease-only depth-based GTAO (`dist <= 110 m`, `radius <= 0.95 m`) + Contact Shadows (`dist < 75 m`, `marchLen <= 1.4 m`) via `image.depthTexture` (never invalidating `DEPTH_ATTACHMENT` when `runAo` is active) with a `~140 ms` `aoFade` settle fade (`aoImmediate = true` for synchronous `pose`/`capture`/`render`), and applies `exposure * 1.14`, subtle DoF, chromatic aberration, sunlit-attenuated AO, calibrated `AgXToneMapping` (`agxLook()` Punchy curve: `slope=1.15, offset=-0.023, power=1.24, sat=1.26`), vignette, and grain in `postFinal.frag.glsl`.
 
 ## Asset Pipeline (`scripts/`)
 
 - **`python scripts/build_assets.py`** — Rebuilds binary terrain grids (`grad`), `trees.bin`, `buildings.bin`, `roofs.bin`, and WebP textures.
+- **`python scripts/build_assets.py --rebuild-surfaces`** — Losslessly extracts 1:1 `surfaceCore` and `surfaceVillage` flight ceiling grids (`pooledFrom`) from `Feissons-sur-Salins.html` and updates `metadata.json`.
+- **`python scripts/build_assets.py --bake-wide-patches`** — Re-bakes `assets/textures/wide_patches.webp` terrain/asphalt detail noise.
+- **`python scripts/build_assets.py --bake-normals`** — Re-bakes hybrid tangent-space `*_normal.webp` and `*_roughness.webp` material maps.
 - **`python scripts/build_assets.py --bake-alpine`** — Recomputes raymarched alpine shadow/horizon and valley AO textures (`alpine_*.webp` at `q=88`).
 - **`python scripts/build_assets.py --audit-dist`** — Audits compressed Brotli (`.br`) payload weights across `dist/` against the `10.000 MB` budget.
 

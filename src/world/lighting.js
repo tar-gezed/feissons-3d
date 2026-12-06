@@ -2,12 +2,15 @@ import * as T from "three";
 import { vector } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 
+export const sunShadowBox = { value: new T.Vector3(-25, 10, 440) };
+
 export function makeLighting({ scene, renderer, sunDirection, shadowMapSize = quality.shadowMapSize }) {
   const hemi = new T.HemisphereLight(0xd4e3fa, 0xc9b99f, 0.94);
   const sun = new T.DirectionalLight(0xffe2c2, 2.45);
   const fill = new T.AmbientLight(0xd3dcef, 0.18);
   const focus = vector(-25, 69, 10);
   sun.target.position.copy(focus);
+  sunShadowBox.value.set(focus.x, focus.z, 440);
   sun.position.copy(focus).addScaledVector(sunDirection, 620);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
@@ -36,6 +39,7 @@ export function makeLighting({ scene, renderer, sunDirection, shadowMapSize = qu
 export function placeSun(lighting, target, half, sunDirection) {
   const { sun } = lighting;
   sun.target.position.copy(target);
+  sunShadowBox.value.set(target.x, target.z, half);
   sun.position.copy(target).addScaledVector(sunDirection, 620);
   Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
   sun.shadow.camera.updateProjectionMatrix();

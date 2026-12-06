@@ -59,7 +59,7 @@ import { bindFacades } from "./buildings/facades/index.js";
 import { preloadFoliageImages, freezeMatrices, createTreeSystem } from "./foliage/trees.js";
 import { getWorkerPool } from "./workers/workerPool.js";
 import { chargement } from "./ui/loading.js";
-import { showViewDetails } from "./ui/chrome.js";
+import { showViewDetails, showViewText, viewLightingParams } from "./ui/chrome.js";
 import { updateCreditsStatistics } from "./ui/credits.js";
 
 function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem }) {
@@ -379,6 +379,7 @@ async function init() {
       quality,
       geo,
       updateTreeLevels: treeSystem.updateTreeLevels,
+      stepTreePrewarm: treeSystem.stepPrewarm,
       updateContextBuildings: contextBuildings.updateContextBuildings,
       updateBearing,
       framedFov,
@@ -391,9 +392,15 @@ async function init() {
       geo,
       stage,
       viewsDock: byId("views"),
+      lighting,
+      sunDirection,
+      placeSun,
+      viewLightingParams,
+      showViewText,
       showViewDetails: (view, target) => showViewDetails(view, target, lighting, sunDirection),
       updateBearing,
       onPoseApplied: contextBuildings.updateContextBuildings,
+      onFlightStart: (destPos) => treeSystem.queuePrewarm([destPos]),
       invalidate: loop.invalidate,
       onFinishExploration: () => controls?.finishExploration(),
     });
@@ -446,6 +453,7 @@ async function init() {
         post.render();
         post.moving = false;
         post.scale = 1;
+        post.aoImmediate = true;
         post.render();
       } finally {
         scene.remove(shaderWarmup.group);
@@ -454,6 +462,7 @@ async function init() {
     }
     post.moving = false;
     post.scale = 1;
+    post.aoImmediate = true;
     post.render();
     loop.setControlsReady(true);
     loop.invalidate();
@@ -483,6 +492,7 @@ async function init() {
         contextBuildings.updateContextBuildings(camera);
         post.moving = false;
         post.scale = 1;
+        post.aoImmediate = true;
         post.render();
       },
       capture: () => {
@@ -491,6 +501,7 @@ async function init() {
         contextBuildings.updateContextBuildings(camera);
         post.moving = false;
         post.scale = 1;
+        post.aoImmediate = true;
         post.render();
         return renderer.domElement.toDataURL("image/png");
       },
@@ -509,6 +520,7 @@ async function init() {
         contextBuildings.updateContextBuildings(camera);
         post.moving = false;
         post.scale = 1;
+        post.aoImmediate = true;
         post.render();
         drawGeographicLabels();
       },
@@ -586,6 +598,11 @@ async function init() {
           treeSystem.addMaskedForestStage2(null, stage2Slice),
         ]);
 
+        await stage2Slice();
+        await treeSystem.prewarmTreeTilesAround(
+          viewpoints.map((v) => cameraPose(v, geo).position),
+          stage2Slice
+        );
         await stage2Slice();
         freezeMatrices(foliage);
         stageGroup.updateMatrixWorld(true);

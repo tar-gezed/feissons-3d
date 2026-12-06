@@ -147,7 +147,7 @@ export function createTreeSystem({
   // so the far limit is a gradient. Below the first distance the scale factor is exactly 1.
   const treeFadeUniform = { value: new T.Vector2(...quality.treeFade) };
   const foliageEnvUniforms = {
-    uFoliageEnv0: { value: new T.Vector3(0.130, 0.120, 0.174) },
+    uFoliageEnv0: { value: new T.Vector3(0.102, 0.098, 0.144) },
     uFoliageEnvY: { value: new T.Vector3(0.028, 0.028, 0.042) },
     uFoliageEnvS: { value: new T.Vector3(-0.044, -0.036, -0.050) },
     uFoliageEnvC: { value: new T.Vector3(0.060, 0.058, 0.048) },
@@ -170,6 +170,7 @@ export function createTreeSystem({
   const treeMegas = [];
   const treeFrustum = new T.Frustum();
   const treeViewProjection = new T.Matrix4();
+  let prewarmQueue = [];
   let foliageMaterials = null;
   let foliageMaterialsLow = null;
   let treeGeometries = null;
@@ -413,13 +414,65 @@ export function createTreeSystem({
     await ingestWorkerMegasAsync(res.megas, false, slice);
   }
 
-  function updateTreeLevels(camera) {
+  function collectPrewarmCandidates(points, radius = quality.treeNear) {
+    const candidates = [];
+    const seen = new Set();
+    for (const mega of treeMegas) {
+      for (const tile of mega.tiles) {
+        if (tile.high || seen.has(tile)) continue;
+        let minD = Infinity;
+        for (const p of points) {
+          const d = Math.hypot(p.x - tile.center.x, p.z - tile.center.z);
+          if (d < minD) minD = d;
+        }
+        if (minD < radius) {
+          seen.add(tile);
+          candidates.push({ tile, dist: minD });
+        }
+      }
+    }
+    candidates.sort((a, b) => a.dist - b.dist);
+    return candidates;
+  }
+
+  function queuePrewarm(points, radius = quality.treeNear) {
+    prewarmQueue = collectPrewarmCandidates(points, radius);
+  }
+
+  function stepPrewarm(maxBuilds = 1) {
+    if (!foliageMaterials || !treeGeometries || maxBuilds <= 0 || !prewarmQueue.length) return 0;
+    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
+    let builds = 0;
+    while (builds < maxBuilds && prewarmQueue.length) {
+      const { tile } = prewarmQueue.shift();
+      if (tile.high) continue;
+      tile.high = treeGroup(tile, 1, ctx);
+      tile.high.visible = false;
+      builds++;
+    }
+    return builds;
+  }
+
+  async function prewarmTreeTilesAround(points, slice = null) {
+    if (!foliageMaterials || !treeGeometries) return;
+    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
+    const candidates = collectPrewarmCandidates(points, quality.treeNear);
+    for (const { tile } of candidates) {
+      if (slice) await slice();
+      if (tile.high) continue;
+      tile.high = treeGroup(tile, 1, ctx);
+      tile.high.visible = false;
+    }
+  }
+
+  function updateTreeLevels(camera, maxBuilds = Infinity) {
     const { treeNear, treeFar, coarseTreeFar } = quality;
     treeViewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     treeFrustum.setFromProjectionMatrix(treeViewProjection, camera.coordinateSystem, camera.reversedDepth);
     const cx = camera.position.x;
     const cz = camera.position.z;
     const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
+    const pending = [];
     for (const mega of treeMegas) {
       const distance = Math.hypot(cx - mega.x, cz - mega.z);
       const state = coarseTreeFar
@@ -449,12 +502,42 @@ export function createTreeSystem({
         const tileDistance = Math.hypot(cx - tile.center.x, cz - tile.center.z);
         const visible = tileDistance < treeFar && treeFrustum.intersectsSphere(tile.sphere);
         const high = tileDistance < treeNear;
-        if (visible && high) (tile.high ??= treeGroup(tile, 1, ctx)).visible = true;
-        else if (tile.high) tile.high.visible = false;
-        if (visible && !high) (tile.low ??= treeGroup(tile, 0, ctx)).visible = true;
-        else if (tile.low) tile.low.visible = false;
+        if (visible && high) {
+          if (tile.high) {
+            tile.high.visible = true;
+            if (tile.low) tile.low.visible = false;
+          } else {
+            if (tile.low) tile.low.visible = true;
+            pending.push({ tile, level: 1, dist: tileDistance });
+          }
+        } else {
+          if (tile.high) tile.high.visible = false;
+          if (visible && !high) {
+            if (tile.low) tile.low.visible = true;
+            else pending.push({ tile, level: 0, dist: tileDistance });
+          } else if (tile.low) {
+            tile.low.visible = false;
+          }
+        }
       }
     }
+    let builds = 0;
+    if (pending.length && maxBuilds > 0) {
+      pending.sort((a, b) => a.dist - b.dist);
+      for (const item of pending) {
+        if (builds >= maxBuilds) break;
+        if (item.level === 1) {
+          item.tile.high ??= treeGroup(item.tile, 1, ctx);
+          item.tile.high.visible = true;
+          if (item.tile.low) item.tile.low.visible = false;
+        } else {
+          item.tile.low ??= treeGroup(item.tile, 0, ctx);
+          item.tile.low.visible = true;
+        }
+        builds++;
+      }
+    }
+    return builds;
   }
 
   return {
@@ -464,6 +547,9 @@ export function createTreeSystem({
     foliageEnvUniforms,
     addTrees,
     addMaskedForestStage2,
+    queuePrewarm,
+    stepPrewarm,
+    prewarmTreeTilesAround,
     updateTreeLevels,
     treeMegas,
     getTreeInstanceCount: () =>

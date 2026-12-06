@@ -56,7 +56,7 @@ void main() {
   }
   float viewZ = getViewZ(d);
   float dist = -viewZ;
-  if (dist > 220.0) {
+  if (dist > 110.0) {
     gl_FragColor = vec4(1.0);
     return;
   }
@@ -86,7 +86,7 @@ void main() {
 
   float ao = 1.0;
   if (uGtaoEnabled > 0.5) {
-    float radius = clamp(0.45 + dist * 0.025, 0.45, 2.2);
+    float radius = clamp(0.28 + dist * 0.010, 0.28, 0.95);
     float screenR = min(28.0, radius * uProj[1][1] * 0.5 * uResolution.y / max(dist, 0.1));
     if (screenR >= 1.5) {
       float occSum = 0.0;
@@ -107,7 +107,7 @@ void main() {
             if (lenP > 1e-4 && lenP < radius * 2.0) {
               float falloff = 1.0 - clamp(lenP / (radius * 1.15), 0.0, 1.0);
               float ndv = dot(viewNormal, deltaP / lenP);
-              occPos = max(occPos, max(0.0, ndv - 0.12) * falloff * falloff);
+              occPos = max(occPos, max(0.0, ndv - 0.24) * falloff * falloff);
             }
           }
 
@@ -119,22 +119,22 @@ void main() {
             if (lenN > 1e-4 && lenN < radius * 2.0) {
               float falloff = 1.0 - clamp(lenN / (radius * 1.15), 0.0, 1.0);
               float ndv = dot(viewNormal, deltaN / lenN);
-              occNeg = max(occNeg, max(0.0, ndv - 0.12) * falloff * falloff);
+              occNeg = max(occNeg, max(0.0, ndv - 0.24) * falloff * falloff);
             }
           }
         }
         occSum += occPos + occNeg;
       }
-      float aoFade = 1.0 - smoothstep(100.0, 220.0, dist);
-      ao = 1.0 - clamp((occSum / 6.0) * 1.35, 0.0, 0.62) * aoFade;
+      float aoFade = 1.0 - smoothstep(45.0, 110.0, dist);
+      ao = 1.0 - clamp((occSum / 6.0) * 1.10, 0.0, 0.38) * aoFade;
     }
   }
 
   float cs = 1.0;
-  if (uCsEnabled > 0.5 && dist < 130.0) {
+  if (uCsEnabled > 0.5 && dist < 75.0) {
     float NdotL = dot(viewNormal, uSunView);
     if (NdotL > 0.05) {
-      float marchLen = clamp(0.45 + dist * 0.035, 0.45, 3.0);
+      float marchLen = clamp(0.35 + dist * 0.018, 0.35, 1.4);
       float stepLen = marchLen / 8.0;
       float maxThick = mix(0.28, 1.4, smoothstep(5.0, 60.0, dist));
       float minBias = 0.015 * (1.0 + dist * 0.02);
@@ -155,8 +155,8 @@ void main() {
           }
         }
       }
-      float csFade = (1.0 - smoothstep(55.0, 130.0, dist)) * smoothstep(0.05, 0.25, NdotL);
-      cs = 1.0 - shadowHit * 0.42 * csFade;
+      float csFade = (1.0 - smoothstep(35.0, 75.0, dist)) * smoothstep(0.05, 0.25, NdotL);
+      cs = 1.0 - shadowHit * 0.26 * csFade;
     }
   }
 

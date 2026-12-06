@@ -19,6 +19,7 @@ import {
   villageSurfaceBox,
 } from "./grids.js";
 import { cutBox } from "./terrainMath.js";
+import { sunShadowBox } from "./lighting.js";
 
 async function loadDecodedTexture(url) {
   const img = new Image();
@@ -246,10 +247,11 @@ export function terrainFarMaterial({
       fragment: terrainFarGLSL,
       normalMaps: farNormalMaps,
       lightsEnd: [
+        "float tValleyAo=mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g));",
         "reflectedLight.directDiffuse*=tAlpineShade.r;",
         "reflectedLight.directSpecular*=tAlpineShade.r;",
-        "reflectedLight.indirectDiffuse*=tAlpineShade.g;",
-        "reflectedLight.indirectSpecular*=tAlpineShade.g;",
+        "reflectedLight.indirectDiffuse*=tValleyAo;",
+        "reflectedLight.indirectSpecular*=tValleyAo;",
       ].join("\n"),
     }
   );
@@ -335,6 +337,7 @@ export async function terrainMaterial({
     uAlpineMid: { value: alpineMid },
     uAlpineFar: { value: alpineFar },
     uMicroRelief: { value: microRelief },
+    uSunShadowBox: sunShadowBox,
   };
   for (let i = 0; i < names.length; i++) {
     uniforms["uLand" + i] = { value: textures[i] };
@@ -357,7 +360,8 @@ export async function terrainMaterial({
         "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.14).rgb;",
         "vec3 mr1=texture2D(uMicroRelief,vWorld.xz*0.55).rgb;",
         "vec2 dH=-((mr0.rg-0.5)*1.3+(mr1.rg-0.5)*0.9*tMicroDetail);",
-        "tMicroAO=mix(1.0,mr0.b*0.7+mr1.b*0.3,0.45*(1.0-tMicroRoad*0.85));",
+        "float mrAo=smoothstep(0.66,0.86,mr0.b*0.7+mr1.b*0.3);",
+        "tMicroAO=mix(0.92,1.0,mix(mrAo,1.0,tMicroRoad*0.85));",
         "float tMicroStrength=(0.20+0.20*tMicroCliff)*(1.0-tMicroRoad*0.85);",
         "vec3 wxT=(viewMatrix*vec4(1.,0.,0.,0.)).xyz;",
         "vec3 wzT=(viewMatrix*vec4(0.,0.,1.,0.)).xyz;",
@@ -374,10 +378,13 @@ export async function terrainMaterial({
       fragment: terrainFragGLSL,
       normalMaps,
       lightsEnd: [
-        "reflectedLight.directDiffuse*=tAlpineShade.r;",
-        "reflectedLight.directSpecular*=tAlpineShade.r;",
-        "reflectedLight.indirectDiffuse*=tAlpineShade.g*tMicroAO;",
-        "reflectedLight.indirectSpecular*=tAlpineShade.g*tMicroAO;",
+        "float tInSunShadow=1.0-smoothstep(uSunShadowBox.z*0.72,uSunShadowBox.z*0.98,max(abs(vWorld.x-uSunShadowBox.x),abs(vWorld.z-uSunShadowBox.y)));",
+        "float tSunVis=mix(tAlpineShade.r,1.0,tInSunShadow);",
+        "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g)),1.0,tInSunShadow*0.85);",
+        "reflectedLight.directDiffuse*=tSunVis;",
+        "reflectedLight.directSpecular*=tSunVis;",
+        "reflectedLight.indirectDiffuse*=tValleyAo*tMicroAO;",
+        "reflectedLight.indirectSpecular*=tValleyAo*tMicroAO;",
       ].join("\n"),
     }
   );

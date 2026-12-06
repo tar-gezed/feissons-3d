@@ -8,6 +8,11 @@ export const smooth = (a, b, x) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
+export const smoother = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * t * (10 + t * (-15 + 6 * t));
+};
+export const softPlus = (d, k = 12) => 0.5 * (d + Math.hypot(d, k));
 
 export const color = (x) => new T.Color(x);
 export const vector = (x, y, z) => new T.Vector3(x, y, z);

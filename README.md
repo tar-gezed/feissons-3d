@@ -6,7 +6,7 @@ Interactive Three.js (`0.179.1`) 3D web reconstruction of **Feissons-sur-Salins*
 
 - **Real Alpine Relief & Multi-LOD Terrain (`src/world/`, `assets/terrain/`)** — Streamed binary terrain patches (`grad` codec) with pre-baked alpine shadow/horizon and valley AO maps, micro-relief, pasture, scree, and `road` detail textures blended through custom GLSL shaders (`src/shaders/`).
 - **Surveyed & Procedural Village Architecture (`src/buildings/`)** — 176 detailed village buildings (plus 8,453 context buildings), barns, chapels, fountains, retaining walls, and stone/timber `facade` compositions paired with LiDAR-reconstructed `roof` meshes (`src/buildings/roofs.js`), analytic vertex ambient occlusion (`bakeArchitectureAO`), and calibrated PBR materials (`src/materials/`).
-- **Instanced Alpine Forest & Ground Cover (`src/foliage/`)** — Over 137,000 trees rendered via `InstancedMesh` LOD batches (`treeFade.glsl`, spherical crown normals, cutout LOD0 + detailed LOD1 with `alphaToCoverage`) plus roadside props, boulders, and vegetation.
+- **Instanced Alpine Forest & Ground Cover (`src/foliage/`)** — Over 137,000 trees rendered via `InstancedMesh` LOD batches (`treeFade.glsl`, spherical crown normals, cutout LOD0 + detailed LOD1 with `alphaToCoverage` + `uA2c` on still `msaa4` frames) plus roadside props, boulders, and vegetation.
 - **Responsive Quality Scaling (`src/core/quality.js`)** — Automatic GPU/viewport profile selection across five tiers (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`) controlling pixel ratio caps, `lod` thresholds, `shader` complexity, GTAO/Contact Shadows, and `post`-processing passes (`src/core/postprocessing.js`).
 - **Non-Blocking Worker Loading (`src/workers/`)** — Dedicated Web Workers (`terrainWorker.js`, `forestWorker.js`) decode terrain and tree binary payloads off the main thread while `#loading` animates an Alpine ridge profile and altimeter.
 - **Portable Static Output & GitHub Pages CI (`.github/workflows/deploy-pages.yml`)** — Vite bundles chunks and `.gz`/`.br` precompressed payloads into `dist/` with configurable `VITE_BASE`.
@@ -34,7 +34,7 @@ Append `?quality=<profile>` to force a specific preset defined in [`src/core/qua
 - **Viewpoint presets (`1`–`9`):** Smooth camera flights across nine curated viewpoints (`#chrome` HUD bar).
 - **Free camera:** `W` / `A` / `S` / `D`, `Z` / `Q` / `S` / `D`, or arrow keys to move; `PageUp` / `PageDown` for altitude; `Shift` to boost speed; mouse drag to look/orbit (right-click + drag or `Shift` + drag to pan); scroll wheel to zoom; `Esc` to exit free camera / interrupt a flight / close `#credits`; `H` to toggle HUD visibility.
 - **Overlays:** Live `#geographic-labels` bearing/altitude readout and `#credits` attribution dialog.
-- **Automation (`window.alpine`):** `setView`, `pose`, `capture`, `render`, `ground`, and `diagnostics` methods expose deterministic camera control and telemetry (`stageGroup.children[0..3]`: landscape, architecture, foliage, groundCover).
+- **Automation (`window.alpine`):** `ready`, `stage2Ready`, `whenFullReady`, `setView`, `pose`, `capture`, `render`, `ground`, `camera`, `renderer`, `scene`, `geo`, and `diagnostics` expose deterministic camera control, Stage 2 completion, and telemetry (`stageGroup.children[0..3]`: landscape, architecture, foliage, groundCover).
 
 For full control details and camera coordinates, see the [User & Viewer Guide](docs/user-guide.md).
 

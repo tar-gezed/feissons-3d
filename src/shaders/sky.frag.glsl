@@ -5,7 +5,8 @@ void main() {
   float toward = dot(d, sun);
   float sundot = max(0.0, toward);
   vec3 sky = skyHorizonBase(d, sun);
-  sky += vec3(0.93, 0.44, 0.15) * (pow(sundot, 63.0) * 0.57);
+  float m = pow(sundot, 12.0) * 0.29 + pow(sundot, 63.0) * 0.57;
+  sky += vec3(0.93, 0.44, 0.15) * m;
   float angular = acos(clamp(toward, -1.0, 1.0));
   float sunDisk = 1.0 - smoothstep(0.005, 0.007, angular);
   sky += vec3(13.0, 7.3, 3.2) * sunDisk + vec3(0.45, 0.25, 0.10) * exp(-angular * 17.0);

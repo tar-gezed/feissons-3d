@@ -16,7 +16,7 @@ For deployment path prefixes such as GitHub Pages, see [Deployment & Maintenance
 
 While terrain chunks, architecture payloads, and foliage buffers stream and initialize, the `#loading` overlay displays:
 
-- **Ridge profile & altimeter:** Live altitude progress counter (`473 m` to `1 260 m` elevation) and percentage completion.
+- **Ridge profile & altimeter:** Live altitude progress counter (`472 m` to `1 260 m` elevation across the `1 389 m` crest) and percentage completion.
 - **Stage steps & Alpine quips:** Progressive milestone updates from payload fetch/worker parse through WebGL scene readiness (`alpine.ready` and `alpine.stage2Ready`).
 - **Smooth fade-out:** Once initial rendering stabilizes, the overlay fades smoothly without blocking interaction.
 
@@ -62,11 +62,18 @@ Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatical
 
 Once initialized, the viewer exposes `window.alpine` for deterministic camera positioning, visual regression captures, and runtime diagnostics:
 
+- `alpine.ready` — Boolean indicating Stage 1 core scene and controls are ready.
+- `alpine.stage2Ready` — Boolean indicating background Stage 2 streaming (roadside terrain, context buildings, masked forest) has completed.
+- `alpine.whenFullReady()` — Returns a `Promise` that resolves once Stage 2 streaming finishes.
 - `alpine.setView(viewId, { animate })` — Switch to one of the 9 named viewpoint presets (with optional smooth flight animation).
 - `alpine.pose(position, target, fov, cameraUp)` — Place the camera at exact world coordinates `[x, y, z]`, look at `target`, and set vertical `fov`.
 - `alpine.capture()` — Render a clean frame at `scale = 1` and return a PNG data URL.
 - `alpine.render()` — Trigger an immediate synchronous frame render at `scale = 1`.
 - `alpine.ground(x, z)` — Query interpolated terrain elevation (`y` in scene datum coordinates) at `(x, z)`.
+- `alpine.camera()` — Return the active `THREE.PerspectiveCamera` instance.
+- `alpine.renderer` — Active `THREE.WebGLRenderer` instance.
+- `alpine.scene` — Root `THREE.Scene` instance.
+- `alpine.geo` — Decoded scene geography and survey metadata object.
 - `alpine.diagnostics()` — Return live counts and telemetry (`buildings`, `trees`, `architecture`, `draw`, `memory`, `quality`, `pixelRatio`, `motionScale`, `treeInstances`, `depth`).
 
 See [Architecture Overview](architecture.md#runtime-bootstrap-and-world-modules) and [Maintenance & Tooling](maintenance.md#qa-and-review-tooling) for CLI scripts that drive `window.alpine` automatically.
