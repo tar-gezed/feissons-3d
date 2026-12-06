@@ -27,10 +27,14 @@ export function createLoop({
   // measured once and re-measured only when one of these elements changes size.
   const stageLayout = { w: 0, h: 0, boxes: null };
   const layoutObserver = new ResizeObserver(() => {
-    stageLayout.w = stage.clientWidth;
-    stageLayout.h = stage.clientHeight;
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    const stageResized = w !== stageLayout.w || h !== stageLayout.h;
+    stageLayout.w = w;
+    stageLayout.h = h;
     stageLayout.boxes = null;
-    invalidate();
+    if (stageResized) invalidate();
+    else if (!cameraState.cameraFlight) drawGeographicLabels();
   });
   layoutObserver.observe(stage);
   for (const node of document.querySelectorAll(".hero h1,.hero .kicker,.readout,.geography-controls,.top-actions")) {
@@ -107,11 +111,25 @@ export function createLoop({
       pendingFrame = 0;
       applyPointerDrag();
       const { camera, cameraFlight } = cameraState;
+      let isFirstFlightFrame = false;
       if (cameraFlight) {
-        cameraFlight.start ??= now;
-        const t = clamp((now - cameraFlight.start) / cameraFlight.duration);
-        if (t === 1 || reducedFlightMotion.matches) stopCameraFlight(true);
-        else cameraFlight.frame(t);
+        if (cameraFlight.lastNow == null) {
+          cameraFlight.elapsed = 0;
+          cameraFlight.lastNow = now;
+          isFirstFlightFrame = true;
+        } else {
+          const dt = clamp(now - cameraFlight.lastNow, 0, 40);
+          cameraFlight.lastNow = now;
+          cameraFlight.elapsed += dt;
+        }
+        const t = clamp(cameraFlight.elapsed / cameraFlight.duration);
+        if (t === 1 || reducedFlightMotion.matches) {
+          stopCameraFlight(true);
+          if (!reducedFlightMotion.matches) markMotion();
+        } else {
+          cameraFlight.frame(t);
+          markMotion();
+        }
         updateBearing(camera);
       }
       const exploring = advanceExploration(now);
@@ -122,8 +140,19 @@ export function createLoop({
       post.moving = moving;
       post.scale = moving ? resolution.scale : 1;
       post.render();
+      if (isFirstFlightFrame && cameraState.cameraFlight === cameraFlight) {
+        cameraFlight.lastNow = performance.now();
+      }
       if (moving) adaptResolution(now);
-      else resolution.last = 0;
+      else {
+        clearTimeout(settleTimer);
+        settleTimer = 0;
+        resolution.last = 0;
+        resolution.average = 0;
+        resolution.good = 0;
+        resolution.cooldown = 0;
+        resolution.scale = clamp(quality.motionScale[0], resolution.min, resolution.max);
+      }
       if (!cameraState.cameraFlight) drawGeographicLabels();
       if (cameraState.cameraFlight || exploring) invalidate();
     });

@@ -73,11 +73,14 @@ export function createFlightController({
     const rollDelta = Math.atan2(Math.sin(lastRoll - firstRoll), Math.cos(lastRoll - firstRoll));
     const aerialPitch = Math.max(firstPitch, lastPitch, mix(0.76, 0.99, smooth(0, 400, span)));
     const lookPoint = new T.Vector3();
+    const progressButton = [...viewsDock.children].find((button) => button.dataset.view === view.id) || null;
     const flight = {
       view,
       pose,
       duration,
-      start: null,
+      elapsed: 0,
+      lastNow: null,
+      progressButton,
       arrived: false,
       frame(t) {
         const traverse = smooth(0.17, 0.83, t);
@@ -102,7 +105,7 @@ export function createFlightController({
         camera.fov = mix(mix(startFov, endFov, smooth(0.25, 0.93, t)), framedFov(mobile ? 55 : 53, camera.aspect), lift * 0.74);
         camera.near = mix(startNear, pose.near, smooth(0.7, 0.98, t));
         camera.updateProjectionMatrix();
-        viewsDock.style.setProperty("--flight-progress", t.toFixed(3));
+        progressButton?.style.setProperty("--flight-progress", t.toFixed(3));
         if (t >= 0.8 && !flight.arrived) {
           flight.arrived = true;
           showViewDetails(view, pose.target);
@@ -113,12 +116,12 @@ export function createFlightController({
     state.cameraFlight = flight;
     stage.classList.add("is-flying");
     stage.classList.remove("is-arriving");
-    viewsDock.style.setProperty("--flight-progress", "0");
+    progressButton?.style.setProperty("--flight-progress", "0");
   }
 
   function stopCameraFlight(land = false, showDetails = true) {
     if (!state.cameraFlight) return;
-    const { view, pose, arrived } = state.cameraFlight;
+    const { view, pose, arrived, progressButton } = state.cameraFlight;
     state.cameraFlight = null;
     if (land) {
       applyCameraPose(state, { ...pose, fov: framedFov(pose.fov, state.camera.aspect) });
@@ -126,7 +129,7 @@ export function createFlightController({
     }
     if (showDetails && !arrived) showViewDetails(view, pose.target);
     stage.classList.remove("is-flying", "is-arriving");
-    viewsDock.style.removeProperty("--flight-progress");
+    progressButton?.style.removeProperty("--flight-progress");
   }
 
   function setView(id, { animate = false } = {}) {

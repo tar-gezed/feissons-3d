@@ -1,6 +1,6 @@
 import * as T from "three";
 import { clamp, color, mix, noise, seedRandom, timeSlicer } from "../core/utils.js";
-import { Batch, splitIntoTiles, bakeArchitectureAO } from "./batch.js";
+import { Batch, splitIntoTiles, splitIntoTilesAsync, bakeArchitectureAO, bakeArchitectureAOAsync } from "./batch.js";
 import {
   addProfileRoof,
   balcony,
@@ -575,7 +575,7 @@ export function createContextBuildingSystem({ quality, architecture, onBuilt = n
       Object.values(geo.roofScans).flatMap((scan) => scan.joinedFootprints ?? (scan.joinedFootprint ? [scan.joinedFootprint] : []))
     );
     const vacantFootprints = new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930"]);
-    const slice = args.slice ?? timeSlicer(16);
+    const slice = args.slice ?? timeSlicer(4);
 
     for (const cell of buckets.values()) {
       await slice();
@@ -602,11 +602,13 @@ export function createContextBuildingSystem({ quality, architecture, onBuilt = n
 
       const cellEntries = [];
       for (const [matKey, batch] of Object.entries(stage2Batches)) {
-        const geometry = batch.buildIndexedGeometry();
+        await slice();
+        const geometry = await batch.buildIndexedGeometryAsync(slice);
         if (geometry) cellEntries.push({ key: matKey, batch, geometry });
       }
-      bakeArchitectureAO(cellEntries, ground);
+      await bakeArchitectureAOAsync(cellEntries, ground, slice);
       for (const { key: matKey, batch, geometry } of cellEntries) {
+        await slice();
         const mesh = batch.commitGeometry(geometry, shadow, shadow);
         if (!mesh) continue;
         mesh.name = `context_${matKey}_${cell.key}`;
@@ -615,7 +617,7 @@ export function createContextBuildingSystem({ quality, architecture, onBuilt = n
         mesh.matrixAutoUpdate = false;
       }
 
-      splitIntoTiles(cellGroup);
+      await splitIntoTilesAsync(cellGroup, slice);
       const meshes = [];
       for (const obj of cellGroup.children) {
         if (!obj.isMesh) continue;
@@ -625,6 +627,7 @@ export function createContextBuildingSystem({ quality, architecture, onBuilt = n
         meshes.push(obj);
       }
       cellGroup.updateMatrix();
+      await slice();
       contextGroup.add(cellGroup);
 
       if (!finiteCells) {

@@ -16,6 +16,7 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
     normalMaps = "",
     fragment = "",
     colorFragment = "",
+    alphaTestChunk = "",
     lightsEnd = "",
     uniforms = {},
     key = "",
@@ -50,6 +51,9 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
         "#include <color_fragment>",
         "#include <color_fragment>\n" + colorFragment
       );
+    }
+    if (alphaTestChunk) {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <alphatest_fragment>", alphaTestChunk);
     }
     if (lightsEnd) {
       shader.fragmentShader = shader.fragmentShader.replace(

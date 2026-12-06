@@ -222,7 +222,7 @@ def build_terrain_binaries(geo: dict) -> dict:
             assert max_err <= (0.5 / scale) + 1e-9, f"far quantization error {max_err}"
             out_w, out_h = new_w, new_h
             print(f"  terrain.far.bin: {entry['w']}x{entry['h']} -> {out_w}x{out_h} grad ({len(raw_grad):,} B), bilinear quantization max_err={max_err:.4f} m")
-        elif key in ("surfaceCore", "surfaceVillage"):
+        elif key in ("surfaceCore", "surfaceVillage") and "pooledFrom" not in entry:
             # Flight ceiling surface grids (never rendered): conservative max-pool at scale=10 (10 cm)
             step = 4 if key == "surfaceCore" else 5
             src_heights = src_vals.astype(np.float64) / scale - offset
@@ -1595,6 +1595,55 @@ def measure_dist_budget() -> int:
     return total_br
 
 
+def rebuild_flight_surfaces_from_html() -> None:
+    """Restore 1:1 surfaceCore & surfaceVillage from Feissons-sur-Salins.html without double max-pooling."""
+    html_path = ROOT / "Feissons-sur-Salins.html"
+    raw = html_path.read_bytes()
+    i = raw.find(b'id="geography"')
+    assert i != -1, "Could not locate id=\"geography\" in Feissons-sur-Salins.html"
+    i = raw.find(b">", i) + 1
+    j = raw.find(b"</script>", i)
+    geo = json.loads(gzip.decompress(base64.b64decode(json.loads(raw[i:j]))))
+    terrain_src = geo["terrain"]
+
+    meta_path = DATA_DIR / "metadata.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+
+    for key in ("surfaceCore", "surfaceVillage"):
+        entry = terrain_src[key]
+        assert "pooledFrom" in entry, f"Expected pre-pooled surface grid for {key} in Feissons-sur-Salins.html"
+        scale = entry.get("scale") or 10
+        offset = entry.get("offset") if entry.get("offset") is not None else 1250
+        out_w, out_h = entry["w"], entry["h"]
+        src_vals = decode_legacy_entry(entry)
+        raw_grad = encode_grad_raw(src_vals)
+        decoded_vals = decode_grad_raw(raw_grad, out_w, out_h)
+        assert np.array_equal(decoded_vals, src_vals), f"{key} lossless grad round-trip mismatch"
+        h_legacy = (src_vals.astype(np.float64) / scale - offset).astype(np.float32)
+        h_new = (decoded_vals.astype(np.float64) / scale - offset).astype(np.float32)
+        assert np.array_equal(h_legacy, h_new), f"{key} Float32 height mismatch"
+
+        fname = f"terrain.{key}.bin"
+        (TERRAIN_DIR / fname).write_bytes(raw_grad)
+        meta["terrain"][key] = {
+            "w": out_w,
+            "h": out_h,
+            "box": entry["box"],
+            "scale": scale,
+            "offset": offset,
+            "codec": "grad",
+            "file": fname,
+            "byteOffset": 0,
+            "byteLength": len(raw_grad),
+            "pooledFrom": entry["pooledFrom"],
+        }
+        print(f"  terrain.{key}.bin: {out_w}x{out_h} lossless grad scale={scale} ({len(raw_grad):,} B), pooledFrom={entry['pooledFrom']}")
+
+    encoded = json.dumps(meta, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
+    meta_path.write_bytes(encoded)
+    print(f"  metadata.json updated: {len(encoded):,} B raw")
+
+
 def main() -> None:
     args = set(sys.argv[1:])
     if "--audit-dist" in args:
@@ -1603,6 +1652,10 @@ def main() -> None:
         return
 
     ran_partial = False
+    if "--rebuild-surfaces" in args:
+        print("[M5a] Rebuilding 1:1 surfaceCore & surfaceVillage from Feissons-sur-Salins.html...")
+        rebuild_flight_surfaces_from_html()
+        ran_partial = True
     if "--bake-wide-patches" in args:
         bake_wide_patches_webp()
         ran_partial = True

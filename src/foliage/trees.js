@@ -156,6 +156,17 @@ export function createTreeSystem({
   };
   const maxSamples = renderer?.capabilities?.maxSamples ?? 0;
   let currentAlphaToCoverage = quality.aaMode === "msaa4" && maxSamples >= 2;
+  const a2cUniform = { value: currentAlphaToCoverage ? 1.0 : 0.0 };
+  const foliageAlphaTestChunk = [
+    "#ifdef USE_ALPHATEST",
+    "  if ( uA2c > 0.5 ) {",
+    "    diffuseColor.a = smoothstep( alphaTest, alphaTest + fwidth( diffuseColor.a ), diffuseColor.a );",
+    "    if ( diffuseColor.a == 0.0 ) discard;",
+    "  } else {",
+    "    if ( diffuseColor.a < alphaTest ) discard;",
+    "  }",
+    "#endif",
+  ].join("\n");
   const treeMegas = [];
   const treeFrustum = new T.Frustum();
   const treeViewProjection = new T.Matrix4();
@@ -168,13 +179,13 @@ export function createTreeSystem({
     const next = Boolean(enabled);
     if (next === currentAlphaToCoverage) return;
     currentAlphaToCoverage = next;
+    a2cUniform.value = next ? 1.0 : 0.0;
     for (const group of [foliageMaterials, foliageMaterialsLow]) {
       if (!group) continue;
       for (const pair of group) {
         for (const mat of pair) {
           if (!mat) continue;
           mat.alphaToCoverage = next;
-          mat.needsUpdate = true;
         }
       }
     }
@@ -213,10 +224,12 @@ export function createTreeSystem({
           },
           {
             key: "foliage " + type + " " + variant,
+            declarations: "uniform float uA2c;",
             fragment: "diffuseColor.rgb*=1.27;",
+            alphaTestChunk: foliageAlphaTestChunk,
             vertex: "uniform vec2 uTreeFade;\n",
             transform: treeFadeGLSL,
-            uniforms: { uTreeFade: treeFadeUniform },
+            uniforms: { uTreeFade: treeFadeUniform, uA2c: a2cUniform },
           }
         );
         foliageMaterialsLow[type][variant] = lambert(
@@ -229,8 +242,10 @@ export function createTreeSystem({
           },
           {
             key: "foliage-lod0 " + type + " " + variant,
-            declarations: "uniform vec3 uFoliageEnv0,uFoliageEnvY,uFoliageEnvS,uFoliageEnvC,uFoliageSpecC,uFoliageSpecS;",
+            declarations:
+              "uniform float uA2c;\nuniform vec3 uFoliageEnv0,uFoliageEnvY,uFoliageEnvS,uFoliageEnvC,uFoliageSpecC,uFoliageSpecS;",
             fragment: "diffuseColor.rgb*=1.27;",
+            alphaTestChunk: foliageAlphaTestChunk,
             vertex: "uniform vec2 uTreeFade;\n",
             transform: treeFadeGLSL,
             lightsEnd: [
@@ -245,7 +260,7 @@ export function createTreeSystem({
               "vec3 skySpec=uFoliageSpecC*(tCross*viewElev)+uFoliageSpecS*(tBack*viewElev*(0.75+0.45*fSpec));",
               "reflectedLight.indirectDiffuse+=diffuseColor.rgb*max(envIBL,vec3(0.02))+skySpec;",
             ].join("\n"),
-            uniforms: { uTreeFade: treeFadeUniform, ...foliageEnvUniforms },
+            uniforms: { uTreeFade: treeFadeUniform, uA2c: a2cUniform, ...foliageEnvUniforms },
           }
         );
         foliageMaterialsLow[type][variant].userData.envUniforms = foliageEnvUniforms;
@@ -317,6 +332,63 @@ export function createTreeSystem({
     }
   }
 
+  async function ingestWorkerMegasAsync(workerMegas, buildSurveyedHigh = true, slice = null) {
+    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
+    for (const wm of workerMegas) {
+      if (slice) await slice();
+      const megaGroup = new T.Group();
+      for (const entry of wm.lod0) {
+        megaGroup.add(
+          treeMesh(
+            treeGeometries[entry.type][0][entry.variant],
+            foliageMaterialsLow[entry.type][entry.variant],
+            entry.matrices,
+            entry.colors,
+            false
+          )
+        );
+      }
+      freezeMatrices(megaGroup);
+      foliage.add(megaGroup);
+      megaGroup.updateMatrixWorld(true);
+
+      const tiles = wm.tiles.map((wt) => {
+        const instances = wt.parts.map((p) => {
+          const lodEntry = wm.lod0[p.lodIdx];
+          return {
+            type: p.type,
+            variant: p.variant,
+            matrices: lodEntry.matrices.subarray(p.offset * 16, (p.offset + p.count) * 16),
+            colors: lodEntry.colors.subarray(p.offset * 3, (p.offset + p.count) * 3),
+          };
+        });
+        const tile = {
+          tx: wt.tx,
+          tz: wt.tz,
+          center: vector(wt.cx, 0, wt.cz),
+          sphere: new T.Sphere(vector(...wt.sphereCenter), 260),
+          instances,
+          surveyed: wt.surveyed,
+          low: null,
+          high: null,
+        };
+        if (buildSurveyedHigh && tile.surveyed) {
+          tile.high = treeGroup(tile, 1, ctx);
+        }
+        return tile;
+      });
+
+      treeMegas.push({
+        x: wm.x,
+        z: wm.z,
+        reach: wm.reach,
+        group: megaGroup,
+        state: null,
+        tiles,
+      });
+    }
+  }
+
   async function addTrees() {
     const [, res] = await Promise.all([
       ensureFoliageAssets(),
@@ -329,7 +401,7 @@ export function createTreeSystem({
     ingestWorkerMegas(res.megas, true);
   }
 
-  async function addMaskedForestStage2(overridePromise = null) {
+  async function addMaskedForestStage2(overridePromise = null, slice = null) {
     await ensureFoliageAssets();
     const forestFarPath = textureURLs?.forestFar || geo.orthophotos?.forestFar;
     const res = await (overridePromise ??
@@ -338,7 +410,7 @@ export function createTreeSystem({
         forestFarUrl: absAssetUrl(forestFarPath),
         forestRadius: quality.forestRadius,
       }));
-    ingestWorkerMegas(res.megas, false);
+    await ingestWorkerMegasAsync(res.megas, false, slice);
   }
 
   function updateTreeLevels(camera) {

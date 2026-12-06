@@ -2,7 +2,7 @@ import * as T from "three";
 import { clamp, mix, smooth, seedRandom, inBox } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 import { chargement } from "../ui/loading.js";
-import { releaseOnUpload, splitIntoTiles } from "../buildings/batch.js";
+import { releaseOnUpload, splitIntoTiles, splitIntoTilesAsync } from "../buildings/batch.js";
 import { physical } from "../materials/materials.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
@@ -747,7 +747,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
   return { material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms };
 }
 
-export async function addRoadsideTerrainStage2({ geo, mat, landscape, pool }) {
+export async function addRoadsideTerrainStage2({ geo, mat, landscape, pool, slice = null }) {
   const village = terrainGrids.get("village");
   const housePatch = terrainGrids.get("home");
   const roadsideBoxes = (geo.roadsideTerrain || []).map((key) => terrainGrids.get(key).box);
@@ -798,6 +798,7 @@ export async function addRoadsideTerrainStage2({ geo, mat, landscape, pool }) {
   // Build new meshes inside a temporary group so splitIntoTiles never touches already-uploaded Stage 1 meshes.
   const tempGroup = new T.Group();
   for (const res of meshResults) {
+    if (slice) await slice();
     for (const raw of res.meshes) {
       const mesh = new T.Mesh(releaseOnUpload(geometryFromRaw(raw)), mat);
       mesh.receiveShadow = raw.receiveShadow;
@@ -805,8 +806,9 @@ export async function addRoadsideTerrainStage2({ geo, mat, landscape, pool }) {
       tempGroup.add(mesh);
     }
   }
-  splitIntoTiles(tempGroup);
+  await splitIntoTilesAsync(tempGroup, slice);
 
+  if (slice) await slice();
   // Swap out temporary Stage 1 unholed village/home tiles cleanly.
   for (const oldMesh of [...landscape.children]) {
     if (oldMesh.name !== "swappable" && !oldMesh.userData?.swappable) continue;

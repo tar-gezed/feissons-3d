@@ -195,6 +195,65 @@ export function parseBuildingsNear0(buffer, header, coordScale = 0.01) {
   return out;
 }
 
+export async function parseBuildingsNear0Async(buffer, header, coordScale = 0.01, slice = null) {
+  const { near0Count, near1ByteLength, near0ByteLength } = header;
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const out = new Array(near0Count);
+  const startPos = 24 + near1ByteLength;
+  let pos = startPos;
+  for (let b = 0; b < near0Count; b++) {
+    if (slice && (b & 63) === 0) await slice();
+    const flags = bytes[pos];
+    const r = bytes[pos + 1];
+    const g = bytes[pos + 2];
+    const bl = bytes[pos + 3];
+    const style = (flags >> 1) & 3;
+    const base = view.getFloat32(pos + 4, true);
+    const ox = view.getFloat32(pos + 8, true);
+    const oz = view.getFloat32(pos + 12, true);
+    const axisX = view.getInt16(pos + 16, true) / 32767.0;
+    const axisZ = view.getInt16(pos + 18, true) / 32767.0;
+    const ringCount = bytes[pos + 20];
+    pos += 21;
+    const rings = new Array(ringCount);
+    for (let ri = 0; ri < ringCount; ri++) {
+      const nPts = view.getUint16(pos, true);
+      pos += 2;
+      const ring = new Array(nPts);
+      for (let pi = 0; pi < nPts; pi++) {
+        ring[pi] = [
+          ox + view.getInt16(pos, true) * coordScale,
+          oz + view.getInt16(pos + 2, true) * coordScale,
+          base + view.getInt16(pos + 4, true) * coordScale,
+        ];
+        pos += 6;
+      }
+      rings[ri] = ring;
+    }
+    const nVerts = view.getUint16(pos, true);
+    const nTris = view.getUint16(pos + 2, true);
+    pos += 4;
+    const vertsPos = pos;
+    pos += nVerts * 6;
+    const roof = new Array(nTris * 9);
+    for (let ti = 0; ti < nTris * 3; ti++) {
+      const vi = view.getUint16(pos, true);
+      pos += 2;
+      const vo = vertsPos + vi * 6;
+      const ro = ti * 3;
+      roof[ro] = ox + view.getInt16(vo, true) * coordScale;
+      roof[ro + 1] = oz + view.getInt16(vo + 2, true) * coordScale;
+      roof[ro + 2] = base + view.getInt16(vo + 4, true) * coordScale;
+    }
+    out[b] = [rings, roof, base, [r, g, bl], style, 0, "", [axisX, axisZ], ""];
+  }
+  if (pos !== startPos + near0ByteLength) {
+    throw new Error(`buildings.bin near=0 end offset ${pos} !== ${startPos + near0ByteLength}`);
+  }
+  return out;
+}
+
 export function parseRoofsBin(buffer) {
   const view = new DataView(buffer);
   const bytes = new Uint8Array(buffer);

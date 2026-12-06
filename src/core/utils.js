@@ -54,3 +54,24 @@ export function timeSlicer(budget = 80) {
     start = performance.now();
   };
 }
+
+// Non-blocking Stage 2 slicer: keeps CPU slices <= budget ms and pauses heavy Stage 2
+// work/commits while an active camera flight is running so early clicks never hitch.
+export function createStage2Slicer(cameraState, budget = 4) {
+  let start = performance.now();
+  const nextFrame = window.chargement?.prochaineImage ?? fallbackYield;
+  const waitFrame = () =>
+    document.hidden ? new Promise((resolve) => setTimeout(resolve, 50)) : nextFrame();
+  return async () => {
+    if (cameraState?.cameraFlight) {
+      while (cameraState.cameraFlight) {
+        await waitFrame();
+      }
+      start = performance.now();
+      return;
+    }
+    if (performance.now() - start < budget) return;
+    await waitFrame();
+    start = performance.now();
+  };
+}

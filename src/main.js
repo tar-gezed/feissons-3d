@@ -1,5 +1,5 @@
 import * as T from "three";
-import { byId, vector, timeSlicer } from "./core/utils.js";
+import { byId, vector, timeSlicer, createStage2Slicer } from "./core/utils.js";
 import { quality, resolveAutoQuality, createAnisotropy } from "./core/quality.js";
 import {
   stage,
@@ -25,6 +25,7 @@ import {
   setGridContext,
   loadScenePayloads,
   parseBuildingsNear0,
+  parseBuildingsNear0Async,
 } from "./world/grids.js";
 import { addDerivedTerrainPatches, applyTerrainEdits } from "./world/edits.js";
 import { addTerrain, addRoadsideTerrainStage2 } from "./world/terrain.js";
@@ -61,9 +62,9 @@ import { chargement } from "./ui/loading.js";
 import { showViewDetails } from "./ui/chrome.js";
 import { updateCreditsStatistics } from "./ui/credits.js";
 
-async function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem }) {
+function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem }) {
   const triGeo = new T.BufferGeometry();
-  triGeo.setAttribute("position", new T.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  triGeo.setAttribute("position", new T.BufferAttribute(new Float32Array([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0]), 3));
   triGeo.setAttribute("normal", new T.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
   triGeo.setAttribute("uv", new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2));
   triGeo.setAttribute("color", new T.BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1, 1, 1, 1]), 3));
@@ -73,6 +74,7 @@ async function startShaderWarmup({ renderer, scene, camera, post, terrainMat, fa
     if (!mat) return;
     const m = new T.Mesh(triGeo, mat);
     m.receiveShadow = receiveShadow;
+    m.frustumCulled = false;
     warmupGroup.add(m);
   };
   addMesh(terrainMat, true);
@@ -91,30 +93,27 @@ async function startShaderWarmup({ renderer, scene, camera, post, terrainMat, fa
         const im = new T.InstancedMesh(triGeo, mat, 1);
         im.setColorAt(0, white);
         im.receiveShadow = recv;
+        im.frustumCulled = false;
         foliageGroup.add(im);
       }
     }
   }
   warmupGroup.add(foliageGroup);
-  const compileTarget = (targetGroup) => {
-    renderer.setRenderTarget(post.image);
-    const promise = renderer.compileAsync
-      ? renderer.compileAsync(targetGroup, camera, scene)
-      : Promise.resolve(renderer.compile(targetGroup, camera, scene));
-    renderer.setRenderTarget(null);
-    return promise;
+  renderer.setRenderTarget(post.imageMsaa ?? post.image);
+  const ready = renderer.compileAsync
+    ? renderer.compileAsync(warmupGroup, camera, scene)
+    : Promise.resolve(renderer.compile(warmupGroup, camera, scene));
+  renderer.setRenderTarget(null);
+  return {
+    ready,
+    group: warmupGroup,
+    dispose: () => {
+      warmupGroup.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose();
+      });
+      triGeo.dispose();
+    },
   };
-  try {
-    await compileTarget(warmupGroup);
-    const canMsaa = quality.aaMode === "msaa4" && (renderer.capabilities.maxSamples || 0) >= 2;
-    if (canMsaa) {
-      treeSystem.setAlphaToCoverage(false);
-      await compileTarget(foliageGroup);
-      treeSystem.setAlphaToCoverage(true);
-    }
-  } finally {
-    triGeo.dispose();
-  }
 }
 
 async function decodeAllGridsInWorkers(pool, terrainMeta) {
@@ -291,7 +290,7 @@ async function init() {
     ]);
     const batches = createArchitectureState(mats, architecture);
     addHouseMaterials({ mats, batches, architecture, Batch, renderer });
-    const shaderWarmupPromise = startShaderWarmup({
+    const shaderWarmup = startShaderWarmup({
       renderer,
       scene,
       camera,
@@ -426,13 +425,35 @@ async function init() {
     loop.setDrawGeographicLabels(drawGeographicLabels);
     loop.resize();
     flights.setView(new URLSearchParams(location.search).get("view") || "panorama");
-    await Promise.all([postWarmupPromise, shaderWarmupPromise]);
-    renderer.setRenderTarget(post.image);
+    await Promise.all([postWarmupPromise, shaderWarmup.ready]);
+    renderer.setRenderTarget(post.imageMsaa ?? post.image);
     if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
     else renderer.compile(scene, camera);
     renderer.setRenderTarget(null);
 
     await phaseStep("image");
+    {
+      const warmupDir = new T.Vector3();
+      camera.getWorldDirection(warmupDir);
+      shaderWarmup.group.position.copy(camera.position).addScaledVector(warmupDir, 2);
+      shaderWarmup.group.updateMatrixWorld(true);
+      scene.add(shaderWarmup.group);
+      try {
+        // Pre-warm both motion (SMAA/FXAA + non-MSAA + uA2c=0) and still (MSAA4 + GTAO/CS + uA2c=1)
+        // rendering paths & FBOs during #loading so Flight #01 Frame 0 has zero cold GPU stalls.
+        post.moving = true;
+        post.scale = 1;
+        post.render();
+        post.moving = false;
+        post.scale = 1;
+        post.render();
+      } finally {
+        scene.remove(shaderWarmup.group);
+        shaderWarmup.dispose();
+      }
+    }
+    post.moving = false;
+    post.scale = 1;
     post.render();
     loop.setControlsReady(true);
     loop.invalidate();
@@ -537,11 +558,13 @@ async function init() {
     // and masked distant forest asynchronously without blocking Stage 1 interaction.
     (async () => {
       try {
+        const stage2Slice = createStage2Slicer(cameraState, 4);
         const buildContextBuildingsStage2 = async () => {
-          const near0Buildings = parseBuildingsNear0(
+          const near0Buildings = await parseBuildingsNear0Async(
             buildingsBuf,
             buildingsHeader,
-            geo.buildingsHeader?.near0CoordScale ?? 0.01
+            geo.buildingsHeader?.near0CoordScale ?? 0.01,
+            stage2Slice
           );
           geo.buildings.push(...near0Buildings);
           await contextBuildings.build({
@@ -552,16 +575,18 @@ async function init() {
             anisotropy,
             physical,
             terrainGrids,
+            slice: stage2Slice,
           });
           restoreStageBindings();
         };
 
         await Promise.all([
-          addRoadsideTerrainStage2({ geo, mat: terrainMat, landscape, pool }),
+          addRoadsideTerrainStage2({ geo, mat: terrainMat, landscape, pool, slice: stage2Slice }),
           buildContextBuildingsStage2(),
-          treeSystem.addMaskedForestStage2(),
+          treeSystem.addMaskedForestStage2(null, stage2Slice),
         ]);
 
+        await stage2Slice();
         freezeMatrices(foliage);
         stageGroup.updateMatrixWorld(true);
         lighting.sun.shadow.needsUpdate = true;
