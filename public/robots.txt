@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tar-gezed.github.io/feissons-3d/sitemap.xml

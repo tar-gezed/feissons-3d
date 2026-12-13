@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Feissons-sur-Salins 3D">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#192429"/>
+      <stop offset="100%" stop-color="#101719"/>
+    </linearGradient>
+    <linearGradient id="crest" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff1da"/>
+      <stop offset="55%" stop-color="#e6d3a7"/>
+      <stop offset="100%" stop-color="#c9ad74"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)" stroke="#e6d3a7" stroke-opacity="0.28" stroke-width="1.5"/>
+  <g transform="translate(11 16) scale(1)">
+    <path d="M1 27 13 10l6 8L26 4l15 23M10 27l6-8m6-6 4 4 4-4M1 30h40" fill="none" stroke="url(#crest)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

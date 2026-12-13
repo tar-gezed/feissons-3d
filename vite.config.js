@@ -124,7 +124,7 @@ export default defineConfig(() => {
   }
   return {
     base: process.env.VITE_BASE || "./",
-    publicDir: false,
+    publicDir: "public",
     define: {
       __METADATA_HASH__: JSON.stringify(computeMetadataHash()),
     },
