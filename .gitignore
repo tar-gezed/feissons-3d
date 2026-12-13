@@ -1,6 +1,19 @@
 # Local Street View reference archive (raw captures and web exports).
 /street-view2/
 
+# Local private / non-redistributable reference media (never commit)
+/drone-feissons-et-maison/
+/comparatifs-surfaces/
+/autres-images/
+
+# Local AI agent tooling, configs & session notes (never commit settings.local.json)
+/.claude/
+/.agents/
+/CLAUDE.md
+/AGENTS.md
+/PASSATION_AGENT_IA.md
+/PROGRESS.md
+
 # Savoie PCRS 5 cm tiles fetched on demand by tools/review/pcrs.py.
 /tools/review/cache/pcrs/
 
@@ -9,9 +22,14 @@ node_modules/
 dist/
 .vite/
 
-# Python / E2E artifacts
+# Python / E2E / scratch / ortho artifacts
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
 test-results/
 playwright-report/
+/tests/e2e/
+/loading.html
+/ortho-*.jpg
+/tools/review/ortho-*.jpg
