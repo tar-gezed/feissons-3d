@@ -1,5 +1,5 @@
 import * as T from "three";
-import { clamp, color, mix, noise, tint } from "../../core/utils.js";
+import { clamp, color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
   archFace, balcony, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, object, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, textSign, topTri, windowFrame,
@@ -82,7 +82,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     break;
   }
   case 76: {
-    const { center } = _site;
     const { face, window, door, sheet } = _h;
     const front=face(-.34,.94),side=face(-.94,-.33),w=front.len,deck=41.20;
     const depth=1.47,wood=0x997454;
@@ -1122,7 +1121,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     for(const [f,h] of [[.27,55.29],[.46,55.28]])window(east,f,h,.72,.82,0x7d5e46,true);
     door(east,.77,y,.79,1.97,0x79583d);
     fixtureBox(east,"timber",east.len*.69,57.64,.023,.68,1.03,.10,0x86614a);
-    const stair=east.len*.78,start=east.at(stair,y,dep),end=east.at(stair+2.52,0,dep+.36);
+    const stair=east.len*.78,end=east.at(stair+2.52,0,dep+.36);
     end[1]=ground(end[0],end[2])+.045;
     const rise=y-end[1];
     if(rise>.16){
@@ -1206,7 +1205,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     beam("iron",extinguisher,[extinguisher[0],extinguisher[1]+.35,extinguisher[2]],.145,0x9a4436,true);
     const e=edges[6];
     const noParking=e.len*.075;
-    sign(e,noParking,60.21,.087,.45,.45,(ctx,W,H)=>{
+    sign(e,noParking,60.21,.087,.45,.45,(ctx,W)=>{
       ctx.scale(W/256,1);
       ctx.fillStyle="#dedbd0";ctx.fillRect(0,0,256,256);
       for(const [r,shade] of [[127,"#dad6cb"],[112,"#b84f41"],[88,"#465f9a"]]){
@@ -1992,7 +1991,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
   }
   case 38: {
     const { face, door } = _h;
-    const e=face(-.10,-1),side=face(.99,-.11);
+    const e=face(-.10,-1);face(.99,-.11);
     door(e,.33,49.17,2.04,2.18,0x64584e);
     for(const f of [-.49,.49])fixtureBox(e,"stone",e.len*.33+f*2.22,50.28,.094,.16,2.23,.18,0xb0a597);
     fixtureBox(e,"timber",e.len*.33,51.36,.09,2.36,.23,.22,0x82705d);

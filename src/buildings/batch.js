@@ -138,12 +138,10 @@ function partitionMeshLeaves(p, ix, n) {
     let c0 = 0;
     let c1 = 0;
     let c2 = 0;
-    let c3 = 0;
     for (let k = from; k < to; k++) {
       const t = ids[k];
       if (cx[t] >= mx) {
-        if (cz[t] >= mz) c3++;
-        else c1++;
+        if (cz[t] < mz) c1++;
       } else if (cz[t] >= mz) {
         c2++;
       } else {

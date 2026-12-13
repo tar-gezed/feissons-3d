@@ -1,4 +1,5 @@
 import * as T from "three";
+import { isReversedDepth } from "../core/threeCompat.js";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import glslNoise from "../shaders/noise.glsl?raw";
 import skyVert from "../shaders/sky.vert.glsl?raw";
@@ -27,7 +28,7 @@ export function makeSky({ scene, renderer, sunDirection, terrainGrids }) {
   layer.add(mesh);
   scene.add(layer);
   mesh.userData.late = (eye) => {
-    if (!renderer.state.buffers.depth.getReversed()) return false;
+    if (!isReversedDepth(renderer)) return false;
     const [x0, z0, x1, z1] = terrainGrids.get("far").box;
     return (
       Math.hypot(

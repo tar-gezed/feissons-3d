@@ -1,8 +1,8 @@
 import * as T from "three";
-import { clamp, smooth, noise, seedRandom, vector, up, timeSlicer } from "../core/utils.js";
+import { clamp, smooth, seedRandom, vector } from "../core/utils.js";
 import { indexedGeometry } from "../buildings/batch.js";
 import { physical, lambert } from "../materials/materials.js";
-import { absAssetUrl, assetUrl, ground, terrainGrids } from "../world/grids.js";
+import { absAssetUrl, assetUrl, terrainGrids } from "../world/grids.js";
 import { treeGeometry } from "./treeGeometry.js";
 import treeFadeGLSL from "../shaders/treeFade.glsl?raw";
 
@@ -404,16 +404,28 @@ export function createTreeSystem({
     ingestWorkerMegas(res.megas, true);
   }
 
-  async function addMaskedForestStage2(overridePromise = null, slice = null) {
-    await ensureFoliageAssets();
-    const forestFarPath = textureURLs?.forestFar || geo.orthophotos?.forestFar;
-    const res = await (overridePromise ??
-      maskedForestPromise ??
-      pool.runForest("buildMaskedForest", {
-        forestFarUrl: absAssetUrl(forestFarPath),
-        forestRadius: quality.forestRadius,
-      }));
-    await ingestWorkerMegasAsync(res.megas, false, slice);
+  let maskedForestIngested = false;
+  let maskedForestInFlight = null;
+
+  function addMaskedForestStage2(overridePromise = null, slice = null) {
+    if (maskedForestIngested) return Promise.resolve();
+    if (maskedForestInFlight) return maskedForestInFlight;
+    const promise = (async () => {
+      await ensureFoliageAssets();
+      const forestFarPath = textureURLs?.forestFar || geo.orthophotos?.forestFar;
+      const res = await (overridePromise ??
+        maskedForestPromise ??
+        pool.runForest("buildMaskedForest", {
+          forestFarUrl: absAssetUrl(forestFarPath),
+          forestRadius: quality.forestRadius,
+        }));
+      await ingestWorkerMegasAsync(res.megas, false, slice);
+      maskedForestIngested = true;
+    })().finally(() => {
+      if (maskedForestInFlight === promise) maskedForestInFlight = null;
+    });
+    maskedForestInFlight = promise;
+    return promise;
   }
 
   function collectPrewarmCandidates(points, radius = quality.treeNear) {
@@ -618,10 +630,19 @@ export function createTreeSystem({
     return { built: builds, pending: Math.max(0, pending.length - builds) };
   }
 
+  function syncQuality(nextQuality = quality) {
+    if (!nextQuality) return;
+    if (Array.isArray(nextQuality.treeFade) && nextQuality.treeFade.length >= 2) {
+      treeFadeUniform.value.set(nextQuality.treeFade[0], nextQuality.treeFade[1]);
+    }
+    setAlphaToCoverage(nextQuality.aaMode === "msaa4" && maxSamples >= 2);
+  }
+
   return {
     ensureFoliageAssets,
     getMaterials: () => ({ foliageMaterials, foliageMaterialsLow }),
     setAlphaToCoverage,
+    syncQuality,
     foliageEnvUniforms,
     addTrees,
     addMaskedForestStage2,

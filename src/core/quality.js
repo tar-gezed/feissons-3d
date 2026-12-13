@@ -115,6 +115,11 @@ export const qualityProfiles = {
   },
 };
 
+export const QUALITY_LADDERS = {
+  desktop: ["pc-high", "pc-office"],
+  mobile: ["phone-high", "phone-mid", "phone-low"],
+};
+
 const QUALITY_ALIASES = {
   desktop: "pc-high",
   mobile: "phone-low",
@@ -155,6 +160,12 @@ export function readRendererString(gl) {
   }
 }
 
+const DESKTOP_OFFICE_RE =
+  /(swiftshader|llvmpipe|softpipe|microsoft basic render|warp|mali|adreno|powervr|geforce\s*(?:mx\s*\d+|gt\s*\d+|[6-9]\d0m)|\bnvs\s*\d+|\bgtx\s*(?:6[0-4]0|7[0-4]0|745|750(?:\s*ti)?|[6-9]\d{2}m)\b|\bquadro\s*(?:k\d{3,4}|[pmt][456]00)\b|\bradeon(?:\(tm\))?\s*(?:r[357]|hd\b|graphics|vega|\d{3}m)|\bradeon\s*rx\s*(?:5[2-6]0|6400)\b|\bintel\b.*(?:uhd|iris|hd\s*graphics|\bgraphics\b))/i;
+const DESKTOP_DISCRETE_ARC_RE = /\bintel\b.*\barc\b(?:\(tm\))?\s*[ab]\d{3}/i;
+const DESKTOP_HIGH_RE =
+  /(\brtx\b|\bgtx\b|\btitan\b|\bquadro\b|\bgeforce\b|\bnvidia\b|\bradeon\s*(?:rx|pro)\b|\bapple\s*gpu\b|\bapple\s*m\d)/i;
+
 export function detectQuality({
   search = typeof location !== "undefined" ? location.search : "",
   ua,
@@ -186,7 +197,12 @@ export function detectQuality({
     (typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 4 : 4);
 
   if (mobile) {
-    if (/swiftshader|llvmpipe|softpipe|powervr/i.test(gpu) || (mem !== null && mem <= 4)) {
+    if (
+      /swiftshader|llvmpipe|softpipe|powervr|\bmali-t|\bmali-g(31|52|57|68|71|72|76)\b|\badreno\b[^0-9]*([1-5]\d\d|6[0-4]\d)\b|\bxclipse\s*5\d\d\b/i.test(
+        gpu
+      ) ||
+      (mem !== null && mem <= 4)
+    ) {
       return qualityProfiles["phone-low"];
     }
     if (
@@ -205,29 +221,27 @@ export function detectQuality({
     return qualityProfiles["phone-low"];
   }
 
-  if (
-    /(swiftshader|llvmpipe|softpipe|microsoft basic render|warp|intel.*(uhd|iris|hd graphics)|radeon\(tm\) graphics|vega\b)/i.test(
-      gpu
-    ) &&
-    !/\barc\b/i.test(gpu)
-  ) {
-    return qualityProfiles["pc-office"];
-  }
-  if (/nvidia|geforce|rtx|gtx|quadro|titan|radeon\s*(rx|pro)|apple gpu|\barc\b/i.test(gpu)) {
+  if (DESKTOP_DISCRETE_ARC_RE.test(gpu)) {
     return qualityProfiles["pc-high"];
   }
-  if (!gpu) {
-    return cores <= 4 || (mem !== null && mem <= 4)
-      ? qualityProfiles["pc-office"]
-      : qualityProfiles["pc-high"];
+  if (DESKTOP_OFFICE_RE.test(gpu)) {
+    return qualityProfiles["pc-office"];
   }
-  return qualityProfiles["pc-high"];
+  if (DESKTOP_HIGH_RE.test(gpu)) {
+    return qualityProfiles["pc-high"];
+  }
+  // Empty or unrecognized generic desktop GPU strings stay conservative to avoid overloading weak/virtual GPUs.
+  return qualityProfiles["pc-office"];
 }
 
 const explicitQuality = parseQualityParam();
 export const quality = {
   ...(explicitQuality ?? (mobileDevice ? qualityProfiles["phone-low"] : qualityProfiles["pc-high"])),
 };
+
+export function isQualityLocked() {
+  return Boolean(explicitQuality);
+}
 
 // Resolve WebGL-backed auto-detection once on the main WebGL2 context without creating a throwaway
 // context at module evaluation time. No-op when ?quality= explicitly selected a valid profile.
@@ -236,6 +250,108 @@ export function resolveAutoQuality(gl) {
   const detected = detectQuality({ renderer: readRendererString(gl) });
   Object.assign(quality, detected);
   return quality;
+}
+
+const GOVERNOR_BUDGETS = {
+  "pc-high": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
+  "phone-high": { budgetMs: 36, badStreakNeeded: 14, stillCpuMinMs: 28 },
+  "phone-mid": { budgetMs: 40, badStreakNeeded: 14, stillCpuMinMs: 32 },
+};
+
+export function createQualityGovernor({
+  initialProfile = quality.name,
+  locked = isQualityLocked(),
+  onTierChange = null,
+  warmupFrames = 6,
+  cooldownFrames = 30,
+  emaAlpha = 0.15,
+  maxSampleMs = 250,
+} = {}) {
+  const baseQuality = qualityProfiles[initialProfile]?.name ?? "pc-high";
+  let activeQuality = baseQuality;
+  const isMobileLadder = QUALITY_LADDERS.mobile.includes(baseQuality);
+  const ladder = isMobileLadder ? QUALITY_LADDERS.mobile : QUALITY_LADDERS.desktop;
+
+  let emaMs = 0;
+  let badStreak = 0;
+  let warmupRemaining = warmupFrames;
+  let cooldownRemaining = 0;
+
+  function nextLowerTier() {
+    const idx = ladder.indexOf(activeQuality);
+    if (idx < 0 || idx + 1 >= ladder.length) return null;
+    return ladder[idx + 1];
+  }
+
+  function onVisibilityChange(hidden) {
+    if (hidden) {
+      badStreak = 0;
+      warmupRemaining = Math.max(warmupRemaining, 4);
+    }
+  }
+
+  function recordFrame({ intervalMs = 0, renderCpuMs = 0, isContinuous = false, hidden = false } = {}) {
+    if (locked) return null;
+    if (hidden) {
+      onVisibilityChange(true);
+      return null;
+    }
+    if (warmupRemaining > 0) {
+      warmupRemaining--;
+      return null;
+    }
+    if (cooldownRemaining > 0) {
+      cooldownRemaining--;
+      return null;
+    }
+
+    const cfg = GOVERNOR_BUDGETS[activeQuality];
+    const nextTier = nextLowerTier();
+    if (!cfg || !nextTier) return null;
+
+    let sampleMs = null;
+    if (isContinuous && intervalMs > 0 && intervalMs < maxSampleMs) {
+      sampleMs = Math.max(intervalMs, renderCpuMs || 0);
+    } else if (renderCpuMs >= cfg.stillCpuMinMs && renderCpuMs < maxSampleMs) {
+      sampleMs = renderCpuMs;
+    }
+    if (sampleMs === null) return null;
+
+    emaMs = emaMs > 0 ? emaMs * (1 - emaAlpha) + sampleMs * emaAlpha : sampleMs;
+    if (emaMs > cfg.budgetMs) {
+      badStreak++;
+    } else {
+      badStreak = Math.max(0, badStreak - 2);
+    }
+
+    if (badStreak >= cfg.badStreakNeeded) {
+      activeQuality = nextTier;
+      emaMs = 0;
+      badStreak = 0;
+      cooldownRemaining = cooldownFrames;
+      const profile = qualityProfiles[activeQuality];
+      onTierChange?.(profile);
+      return profile;
+    }
+    return null;
+  }
+
+  function getStatus() {
+    return {
+      baseQuality,
+      activeQuality,
+      downgraded: activeQuality !== baseQuality,
+      qualityLocked: Boolean(locked),
+      emaMs: +emaMs.toFixed(2),
+      badStreak,
+    };
+  }
+
+  return {
+    recordFrame,
+    onVisibilityChange,
+    getStatus,
+  };
 }
 
 // Texture anisotropy as authored, capped by the profile and the GPU.

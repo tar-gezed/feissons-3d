@@ -1,9 +1,9 @@
 import { vector } from "../core/utils.js";
 import { chargement } from "../ui/loading.js";
-import { fetchArrayBuffer } from "./fetchBinary.js";
+import { fetchArrayBuffer, fetchWithRetry } from "./fetchBinary.js";
 import { terrainGrids, decodeGradBytes } from "./terrainMath.js";
 
-export { fetchArrayBuffer };
+export { fetchArrayBuffer, fetchWithRetry };
 
 export {
   terrainGrids,
@@ -30,9 +30,8 @@ export const sunDirection = vector(-0.77, 0.60, 0.50).normalize();
 // checks this box.
 export const villageSurfaceBox=[-480,-360,410,450];
 
-const BASE_URL = import.meta.env.BASE_URL.endsWith("/")
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
+const RAW_BASE_URL = import.meta.env?.BASE_URL ?? "/";
+const BASE_URL = RAW_BASE_URL.endsWith("/") ? RAW_BASE_URL : `${RAW_BASE_URL}/`;
 const METADATA_HASH = typeof __METADATA_HASH__ !== "undefined" ? __METADATA_HASH__ : "";
 let assetHashes = {};
 
@@ -75,10 +74,8 @@ export function absAssetUrl(path) {
   return new URL(assetUrl(path), document.baseURI).href;
 }
 
-export async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
-  return res.json();
+export function fetchJson(url, opts = {}) {
+  return fetchWithRetry(url, { ...opts, parse: (res) => res.json() });
 }
 
 const asciiDecoder = new TextDecoder("ascii");

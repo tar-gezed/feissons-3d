@@ -3,6 +3,40 @@ import { clamp, mix, smooth, smoother, softPlus, vector, up, inBox } from "../co
 import { ground, sampleGrid, terrainGrids } from "../world/grids.js";
 import { viewpoints, cameraPose, framedFov, applyCameraPose } from "./camera.js";
 
+export function upperEnvelope(rawFloor) {
+  const last = rawFloor.length - 1;
+  return Float64Array.from(rawFloor, (_, i) =>
+    Math.max(
+      rawFloor[Math.max(0, i - 1)],
+      rawFloor[i],
+      rawFloor[Math.min(last, i + 1)]
+    )
+  );
+}
+
+export function evaluateCubicBSpline(samples, u) {
+  const last = samples.length - 1;
+  const x = clamp(u) * last;
+  const i = Math.min(last - 1, Math.floor(x));
+  const f = x - i;
+  const f2 = f * f;
+  const f3 = f2 * f;
+  const p0 = samples[Math.max(0, i - 1)];
+  const p1 = samples[i];
+  const p2 = samples[Math.min(last, i + 1)];
+  const p3 = samples[Math.min(last, i + 2)];
+  return (
+    p0 * ((1 - 3 * f + 3 * f2 - f3) / 6) +
+    p1 * ((4 - 6 * f2 + 3 * f3) / 6) +
+    p2 * ((1 + 3 * f + 3 * f2 - 3 * f3) / 6) +
+    p3 * (f3 / 6)
+  );
+}
+
+export function flightClearance(baseY, floorY, lift, softness = 12) {
+  return baseY + softPlus(floorY - baseY, softness) * lift;
+}
+
 export function flightSurface(x, z) {
   const groundY = ground(x, z);
   for (const key of ["surfaceVillage", "surfaceCore"]) {
@@ -63,30 +97,8 @@ export function createFlightController({
       const p = track(i / FLOOR_SAMPLES);
       rawFloor[i] = flightSurface(p.x, p.z);
     }
-    const envFloor = Float64Array.from(rawFloor, (_, i) =>
-      Math.max(
-        rawFloor[Math.max(0, i - 1)],
-        rawFloor[i],
-        rawFloor[Math.min(FLOOR_SAMPLES, i + 1)]
-      )
-    );
-    function splineFloor(u) {
-      const x = clamp(u) * FLOOR_SAMPLES;
-      const i = Math.min(FLOOR_SAMPLES - 1, Math.floor(x));
-      const f = x - i;
-      const f2 = f * f;
-      const f3 = f2 * f;
-      const p0 = envFloor[Math.max(0, i - 1)];
-      const p1 = envFloor[i];
-      const p2 = envFloor[Math.min(FLOOR_SAMPLES, i + 1)];
-      const p3 = envFloor[Math.min(FLOOR_SAMPLES, i + 2)];
-      return (
-        p0 * ((1 - 3 * f + 3 * f2 - f3) / 6) +
-        p1 * ((4 - 6 * f2 + 3 * f3) / 6) +
-        p2 * ((1 + 3 * f + 3 * f2 - 3 * f3) / 6) +
-        p3 * (f3 / 6)
-      );
-    }
+    const envFloor = upperEnvelope(rawFloor);
+    const splineFloor = (u) => evaluateCubicBSpline(envFloor, u);
     let ridge = -Infinity;
     for (let i = 0; i <= 64; i++) {
       const p = track(i / 64);
@@ -132,7 +144,7 @@ export function createFlightController({
         camera.position.y = mix(camera.position.y, height, lift);
         // C2 upper-envelope B-spline floor + softPlus clearance keeps endpoints exact and arcs silky smooth.
         const floor = splineFloor(u) + 12;
-        camera.position.y += softPlus(floor - camera.position.y, 12) * lift;
+        camera.position.y = flightClearance(camera.position.y, floor, lift, 12);
 
         // Continuous yaw, pitch, roll, orbitDistance, fov, and near along the single drone arc.
         const azimuth = firstYaw + yawDelta * u;

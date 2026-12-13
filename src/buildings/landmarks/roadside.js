@@ -257,7 +257,7 @@ export function addCouventBendRail(ctx = null) {
   // 0.26 m above the upper road and its outer face goes down to the lower road (terrainEdits make
   // the step there instead of a 2 m soft slope).
   const line=[[-73.59,37.27],[-73.14,39.09],[-72.23,41.82],[-70.64,44.55],[-68.82,46.36],[-66.55,47.5],[-63.82,48.0],[-61.09,48.18],[-59.05,48.27]];
-  const kerb=0xb5b2a8,face=color(0xaaa79d),top=color(0xbdbab1);
+  const face=color(0xaaa79d),top=color(0xbdbab1);
   const side=(e,u,d)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
   const posts=[];let carry=0;
   for(let i=1;i<line.length;i++){
@@ -604,7 +604,7 @@ export function addFixtures(sites, ctx = null) {
   addCoveredBasins(ctx);
   crossPlatform(ctx);
   cupuleStones(ctx);
-  for(const [kind,x,z,name] of geo.fixtures){
+  for(const [kind,x,z] of geo.fixtures){
     const y=ground(x,z);
     if(kind==="water"&&Math.hypot(x+70.44,z-20.45)>.45&&Math.hypot(x+42.14,z-262.06)>.45)basin(x, z, kind, ctx);
     if(kind==="bench")benchAt(x,z,.34,y);

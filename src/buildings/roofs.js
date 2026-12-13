@@ -529,7 +529,7 @@ export const reconstructedRoofFixtures = {
   ],
 };
 
-export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, spans, ctx = null) {
+export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, spans, _ctx = null) {
   if (fid === "BATIMENT0000000216583855") {
     // South front (edges 20-21, e5RyDr): long first-floor balcony with pierced balusters and flower
     // boxes, double windows behind it; porch with a glazed veranda and a pierced rail at the

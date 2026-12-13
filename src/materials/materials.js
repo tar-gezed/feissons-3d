@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mix, smooth, seedRandom } from "../core/utils.js";
 import { quality } from "../core/quality.js";
+import { patchShaderSource } from "../core/threeCompat.js";
 import { assetUrl, sunDirection } from "../world/grids.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
@@ -24,7 +25,8 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uSun: { value: sunDirection } }, uniforms);
     shader.vertexShader = "varying vec3 vWorld;\n" + vertex + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
+    shader.vertexShader = patchShaderSource(
+      shader.vertexShader,
       "#include <begin_vertex>",
       [
         "#include <begin_vertex>",
@@ -34,36 +36,55 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
         "world=instanceMatrix*world;",
         "#endif",
         "vWorld=(modelMatrix*world).xyz;",
-      ].join("\n")
+      ].join("\n"),
+      "alpineMaterial:begin_vertex"
     );
     shader.fragmentShader = skyHorizonGLSL + "\n" + hazeGLSL + "\n" + declarations + "\n" + shader.fragmentShader;
     if (normalMaps) {
-      shader.fragmentShader = shader.fragmentShader.replace(
+      shader.fragmentShader = patchShaderSource(
+        shader.fragmentShader,
         "#include <normal_fragment_maps>",
-        "#include <normal_fragment_maps>\n" + normalMaps
+        "#include <normal_fragment_maps>\n" + normalMaps,
+        "alpineMaterial:normal_fragment_maps"
       );
     }
     if (fragment) {
-      shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n" + fragment);
+      shader.fragmentShader = patchShaderSource(
+        shader.fragmentShader,
+        "#include <map_fragment>",
+        "#include <map_fragment>\n" + fragment,
+        "alpineMaterial:map_fragment"
+      );
     }
     if (colorFragment) {
-      shader.fragmentShader = shader.fragmentShader.replace(
+      shader.fragmentShader = patchShaderSource(
+        shader.fragmentShader,
         "#include <color_fragment>",
-        "#include <color_fragment>\n" + colorFragment
+        "#include <color_fragment>\n" + colorFragment,
+        "alpineMaterial:color_fragment"
       );
     }
     if (alphaTestChunk) {
-      shader.fragmentShader = shader.fragmentShader.replace("#include <alphatest_fragment>", alphaTestChunk);
-    }
-    if (lightsEnd) {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <lights_fragment_end>",
-        "#include <lights_fragment_end>\n" + lightsEnd
+      shader.fragmentShader = patchShaderSource(
+        shader.fragmentShader,
+        "#include <alphatest_fragment>",
+        alphaTestChunk,
+        "alpineMaterial:alphatest_fragment"
       );
     }
-    shader.fragmentShader = shader.fragmentShader.replace(
+    if (lightsEnd) {
+      shader.fragmentShader = patchShaderSource(
+        shader.fragmentShader,
+        "#include <lights_fragment_end>",
+        "#include <lights_fragment_end>\n" + lightsEnd,
+        "alpineMaterial:lights_fragment_end"
+      );
+    }
+    shader.fragmentShader = patchShaderSource(
+      shader.fragmentShader,
       "#include <opaque_fragment>",
-      "outgoingLight=atmosphere(outgoingLight);\n#include <opaque_fragment>"
+      "outgoingLight=atmosphere(outgoingLight);\n#include <opaque_fragment>",
+      "alpineMaterial:opaque_fragment"
     );
   };
   mat.customProgramCacheKey = () => key || defaultKey;

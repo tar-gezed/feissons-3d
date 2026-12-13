@@ -45,7 +45,7 @@ export const streetFacades = {
   BATIMENT0000000216586891:{number:146,wall:0xe9e3d8,stone:0xb8b0a2,wood:0x9f7355,
     split:(e,i)=>i===0?84.86:i===1?84.89:84.74,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586880:{number:144,wall:0xebe8e0,stone:0xe9e5db,wood:0x9f7558,
-    split:(e,i)=>e.normal[1]>.68?73.63:e.normal[1]<-.55?75.44:75.20,
+    split:(e)=>e.normal[1]>.68?73.63:e.normal[1]<-.55?75.44:75.20,
     masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586892:{number:47,wall:0xaea392,stone:0xaba293,wood:0x8a7866,
     split:74.14,masonry:()=>true,plainRoof:true},
@@ -164,7 +164,7 @@ export const streetFacades = {
     masonry:(e,i)=>i===0||i===7||i===8||i===9,roofType:"zinc",roof:0x8f9693,plainRoof:true},
   // cxYDtN / 2NwsE4 (2024): a recent chalet clad in fresh orange larch from the ground to the eaves.
   BATIMENT0000000334738780:{number:73,wall:0xc6b8a0,stone:0xa49a84,wood:0xcca486,
-    split:(e,i)=>66.0,masonry:()=>false,roofType:"zinc",roof:0x929798,plainRoof:true},
+    split:()=>66.0,masonry:()=>false,roofType:"zinc",roof:0x929798,plainRoof:true},
   BATIMENT0000000216586927:{number:153,wall:0xe0d8c7,stone:0xb0a492,wood:0x80705a,
     split:(e,i)=>i>=5?75.69:74.80,masonry:()=>false,roofType:"zinc",roof:0x888d8b,plainRoof:true},
   BATIMENT0000000216586911:{number:174,wall:0xe5e0cd,stone:0xbdb5a4,wood:0x87664e,

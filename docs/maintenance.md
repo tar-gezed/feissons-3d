@@ -7,9 +7,12 @@ Operational and developer guide for building, extending, auditing, tuning, and d
 All Node scripts are defined in `package.json`:
 
 ```sh
-npm run dev      # Start Vite dev server with HMR (http://localhost:5173/)
-npm run build    # Bundle client + workers + compressed assets into dist/
-npm run preview  # Serve dist/ locally (http://localhost:4173/)
+npm run dev          # Start Vite dev server with HMR (http://localhost:5173/)
+npm run build        # Bundle client + workers + compressed assets into dist/
+npm run preview      # Serve dist/ locally (http://localhost:4173/)
+npm run lint         # Run ESLint across src/, tests/unit/, scripts/*.mjs, configs
+npm test             # Run Vitest unit tests (tests/unit/)
+npm run audit:assets # Verify dist/ disk <= 12 MB, GH Pages wire <= 11 MB & assetHashes
 ```
 
 `vite.config.js` reads `VITE_BASE` (defaulting to `"./"` for portable relative `./chunks/...` output in `dist/index.html`), injects `__METADATA_HASH__` (10-char SHA-256 of `assets/data/metadata.json`) so all runtime asset fetches carry `?v=<hash>` cache-busting query parameters, and keeps `dist/` lean on disk (~11.6 MB) with `.bin.gz` payloads decoded natively via `DecompressionStream('gzip')`. Set `VITE_PRECOMPRESS=1` if you also need `.gz`/`.br` sidecar files for custom static servers.
@@ -48,7 +51,8 @@ Remove-Item $tmp.FullName -Recurse -Force
 2. **Scene Graph Placement (`stageGroup` vs `scene`):**
    - Static geometry MUST live inside one of the four `stageGroup.children[0..3]` groups (`landscape`, `architecture`, `foliage`, `groundCover`) because `stageGroup.matrixWorldAutoUpdate = false`. Any child added after `init` (such as Stage 2 trees/roads) must call `updateMatrixWorld(true)` explicitly (see `treeGroup()` in `src/foliage/trees.js`).
    - Dynamic/animated or sky meshes belong directly under `scene` after `stageGroup`.
-3. **Shader Warmup & `window.alpine`:** If a feature introduces a new material or shader, register it in `startShaderWarmup()` (`src/main.js`) to prevent first-frame stalls — `phaseStep("image")` pre-warms `warmupGroup` across both motion (`post.moving = true`) and still (`post.moving = false`) passes before `#loading` closes — and preserve all `window.alpine` properties/methods (`ready`, `stage2Ready`, `whenFullReady`, `setView`, `pose`, `capture`, `render`, `ground`, `camera`, `renderer`, `scene`, `geo`, `diagnostics`) and `stageGroup` child ordering.
+3. **Shader Warmup & `window.alpine`:** If a feature introduces a new material or shader, register it in `startShaderWarmup()` (`src/main.js`) to prevent first-frame stalls — `phaseStep("image")` pre-warms `warmupGroup` across both motion (`post.moving = true`) and still (`post.moving = false`) passes before `#loading` closes. Preserve all public `window.alpine` methods/helpers (`ready`, `stage2Ready`, `whenFullReady`, `setView`, `view`, `views`, `pose`, `capture`, `render`, `ground`, `diagnostics`) and `stageGroup` child ordering. Raw internal handles (`renderer`, `scene`, `camera`, `geo`, `treeMegas`) are exposed ONLY in `DEV` mode or when `?debug` is present in the URL (`tools/perf/` passes `?debug=1`, while `tools/review/` uses the public API only).
+4. **Stage 2 Resilience & Chunk Splitting:** Background Stage 2 streaming (`addRoadsideTerrainStage2`, `contextBuildings`, `addMaskedForestStage2`) attaches an internal `.catch()` to `stage2Promise`, shows a non-blocking French HUD retry toast (`#stage2-toast` via `src/ui/stage2Toast.js`) on failure with idempotent subtask retry, and terminates all Web Workers (`activePool.terminate()`) once Stage 2 finishes. Network binary/JSON/mask fetches use `fetchWithRetry` (`src/world/fetchBinary.js`) with `AbortController` timeouts and exponential backoff on network/408/429/5xx errors. Heavy sector facades (`src/buildings/facades/{couvent,villageCore,villard}.js`) and landmarks (`src/buildings/landmarks/index.js`) are code-split via dynamic `import()` and prefetched right after `loadScenePayloads()` starts, keeping `dist/chunks/index-*.js` well under 500 kB while keeping `three` in its own `three-*.js` vendor chunk.
 
 ## Updating the 3D World
 
@@ -89,11 +93,12 @@ Remove-Item $tmp.FullName -Recurse -Force
 
 ## Tuning Performance
 
-### Quality Profiles (`src/core/quality.js`)
+### Quality Profiles & Adaptive Governor (`src/core/quality.js`, `src/core/loop.js`)
 
-Edit `qualityProfiles` (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`, with `desktop -> pc-high` and `mobile -> phone-low` aliases) to tune per-tier budgets:
+Edit `qualityProfiles` (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`, with `desktop -> pc-high` and `mobile -> phone-low` aliases) and `GOVERNOR_BUDGETS` to tune per-tier budgets:
 
-- **Resolution & Motion Scaling:** `pixelRatio` (DPR cap), `motionScale` (`[start, lowest, highest]` dynamic viewport scaling bounds), `motionFloor` (`0.9` `pc-high`, `0.85` `pc-office`, `0.75` mobile), and `MOTION_HOLD = 180 ms` in `src/core/loop.js` (on-demand `rAF` + `adaptResolution`).
+- **GPU Classification & Runtime Governor:** `detectQuality()` routes entry-level discrete GPUs (`GeForce MX`, `GT 7xx/1030`, `Radeon R3/R5/R7/HD`, generic `Radeon Graphics` / `Intel(R) Graphics`, integrated `Arc(TM) Graphics`) to `pc-office` and low-tier mobile GPUs (`Adreno <= 649`, `Mali-G5x/G68/T*`, `Xclipse 5xx`) to `phone-low`. `createQualityGovernor()` tracks a rolling EMA of continuous frame intervals and heavy still `renderCpuMs` (ignoring warmup, idle gaps, and hidden-tab pauses), stepping down monotonically (`pc-high -> pc-office`, `phone-high -> phone-mid -> phone-low`) via `post.syncQuality()`, `treeSystem.syncQuality()`, `resizeShadowMap()`, and `loop.resize()`. Explicit `?quality=` locks the tier (`qualityLocked: true` in `diagnostics()`).
+- **Dynamic DPR & Motion Scaling:** `loop.js` watches `matchMedia(\`(resolution: ${window.devicePixelRatio}dppx)\`)` (re-arming on change) to call `resize()` when monitor DPI changes, alongside `pixelRatio` (DPR cap), `motionScale` (`[start, lowest, highest]`), `motionFloor`, and `MOTION_HOLD = 180 ms`.
 - **Shadows & Filtering:** `shadowMapSize` (`1024`–`2048`) and `anisotropy` (`2`–`16`).
 - **LOD & Culling Thresholds:** `treeNear` (`200`–`370`), `treeFade` (`[min, max]`), `treeFar` (`5000`–`10000`), `coarseTreeFar`, `forestRadius`, `contextBuildingsEnabled`, `contextBuildingsDistance`, and `contextBuildingsShadow`.
 - **Shader, AA & Memory Flags:** `terrainShaderMode` (`"full"` vs `"fast"` using `wide_patches.webp`), `aaMode` (`"msaa4"` / `"smaa"` / `"fxaa"`), `motionAaMode` (`"smaa"` / `"fxaa"` / `"none"`), `gtaoEnabled`, `contactShadowsEnabled`, and `releaseCpuCopies` (`true` on mobile to drop JS geometry/image arrays after GPU upload).
@@ -148,10 +153,20 @@ All active tools in `tools/review/` and `tools/perf/` target the modular `src/` 
 - **`python tools/review/probe.py "alpine.diagnostics()"`** — Evaluates expressions against `window.alpine` in headless Chromium (defaults to `dist/`).
 - **`python tools/review/shoot.py`**, **`tools/review/compare.py`**, **`tools/review/drone.py`**, **`tools/review/inspect_building.py`**, **`tools/review/audit_steps.py`**, **`tools/review/audit_walls.py`**, **`tools/review/audit_roofs.py`**, **`tools/review/roof_colors.py`** — Street View / drone comparisons (defaulting to `dist/`), ortho/LiDAR inspection sheets (`assets/`), and structural geometry audits (`assets/`).
 
+## Three.js Upgrade Plan (`0.179.1 -> r185+`)
+
+`three` is currently pinned at `0.179.1`, and all r179 private APIs and shader `.replace(...)` hooks are isolated in [`src/core/threeCompat.js`](../src/core/threeCompat.js) (`isReversedDepth`, `enableCameraReversedDepth`, `installReversedDepthOpaqueSort`, `getSmaaLookupUrls`, `disableMultisampledRTT`, `patchShaderSource`). When upgrading beyond `0.179.1`, execute this staged verification checklist:
+
+1. **r181–r182 Material & Lighting Calibration:** Re-benchmark `MeshStandardMaterial` / IBL / sky contrast (`environmentIntensity: 0.38`, `postFinal.frag.glsl` AgX exposure `1.03`) side-by-side against `Feissons-sur-Salins.html` using `tools/perf/ab_compare.py`.
+2. **r182 Shadow Map Type:** Replace `T.PCFSoftShadowMap` in [`src/core/renderer.js`](../src/core/renderer.js) with `T.PCFShadowMap` (`PCFSoftShadowMap` is deprecated in r182 and emits a warning).
+3. **r183 Reversed-Depth Shadow Bias:** Re-tune `sun.shadow.bias` (`+0.00019` in [`src/world/lighting.js`](../src/world/lighting.js)) and `normalBias` (`src/ui/chrome.js`), as r183 changed reversed-depth shadow bias handling; verify whether `enableCameraReversedDepth()` is still required before `shadow.updateMatrices()`.
+4. **r185 Native Reversed-Z Opaque Sort:** Remove `installReversedDepthOpaqueSort(renderer)` once upgrading to `>= r185`, where `WebGLRenderer` natively sorts opaque objects near-to-far under reversed depth.
+5. **Post-Processing & Shader Patch Anchors:** Run `npm run build` + `node scripts/smoke-ci.mjs` and inspect browser console for any `[threeCompat]` warnings from `patchShaderSource()` (all 7 `#include` anchors in `src/materials/materials.js`, `FXAAShader`, `SMAABlendShader`), `getSmaaLookupUrls(SMAAPass)`, or `disableMultisampledRTT(renderer, imageMsaa)`.
+
 ## Quality & Architecture Guardrails
 
-1. **`src/` + `assets/` is the Single Source of Truth:** Keep `Feissons-sur-Salins.html` untouched as a frozen historical archive (never edit it for new fixes; create `git tag archive/monolith-v1` when merging to `master`/`main`), and keep `package.json` and `tests/e2e/` unmodified unless explicitly requested; never commit `/street-view2/` or temporary caches.
-2. Keep `three` pinned at `0.179.1` (`PCFSoftShadowMap`, manual reversed-depth sorting `setOpaqueSort`).
-3. Keep `stageGroup.children[0..3]` ordering intact (`landscape`, `architecture`, `foliage`, `groundCover`) and preserve all 6 `window.alpine` methods.
+1. **`src/` + `assets/` is the Single Source of Truth:** Keep `Feissons-sur-Salins.html` untouched as a frozen historical archive (never edit it for new fixes; create `git tag archive/monolith-v1` when merging to `master`/`main`), and keep `tests/e2e/` unmodified unless explicitly requested; never commit `/street-view2/` or temporary caches.
+2. Keep `three` pinned at `0.179.1` (`PCFSoftShadowMap`, manual reversed-depth sorting via `threeCompat.installReversedDepthOpaqueSort`).
+3. Keep `stageGroup.children[0..3]` ordering intact (`landscape`, `architecture`, `foliage`, `groundCover`), preserve the public `window.alpine` API (`ready`, `stage2Ready`, `whenFullReady`, `setView`, `view`, `views`, `pose`, `capture`, `render`, `ground`, `diagnostics`), and keep raw internals (`renderer`, `scene`, `camera`, `geo`, `treeMegas`) gated behind `DEV || ?debug`.
 4. Keep `alpine_core.webp`, `alpine_mid.webp`, and `alpine_far.webp` baked at `q=88` to preserve telephoto visual quality while staying within the lean `dist/` & wire budgets.
 5. Verify all five `?quality=` profiles (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`) load with zero console, page, or WebGL errors after shader, `lod`, or `post` edits.

@@ -1,6 +1,7 @@
 function wrapWorker(worker) {
   let nextId = 1;
   let fatalError = null;
+  let workerTerminated = false;
   const pending = new Map();
   worker.onmessage = (event) => {
     const { id, ok, result, error } = event.data;
@@ -18,7 +19,11 @@ function wrapWorker(worker) {
   };
   return {
     worker,
+    isHealthy() {
+      return !workerTerminated && !fatalError;
+    },
     call(type, payload, transfer = []) {
+      if (workerTerminated) return Promise.reject(new Error("Worker terminated"));
       if (fatalError) return Promise.reject(fatalError);
       const id = nextId++;
       return new Promise((resolve, reject) => {
@@ -27,6 +32,8 @@ function wrapWorker(worker) {
       });
     },
     terminate() {
+      if (workerTerminated) return;
+      workerTerminated = true;
       worker.terminate();
       for (const entry of pending.values()) entry.reject(new Error("Worker terminated"));
       pending.clear();
@@ -46,11 +53,18 @@ export function getWorkerPool() {
   );
   const forestWorker = wrapWorker(new Worker(new URL("./forestWorker.js", import.meta.url), { type: "module" }));
   let cursor = 0;
+  let terminated = false;
 
   pool = {
     size: terrainCount + 1,
     terrainWorkers,
     forestWorker,
+    isTerminated() {
+      return terminated;
+    },
+    isHealthy() {
+      return !terminated && terrainWorkers.every((w) => w.isHealthy()) && forestWorker.isHealthy();
+    },
     runTerrain(type, payload, transfer = [], index = null) {
       const idx = index != null ? index % terrainWorkers.length : cursor++ % terrainWorkers.length;
       return terrainWorkers[idx].call(type, payload, transfer);
@@ -72,6 +86,8 @@ export function getWorkerPool() {
       return Promise.all(terrainWorkers.map((w) => w.call("clearGrids", {})));
     },
     terminate() {
+      if (terminated) return;
+      terminated = true;
       for (const w of terrainWorkers) w.terminate();
       forestWorker.terminate();
       pool = null;

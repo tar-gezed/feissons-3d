@@ -3,6 +3,12 @@ import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
 import { SMAAEdgesShader, SMAAWeightsShader, SMAABlendShader } from "three/addons/shaders/SMAAShader.js";
 import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
 import { sunDirection } from "../world/grids.js";
+import {
+  disableMultisampledRTT,
+  getSmaaLookupUrls,
+  isReversedDepth,
+  patchShaderSource,
+} from "./threeCompat.js";
 import vertex from "../shaders/post.vert.glsl?raw";
 import thresholdFragment from "../shaders/postThreshold.frag.glsl?raw";
 import blurFragment from "../shaders/postBlur.frag.glsl?raw";
@@ -17,19 +23,32 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     format: T.RGBAFormat,
     depthBuffer: true,
   };
-  const reversedDepth = renderer.state.buffers.depth.getReversed();
+  const reversedDepth = isReversedDepth(renderer);
   const logDepth = !reversedDepth && renderer.capabilities.logarithmicDepthBuffer;
   const depthMode = reversedDepth ? 0 : logDepth ? 1 : 2;
   const depthType = reversedDepth ? T.FloatType : T.UnsignedIntType;
   const maxSamples = renderer.capabilities.maxSamples || 0;
-  const hasGtao = Boolean(quality?.gtaoEnabled);
-  const hasCs = Boolean(quality?.contactShadowsEnabled);
-  const hasAo = hasGtao || hasCs;
-  const stillAa = quality?.aaMode === "msaa4" && maxSamples < 2 ? "smaa" : (quality?.aaMode || "none");
-  const motionAa = quality?.motionAaMode || "none";
-  const usesSmaa = stillAa === "smaa" || motionAa === "smaa";
-  const usesFxaa = stillAa === "fxaa" || motionAa === "fxaa";
-  const usesPostAa = usesSmaa || usesFxaa;
+
+  let hasGtao = Boolean(quality?.gtaoEnabled);
+  let hasCs = Boolean(quality?.contactShadowsEnabled);
+  let hasAo = hasGtao || hasCs;
+  let stillAa = quality?.aaMode === "msaa4" && maxSamples < 2 ? "smaa" : (quality?.aaMode || "none");
+  let motionAa = quality?.motionAaMode || "none";
+
+  const smaaLookup =
+    stillAa === "smaa" || motionAa === "smaa" || stillAa === "msaa4"
+      ? getSmaaLookupUrls(SMAAPass)
+      : null;
+  const usesSmaa = Boolean(smaaLookup);
+  if (!usesSmaa) {
+    if (stillAa === "smaa") stillAa = "fxaa";
+    if (motionAa === "smaa") motionAa = "fxaa";
+  }
+  const usesPostAa =
+    usesSmaa ||
+    stillAa === "fxaa" ||
+    motionAa === "fxaa" ||
+    stillAa === "msaa4";
 
   const image = new T.WebGLRenderTarget(
     1,
@@ -137,19 +156,21 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     : null;
 
   let fxaaMat = null;
-  if (usesFxaa) {
+  if (ldrRT) {
     const fxaaUniforms = T.UniformsUtils.clone(FXAAShader.uniforms);
     fxaaUniforms.tDiffuse.value = ldrRT.texture;
     fxaaMat = new T.ShaderMaterial({
       uniforms: fxaaUniforms,
       vertexShader: FXAAShader.vertexShader,
-      fragmentShader: FXAAShader.fragmentShader.replace(
+      fragmentShader: patchShaderSource(
+        FXAAShader.fragmentShader,
         "gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );",
         [
           "vec4 fxaaOut = ApplyFXAA( tDiffuse, resolution.xy, vUv );",
           "float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.009;",
           "gl_FragColor = vec4(clamp(fxaaOut.rgb + grain, 0.0, 1.0), 1.0);",
-        ].join("\n")
+        ].join("\n"),
+        "FXAAShader"
       ),
     });
   }
@@ -175,7 +196,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     smaaWeightsRT = new T.WebGLRenderTarget(1, 1, smaaOpts);
 
     smaaAreaImg = new Image();
-    smaaAreaImg.src = SMAAPass.prototype._getAreaTexture();
+    smaaAreaImg.src = smaaLookup.areaUrl;
     smaaAreaTex = new T.Texture(smaaAreaImg);
     smaaAreaTex.minFilter = T.LinearFilter;
     smaaAreaTex.generateMipmaps = false;
@@ -185,7 +206,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     };
 
     smaaSearchImg = new Image();
-    smaaSearchImg.src = SMAAPass.prototype._getSearchTexture();
+    smaaSearchImg.src = smaaLookup.searchUrl;
     smaaSearchTex = new T.Texture(smaaSearchImg);
     smaaSearchTex.minFilter = T.NearestFilter;
     smaaSearchTex.magFilter = T.NearestFilter;
@@ -221,13 +242,15 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     smaaBlendMat = new T.ShaderMaterial({
       uniforms: blendUniforms,
       vertexShader: SMAABlendShader.vertexShader,
-      fragmentShader: SMAABlendShader.fragmentShader.replace(
+      fragmentShader: patchShaderSource(
+        SMAABlendShader.fragmentShader,
         "gl_FragColor = SMAANeighborhoodBlendingPS( vUv, vOffset, tColor, tDiffuse );",
         [
           "vec4 smaaOut = SMAANeighborhoodBlendingPS( vUv, vOffset, tColor, tDiffuse );",
           "float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.009;",
           "gl_FragColor = vec4(clamp(smaaOut.rgb + grain, 0.0, 1.0), 1.0);",
-        ].join("\n")
+        ].join("\n"),
+        "SMAABlendShader"
       ),
     });
   }
@@ -237,6 +260,39 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
   const AO_FADE_MS = 140;
   let aoFade = 0.0;
   let aoLastTime = 0;
+
+  function resolveAaMode(wanted) {
+    if (wanted === "msaa4") {
+      if (imageMsaa && maxSamples >= 2) return "msaa4";
+      return smaaBlendMat ? "smaa" : fxaaMat ? "fxaa" : "none";
+    }
+    if (wanted === "smaa") {
+      return smaaBlendMat ? "smaa" : fxaaMat ? "fxaa" : "none";
+    }
+    if (wanted === "fxaa") {
+      return fxaaMat ? "fxaa" : "none";
+    }
+    return "none";
+  }
+
+  function syncQuality(nextQuality = quality) {
+    if (!nextQuality) return;
+    hasGtao = Boolean(nextQuality.gtaoEnabled) && Boolean(gtaoMat);
+    hasCs = Boolean(nextQuality.contactShadowsEnabled) && Boolean(gtaoMat);
+    hasAo = hasGtao || hasCs;
+    stillAa = resolveAaMode(nextQuality.aaMode || "none");
+    motionAa = resolveAaMode(nextQuality.motionAaMode || "none");
+    if (gtaoMat) {
+      gtaoMat.uniforms.uGtaoEnabled.value = hasGtao ? 1.0 : 0.0;
+      gtaoMat.uniforms.uCsEnabled.value = hasCs ? 1.0 : 0.0;
+    }
+    if (!hasAo) {
+      aoFade = 0.0;
+      aoLastTime = 0;
+    }
+  }
+
+  syncQuality(quality);
 
   function pass(mat, target) {
     fullscreen.material = mat;
@@ -253,6 +309,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     moving: false,
     aoImmediate: false,
     onMsaaChange,
+    syncQuality,
     isSettling() {
       return hasAo && !this.moving && this.scale === 1 && aoFade < 1.0;
     },
@@ -270,13 +327,13 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
         [blur, glowB],
         [final, ldrRT ?? null],
       ];
-      if (hasAo) {
+      if (gtaoMat) {
         passes.push([gtaoMat, aoRawRT], [aoBlurMat, aoBlurRT]);
       }
       if (usesSmaa) {
         passes.push([smaaEdgesMat, smaaEdgesRT], [smaaWeightsMat, smaaWeightsRT], [smaaBlendMat, null]);
       }
-      if (usesFxaa) {
+      if (fxaaMat) {
         passes.push([fxaaMat, null]);
       }
       const promises = [];
@@ -307,7 +364,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       }
       glowA.setSize(Math.max(1, Math.ceil(w / 4)), Math.max(1, Math.ceil(h / 4)));
       glowB.setSize(glowA.width, glowA.height);
-      if (hasAo) {
+      if (gtaoMat) {
         const aw = Math.max(1, Math.ceil(w / 2));
         const ah = Math.max(1, Math.ceil(h / 2));
         aoRawRT.setSize(aw, ah);
@@ -341,7 +398,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       uvMax.value.set((rw - 0.5) / w, (rh - 0.5) / h);
 
       if (useMsaa && imageMsaa.depthTexture) {
-        renderer.properties.get(imageMsaa).__useRenderToTexture = false;
+        disableMultisampledRTT(renderer, imageMsaa);
       }
       renderer.setRenderTarget(activeRT);
       renderer.render(scene, renderCamera);
@@ -393,7 +450,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       final.uniforms.aoTex.value = runAo ? aoBlurRT.texture : dummyWhiteTex;
       final.uniforms.uAoMix.value = aoMix;
 
-      if (activeAa === "smaa") {
+      if (activeAa === "smaa" && smaaBlendMat) {
         final.uniforms.uApplyGrain.value = 0.0;
         pass(final, ldrRT);
         renderer.getClearColor(savedClearColor);
@@ -403,7 +460,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
         pass(smaaWeightsMat, smaaWeightsRT);
         renderer.setClearColor(savedClearColor, savedAlpha);
         pass(smaaBlendMat, target);
-      } else if (activeAa === "fxaa") {
+      } else if (activeAa === "fxaa" && fxaaMat) {
         final.uniforms.uApplyGrain.value = 0.0;
         pass(final, ldrRT);
         pass(fxaaMat, target);

@@ -1,4 +1,5 @@
 import { clamp, smooth, terrainGrids, setGridContext, ground } from "../world/terrainMath.js";
+import { fetchWithRetry } from "../world/fetchBinary.js";
 
 const TREE_TILE = 230;
 const TREE_MEGA = 4;
@@ -33,7 +34,7 @@ const TINT_SPRUCE = hexLinear(0xdae8cf);
 let workerTrees = null;
 const surveyedTileCounts = new Map();
 
-function decodeTreesAndCanopy(treesBuf, treesHeader, canopyBuf, treeCanopyHeader) {
+export function decodeTreesAndCanopy(treesBuf, treesHeader, canopyBuf, treeCanopyHeader) {
   const count = treesHeader.count;
   const xOffset = treesHeader.xOffset;
   const zOffset = treesHeader.zOffset;
@@ -192,7 +193,7 @@ function buildMegasFromTiles(tiles, surveyed) {
   return { megas: outMegas, transfer };
 }
 
-self.onmessage = async (event) => {
+if (typeof self !== "undefined") self.onmessage = async (event) => {
   const { id, type, payload } = event.data;
   try {
     if (type === "loadTrees") {
@@ -303,9 +304,7 @@ self.onmessage = async (event) => {
       );
       const pool = trees.filter(([x, z]) => Math.hypot(x - cx, z - cz) > edge[sector(x, z)] - 1200);
 
-      const res = await fetch(forestFarUrl);
-      if (!res.ok) throw new Error(`Failed to fetch forest mask ${forestFarUrl}: ${res.status}`);
-      const blob = await res.blob();
+      const blob = await fetchWithRetry(forestFarUrl, { parse: (res) => res.blob() });
       const bitmap = await createImageBitmap(blob, { colorSpaceConversion: "none" });
       const W = bitmap.width;
       const H = bitmap.height;

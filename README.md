@@ -7,19 +7,22 @@ Interactive Three.js (`0.179.1`) 3D web reconstruction of **Feissons-sur-Salins*
 - **Real Alpine Relief & Multi-LOD Terrain (`src/world/`, `assets/terrain/`)** — Streamed gzip-compressed binary terrain patches (`*.bin.gz`, `grad` codec, native browser `DecompressionStream('gzip')`) with pre-baked alpine shadow/horizon and valley AO maps, micro-relief, pasture, scree, and `road` detail textures blended through custom GLSL shaders (`src/shaders/`).
 - **Surveyed & Procedural Village Architecture (`src/buildings/`)** — 176 detailed village buildings (plus 8,453 context buildings), barns, chapels, fountains, retaining walls, and stone/timber `facade` compositions paired with LiDAR-reconstructed `roof` meshes (`src/buildings/roofs.js`), analytic vertex ambient occlusion (`bakeArchitectureAO`), and calibrated PBR materials (`src/materials/`).
 - **Instanced Alpine Forest & Ground Cover (`src/foliage/`)** — Over 137,000 trees rendered via `InstancedMesh` LOD batches (`treeFade.glsl`, spherical crown normals, cutout LOD0 + detailed LOD1 with `alphaToCoverage` + `uA2c` on still `msaa4` frames) plus roadside props, boulders, and vegetation.
-- **Responsive Quality Scaling (`src/core/quality.js`)** — Automatic GPU/viewport profile selection across five tiers (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`) controlling pixel ratio caps, `lod` thresholds, `shader` complexity, GTAO/Contact Shadows, and `post`-processing passes (`src/core/postprocessing.js`).
-- **Non-Blocking Worker Loading & Cache Busting (`src/workers/`)** — Dedicated Web Workers (`terrainWorker.js`, `forestWorker.js`) fetch and decompress `.bin.gz` terrain/tree payloads off the main thread via `DecompressionStream('gzip')`, with SHA-256 content-hash `?v=<hash>` cache busting (`__METADATA_HASH__` + `assetHashes` in `metadata.json`).
-- **Lean Static Output & GitHub Pages CI (`.github/workflows/deploy-pages.yml`)** — Vite builds lean `dist/` (~11.6 MB on disk, ~10.5 MB GH Pages wire transfer; optional `.gz`/`.br` sidecars via `VITE_PRECOMPRESS=1`) with configurable `VITE_BASE` and deploys automatically on `master` or `main`.
+- **Responsive Quality Scaling (`src/core/quality.js`, `src/core/loop.js`)** — Automatic GPU/viewport profile selection across five tiers (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`) plus a runtime adaptive quality governor (`createQualityGovernor`) that steps down smoothly on sustained frame overruns, alongside dynamic monitor DPI detection (`matchMedia` DPR watcher).
+- **Resilient Worker Loading, Retries & Code Splitting (`src/workers/`, `src/world/fetchBinary.js`)** — Dedicated Web Workers (`terrainWorker.js`, `forestWorker.js`) fetch and decompress `.bin.gz` payloads off the main thread via `fetchWithRetry` + `DecompressionStream('gzip')`, terminate cleanly upon Stage 2 completion (`pool.terminate()`), surface a non-blocking French retry toast (`#stage2-toast`) on transient failures, and lazy-load heavy `facades/*` & `landmarks/*` chunks.
+- **Lean Static Output & CI (`.github/workflows/ci.yml`, `deploy-pages.yml`)** — Vite builds lean `dist/` (~11.6 MB on disk, ~10.5 MB GH Pages wire transfer; optional `.gz`/`.br` sidecars via `VITE_PRECOMPRESS=1`), verified by ESLint, Vitest unit tests, asset budget audit, and headless Playwright smoke checks.
 
 ## Quick Start
 
-Requires **Node.js 20+** (or 22 LTS) and Python 3 (only for optional `scripts/` and `tools/` audits).
+Requires **Node.js 20.19+ / 22.12+** (see `engines` in `package.json`) and Python 3 (only for optional `scripts/` and `tools/` audits).
 
 ```sh
 npm install
-npm run dev      # Local dev server with HMR (http://localhost:5173/)
-npm run build    # Production bundle + compressed assets into dist/
-npm run preview  # Preview dist/ locally (http://localhost:4173/)
+npm run dev          # Local dev server with HMR (http://localhost:5173/)
+npm run build        # Production bundle + compressed assets into dist/
+npm run preview      # Preview dist/ locally (http://localhost:4173/)
+npm run lint         # ESLint check
+npm test             # Vitest unit tests (tests/unit/)
+npm run audit:assets # Verify dist/ disk/wire budget & SHA-256 assetHashes
 ```
 
 ### Quality Profiles via URL
@@ -34,7 +37,7 @@ Append `?quality=<profile>` to force a specific preset defined in [`src/core/qua
 - **Viewpoint presets (`1`–`9`):** Smooth camera flights across nine curated viewpoints (`#chrome` HUD bar).
 - **Free camera:** `W` / `A` / `S` / `D`, `Z` / `Q` / `S` / `D`, or arrow keys to move; `PageUp` / `PageDown` for altitude; `Shift` to boost speed; mouse drag to look/orbit (right-click + drag or `Shift` + drag to pan); scroll wheel to zoom; `Esc` to exit free camera / interrupt a flight / close `#credits`; `H` to toggle HUD visibility.
 - **Overlays:** Live `#geographic-labels` bearing/altitude readout and `#credits` attribution dialog.
-- **Automation (`window.alpine`):** `ready`, `stage2Ready`, `whenFullReady`, `setView`, `pose`, `capture`, `render`, `ground`, `camera`, `renderer`, `scene`, `geo`, and `diagnostics` expose deterministic camera control, Stage 2 completion, and telemetry (`stageGroup.children[0..3]`: landscape, architecture, foliage, groundCover).
+- **Automation (`window.alpine`):** Public API (`ready`, `stage2Ready`, `whenFullReady`, `setView`, `view`, `views`, `pose`, `capture`, `render`, `ground`, `diagnostics`) exposes deterministic camera control, Stage 2 completion, and runtime telemetry. Raw internal handles (`renderer`, `scene`, `camera`, `geo`, `treeMegas`) are exposed only in `DEV` mode or with `?debug=1`.
 
 For full control details and camera coordinates, see the [User & Viewer Guide](docs/user-guide.md).
 
@@ -47,14 +50,14 @@ Feissons-3D/
 ├── package.json                # Runtime dependencies (three@0.179.1) & dev/build/preview scripts
 ├── src/                        # Single source of truth (modular ES modules + GLSL)
 │   ├── main.js                 # Bootstrap, worker orchestration, stageGroup assembly, window.alpine
-│   ├── core/                   # quality.js, loop.js, postprocessing.js, camera.js, flights.js, controls.js, renderer.js, utils.js
+│   ├── core/                   # quality.js, loop.js, postprocessing.js, threeCompat.js, camera.js, flights.js, controls.js, renderer.js, utils.js
 │   ├── world/                  # terrain.js, terrainMath.js, grids.js, fetchBinary.js, edits.js, transport.js, sky.js, lighting.js, environment.js, labels.js
 │   ├── buildings/              # builder.js, roofs.js, batch.js, primitives.js, context.js, landmarks/, facades/
 │   ├── foliage/                # trees.js, treeGeometry.js (instanced forest & crown LOD)
 │   ├── materials/              # materials.js PBR texture loading & GLSL material hooks
 │   ├── shaders/                # Custom GLSL vertex/fragment/chunk programs
 │   ├── workers/                # workerPool.js, terrainWorker.js, forestWorker.js
-│   └── ui/                     # loading.js, chrome.js, credits.js
+│   └── ui/                     # loading.js, chrome.js, credits.js, stage2Toast.js
 ├── assets/                     # Single source of truth data: .bin.gz terrain/entity payloads, metadata.json, .webp textures
 ├── docs/                       # Detailed architecture, user, and maintenance guides
 ├── scripts/                    # Offline asset baking, .bin.gz packing, SHA-256 hashing & wire audit (build_assets.py)

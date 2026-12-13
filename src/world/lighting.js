@@ -1,6 +1,7 @@
 import * as T from "three";
 import { vector } from "../core/utils.js";
 import { quality } from "../core/quality.js";
+import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.js";
 
 export const sunShadowBox = { value: new T.Vector3(-25, 10, 440) };
 
@@ -20,13 +21,12 @@ export function makeLighting({ scene, renderer, sunDirection, shadowMapSize = qu
   sun.shadow.camera.far = 1480;
   // A reversed depth buffer stores 1 - z for the orthographic shadow camera and inverts the
   // shadow comparison, so the same acne offset has the opposite sign.
-  const reversed = renderer.state.buffers.depth.getReversed();
+  const reversed = isReversedDepth(renderer);
   sun.shadow.bias = reversed ? 0.00019 : -0.00019;
   if (reversed) {
     // three.js flags a camera as reversed only when it first renders with it. The shadow
     // matrix is computed before that, so set the flag up front for the very first update.
-    sun.shadow.camera._reversedDepth = true;
-    sun.shadow.camera.updateProjectionMatrix();
+    enableCameraReversedDepth(sun.shadow.camera, true);
   }
   sun.shadow.normalBias = 0.14;
   sun.shadow.radius = 2.1;
@@ -44,4 +44,13 @@ export function placeSun(lighting, target, half, sunDirection) {
   Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.needsUpdate = true;
+}
+
+export function resizeShadowMap(lighting, size) {
+  const shadow = lighting?.sun?.shadow;
+  if (!shadow || !size || (shadow.mapSize.x === size && shadow.mapSize.y === size)) return;
+  shadow.map?.dispose();
+  shadow.map = null;
+  shadow.mapSize.set(size, size);
+  shadow.needsUpdate = true;
 }

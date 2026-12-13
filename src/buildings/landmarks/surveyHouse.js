@@ -13,8 +13,9 @@ import {
   topTri,
 } from "../primitives.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
+import { highlightedHouseId } from "./ids.js";
 
-export const highlightedHouseId = "BATIMENT0000000216583917";
+export { highlightedHouseId };
 
 export function addSurveyHouse(ctx = null) {
   const { geo, batches, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
@@ -339,8 +340,6 @@ export function addSurveyHouse(ctx = null) {
 
   // West garden grassy terrace: stone retaining wall + olive turf blend + wooden table & 5 white chairs + potager trellis
   const wallStart=[-5.80,2.88],wallEnd=[-10.15,3.92];
-  const wallLen=Math.hypot(wallEnd[0]-wallStart[0],wallEnd[1]-wallStart[1]);
-  const wallYaw=Math.atan2(wallEnd[1]-wallStart[1],wallEnd[0]-wallStart[0]);
   // One continuous wall (owner's review): 11 separate boxes each mapped the stone texture on their own
   // faces, so the joints showed as vertical seams and the stones changed size from box to box. Faces
   // are drawn with world-scaled UVs at about 1.7 times the facade scale (larger stones, as in reality).

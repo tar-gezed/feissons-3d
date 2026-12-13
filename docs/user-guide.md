@@ -4,10 +4,14 @@ Interactive 3D viewer for the Alpine village of **Feissons-sur-Salins** (Tarenta
 
 ## Starting Locally
 
+Requires **Node.js 20.19+ / 22.12+**.
+
 ```sh
 npm run dev      # Development server with HMR on http://localhost:5173/
 npm run build    # Production bundle into dist/
 npm run preview  # Serve dist/ locally on http://localhost:4173/
+npm run lint     # Run ESLint
+npm test         # Run Vitest unit tests
 ```
 
 ## Deploying to GitHub Pages
@@ -56,9 +60,10 @@ Press number keys `1` through `9` (or click any preset button in the `#chrome` H
 
 ### Deep-Link URL Parameters
 
-- `?quality=<profile>` — Force a rendering profile (see below)
+- `?quality=<profile>` — Force and lock a rendering profile (disables adaptive downgrade)
 - `?view=<id>` — Start directly on a named viewpoint (`panorama`..`vanoise`)
 - `?pose=x,y,z,tx,ty,tz[,fov]` or `#pose=...` — Open at an exact camera pose
+- `?debug` (or `?debug=1`) — Expose raw Three.js internals (`renderer`, `scene`, `camera`, `geo`, `treeMegas`) on `window.alpine` in production builds
 
 ## Quality Profiles (`?quality=...`)
 
@@ -80,14 +85,12 @@ Once initialized, the viewer exposes `window.alpine` for deterministic camera po
 - `alpine.stage2Ready` — Boolean indicating background Stage 2 streaming (roadside terrain, context buildings, masked forest) has completed.
 - `alpine.whenFullReady()` — Returns a `Promise` that resolves once Stage 2 streaming finishes.
 - `alpine.setView(viewId, { animate })` — Switch to one of the 9 named viewpoint presets (with optional smooth flight animation).
+- `alpine.view()` / `alpine.views()` — Return the current active viewpoint ID or the list of available viewpoint IDs.
 - `alpine.pose(position, target, fov, cameraUp)` — Place the camera at exact world coordinates `[x, y, z]`, look at `target`, and set vertical `fov`.
 - `alpine.capture()` — Render a clean frame at `scale = 1` and return a PNG data URL.
 - `alpine.render()` — Trigger an immediate synchronous frame render at `scale = 1`.
 - `alpine.ground(x, z)` — Query interpolated terrain elevation (`y` in scene datum coordinates) at `(x, z)`.
-- `alpine.camera()` — Return the active `THREE.PerspectiveCamera` instance.
-- `alpine.renderer` — Active `THREE.WebGLRenderer` instance.
-- `alpine.scene` — Root `THREE.Scene` instance.
-- `alpine.geo` — Decoded scene geography and survey metadata object.
-- `alpine.diagnostics()` — Return live counts and telemetry (`buildings`, `trees`, `architecture`, `draw`, `memory`, `quality`, `pixelRatio`, `motionScale`, `treeInstances`, `depth`).
+- `alpine.diagnostics()` — Return live counts and telemetry (`buildings`, `trees`, `architecture`, `draw`, `memory`, `quality`, `baseQuality`, `activeQuality`, `downgraded`, `qualityLocked`, `pixelRatio`, `motionScale`, `treeInstances`, `depth`).
+- **Debug-only (`DEV` or `?debug=1`):** `alpine.camera()`, `alpine.renderer`, `alpine.scene`, `alpine.geo`, `alpine.treeMegas`.
 
 See [Architecture Overview](architecture.md#runtime-bootstrap-and-world-modules) and [Maintenance & Tooling](maintenance.md#qa-and-review-tooling) for CLI scripts that drive `window.alpine` automatically.

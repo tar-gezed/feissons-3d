@@ -23,14 +23,9 @@ import {
 import { carpentryWorkshopId } from "../roofs.js";
 import { basin } from "./heritage.js";
 import { getBuildingContext } from "../context.js";
+import { lodgingIds, lodgingById } from "./ids.js";
 
-export const lodgingIds={
-  yodine:"BATIMENT0000000012689489", next:"BATIMENT0000000012689465",
-  tredard:"BATIMENT0000000295082984", schoolWest:"BATIMENT0000000216583896",
-  schoolNorthwest:"BATIMENT0000000216586900", schoolSoutheast:carpentryWorkshopId,
-  roadBarnWest:"BATIMENT0000000216583925", roadBarnEast:"BATIMENT0000000216583889"
-};
-export const lodgingById=new Map(Object.entries(lodgingIds).map(([name,id])=>[id,name]));
+export { lodgingIds, lodgingById };
 
 export function addLodgingFronts(sites, ctx = null) {
   const { geo, batches, architecture, ground, anisotropy, physical } = getBuildingContext(ctx);
@@ -415,7 +410,7 @@ export function addLodgingFronts(sites, ctx = null) {
       fixtureBox(F,"timber",17.6,y0+3.85,.06,.85,1.9,.10,0x7b5134);
       flight(18.7,16.6,y0+2.85);
     }
-    const p=e.at(w*.5,0,.13),y=ground(p[0],p[2]);
+    const p=e.at(w*.5,0,.13);ground(p[0],p[2]);
     const projection=([x,z])=>(x-e.a[0])*e.along[0]+(z-e.a[1])*e.along[1];
     const front=nw.edges.filter(q=>q.normal[0]*e.normal[0]+q.normal[1]*e.normal[1]>.995);
     const bands=front.map(q=>[projection(q.a),projection(q.b),q.a[2],q.b[2]])

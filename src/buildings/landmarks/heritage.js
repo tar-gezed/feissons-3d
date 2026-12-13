@@ -247,7 +247,7 @@ export function cupuleStones(context = null) {
     if(j>0)topTri(batches.sandstone,a.p,c.p,d.p,d.shade,[a.uv,c.uv,d.uv]);
   }
   const rim=rows[bands];
-  const foot=rim.map(({p:[x,y,z]},i)=>{
+  const foot=rim.map(({p:[x,_y,z]},i)=>{
     const shrink=.016+noise(i*.19)*.021;
     const fx=mix(x,cx,shrink),fz=mix(z,cz,shrink);
     return [fx,forestFloor(fx,fz)-.09,fz];
@@ -337,10 +337,9 @@ export function cupuleStones(context = null) {
   }
 }
 
-export const coveredBasins = new Map([
-  ["BATIMENT0000000216583870", [.54,.84]],
-  ["BATIMENT0000000216583930", [.12,.99]],
-]);
+import { coveredBasins } from "./ids.js";
+
+export { coveredBasins };
 
 export function addVillardOvenShelter(context = null) {
   const { batches } = getBuildingContext(context);
@@ -664,9 +663,9 @@ export function addCoveredBasins(context = null) {
       const rusty=isVillard&&(cx+47.52)*(260.35-263.48)-(cz-263.48)*(-41.12+47.52)>0;
       const rCol=color(rusty?0x9b6a4c:isVillard?0xb8bbb3:0x9c9e99);
       const rMat=rusty?"rustedZinc":roofMaterial;
-      topTri(batches[rMat],...tri,rCol,tri.map(([x,y,z])=>[x*.42,z*.39]));
+      topTri(batches[rMat],...tri,rCol,tri.map(([x,_y,z])=>[x*.42,z*.39]));
       const under=tri.map(([x,y,z])=>[x,y-.075,z]);
-      bottomTri(batches.timber,...under,color(0xa18c6d),under.map(([x,y,z])=>[x*.53,z*.37]));
+      bottomTri(batches.timber,...under,color(0xa18c6d),under.map(([x,_y,z])=>[x*.53,z*.37]));
       for(const [p,q] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){
         const k=eKey(p,q);
         if(roofEdges.has(k))roofEdges.delete(k);
@@ -865,7 +864,7 @@ export function addCoveredBasins(context = null) {
 }
 
 export function basinDuVirage(x, z, context = null) {
-  const { batches, ground } = getBuildingContext(context);
+  const { ground } = getBuildingContext(context);
   const e=segment([x-1.99,z-1.90],[x+.67,z-.51],-1),w=e.len;
   let y=ground(x,z)-.015;
   for(let j=0;j<=12;j++){

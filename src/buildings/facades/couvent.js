@@ -570,7 +570,6 @@ export function buildCouventFacade(model, _site, _ctx) {
   case 142: {
     const { edges } = _site;
     const { batches } = _ctx;
-    const { sheet } = _h;
     const entrance=edges[1],w=entrance.len;
     const timber=0x8c7962;
     const outer=u=>{
@@ -713,7 +712,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     const ridge=gable.len*.477;
     const eaves=(u)=>u<ridge?mix(76.35,79.27,u/ridge):mix(79.27,75.63,(u-ridge)/(gable.len-ridge));
     for(let i=0;i<38;i++){
-      const a=gable.len*i/38,b=gable.len*(i+1)/38,u=(a+b)*.5,y=74.16+.24*noise(i*2.07);
+      const a=gable.len*i/38,b=gable.len*(i+1)/38,y=74.16+.24*noise(i*2.07);
       facadePanel(gable,"timber",a+.014,b-.016,y,y+.05,eaves(a)-.15,eaves(b)-.15,
         color([0x929080,0x817f72,0x888679,0x77756a][i%4]),.023);
     }
@@ -1321,7 +1320,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     beam("iron",mast,tip,.047,0x7a7972,true);
     const dish=front.at(w*.69,80.54,.38);
     object(sphereGeometry,"paint",dish[0],dish[1],dish[2],.46,.39,.13,front.yaw+.28,0xd4d6ce);
-    const back=segment([-138.8,-92.6],[-149.4,-95.3],-1),v=back.len;
+    const back=segment([-138.8,-92.6],[-149.4,-95.3],-1);
     for(const f of [.23,.42,.66])window(back,f,76.64,.79,.78,0x8a6f59,true);
     door(back,.81,75.39,.92,1.82,0x9c7654);
     const flank=edges[3];
@@ -1640,7 +1639,7 @@ export function buildCouventFacade(model, _site, _ctx) {
       beam("timber",at(u,.30),at(u,-2.1),.12,0x736655);
     }
     for(const u of [start+.07,end-.07]){
-      const [x,y,z]=at(u,-.04);
+      const [x,,z]=at(u,-.04);
       beam("timber",[x,ground(x,z)+.70,z],at(u+(u<(start+end)/2?.39:-.39),-.04),.08,0x82715b);
     }
     break;
@@ -1655,7 +1654,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     break;
   }
   case 68: {
-    const { rail, eaves } = _h;
     // 409ewN / g8488f (2024): at the south end of the pink lane wall a rubble-stone round arch opens on
     // the cellar steps, below the white door of 69; the stone shows in the lower part of the wall.
     const L=segment([-107.6,-79.1],[-108.5,-86.2],1),g=u=>{const [x,,z]=L.at(u,0,.3);return ground(x,z);};
@@ -1749,7 +1747,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     for(const [f,wid,h] of [[.38,.36,2.53],[.93,.42,2.11]]){
       fixtureBox(e,"stone",w*f,71.12+h*.5,.052,wid,h,.105,0xb2a89b);
     }
-    const rear=back.len;
     window(back,.52,73.69,.45,.91,0x99775e);
     window(back,.68,72.98,.41,.83,0x927357);
     door(back,.32,67.09,.93,1.95,0x6e5543);

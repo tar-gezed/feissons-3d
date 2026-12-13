@@ -1,6 +1,7 @@
 import * as T from "three";
 import { byId } from "./utils.js";
 import { quality } from "./quality.js";
+import { installReversedDepthOpaqueSort, isReversedDepth } from "./threeCompat.js";
 import { chargement } from "../ui/loading.js";
 
 export const stage = byId("stage");
@@ -24,23 +25,7 @@ landscape.renderOrder = 1;
 groundCover.renderOrder = 2;
 
 export function setOpaqueSort(renderer) {
-  // three.js r179 orders opaque objects that share group, renderOrder and material by projected
-  // depth, ascending. With a reversed depth buffer that runs from far to near (fixed upstream in
-  // r185): draw them near to far, so the depth test rejects more of the hidden fragments. Only the
-  // order of objects changes, never what they draw.
-  if (renderer.state.buffers.depth.getReversed()) {
-    renderer.setOpaqueSort((a, b) =>
-      a.groupOrder !== b.groupOrder
-        ? a.groupOrder - b.groupOrder
-        : a.renderOrder !== b.renderOrder
-          ? a.renderOrder - b.renderOrder
-          : a.material.id !== b.material.id
-            ? a.material.id - b.material.id
-            : a.z !== b.z
-              ? b.z - a.z
-              : a.id - b.id
-    );
-  }
+  installReversedDepthOpaqueSort(renderer);
 }
 
 export function createSceneRenderer() {
@@ -63,7 +48,7 @@ export function createSceneRenderer() {
   let renderer;
   try {
     renderer = createRenderer(true);
-    if (!renderer.state.buffers.depth.getReversed()) {
+    if (!isReversedDepth(renderer)) {
       renderer.dispose();
       renderer.forceContextLoss();
       renderer = createRenderer(false);

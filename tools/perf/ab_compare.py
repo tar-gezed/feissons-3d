@@ -31,7 +31,7 @@ def run(html, caps):
         page.on("console", lambda e: errs.append(e.text) if e.type == "error" else None)
         page.on("requestfailed", lambda req: errs.append(f"requestfailed: {req.url} ({req.failure})"))
         page.on("response", lambda res: errs.append(f"http {res.status}: {res.url}") if res.status >= 400 else None)
-        page.goto(with_query_params(base_url, quality=q), timeout=120000)
+        page.goto(with_query_params(base_url, quality=q, debug="1"), timeout=120000)
         page.wait_for_function('(window.alpine?.ready && (window.alpine?.stage2Ready ?? true)) || document.querySelector("#loading")?.getAttribute("role")==="alert"', timeout=300000, polling=200)
         if not page.evaluate("Boolean(window.alpine?.ready)"):
             raise RuntimeError(f"scene failed to load ({html}): {errs}")

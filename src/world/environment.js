@@ -1,8 +1,9 @@
 import * as T from "three";
+import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.js";
 
 export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup }) {
   const halfFloat = renderer.extensions.has("EXT_color_buffer_float");
-  const reversed = renderer.state.buffers.depth.getReversed();
+  const reversed = isReversedDepth(renderer);
   const cubeRT = new T.WebGLCubeRenderTarget(256, {
     type: halfFloat ? T.HalfFloatType : T.UnsignedByteType,
     format: T.RGBAFormat,
@@ -14,8 +15,7 @@ export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup 
   const cubeCamera = new T.CubeCamera(20, 120000, cubeRT);
   cubeCamera.position.set(-25, 320, 10);
   for (const childCam of cubeCamera.children) {
-    childCam._reversedDepth = reversed;
-    childCam.updateProjectionMatrix();
+    enableCameraReversedDepth(childCam, reversed);
   }
   cubeCamera.updateMatrixWorld(true);
 
@@ -44,7 +44,7 @@ export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup 
   const prevTarget = renderer.getRenderTarget();
 
   let pmrem = null;
-  let envRT = null;
+  let envRT;
   try {
     sky.position.copy(cubeCamera.position);
     if (skyLayer) skyLayer.renderOrder = -1;

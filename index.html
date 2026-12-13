@@ -206,6 +206,11 @@ dialog::backdrop{background:#080d10bb;backdrop-filter:blur(5px)}
 }
 @media(max-width:650px),(max-height:500px){#free-camera-hint{display:none}}
 @media(prefers-reduced-motion:reduce){.hero,.site-detail,#geographic-labels{transition:none}}
+.stage2-toast{position:absolute;right:36px;bottom:108px;z-index:4;pointer-events:auto;display:flex;align-items:center;gap:10px;padding:7px 9px 7px 14px;border:1px solid var(--border);border-radius:8px;background:#131c1de6;color:var(--cream);font-size:12px;backdrop-filter:blur(14px);box-shadow:0 12px 30px #04090b66}
+.stage2-toast .control{min-height:30px;padding:0 10px;font-size:11px}
+.stage2-toast .stage2-dismiss{min-width:30px;padding:0 8px;font-size:15px;line-height:1}
+@media(max-width:900px){.stage2-toast{right:20px;bottom:98px}}
+@media(max-width:560px){.stage2-toast{left:13px;right:13px;bottom:86px;justify-content:space-between}}
 </style>
 </head>
 <body>
@@ -239,6 +244,11 @@ dialog::backdrop{background:#080d10bb;backdrop-filter:blur(5px)}
       </section>
       <nav class="dock" id="views" aria-label="Points de vue de la scène"></nav>
       <div class="meta"><span>© IGN · BD ORTHO, BD TOPO, LiDAR HD, RGE ALTI · © contributeurs OpenStreetMap</span><span><span id="orbit-camera-hint">Glisser : tourner · Pincer ou molette : zoom · Deux doigts : déplacer</span><span id="free-camera-hint">Flèches · ZQSD · WASD : explorer</span></span></div>
+    </div>
+    <div class="stage2-toast" id="stage2-toast" role="status" aria-live="polite" hidden>
+      <span id="stage2-toast-msg">Détails lointains indisponibles.</span>
+      <button type="button" class="control" id="stage2-retry">Réessayer</button>
+      <button type="button" class="control stage2-dismiss" id="stage2-dismiss" aria-label="Fermer">×</button>
     </div>
   </div>
   <section class="loading" id="loading" aria-busy="true" aria-labelledby="loading-title">

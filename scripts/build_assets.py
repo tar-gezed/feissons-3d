@@ -43,10 +43,33 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
-from PIL import Image
-from playwright.sync_api import sync_playwright
-from scipy.ndimage import distance_transform_edt, gaussian_filter, maximum_filter
+np = None
+Image = None
+sync_playwright = None
+distance_transform_edt = None
+gaussian_filter = None
+maximum_filter = None
+
+
+def _ensure_heavy_deps() -> None:
+    global np, Image, sync_playwright, distance_transform_edt, gaussian_filter, maximum_filter
+    if np is not None:
+        return
+    import numpy as _np
+    from PIL import Image as _Image
+    from playwright.sync_api import sync_playwright as _sync_playwright
+    from scipy.ndimage import (
+        distance_transform_edt as _edt,
+        gaussian_filter as _gaussian_filter,
+        maximum_filter as _maximum_filter,
+    )
+
+    np = _np
+    Image = _Image
+    sync_playwright = _sync_playwright
+    distance_transform_edt = _edt
+    gaussian_filter = _gaussian_filter
+    maximum_filter = _maximum_filter
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS_DIR = ROOT / "assets"
@@ -1790,6 +1813,8 @@ def main() -> None:
         total = measure_dist_budget()
         assert total <= M5E_WIRE_BUDGET_BYTES, f"Active GH Pages wire transfer {total} > {M5E_WIRE_BUDGET_BYTES}!"
         return
+
+    _ensure_heavy_deps()
 
     ran_partial = False
     if "--repack-gz" in args or "--hash-assets" in args:

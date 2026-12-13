@@ -80,7 +80,8 @@ def main():
         for target in targets:
             label = target_label(target)
             with open_target_url(target, force_http=True) as base_url:
-                url = with_query_params(base_url, quality=quality_opt) if quality_opt else base_url
+                params = {"quality": quality_opt, "debug": "1"} if quality_opt else {"debug": "1"}
+                url = with_query_params(base_url, **params)
                 parsed = urlsplit(url)
                 reverse_spec = None
                 if parsed.hostname in ("127.0.0.1", "localhost") and parsed.port:

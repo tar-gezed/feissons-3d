@@ -326,7 +326,7 @@ export function buildVillardFacade(model, _site, _ctx) {
   }
   case 28: {
     const { window, door, sheet } = _h;
-    const north=segment([-112.66,281.85],[-103.8,285.7],1),w=north.len;
+    const north=segment([-112.66,281.85],[-103.8,285.7],1);
     for(const [f,y,width,height] of [[.095,-10.05,.65,.56],[.412,-9.62,.67,.79],[.746,-10.04,.58,.72]]){
       window(north,f,y,width,height,0x9e8267);
     }
@@ -336,7 +336,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     // arched loggia, white roughcast in the middle under a stepped board storey, a long gallery with
     // pierced balusters reached by a short stair, and a tall plank barn door on the south bays.
     const east=segment([-103.8,285.7],[-102.5,301.9],1),el=east.len;
-    const eave=u=>mix(-12.71,-12.89,u/el),foot=u=>{const [x,,z]=east.at(u,0,.3);return ground(x,z)-.12;};
+    const foot=u=>{const [x,,z]=east.at(u,0,.3);return ground(x,z)-.12;};
     const sage=color(0x98a283);
     facadePanel(east,"plaster",.03,6.0,foot(.03),foot(6.0),-12.35,-12.35,sage,.025);
     facadePanel(east,"plaster",6.0,9.8,foot(6.0),foot(9.8),-13.5,-13.5,sage,.025);
@@ -426,7 +426,7 @@ export function buildVillardFacade(model, _site, _ctx) {
       facadePanel(e,"plaster",0,end,-10.3,-10.3,-7.42,-7.42,render,.02);
     }
     const sw=segment([-108.9,252.0],[-116.8,245.3],1),se=segment([-106.0,248.3],[-108.9,252.0],1);
-    const ax=segment([-98.7,254.2],[-106.0,248.3],1),shutter=0xb0663e,rail=0x857563;
+    const ax=segment([-98.7,254.2],[-106.0,248.3],1),rail=0x857563;
     const foot=(e,u)=>{const [x,,z]=e.at(u,0,.4);return ground(x,z);};
     fittedBalcony(sw,5.17,-10.25,10.6,1.45,rail);
     fittedBalcony(sw,7.6,-7.35,4.0,1.0,rail);
@@ -647,7 +647,7 @@ export function buildVillardFacade(model, _site, _ctx) {
   }
   case 55: {
     const { batches } = _ctx;
-    const { window, door, chimney, sheet, rail, metalRail } = _h;
+    const { window, door, chimney, sheet, metalRail } = _h;
     {
       // 8oNLYp (2024), columns projected on the road gable: two honey timber garage doors with a carved
       // medallion, separated by a stone pier, under a timber lintel, opening onto the asphalt forecourt.
@@ -1448,7 +1448,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     break;
   }
   case 88: {
-    const { center } = _site;
     const { face, window, door } = _h;
     const front=face(-.91,.41),side=face(.40,.92),w=front.len;
     const wood=0x816149,railWood=0x705245,carving=piercedBaluster();
@@ -1727,7 +1726,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     door(north,.74,-26.05,3.55,3.37,0x996952,.12);
     fixtureBox(north,"block",north.len*.74,-22.68,.095,3.74,.19,.17,0xb7ae9e);
     for(const f of [-.49,.49])fixtureBox(north,"block",north.len*.74+3.71*f,-24.37,.13,.17,3.37,.18,0xa9a498);
-    const bay=face(-1,-.07),floor=-26.14;
+    face(-1,-.07);const floor=-26.14;
     const deck=[[-108.64,325.15],[-105.05,325.72],[-105.31,330.51],[-108.99,329.76]];
     polygonSurface(deck,batches.block,color(0xb1aa9b),()=>floor);
     for(let i=0;i<deck.length;i++){

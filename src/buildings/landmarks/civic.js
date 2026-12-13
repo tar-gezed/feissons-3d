@@ -18,17 +18,12 @@ import {
   signedArea,
   surveyWalls,
   textSign,
-  topTri,
   windowFrame,
 } from "../primitives.js";
 import { getBuildingContext } from "../context.js";
+import { civicParts } from "./ids.js";
 
-export const civicParts = new Set([
-  "BATIMENT0000000216583908",
-  "BATIMENT0000002008963814",
-  "BATIMENT0000000216583907",
-  "BATIMENT0000000295082975",
-]);
+export { civicParts };
 
 export function addCivicCampus(ctx = null) {
   const { geo, batches, ground } = getBuildingContext(ctx);

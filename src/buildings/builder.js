@@ -1,6 +1,6 @@
 import * as T from "three";
 import { clamp, color, mix, noise, seedRandom, timeSlicer } from "../core/utils.js";
-import { Batch, splitIntoTiles, splitIntoTilesAsync, bakeArchitectureAO, bakeArchitectureAOAsync } from "./batch.js";
+import { Batch, splitIntoTilesAsync, bakeArchitectureAOAsync } from "./batch.js";
 import {
   addProfileRoof,
   balcony,
@@ -34,22 +34,22 @@ import {
   roofHeightAt,
   roofWallSpans,
 } from "./roofs.js";
-import { addStreetFacade, bindFacades, streetFacades, villardBarnArches } from "./facades/index.js";
-import { civicParts } from "./landmarks/civic.js";
-import { addVillardWoodShed, coveredBasins } from "./landmarks/heritage.js";
-import {
-  addAboveD89bChalet,
-  addLaneEndChalet,
-  addLowerLaneWorkshop,
-  addLowerVillardChalet,
-  addRoadsideBasin140,
-  addVillardOrchardChalet,
-  addVillardTrackShelter,
-  addVirageChalet,
-} from "./landmarks/houses.js";
-import { lodgingById } from "./landmarks/lodging.js";
-import { addSharedStonePorch } from "./landmarks/roadside.js";
-import { highlightedHouseId } from "./landmarks/surveyHouse.js";
+import { addStreetFacade, bindFacades, preloadFacades, streetFacades, villardBarnArches } from "./facades/index.js";
+import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./landmarks/ids.js";
+
+let landmarksCache = null;
+let landmarksPromise = null;
+
+export function loadLandmarks() {
+  if (landmarksCache) return Promise.resolve(landmarksCache);
+  if (!landmarksPromise) {
+    landmarksPromise = import("./landmarks/index.js").then((mod) => {
+      landmarksCache = mod;
+      return mod;
+    });
+  }
+  return landmarksPromise;
+}
 
 export const CONTEXT_CELL_SIZE = 1500;
 
@@ -73,19 +73,26 @@ export async function addBuildings(ctx = null, list = null) {
   // Savoie PCRS 5 cm shows only tree cover there and Street View sDH9N / Z48HXH (13 m, Oct. 2024) show
   // the hedge and nothing above it. It stood as a lone stone tower: left out.
   const vacantFootprints=resolved.vacantFootprints??new Set([...(geo.surveyedVacantFootprints??[]),"BATIMENT0000000216586930"]);
+  const items = list ?? geo.buildings;
+  const needsDetailed = items.some((b) => b[5] || b[8]);
+  let landmarks = landmarksCache;
+  if (needsDetailed) {
+    const [, loadedLandmarks] = await Promise.all([preloadFacades(), loadLandmarks()]);
+    landmarks = loadedLandmarks;
+  }
   const slice = passedSlice ?? timeSlicer();
-  for (const [rings, roof, base, rgb, style, near, landmark, axis, fid] of list ?? geo.buildings) {
+  for (const [rings, roof, base, rgb, style, near, landmark, axis, fid] of items) {
     await slice();
     if(vacantFootprints.has(fid))continue;
-    if(fid==="BATIMENT0000000216583934"){addRoadsideBasin140(resolved);continue;}
-    if(fid==="BATIMENT0000000216583868"){addVirageChalet(resolved);continue;}
-    if(fid==="BATIMENT0000000216583933"){addVillardWoodShed(resolved);continue;}
-    if(fid==="BATIMENT0000000216583912"){addVillardTrackShelter(resolved);continue;}
-    if(fid==="BATIMENT0000000216583919"){addVillardOrchardChalet(resolved);continue;}
-    if(fid==="BATIMENT0000000295082920"){addLaneEndChalet(resolved);continue;}
-    if(fid==="BATIMENT0000000216583900"){addLowerLaneWorkshop(resolved);continue;}
-    if(fid==="BATIMENT0000000216583928"){addAboveD89bChalet(resolved);continue;}
-    if(fid==="BATIMENT0000000334738873"){addLowerVillardChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000216583934"){landmarks.addRoadsideBasin140(resolved);continue;}
+    if(fid==="BATIMENT0000000216583868"){landmarks.addVirageChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000216583933"){landmarks.addVillardWoodShed(resolved);continue;}
+    if(fid==="BATIMENT0000000216583912"){landmarks.addVillardTrackShelter(resolved);continue;}
+    if(fid==="BATIMENT0000000216583919"){landmarks.addVillardOrchardChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000295082920"){landmarks.addLaneEndChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000216583900"){landmarks.addLowerLaneWorkshop(resolved);continue;}
+    if(fid==="BATIMENT0000000216583928"){landmarks.addAboveD89bChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000334738873"){landmarks.addLowerVillardChalet(resolved);continue;}
     if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.villardComplex.id||fid===geo.josephBarn.id||fid===geo.farm101.id||civicParts.has(fid)||coveredBasins.has(fid))continue;
     const scan=geo.roofScans[fid];
     const reconstructed=scan?.streetModel?null:geo.reconstructedRoofs[fid];
@@ -340,7 +347,7 @@ export async function addBuildings(ctx = null, list = null) {
             }
           }
         }
-        if(sharedPorch)addSharedStonePorch(e, resolved);
+        if(sharedPorch)landmarks.addSharedStonePorch(e, resolved);
         const customFront=street&&(street.number!==132||e.normal[1]>.85);
         if(!close||landmark||isVillardChapel||presbytery||modernHall||lodging||customFront||sharedPorch||j>0||e.len<2.2)continue;
         const low=Math.max(ground(e.at(e.len*.5,0,.3)[0],e.at(e.len*.5,0,.3)[2]),base);
@@ -570,196 +577,221 @@ export function createContextBuildingSystem({ quality, architecture, onBuilt = n
   let lastCamX = NaN;
   let lastCamZ = NaN;
 
-  async function build(args) {
-    const {
-      near0Buildings,
-      geo,
-      mats,
-      ground,
-      anisotropy,
-      physical,
-      terrainGrids,
-    } = args;
-    const shadow = args.shadow !== undefined ? Boolean(args.shadow) : Boolean(quality.contextBuildingsShadow);
-    if (!near0Buildings.length) {
-      built = true;
-      pendingArgs = null;
-      contextGroup.visible = false;
-      lastEnabled = false;
-      return;
-    }
-    if (!quality.contextBuildingsEnabled) {
-      pendingArgs = args;
-      contextGroup.visible = false;
-      lastEnabled = false;
-      return;
-    }
-    if (built) return;
-    pendingArgs = null;
+  function build(args) {
+    if (built) return Promise.resolve();
+    if (buildingPromise) return buildingPromise;
 
-    const finiteCells = Number.isFinite(quality.contextBuildingsDistance);
-    const cellSize = finiteCells ? CONTEXT_CELL_SIZE : Infinity;
-    const buckets = new Map();
-    for (const b of near0Buildings) {
-      const rings = b[0];
-      const ring = rings[0];
-      let sx = 0;
-      let sz = 0;
-      for (const p of ring) {
-        sx += p[0];
-        sz += p[1];
-      }
-      const cx = sx / ring.length;
-      const cz = sz / ring.length;
-      const ix = finiteCells ? Math.floor(cx / cellSize) : 0;
-      const iz = finiteCells ? Math.floor(cz / cellSize) : 0;
-      const key = finiteCells ? `${ix}_${iz}` : "all";
-      let cell = buckets.get(key);
-      if (!cell) {
-        cell = {
-          key,
-          ix,
-          iz,
-          buildings: [],
-          minX: Infinity,
-          maxX: -Infinity,
-          minZ: Infinity,
-          maxZ: -Infinity,
-        };
-        buckets.set(key, cell);
-      }
-      cell.buildings.push(b);
-      for (const r of rings) {
-        for (const p of r) {
-          if (p[0] < cell.minX) cell.minX = p[0];
-          if (p[0] > cell.maxX) cell.maxX = p[0];
-          if (p[1] < cell.minZ) cell.minZ = p[1];
-          if (p[1] > cell.maxZ) cell.maxZ = p[1];
-        }
-      }
-    }
-
-    const frontMat = (m) => {
-      const c = m.clone();
-      c.side = T.FrontSide;
-      if (m.onBeforeCompile) c.onBeforeCompile = m.onBeforeCompile;
-      if (m.customProgramCacheKey) c.customProgramCacheKey = m.customProgramCacheKey;
-      return c;
-    };
-    const stage2Batches = {
-      plaster: new Batch(frontMat(mats.plaster), contextGroup),
-      zinc: new Batch(frontMat(mats.zinc), contextGroup),
-      slate: new Batch(frontMat(mats.slate), contextGroup),
-    };
-    const sharedExtensions = new Set(
-      Object.values(geo.roofScans).flatMap((scan) => scan.joinedFootprints ?? (scan.joinedFootprint ? [scan.joinedFootprint] : []))
-    );
-    const vacantFootprints = new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930"]);
-    const slice = args.slice ?? timeSlicer(4);
-
-    for (const cell of buckets.values()) {
-      await slice();
-      const cellGroup = new T.Group();
-      cellGroup.name = `contextCell_${cell.key}`;
-      cellGroup.userData.isContext = true;
-      cellGroup.matrixAutoUpdate = false;
-
-      for (const batch of Object.values(stage2Batches)) batch.parent = cellGroup;
-      bindPrimitives({ batches: stage2Batches, architecture: cellGroup, ground, anisotropy, physical });
-      const cellCtx = {
+    const promise = (async () => {
+      const {
+        near0Buildings,
         geo,
-        batches: stage2Batches,
-        architecture: cellGroup,
+        mats,
         ground,
         anisotropy,
         physical,
         terrainGrids,
-        sharedExtensions,
-        vacantFootprints,
-        slice,
+      } = args;
+      const shadow = args.shadow !== undefined ? Boolean(args.shadow) : Boolean(quality.contextBuildingsShadow);
+      if (!near0Buildings.length) {
+        built = true;
+        pendingArgs = null;
+        contextGroup.visible = false;
+        lastEnabled = false;
+        return;
+      }
+      if (!quality.contextBuildingsEnabled) {
+        pendingArgs = args;
+        contextGroup.visible = false;
+        lastEnabled = false;
+        return;
+      }
+      pendingArgs = null;
+
+      const finiteCells = Number.isFinite(quality.contextBuildingsDistance);
+      const cellSize = finiteCells ? CONTEXT_CELL_SIZE : Infinity;
+      const buckets = new Map();
+      for (const b of near0Buildings) {
+        const rings = b[0];
+        const ring = rings[0];
+        let sx = 0;
+        let sz = 0;
+        for (const p of ring) {
+          sx += p[0];
+          sz += p[1];
+        }
+        const cx = sx / ring.length;
+        const cz = sz / ring.length;
+        const ix = finiteCells ? Math.floor(cx / cellSize) : 0;
+        const iz = finiteCells ? Math.floor(cz / cellSize) : 0;
+        const key = finiteCells ? `${ix}_${iz}` : "all";
+        let cell = buckets.get(key);
+        if (!cell) {
+          cell = {
+            key,
+            ix,
+            iz,
+            buildings: [],
+            minX: Infinity,
+            maxX: -Infinity,
+            minZ: Infinity,
+            maxZ: -Infinity,
+          };
+          buckets.set(key, cell);
+        }
+        cell.buildings.push(b);
+        for (const r of rings) {
+          for (const p of r) {
+            if (p[0] < cell.minX) cell.minX = p[0];
+            if (p[0] > cell.maxX) cell.maxX = p[0];
+            if (p[1] < cell.minZ) cell.minZ = p[1];
+            if (p[1] > cell.maxZ) cell.maxZ = p[1];
+          }
+        }
+      }
+
+      const frontMat = (m) => {
+        const c = m.clone();
+        c.side = T.FrontSide;
+        if (m.onBeforeCompile) c.onBeforeCompile = m.onBeforeCompile;
+        if (m.customProgramCacheKey) c.customProgramCacheKey = m.customProgramCacheKey;
+        return c;
       };
-      await addBuildings(cellCtx, cell.buildings);
+      const stage2Batches = {
+        plaster: new Batch(frontMat(mats.plaster), contextGroup),
+        zinc: new Batch(frontMat(mats.zinc), contextGroup),
+        slate: new Batch(frontMat(mats.slate), contextGroup),
+      };
+      const sharedExtensions = new Set(
+        Object.values(geo.roofScans).flatMap((scan) => scan.joinedFootprints ?? (scan.joinedFootprint ? [scan.joinedFootprint] : []))
+      );
+      const vacantFootprints = new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930"]);
+      const slice = args.slice ?? timeSlicer(4);
 
-      const cellEntries = [];
-      for (const [matKey, batch] of Object.entries(stage2Batches)) {
-        await slice();
-        const geometry = await batch.buildIndexedGeometryAsync(slice);
-        if (geometry) cellEntries.push({ key: matKey, batch, geometry });
-      }
-      await bakeArchitectureAOAsync(cellEntries, ground, slice);
-      for (const { key: matKey, batch, geometry } of cellEntries) {
-        await slice();
-        const mesh = batch.commitGeometry(geometry, shadow, shadow);
-        if (!mesh) continue;
-        mesh.name = `context_${matKey}_${cell.key}`;
-        mesh.userData.isContext = true;
-        mesh.updateMatrix();
-        mesh.matrixAutoUpdate = false;
-      }
+      const addedCells = [];
+      let currentCellGroup = null;
+      try {
+        for (const cell of buckets.values()) {
+          await slice();
+          const cellGroup = new T.Group();
+          currentCellGroup = cellGroup;
+          cellGroup.name = `contextCell_${cell.key}`;
+          cellGroup.userData.isContext = true;
+          cellGroup.matrixAutoUpdate = false;
 
-      await splitIntoTilesAsync(cellGroup, slice);
-      const meshes = [];
-      for (const obj of cellGroup.children) {
-        if (!obj.isMesh) continue;
-        obj.userData.isContext = true;
-        obj.updateMatrix();
-        obj.matrixAutoUpdate = false;
-        meshes.push(obj);
-      }
-      cellGroup.updateMatrix();
-      await slice();
-      contextGroup.add(cellGroup);
+          for (const batch of Object.values(stage2Batches)) batch.parent = cellGroup;
+          bindPrimitives({ batches: stage2Batches, architecture: cellGroup, ground, anisotropy, physical });
+          const cellCtx = {
+            geo,
+            batches: stage2Batches,
+            architecture: cellGroup,
+            ground,
+            anisotropy,
+            physical,
+            terrainGrids,
+            sharedExtensions,
+            vacantFootprints,
+            slice,
+          };
+          await addBuildings(cellCtx, cell.buildings);
 
-      if (!finiteCells) {
-        for (const m of meshes) {
-          if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-          const bs = m.geometry.boundingSphere;
-          contextCells.push({
-            group: cellGroup,
-            sharedGroup: true,
-            meshes: [m],
-            cx: bs ? bs.center.x : (cell.minX + cell.maxX) * 0.5,
-            cz: bs ? bs.center.z : (cell.minZ + cell.maxZ) * 0.5,
-            radiusXZ: bs ? bs.radius : Math.hypot(cell.maxX - cell.minX, cell.maxZ - cell.minZ) * 0.5,
-            visible: true,
+          const cellEntries = [];
+          for (const [matKey, batch] of Object.entries(stage2Batches)) {
+            await slice();
+            const geometry = await batch.buildIndexedGeometryAsync(slice);
+            if (geometry) cellEntries.push({ key: matKey, batch, geometry });
+          }
+          await bakeArchitectureAOAsync(cellEntries, ground, slice);
+          for (const { key: matKey, batch, geometry } of cellEntries) {
+            await slice();
+            const mesh = batch.commitGeometry(geometry, shadow, shadow);
+            if (!mesh) continue;
+            mesh.name = `context_${matKey}_${cell.key}`;
+            mesh.userData.isContext = true;
+            mesh.updateMatrix();
+            mesh.matrixAutoUpdate = false;
+          }
+
+          await splitIntoTilesAsync(cellGroup, slice);
+          const meshes = [];
+          for (const obj of cellGroup.children) {
+            if (!obj.isMesh) continue;
+            obj.userData.isContext = true;
+            obj.updateMatrix();
+            obj.matrixAutoUpdate = false;
+            meshes.push(obj);
+          }
+          cellGroup.updateMatrix();
+          await slice();
+          contextGroup.add(cellGroup);
+          addedCells.push(cellGroup);
+          currentCellGroup = null;
+
+          if (!finiteCells) {
+            for (const m of meshes) {
+              if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+              const bs = m.geometry.boundingSphere;
+              contextCells.push({
+                group: cellGroup,
+                sharedGroup: true,
+                meshes: [m],
+                cx: bs ? bs.center.x : (cell.minX + cell.maxX) * 0.5,
+                cz: bs ? bs.center.z : (cell.minZ + cell.maxZ) * 0.5,
+                radiusXZ: bs ? bs.radius : Math.hypot(cell.maxX - cell.minX, cell.maxZ - cell.minZ) * 0.5,
+                visible: true,
+              });
+            }
+          } else {
+            contextCells.push({
+              group: cellGroup,
+              sharedGroup: false,
+              meshes,
+              cx: (cell.minX + cell.maxX) * 0.5,
+              cz: (cell.minZ + cell.maxZ) * 0.5,
+              radiusXZ: Math.hypot(cell.maxX - cell.minX, cell.maxZ - cell.minZ) * 0.5,
+              visible: true,
+            });
+          }
+        }
+      } catch (err) {
+        if (currentCellGroup) {
+          currentCellGroup.traverse((o) => {
+            if (o.isMesh) o.geometry?.dispose();
           });
         }
-      } else {
-        contextCells.push({
-          group: cellGroup,
-          sharedGroup: false,
-          meshes,
-          cx: (cell.minX + cell.maxX) * 0.5,
-          cz: (cell.minZ + cell.maxZ) * 0.5,
-          radiusXZ: Math.hypot(cell.maxX - cell.minX, cell.maxZ - cell.minZ) * 0.5,
-          visible: true,
-        });
+        for (const cg of addedCells) {
+          contextGroup.remove(cg);
+          cg.traverse((o) => {
+            if (o.isMesh) o.geometry?.dispose();
+          });
+        }
+        contextCells.length = 0;
+        throw err;
       }
-    }
 
-    built = true;
-    contextGroup.visible = Boolean(quality.contextBuildingsEnabled);
-    contextGroup.updateMatrixWorld(true);
-    lastEnabled = null;
-    lastMaxDist = null;
-    lastCamX = NaN;
-    lastCamZ = NaN;
+      built = true;
+      contextGroup.visible = Boolean(quality.contextBuildingsEnabled);
+      contextGroup.updateMatrixWorld(true);
+      lastEnabled = null;
+      lastMaxDist = null;
+      lastCamX = NaN;
+      lastCamZ = NaN;
+    })().finally(() => {
+      if (buildingPromise === promise) buildingPromise = null;
+    });
+    buildingPromise = promise;
+    return promise;
   }
 
   function updateContextBuildings(camera) {
     if (!built) {
       if (quality.contextBuildingsEnabled && pendingArgs && !buildingPromise) {
-        const args = pendingArgs;
-        buildingPromise = build(args)
+        build(pendingArgs)
           .then(() => {
             onBuilt?.();
             updateContextBuildings(camera);
           })
           .catch((err) => {
             console.error("Lazy context buildings build failed:", err);
-          })
-          .finally(() => {
-            buildingPromise = null;
           });
       }
       return;

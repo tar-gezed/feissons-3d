@@ -21,6 +21,7 @@ export function createLoop({
   framedFov,
   cameraPose,
   viewpoints,
+  governor = null,
 }) {
   const reducedFlightMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // Layout of the stage and of the interface boxes the labels avoid. Reading it in the render
@@ -43,8 +44,13 @@ export function createLoop({
 
   let controlsReady = false;
   let pendingFrame = 0;
+  let autoScheduledNext = false;
+  let lastFrameNow = 0;
   let motionUntil = 0;
   let settleTimer = 0;
+  let dprMediaQuery = null;
+  let onDprChange = null;
+  let lastWatchedDpr = typeof window !== "undefined" ? window.devicePixelRatio : 1;
   let applyPointerDrag = () => {};
   let drawGeographicLabels = () => {};
   let advanceExploration = () => false;
@@ -76,7 +82,7 @@ export function createLoop({
     resolution.last = now;
   }
 
-  function resize() {
+  function applyResize() {
     const w = Math.max(1, stage.clientWidth);
     const h = Math.max(1, stage.clientHeight);
     stageLayout.w = w;
@@ -102,13 +108,71 @@ export function createLoop({
     }
     camera.updateProjectionMatrix();
     post.resize(Math.round(w * dpr), Math.round(h * dpr));
+  }
+
+  function resize() {
+    applyResize();
     invalidate();
   }
 
-  function invalidate() {
+  function cleanupDprWatcher() {
+    if (dprMediaQuery && onDprChange) {
+      if (typeof dprMediaQuery.removeEventListener === "function") {
+        dprMediaQuery.removeEventListener("change", onDprChange);
+      } else {
+        dprMediaQuery.removeListener?.(onDprChange);
+      }
+    }
+    dprMediaQuery = null;
+    onDprChange = null;
+  }
+
+  function watchDpr() {
+    cleanupDprWatcher();
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const dpr = window.devicePixelRatio;
+    if (!Number.isFinite(dpr) || dpr <= 0) return;
+    lastWatchedDpr = dpr;
+    const mql = window.matchMedia(`(resolution: ${dpr}dppx)`);
+    onDprChange = () => {
+      watchDpr();
+      resize();
+    };
+    dprMediaQuery = mql;
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", onDprChange, { once: true });
+    } else {
+      mql.addListener?.(onDprChange);
+    }
+  }
+  watchDpr();
+
+  const onVisibilityChange = () => {
+    lastFrameNow = 0;
+    autoScheduledNext = false;
+    governor?.onVisibilityChange?.(typeof document !== "undefined" ? document.hidden : false);
+  };
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+  }
+
+  function invalidate(fromLoop = false) {
     if (pendingFrame || !controlsReady) return;
+    const isContinuous = Boolean(fromLoop && autoScheduledNext);
+    autoScheduledNext = false;
     pendingFrame = requestAnimationFrame((now) => {
       pendingFrame = 0;
+      if (
+        typeof window !== "undefined" &&
+        Number.isFinite(window.devicePixelRatio) &&
+        window.devicePixelRatio > 0 &&
+        window.devicePixelRatio !== lastWatchedDpr
+      ) {
+        watchDpr();
+        applyResize();
+      }
+      const intervalMs = lastFrameNow > 0 ? now - lastFrameNow : 0;
+      lastFrameNow = now;
       applyPointerDrag();
       const { camera, cameraFlight } = cameraState;
       let isFirstFlightFrame = false;
@@ -138,6 +202,7 @@ export function createLoop({
       const exploring = advanceExploration(now);
       camera.updateMatrixWorld();
       const treeBudget = sunPlacedThisFrame ? 0 : cameraState.cameraFlight ? 1 : 2;
+      const renderStart = performance.now();
       const { built: builtTrees, pending: pendingTrees } = updateTreeLevels(camera, treeBudget);
       if (cameraState.cameraFlight && !sunPlacedThisFrame && builtTrees === 0) {
         stepTreePrewarm(1);
@@ -147,6 +212,7 @@ export function createLoop({
       post.moving = moving;
       post.scale = moving ? resolution.scale : 1;
       post.render();
+      const renderCpuMs = performance.now() - renderStart;
       if (isFirstFlightFrame && cameraState.cameraFlight === cameraFlight) {
         cameraFlight.lastNow = performance.now();
       }
@@ -160,9 +226,31 @@ export function createLoop({
         resolution.cooldown = 0;
         resolution.scale = clamp(quality.motionScale[0], resolution.min, resolution.max);
       }
+      governor?.recordFrame({
+        intervalMs,
+        renderCpuMs,
+        isContinuous,
+        hidden: typeof document !== "undefined" ? document.hidden : false,
+      });
       if (!cameraState.cameraFlight) drawGeographicLabels();
-      if (cameraState.cameraFlight || exploring || pendingTrees > 0 || post.isSettling?.()) invalidate();
+      if (cameraState.cameraFlight || exploring || pendingTrees > 0 || post.isSettling?.()) {
+        autoScheduledNext = true;
+        invalidate(true);
+      }
     });
+  }
+
+  function dispose() {
+    cleanupDprWatcher();
+    layoutObserver.disconnect();
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
+    if (pendingFrame) {
+      cancelAnimationFrame(pendingFrame);
+      pendingFrame = 0;
+    }
+    clearTimeout(settleTimer);
   }
 
   return {
@@ -172,6 +260,7 @@ export function createLoop({
     adaptResolution,
     resize,
     invalidate,
+    dispose,
     isControlsReady: () => controlsReady,
     setControlsReady: (v) => {
       controlsReady = v;

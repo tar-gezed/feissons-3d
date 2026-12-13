@@ -160,7 +160,9 @@ export function createControls({
       try {
         if (document.fullscreenElement) await document.exitFullscreen();
         else await stage.requestFullscreen();
-      } catch {}
+      } catch {
+        // Ignore fullscreen rejection (e.g., user gesture or unsupported environment)
+      }
     });
     document.addEventListener("keydown", (event) => {
       if (!loop.isControlsReady() || event.defaultPrevented || event.isComposing) return;

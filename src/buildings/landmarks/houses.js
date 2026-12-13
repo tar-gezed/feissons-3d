@@ -187,7 +187,7 @@ export function addVillardTrackShelter(ctx = null) {
   const roof=(corners,height,shade)=>{
     const vertices=corners.map(p=>at(p,height)),base=vertices[0];
     const along=vector(vertices[1][0]-base[0],0,vertices[1][2]-base[2]).normalize();
-    const uv=vertices.map(([x,y,z])=>{
+    const uv=vertices.map(([x,_y,z])=>{
       const dx=x-base[0],dz=z-base[2];
       return [dx*along.x+dz*along.z,(-dx*along.z+dz*along.x)*1.22];
     });
@@ -426,7 +426,7 @@ export function addLaneEndChalet(ctx = null) {
   box("zinc",...pos(chimney,chimneyY+.76),.82,.12,.73,.35,0x676964);
   const corners=[[172.97,159.39],[183.00,155.58],ridge(184.49),[186.60,166.40],[176.64,170.11],ridge(174.68)];
   const edges=corners.map((a,i)=>segment(a,corners[(i+1)%corners.length],1));
-  for(const [i,e] of edges.entries()){
+  for(const [,e] of edges.entries()){
     const a=ground(...e.a)-.18,b=ground(...e.b)-.18;
     facadePanel(e,"stone",0,e.len,a,b,Math.max(a,45.22),Math.max(b,45.22),stone);
     facadePanel(e,"plaster",0,e.len,Math.max(a,45.22),Math.max(b,45.22),47.54,47.54,render);
@@ -930,7 +930,7 @@ export function addVirageChalet(ctx = null) {
     }
   }
   const roof=geo.reconstructedRoofs["BATIMENT0000000216583868"];
-  const uv=([x,y,z])=>[(x*.408-z*.913)*.49,(x*.913+z*.408)*.27];
+  const uv=([x,_y,z])=>[(x*.408-z*.913)*.49,(x*.913+z*.408)*.27];
   addReconstructedRoof(roof, "zinc", color(0x858b8a), color(0xa1a29a), boards, uv, false, null, ctx);
   const lowRoof=[[-.59,-3.19],[.22,-3.19],[.29,4.45],[13.98,4.45],[13.87,12.30],[-.63,12.20]];
   const flat=lowRoof.map(([u,v])=>at(u,v));

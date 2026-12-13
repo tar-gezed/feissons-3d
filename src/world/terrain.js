@@ -2,7 +2,7 @@ import * as T from "three";
 import { clamp, mix, smooth, seedRandom, inBox } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 import { chargement } from "../ui/loading.js";
-import { releaseOnUpload, splitIntoTiles, splitIntoTilesAsync } from "../buildings/batch.js";
+import { releaseOnUpload, splitIntoTilesAsync } from "../buildings/batch.js";
 import { physical } from "../materials/materials.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
@@ -12,10 +12,7 @@ import terrainFarGLSL from "../shaders/terrainFar.glsl?raw";
 import {
   assetUrl,
   terrainGrids,
-  sampleGrid,
   detailAreas,
-  edgeSmoothing,
-  ground,
   villageSurfaceBox,
 } from "./grids.js";
 import { cutBox } from "./terrainMath.js";
@@ -655,19 +652,20 @@ async function runWorkerMeshJobs(pool, jobs) {
   return responses.flatMap((r) => r.jobs);
 }
 
-export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, landscape, pool, renderer = null }) {
-  const far = terrainGrids.get("far");
-  const mid = terrainGrids.get("mid");
-  const core = terrainGrids.get("core");
-  const housePatch = terrainGrids.get("home");
-  const crossPatch = terrainGrids.get("crossDetail");
-  const patches = detailAreas.map((k) => terrainGrids.get(k));
+export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAreas } = {}) {
+  const far = grids.get("far");
+  const mid = grids.get("mid");
+  const core = grids.get("core");
+  const housePatch = grids.get("home");
+  const crossPatch = grids.get("crossDetail");
+  const patches = areas.map((k) => grids.get(k));
 
   const jobs = [];
   let jobId = 0;
+  const nextId = () => jobId++;
   for (const area of ringAreas(far.box, mid.box)) {
     jobs.push({
-      id: jobId++,
+      id: nextId(),
       kind: "mesh",
       box: area,
       steps: 90,
@@ -679,7 +677,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
   }
   for (const area of ringAreas(mid.box, core.box)) {
     jobs.push({
-      id: jobId++,
+      id: nextId(),
       kind: "mesh",
       box: area,
       steps: 14,
@@ -690,7 +688,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
     });
   }
   jobs.push({
-    id: jobId++,
+    id: nextId(),
     kind: "mesh",
     box: core.box,
     steps: 5,
@@ -698,18 +696,18 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
     holes: patches.map((p) => p.box),
     options: {},
   });
-  for (const key of detailAreas) {
-    const p = terrainGrids.get(key);
+  for (const key of areas) {
+    const p = grids.get(key);
     const step = key === "village" ? 2 : key === "stone" || key === "cross" ? 0.5 : 1;
     const nested = key === "village" ? housePatch : key === "cross" ? crossPatch : null;
     const holes = nested ? [nested.box] : [];
     // Keep Stage 1 village unholed for roadside patches; Stage 2 swaps to holed village + roadside meshes.
     const tag = key === "village" ? "swappable" : null;
-    jobs.push({ id: jobId++, kind: "mesh", box: p.box, steps: step, sampler: { kind: "detail", key }, holes, options: {}, tag });
+    jobs.push({ id: nextId(), kind: "mesh", box: p.box, steps: step, sampler: { kind: "detail", key }, holes, options: {}, tag });
   }
   if (housePatch) {
     jobs.push({
-      id: jobId++,
+      id: nextId(),
       kind: "mesh",
       box: housePatch.box,
       steps: 0.25,
@@ -721,7 +719,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
   }
   if (crossPatch) {
     jobs.push({
-      id: jobId++,
+      id: nextId(),
       kind: "mesh",
       box: crossPatch.box,
       steps: 0.2,
@@ -730,6 +728,59 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
       options: {},
     });
   }
+  return jobs;
+}
+
+export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
+  const village = grids.get("village");
+  const housePatch = grids.get("home");
+  const roadsideBoxes = (geo.roadsideTerrain || []).map((key) => grids.get(key).box);
+
+  const jobs = [];
+  let jobId = 0;
+  const nextId = () => jobId++;
+  if (village) {
+    const holes = housePatch ? [housePatch.box, ...roadsideBoxes] : roadsideBoxes;
+    jobs.push({
+      id: nextId(),
+      kind: "mesh",
+      box: village.box,
+      steps: 2,
+      sampler: { kind: "detail", key: "village" },
+      holes,
+      options: {},
+    });
+  }
+  if (housePatch) {
+    jobs.push({
+      id: nextId(),
+      kind: "mesh",
+      box: housePatch.box,
+      steps: 0.25,
+      sampler: "ground",
+      holes: roadsideBoxes,
+      options: {},
+    });
+  }
+
+  const clusters = new Map();
+  for (const key of geo.roadsideTerrain || []) {
+    const patch = grids.get(key);
+    const [x0, z0, x1, z1] = patch.box;
+    const inHome = housePatch && inBox(housePatch.box, (x0 + x1) / 2, (z0 + z1) / 2);
+    const drawBox = inHome ? cutBox(patch.box, housePatch, 0.25) : village ? cutBox(patch.box, village, 2) : patch.box;
+    const cell = Math.floor((x0 + x1) / 320) + "," + Math.floor((z0 + z1) / 320);
+    if (!clusters.has(cell)) clusters.set(cell, []);
+    clusters.get(cell).push(drawBox);
+  }
+  for (const patches of clusters.values()) {
+    jobs.push({ id: nextId(), kind: "roadsideCluster", patches });
+  }
+  return jobs;
+}
+
+export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, landscape, pool, renderer = null }) {
+  const jobs = buildStage1TerrainJobs({ grids: terrainGrids, areas: detailAreas });
 
   // Load WebP textures on main thread while terrainWorkers compute Stage 1 terrain meshes in parallel.
   const matPromise = terrainMaterial({ geo, textureURLs, roadDetail, anisotropy, renderer });
@@ -754,78 +805,52 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
   return { material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms };
 }
 
-export async function addRoadsideTerrainStage2({ geo, mat, landscape, pool, slice = null }) {
-  const village = terrainGrids.get("village");
-  const housePatch = terrainGrids.get("home");
-  const roadsideBoxes = (geo.roadsideTerrain || []).map((key) => terrainGrids.get(key).box);
+const roadsideStage2State = new WeakMap();
 
-  const jobs = [];
-  let jobId = 0;
-  if (village) {
-    const holes = housePatch ? [housePatch.box, ...roadsideBoxes] : roadsideBoxes;
-    jobs.push({
-      id: jobId++,
-      kind: "mesh",
-      box: village.box,
-      steps: 2,
-      sampler: { kind: "detail", key: "village" },
-      holes,
-      options: {},
-    });
+export function addRoadsideTerrainStage2({ geo, mat, landscape, pool, slice = null }) {
+  let state = roadsideStage2State.get(landscape);
+  if (!state) {
+    state = { done: false, promise: null };
+    roadsideStage2State.set(landscape, state);
   }
-  if (housePatch) {
-    jobs.push({
-      id: jobId++,
-      kind: "mesh",
-      box: housePatch.box,
-      steps: 0.25,
-      sampler: "ground",
-      holes: roadsideBoxes,
-      options: {},
-    });
-  }
+  if (state.done) return Promise.resolve();
+  if (state.promise) return state.promise;
 
-  const clusters = new Map();
-  for (const key of geo.roadsideTerrain || []) {
-    const patch = terrainGrids.get(key);
-    const [x0, z0, x1, z1] = patch.box;
-    const inHome = housePatch && inBox(housePatch.box, (x0 + x1) / 2, (z0 + z1) / 2);
-    const drawBox = inHome ? cutBox(patch.box, housePatch, 0.25) : village ? cutBox(patch.box, village, 2) : patch.box;
-    const cell = Math.floor((x0 + x1) / 320) + "," + Math.floor((z0 + z1) / 320);
-    if (!clusters.has(cell)) clusters.set(cell, []);
-    clusters.get(cell).push(drawBox);
-  }
-  for (const patches of clusters.values()) {
-    jobs.push({ id: jobId++, kind: "roadsideCluster", patches });
-  }
+  const promise = (async () => {
+    const jobs = buildStage2RoadsideJobs({ geo, grids: terrainGrids });
+    const meshResults = await runWorkerMeshJobs(pool, jobs);
+    meshResults.sort((a, b) => a.id - b.id);
 
-  const meshResults = await runWorkerMeshJobs(pool, jobs);
-  meshResults.sort((a, b) => a.id - b.id);
-
-  // Build new meshes inside a temporary group so splitIntoTiles never touches already-uploaded Stage 1 meshes.
-  const tempGroup = new T.Group();
-  for (const res of meshResults) {
-    if (slice) await slice();
-    for (const raw of res.meshes) {
-      const mesh = new T.Mesh(releaseOnUpload(geometryFromRaw(raw)), mat);
-      mesh.receiveShadow = raw.receiveShadow;
-      mesh.castShadow = raw.castShadow;
-      tempGroup.add(mesh);
+    // Build new meshes inside a temporary group so splitIntoTiles never touches already-uploaded Stage 1 meshes.
+    const tempGroup = new T.Group();
+    for (const res of meshResults) {
+      if (slice) await slice();
+      for (const raw of res.meshes) {
+        const mesh = new T.Mesh(releaseOnUpload(geometryFromRaw(raw)), mat);
+        mesh.receiveShadow = raw.receiveShadow;
+        mesh.castShadow = raw.castShadow;
+        tempGroup.add(mesh);
+      }
     }
-  }
-  await splitIntoTilesAsync(tempGroup, slice);
+    await splitIntoTilesAsync(tempGroup, slice);
 
-  if (slice) await slice();
-  // Swap out temporary Stage 1 unholed village/home tiles cleanly.
-  for (const oldMesh of [...landscape.children]) {
-    if (oldMesh.name !== "swappable" && !oldMesh.userData?.swappable) continue;
-    landscape.remove(oldMesh);
-    oldMesh.geometry.dispose();
-  }
+    if (slice) await slice();
+    // Swap out temporary Stage 1 unholed village/home tiles cleanly.
+    for (const oldMesh of [...landscape.children]) {
+      if (oldMesh.name !== "swappable" && !oldMesh.userData?.swappable) continue;
+      landscape.remove(oldMesh);
+      oldMesh.geometry.dispose();
+    }
 
-  for (const mesh of [...tempGroup.children]) {
-    mesh.updateMatrix();
-    mesh.matrixAutoUpdate = false;
-    landscape.add(mesh);
-  }
+    for (const mesh of [...tempGroup.children]) {
+      mesh.updateMatrix();
+      mesh.matrixAutoUpdate = false;
+      landscape.add(mesh);
+    }
+    state.done = true;
+  })().finally(() => {
+    if (state.promise === promise) state.promise = null;
+  });
+  state.promise = promise;
+  return promise;
 }
