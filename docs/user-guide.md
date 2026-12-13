@@ -18,11 +18,11 @@ npm test         # Run Vitest unit tests
 
 The repository includes [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml), which builds `dist/` with `VITE_BASE="/${{ github.event.repository.name }}/"` and deploys to GitHub Pages whenever you push to `master` or `main` (or trigger `workflow_dispatch` manually).
 
-1. Configure your GitHub `origin` remote (substitute your real `<owner>` and `<repo>`):
+1. Configure your GitHub `origin` remote (`https://github.com/tar-gezed/feissons-3d`):
    ```sh
-   git remote add origin https://github.com/<owner>/<repo>.git
+   git remote add origin https://github.com/tar-gezed/feissons-3d.git
    ```
-2. Push your default branch (`master` or `main`) to trigger the workflow:
+2. Push your default branch (`master` or `main`) to trigger the workflow (`https://tar-gezed.github.io/feissons-3d/`):
    ```sh
    git push -u origin master   # or: git push -u origin main
    ```

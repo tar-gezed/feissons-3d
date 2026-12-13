@@ -21,11 +21,11 @@ npm run audit:assets # Verify dist/ disk <= 12 MB, GH Pages wire <= 11 MB & asse
 
 The repository includes [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) to publish `dist/` automatically on pushes to `master` or `main` (or manual `workflow_dispatch`):
 
-- Builds with `VITE_BASE="/${{ github.event.repository.name }}/"` so all chunk and asset URLs resolve cleanly under the repository subpath on **GitHub Pages** (`https://<owner>.github.io/<repo>/`).
+- Builds with `VITE_BASE="/${{ github.event.repository.name }}/"` so all chunk and asset URLs resolve cleanly under the repository subpath on **GitHub Pages** (`https://tar-gezed.github.io/feissons-3d/`).
 - Uploads `dist` via `actions/upload-pages-artifact@v3` and deploys via `actions/deploy-pages@v4`.
-- To wire up a GitHub repository and trigger deployment:
+- To wire up the GitHub repository and trigger deployment:
   ```sh
-  git remote add origin https://github.com/<owner>/<repo>.git
+  git remote add origin https://github.com/tar-gezed/feissons-3d.git
   git push -u origin master   # or: git push -u origin main
   ```
   Then set **Settings -> Pages -> Build and deployment -> Source** to **GitHub Actions**.
@@ -34,13 +34,13 @@ If testing a subpath build locally, use a temporary `--outDir` (and remove it af
 
 ```sh
 # POSIX (bash/zsh)
-VITE_BASE=/Feissons-3D/ npx vite build --outDir /tmp/feissons-pages-check
+VITE_BASE=/feissons-3d/ npx vite build --outDir /tmp/feissons-pages-check
 ```
 
 ```powershell
 # Windows PowerShell
 $tmp = New-Item -ItemType Directory -Path (Join-Path $env:TEMP "feissons-pages-check") -Force
-$env:VITE_BASE="/Feissons-3D/"; npx vite build --outDir $tmp.FullName; Remove-Item Env:VITE_BASE
+$env:VITE_BASE="/feissons-3d/"; npx vite build --outDir $tmp.FullName; Remove-Item Env:VITE_BASE
 # ...verify subpath output, then clean up:
 Remove-Item $tmp.FullName -Recurse -Force
 ```
@@ -151,7 +151,7 @@ All active tools in `tools/review/` and `tools/perf/` target the modular `src/` 
 
 - **`python tools/review/surfaces.py --check`** — Verifies calibrated material/albedo surfaces against `src/world/grids.js` and `assets/` by default (`--target dist/` checks the built bundle).
 - **`python tools/review/probe.py "alpine.diagnostics()"`** — Evaluates expressions against `window.alpine` in headless Chromium (defaults to `dist/`).
-- **`python tools/review/shoot.py`**, **`tools/review/compare.py`**, **`tools/review/drone.py`**, **`tools/review/inspect_building.py`**, **`tools/review/audit_steps.py`**, **`tools/review/audit_walls.py`**, **`tools/review/audit_roofs.py`**, **`tools/review/roof_colors.py`** — Street View / drone comparisons (defaulting to `dist/`), ortho/LiDAR inspection sheets (`assets/`), and structural geometry audits (`assets/`).
+- **`python tools/review/shoot.py`**, **`tools/review/compare.py`**, **`tools/review/drone.py`**, **`tools/review/inspect_building.py`**, **`tools/review/audit_steps.py`**, **`tools/review/audit_walls.py`**, **`tools/review/audit_roofs.py`**, **`tools/review/roof_colors.py`** — Street View / drone comparisons (reading `street-view2/` and `drone-feissons-et-maison/` from sibling `../Feissons-3D-external-data/` or `$FEISSONS_EXTERNAL_DATA`, and defaulting app target to `dist/`), ortho/LiDAR inspection sheets (`assets/`), and structural geometry audits (`assets/`).
 
 ## Three.js Upgrade Plan (`0.179.1 -> r185+`)
 
@@ -165,7 +165,7 @@ All active tools in `tools/review/` and `tools/perf/` target the modular `src/` 
 
 ## Quality & Architecture Guardrails
 
-1. **`src/` + `assets/` is the Single Source of Truth:** Keep `Feissons-sur-Salins.html` untouched as a frozen historical archive (never edit it for new fixes; create `git tag archive/monolith-v1` when merging to `master`/`main`), and keep `tests/e2e/` unmodified unless explicitly requested; never commit `/street-view2/` or temporary caches.
+1. **`src/` + `assets/` is the Single Source of Truth:** Keep `Feissons-sur-Salins.html` untouched as a frozen historical archive (never edit it for new fixes; create `git tag archive/monolith-v1` when merging to `master`/`main`), and keep `tests/e2e/` unmodified unless explicitly requested. All external reference media (`street-view2/`, `drone-feissons-et-maison/`, `comparatifs-surfaces/`, `autres-images/`) live outside Git in the sibling directory `../Feissons-3D-external-data/` (`$FEISSONS_EXTERNAL_DATA`) and must never be committed.
 2. Keep `three` pinned at `0.179.1` (`PCFSoftShadowMap`, manual reversed-depth sorting via `threeCompat.installReversedDepthOpaqueSort`).
 3. Keep `stageGroup.children[0..3]` ordering intact (`landscape`, `architecture`, `foliage`, `groundCover`), preserve the public `window.alpine` API (`ready`, `stage2Ready`, `whenFullReady`, `setView`, `view`, `views`, `pose`, `capture`, `render`, `ground`, `diagnostics`), and keep raw internals (`renderer`, `scene`, `camera`, `geo`, `treeMegas`) gated behind `DEV || ?debug`.
 4. Keep `alpine_core.webp`, `alpine_mid.webp`, and `alpine_far.webp` baked at `q=88` to preserve telephoto visual quality while staying within the lean `dist/` & wire budgets.

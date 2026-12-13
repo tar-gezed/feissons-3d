@@ -11,17 +11,36 @@ from functools import lru_cache
 import base64, gzip, json, os, re, struct, subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
+EXTERNAL_DATA = ROOT.parent / "Feissons-3D-external-data"
+
+
+def external_data_dir(name: str) -> Path:
+    """Resolve an external reference-media folder outside Git (sibling folder by default)."""
+    env = os.environ.get("FEISSONS_EXTERNAL_DATA")
+    if env:
+        candidate = Path(env) / name
+        if candidate.exists():
+            return candidate
+    sibling = EXTERNAL_DATA / name
+    if sibling.exists():
+        return sibling
+    local = ROOT / name
+    if local.exists():
+        return local
+    return sibling
+
+
 DIST = ROOT / "dist"
 ASSETS_DIR = ROOT / "assets"
 DATA_DIR = ASSETS_DIR / "data"
 TERRAIN_DIR = ASSETS_DIR / "terrain"
 HTML = ROOT / "Feissons-sur-Salins.html"
-STREET = ROOT / "street-view2"
+STREET = external_data_dir("street-view2")
 HERE = Path(__file__).resolve().parent
 INDEX = HERE / "index.json"
 FRAME = {"x": 978100, "north": 6492000, "datum": 1200}
-# Last commit that still embedded the per-building audit records (removed by 04e3f62).
-RECORDS_COMMIT = "04e3f62^"
+# Last commit that still embedded the per-building audit records (removed by 9eb2277).
+RECORDS_COMMIT = "9eb2277^"
 _LANDMARK_INV = {0: "", 1: "church", 2: "chapel", 3: "mairie"}
 _ROOF_MAT_INV = {0: None, 1: "zinc", 2: "rustedZinc", 3: "streakedZinc", 4: "slate", 5: "timber", 6: "plaster"}
 

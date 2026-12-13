@@ -1,7 +1,7 @@
 """PCRS crop next to a top-down 3D render for buildings without Street View coverage."""
 import sys, math, tempfile
-sys.path.insert(0, r"D:\Downloads\Feissons-3D\tools\review")
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from PIL import Image, ImageDraw, ImageFont
 from sv import index
 from shoot import shoot

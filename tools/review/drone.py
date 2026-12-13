@@ -13,7 +13,7 @@ import argparse, math, re
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from pyproj import Transformer
-from common import ROOT, FRAME, ground
+from common import FRAME, external_data_dir, ground
 from sv import CONVERGENCE
 from shoot import shoot
 
@@ -26,7 +26,7 @@ ap.add_argument("--crop"); ap.add_argument("--tag", default="now"); ap.add_argum
 ap.add_argument("--width", type=int, default=1200)
 ap.add_argument("--target", default=None, help="Target dist/ (default), http(s):// URL, or archive HTML")
 a = ap.parse_args()
-path = ROOT / "drone-feissons-et-maison" / a.photo
+path = external_data_dir("drone-feissons-et-maison") / a.photo
 raw = path.read_bytes()[:300000]
 meta = {k.decode(): float(v) for k, v in re.findall(rb'drone-dji:(\w+)="([-+\d.]+)"', raw)}
 lon = meta.get("GpsLongitude", meta.get("GpsLongtitude"))

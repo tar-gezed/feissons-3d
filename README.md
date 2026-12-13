@@ -44,7 +44,7 @@ For full control details and camera coordinates, see the [User & Viewer Guide](d
 ## Project Structure
 
 ```text
-Feissons-3D/
+feissons-3d/
 ├── index.html                  # App shell, #loading SVG overlay, #chrome HUD, #credits dialog
 ├── vite.config.js              # Base path (VITE_BASE), __METADATA_HASH__, asset copy, optional VITE_PRECOMPRESS=1
 ├── package.json                # Runtime dependencies (three@0.179.1) & dev/build/preview scripts
@@ -87,14 +87,29 @@ git tag archive/monolith-v1
 
 Builds default to `base: "./"` for portable relative paths inside `dist/`. The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) automatically builds `dist/` with `VITE_BASE="/${{ github.event.repository.name }}/"` and publishes it to **GitHub Pages** on pushes to `master` or `main` (and via manual `workflow_dispatch`).
 
-To configure your GitHub `origin` remote and trigger deployment (replace `<owner>` and `<repo>` with your actual GitHub repository):
+To configure the GitHub `origin` remote and trigger deployment (`https://tar-gezed.github.io/feissons-3d/`):
 
 ```sh
-git remote add origin https://github.com/<owner>/<repo>.git
+git remote add origin https://github.com/tar-gezed/feissons-3d.git
 git push -u origin master   # or: git push -u origin main
 ```
 
 In your GitHub repository, set **Settings -> Pages -> Build and deployment -> Source** to **GitHub Actions**. See [GitHub Pages Deployment](docs/maintenance.md#github-pages-deployment) and [User & Viewer Guide](docs/user-guide.md#deploying-to-github-pages) for subpath verification instructions.
+
+## External Reference Media (Outside Git)
+
+Private and non-redistributable visual verification archives (Street View panoramas `street-view2/`, drone photographs `drone-feissons-et-maison/`, surface comparison plates `comparatifs-surfaces/`, and miscellaneous captures `autres-images/`) are **excluded from Git** and stored locally in a sibling directory next to the repository:
+
+```text
+../Feissons-3D-external-data/
+├── street-view2/               # Local Street View captures & web exports
+├── drone-feissons-et-maison/   # Local DJI drone photos
+├── comparatifs-surfaces/       # Local comparison collages & plates
+└── autres-images/              # Miscellaneous local reference images
+```
+
+- The modular application (`src/` + `assets/`) and GitHub Pages build (`dist/`) are 100% self-contained and require **none** of these external files.
+- Local review tools (`tools/review/common.py`, `tools/review/drone.py`) automatically look in `../Feissons-3D-external-data/` (or `$FEISSONS_EXTERNAL_DATA` if set).
 
 ## Audits & Benchmarking
 
