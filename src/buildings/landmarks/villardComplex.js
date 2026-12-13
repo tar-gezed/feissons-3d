@@ -4,6 +4,20 @@ import { emitOrientedStep, planesHeightAt } from "../roofs.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 import { addStreetFacade } from "../facades/index.js";
 
+export function sampleWallBaseProfile(edge, ground, maxTop, { maxStep = 0.3, embed = 0.28, thickness = 0.03 } = {}) {
+  const steps = Math.max(1, Math.ceil(edge.len / maxStep));
+  const samples = [];
+  for (let i = 0; i <= steps; i++) {
+    const w = (edge.len * i) / steps;
+    const pOut = edge.at(w, 0, 0);
+    const pIn = edge.at(w, 0, -thickness);
+    const minGround = Math.min(ground(pOut[0], pOut[2]), ground(pIn[0], pIn[2]));
+    const y = Math.min(maxTop - 0.05, minGround - embed);
+    samples.push({ w, y });
+  }
+  return samples;
+}
+
 export function addVillardComplex(ctx = null) {
   const { geo, batches, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
   const { planes, walls, steps } = geo.villardComplex;
@@ -259,12 +273,15 @@ export function addVillardComplex(ctx = null) {
   ]) {
     const we = segment(pa, pb, 1);
     const weIn = segment(pb, pa, 1);
-    const bA = ground(pa[0], pa[1]) - 0.28;
-    const bB = ground(pb[0], pb[1]) - 0.28;
     const mid = 28.6;
-    facadePanel(we, "block", 0, we.len, bA, bB, mid, mid, color(0xa6a69c));
+    const baseProfile = sampleWallBaseProfile(we, ground, mid);
+    for (let i = 0; i < baseProfile.length - 1; i++) {
+      const { w: w0, y: b0 } = baseProfile[i];
+      const { w: w1, y: b1 } = baseProfile[i + 1];
+      facadePanel(we, "block", w0, w1, b0, b1, mid, mid, color(0xa6a69c));
+      facadePanel(weIn, "block", we.len - w1, we.len - w0, b1, b0, mid, mid, color(0xa6a69c), 0.03);
+    }
     facadePanel(we, "timber", 0, we.len, mid, mid, topA, topB, color(0x6c4c38));
-    facadePanel(weIn, "block", 0, weIn.len, bB, bA, mid, mid, color(0xa6a69c), 0.03);
     facadePanel(weIn, "timber", 0, weIn.len, mid, mid, topB, topA, color(0x6c4c38), 0.03);
   }
   const ring = geo.buildings.find((b) => b[8] === geo.villardComplex.id)[0][0];
