@@ -19,9 +19,10 @@ VILLARD_BOX = (VILLARD_L93[0] - FRAME["x"], FRAME["north"] - VILLARD_L93[3], VIL
 
 @lru_cache(maxsize=1)
 def _reference():
+    ref = HERE / "reference-ortho.jpg"
+    if ref.is_file():
+        return Image.open(ref).convert("RGB")
     textures = json.loads(html_block(HTML.read_bytes(), "orthophotos"))
-    if "reference" not in textures:
-        return Image.open(HERE / "reference-ortho.jpg").convert("RGB")
     return Image.open(io.BytesIO(base64.b64decode(textures["reference"].split(",", 1)[1]))).convert("RGB")
 
 

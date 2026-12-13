@@ -5,12 +5,26 @@ Interactive 3D viewer for the Alpine village of **Feissons-sur-Salins** (Tarenta
 ## Starting Locally
 
 ```sh
-npm run dev      # Development server with HMR on http://127.0.0.1:5173/
+npm run dev      # Development server with HMR on http://localhost:5173/
 npm run build    # Production bundle into dist/
-npm run preview  # Serve dist/ locally on http://127.0.0.1:4173/
+npm run preview  # Serve dist/ locally on http://localhost:4173/
 ```
 
-For deployment path prefixes such as GitHub Pages, see [Deployment & Maintenance](maintenance.md#github-pages-deployment).
+## Deploying to GitHub Pages
+
+The repository includes [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml), which builds `dist/` with `VITE_BASE="/${{ github.event.repository.name }}/"` and deploys to GitHub Pages whenever you push to `master` or `main` (or trigger `workflow_dispatch` manually).
+
+1. Configure your GitHub `origin` remote (substitute your real `<owner>` and `<repo>`):
+   ```sh
+   git remote add origin https://github.com/<owner>/<repo>.git
+   ```
+2. Push your default branch (`master` or `main`) to trigger the workflow:
+   ```sh
+   git push -u origin master   # or: git push -u origin main
+   ```
+3. In GitHub, open **Settings -> Pages -> Build and deployment** and select **GitHub Actions** as the source.
+
+For subpath testing locally (without overwriting `dist/`), see [Deployment & Maintenance](maintenance.md#github-pages-deployment).
 
 ## Loading Screen (`#loading`)
 

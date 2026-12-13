@@ -23,6 +23,7 @@ import {
   terrainGrids,
   ground,
   setGridContext,
+  loadMetadata,
   loadScenePayloads,
   parseBuildingsNear0,
   parseBuildingsNear0Async,
@@ -121,7 +122,7 @@ async function decodeAllGridsInWorkers(pool, terrainMeta) {
   const packedEntries = [];
   let cursor = 0;
   for (const [key, entry] of Object.entries(terrainMeta)) {
-    if (entry.file === "terrain.roadside.bin") {
+    if (entry.file === "terrain.roadside.bin.gz" || entry.file === "terrain.roadside.bin") {
       packedEntries.push({ key, entry });
     } else {
       standaloneBuckets[cursor++ % standaloneBuckets.length].push({
@@ -135,10 +136,11 @@ async function decodeAllGridsInWorkers(pool, terrainMeta) {
     jobs.length ? pool.runTerrain("decodeStandalone", { jobs }, [], idx) : Promise.resolve({ grids: [] })
   );
   if (packedEntries.length) {
+    const roadsideFile = packedEntries[0].entry.file || "terrain.roadside.bin.gz";
     tasks.push(
       pool.runTerrain(
         "decodePacked",
-        { url: absAssetUrl("assets/terrain/terrain.roadside.bin"), entries: packedEntries },
+        { url: absAssetUrl("assets/terrain/" + roadsideFile), entries: packedEntries },
         [],
         pool.terrainWorkers.length - 1
       )
@@ -165,9 +167,10 @@ async function init() {
       }
     };
 
-    // Start payload & foliage image fetches immediately before WebGL2 init.
+    // Fetch metadata.json?v=__METADATA_HASH__ first so assetHashes populate before binary & foliage fetches.
+    const metadataPromise = loadMetadata();
     const payloadsPromise = loadScenePayloads();
-    const foliageImagesPromise = preloadFoliageImages();
+    const foliageImagesPromise = metadataPromise.then(() => preloadFoliageImages());
 
     await phaseStep("decompression", true);
     const {

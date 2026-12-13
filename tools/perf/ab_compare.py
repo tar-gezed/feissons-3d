@@ -1,10 +1,10 @@
-"""A/B comparison of two versions of Feissons-sur-Salins.html in headless Chrome (D3D11, vsync off).
+"""A/B comparison of two targets (e.g. frozen archive Feissons-sur-Salins.html vs dist/) in headless Chrome (D3D11, vsync off).
 
 For 13 poses (the 9 viewpoints and 4 free-camera poses), after 30 warm-up frames: the GPU-synchronised
 frame time (60 renders, one readPixels), draw calls and triangles, and the pixel difference of B
 against A next to the difference between two captures of A (the reference is not perfectly
-deterministic). Usage: python tools/perf/ab_compare.py A.html B.html desktop 1920x1080 1.65
-                       python tools/perf/ab_compare.py A.html B.html mobile 393x873 2.75
+deterministic). Usage: python tools/perf/ab_compare.py Feissons-sur-Salins.html dist/ desktop 1920x1080 1.65
+                       python tools/perf/ab_compare.py Feissons-sur-Salins.html dist/ mobile 393x873 2.75
 """
 import sys, json, base64, io
 from pathlib import Path

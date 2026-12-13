@@ -6,7 +6,7 @@ Edge i runs from ring[i] to ring[i+1]; the printed normal is the outward one use
 import argparse, base64, io, json, math
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-from common import HTML, geography, html_block, ground
+from common import geography, ground
 from sv import index
 
 ap = argparse.ArgumentParser(); ap.add_argument("number", type=int); ap.add_argument("--out", default=".")

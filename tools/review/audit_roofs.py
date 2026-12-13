@@ -3,16 +3,18 @@
   python tools/review/audit_roofs.py [--min-area 0.4] [--min-step 2.5]
 Covers the reconstructed roofs and the LiDAR roof scans (scan.mesh + fill).
 """
-import argparse, base64, gzip, json, math
+import argparse, math
 import numpy as np
-from common import HTML, geography, html_block
+from common import geography, reconstructed_roofs
 from sv import index
 
 ap = argparse.ArgumentParser(); ap.add_argument("--min-area", type=float, default=.4); ap.add_argument("--min-step", type=float, default=2.5)
+ap.add_argument("--legacy-html", action="store_true", help="Read frozen Feissons-sur-Salins.html instead of assets/")
 a = ap.parse_args()
-g = geography(); idx = index()
+src = "html" if a.legacy_html else "assets"
+g = geography(src); idx = index()
 num = {b["id"]: b["number"] for b in idx["buildings"]}
-d = json.loads(gzip.decompress(base64.b64decode(json.loads(html_block(HTML.read_bytes(), "reconstructed-roofs")))))
+d = reconstructed_roofs(src)
 
 def steep(mesh):
     T = np.array(mesh, float).reshape(-1, 3, 3)          # x, z, y

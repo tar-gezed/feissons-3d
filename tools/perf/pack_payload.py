@@ -1,23 +1,10 @@
-"""Shrink the data embedded in Feissons-sur-Salins.html without changing what the scene draws.
+"""[FROZEN ARCHIVE LEGACY TOOL] Shrink the data embedded in Feissons-sur-Salins.html without changing what the scene draws.
 
-Idempotent; run from the repository root:  python tools/perf/pack_payload.py
-
-1. The large terrain grids "far", "mid" and "core" are re-encoded
-   losslessly with the "grad" codec: each 16-bit sample is predicted from its west, north and
-   north-west neighbours (left + up - upleft), the residual is taken modulo 65536, zigzag-mapped
-   and stored as two byte planes (low bytes, then high bytes) before gzip. The decoded heights are
-   bit-identical to the former row-delta encoding (checked here before writing).
-2. The two surface models "surfaceCore" (1 m) and "surfaceVillage" (0.5 m) only bound the camera
-   height during the animated flights between viewpoints (flightSurface). They are replaced by
-   conservative grids, 4 m and 1 m: every node keeps the maximum of the original surface over a
-   window of +/- one node spacing, so a bilinear sample anywhere is never below the original
-   surface. Nothing drawn reads them.
-3. Orthophoto entries that the module never reads ("map", "pavedGround") are dropped. The JPEG
-   "reference" orthophoto was only decoded to build the meadow tone texture: that texture is now
-   baked by tools/perf/bake_meadow_tone.py (stored under "meadowTone") and the JPEG is kept for the
-   review tools in tools/review/reference-ortho.jpg.
+NOTE: src/ + assets/ is now the single source of truth; Feissons-sur-Salins.html is a frozen
+historical archive. Use `python scripts/build_assets.py` for modular assets. Pass `--allow-legacy-html`
+only if explicitly maintaining the frozen HTML archive.
 """
-import base64, gzip, json, sys, time
+import base64, gzip, json, os, sys, time
 from pathlib import Path
 import numpy as np
 
@@ -89,6 +76,11 @@ def conservative(entry, step):
 
 
 def main():
+    if "--allow-legacy-html" not in sys.argv and os.environ.get("FEISSONS_ALLOW_LEGACY_HTML") != "1":
+        raise SystemExit(
+            "Feissons-sur-Salins.html is a frozen historical archive (use scripts/build_assets.py for assets/). "
+            "Pass --allow-legacy-html only to maintain the frozen archive."
+        )
     text = HTML.read_bytes()
     i, j = block(text, "geography")
     geo = json.loads(gzip.decompress(base64.b64decode(json.loads(text[i:j]))))

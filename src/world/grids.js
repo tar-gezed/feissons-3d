@@ -1,6 +1,9 @@
 import { vector } from "../core/utils.js";
 import { chargement } from "../ui/loading.js";
+import { fetchArrayBuffer } from "./fetchBinary.js";
 import { terrainGrids, decodeGradBytes } from "./terrainMath.js";
+
+export { fetchArrayBuffer };
 
 export {
   terrainGrids,
@@ -30,10 +33,42 @@ export const villageSurfaceBox=[-480,-360,410,450];
 const BASE_URL = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
+const METADATA_HASH = typeof __METADATA_HASH__ !== "undefined" ? __METADATA_HASH__ : "";
+let assetHashes = {};
+
+export function setAssetHashes(hashes) {
+  assetHashes = hashes && typeof hashes === "object" ? hashes : {};
+}
+
+function normalizeAssetRelKey(cleanPath) {
+  let p = cleanPath;
+  if (p.startsWith(BASE_URL)) p = p.slice(BASE_URL.length);
+  p = p.replace(/^(?:\.\/|\/)+/, "");
+  if (p.startsWith("assets/")) return p.slice("assets/".length);
+  return null;
+}
+
+function appendVersionParam(url, hash) {
+  if (!hash || /[?&]v=/.test(url)) return url;
+  const [beforeHash, frag] = url.split("#", 2);
+  const sep = beforeHash.includes("?") ? "&" : "?";
+  return `${beforeHash}${sep}v=${encodeURIComponent(hash)}${frag != null ? `#${frag}` : ""}`;
+}
 
 export function assetUrl(path) {
-  if (!path || /^(?:[a-z]+:|\/\/)/i.test(path) || path.startsWith(BASE_URL)) return path;
-  return `${BASE_URL}${path.replace(/^\/+/, "")}`;
+  if (!path) return path;
+  if (/^(?:[a-z]+:|\/\/)/i.test(path)) return path;
+  let resolved = path;
+  if (!resolved.startsWith(BASE_URL)) {
+    resolved = `${BASE_URL}${resolved.replace(/^\/+/, "")}`;
+  }
+  const cleanNoQuery = resolved.split(/[?#]/, 1)[0];
+  const relKey = normalizeAssetRelKey(cleanNoQuery);
+  if (relKey === "data/metadata.json") {
+    return appendVersionParam(resolved, METADATA_HASH);
+  }
+  const hash = relKey ? assetHashes[relKey] : "";
+  return appendVersionParam(resolved, hash);
 }
 
 export function absAssetUrl(path) {
@@ -44,12 +79,6 @@ export async function fetchJson(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
   return res.json();
-}
-
-export async function fetchArrayBuffer(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
-  return res.arrayBuffer();
 }
 
 const asciiDecoder = new TextDecoder("ascii");
@@ -393,25 +422,35 @@ export function parseRoofsBin(buffer) {
   return { roofs, patches };
 }
 
-export async function loadScenePayloads() {
-  const [meta, roofsBuf, buildingsBuf, treesBuf, canopyBuf] = await Promise.all([
-    fetchJson(assetUrl("assets/data/metadata.json")).then((m) => {
+let metadataPromise = null;
+
+export function loadMetadata() {
+  if (!metadataPromise) {
+    metadataPromise = fetchJson(assetUrl("assets/data/metadata.json")).then((m) => {
+      setAssetHashes(m.assetHashes);
       chargement.jalon(0.35);
       return m;
-    }),
-    fetchArrayBuffer(assetUrl("assets/data/roofs.bin")).then((b) => {
+    });
+  }
+  return metadataPromise;
+}
+
+export async function loadScenePayloads() {
+  const meta = await loadMetadata();
+  const [roofsBuf, buildingsBuf, treesBuf, canopyBuf] = await Promise.all([
+    fetchArrayBuffer(assetUrl("assets/data/roofs.bin.gz")).then((b) => {
       chargement.jalon(0.55);
       return b;
     }),
-    fetchArrayBuffer(assetUrl("assets/data/buildings.bin")).then((b) => {
+    fetchArrayBuffer(assetUrl("assets/data/buildings.bin.gz")).then((b) => {
       chargement.jalon(0.75);
       return b;
     }),
-    fetchArrayBuffer(assetUrl("assets/data/trees.bin")).then((b) => {
+    fetchArrayBuffer(assetUrl("assets/data/trees.bin.gz")).then((b) => {
       chargement.jalon(0.88);
       return b;
     }),
-    fetchArrayBuffer(assetUrl("assets/data/tree-canopy.bin")).then((b) => {
+    fetchArrayBuffer(assetUrl("assets/data/tree-canopy.bin.gz")).then((b) => {
       chargement.jalon(0.98);
       return b;
     }),

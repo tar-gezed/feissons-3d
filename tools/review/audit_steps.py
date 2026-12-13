@@ -7,15 +7,16 @@ pieces. The top edge of a genuine step lies on the higher roof. For each step fa
 roofs (all reconstructed meshes) 0.25 m on both sides of the middle of its top edge; when neither
 side carries a roof within --slack metres of that edge, the face rises above the roofs and is listed.
 """
-import argparse, base64, gzip, json, math
+import argparse, math
 import numpy as np
-from common import HTML, html_block
+from common import reconstructed_roofs
 from sv import index
 
 ap = argparse.ArgumentParser(); ap.add_argument("--slack", type=float, default=.4)
+ap.add_argument("--legacy-html", action="store_true", help="Read frozen Feissons-sur-Salins.html instead of assets/")
 a = ap.parse_args()
 num = {b["id"]: b["number"] for b in index()["buildings"]}
-d = json.loads(gzip.decompress(base64.b64decode(json.loads(html_block(HTML.read_bytes(), "reconstructed-roofs")))))
+d = reconstructed_roofs("html" if a.legacy_html else "assets")
 
 tris = []
 for fid, r in d["roofs"].items():

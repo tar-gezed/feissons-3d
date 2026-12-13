@@ -7,7 +7,7 @@ from io import BytesIO
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
-from common import HTML
+from common import default_app_target
 
 TOOLS_DIR = str(Path(__file__).resolve().parents[1])
 if TOOLS_DIR not in sys.path:
@@ -17,9 +17,9 @@ from http_target import open_target_url, with_query_params
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 
-def shoot(poses, out_dir, size=(1000, 700), html=HTML, gpu=True, diagnostics=False):
+def shoot(poses, out_dir, size=(1000, 700), html=None, gpu=True, diagnostics=False):
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
-    target = (os.environ.get("FEISSONS_TARGET") or HTML) if (html is None or html == HTML) else html
+    target = default_app_target() if html is None else html
     args = ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] if gpu else \
            ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
     errors, files, info = [], [], None

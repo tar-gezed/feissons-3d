@@ -24,6 +24,7 @@ ap.add_argument("--dx", type=float, default=0); ap.add_argument("--dz", type=flo
 ap.add_argument("--dyaw", type=float, default=0); ap.add_argument("--dpitch", type=float, default=0)
 ap.add_argument("--crop"); ap.add_argument("--tag", default="now"); ap.add_argument("--only")
 ap.add_argument("--width", type=int, default=1200)
+ap.add_argument("--target", default=None, help="Target dist/ (default), http(s):// URL, or archive HTML")
 a = ap.parse_args()
 path = ROOT / "drone-feissons-et-maison" / a.photo
 raw = path.read_bytes()[:300000]
@@ -48,7 +49,7 @@ if a.only != "scene":
     photo = ImageOps.exif_transpose(Image.open(path)).convert("RGB").resize(size, Image.Resampling.LANCZOS)
     tiles.append(("Photo " + stem, photo))
 if a.only != "photo":
-    files, errors, _ = shoot([{"name": f"drone-{stem}-{a.tag}", "eye": [x, y, z], "target": target, "fov": vfov, "up": up}], out, size)
+    files, errors, _ = shoot([{"name": f"drone-{stem}-{a.tag}", "eye": [x, y, z], "target": target, "fov": vfov, "up": up}], out, size, html=a.target)
     tiles.append(("3D " + a.tag, Image.open(files[0])))
 if a.crop:
     c = list(map(float, a.crop.split(",")))

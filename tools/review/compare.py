@@ -2,7 +2,7 @@
 
   python tools/review/compare.py 56 --sheet               contact sheet of the nearest panoramas
   python tools/review/compare.py 56 --views 0,2 --tag before
-  python tools/review/compare.py 56 --pano ID --target x,y,z --hfov 60
+  python tools/review/compare.py 56 --pano ID --target x,y,z --hfov 60 [--app TARGET]
 
 Views are indexes into the building's panorama list (nearest first). Output goes to --out.
 """
@@ -24,6 +24,7 @@ ap.add_argument("--sheet", action="store_true")
 ap.add_argument("--size", default="900x640")
 ap.add_argument("--reduce", type=int, default=2)
 ap.add_argument("--only", choices=["street", "scene"], default=None)
+ap.add_argument("--app", "--url", "--html", dest="app_target", default=None, help="Target dist/ (default), http(s):// URL, or archive HTML")
 a = ap.parse_args()
 idx = index(); b = idx["by_number"][a.number]
 out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -58,7 +59,7 @@ for k, p in enumerate(chosen):
     print(k, p["id"], "eye", [round(v, 2) for v in eye], "target", [round(v, 2) for v in target], "hfov", hfov, flush=True)
 files = []
 if a.only != "street":
-    files, errors, _ = shoot(poses, out, size)
+    files, errors, _ = shoot(poses, out, size, html=a.app_target)
 columns = ([("Street View", refs)] if refs else []) + ([("3D " + a.tag, [Image.open(f) for f in files])] if files else [])
 sheet = Image.new("RGB", (size[0] * len(columns), (size[1] + 24) * len(chosen)), "#162127"); d = ImageDraw.Draw(sheet)
 for j, (label, images) in enumerate(columns):

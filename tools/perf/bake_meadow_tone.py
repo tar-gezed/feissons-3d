@@ -1,12 +1,9 @@
-"""Bake the meadow tone texture once, in Chrome, and embed it in Feissons-sur-Salins.html.
+"""[FROZEN ARCHIVE LEGACY TOOL] Bake the meadow tone texture once, in Chrome, and embed it in Feissons-sur-Salins.html.
 
-The application used to decode the 1.35 MB "reference" orthophoto at every load, blur it on a 2D
-canvas and derive a 1024 x 714 two-channel texture (grass tone in R, dryness in G). This script
-runs exactly that code in headless Chrome and stores the resulting bytes, gzipped, under
-orthophotos.meadowTone = {w, h, b64}. Run it before tools/perf/pack_payload.py (which then drops the
-JPEG from the page). Usage: python tools/perf/bake_meadow_tone.py
+NOTE: src/ + assets/ is now the single source of truth (meadowTone.webp in assets/textures/).
+Pass `--allow-legacy-html` only if explicitly maintaining the frozen archive Feissons-sur-Salins.html.
 """
-import base64, gzip, json
+import base64, gzip, json, os, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -47,6 +44,11 @@ def block(text, block_id):
 
 
 def main():
+    if "--allow-legacy-html" not in sys.argv and os.environ.get("FEISSONS_ALLOW_LEGACY_HTML") != "1":
+        raise SystemExit(
+            "Feissons-sur-Salins.html is a frozen historical archive. "
+            "Pass --allow-legacy-html only to maintain the frozen archive."
+        )
     text = HTML.read_bytes()
     i, j = block(text, "orthophotos")
     textures = json.loads(text[i:j])

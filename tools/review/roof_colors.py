@@ -6,18 +6,21 @@ The tint is resolved like the application does (reconstructed-roofs colour, then
 "roof" key, then the survey palette, then the BD TOPO colour). The PCRS colour is the median of the
 pixels inside the footprint shrunk by 0.6 m (or 30 % for small roofs).
 """
-import argparse, base64, colorsys, gzip, json, re, sys
+import argparse, colorsys, json, re
 import numpy as np
 from shapely.geometry import Polygon
-from common import HTML, geography, html_block
+from common import ROOT, geography, reconstructed_roofs
 from sv import index
 from pcrs import pcrs_crop
 
-ap = argparse.ArgumentParser(); ap.add_argument("--json"); a = ap.parse_args()
-g = geography(); idx = index()
-text = HTML.read_bytes().decode("utf8")
-recon = json.loads(gzip.decompress(base64.b64decode(json.loads(html_block(text.encode(), "reconstructed-roofs")))))["roofs"]
-street = {m[0]: int(m[1], 16) for m in re.findall(r"(BATIMENT\d+):\{number:\d+[^\n]*?roof:0x([0-9a-fA-F]{6})", text)}
+ap = argparse.ArgumentParser(); ap.add_argument("--json")
+ap.add_argument("--legacy-html", action="store_true", help="Read frozen Feissons-sur-Salins.html instead of src/ + assets/")
+a = ap.parse_args()
+src = "html" if a.legacy_html else "assets"
+g = geography(src); idx = index()
+recon = reconstructed_roofs(src)["roofs"]
+street_src = (ROOT / "src" / "buildings" / "facades" / "streetFacadesData.js").read_text(encoding="utf8")
+street = {m[0]: int(m[1], 16) for m in re.findall(r"(BATIMENT\d+):\{number:\d+[^\n]*?roof:0x([0-9a-fA-F]{6})", street_src)}
 rows = []
 for b in idx["buildings"]:
     fid = b["id"]

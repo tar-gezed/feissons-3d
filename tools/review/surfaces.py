@@ -73,8 +73,6 @@ def _modular_grids_path(root: Path) -> Path:
 
 def _classify_target(target=None):
     if target is None:
-        if HTML.exists():
-            return "html", HTML
         return "modular", GRIDS_JS
     if is_http_url(target):
         return "http", str(target)
@@ -172,16 +170,12 @@ def verify_surface_box(target=None):
     expected = tuple(float(v) for v in BOX)
     expected_size = ((BOX[2] - BOX[0]) * PX, (BOX[3] - BOX[1]) * PX)
     if target is None:
-        checked = []
-        for candidate in (HTML, GRIDS_JS):
-            if candidate.is_file():
-                box = _parse_surface_box(candidate.read_bytes())
-                if box != expected:
-                    raise SystemExit(f"villageSurfaceBox in {candidate} does not match BOX ({box} != {expected})")
-                checked.append(str(candidate))
-        if not checked:
-            raise SystemExit("Neither Feissons-sur-Salins.html nor src/world/grids.js exists to verify villageSurfaceBox")
-        return checked
+        if not GRIDS_JS.is_file():
+            raise SystemExit("src/world/grids.js not found to verify villageSurfaceBox")
+        box = _parse_surface_box(GRIDS_JS.read_bytes())
+        if box != expected:
+            raise SystemExit(f"villageSurfaceBox in {GRIDS_JS} does not match BOX ({box} != {expected})")
+        return [str(GRIDS_JS)]
 
     mode, path = _classify_target(target)
     if mode in ("html", "modular"):
@@ -227,7 +221,7 @@ def verify_surface_box(target=None):
 def main():
     ap = argparse.ArgumentParser(description="Rebuild or check the village surface mask and villageSurfaceBox.")
     ap.add_argument("--check", action="store_true", help="Report size and verify villageSurfaceBox without writing")
-    ap.add_argument("--target", default=None, help="Feissons-sur-Salins.html, src/world/grids.js, src/, dist/, or http:// URL")
+    ap.add_argument("--target", default=None, help="src/world/grids.js (default), src/, dist/, http:// URL, or archive Feissons-sur-Salins.html")
     args = ap.parse_args()
 
     mode, path = _classify_target(args.target)

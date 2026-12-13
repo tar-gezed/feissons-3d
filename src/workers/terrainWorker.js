@@ -7,12 +7,7 @@ import {
   mergedTerrainRaw,
   ground,
 } from "../world/terrainMath.js";
-
-async function fetchBytes(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Worker failed to fetch ${url}: ${res.status}`);
-  return res.arrayBuffer();
-}
+import { fetchArrayBuffer } from "../world/fetchBinary.js";
 
 self.onmessage = async (event) => {
   const { id, type, payload } = event.data;
@@ -20,7 +15,7 @@ self.onmessage = async (event) => {
     if (type === "decodeStandalone") {
       const results = await Promise.all(
         payload.jobs.map(async ({ key, url, entry }) => {
-          const buf = await fetchBytes(url);
+          const buf = await fetchArrayBuffer(url);
           const bytes = new Uint8Array(buf, entry.byteOffset ?? 0, entry.byteLength ?? buf.byteLength);
           const heights = decodeGradBytes(bytes, entry);
           return { key, entry, heights };
@@ -32,7 +27,7 @@ self.onmessage = async (event) => {
     }
 
     if (type === "decodePacked") {
-      const buf = await fetchBytes(payload.url);
+      const buf = await fetchArrayBuffer(payload.url);
       const results = [];
       const transfer = [];
       for (const { key, entry } of payload.entries) {

@@ -1,11 +1,7 @@
-"""Apply exact text edits to the application file, keeping its line endings.
+"""[FROZEN ARCHIVE LEGACY TOOL] Apply exact text edits to Feissons-sur-Salins.html.
 
-  python tools/review/patch.py insert-before "function addVirageChalet(){" snippet.js
-  python tools/review/patch.py replace-function addLowerVillardChalet snippet.js
-
-insert-before: the anchor must occur exactly once. replace-function: replaces the top-level
-`function NAME(...){ ... }` block (and the comment lines directly above it when the snippet starts
-with a comment) with the snippet.
+NOTE: src/ + assets/ is now the single source of truth; edit src/ modules directly instead.
+write_html() refuses to mutate Feissons-sur-Salins.html unless FEISSONS_ALLOW_LEGACY_HTML=1.
 """
 import re, sys
 from pathlib import Path

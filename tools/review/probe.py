@@ -3,11 +3,12 @@
   python tools/review/probe.py "alpine.ground(-105,340)"
   python tools/review/probe.py --file snippet.js
   python tools/review/probe.py --target dist/ "alpine.diagnostics()"
+  python tools/review/probe.py --target http://127.0.0.1:5173/ "alpine.diagnostics()"
 """
-import argparse, json, os, sys
+import argparse, json, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from common import HTML
+from common import default_app_target
 from shoot import CHROME
 
 TOOLS_DIR = str(Path(__file__).resolve().parents[1])
@@ -17,7 +18,7 @@ from http_target import open_target_url
 
 
 def probe(expression, target=None):
-    resolved_target = target or os.environ.get("FEISSONS_TARGET") or HTML
+    resolved_target = target or default_app_target()
     with open_target_url(resolved_target) as url, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         page = browser.new_page(viewport={"width": 640, "height": 480})
@@ -37,7 +38,7 @@ def probe(expression, target=None):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Evaluate JS in the loaded Feissons-3D scene.")
-    ap.add_argument("--target", "--url", "--html", dest="target", default=None, help="HTML file, dist/ directory, or http(s):// URL")
+    ap.add_argument("--target", "--url", "--html", dest="target", default=None, help="Target dist/ directory (default), http(s):// dev/preview URL, or archive HTML file")
     ap.add_argument("--file", dest="file_path", default=None, help="Read JS expression from file")
     ap.add_argument("expr", nargs="?", help="JS expression to evaluate")
     args = ap.parse_args()

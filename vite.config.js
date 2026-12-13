@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -98,39 +99,53 @@ function feissonsAssetsPlugin() {
   };
 }
 
-export default defineConfig({
-  base: process.env.VITE_BASE || "./",
-  publicDir: false,
-  plugins: [
-    feissonsAssetsPlugin(),
-    compression({
-      algorithms: [
-        "gzip",
-        defineAlgorithm("brotliCompress", {
-          params: { [zlib.constants.BROTLI_PARAM_LGWIN]: 24 },
-        }),
-      ],
-      include: /\.(html|xml|css|json|js|mjs|svg|yaml|yml|toml|bin)$/i,
-      exclude: [/\.(gz|br|png|jpe?g|webp)$/i],
-      deleteOriginalAssets: false,
-    }),
-  ],
-  worker: {
-    format: "es",
-  },
-  build: {
-    assetsInlineLimit: 0,
-    rollupOptions: {
-      output: {
-        entryFileNames: "chunks/[name]-[hash].js",
-        chunkFileNames: "chunks/[name]-[hash].js",
-        assetFileNames: "chunks/[name]-[hash][extname]",
-        manualChunks(id) {
-          if (id.includes("node_modules/three") || id.includes("node_modules\\three")) {
-            return "three";
-          }
+function computeMetadataHash() {
+  const metaPath = path.join(assetsDir, "data", "metadata.json");
+  if (!fs.existsSync(metaPath)) return "";
+  return crypto.createHash("sha256").update(fs.readFileSync(metaPath)).digest("hex").slice(0, 10);
+}
+
+export default defineConfig(() => {
+  const plugins = [feissonsAssetsPlugin()];
+  if (process.env.VITE_PRECOMPRESS === "1") {
+    plugins.push(
+      compression({
+        algorithms: [
+          "gzip",
+          defineAlgorithm("brotliCompress", {
+            params: { [zlib.constants.BROTLI_PARAM_LGWIN]: 24 },
+          }),
+        ],
+        include: /\.(html|xml|css|json|js|mjs|svg|yaml|yml|toml|bin)$/i,
+        exclude: [/\.(gz|br|png|jpe?g|webp)$/i],
+        deleteOriginalAssets: false,
+      })
+    );
+  }
+  return {
+    base: process.env.VITE_BASE || "./",
+    publicDir: false,
+    define: {
+      __METADATA_HASH__: JSON.stringify(computeMetadataHash()),
+    },
+    plugins,
+    worker: {
+      format: "es",
+    },
+    build: {
+      assetsInlineLimit: 0,
+      rollupOptions: {
+        output: {
+          entryFileNames: "chunks/[name]-[hash].js",
+          chunkFileNames: "chunks/[name]-[hash].js",
+          assetFileNames: "chunks/[name]-[hash][extname]",
+          manualChunks(id) {
+            if (id.includes("node_modules/three") || id.includes("node_modules\\three")) {
+              return "three";
+            }
+          },
         },
       },
     },
-  },
+  };
 });

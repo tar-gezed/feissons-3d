@@ -6,17 +6,17 @@ existing raster textures (`assets/textures/*.png`, `assets/textures/meadowTone.r
 and runtime procedural recipes (`src/core/utils.js`, `src/materials/materials.js`,
 `src/foliage/treeGeometry.js`) to produce:
 
-  1. Binary terrain grids in `assets/terrain/*.bin` (raw 2-plane `grad` codec):
-     - Stage 1 priority: `terrain.{far,mid,core,village,surfaceVillage,surfaceCore,cross,stone,chapel,home,crossDetail}.bin`
-       (`terrain.far.bin` bilinearly resampled from 1761x1761 to 979x979 ~90 m step;
-        `terrain.village.bin` and others converted from `row` to `grad` codec)
-     - Stage 2 secondary: `terrain.roadside.bin` (concatenation of all 68 `roadside*` grids in `grad`)
+  1. Binary terrain grids in `assets/terrain/*.bin.gz` (gzipped 2-plane `grad` codec):
+     - Stage 1 priority: `terrain.{far,mid,core,village,surfaceVillage,surfaceCore,cross,stone,chapel,home,crossDetail}.bin.gz`
+       (`terrain.far.bin.gz` bilinearly resampled from 1761x1761 to 979x979 ~90 m step;
+        `terrain.village.bin.gz` and others converted from `row` to `grad` codec)
+     - Stage 2 secondary: `terrain.roadside.bin.gz` (concatenation of all 68 `roadside*` grids in `grad`)
   2. Binary entity payloads in `assets/data/`:
-     - `trees.bin`: 137,346 x 6 B `<hhBB` (`qx, qz, qh, type`)
-     - `tree-canopy.bin`: 18,775 x 8 B `<IBBh` (`treeIdx, major_dm, minor_dm, bearing_e4`)
-     - `buildings.bin`: `FBLD` schema with 176 `near=1` buildings contiguously before 8,453 `near=0`
-     - `roofs.bin`: 136 reconstructed roofs + 1 patch (`Float32` parity, 9 audit keys stripped)
-     - `metadata.json`: compact runtime metadata & headers
+     - `trees.bin.gz`: 137,346 x 6 B `<hhBB` (`qx, qz, qh, type`)
+     - `tree-canopy.bin.gz`: 18,775 x 8 B `<IBBh` (`treeIdx, major_dm, minor_dm, bearing_e4`)
+     - `buildings.bin.gz`: `FBLD` schema with 176 `near=1` buildings contiguously before 8,453 `near=0`
+     - `roofs.bin.gz`: 136 reconstructed roofs + 1 patch (`Float32` parity, 9 audit keys stripped)
+     - `metadata.json`: compact runtime metadata, headers & SHA-256 `assetHashes`
   3. Pre-baked WebP textures in `assets/textures/*.webp`:
      - 6 `foliage_{0,1,2}_{0,1}.webp` (1536x1024 RGBA via headless Playwright Chromium)
      - 10 `{type}_albedo.webp` (512x512 RGB via headless Playwright Chromium)
@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+import hashlib
 import io
 import json
 import math
@@ -258,8 +259,8 @@ def build_terrain_binaries(geo: dict) -> dict:
             h_new = (decoded_vals.astype(np.float64) / scale - offset).astype(np.float32)
             assert np.array_equal(h_legacy, h_new), f"{key} Float32 height mismatch"
 
-        fname = f"terrain.{key}.bin"
-        (TERRAIN_DIR / fname).write_bytes(raw_grad)
+        fname = f"terrain.{key}.bin.gz"
+        gz_bytes = write_gz_binary(TERRAIN_DIR / fname, raw_grad)
         meta_entry = {
             "w": out_w,
             "h": out_h,
@@ -270,6 +271,7 @@ def build_terrain_binaries(geo: dict) -> dict:
             "file": fname,
             "byteOffset": 0,
             "byteLength": len(raw_grad),
+            "gzByteLength": len(gz_bytes),
         }
         if "pooledFrom" in entry:
             meta_entry["pooledFrom"] = entry["pooledFrom"]
@@ -298,15 +300,15 @@ def build_terrain_binaries(geo: dict) -> dict:
             "scale": scale,
             "offset": offset,
             "codec": "grad",
-            "file": "terrain.roadside.bin",
+            "file": "terrain.roadside.bin.gz",
             "byteOffset": byte_offset,
             "byteLength": len(raw_grad),
         }
         byte_offset += len(raw_grad)
 
     roadside_blob = b"".join(roadside_chunks)
-    (TERRAIN_DIR / "terrain.roadside.bin").write_bytes(roadside_blob)
-    print(f"  terrain.roadside.bin: {len(roadside_keys)} grids packed ({len(roadside_blob):,} B), 76/76 drawn non-far grids bit-exact")
+    roadside_gz = write_gz_binary(TERRAIN_DIR / "terrain.roadside.bin.gz", roadside_blob)
+    print(f"  terrain.roadside.bin.gz: {len(roadside_keys)} grids packed ({len(roadside_blob):,} B raw -> {len(roadside_gz):,} B gz), 76/76 drawn non-far grids bit-exact")
     return terrain_meta
 
 
@@ -348,16 +350,17 @@ def build_trees_binaries(trees: list) -> None:
             assert -32768 <= bearing_e4 <= 32767, f"bearing overflow {bearing}"
             canopy_records.append((idx, major_dm, minor_dm, bearing_e4, major, minor, bearing))
 
-    (DATA_DIR / "trees.bin").write_bytes(bytes(tree_buf))
+    raw_trees = bytes(tree_buf)
+    gz_trees = write_gz_binary(DATA_DIR / "trees.bin.gz", raw_trees)
     assert len(canopy_records) == TREE_CANOPY_HEADER["count"], f"Expected {TREE_CANOPY_HEADER['count']} canopy records, got {len(canopy_records)}"
 
     canopy_buf = bytearray(len(canopy_records) * 8)
     for k, (idx, major_dm, minor_dm, bearing_e4, _, _, _) in enumerate(canopy_records):
         struct.pack_into("<IBBh", canopy_buf, k * 8, idx, major_dm, minor_dm, bearing_e4)
-    (DATA_DIR / "tree-canopy.bin").write_bytes(bytes(canopy_buf))
+    raw_canopy = bytes(canopy_buf)
+    gz_canopy = write_gz_binary(DATA_DIR / "tree-canopy.bin.gz", raw_canopy)
 
     # Round-trip verification
-    raw_trees = (DATA_DIR / "trees.bin").read_bytes()
     assert len(raw_trees) == 824076
     for idx in range(count):
         qx, qz, qh, ttype = struct.unpack_from("<hhBB", raw_trees, idx * 6)
@@ -370,7 +373,6 @@ def build_trees_binaries(trees: list) -> None:
         assert ttype == trees[idx][3]
     assert max_dx <= 0.10 + 1e-9 and max_dz <= 0.10 + 1e-9 and max_dh <= 0.10 + 1e-9
 
-    raw_canopy = (DATA_DIR / "tree-canopy.bin").read_bytes()
     max_dmaj = max_dmin = max_dbear = 0.0
     for k, expected in enumerate(canopy_records):
         t_idx, maj_dm, min_dm, b_e4 = struct.unpack_from("<IBBh", raw_canopy, k * 8)
@@ -379,8 +381,8 @@ def build_trees_binaries(trees: list) -> None:
         max_dmin = max(max_dmin, abs(min_dm * 0.1 - expected[5]))
         max_dbear = max(max_dbear, abs(b_e4 * 0.0001 - expected[6]))
     assert max_dmaj <= 0.05 + 1e-9 and max_dmin <= 0.05 + 1e-9 and max_dbear <= 5e-5 + 1e-9
-    print(f"  trees.bin: {count} trees ({len(raw_trees):,} B), max |dx|={max_dx:.4f}, |dz|={max_dz:.4f}, |dh|={max_dh:.4f} m")
-    print(f"  tree-canopy.bin: {len(canopy_records)} canopy ({len(raw_canopy):,} B), max |dmaj|={max_dmaj:.4f}, |dmin|={max_dmin:.4f}, |dbear|={max_dbear:.6f}")
+    print(f"  trees.bin.gz: {count} trees ({len(raw_trees):,} B raw -> {len(gz_trees):,} B gz), max |dx|={max_dx:.4f}, |dz|={max_dz:.4f}, |dh|={max_dh:.4f} m")
+    print(f"  tree-canopy.bin.gz: {len(canopy_records)} canopy ({len(raw_canopy):,} B raw -> {len(gz_canopy):,} B gz), max |dmaj|={max_dmaj:.4f}, |dmin|={max_dmin:.4f}, |dbear|={max_dbear:.6f}")
 
 
 def pack_building_record(b: list) -> bytes:
@@ -577,7 +579,7 @@ def build_buildings_binary(buildings: list) -> dict:
     near0_bytes = b"".join(pack_near0_building_record(b) for b in near0)
     header_bytes = struct.pack("<4sIIIII", b"FBLD", 2, len(near1), len(near0), len(near1_bytes), len(near0_bytes))
     blob = header_bytes + near1_bytes + near0_bytes
-    (DATA_DIR / "buildings.bin").write_bytes(blob)
+    gz_blob = write_gz_binary(DATA_DIR / "buildings.bin.gz", blob)
 
     # Round-trip verification
     b_hdr, decoded = unpack_all_buildings(blob)
@@ -608,8 +610,8 @@ def build_buildings_binary(buildings: list) -> dict:
     assert max_err_n1 < 1e-3, f"buildings near=1 Float32 error too large: {max_err_n1}"
     assert max_err_n0 <= 0.0051, f"buildings near=0 1cm error too large: {max_err_n0}"
     print(
-        f"  buildings.bin (v2): {len(near1)} near=1 ({len(near1_bytes):,} B, err={max_err_n1:.6f}m) + "
-        f"{len(near0)} near=0 ({len(near0_bytes):,} B, err={max_err_n0:.4f}m) = {len(blob):,} B"
+        f"  buildings.bin.gz (v2): {len(near1)} near=1 ({len(near1_bytes):,} B, err={max_err_n1:.6f}m) + "
+        f"{len(near0)} near=0 ({len(near0_bytes):,} B, err={max_err_n0:.4f}m) = {len(blob):,} B raw -> {len(gz_blob):,} B gz"
     )
     return b_hdr
 
@@ -681,7 +683,7 @@ def build_roofs_binary(roof_data: dict) -> None:
             out.extend(struct.pack(f"<{len(floats)}f", *floats))
 
     blob = bytes(out)
-    (DATA_DIR / "roofs.bin").write_bytes(blob)
+    gz_blob = write_gz_binary(DATA_DIR / "roofs.bin.gz", blob)
 
     # Round-trip verification
     inv_mat = {v: k for k, v in ROOF_MAT_ENUM.items()}
@@ -779,7 +781,7 @@ def build_roofs_binary(roof_data: dict) -> None:
             max_err = max(max_err, abs(a - c))
     assert pos == len(blob)
     assert max_err < 1e-4, f"roofs Float32 error too large: {max_err}"
-    print(f"  roofs.bin: {r_cnt} roofs + {p_cnt} patch ({len(blob):,} B), Float32 max_err={max_err:.6g}")
+    print(f"  roofs.bin.gz: {r_cnt} roofs + {p_cnt} patch ({len(blob):,} B raw -> {len(gz_blob):,} B gz), Float32 max_err={max_err:.6g}")
 
 
 def build_metadata_json(
@@ -846,11 +848,12 @@ def build_metadata_json(
     }
     if include_roads:
         metadata["roads"] = geo["roads"]
+    metadata["assetHashes"] = compute_asset_hashes()
 
     encoded = json.dumps(metadata, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
     (DATA_DIR / "metadata.json").write_bytes(encoded)
     assert b'"b64"' not in encoded
-    print(f"  metadata.json: {len(encoded):,} B raw (include_roads={include_roads})")
+    print(f"  metadata.json: {len(encoded):,} B raw (include_roads={include_roads}, assetHashes={len(metadata['assetHashes'])})")
     return encoded
 
 
@@ -1067,7 +1070,69 @@ SMOOTH_NORMAL_TYPES = {"plaster", "sandstone", "asphalt", "dirt"}
 NORMAL_WEBP_QUALITY = 92
 ROUGHNESS_WEBP_QUALITY = 85
 ALPINE_WEBP_QUALITY = 88
-M4A_HTTP_BUDGET_BYTES = 10 * 1024 * 1024  # 10.000 MB explicit M4a ceiling (M3 7.989 MB + ~1.07 MB M4a maps)
+M4A_HTTP_BUDGET_BYTES = 10 * 1024 * 1024  # Historical M4a Brotli ceiling (before .bin.gz on GH Pages)
+M5E_WIRE_BUDGET_BYTES = 11 * 1024 * 1024  # 11.000 MB GH Pages wire ceiling (gzip text + .bin.gz + WebP)
+M5E_DISK_BUDGET_BYTES = 12 * 1024 * 1024  # 12.000 MB lean dist/ disk ceiling (no .br/.gz sidecar bloat)
+ASSET_HASH_LEN = 10
+
+
+def short_sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:ASSET_HASH_LEN]
+
+
+def write_gz_binary(gz_path: Path, raw_bytes: bytes) -> bytes:
+    """Write deterministic gzip (level=9, mtime=0) and remove any stale uncompressed .bin sibling."""
+    gz_bytes = gzip.compress(raw_bytes, compresslevel=9, mtime=0)
+    gz_path.write_bytes(gz_bytes)
+    assert gzip.decompress(gz_bytes) == raw_bytes, f"gzip round-trip mismatch for {gz_path.name}"
+    if gz_path.name.endswith(".gz"):
+        stale_raw = gz_path.with_name(gz_path.name[:-3])
+        if stale_raw.exists():
+            stale_raw.unlink()
+    return gz_bytes
+
+
+def read_bin_or_gz(path: Path) -> bytes:
+    """Read binary payload from path or path.gz, transparently decompressing .gz."""
+    if path.name.endswith(".gz"):
+        if path.exists():
+            return gzip.decompress(path.read_bytes())
+        raw_path = path.with_name(path.name[:-3])
+        if raw_path.exists():
+            return raw_path.read_bytes()
+        raise FileNotFoundError(f"Missing binary asset: {path} (or {raw_path})")
+    gz_path = path.with_name(path.name + ".gz")
+    if gz_path.exists():
+        return gzip.decompress(gz_path.read_bytes())
+    if path.exists():
+        return path.read_bytes()
+    raise FileNotFoundError(f"Missing binary asset: {gz_path} (or {path})")
+
+
+def compute_asset_hashes() -> dict[str, str]:
+    """Compute short SHA-256 content hashes for all runtime files under assets/ (excluding metadata.json)."""
+    hashes: dict[str, str] = {}
+    for p in sorted(ASSETS_DIR.rglob("*")):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(ASSETS_DIR).as_posix()
+        if rel == "data/metadata.json":
+            continue
+        if rel.endswith(".bin") and p.with_name(p.name + ".gz").exists():
+            continue
+        hashes[rel] = short_sha256(p.read_bytes())
+    return hashes
+
+
+def refresh_metadata_hashes() -> bytes:
+    """Recompute assetHashes in assets/data/metadata.json after any texture/binary update."""
+    meta_path = DATA_DIR / "metadata.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["assetHashes"] = compute_asset_hashes()
+    encoded = json.dumps(meta, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
+    meta_path.write_bytes(encoded)
+    print(f"  metadata.json assetHashes updated: {len(meta['assetHashes'])} assets, hash={short_sha256(encoded)}")
+    return encoded
 
 
 def _save_normal_and_roughness(ctype: str, norm_arr: np.ndarray, rough_arr: np.ndarray) -> tuple[Path, Path]:
@@ -1151,7 +1216,7 @@ def bake_normals_webp() -> None:
 
 def _load_terrain_grid(meta_terrain: dict, key: str) -> dict:
     entry = meta_terrain[key]
-    raw = (TERRAIN_DIR / entry["file"]).read_bytes()
+    raw = read_bin_or_gz(TERRAIN_DIR / entry["file"])
     vals = decode_grad_raw(raw, entry["w"], entry["h"])
     scale = entry.get("scale") or 10
     offset = entry.get("offset") if entry.get("offset") is not None else 1250
@@ -1538,61 +1603,79 @@ def measure_dist_budget() -> int:
 
     shell_files = [dist_dir / "index.html"] + sorted((dist_dir / "chunks").glob("*.js"))
     worker_files = sorted((dist_dir / "assets").glob("*.js"))
-    stage1_terrain = [dist_dir / "assets" / "terrain" / f"terrain.{k}.bin" for k in STAGE1_GRIDS]
-    stage2_terrain = [dist_dir / "assets" / "terrain" / "terrain.roadside.bin"]
+    stage1_terrain = [dist_dir / "assets" / "terrain" / f"terrain.{k}.bin.gz" for k in STAGE1_GRIDS]
+    stage2_terrain = [dist_dir / "assets" / "terrain" / "terrain.roadside.bin.gz"]
     data_files = [
-        dist_dir / "assets" / "data" / "buildings.bin",
-        dist_dir / "assets" / "data" / "roofs.bin",
+        dist_dir / "assets" / "data" / "buildings.bin.gz",
+        dist_dir / "assets" / "data" / "roofs.bin.gz",
         dist_dir / "assets" / "data" / "metadata.json",
-        dist_dir / "assets" / "data" / "trees.bin",
-        dist_dir / "assets" / "data" / "tree-canopy.bin",
+        dist_dir / "assets" / "data" / "trees.bin.gz",
+        dist_dir / "assets" / "data" / "tree-canopy.bin.gz",
     ]
-    br_targets = shell_files + worker_files + stage1_terrain + stage2_terrain + data_files
-    missing_br = [p.name for p in br_targets if not p.with_name(p.name + ".br").exists()]
-    assert not missing_br, f"Missing .br sidecars in dist/: {missing_br}"
+    missing_assets = [p for p in (stage1_terrain + stage2_terrain + data_files) if not p.exists()]
+    assert not missing_assets, f"Missing expected .bin.gz/json assets in dist/: {missing_assets}"
+    stale_bins = list((dist_dir / "assets").rglob("*.bin"))
+    assert not stale_bins, f"Unexpected uncompressed .bin files in dist/: {stale_bins}"
+
+    meta = json.loads((dist_dir / "assets" / "data" / "metadata.json").read_text(encoding="utf-8"))
+    asset_hashes = meta.get("assetHashes", {})
+    assert asset_hashes, "metadata.json missing assetHashes"
 
     all_webp = sorted((dist_dir / "assets" / "textures").glob("*.webp"))
     m4_pbr_webp = [p for p in all_webp if p.name.endswith("_normal.webp") or p.name.endswith("_roughness.webp")]
     m4_alpine_webp = [p for p in all_webp if p.name.startswith("alpine_") or p.name == "terrain_micro_relief.webp"]
     m3_webp = [p for p in all_webp if p not in m4_pbr_webp and p not in m4_alpine_webp]
 
+    for p in stage1_terrain + stage2_terrain + [f for f in data_files if f.name != "metadata.json"] + all_webp:
+        rel = p.relative_to(dist_dir / "assets").as_posix()
+        assert rel in asset_hashes, f"Missing assetHashes entry for {rel}"
+        assert asset_hashes[rel] == short_sha256(p.read_bytes()), f"assetHashes mismatch for {rel}"
+
     b_shell, g_shell, d_shell = _brotli_and_gzip_sizes(shell_files)
     b_workers, g_workers, d_workers = _brotli_and_gzip_sizes(worker_files)
-    b_t1, g_t1, d_t1 = _brotli_and_gzip_sizes(stage1_terrain)
-    b_t2, g_t2, d_t2 = _brotli_and_gzip_sizes(stage2_terrain)
-    b_data, g_data, d_data = _brotli_and_gzip_sizes(data_files)
+    raw_shell = sum(p.stat().st_size for p in shell_files)
+    raw_workers = sum(p.stat().st_size for p in worker_files)
+    raw_t1 = sum(p.stat().st_size for p in stage1_terrain)
+    raw_t2 = sum(p.stat().st_size for p in stage2_terrain)
+    raw_data_bin = sum(p.stat().st_size for p in data_files if p.name != "metadata.json")
+    meta_path = dist_dir / "assets" / "data" / "metadata.json"
+    _, g_meta_dict, d_meta = _brotli_and_gzip_sizes([meta_path])
+    raw_meta = meta_path.stat().st_size
+    g_meta = g_meta_dict
     b_tex_m3 = sum(p.stat().st_size for p in m3_webp)
     b_tex_pbr = sum(p.stat().st_size for p in m4_pbr_webp)
     b_tex_alp = sum(p.stat().st_size for p in m4_alpine_webp)
     b_tex = b_tex_m3 + b_tex_pbr + b_tex_alp
-    total_br = b_shell + b_workers + b_t1 + b_t2 + b_data + b_tex
-    total_gz = g_shell + g_workers + g_t1 + g_t2 + g_data + b_tex
 
-    print("\n=== Active M4a Compressed HTTP Transfer Audit (dist/ Brotli + WebP) ===")
-    print(f"  App Shell (index.html + chunks/*.js):       {b_shell:>10,} B br ({b_shell/1048576:.3f} MB) | {g_shell:>10,} B gz")
-    print(f"  Workers (assets/*.js):                      {b_workers:>10,} B br ({b_workers/1048576:.3f} MB) | {g_workers:>10,} B gz")
+    disk_total = sum(p.stat().st_size for p in dist_dir.rglob("*") if p.is_file())
+    # Real wire transfer on static hosts with HTTP gzip on text (HTML/JS/JSON) & zero Content-Encoding on .bin.gz / .webp:
+    gh_pages_wire_gz = g_shell + g_workers + g_meta + raw_t1 + raw_t2 + raw_data_bin + b_tex
+    # Worst-case raw wire transfer (no server compression at all):
+    raw_wire_total = raw_shell + raw_workers + raw_meta + raw_t1 + raw_t2 + raw_data_bin + b_tex
+
+    print("\n=== Active Dist Disk & GitHub Pages Wire Audit (.bin.gz + WebP) ===")
+    print(f"  App Shell (index.html + chunks/*.js):       raw={raw_shell:>9,} B | gz={g_shell:>9,} B | br={b_shell:>9,} B")
+    print(f"  Workers (assets/*.js):                      raw={raw_workers:>9,} B | gz={g_workers:>9,} B | br={b_workers:>9,} B")
     for k, (raw, br, gz) in d_workers.items():
-        print(f"    - {k:<28} raw={raw:>9,} B  br={br:>9,} B  gz={gz:>9,} B")
-    print(f"  Stage 1 Terrain (11 .bin):                  {b_t1:>10,} B br ({b_t1/1048576:.3f} MB) | {g_t1:>10,} B gz")
-    for k, (raw, br, gz) in d_t1.items():
-        print(f"    - {k:<28} raw={raw:>9,} B  br={br:>9,} B  gz={gz:>9,} B")
-    print(f"  Stage 2 Terrain (terrain.roadside.bin):     {b_t2:>10,} B br ({b_t2/1048576:.3f} MB) | {g_t2:>10,} B gz")
-    print(f"  Binary/JSON Data:                           {b_data:>10,} B br ({b_data/1048576:.3f} MB) | {g_data:>10,} B gz")
-    for k, (raw, br, gz) in d_data.items():
-        print(f"    - {k:<28} raw={raw:>9,} B  br={br:>9,} B  gz={gz:>9,} B")
+        print(f"    - {k:<28} raw={raw:>9,} B  gz={gz:>9,} B  br={br:>9,} B")
+    print(f"  Stage 1 Terrain (11 .bin.gz):               {raw_t1:>10,} B ({raw_t1/1048576:.3f} MB)")
+    for p in stage1_terrain:
+        print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
+    print(f"  Stage 2 Terrain (terrain.roadside.bin.gz):  {raw_t2:>10,} B ({raw_t2/1048576:.3f} MB)")
+    print(f"  Binary Data (4 .bin.gz):                    {raw_data_bin:>10,} B ({raw_data_bin/1048576:.3f} MB)")
+    for p in data_files:
+        if p.name != "metadata.json":
+            print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
+    print(f"  metadata.json:                              raw={raw_meta:>9,} B | gz={g_meta:>9,} B ({len(asset_hashes)} assetHashes verified)")
     print(f"  WebP Textures (M3 base, {len(m3_webp)} files):       {b_tex_m3:>10,} B ({b_tex_m3/1048576:.3f} MB)")
-    for p in m3_webp:
-        print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
     print(f"  WebP Textures (M4a norm/rough, {len(m4_pbr_webp)} files): {b_tex_pbr:>10,} B ({b_tex_pbr/1048576:.3f} MB)")
-    for p in m4_pbr_webp:
-        print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
     print(f"  WebP Textures (M4a alpine/micro, {len(m4_alpine_webp)} files):{b_tex_alp:>10,} B ({b_tex_alp/1048576:.3f} MB)")
-    for p in m4_alpine_webp:
-        print(f"    - {p.name:<28} {p.stat().st_size:>9,} B")
     print(f"  All Active WebP Textures ({len(all_webp)} files):      {b_tex:>10,} B ({b_tex/1048576:.3f} MB)")
-    print(f"  TOTAL ACTIVE M4a HTTP BROTLI TRANSFER:      {total_br:>10,} B ({total_br/1048576:.3f} MB / {M4A_HTTP_BUDGET_BYTES/1048576:.3f} MB = {M4A_HTTP_BUDGET_BYTES:,} B)")
-    print(f"  TOTAL ACTIVE M4a HTTP GZIP TRANSFER:        {total_gz:>10,} B ({total_gz/1048576:.3f} MB)")
-    return total_br
+    print(f"  TOTAL dist/ SIZE ON DISK:                   {disk_total:>10,} B ({disk_total/1048576:.3f} MB / {M5E_DISK_BUDGET_BYTES/1048576:.3f} MB)")
+    print(f"  TOTAL WIRE (0 server compression):          {raw_wire_total:>10,} B ({raw_wire_total/1048576:.3f} MB)")
+    print(f"  TOTAL WIRE (GH Pages gzip text + .bin.gz):  {gh_pages_wire_gz:>10,} B ({gh_pages_wire_gz/1048576:.3f} MB / {M5E_WIRE_BUDGET_BYTES/1048576:.3f} MB)")
+    assert disk_total <= M5E_DISK_BUDGET_BYTES, f"dist/ disk size {disk_total} > {M5E_DISK_BUDGET_BYTES}!"
+    return gh_pages_wire_gz
 
 
 def rebuild_flight_surfaces_from_html() -> None:
@@ -1623,8 +1706,8 @@ def rebuild_flight_surfaces_from_html() -> None:
         h_new = (decoded_vals.astype(np.float64) / scale - offset).astype(np.float32)
         assert np.array_equal(h_legacy, h_new), f"{key} Float32 height mismatch"
 
-        fname = f"terrain.{key}.bin"
-        (TERRAIN_DIR / fname).write_bytes(raw_grad)
+        fname = f"terrain.{key}.bin.gz"
+        gz_bytes = write_gz_binary(TERRAIN_DIR / fname, raw_grad)
         meta["terrain"][key] = {
             "w": out_w,
             "h": out_h,
@@ -1635,39 +1718,108 @@ def rebuild_flight_surfaces_from_html() -> None:
             "file": fname,
             "byteOffset": 0,
             "byteLength": len(raw_grad),
+            "gzByteLength": len(gz_bytes),
             "pooledFrom": entry["pooledFrom"],
         }
-        print(f"  terrain.{key}.bin: {out_w}x{out_h} lossless grad scale={scale} ({len(raw_grad):,} B), pooledFrom={entry['pooledFrom']}")
+        print(f"  terrain.{key}.bin.gz: {out_w}x{out_h} lossless grad scale={scale} ({len(raw_grad):,} B -> {len(gz_bytes):,} B gz), pooledFrom={entry['pooledFrom']}")
 
     encoded = json.dumps(meta, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
     meta_path.write_bytes(encoded)
-    print(f"  metadata.json updated: {len(encoded):,} B raw")
+    refresh_metadata_hashes()
+
+
+def repack_existing_assets_to_gz() -> None:
+    """Repack existing assets/data/*.bin and assets/terrain/*.bin to .bin.gz and update metadata.json assetHashes."""
+    meta_path = DATA_DIR / "metadata.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    terrain_meta = meta["terrain"]
+
+    # 1. Stage 1 standalone terrain grids
+    for key in STAGE1_GRIDS:
+        entry = terrain_meta[key]
+        raw_grad = read_bin_or_gz(TERRAIN_DIR / entry["file"])
+        vals = decode_grad_raw(raw_grad, entry["w"], entry["h"])
+        assert len(raw_grad) == 2 * entry["w"] * entry["h"]
+        assert np.array_equal(decode_grad_raw(encode_grad_raw(vals), entry["w"], entry["h"]), vals)
+        fname = f"terrain.{key}.bin.gz"
+        gz_bytes = write_gz_binary(TERRAIN_DIR / fname, raw_grad)
+        entry["file"] = fname
+        entry["byteOffset"] = 0
+        entry["byteLength"] = len(raw_grad)
+        entry["gzByteLength"] = len(gz_bytes)
+        print(f"  {fname}: {len(raw_grad):,} B raw -> {len(gz_bytes):,} B gz")
+
+    # 2. Stage 2 packed roadside terrain grids
+    roadside_entries = [(k, e) for k, e in terrain_meta.items() if k not in STAGE1_GRIDS]
+    assert len(roadside_entries) == 68, f"Expected 68 roadside grids, got {len(roadside_entries)}"
+    roadside_src_file = roadside_entries[0][1]["file"]
+    roadside_blob = read_bin_or_gz(TERRAIN_DIR / roadside_src_file)
+    for k, e in roadside_entries:
+        chunk = roadside_blob[e["byteOffset"] : e["byteOffset"] + e["byteLength"]]
+        vals = decode_grad_raw(chunk, e["w"], e["h"])
+        assert len(vals) == e["h"]
+        e["file"] = "terrain.roadside.bin.gz"
+    roadside_gz = write_gz_binary(TERRAIN_DIR / "terrain.roadside.bin.gz", roadside_blob)
+    print(f"  terrain.roadside.bin.gz: {len(roadside_blob):,} B raw -> {len(roadside_gz):,} B gz")
+
+    # 3. Entity binaries: trees, tree-canopy, buildings, roofs
+    for name in ("trees.bin", "tree-canopy.bin", "buildings.bin", "roofs.bin"):
+        raw = read_bin_or_gz(DATA_DIR / name)
+        if name == "buildings.bin":
+            hdr, recs = unpack_all_buildings(raw)
+            assert hdr["near1Count"] == 176 and hdr["near0Count"] == 8453 and len(recs) == 8629
+        elif name == "trees.bin":
+            assert len(raw) == TREES_HEADER["count"] * 6
+        elif name == "tree-canopy.bin":
+            assert len(raw) == TREE_CANOPY_HEADER["count"] * 8
+        elif name == "roofs.bin":
+            r_cnt, p_cnt = struct.unpack_from("<HH", raw, 0)
+            assert r_cnt == 136 and p_cnt == 1
+        gz_bytes = write_gz_binary(DATA_DIR / f"{name}.gz", raw)
+        print(f"  {name}.gz: {len(raw):,} B raw -> {len(gz_bytes):,} B gz")
+
+    # 4. Write updated metadata.json with SHA-256 assetHashes
+    encoded = json.dumps(meta, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
+    meta_path.write_bytes(encoded)
+    refresh_metadata_hashes()
 
 
 def main() -> None:
     args = set(sys.argv[1:])
     if "--audit-dist" in args:
         total = measure_dist_budget()
-        assert total <= M4A_HTTP_BUDGET_BYTES, f"Active M4a HTTP Brotli transfer {total} > {M4A_HTTP_BUDGET_BYTES}!"
+        assert total <= M5E_WIRE_BUDGET_BYTES, f"Active GH Pages wire transfer {total} > {M5E_WIRE_BUDGET_BYTES}!"
         return
 
     ran_partial = False
+    if "--repack-gz" in args or "--hash-assets" in args:
+        print("[M5e] Repacking binary assets to .bin.gz & refreshing SHA-256 assetHashes...")
+        repack_existing_assets_to_gz()
+        ran_partial = True
     if "--rebuild-surfaces" in args:
         print("[M5a] Rebuilding 1:1 surfaceCore & surfaceVillage from Feissons-sur-Salins.html...")
         rebuild_flight_surfaces_from_html()
         ran_partial = True
     if "--bake-wide-patches" in args:
         bake_wide_patches_webp()
+        refresh_metadata_hashes()
         ran_partial = True
     if "--bake-normals" in args:
         print("[M4a] Baking hybrid normal & roughness WebP maps...")
         bake_normals_webp()
+        refresh_metadata_hashes()
         ran_partial = True
     if "--bake-alpine" in args:
         print("[M4a] Raymarching alpine shadow/valley AO maps & terrain micro-relief...")
         bake_alpine_maps()
+        refresh_metadata_hashes()
         ran_partial = True
     if ran_partial:
+        return
+
+    if not (DATA_DIR / "geography.json.gz").exists():
+        print("[M5e] Transitional M1 JSONs not present; running lossless .bin.gz repack & SHA-256 hashing from assets/...")
+        repack_existing_assets_to_gz()
         return
 
     print("[1/5] Loading transitional payloads...")
@@ -1689,8 +1841,9 @@ def main() -> None:
 
     print("[4/5] Pre-baking WebP textures & M4 normal/roughness maps...")
     bake_textures_webp()
+    refresh_metadata_hashes()
 
-    print("[5/5] Done generating M2a assets.")
+    print("[5/5] Done generating M2a/M5e assets.")
 
 
 if __name__ == "__main__":

@@ -8,14 +8,15 @@ Samples 5 points per edge, 0.35 m inside, against the scan mesh ([x, z, y] trian
 """
 import argparse, math
 import numpy as np
-from common import geography
+from common import geography, reconstructed_roofs
 from sv import index
 
-ap = argparse.ArgumentParser(); ap.add_argument("--slack", type=float, default=.5); a = ap.parse_args()
-import base64, gzip, json
-from common import HTML, html_block
-recon = json.loads(gzip.decompress(base64.b64decode(json.loads(html_block(HTML.read_bytes(), "reconstructed-roofs")))))["roofs"]
-g = geography(); num = {b["id"]: b["number"] for b in index()["buildings"]}
+ap = argparse.ArgumentParser(); ap.add_argument("--slack", type=float, default=.5)
+ap.add_argument("--legacy-html", action="store_true", help="Read frozen Feissons-sur-Salins.html instead of assets/")
+a = ap.parse_args()
+src = "html" if a.legacy_html else "assets"
+recon = reconstructed_roofs(src)["roofs"]
+g = geography(src); num = {b["id"]: b["number"] for b in index()["buildings"]}
 rings = {b[8]: b[0][0] for b in g["buildings"]}
 for fid, s in g["roofScans"].items():
     if "mesh" not in s or "wall" not in s: continue

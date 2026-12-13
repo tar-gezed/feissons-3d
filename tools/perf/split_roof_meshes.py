@@ -1,15 +1,10 @@
-"""Move the LiDAR roof-scan meshes that the page never reads out of Feissons-sur-Salins.html.
+"""[FROZEN ARCHIVE LEGACY TOOL] Move unused LiDAR roof-scan meshes out of Feissons-sur-Salins.html.
 
-Most surveyed buildings now draw a reconstructed roof (or a profile, or a dedicated model), so
-geo.roofScans[fid].mesh is only read for a minority of them. This script loads the page in headless
-Chrome (desktop and mobile profiles), records which scans' "mesh" the module reads while building
-the scene, and moves every other mesh to tools/review/roof-scan-meshes.json.gz ({fid: mesh}),
-merged with what is already there. tools/review/common.py and the roof scripts put them back when
-they load the geography, so the review and reconstruction tools see the full survey.
-
-Idempotent. Usage: python tools/perf/split_roof_meshes.py
+NOTE: src/ + assets/ is now the single source of truth (scripts/build_assets.py strips unused
+mesh fields from assets/data/metadata.json while keeping tools/review/roof-scan-meshes.json.gz).
+Pass `--allow-legacy-html` only if explicitly maintaining the frozen HTML archive.
 """
-import base64, gzip, json, sys, time
+import base64, gzip, json, os, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -54,6 +49,11 @@ def meshes_read():
 
 
 def main():
+    if "--allow-legacy-html" not in sys.argv and os.environ.get("FEISSONS_ALLOW_LEGACY_HTML") != "1":
+        raise SystemExit(
+            "Feissons-sur-Salins.html is a frozen historical archive (use scripts/build_assets.py for assets/). "
+            "Pass --allow-legacy-html only to maintain the frozen archive."
+        )
     reads = meshes_read()
     text = HTML.read_bytes()
     i, j = block(text, "geography")

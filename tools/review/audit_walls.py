@@ -7,15 +7,16 @@ genuine when a roof meets it on one side (its own roof just inside, or a taller 
 This samples every span at 5 points, 0.35 m inside and outside the edge, against all reconstructed
 roof meshes, and lists spans whose top stands more than --slack metres above both.
 """
-import argparse, base64, gzip, json, math
+import argparse, math
 import numpy as np
-from common import HTML, html_block
+from common import reconstructed_roofs
 from sv import index
 
 ap = argparse.ArgumentParser(); ap.add_argument("--slack", type=float, default=.6)
+ap.add_argument("--legacy-html", action="store_true", help="Read frozen Feissons-sur-Salins.html instead of assets/")
 a = ap.parse_args()
 num = {b["id"]: b["number"] for b in index()["buildings"]}
-d = json.loads(gzip.decompress(base64.b64decode(json.loads(html_block(HTML.read_bytes(), "reconstructed-roofs")))))
+d = reconstructed_roofs("html" if a.legacy_html else "assets")
 T = np.concatenate([np.array(r["mesh"], float).reshape(-1, 3, 3) for r in d["roofs"].values()])
 lo = T[:, :, :2].min(1); hi = T[:, :, :2].max(1)
 

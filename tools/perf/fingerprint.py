@@ -1,4 +1,4 @@
-"""Order-independent fingerprint of what Feissons-sur-Salins.html draws, to prove an optimisation
+"""Order-independent fingerprint of what Feissons-3D draws, to prove an optimisation
 leaves the geometry unchanged.
 
 Static groups (landscape, architecture, ground cover): triangle count and two commutative sums of
@@ -8,7 +8,7 @@ vertex, attribute or material changes it. Trees: every InstancedMesh (geometry d
 matrices and colours, material, shadow flags), after visiting three views so that the lazily built
 detailed tiles exist. Runs the desktop profile (it keeps the CPU copies of the buffers).
 
-Usage: python tools/perf/fingerprint.py A.html [B.html ...]   (identical lines = identical geometry)
+Usage: python tools/perf/fingerprint.py [dist/ ...]   (defaults to dist/; identical lines = identical geometry)
 """
 import sys, json
 from pathlib import Path
@@ -43,7 +43,8 @@ TREES = """(()=>{const f=alpine.scene.children[0].children[2];let meshes=0,s1=0,
   s1=(s1+(h>>>0))%4294967296;s2=(s2+Math.imul(h>>>0,2246822519)>>>0)%4294967296;});
  return {meshes,tri,s1,s2};})()"""
 
-for html in sys.argv[1:]:
+targets = sys.argv[1:] or ["dist/"]
+for html in targets:
     with open_target_url(html) as base_url, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         page = browser.new_page(viewport={"width": 640, "height": 400})

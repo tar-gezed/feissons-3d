@@ -7,7 +7,7 @@
 """
 import argparse, base64, io, json, math
 from PIL import Image, ImageDraw, ImageFont
-from common import HERE, HTML, geography, html_block, load_index
+from common import HERE, geography, load_index
 from ortho import ortho_crop
 
 ap = argparse.ArgumentParser()

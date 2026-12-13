@@ -2,10 +2,9 @@
 
 Supports:
   - http:// and https:// URLs (passed through directly)
-  - Built Vite directories such as dist/ or dist/index.html (served via an
-    ephemeral local ThreadingHTTPServer on 127.0.0.1)
-  - Self-contained legacy HTML files such as Feissons-sur-Salins.html
-    (preserved as file:// URI by default)
+  - Built Vite directories such as dist/ or dist/index.html (default modular target,
+    served via an ephemeral local ThreadingHTTPServer on 127.0.0.1)
+  - Frozen legacy archive Feissons-sur-Salins.html (preserved as file:// URI when explicitly requested)
 """
 from __future__ import annotations
 
