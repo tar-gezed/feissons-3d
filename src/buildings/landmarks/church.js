@@ -46,7 +46,7 @@ export function addChurch(site, ctx = null) {
   for (let i = 0; i < 4; i++) {
     const a = yaw + (i * Math.PI) / 2;
     const edge = rectEdge(towerX + Math.sin(a) * 2.269, towerZ + Math.cos(a) * 2.247, 4.45, a);
-    archFace(edge, 2.225, 82.1, 1.18, 2.82, "glass", 0xc7c1b1, 0.13);
+    archFace(edge, 2.225, 82.1, 1.18, 2.82, "darkPaint", 0xc7c1b1, 0.13);
     fixtureBox(edge, "stone", 2.225, 82.09, 0.136, 1.29, 0.13, 0.25, 0xa89c8e);
     if (i === 3) {
       for (const d of [-1, 1]) {
@@ -65,6 +65,7 @@ export function addChurch(site, ctx = null) {
     87.91,
     towerZ,
     [
+      [0, 0],
       [4.03, 0],
       [3.92, 0.11],
       [3.46, 0.29],
@@ -79,6 +80,7 @@ export function addChurch(site, ctx = null) {
       [1.53, 3.43],
       [1.29, 3.68],
       [1.16, 3.83],
+      [0, 3.83],
     ],
     yaw + Math.PI / 4,
     "churchPatina",
@@ -90,6 +92,7 @@ export function addChurch(site, ctx = null) {
     91.71,
     towerZ,
     [
+      [0, 0],
       [1.23, 0],
       [1.22, 0.17],
       [1.17, 0.35],
@@ -98,6 +101,7 @@ export function addChurch(site, ctx = null) {
       [1.23, 2.65],
       [1.38, 2.79],
       [1.42, 2.99],
+      [0, 2.99],
     ],
     yaw,
     "zinc",
@@ -114,6 +118,7 @@ export function addChurch(site, ctx = null) {
     94.68,
     towerZ,
     [
+      [0, 0],
       [1.45, 0],
       [1.42, 0.14],
       [1.29, 0.39],
@@ -126,6 +131,7 @@ export function addChurch(site, ctx = null) {
       [0.145, 2.43],
       [0.081, 2.71],
       [0.056, 2.94],
+      [0, 2.94],
     ],
     yaw,
     "zinc",

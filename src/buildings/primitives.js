@@ -123,7 +123,7 @@ export function balcony(edge, w, y, span, shade) {
   }
   for (const s of [-1, 1]) {
     fixtureBox(edge, "timber", w + s * span * 0.49, y + 0.87, 0.55, 0.078, 0.086, 1.1, shade);
-    beam("timber", edge.at(w + s * span * 0.36, y - 0.71, 0.07), edge.at(w + s * span * 0.36, y - 0.1, 0.92), 0.12, shade);
+    beam("timber", edge.at(w + s * span * 0.36, y - 0.5, 0.07), edge.at(w + s * span * 0.36, y - 0.1, 0.92), 0.12, shade);
   }
 }
 
@@ -255,15 +255,16 @@ export function archFace(e, w, y, ww, hh, inside, surround, depth = 0.19, surrou
   const { batches } = assertBound();
   const radius = ww / 2;
   const spring = y + hh - radius;
-  const inset = color(inside === "glass" ? 0x23272a : inside === "paint" ? surround : 0x685340);
-  facadePanel(e, inside, w - radius, w + radius, y, y, spring, spring, inset, depth);
+  const mat = inside === "darkPaint" ? "paint" : inside;
+  const inset = color(inside === "glass" ? 0x23272a : inside === "darkPaint" ? 0x1c1e20 : inside === "paint" ? surround : 0x685340);
+  facadePanel(e, mat, w - radius, w + radius, y, y, spring, spring, inset, depth);
   for (let i = 0; i < 18; i++) {
     const t0 = (i * Math.PI) / 18;
     const t1 = ((i + 1) * Math.PI) / 18;
-    const p = (r, t) => e.at(w + r * Math.cos(t), spring + r * Math.sin(t), depth + 0.01);
-    const a = p(radius, t0);
-    const b = p(radius, t1);
-    const c = e.at(w, spring, depth + 0.01);
+    const p = (r, t, d = depth) => e.at(w + r * Math.cos(t), spring + r * Math.sin(t), d);
+    const a = p(radius, t0, depth);
+    const b = p(radius, t1, depth);
+    const c = e.at(w, spring, depth);
     const shade = inset;
     const uv = [
       [0, 0],
@@ -271,10 +272,10 @@ export function archFace(e, w, y, ww, hh, inside, surround, depth = 0.19, surrou
       [0.5, 1],
     ];
     const flip = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0;
-    if (flip) batches[inside].tri(a, c, b, shade, [uv[0], uv[2], uv[1]]);
-    else batches[inside].tri(a, b, c, shade, uv);
-    const d = p(radius + 0.15, t0);
-    const f = p(radius + 0.15, t1);
+    if (flip) batches[mat].tri(a, c, b, shade, [uv[0], uv[2], uv[1]]);
+    else batches[mat].tri(a, b, c, shade, uv);
+    const d = p(radius + 0.15, t0, depth + 0.01);
+    const f = p(radius + 0.15, t1, depth + 0.01);
     const sh = color(surround).multiplyScalar(0.87 + noise(i) * 0.26);
     if (flip) batches[surroundMat].quad(b, f, d, a, sh);
     else batches[surroundMat].quad(a, d, f, b, sh);

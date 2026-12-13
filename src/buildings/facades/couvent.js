@@ -21,6 +21,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     const deckY=73.91;
     const outline=[[55.12,-69.13],[50.62,-69.58],[44.21,-70.95],[43.37,-68.55],[54.98,-67.53],[56.27,-67.44],[56.30,-69.17]];
     polygonSurface(outline,batches.timber,color(0xb49a7c),()=>deckY);
+    polygonSurface(outline,batches.timber,color(0x967e63),()=>deckY-.10,true);
     beam("timber",front.at(-.5,deckY-.12),front.at(w+.61,deckY-.12),.23,0x805e47);
     rail(front,-.72,w+.57,deckY,.045,0xb69776);
     for(const f of [.20,.48,.77]){
@@ -109,6 +110,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     ];
     groundPolygon(spur,batches.gravelGround,color(0xb5a999),.045,.50);
     const bed=segment([-192.35,-90.53],[-196.04,-90.85],1);
+    const bedBack=segment([-196.04,-90.85],[-192.35,-90.53],1);
     const height=u=>{
       const [x,,z]=bed.at(u,0);
       return ground(x,z);
@@ -117,8 +119,8 @@ export function buildCouventFacade(model, _site, _ctx) {
       const a=bed.len*i/9,b=bed.len*(i+1)/9;
       const ha=height(a),hb=height(b);
       facadePanel(bed,"stone",a,b,ha-.11,hb-.11,ha+.30,hb+.30,color(0xb2aa99),.14);
-      facadePanel(bed,"stone",a,b,ha-.11,hb-.11,ha+.30,hb+.30,color(0x9e9788),-.13);
-      sheet("stone",bed.at(a,ha+.30,.14),bed.at(b,hb+.30,.14),bed.at(b,hb+.30,-.13),bed.at(a,ha+.30,-.13),0xb1ab9b);
+      facadePanel(bedBack,"stone",bed.len-b,bed.len-a,hb-.11,ha-.11,hb+.30,ha+.30,color(0x9e9788),.13);
+      sheet("stone",bed.at(a,ha+.30,.14),bed.at(b,hb+.30,.14),bed.at(b,hb+.30,-.13),bed.at(a,ha+.30,-.13),0xb1ab9b,"double");
     }
     const foot=height(.05);
     fixtureBox(bed,"block",.14,foot+.28,.025,.49,.63,.44,0xb0a798);
@@ -240,14 +242,15 @@ export function buildCouventFacade(model, _site, _ctx) {
         const cross=segment([p[0],p[2]],[q[0],q[2]],1);
         handrail(cross,.06,cross.len-.04,terraceY,terraceY,-.018);
       }
+      const sideBack=segment(side.b,side.a,Math.sign(side.normal[0]*side.along[1]-side.normal[1]*side.along[0])>0?-1:1);
       for(let i=0;i<9;i++){
         const a=mix(start,end,i/9),b=mix(start,end,(i+1)/9);
         const bottomA=alongGround(side,a,d+.12),bottomB=alongGround(side,b,d+.12);
         const plinth=terraceY-.098;
         facadePanel(side,"stone",a,b,Math.min(bottomA-.16,plinth-.12),Math.min(bottomB-.16,plinth-.12),
           plinth,plinth,color(0xa9a192),d-.04);
-        facadePanel(side,"stone",a,b,Math.min(bottomA-.16,plinth-.12),Math.min(bottomB-.16,plinth-.12),
-          plinth,plinth,color(0xa9a192),d-.14);
+        facadePanel(sideBack,"stone",side.len-b,side.len-a,Math.min(bottomB-.16,plinth-.12),Math.min(bottomA-.16,plinth-.12),
+          plinth,plinth,color(0xa9a192),-d+.14);
       }
       for(const [u,y,sx,sy] of [[1.7,85.13,.87,1.73],[4.61,85.17,.89,1.77],[1.77,87.45,.85,1.12],
         [4.64,87.38,.86,1.16],[7.42,87.37,.79,1.15]]){
@@ -599,8 +602,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     const floor=(x,z)=>Math.max(ground(x,z)+.018,threshold);
     polygonSurface(interior,batches.gravelGround,color(0xa49b89),floor);
     const loft=80.34;
-    sheet("timber",entrance.at(a,loft,.085),entrance.at(b,loft,.085),
-      entrance.at(b,loft,-2.06),entrance.at(a,loft,-2.06),0x8b765c,"double");
+    fixtureBox(entrance,"timber",(a+b)*.5,loft-.04,-1.0,b-a,.08,2.15,0x8b765c);
     beam("timber",entrance.at(a,loft-.10,.13),entrance.at(b,loft-.10,.13),.174,0x936e4c);
     for(let i=1;i<9;i++){
       const u=mix(a,b,i/9);
@@ -790,11 +792,13 @@ export function buildCouventFacade(model, _site, _ctx) {
     for(let i=0;i<6;i++){
       fixtureBox(edge,"timber",edge.len*.51+(i-2.5)*.143,70.58,.102,.132,1.43,.029,i%2?0x8f8677:0x7d766a);
     }
-    const curb=segment([72.37,-32.40],[75.16,-29.85],1);
+    const curb=segment([72.37,-32.40],[75.16,-29.85],-1);
+    const curbBack=segment([75.16,-29.85],[72.37,-32.40],-1);
     for(let j=0;j<7;j++){
       const a=curb.len*j/7,b=curb.len*(j+1)/7;
-      const y=u=>{const [x,,z]=curb.at(u,0,.09);return ground(x,z);};
-      facadePanel(curb,"stone",a,b,y(a)-.07,y(b)-.07,y(a)+.53,y(b)+.53,color(0xa39d8e),.018);
+      const y=u=>{const [x,,z]=curb.at(u,0,-.09);return ground(x,z);};
+      facadePanel(curb,"stone",a,b,y(a)-.07,y(b)-.07,y(a)+.53,y(b)+.53,color(0xa39d8e),.04);
+      facadePanel(curbBack,"stone",curb.len-b,curb.len-a,y(b)-.07,y(a)-.07,y(b)+.53,y(a)+.53,color(0xa39d8e),.04);
       beam("stone",curb.at(a,y(a)+.51),curb.at(b,y(b)+.51),.13,0xa7a194);
     }
     const [mx,,mz]=curb.at(.61,0);
@@ -905,6 +909,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     for(const poly of [front,along,wrap]){
       const outline=poly.map(([x,,z])=>[x,z]);
       polygonSurface(outline,batches.timber,color(0x877663),()=>deckY);
+      polygonSurface(outline,batches.timber,color(0x706150),()=>deckY-.09,true);
     }
     for(const [e,a,b,d] of [[east,-.30,high,1.05],[south,-.18,south.len+.11,1.05],[west,returnWest,west.len+.34,1.035]]){
       const n=Math.ceil((b-a)/.187);
@@ -1602,10 +1607,19 @@ export function buildCouventFacade(model, _site, _ctx) {
         topTri(batches.plaster,q[0],q[1],q[2],floorShade,[[0,0],[1,0],[1,1]]);
         topTri(batches.plaster,q[0],q[2],q[3],floorShade,[[0,0],[1,1],[0,1]]);
         // inner face of the block back wall and of the two gable walls, seen through the open front
-        const top=u=>{const [x,,z]=road.at(u,0,-4.5);return 70.7428+.0013*(x+47)+.1651*(z+55)-.26;};
+        const topAt=(x,z)=>70.7428+.0013*(x+47)+.1651*(z+55)-.26;
+        const top=u=>{const [x,,z]=road.at(u,0,-4.5);return topAt(x,z);};
         const back=segment([road.at(end,0,-4.55)[0],road.at(end,0,-4.55)[2]],[road.at(start,0,-4.55)[0],road.at(start,0,-4.55)[2]],-1);
         const bg=u=>{const [x,,z]=back.at(u,0,0);return ground(x,z)-.1;};
         facadePanel(back,"block",0,back.len,bg(0),bg(back.len),top(end),top(start),color(0xbcbcb4));
+        const rOrient=Math.sign(road.normal[0]*road.along[1]-road.normal[1]*road.along[0])||1;
+        for(const [u,dir] of [[start,rOrient],[end,-rOrient]]){
+          const p0=road.at(u,0,0),p1=road.at(u,0,-4.55);
+          const gw=segment([p0[0],p0[2]],[p1[0],p1[2]],dir);
+          const gTop=v=>{const [x,,z]=gw.at(v,0);return topAt(x,z);};
+          const gBot=v=>{const [x,,z]=gw.at(v,0);return ground(x,z)-.1;};
+          facadePanel(gw,"block",0,gw.len,gBot(0),gBot(gw.len),gTop(0),gTop(gw.len),color(0xbcbcb4),.02);
+        }
       }
       for(const [u0,u1] of [[road.len*.52,road.len*.66],[road.len*.68,road.len*.82]]){
         const y=fl((u0+u1)/2);

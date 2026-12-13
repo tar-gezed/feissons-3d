@@ -161,6 +161,29 @@ export async function addBuildings(ctx = null, list = null) {
         const roofJoins=reconstructed?.wallJoins?.[j]?.[i]??(j===0?reconstructed?.joins?.[i]:null);
         const repair=reconstructed?roofJoins:!roofProfile&&j===0?scan?.joins?.[i]:null;
         let spans=roofWallSpans(repair,upperA,upperB,reconstructed?0:.035);
+        if(reconstructed&&reconstructed.mesh?.length){
+          const clampY=(t,h)=>{
+            const [ix,,iz]=e.at(e.len*t,0,-0.05);
+            const rh=roofHeightAt(reconstructed.mesh,ix,iz);
+            return rh!==null&&h>rh+0.04?rh-0.02:h;
+          };
+          const clamped=[];
+          for(const [s0,s1,y0,y1] of spans){
+            const steps=4;
+            let prevT=s0,prevY=clampY(s0,y0),needSub=false;
+            for(let k=1;k<=steps;k++){
+              const tk=mix(s0,s1,k/steps),yk=mix(y0,y1,k/steps);
+              if(clampY(tk,yk)<yk-0.01)needSub=true;
+            }
+            if(!needSub&&prevY>=y0-0.01){clamped.push([s0,s1,y0,y1]);continue;}
+            for(let k=1;k<=steps;k++){
+              const tk=mix(s0,s1,k/steps),yk=clampY(tk,mix(y0,y1,k/steps));
+              clamped.push([prevT,tk,prevY,yk]);
+              prevT=tk;prevY=yk;
+            }
+          }
+          spans=clamped;
+        }
         const sharedPorch=fid==="BATIMENT0000000216586881"&&j===0&&i===10;
         const openGarage=street?.number===76&&j===0&&e.normal[1]>.85&&Math.abs(b[0]-a[0])>.1;
         const carport=j===0&&street?.number===122&&i===3;
@@ -175,7 +198,8 @@ export async function addBuildings(ctx = null, list = null) {
         const roadBays=j===0&&street?.number===42&&i<2;
         const barnLoft=j===0&&(street?.number===9&&i>=4||street?.number===136&&(i===2||i===3));
         const annexPorch=j===0&&street?.number===34&&i===6;
-        const logShed=j===0&&street?.number===155&&i!==0;
+        const logShed=j===0&&street?.number===155&&(i===4||i===5);
+        const openBayBuilding=j===0&&street&&[9,34,38,42,47,68,98,99,114,122,136,142,155].includes(street.number);
         const terraceArch=street?.number===29&&i===28;
         const arches=j!==0?[]:terraceArch?[[e.len*.57,.71,60.27,.65]]:
           street?.number===41&&i===29?[[e.len*.494,.86,-19.72,.64]]:
@@ -211,7 +235,14 @@ export async function addBuildings(ctx = null, list = null) {
           }else facadePanel(e,material,0,e.len,groundA,groundB,plinth,plinth,shade);
         }
         for(const [start,end,ha,hb] of spans){
-          if(logShed&&i>=4)continue;
+          if(logShed&&i>=4){
+            const x0=e.len*start,x1=e.len*end;
+            const inEdge=segment(e.b,e.a,orientation);
+            const ix0=e.len-x1,ix1=e.len-x0;
+            facadePanel(e,"timber",x0,x1,36.0,36.0,Math.max(36.05,ha),Math.max(36.05,hb),timber);
+            facadePanel(inEdge,"timber",ix0,ix1,36.0,36.0,Math.max(36.05,hb),Math.max(36.05,ha),timber,.03);
+            continue;
+          }
           if(barnLoft){
             const h=street.number===9?47.08:45.88;
             facadePanel(e,"stone",e.len*start,e.len*end,plinth,plinth,Math.min(ha,h),Math.min(hb,h),stone);
@@ -227,7 +258,7 @@ export async function addBuildings(ctx = null, list = null) {
             facadePanel(e,"timber",x0,x1,headA,headB,ha,hb,timber);
             continue;
           }
-          const lintel=annexPorch?50.64:logShed?Math.min(ha,hb)-.12:roadBays?Math.min(ha,hb)-.19:openGarage?40.81:shedOpening?Math.min(ha,hb)-.18:carport?Math.min(ha,hb)-.16:72.80;
+          const lintel=annexPorch?50.64:logShed?Math.max(ha,hb):roadBays?Math.min(ha,hb)-.19:openGarage?40.81:shedOpening?Math.min(ha,hb)-.18:carport?Math.min(ha,hb)-.16:72.80;
           const lowA=opening?(stoneArch?archRoof(x0,(x0+x1)*.5):Math.max(plinth,Math.min(ha,lintel))):close?plinth:mix(groundA,groundB,start);
           const lowB=opening?(stoneArch?archRoof(x1,(x0+x1)*.5):Math.max(plinth,Math.min(hb,lintel))):close?plinth:mix(groundA,groundB,end);
           const ta=Math.max(lowA+.025,ha),tb=Math.max(lowB+.025,hb);
@@ -247,8 +278,30 @@ export async function addBuildings(ctx = null, list = null) {
           }else{
             facadePanel(e,chapelMasonry?"stone":lowerMaterial,x0,x1,lowA,lowB,ta,tb,chapelMasonry?stone:lowerColor);
           }
+          if(street?.number===120&&(i===8||i===9)){
+            const inEdge=segment(e.b,e.a,orientation);
+            const ix0=e.len-x1,ix1=e.len-x0;
+            const splitA=clamp(splitY,lowA,ta),splitB=clamp(splitY,lowB,tb);
+            facadePanel(inEdge,lowerMaterial,ix0,ix1,lowB,lowA,splitB,splitA,lowerColor,.03);
+            facadePanel(inEdge,"timber",ix0,ix1,splitB,splitA,tb,ta,timber,.03);
+          }
+          if(openBayBuilding&&close&&!opening&&!(logShed&&i>=4)){
+            const inEdge=segment(e.b,e.a,orientation);
+            const ix0=e.len-x1,ix1=e.len-x0;
+            if(woodUpper){
+              const splitA=clamp(splitY,lowA,ta),splitB=clamp(splitY,lowB,tb);
+              if(!street?.floor&&splitA>lowA+.01||splitB>lowB+.01){
+                facadePanel(inEdge,lowerMaterial,ix0,ix1,lowB,lowA,splitB,splitA,lowerColor,.03);
+              }
+              if(ta>splitA+.01||tb>splitB+.01){
+                facadePanel(inEdge,"timber",ix0,ix1,splitB,splitA,tb,ta,timber,.03,street?.horizontal);
+              }
+            }else{
+              facadePanel(inEdge,lowerMaterial,ix0,ix1,lowB,lowA,tb,ta,lowerColor,.03);
+            }
+          }
           const beneathSharedRoof=fid==="BATIMENT0000000216586881"&&i>=10;
-          if(close&&eaveBoards&&!reconstructed&&!beneathSharedRoof&&lodging!=="schoolWest"&&e.len>1.1&&x1-x0>.025){
+          if(close&&eaveBoards&&!reconstructed&&!beneathSharedRoof&&!logShed&&lodging!=="schoolWest"&&e.len>1.1&&x1-x0>.025){
             beam("timber",e.at(x0,ta-.04,.10),e.at(x1,tb-.04,.10),.13,timber);
           }
         }
@@ -438,10 +491,30 @@ export async function addBuildings(ctx = null, list = null) {
     }else{
       const underShade=roofColor.clone().multiplyScalar(0.85);
       const down=(pt)=>[pt[0],pt[1]-.12,pt[2]];
+      const boundary=new Map();
+      const addEdge=(a,b)=>{
+        const ka=a.map(v=>v.toFixed(3)).join(","),kb=b.map(v=>v.toFixed(3)).join(",");
+        const k=ka<kb?ka+"|"+kb:kb+"|"+ka;
+        if(boundary.has(k))boundary.delete(k);else boundary.set(k,[a,b]);
+      };
       for(let i=0;i<roof.length;i+=9){
         const p=expand(roof[i],roof[i+1],roof[i+2]),q=expand(roof[i+3],roof[i+4],roof[i+5]),r=expand(roof[i+6],roof[i+7],roof[i+8]);
-        topTri(batches[roofType],p,q,r,roofColor,[roofUv(p),roofUv(q),roofUv(r)]);
+        const upDir=(q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2]);
+        if(upDir<0){
+          batches[roofType].tri(p,r,q,roofColor,[roofUv(p),roofUv(r),roofUv(q)]);
+          addEdge(p,r);addEdge(r,q);addEdge(q,p);
+        }else if(upDir>1e-8){
+          batches[roofType].tri(p,q,r,roofColor,[roofUv(p),roofUv(q),roofUv(r)]);
+          addEdge(p,q);addEdge(q,r);addEdge(r,p);
+        }
         if(close)bottomTri(batches[roofType],down(p),down(q),down(r),underShade,[roofUv(p),roofUv(q),roofUv(r)]);
+      }
+      if(close){
+        const fascia=street?.fascia?color(street.fascia):roofColor;
+        for(const [p,q] of boundary.values()){
+          const a=[p[0],p[1]-.12,p[2]],b=[q[0],q[1]-.12,q[2]];
+          batches.zinc.quad(q,p,a,b,fascia);
+        }
       }
     }
     if(close&&!reconstructed&&!evidence&&!street?.plainRoof&&roofTop-roofMin>.47&&!landmark&&!isVillardChapel&&!isBarn&&random()<.60){
@@ -566,10 +639,17 @@ export function createContextBuildingSystem({ quality, architecture, onBuilt = n
       }
     }
 
+    const frontMat = (m) => {
+      const c = m.clone();
+      c.side = T.FrontSide;
+      if (m.onBeforeCompile) c.onBeforeCompile = m.onBeforeCompile;
+      if (m.customProgramCacheKey) c.customProgramCacheKey = m.customProgramCacheKey;
+      return c;
+    };
     const stage2Batches = {
-      plaster: new Batch(mats.plaster, contextGroup),
-      zinc: new Batch(mats.zinc, contextGroup),
-      slate: new Batch(mats.slate, contextGroup),
+      plaster: new Batch(frontMat(mats.plaster), contextGroup),
+      zinc: new Batch(frontMat(mats.zinc), contextGroup),
+      slate: new Batch(frontMat(mats.slate), contextGroup),
     };
     const sharedExtensions = new Set(
       Object.values(geo.roofScans).flatMap((scan) => scan.joinedFootprints ?? (scan.joinedFootprint ? [scan.joinedFootprint] : []))

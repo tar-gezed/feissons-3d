@@ -77,6 +77,8 @@ function buildMegasFromTiles(tiles, surveyed) {
   for (const tile of tiles.values()) {
     const baseIdx = tile.baseCount || 0;
     const instanceGroups = [];
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
     for (let type = 0; type < 3; type++) {
       for (let variant = 0; variant < 2; variant++) {
         const recs = tile.items.filter((t, i) => t[3] === type && (baseIdx + i) % 2 === variant);
@@ -92,6 +94,13 @@ function buildMegasFromTiles(tiles, surveyed) {
           const py = ground(x, z) - 0.1;
           const sx = major ? major / atlasWidth : defaultWidth;
           const sz = minor ? minor / atlasWidth : defaultWidth;
+          const rXZ = 0.5 * Math.max(sx, sz);
+          if (x - rXZ < minX) minX = x - rXZ;
+          if (x + rXZ > maxX) maxX = x + rXZ;
+          if (py < minY) minY = py;
+          if (py + h > maxY) maxY = py + h;
+          if (z - rXZ < minZ) minZ = z - rXZ;
+          if (z + rXZ > maxZ) maxZ = z + rXZ;
           const cy = Math.cos(yaw);
           const sy = Math.sin(yaw);
           const mo = i * 16;
@@ -119,7 +128,13 @@ function buildMegasFromTiles(tiles, surveyed) {
     delete tile.items;
     const cx = tile.cx;
     const cz = tile.cz;
-    tile.sphereCenter = [cx, ground(cx, cz), cz];
+    if (minX < Infinity) {
+      tile.sphereCenter = [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5];
+      tile.sphereRadius = Math.ceil(Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) * 0.5) + 8;
+    } else {
+      tile.sphereCenter = [cx, ground(cx, cz), cz];
+      tile.sphereRadius = 260;
+    }
     const megaKey = Math.floor(tile.tx / TREE_MEGA) + "," + Math.floor(tile.tz / TREE_MEGA);
     if (!megas.has(megaKey)) megas.set(megaKey, { tiles: [] });
     megas.get(megaKey).tiles.push(tile);
@@ -138,6 +153,7 @@ function buildMegasFromTiles(tiles, surveyed) {
       cx: t.cx,
       cz: t.cz,
       sphereCenter: t.sphereCenter,
+      sphereRadius: t.sphereRadius,
       surveyed: Boolean(t.surveyed),
       parts: [],
     }));

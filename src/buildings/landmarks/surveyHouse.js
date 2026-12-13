@@ -329,8 +329,8 @@ export function addSurveyHouse(ctx = null) {
   }
   // Folded grey parasol on round stone base
   const [px,py0,pz]=position(-4.58,3.85,7.90);
-  profile(px,py0,pz,[[.26,0],[.26,.06],[.03,.06],[.03,2.20]],0,"stone",0xbab3a6,14);
-  profile(px,py0+1.25,pz,[[.11,0],[.14,.45],[.07,.95],[.02,1.02]],0,"paint",0x464e5a,12);
+  profile(px,py0,pz,[[0,0],[.26,0],[.26,.06],[.03,.06],[.03,2.20],[0,2.20]],0,"stone",0xbab3a6,14);
+  profile(px,py0+1.25,pz,[[0,0],[.11,0],[.14,.45],[.07,.95],[.02,1.02],[0,1.02]],0,"paint",0x464e5a,12);
   // Green BBQ cover near NW corner
   const bbqBase=Math.max(7.90,sample(-3.98,8.10));
   localBox("iron",-3.98,8.10,bbqBase+.08,.48,.68,.16,0x2b2d2e);
@@ -422,7 +422,7 @@ export function addSurveyHouse(ctx = null) {
   localBox("stone",8.37,3.93,7.83,4.16,3.05,.20,0xd2b3a2);
   localBox("stone",11.02,4.55,7.86,1.25,1.35,.16,0xa9634f);
   const [rtx,rty,rtz]=position(7.75,3.85,7.90);
-  profile(rtx,rty,rtz,[[.30,0],[.30,.04],[.04,.04],[.04,.72],[.58,.72],[.58,.76],[0,.76]],0,"paint",0xf4f4f0,16);
+  profile(rtx,rty,rtz,[[0,0],[.30,0],[.30,.04],[.04,.04],[.04,.72],[.58,.72],[.58,.76],[0,.76]],0,"paint",0xf4f4f0,16);
   gardenChair(8.55,3.60,Math.PI*.65,7.90,0xb55a44);
   gardenChair(7.75,4.65,Math.PI,7.90,0xf2f2ee);
 
@@ -468,13 +468,13 @@ export function addSurveyHouse(ctx = null) {
   // Small white lamppost (le petit lampadaire blanc) with bracket arm & globe cantilevered toward valley (-v)
   const lu=10.98,lv=5.62,ly=10.72;
   const [lx,ly0,lz]=position(lu,lv,ly);
-  profile(lx,ly0,lz,[[.095,0],[.085,.24],[.052,.28],[.040,1.92],[.055,1.98],[.020,2.10],[0,2.14]],0,"paint",0xf5f5f0,14);
+  profile(lx,ly0,lz,[[0,0],[.095,0],[.085,.24],[.052,.28],[.040,1.92],[.055,1.98],[.020,2.10],[0,2.14]],0,"paint",0xf5f5f0,14);
   localBeam("paint",[lu,lv-.34,ly+1.78],[lu,lv+.16,ly+1.78],.028,0xf5f5f0,true);
   localBeam("paint",[lu,lv,ly+1.56],[lu,lv-.28,ly+1.78],.018,0xf5f5f0,true);
   localBeam("paint",[lu,lv,ly+1.56],[lu,lv+.14,ly+1.78],.018,0xf5f5f0,true);
   const [gx,gy,gz]=position(lu,lv-.32,ly+1.72);
   ball("glass",gx,gy-.04,gz,.11,.12,.11,0,0xfcfbf4);
-  profile(gx,gy+.02,gz,[[.13,0],[.09,.07],[.02,.12],[0,.15]],0,"paint",0xf5f5f0,12);
+  profile(gx,gy+.02,gz,[[0,0],[.13,0],[.09,.07],[.02,.12],[0,.15]],0,"paint",0xf5f5f0,12);
   // Seventeen slate slabs climb from the brick landing of the east patio to the road, east of the
   // parking kerb (centres measured on the nadir drone photo DJI_0050). Each one sits on the ramp cut
   // in the terrain (terrainEdits) and forms a step of about 15 cm.

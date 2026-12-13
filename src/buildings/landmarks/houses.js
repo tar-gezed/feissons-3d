@@ -57,6 +57,8 @@ export function addFarmAboveVillard(ctx = null) {
     }
   }
   const drop=([x,y,z])=>[x,y-.06,z];
+  const roofEdges=new Map();
+  const edgeKey=(p,q)=>{const ka=p.map(v=>v.toFixed(3)).join(","),kb=q.map(v=>v.toFixed(3)).join(",");return ka<kb?`${ka}|${kb}`:`${kb}|${ka}`;};
   for(const [j,vertices] of planes.entries()){
     const shade=color(roofColors[j]);
     const underShade=shade.clone().multiplyScalar(.8);
@@ -64,15 +66,43 @@ export function addFarmAboveVillard(ctx = null) {
       const a=toWorld(vertices.slice(i,i+3)),b=toWorld(vertices.slice(i+3,i+6)),c=toWorld(vertices.slice(i+6,i+9));
       topTri(batches.zinc,a,b,c,shade,[uv(a),uv(b),uv(c)]);
       bottomTri(batches.zinc,drop(a),drop(b),drop(c),underShade,[uv(a),uv(b),uv(c)]);
+      for(const [p,q] of [[a,b],[b,c],[c,a]]){
+        const k=edgeKey(p,q);
+        if(roofEdges.has(k))roofEdges.delete(k);
+        else roofEdges.set(k,[p,q,shade]);
+      }
     }
+  }
+  for(const [a,b,shade] of roofEdges.values()){
+    const c=drop(b),d=drop(a);
+    const dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
+    let flip=false,skip=false;
+    if(len>1e-6){
+      const nx=dz/len,nz=-dx/len,mx=(a[0]+b[0])*.5,mz=(a[2]+b[2])*.5;
+      for(const dist of [.08,.25,.55]){
+        const hP=planesHeightAt(planes,mx+nx*dist,mz+nz*dist),hM=planesHeightAt(planes,mx-nx*dist,mz-nz*dist);
+        if((hP!==null)!==(hM!==null)){flip=hP!==null;break;}
+        if(hP!==null&&hM!==null){if(Math.abs(hP-hM)>.08){flip=hP>hM;break;}if(dist===.08)skip=true;}
+      }
+    }
+    if(!skip)batches.zinc.quad(...(flip?[b,a,d,c]:[a,b,c,d]),shade);
   }
   const stepHeightAt=(x,z)=>planesHeightAt(planes,x,z);
   for(const vertices of steps){
     emitOrientedStep(batches.zinc,vertices.map(toWorld),color(0x81868c),stepHeightAt);
   }
   for(const [a,b,j] of walls){
-    const e=segment(a,b,1);
+    let e=segment(a,b,1);
     if(e.len<.04)continue;
+    const mx=(a[0]+b[0])*.5,mz=(a[1]+b[1])*.5;
+    let flip=false;
+    for(const dist of [.9,1.8,.35]){
+      const hP=planesHeightAt(planes,mx+e.normal[0]*dist,mz+e.normal[1]*dist);
+      const hM=planesHeightAt(planes,mx-e.normal[0]*dist,mz-e.normal[1]*dist);
+      if((hP!==null)!==(hM!==null)){flip=hP!==null;break;}
+      if(hP!==null&&hM!==null&&Math.abs(hP-hM)>.08){flip=hP>hM;break;}
+    }
+    if(flip)e=segment(a,b,-1);
     const ya=Math.min(a[2]-.18,ground(a[0],a[1])-.25),yb=Math.min(b[2]-.18,ground(b[0],b[1])-.25);
     const topA=a[2],topB=b[2],skirtA=Math.min(topA,ya+1.14),skirtB=Math.min(topB,yb+1.14);
     facadePanel(e,"stone",0,e.len,ya,yb,skirtA,skirtB,color(0xb3afa2));
@@ -100,8 +130,15 @@ export function addRoadsideBasin140(ctx = null) {
     const tint=color(0xb2b8b3);
     topTri(batches.zinc,a,b,c,tint,[[0,0],[span*.45,0],[span*.45,1.1]]);
     topTri(batches.zinc,a,c,d,tint,[[0,0],[span*.45,1.1],[0,1.1]]);
-    batches.timber.quad([a[0],a[1]-.09,a[2]],[b[0],b[1]-.09,b[2]],
-      [c[0],c[1]-.09,c[2]],[d[0],d[1]-.09,d[2]],color(0x76695a));
+    const u0=a,u1=b,w=q=>[q[0],q[1]-.09,q[2]],uShade=color(0x76695a);
+    bottomTri(batches.timber,w(u0),w(u1),w(c),uShade,[[0,0],[span*.45,0],[span*.45,1.1]]);
+    bottomTri(batches.timber,w(u0),w(c),w(d),uShade,[[0,0],[span*.45,1.1],[0,1.1]]);
+    const mx=(a[0]+b[0]+c[0]+d[0])*.25,mz=(a[2]+b[2]+c[2]+d[2])*.25;
+    for(const [p,q] of [[a,b],[b,c],[c,d],[d,a]]){
+      const nx=q[2]-p[2],nz=-(q[0]-p[0]),cx=(p[0]+q[0])*.5-mx,cz=(p[2]+q[2])*.5-mz;
+      if(nx*cx+nz*cz<0)batches.zinc.quad(q,p,w(p),w(q),tint);
+      else batches.zinc.quad(p,q,w(q),w(p),tint);
+    }
   }
   beam("zinc",at(-.42,eave(-.42)-.06,.56),at(span+.42,eave(span+.42)-.06,.56),.104,0xb7c2c0);
   beam("zinc",at(-.42,ridge(-.42)+.03,-1.24),at(span+.42,ridge(span+.42)+.03,-1.24),.075,0xc1c8c3);
@@ -564,8 +601,9 @@ export function addVillardOrchardChalet(ctx = null) {
       const a=points[i-1],b=points[i],e=segment(a,b,-1);
       const top=p=>ground(p[0],p[1]-.30)+h;
       const ya=top(a),yb=top(b);
+      const eb=segment(b,a,-1);
       facadePanel(e,"stone",0,e.len,ground(...a)-.46,ground(...b)-.46,ya,yb,color(finish));
-      facadePanel(e,"stone",0,e.len,ground(...a)-.46,ground(...b)-.46,ya,yb,color(finish),-depth);
+      facadePanel(eb,"stone",0,eb.len,ground(...b)-.46,ground(...a)-.46,yb,ya,color(finish),depth);
       beam("stone",e.at(0,ya,-depth*.5),e.at(e.len,yb,-depth*.5),.093,0xccbfaa,false,depth+.035);
     }
   };
@@ -664,11 +702,11 @@ export function addLowerVillardChalet(ctx = null) {
 
   // Roof: five planes, soffit boards, fascias, gutters and the lauze ridges.
   const roofPolys=[
-    [[9,-4.1],[12.91,-4.1],[12.91,10.04],[6.38,10.04],[6.38,-.2],[9,-.2]],
-    [[5.29,-4.1],[9,-4.1],[9,.5],[5.29,.5]],
-    [[.46,-.2],[6.38,-.2],[6.38,10.04],[.26,10.04],[.26,8.05],[4.72,4.03]],
-    [[-4.26,-.2],[.46,-.2],[4.72,4.03],[-4.26,4.03]],
-    [[-4.26,4.03],[4.72,4.03],[.26,8.05],[.26,8.35],[-4.26,8.35]],
+    [[9,-4.1],[12.98,-4.1],[12.98,10.04],[6.38,10.04],[6.38,-.2],[9,-.2]],
+    [[5.22,-4.1],[9,-4.1],[9,.5],[5.22,.5]],
+    [[.46,-.27],[6.38,-.27],[6.38,10.04],[.19,10.04],[.19,8.05],[4.72,4.03]],
+    [[-4.26,-.27],[.46,-.27],[4.72,4.03],[-4.26,4.03]],
+    [[-4.26,4.03],[4.72,4.03],[.19,8.05],[.19,8.42],[-4.26,8.42]],
   ];
   const inRoof=(u,v)=>roofPolys.some(poly=>{
     let inside=false;
@@ -694,17 +732,22 @@ export function addLowerVillardChalet(ctx = null) {
   const edge=(a,b,h,eave)=>{
     const du=b[0]-a[0],dv=b[1]-a[1],len=Math.hypot(du,dv)||1;
     const nu=dv/len,nv=-du/len,mu=(a[0]+b[0])*.5,mv=(a[1]+b[1])*.5;
-    const flip=inRoof(mu+nu*.25,mv+nv*.25)&&!inRoof(mu-nu*.25,mv-nv*.25);
-    const p=xyz(...(flip?b:a),h(...(flip?b:a))),q=xyz(...(flip?a:b),h(...(flip?a:b)));
+    const inPlus=inRoof(mu+nu*.25,mv+nv*.25),inMinus=inRoof(mu-nu*.25,mv-nv*.25);
+    let p=xyz(...a,h(...a)),q=xyz(...b,h(...b));
+    if(inPlus!==inMinus){
+      const [ix,iz]=at(mu+(inPlus?nu:-nu)*.25,mv+(inPlus?nv:-nv)*.25);
+      const nx=q[2]-p[2],nz=-(q[0]-p[0]);
+      if(nx*(ix-p[0])+nz*(iz-p[2])>0){const t=p;p=q;q=t;}
+    }
     batches.timber.quad(p,q,[q[0],q[1]-.21,q[2]],[p[0],p[1]-.21,p[2]],color(trim));
     if(eave)beam("paint",[p[0],p[1]-.10,p[2]],[q[0],q[1]-.10,q[2]],.075,gutter,true);
   };
   const E=u=>east(u),Wm=u=>west(u),Ww=u=>wingWest(u),N=(u,v)=>north(v),S=(u,v)=>south(v);
-  edge([12.98,-4.1],[12.98,10.04],E,true);edge([9,-4.1],[12.91,-4.1],E);edge([6.38,10.04],[12.91,10.04],E);
-  edge([5.22,-4.1],[5.22,-.2],Ww,true);edge([5.29,-4.1],[9,-4.1],Ww);
-  edge([.26,10.04],[6.38,10.04],Wm);edge([.19,8.35],[.19,10.04],Wm,true);edge([.46,-.2],[6.38,-.2],Wm);edge([6.38,-.2],[9,-.2],E);
-  edge([-4.26,-.27],[.46,-.27],N,true);edge([-4.26,-.2],[-4.26,4.03],N);
-  edge([-4.26,8.42],[.26,8.42],S,true);edge([-4.26,4.03],[-4.26,8.35],S);
+  edge([12.98,-4.1],[12.98,10.04],E,true);edge([9,-4.1],[12.98,-4.1],E);edge([6.38,10.04],[12.98,10.04],E);
+  edge([5.22,-4.1],[5.22,-.2],Ww,true);edge([5.22,-4.1],[9,-4.1],Ww);
+  edge([.19,10.04],[6.38,10.04],Wm);edge([.19,8.42],[.19,10.04],Wm,true);edge([.46,-.27],[6.38,-.27],Wm);edge([6.38,-.27],[9,-.2],E);
+  edge([-4.26,-.27],[.46,-.27],N,true);edge([-4.26,-.27],[-4.26,4.03],N);
+  edge([-4.26,8.42],[.19,8.42],S,true);edge([-4.26,4.03],[-4.26,8.42],S);
   beam("slate",xyz(6.38,-.2,east(6.38)+.03),xyz(6.38,10.04,east(6.38)+.03),.26,0x6b6e71,false,.09);
   beam("slate",xyz(9,-4.1,east(9)+.03),xyz(9,-.2,east(9)+.03),.26,0x6b6e71,false,.09);
   beam("slate",xyz(-4.26,4.03,north(4.03)+.03),xyz(4.72,4.03,north(4.03)+.03),.26,0x6b6e71,false,.09);
@@ -775,12 +818,14 @@ export function addLowerVillardChalet(ctx = null) {
   // Terrace in front of the east door, level with the court, on a concrete-block wall.
   const terrace=[[12.1,-1.5],[15.5,-1.1],[15.5,7.65],[12.1,7.65]];
   polygonSurface(terrace.map(([u,v])=>at(u,v)),batches.plaster,color(0xa9a59a),()=>court);
+  polygonSurface(terrace.map(([u,v])=>at(u,v)),batches.plaster,color(0x88847a),()=>court-.16,true);
   for(const [a,b] of [[terrace[0],terrace[1]],[terrace[1],terrace[2]],[terrace[2],terrace[3]]]){
-    const e=segment(at(...a),at(...b),1),n=Math.ceil(e.len/1.2);
+    const e=segment(at(...a),at(...b),1),eb=segment(at(...b),at(...a),1),n=Math.ceil(e.len/1.2);
     for(let i=0;i<n;i++){
       const s=e.len*i/n,t=e.len*(i+1)/n,p=e.at(s,0),q=e.at(t,0);
       const la=Math.min(court-.1,ground(p[0],p[2])-.2),lb=Math.min(court-.1,ground(q[0],q[2])-.2);
-      for(const d of [0,-.2])facadePanel(e,"block",s,t,la,lb,court+.01,court+.01,color(0xb4b2a8),d);
+      facadePanel(e,"block",s,t,la,lb,court+.01,court+.01,color(0xb4b2a8),0);
+      facadePanel(eb,"block",e.len-t,e.len-s,lb,la,court+.01,court+.01,color(0xb4b2a8),.2);
     }
   }
   // Granite kerb between the garage court and the apron in front of the wing gable.
@@ -817,6 +862,11 @@ export function addLowerVillardChalet(ctx = null) {
   const balcony=[[1.3,7.65],[12.0,7.65],[12.0,11.12],[1.3,11.12]].map(([u,v])=>at(u,v));
   polygonSurface(balcony,batches.timber,color(0xab9274),()=>deck);
   polygonSurface(balcony,batches.timber,color(0x7f6950),()=>deck-.16,true);
+  const bOrient=Math.sign(signedArea(balcony))||1;
+  for(let i=0;i<balcony.length;i++){
+    const e=segment(balcony[i],balcony[(i+1)%balcony.length],bOrient);
+    facadePanel(e,"timber",0,e.len,deck-.16,deck-.16,deck,deck,color(0x8b6f54));
+  }
   const picket=(e)=>{
     fixtureBox(e,"timber",e.len/2,deck+.98,0,e.len,.07,.09,0x9b7c5d);
     for(let i=0,n=Math.ceil(e.len/.24);i<=n;i++)fixtureBox(e,"timber",e.len*i/n,deck+.5,0,.10,.92,.03,0xa5825f);
@@ -900,6 +950,12 @@ export function addVirageChalet(ctx = null) {
   }
   const balcony=[[-.55,4.06],[.05,4.06],[.05,8.61],[13.86,8.61],[14.10,11.93],[-.57,11.93]].map(([u,v])=>at(u,v));
   polygonSurface(balcony,batches.plaster,color(0x9a9587),()=>terrace);
+  polygonSurface(balcony,batches.plaster,color(0x7c786c),()=>terrace-.22,true);
+  const vOrient=Math.sign(signedArea(balcony))||1;
+  for(let i=0;i<balcony.length;i++){
+    const e=segment(balcony[i],balcony[(i+1)%balcony.length],vOrient);
+    facadePanel(e,"plaster",0,e.len,terrace-.22,terrace-.22,terrace,terrace,color(0x8a8579));
+  }
   for(const [i,j] of [[0,5],[5,4],[4,3]]){
     const e=segment(balcony[i],balcony[j],1);
     const R=e.len;

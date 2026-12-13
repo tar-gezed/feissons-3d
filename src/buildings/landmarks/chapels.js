@@ -120,12 +120,19 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
     q[1],
     q[2],
     [
+      [0, 0.25],
+      [0.055, 0.24],
+      [0.08, 0.16],
+      [0.115, 0.08],
+      [0.14, 0.04],
+      [0.142, 0],
       [0.162, 0],
       [0.165, 0.043],
       [0.139, 0.079],
       [0.105, 0.166],
       [0.084, 0.258],
       [0.064, 0.299],
+      [0, 0.299],
     ],
     0,
     "iron",
@@ -158,6 +165,21 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
       [1, 1],
       [0, 1],
     ]);
+    const drop = ([x, y, z]) => [x, y - 0.05, z];
+    const under = tint.clone().multiplyScalar(0.84);
+    bottomTri(batches.zinc, drop(p), drop(qb), drop(r), under, [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+    ]);
+    bottomTri(batches.zinc, drop(p), drop(r), drop(t), under, [
+      [0, 0],
+      [1, 1],
+      [0, 1],
+    ]);
+    for (const [u, v] of [[p, qb], [qb, r], [r, t], [t, p]]) {
+      batches.zinc.quad(v, u, drop(u), drop(v), under);
+    }
     beam("zinc", t, r, 0.059, 0x9ba29d);
   }
 }

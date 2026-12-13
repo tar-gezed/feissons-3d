@@ -160,11 +160,11 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       roughness,
       metalness,
       vertexColors: true,
-      side: T.FrontSide,
+      side: T.DoubleSide,
       shadowSide: T.DoubleSide,
     });
   const solid = (base, roughness = 0.8, metalness = 0) =>
-    physical({ color: base, roughness, metalness, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide });
+    physical({ color: base, roughness, metalness, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide });
   const detailUniform = { uGroundDetail: { value: groundDetail } };
   const detailSampler = "uniform sampler2D uGroundDetail;";
   const isFastTerrain = quality.terrainShaderMode === "fast";
@@ -231,7 +231,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
         reflectivity: 0.9,
         ior: 1.52,
         vertexColors: true,
-        side: T.FrontSide,
+        side: T.DoubleSide,
         shadowSide: T.DoubleSide,
       },
       { key: "architectural glass", colorFragment: glassFragment, lightsEnd: glassLightsEnd }
@@ -257,7 +257,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
     iron: solid(0xffffff, 0.53, 0.68),
     chrome: solid(0xffffff, 0.34, 0.63),
     sedum: physical(
-      { roughness: 0.98, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide },
+      { roughness: 0.98, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide },
       {
         key: "sedum roof",
         declarations: glslNoise,
@@ -266,10 +266,10 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
         diffuseColor.rgb=mix(vec3(.26,.213,.16),vec3(.29,.31,.115),amount)*(1.+(n2(p*39.)-.5)*.38);`,
       }
     ),
-    hedge: physical({ roughness: 0.96, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide }, hedgeConfig),
+    hedge: physical({ roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, hedgeConfig),
     hedgeLeaves: physical({ roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, hedgeConfig),
     churchPatina: physical(
-      { roughness: 0.57, metalness: 0.43, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide },
+      { roughness: 0.57, metalness: 0.43, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide },
       {
         key: "patinated copper shingles",
         declarations: glslNoise,
@@ -297,7 +297,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
         roughness: 1.14,
         metalness: 0.2,
         vertexColors: true,
-        side: T.FrontSide,
+        side: T.DoubleSide,
         shadowSide: T.DoubleSide,
       },
       {
@@ -320,7 +320,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
         roughness: 1.26,
         metalness: 0.16,
         vertexColors: true,
-        side: T.FrontSide,
+        side: T.DoubleSide,
         shadowSide: T.DoubleSide,
       },
       {
@@ -334,7 +334,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       }
     ),
     water: physical(
-      { color: 0x476f72, roughness: 0.27, metalness: 0.27, transparent: true, opacity: 0.72, side: T.FrontSide },
+      { color: 0x476f72, roughness: 0.27, metalness: 0.27, transparent: true, opacity: 0.72, side: T.DoubleSide },
       {
         key: "stationary water",
         declarations: glslNoise,
@@ -352,7 +352,7 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
     normalScale: new T.Vector2(0.65, 0.65),
     roughnessMap: mats.timber.roughnessMap,
     roughness: 1.0,
-    side: T.FrontSide,
+    side: T.DoubleSide,
     shadowSide: T.DoubleSide,
     vertexColors: true,
     color: 0xb9a08c,
@@ -363,7 +363,7 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
     normalScale: new T.Vector2(0.45, 0.45),
     roughnessMap: mats.plaster.roughnessMap,
     roughness: 1.0,
-    side: T.FrontSide,
+    side: T.DoubleSide,
     shadowSide: T.DoubleSide,
     vertexColors: true,
   });
@@ -391,7 +391,7 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
   const grain = new T.CanvasTexture(canvas);
   grain.colorSpace = T.SRGBColorSpace;
   renderer?.initTexture(grain);
-  mats.logEnd = physical({ map: grain, roughness: 0.95, vertexColors: true, side: T.FrontSide, shadowSide: T.DoubleSide });
+  mats.logEnd = physical({ map: grain, roughness: 0.95, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide });
   mats.homeGlass = alpineMaterial(
     T.MeshPhysicalMaterial,
     {
@@ -400,7 +400,7 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
       metalness: 0.0,
       reflectivity: 0.9,
       ior: 1.52,
-      side: T.FrontSide,
+      side: T.DoubleSide,
       shadowSide: T.DoubleSide,
       vertexColors: true,
     },

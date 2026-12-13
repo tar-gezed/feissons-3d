@@ -394,7 +394,8 @@ export function addRoadsideWalls(ctx = null) {
           facadePanel(e,material,a,b,Math.min(bottom(a),sill),Math.min(bottom(b),sill),sill,sill,shade,.03);
           facadePanel(e,material,a,b,lintel,lintel,ya,yb,shade,.03);
         }else facadePanel(e,material,a,b,bottom(a),bottom(b),ya,yb,shade,.03);
-        facadePanel(e,material,a,b,bottom(a),bottom(b),ya,yb,shade,-thickness);
+        const eBack=segment([bx,bz],[ax,az],-1);
+        facadePanel(eBack,material,e.len-b,e.len-a,bottom(b),bottom(a),yb,ya,shade,thickness);
       }
       for(const [l,r,sill,lintel] of recesses){
         const back=-.155;
@@ -567,12 +568,19 @@ export function addVillardBendFixtures(ctx = null) {
     const t0=Math.PI*(i/segs),t1=Math.PI*((i+1)/segs);
     const v0=-rH*Math.cos(t0),y0=yhBase+rH*1.12*Math.sin(t0);
     const v1=-rH*Math.cos(t1),y1=yhBase+rH*1.12*Math.sin(t1);
-    batches.zinc.quad(hutPt(-lenH*.5,y1,v1),hutPt(lenH*.5,y1,v1),hutPt(lenH*.5,y0,v0),hutPt(-lenH*.5,y0,v0),metalCol,[[0,(i+1)/segs],[4,(i+1)/segs],[4,i/segs],[0,i/segs]]);
+    batches.zinc.quad(hutPt(-lenH*.5,y0,v0),hutPt(lenH*.5,y0,v0),hutPt(lenH*.5,y1,v1),hutPt(-lenH*.5,y1,v1),metalCol,[[0,i/segs],[4,i/segs],[4,(i+1)/segs],[0,(i+1)/segs]]);
+    const rIn=rH-.05;
+    const vi0=-rIn*Math.cos(t0),yi0=yhBase+rIn*1.12*Math.sin(t0);
+    const vi1=-rIn*Math.cos(t1),yi1=yhBase+rIn*1.12*Math.sin(t1);
+    batches.zinc.quad(hutPt(-lenH*.5,yi1,vi1),hutPt(lenH*.5,yi1,vi1),hutPt(lenH*.5,yi0,vi0),hutPt(-lenH*.5,yi0,vi0),metalCol,[[0,(i+1)/segs],[4,(i+1)/segs],[4,i/segs],[0,i/segs]]);
     // Arch-profile end walls so no square corners protrude past the barrel curve
     batches.plaster.quad(hutPt(-lenH*.5+.04,ybHut,v0),hutPt(-lenH*.5+.04,ybHut,v1),hutPt(-lenH*.5+.04,y1,v1),hutPt(-lenH*.5+.04,y0,v0),endCol);
     batches.plaster.quad(hutPt(lenH*.5-.04,ybHut,v1),hutPt(lenH*.5-.04,ybHut,v0),hutPt(lenH*.5-.04,y0,v0),hutPt(lenH*.5-.04,y1,v1),endCol);
-    // Front arch trim flange
-    batches.plaster.quad(hutPt(-lenH*.5-.01,y0+.04,v0*1.02),hutPt(-lenH*.5-.01,y1+.04,v1*1.02),hutPt(-lenH*.5+.05,y1,v1*.97),hutPt(-lenH*.5+.05,y0,v0*.97),trimCol);
+    // Front & rear arch trim flanges (offset front/back faces so zero coplanar z-fighting)
+    batches.plaster.quad(hutPt(-lenH*.5-.02,y0+.04,v0*1.02),hutPt(-lenH*.5-.02,y0,v0*.97),hutPt(-lenH*.5-.02,y1,v1*.97),hutPt(-lenH*.5-.02,y1+.04,v1*1.02),trimCol);
+    batches.plaster.quad(hutPt(-lenH*.5+.02,y1+.04,v1*1.02),hutPt(-lenH*.5+.02,y1,v1*.97),hutPt(-lenH*.5+.02,y0,v0*.97),hutPt(-lenH*.5+.02,y0+.04,v0*1.02),trimCol);
+    batches.plaster.quad(hutPt(lenH*.5+.02,y1+.04,v1*1.02),hutPt(lenH*.5+.02,y1,v1*.97),hutPt(lenH*.5+.02,y0,v0*.97),hutPt(lenH*.5+.02,y0+.04,v0*1.02),trimCol);
+    batches.plaster.quad(hutPt(lenH*.5-.02,y0+.04,v0*1.02),hutPt(lenH*.5-.02,y0,v0*.97),hutPt(lenH*.5-.02,y1,v1*.97),hutPt(lenH*.5-.02,y1+.04,v1*1.02),trimCol);
     if(i===0)batches.zinc.quad(hutPt(-lenH*.5,y0,v0),hutPt(lenH*.5,y0,v0),hutPt(lenH*.5,ySkirt,v0),hutPt(-lenH*.5,ySkirt,v0),trimCol);
     if(i===segs-1)batches.zinc.quad(hutPt(lenH*.5,y1,v1),hutPt(-lenH*.5,y1,v1),hutPt(-lenH*.5,ySkirt,v1),hutPt(lenH*.5,ySkirt,v1),trimCol);
   }

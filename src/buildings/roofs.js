@@ -151,32 +151,79 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
     if (cross > 0) underside.reverse();
     undersideBatch.tri(...underside, fascia, underside.map(uv));
   }
+  const meshEdges = new Map();
+  const edgeKey = (p, q) => {
+    const ka = p.map((v) => v.toFixed(3)).join(",");
+    const kb = q.map((v) => v.toFixed(3)).join(",");
+    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+  };
+  for (let i = 0; i < roof.mesh.length; i += 9) {
+    const a = toWorld(roof.mesh, i);
+    const b = toWorld(roof.mesh, i + 3);
+    const c = toWorld(roof.mesh, i + 6);
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+      const k = edgeKey(p, q);
+      if (meshEdges.has(k)) meshEdges.delete(k);
+      else meshEdges.set(k, [p, q]);
+    }
+  }
   const eaves = roof.eaves ?? [];
-  for (let i = 0; i < eaves.length; i += 6) {
-    const a = toWorld(eaves, i);
-    const b = toWorld(eaves, i + 3);
+  const eaveMids = [];
+  const emitFascia = (a, b) => {
     const c = [b[0], b[1] - 0.12, b[2]];
     const d = [a[0], a[1] - 0.12, a[2]];
     const dx = b[0] - a[0];
     const dz = b[2] - a[2];
     const len = Math.hypot(dx, dz);
     let flip = false;
+    let skip = false;
     if (len > 1e-6) {
       const nx = dz / len;
       const nz = -dx / len;
       const mx = (a[0] + b[0]) * 0.5;
       const mz = (a[2] + b[2]) * 0.5;
-      for (const dist of [0.08, 0.03, 0.25]) {
-        const cPlus = roofCovers(roof.mesh, mx + nx * dist, mz + nz * dist);
-        const cMinus = roofCovers(roof.mesh, mx - nx * dist, mz - nz * dist);
+      let decided = false;
+      for (const dist of [0.08, 0.03, 0.25, 0.55, 0.9]) {
+        const hPlus = roofHeightAt(roof.mesh, mx + nx * dist, mz + nz * dist);
+        const hMinus = roofHeightAt(roof.mesh, mx - nx * dist, mz - nz * dist);
+        const cPlus = hPlus !== null;
+        const cMinus = hMinus !== null;
         if (cPlus !== cMinus) {
           flip = cPlus;
+          decided = true;
+          break;
+        }
+        if (cPlus && cMinus && Math.abs(hPlus - hMinus) > 0.08) {
+          flip = hPlus > hMinus;
+          decided = true;
           break;
         }
       }
+      if (!decided) {
+        const cPlus = roofCovers(roof.mesh, mx + nx * 0.08, mz + nz * 0.08);
+        const cMinus = roofCovers(roof.mesh, mx - nx * 0.08, mz - nz * 0.08);
+        if (cPlus && cMinus) skip = true;
+      }
     }
+    if (skip) return;
     if (flip) undersideBatch.quad(b, a, d, c, fascia);
     else undersideBatch.quad(a, b, c, d, fascia);
+  };
+  for (let i = 0; i < eaves.length; i += 6) {
+    const a = toWorld(eaves, i);
+    const b = toWorld(eaves, i + 3);
+    eaveMids.push([(a[0] + b[0]) * 0.5, (a[2] + b[2]) * 0.5]);
+    emitFascia(a, b);
+  }
+  for (const [a, b] of meshEdges.values()) {
+    const mx = (a[0] + b[0]) * 0.5;
+    const mz = (a[2] + b[2]) * 0.5;
+    if (eaveMids.some(([ex, ez]) => Math.hypot(ex - mx, ez - mz) < 0.06)) continue;
+    emitFascia(a, b);
+  }
+  for (let i = 0; i < eaves.length; i += 6) {
+    const a = toWorld(eaves, i);
+    const b = toWorld(eaves, i + 3);
     // Gable verges (sloping eaves): the ridge, middle and wall-plate purlins of Savoie roofs run out
     // through the gable and carry the verge, their ends showing under the overhang.
     const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
@@ -268,36 +315,62 @@ export function emitOrientedStep(batch, pts, shade, heightAt, uvs = undefined) {
     cx /= pts.length;
     cy /= pts.length;
     cz /= pts.length;
-    for (const dist of [0.03, 0.14]) {
+    let decided = false;
+    for (const dist of [0.03, 0.14, 0.35]) {
       const hPlus = heightAt(cx + ux * dist, cz + uz * dist);
       const hMinus = heightAt(cx - ux * dist, cz - uz * dist);
-      if (hPlus !== null && hMinus !== null) {
-        if (Math.abs(hPlus - hMinus) > 0.02) {
-          flip = hPlus > hMinus;
+      if (hPlus !== null && hMinus !== null && Math.abs(hPlus - hMinus) > 0.04) {
+        flip = hPlus > hMinus;
+        decided = true;
+        break;
+      }
+    }
+    if (!decided) {
+      for (const dist of [0.14, 0.35]) {
+        const hPlus = heightAt(cx + ux * dist, cz + uz * dist);
+        const hMinus = heightAt(cx - ux * dist, cz - uz * dist);
+        if ((hPlus !== null) !== (hMinus !== null)) {
+          const hVal = hPlus !== null ? hPlus : hMinus;
+          if (Math.abs(hVal - cy) > 0.05) {
+            flip = hPlus !== null ? hPlus > cy : hMinus < cy;
+          } else {
+            flip = hPlus !== null;
+          }
           break;
         }
-      } else if (dist === 0.14) {
-        if (hPlus !== null) flip = hPlus > cy;
-        else if (hMinus !== null) flip = hMinus <= cy;
       }
     }
   }
   const ordered = flip ? pts.toReversed() : pts;
   const orderedUvs = uvs && flip ? uvs.toReversed() : uvs;
-  if (ordered.length === 4) {
-    batch.quad(ordered[0], ordered[1], ordered[2], ordered[3], shade, orderedUvs);
-  } else {
-    batch.tri(
-      ordered[0],
-      ordered[1],
-      ordered[2],
-      shade,
-      orderedUvs ?? [
-        [ordered[0][0] + ordered[0][2], ordered[0][1]],
-        [ordered[1][0] + ordered[1][2], ordered[1][1]],
-        [ordered[2][0] + ordered[2][2], ordered[2][1]],
-      ]
-    );
+  const emit = (v, uvList) => {
+    if (v.length === 4) {
+      batch.quad(v[0], v[1], v[2], v[3], shade, uvList);
+    } else {
+      batch.tri(
+        v[0],
+        v[1],
+        v[2],
+        shade,
+        uvList ?? [
+          [v[0][0] + v[0][2], v[0][1]],
+          [v[1][0] + v[1][2], v[1][1]],
+          [v[2][0] + v[2][2], v[2][1]],
+        ]
+      );
+    }
+  };
+  emit(ordered, orderedUvs);
+  if (hn > 1e-6) {
+    const outX = (flip ? -nx : nx) / hn;
+    const outZ = (flip ? -nz : nz) / hn;
+    const backPts = ordered.toReversed().map(([x, y, z]) => [x - outX * 0.025, y, z - outZ * 0.025]);
+    emit(backPts, orderedUvs ? orderedUvs.toReversed() : undefined);
+    const nV = ordered.length;
+    for (let k = 0; k < nV; k++) {
+      const k1 = (k + 1) % nV;
+      batch.quad(ordered[k1], ordered[k], backPts[nV - 1 - k], backPts[nV - 1 - k1], shade);
+    }
   }
 }
 
@@ -684,6 +757,39 @@ export function repairReconstructedRoofs(roofs) {
         [-87.1, 65.903, 55.587],
       ];
       r126.steps = r126.steps.filter((_, idx) => idx !== 10 && idx !== 11 && idx !== 13);
+    }
+  }
+
+  const r6881 = roofs?.BATIMENT0000000216586881;
+  if (r6881) {
+    if (r6881.mesh?.length) {
+      const clean = [];
+      for (let i = 0; i < r6881.mesh.length; i += 9) {
+        const ys = [r6881.mesh[i + 2], r6881.mesh[i + 5], r6881.mesh[i + 8]];
+        const xs = [r6881.mesh[i], r6881.mesh[i + 3], r6881.mesh[i + 6]];
+        const zs = [r6881.mesh[i + 1], r6881.mesh[i + 4], r6881.mesh[i + 7]];
+        if (Math.max(...ys) < 70.0 && Math.max(...xs) < -125.0 && Math.max(...zs) < -40.3) continue;
+        clean.push(...r6881.mesh.slice(i, i + 9));
+      }
+      clean.push(
+        -124.3, -42.24, 74.3, -125.29, -40.75, 74.37, -123.7, -41.0, 73.89,
+        -124.3, -42.24, 74.3, -123.7, -41.0, 73.89, -123.22, -41.69, 73.85
+      );
+      r6881.mesh = clean;
+    }
+    if (r6881.eaves?.length) {
+      const cleanEaves = [];
+      const nearPt = (x, z, tx, tz) => Math.abs(x - tx) < 0.08 && Math.abs(z - tz) < 0.08;
+      for (let i = 0; i < r6881.eaves.length; i += 6) {
+        const y0 = r6881.eaves[i + 2], y1 = r6881.eaves[i + 5];
+        const x0 = r6881.eaves[i], x1 = r6881.eaves[i + 3];
+        const z0 = r6881.eaves[i + 1], z1 = r6881.eaves[i + 4];
+        if (Math.max(y0, y1) < 70.0 && Math.max(x0, x1) < -125.0 && Math.max(z0, z1) < -40.3) continue;
+        if (nearPt(x0, z0, -124.3, -42.24) || nearPt(x1, z1, -124.3, -42.24) || nearPt(x0, z0, -123.22, -41.69) || nearPt(x1, z1, -123.22, -41.69)) continue;
+        cleanEaves.push(...r6881.eaves.slice(i, i + 6));
+      }
+      cleanEaves.push(-125.29, -40.75, 74.37, -123.7, -41.0, 73.89);
+      r6881.eaves = cleanEaves;
     }
   }
 }

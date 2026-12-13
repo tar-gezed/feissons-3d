@@ -2,7 +2,7 @@ import * as T from "three";
 import { clamp, color, mix, noise, tint } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
-  archFace, balcony, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, object, openGlazing, piercedBaluster, polygonSurface, segment, sign, textSign, topTri, windowFrame,
+  archFace, balcony, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, object, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, textSign, topTri, windowFrame,
 } from "../primitives.js";
 import { createFacadeHelpers } from "./helpers.js";
 
@@ -73,8 +73,9 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         const a=edge.len*k/count,b=edge.len*(k+1)/count;
         const surface=u=>{const [x,,z]=edge.at(u,0);return ground(x,z);};
         const y=surface(a),h=surface(b);
+        const edgeBack=segment(curb[i+1],curb[i],1);
         facadePanel(edge,"plaster",a,b,y-.12,h-.12,y+.24,h+.24,color(0xdbd4c6),.068);
-        facadePanel(edge,"plaster",a,b,y-.12,h-.12,y+.24,h+.24,color(0xcac6b7),-.095);
+        facadePanel(edgeBack,"plaster",edge.len-b,edge.len-a,h-.12,y-.12,h+.24,y+.24,color(0xcac6b7),.095);
         beam("plaster",edge.at(a,y+.245,-.015),edge.at(b,h+.245,-.015),.165,0xd8d5cb,false,.071);
       }
     }
@@ -151,7 +152,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const bay=local(101.55);
     const slab=[front.at(bay-1.17,floor+.043,.22),front.at(bay+1.18,floor+.043,.22),
       front.at(bay+1.18,floor+.043,-3.42),front.at(bay-1.17,floor+.043,-3.42)];
-    sheet("plaster",...slab,0x9d9281);
+    sheet("plaster",...slab,0x9d9281,"double");
     fixtureBox(front,"paint",bay,39.54,-3.51,2.41,2.38,.12,0x3b3831);
     for(const k of [-1.16,1.16]){
       fixtureBox(front,"stone",bay+k,39.57,-1.74,.13,2.35,3.57,0x999080);
@@ -551,7 +552,9 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         for(const s of [-1,1]){fixtureBox(e,"timber",u+s*w/2,y,d+.06,.06,h+.06,.03,red);fixtureBox(e,"timber",u,y+s*h/2,d+.06,w+.06,.06,.03,red);}
       };
       for(const poly of [[[0,0],[4.49,0],[4.49,1.8],[0,1.8]],[[4.49,-2.1],[9.6,-2.1],[9.6,1.8],[4.49,1.8]]]){
-        polygonSurface(poly.map(([u,d])=>{const [x,,z]=L.at(u,0,d);return [x,z];}),batches.timber,color(0x6e5440),()=>deck);
+        const pts=poly.map(([u,d])=>{const [x,,z]=L.at(u,0,d);return [x,z];});
+        polygonSurface(pts,batches.timber,color(0x6e5440),()=>deck);
+        polygonSurface(pts,batches.timber,color(0x5b4433),()=>deck-.08,true);
       }
       fixtureBox(L,"timber",4.8,deck-.1,1.8,9.7,.2,.08,0x5a3e2c);
       for(let k=0;k<=52;k++)fixtureBox(L,"timber",9.6*k/52,deck+.5,1.76,.15,.98,.035,0x5a3e2c);
@@ -856,6 +859,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       // without the floor the open frame showed the empty, grassed inside and the stepped wall heads.
       const loft=[[-38.25,67.9],[-39.7,61.17],[-34.24,59.75],[-28.58,58.3],[-26.9,64.93],[-32.49,66.4]];
       polygonSurface(loft,batches.timber,color(0x7e6a52),()=>47.88);
+      polygonSurface(loft,batches.timber,color(0x665542),()=>47.80,true);
       for(let k=0;k<loft.length;k++){
         const [ax,az]=loft[k],[bx,bz]=loft[(k+1)%loft.length];
         beam("timber",[ax,47.79,az],[bx,47.79,bz],.17,0x6a5642,false,.17);
@@ -1066,9 +1070,10 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const platform=[[26.58,.42],[37.03,.56],[37.57,4.23],[37.24,5.80],[27.28,4.83],[26.19,3.16]];
     const top=(e,u)=>{const [x,,z]=e.at(u,0);return deckHeight(x,z);};
     polygonSurface(platform,batches.plaster,color(0xb6b4a9),(x,z)=>deckHeight(x,z)+.013);
+    const pOrient=Math.sign(signedArea(platform))||1;
     for(const [a,b] of [[platform[1],platform[2]],[platform[2],platform[3]],
       [platform[4],platform[5]],[platform[5],platform[0]]]){
-      const e=segment(a,b,-1),l=e.len;
+      const e=segment(a,b,pOrient),l=e.len;
       const bottom=u=>{const [x,,z]=e.at(u,0,.20);return ground(x,z)-.085;};
       const n=Math.ceil(l/.55);
       for(let i=0;i<n;i++){
@@ -1081,6 +1086,16 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         beam("timber",e.at(u,y-.045),e.at(u,y+.909),.091,0x9a8872);
       }
       for(const y of [.35,.82])beam("timber",e.at(0,top(e,0)+y),e.at(l,top(e,l)+y),.089,0xa2947f);
+    }
+    for(const [a,b] of [[platform[3],platform[4]],[platform[0],platform[1]]]){
+      const e=segment(a,b,pOrient),l=e.len,n=Math.ceil(l/.55);
+      for(let i=0;i<n;i++){
+        const u0=l*i/n,u1=l*(i+1)/n;
+        const [x0,,z0]=e.at(u0,0,.04),[x1,,z1]=e.at(u1,0,.04);
+        const y0=top(e,u0)+.013,y1=top(e,u1)+.013;
+        const g0=ground(x0,z0)-.15,g1=ground(x1,z1)-.15;
+        if(g0<y0||g1<y1)facadePanel(e,"stone",u0,u1,Math.min(g0,y0-.05),Math.min(g1,y1-.05),y0,y1,color(0xaaa598),.01);
+      }
     }
     for(const [f,width,height] of [[.32,1.12,2.10],[.74,2.38,2.07]]){
       const u=w*f,base=top(front,u)+.025;
@@ -1592,7 +1607,9 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     // boarded return wall on its north-west side, corner post with its brace to the eave beam.
     {
       const u0=6.75,D=-1.17,side=segment([214.2,54.7],[213.1,55.4],-1);
-      polygonSurface([[213.1,55.4],[215.9,59.7],[216.9,59.1],[214.2,54.7]],batches.plaster,color(0xb9b3a6),()=>deck+.02);
+      const loggiaFloor=[[213.1,55.4],[215.9,59.7],[216.9,59.1],[214.2,54.7]];
+      polygonSurface(loggiaFloor,batches.plaster,color(0xb9b3a6),()=>deck+.02);
+      polygonSurface(loggiaFloor,batches.plaster,color(0xa59f92),()=>deck-.08,true);
       fixtureBox(G,"timber",(u0+W)/2,deck-.06,.05,W-u0,.14,.12,ash);
       rail(G,u0+.05,W-.12,deck,-.04,ash);
       rail(side,.12,side.len,deck,-.04,ash);
@@ -1601,7 +1618,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         const a=back.len*k/4,b=back.len*(k+1)/4;
         facadePanel(back,"timber",a,b,deck,deck,up(back,a)-.05,up(back,b)-.05,color(ash));
       }
-      const ret=segment(xz(G.at(u0,0,0)),xz(G.at(u0,0,D)),1);
+      const ret=segment(xz(G.at(u0,0,0)),xz(G.at(u0,0,D)),-1);
       facadePanel(ret,"timber",0,ret.len,deck,deck,up(ret,0)-.05,up(ret,ret.len)-.05,color(ash));
       for(const f of [.3,.72])openGlazing(back,back.len*f,deck+1.02,.86,1.95,0x7a5233,true);
       const post=G.at(W-.1,0,-.1),top=roofAt(post[0],post[2])-.2;
@@ -1615,6 +1632,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       const O=segment([221.0,65.7],[211.4,71.6],1),L=O.len,end=segment([211.4,71.6],[210.8,70.7],1);
       const band=[[220.4,64.8],[210.8,70.7],[211.01,71.0],[211.4,71.6],[221.0,65.7],[220.61,65.1]];
       polygonSurface(band,batches.plaster,color(0xb3aea3),()=>floor-.04);
+      polygonSurface(band,batches.plaster,color(0x9e998e),()=>floor-.14,true);
       const g=(e,u)=>{const [x,,z]=e.at(u,0,.3);return ground(x,z);};
       for(const [e,len] of [[O,L],[end,end.len]]){
         const n=Math.ceil(len/1.5);

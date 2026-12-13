@@ -111,15 +111,26 @@ export function addCivicCampus(ctx = null) {
     }
   }
   const eaves = outside.map((q) => at(...q));
+  const [rcx, rcz] = at(6.1, 4.6);
+  const fascia = color(0x4f3524);
   for (let i = 0; i < eaves.length; i++) {
     const a = eaves[i];
     const b = eaves[(i + 1) % eaves.length];
-    // Fascia board along the eave, from the sheet down past the soffit (the former loose rafter tails
-    // hung 0.12 m under a bare sheet and read as floating blocks).
-    const edge = segment(a, b, 1);
-    const fascia = color(0x4f3524);
-    for (const off of [0, -0.03]) {
-      facadePanel(edge, "timber", 0, edge.len, height(...a) - 0.3, height(...b) - 0.3, height(...a) - 0.01, height(...b) - 0.01, fascia, off);
+    // Fascia board along the eave, subdivided so it tracks the gable/hip ridge peaks and wraps cleanly.
+    let edge = segment(a, b, 1);
+    const mid = edge.at(edge.len * 0.5, 0);
+    if ((mid[0] - rcx) * edge.normal[0] + (mid[2] - rcz) * edge.normal[1] < 0) edge = segment(b, a, 1);
+    const edgeIn = segment(edge.b, edge.a, 1);
+    const n = Math.max(4, Math.ceil(edge.len / 0.5));
+    for (let j = 0; j < n; j++) {
+      const u0 = (edge.len * j) / n;
+      const u1 = (edge.len * (j + 1)) / n;
+      const p0 = edge.at(u0, 0);
+      const p1 = edge.at(u1, 0);
+      const h0 = height(p0[0], p0[2]);
+      const h1 = height(p1[0], p1[2]);
+      facadePanel(edge, "timber", u0, u1, h0 - 0.22, h1 - 0.22, h0 + 0.015, h1 + 0.015, fascia, 0);
+      facadePanel(edgeIn, "timber", edge.len - u1, edge.len - u0, h1 - 0.22, h0 - 0.22, h1 - 0.02, h0 - 0.02, fascia, 0.03);
     }
   }
   const threshold = front.at(front.len * 0.163, 0, 0.31);
@@ -416,6 +427,15 @@ export function addVillageHall(ctx = null) {
       const pb = recessed(right, 0);
       const entry = segment([pa[0], pa[2]], [pb[0], pb[2]], o);
       facadePanel(entry, "glass", 0, entry.len, floor + 0.21, floor + 0.21, soffit(left) - 0.09, soffit(right) - 0.09, color(0x66736f));
+      for (const [u, dir] of [[left, -o], [right, o]]) {
+        const ra = e.at(u, 0, 0), rb = e.at(u, 0, -0.78);
+        const rw = segment([ra[0], ra[2]], [rb[0], rb[2]], dir);
+        facadePanel(rw, "plaster", 0, rw.len, floor - 0.5, floor - 0.5, soffit(u), soffit(u), color(0xbdbfb8));
+      }
+      const s0 = e.at(left, soffit(left), 0), s1 = e.at(right, soffit(right), 0);
+      const s2 = e.at(right, soffit(right), -0.78), s3 = e.at(left, soffit(left), -0.78);
+      bottomTri(batches.plaster, s0, s1, s2, color(0xbdbfb8), [[0, 0], [1, 0], [1, 1]]);
+      bottomTri(batches.plaster, s0, s2, s3, color(0xbdbfb8), [[0, 0], [1, 1], [0, 1]]);
       for (let j = 0; j <= 5; j++) {
         const u = (entry.len * j) / 5;
         const head = mix(soffit(left), soffit(right), j / 5);
@@ -433,9 +453,11 @@ export function addVillageHall(ctx = null) {
       const p = e.at(right + 0.13, 0, 0.13);
       const q = e.at(right - 0.06, 0, 3.3);
       const side = segment([p[0], p[2]], [q[0], q[2]], 1);
+      const sideBack = segment([q[0], q[2]], [p[0], p[2]], 1);
       const A = ground(p[0], p[2]);
       const B = ground(q[0], q[2]);
       facadePanel(side, "plaster", 0, side.len, A - 0.29, B - 0.19, A + 0.87, B + 0.26, color(0xc3c7bd));
+      facadePanel(sideBack, "plaster", 0, sideBack.len, B - 0.19, A - 0.29, B + 0.26, A + 0.87, color(0xc3c7bd), 0.14);
       beam("stone", [p[0], A + 0.87, p[2]], [q[0], B + 0.26, q[2]], 0.073, 0xcdd0c7, false, 0.17);
       continue;
     }
@@ -486,13 +508,16 @@ export function addVillageHall(ctx = null) {
     beam("timber", e.at(first, floor + 0.06, 0.078), e.at(last, floor + 0.06, 0.078), 0.076, 0xa07855);
     beam("timber", e.at(first, top(first) - 0.079, 0.069), e.at(last, top(last) - 0.079, 0.069), 0.11, 0xa07855);
     const path = [e.at(0, 0, 0.09), e.at(e.len, 0, 0.09), e.at(e.len + 1.35, 0, 2.65), e.at(-1.1, 0, 2.4)].map(([x, , z]) => [x, z]);
-    groundPolygon(path, batches.stone, color(0xc7bcaa), 0.035, 0.56);
+    groundPolygon(path, batches.stone, color(0xc7bcaa), 0.085, 0.56);
     const p = e.at(e.len - 0.9, 0, 0.55);
     const q = e.at(e.len + 0.27, 0, 3.1);
     const wall = segment([p[0], p[2]], [q[0], q[2]], 1);
+    const wallBack = segment([q[0], q[2]], [p[0], p[2]], 1);
     const p0 = ground(p[0], p[2]);
     const p1 = ground(q[0], q[2]);
     facadePanel(wall, "plaster", 0, wall.len, p0 - 0.16, p1 - 0.14, p0 + 1.13, p1 + 0.17, color(0xd6d7cc));
+    facadePanel(wallBack, "plaster", 0, wallBack.len, p1 - 0.14, p0 - 0.16, p1 + 0.17, p0 + 1.13, color(0xd6d7cc), 0.14);
+    beam("stone", [p[0], p0 + 1.13, p[2]], [q[0], p1 + 0.17, q[2]], 0.08, 0xd6d7cc, false, 0.16);
     for (const u of [first + 0.76, first + 3.4, last - 1.13]) {
       const [x, , z] = e.at(u, 0, 1.18);
       benchAt(x, z, e.yaw, ground(x, z));

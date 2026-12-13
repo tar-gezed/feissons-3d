@@ -390,14 +390,21 @@ export function addVillardOvenShelter(context = null) {
   const wall=(e,a,b,topA,topB)=>{
     facadePanel(e,"stone",a,b,floor-.3,floor-.3,floor+.45,floor+.45,color(0x9d978a));
     facadePanel(e,"timber",a,b,floor+.45,floor+.45,topA,topB,board);
+    const inE=segment(e.b,e.a,e.normal[0]*e.along[1]-e.normal[1]*e.along[0]>0?1:-1);
+    const ia=e.len-b,ib=e.len-a;
+    facadePanel(inE,"stone",ia,ib,floor-.3,floor-.3,floor+.45,floor+.45,color(0x9d978a),.03);
+    facadePanel(inE,"timber",ia,ib,floor+.45,floor+.45,topB,topA,board,.03);
   };
   wall(edge(VN+.02),0,U1,eave-.12,eave-.12);
   // The west end is open under its boarded gable (VDHGHQ); the east end is closed.
   for(const u of [.02,U1-.02]){
     const e=across(u),h=VS-VR;
+    const inE=segment(e.b,e.a,e.normal[0]*e.along[1]-e.normal[1]*e.along[0]>0?1:-1);
     if(u>1)wall(e,0,e.len,eave-.12,eave-.12);
     facadePanel(e,"timber",0,h,eave-.12,eave-.12,eave-.12,ridge-.2,board);
     facadePanel(e,"timber",h,e.len,eave-.12,eave-.12,ridge-.2,eave-.12,board);
+    facadePanel(inE,"timber",e.len-h,e.len,eave-.12,eave-.12,ridge-.2,eave-.12,board,.03);
+    facadePanel(inE,"timber",0,e.len-h,eave-.12,eave-.12,eave-.12,ridge-.2,board,.03);
   }
   const bay=edge(VS-.02);
   wall(bay,5.0,U1,eave-.12,eave-.12);
@@ -445,19 +452,21 @@ export function addVillardWoodShed(context = null) {
   const edge=(v,a,b)=>segment(xz(P(a,0,v)),xz(P(b,0,v)),-1);
   const across=u=>segment(xz(P(u,0,VS)),xz(P(u,0,VN)),1);
   // Board walls: back against the bank, both ends, the closed east bay. Planks run down to the floor.
-  const back0=edge(VN+.03,0,U1);
+  const back0=edge(VN+.03,0,U1),back1=edge(VN+.01,U1,0);
   for(const [a,b,f] of [[0,UP,floorBay],[UP,U1,floor]]){
     facadePanel(back0,"timber",a,b,f-.1,f-.1,roofY(VN)-.06,roofY(VN)-.06,board);
-    facadePanel(edge(VN+.03,b,a),"timber",0,b-a,f-.1,f-.1,roofY(VN)-.06,roofY(VN)-.06,board);
+    facadePanel(back1,"timber",U1-b,U1-a,f-.1,f-.1,roofY(VN)-.06,roofY(VN)-.06,board);
   }
-  for(const [u,f] of [[.03,floorBay],[U1-.03,floor]]){
-    const e=across(u),r=segment(e.b,e.a,1);
-    facadePanel(e,"timber",0,e.len,f-.1,f-.1,roofY(VS)-.06,roofY(VN)-.06,board);
-    facadePanel(r,"timber",0,r.len,f-.1,f-.1,roofY(VN)-.06,roofY(VS)-.06,board);
+  for(const [u,inOff,f,east] of [[.03,.02,floorBay,false],[U1-.03,-.02,floor,true]]){
+    const a0=across(u),a1=across(u+inOff);
+    const e=east?segment(a0.b,a0.a,1):a0;
+    const rb=east?a1:segment(a1.b,a1.a,1);
+    facadePanel(e,"timber",0,e.len,f-.1,f-.1,east?roofY(VN)-.06:roofY(VS)-.06,east?roofY(VS)-.06:roofY(VN)-.06,board);
+    facadePanel(rb,"timber",0,rb.len,f-.1,f-.1,east?roofY(VS)-.06:roofY(VN)-.06,east?roofY(VN)-.06:roofY(VS)-.06,board);
   }
-  const front=edge(VS-.03,0,U1);
+  const front=edge(VS-.03,0,U1),frontIn=edge(VS-.05,U1,0);
   facadePanel(front,"timber",UP+.2,U1,floor-.12,floor-.12,eave-.22,eave-.22,color(0x86735d));
-  facadePanel(edge(VS-.03,U1,UP+.2),"timber",0,U1-UP-.2,floor-.12,floor-.12,eave-.22,eave-.22,board);
+  facadePanel(frontIn,"timber",0,U1-UP-.2,floor-.12,floor-.12,eave-.22,eave-.22,board);
   for(let k=0;k<16;k++){
     const u=UP+.2+(k+.5)*(U1-UP-.2)/16;
     fixtureBox(front,"timber",u,(floor+eave-.24)/2,.02,.018,eave-.24-floor,.02,dark);
@@ -482,6 +491,9 @@ export function addVillardWoodShed(context = null) {
     const w=q.map(p=>[p[0],p[1]-.04,p[2]]);
     bottomTri(batches.timber,w[0],w[1],w[2],color(0x5c4c3d),[uv[0],uv[1],uv[2]]);
     bottomTri(batches.timber,w[0],w[2],w[3],color(0x5c4c3d),[uv[0],uv[2],uv[3]]);
+    for(const [a,b,aw,bw] of [[q[0],q[1],w[0],w[1]],[q[1],q[2],w[1],w[2]],[q[2],q[3],w[2],w[3]],[q[3],q[0],w[3],w[0]]]){
+      batches[mat].quad(b,a,aw,bw,color(shade));
+    }
   }
   // Firewood in the open bay: logs laid front to back, ends to the road, on a pair of sleepers.
   const random=seedRandom(44044);
@@ -639,6 +651,9 @@ export function addCoveredBasins(context = null) {
     const sides=[];
     const stone=color(isVillard?0xb2afa1:0xb9af99),wood=0x806953;
     const roofMaterial="zinc";
+    const roofEdges=new Map();
+    const eKey=(p,q)=>{const a=p.map(v=>v.toFixed(3)).join(","),b=q.map(v=>v.toFixed(3)).join(",");return a<b?`${a}|${b}`:`${b}|${a}`;};
+    const rcx=ring.reduce((s,p)=>s+p[0],0)/ring.length,rcz=ring.reduce((s,p)=>s+p[1],0)/ring.length;
     for(let i=0;i<roof.length;i+=9){
       const tri=[];
       for(let j=0;j<9;j+=3)tri.push([roof[i+j],roof[i+j+2]+.018,roof[i+j+1]]);
@@ -647,9 +662,23 @@ export function addCoveredBasins(context = null) {
       // (-47.52, 263.48) to (-41.12, 260.35).
       const cx=tri.reduce((s,p)=>s+p[0],0)/3,cz=tri.reduce((s,p)=>s+p[2],0)/3;
       const rusty=isVillard&&(cx+47.52)*(260.35-263.48)-(cz-263.48)*(-41.12+47.52)>0;
-      topTri(batches[rusty?"rustedZinc":roofMaterial],...tri,color(rusty?0x9b6a4c:isVillard?0xb8bbb3:0x9c9e99),tri.map(([x,y,z])=>[x*.42,z*.39]));
+      const rCol=color(rusty?0x9b6a4c:isVillard?0xb8bbb3:0x9c9e99);
+      const rMat=rusty?"rustedZinc":roofMaterial;
+      topTri(batches[rMat],...tri,rCol,tri.map(([x,y,z])=>[x*.42,z*.39]));
       const under=tri.map(([x,y,z])=>[x,y-.075,z]);
       bottomTri(batches.timber,...under,color(0xa18c6d),under.map(([x,y,z])=>[x*.53,z*.37]));
+      for(const [p,q] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){
+        const k=eKey(p,q);
+        if(roofEdges.has(k))roofEdges.delete(k);
+        else roofEdges.set(k,[p,q,rMat,rCol]);
+      }
+    }
+    for(const [a,b,rMat,rCol] of roofEdges.values()){
+      const c=[b[0],b[1]-.075,b[2]],d=[a[0],a[1]-.075,a[2]];
+      const mx=(a[0]+b[0])*.5-rcx,mz=(a[2]+b[2])*.5-rcz;
+      const nx=b[2]-a[2],nz=-(b[0]-a[0]);
+      if(mx*nx+mz*nz<0)batches[rMat].quad(b,a,d,c,rCol);
+      else batches[rMat].quad(a,b,c,d,rCol);
     }
     for(let i=0;i<ring.length;i++){
       const a=ring[i],b=ring[(i+1)%ring.length],e=segment(a,b,orientation);

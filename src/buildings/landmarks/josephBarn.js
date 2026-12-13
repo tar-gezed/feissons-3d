@@ -25,13 +25,25 @@ export function addJosephBarn(ctx = null) {
     }
     return result;
   }
-  function roofPatch(points, material, shade) {
-    const drop = ([x, y, z]) => [x, y - 0.05, z];
+  const drop = ([x, y, z]) => [x, y - 0.05, z];
+  const roofGroups = [new Map(), new Map(), new Map()];
+  const edgeKey = (p, q) => {
+    const ka = p.map((v) => v.toFixed(3)).join(",");
+    const kb = q.map((v) => v.toFixed(3)).join(",");
+    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+  };
+  function roofPatch(points, material, shade, groupIdx = 2) {
     const underShade = shade.clone().multiplyScalar(0.8);
+    const map = roofGroups[groupIdx];
     for (let i = 1; i < points.length - 1; i++) {
       const [a, b, c] = [points[0], points[i], points[i + 1]];
       topTri(batches[material], a, b, c, shade, [uv(a), uv(b), uv(c)]);
       bottomTri(batches[material], drop(a), drop(b), drop(c), underShade, [uv(a), uv(b), uv(c)]);
+      for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+        const k = edgeKey(p, q);
+        if (map.has(k)) map.delete(k);
+        else map.set(k, [p, q, material, shade]);
+      }
     }
   }
   for (const [j, vertices] of planes.entries()) {
@@ -39,15 +51,15 @@ export function addJosephBarn(ctx = null) {
       const points = [0, 3, 6].map((k) => toWorld(vertices.slice(i + k, i + k + 3)));
       const shade = color(roofColors[j]);
       if (j >= 2) {
-        roofPatch(points, roofMaterials[j], shade);
+        roofPatch(points, roofMaterials[j], shade, 2);
         continue;
       }
       const house = clipRoof(points, 1);
       const barn = clipRoof(points, -1);
-      roofPatch(house, roofMaterials[j], shade);
+      roofPatch(house, roofMaterials[j], shade, 0);
       const tinLift = -0.13;
       const lower = (point) => [point[0], point[1] + tinLift, point[2]];
-      roofPatch(barn.map(lower), "rustedZinc", color(0x9d806e));
+      roofPatch(barn.map(lower), "rustedZinc", color(0x9d806e), 1);
       const border = house.filter((point) => Math.abs(roofJoin(point)) < 0.0001);
       if (border.length === 2) {
         const p0 = border[0], p1 = border[1], p2 = lower(border[1]), p3 = lower(border[0]);
@@ -56,6 +68,27 @@ export function addJosephBarn(ctx = null) {
         if (dotJoin > 0) batches.timber.quad(p1, p0, p3, p2, color(0x84776a));
         else batches.timber.quad(p0, p1, p2, p3, color(0x84776a));
       }
+    }
+  }
+  for (const map of roofGroups) {
+    for (const [a, b, material, shade] of map.values()) {
+      const c = drop(b), d = drop(a);
+      const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz);
+      let flip = false, skip = false;
+      if (len > 1e-6) {
+        const nx = dz / len, nz = -dx / len;
+        const mx = (a[0] + b[0]) * 0.5, mz = (a[2] + b[2]) * 0.5;
+        for (const dist of [0.08, 0.25, 0.55]) {
+          const hP = planesHeightAt(planes, mx + nx * dist, mz + nz * dist);
+          const hM = planesHeightAt(planes, mx - nx * dist, mz - nz * dist);
+          if ((hP !== null) !== (hM !== null)) { flip = hP !== null; break; }
+          if (hP !== null && hM !== null) {
+            if (Math.abs(hP - hM) > 0.08) { flip = hP > hM; break; }
+            if (dist === 0.08) skip = true;
+          }
+        }
+      }
+      if (!skip) batches[material].quad(...(flip ? [b, a, d, c] : [a, b, c, d]), shade);
     }
   }
   for (const [x, z, foot, top] of [
@@ -144,8 +177,17 @@ export function addJosephBarn(ctx = null) {
     }
   }
   for (const [a, b, k] of walls) {
-    const e = segment(a, b, 1);
+    let e = segment(a, b, 1);
     if (e.len < 0.06) continue;
+    const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
+    let flip = false;
+    for (const dist of [0.9, 1.8, 0.35]) {
+      const hP = planesHeightAt(planes, mx + e.normal[0] * dist, mz + e.normal[1] * dist);
+      const hM = planesHeightAt(planes, mx - e.normal[0] * dist, mz - e.normal[1] * dist);
+      if ((hP !== null) !== (hM !== null)) { flip = hP !== null; break; }
+      if (hP !== null && hM !== null && Math.abs(hP - hM) > 0.08) { flip = hP > hM; break; }
+    }
+    if (flip) e = segment(a, b, -1);
     const [ha, hb] = [a[2] - 0.025, b[2] - 0.025];
     const y0 = Math.min(ha - 0.2, ground(a[0], a[1]) - 0.28);
     const y1 = Math.min(hb - 0.2, ground(b[0], b[1]) - 0.28);
@@ -485,6 +527,13 @@ export function addSaintJosephBarnFront(ctx = null) {
       [1, 1],
       [0, 1],
     ]);
+    const mx = (p[0] + q[0] + r[0] + t[0]) * 0.25, mz = (p[2] + q[2] + r[2] + t[2]) * 0.25;
+    for (const [qa, qb] of [[p, q], [q, r], [r, t], [t, p]]) {
+      const nx = qb[2] - qa[2], nz = -(qb[0] - qa[0]);
+      const cx = (qa[0] + qb[0]) * 0.5 - mx, cz = (qa[2] + qb[2]) * 0.5 - mz;
+      if (nx * cx + nz * cz < 0) batches.rustedZinc.quad(qb, qa, drop(qa), drop(qb), tint);
+      else batches.rustedZinc.quad(qa, qb, drop(qb), drop(qa), tint);
+    }
     beam("zinc", p, q, 0.105, 0xa7aeaa, false, 0.096);
     for (let u = a + 0.27; u < b - 0.04; u += 0.44) {
       beam("timber", point(u, 9.09, -0.105), point(u, 8.01, -0.119), 0.087, 0x705747);

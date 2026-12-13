@@ -12,6 +12,12 @@ export function addVillardComplex(ctx = null) {
   const colorFor = [0x5f7076, 0x66777d, 0x5a6a70, 0x5c6c72, 0x627379, 0x5e6f75];
   const uv = ([x, y, z]) => [(x * 0.8448 + z * 0.5351) * 0.31, (-x * 0.5351 + z * 0.8448) * 0.3 + y * 0.11];
   const drop = ([x, y, z]) => [x, y - 0.06, z];
+  const roofEdges = new Map();
+  const edgeKey = (p, q) => {
+    const ka = p.map((v) => v.toFixed(3)).join(",");
+    const kb = q.map((v) => v.toFixed(3)).join(",");
+    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+  };
   for (const [j, vertices] of planes.entries()) {
     const shade = color(colorFor[j]);
     const isCanopy = j >= 4;
@@ -23,7 +29,31 @@ export function addVillardComplex(ctx = null) {
       const c = toWorld(vertices.slice(i + 6, i + 9));
       topTri(batches.zinc, a, b, c, shade, [uv(a), uv(b), uv(c)]);
       bottomTri(underBatch, drop(a), drop(b), drop(c), underShade, [uv(a), uv(b), uv(c)]);
+      for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+        const k = edgeKey(p, q);
+        if (roofEdges.has(k)) roofEdges.delete(k);
+        else roofEdges.set(k, [p, q, shade]);
+      }
     }
+  }
+  for (const [a, b, shade] of roofEdges.values()) {
+    const c = drop(b), d = drop(a);
+    const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz);
+    let flip = false, skip = false;
+    if (len > 1e-6) {
+      const nx = dz / len, nz = -dx / len;
+      const mx = (a[0] + b[0]) * 0.5, mz = (a[2] + b[2]) * 0.5;
+      for (const dist of [0.08, 0.25, 0.55]) {
+        const hP = planesHeightAt(planes, mx + nx * dist, mz + nz * dist);
+        const hM = planesHeightAt(planes, mx - nx * dist, mz - nz * dist);
+        if ((hP !== null) !== (hM !== null)) { flip = hP !== null; break; }
+        if (hP !== null && hM !== null) {
+          if (Math.abs(hP - hM) > 0.08) { flip = hP > hM; break; }
+          if (dist === 0.08) skip = true;
+        }
+      }
+    }
+    if (!skip) batches.zinc.quad(...(flip ? [b, a, d, c] : [a, b, c, d]), shade);
   }
   const stepHeightAt = (x, z) => planesHeightAt(planes, x, z);
   for (const vertices of steps) emitOrientedStep(batches.timber, vertices.map(toWorld), color(0x785345), stepHeightAt);
@@ -48,12 +78,13 @@ export function addVillardComplex(ctx = null) {
   topTri(batches.zinc, R_b, S_b, S_f, vergeCol, [uv(R_b), uv(S_b), uv(S_f)]);
   topTri(batches.zinc, R_b, S_f, R_f, vergeCol, [uv(R_b), uv(S_f), uv(R_f)]);
   const sUv = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  bottomTri(batches.timber, L_f, R_f, R_b, soffitCol, [sUv[0], sUv[1], sUv[2]]);
-  bottomTri(batches.timber, L_f, R_b, L_b, soffitCol, [sUv[0], sUv[2], sUv[3]]);
-  bottomTri(batches.timber, R_f, S_f, S_b, soffitCol, [sUv[0], sUv[1], sUv[2]]);
-  bottomTri(batches.timber, R_f, S_b, R_b, soffitCol, [sUv[0], sUv[2], sUv[3]]);
-  bottomTri(batches.timber, L_nw, L_ne, L_ne_b, soffitCol, [sUv[0], sUv[1], sUv[2]]);
-  bottomTri(batches.timber, L_nw, L_ne_b, L_nw_b, soffitCol, [sUv[0], sUv[2], sUv[3]]);
+  const dropS = ([x, y, z]) => [x, y - 0.05, z];
+  bottomTri(batches.timber, dropS(L_f), dropS(R_f), dropS(R_b), soffitCol, [sUv[0], sUv[1], sUv[2]]);
+  bottomTri(batches.timber, dropS(L_f), dropS(R_b), dropS(L_b), soffitCol, [sUv[0], sUv[2], sUv[3]]);
+  bottomTri(batches.timber, dropS(R_f), dropS(S_f), dropS(S_b), soffitCol, [sUv[0], sUv[1], sUv[2]]);
+  bottomTri(batches.timber, dropS(R_f), dropS(S_b), dropS(R_b), soffitCol, [sUv[0], sUv[2], sUv[3]]);
+  bottomTri(batches.timber, dropS(L_nw), dropS(L_ne), dropS(L_ne_b), soffitCol, [sUv[0], sUv[1], sUv[2]]);
+  bottomTri(batches.timber, dropS(L_nw), dropS(L_ne_b), dropS(L_nw_b), soffitCol, [sUv[0], sUv[2], sUv[3]]);
   // Gable bargeboard fascia & projecting purlin beams
   beam("timber", L_f, R_f, 0.09, purlinCol, false, 0.14);
   beam("timber", R_f, S_f, 0.09, purlinCol, false, 0.14);
@@ -66,8 +97,18 @@ export function addVillardComplex(ctx = null) {
   box("zinc", 58.2, 37.9, 168.4, 0.82, 0.09, 0.68, -0.98, 0x6f7780);
 
   for (const [a, b, k] of walls) {
-    const e = segment(a, b, 1);
+    let e = segment(a, b, 1);
     if (e.len < 0.07) continue;
+    const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
+    let flip = false;
+    for (const dist of [0.9, 1.8, 0.35]) {
+      const hP = planesHeightAt(planes, mx + e.normal[0] * dist, mz + e.normal[1] * dist);
+      const hM = planesHeightAt(planes, mx - e.normal[0] * dist, mz - e.normal[1] * dist);
+      if ((hP !== null) !== (hM !== null)) { flip = hP !== null; break; }
+      if (hP !== null && hM !== null && Math.abs(hP - hM) > 0.08) { flip = hP > hM; break; }
+    }
+    if (flip) e = segment(a, b, -1);
+    const inE = segment(b, a, flip ? -1 : 1);
     const baseA = ground(a[0], a[1]) - 0.28;
     const baseB = ground(b[0], b[1]) - 0.28;
     const front = e.normal[0] * -0.5351 + e.normal[1] * 0.8448;
@@ -185,16 +226,20 @@ export function addVillardComplex(ctx = null) {
     }
 
     // The two low roof planes form an open working canopy on the east end.
-    if (k === 5 || k === 4) continue;
+    if (k === 5 || (k === 4 && Math.max(...tops) < 30.0)) continue;
     if (k === 0 && e.a[0] >= 76.39 && e.b[0] <= 108.0) {
       const split = tops.map((h, i) => Math.max([baseA, baseB][i] + 0.12, h - 0.87));
       facadePanel(e, "block", 0, e.len, baseA, baseB, split[0], split[1], color(0xa6a69c));
       facadePanel(e, "timber", 0, e.len, split[0], split[1], ...tops, color(0x716554));
+      facadePanel(inE, "block", 0, inE.len, baseB, baseA, split[1], split[0], color(0xa6a69c), 0.03);
+      facadePanel(inE, "timber", 0, inE.len, split[1], split[0], tops[1], tops[0], color(0x716554), 0.03);
       continue;
     }
     if (k === 1 && e.normal[1] > 0.62 && e.a[0] >= 69.08 && e.b[0] >= 69.08) {
       facadePanel(e, "block", 0, e.len, baseA, baseB, 28.44, 28.44, color(0xb1aa98));
       facadePanel(e, "timber", 0, e.len, 28.44, 28.44, ...tops, color(0x92634f));
+      facadePanel(inE, "block", 0, inE.len, baseB, baseA, 28.44, 28.44, color(0xb1aa98), 0.03);
+      facadePanel(inE, "timber", 0, inE.len, 28.44, 28.44, tops[1], tops[0], color(0x92634f), 0.03);
       continue;
     }
     fitWallTop(
@@ -204,6 +249,23 @@ export function addVillardComplex(ctx = null) {
       color(0xd5cdbf),
       Math.min(baseA, baseB)
     );
+    if (k === 0 || k === 1 || a[0] >= 87 || b[0] >= 87) {
+      facadePanel(inE, "plaster", 0, inE.len, baseB, baseA, tops[1], tops[0], color(0xd5cdbf), 0.03);
+    }
+  }
+  for (const [pa, pb, topA, topB] of [
+    [[105.90, 174.10], [98.44, 184.99], 31.44, 31.56],
+    [[98.19, 185.39], [90.15, 180.29], 31.36, 31.28],
+  ]) {
+    const we = segment(pa, pb, 1);
+    const weIn = segment(pb, pa, 1);
+    const bA = ground(pa[0], pa[1]) - 0.28;
+    const bB = ground(pb[0], pb[1]) - 0.28;
+    const mid = 28.6;
+    facadePanel(we, "block", 0, we.len, bA, bB, mid, mid, color(0xa6a69c));
+    facadePanel(we, "timber", 0, we.len, mid, mid, topA, topB, color(0x6c4c38));
+    facadePanel(weIn, "block", 0, weIn.len, bB, bA, mid, mid, color(0xa6a69c), 0.03);
+    facadePanel(weIn, "timber", 0, weIn.len, mid, mid, topB, topA, color(0x6c4c38), 0.03);
   }
   const ring = geo.buildings.find((b) => b[8] === geo.villardComplex.id)[0][0];
   const edges = ring.map((p, i) => segment(p, ring[(i + 1) % ring.length], 1));

@@ -138,7 +138,7 @@ export function createLoop({
       const exploring = advanceExploration(now);
       camera.updateMatrixWorld();
       const treeBudget = sunPlacedThisFrame ? 0 : cameraState.cameraFlight ? 1 : 2;
-      const builtTrees = updateTreeLevels(camera, treeBudget);
+      const { built: builtTrees, pending: pendingTrees } = updateTreeLevels(camera, treeBudget);
       if (cameraState.cameraFlight && !sunPlacedThisFrame && builtTrees === 0) {
         stepTreePrewarm(1);
       }
@@ -161,7 +161,7 @@ export function createLoop({
         resolution.scale = clamp(quality.motionScale[0], resolution.min, resolution.max);
       }
       if (!cameraState.cameraFlight) drawGeographicLabels();
-      if (cameraState.cameraFlight || exploring || post.isSettling?.()) invalidate();
+      if (cameraState.cameraFlight || exploring || pendingTrees > 0 || post.isSettling?.()) invalidate();
     });
   }
 

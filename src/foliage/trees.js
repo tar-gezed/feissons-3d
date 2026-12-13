@@ -281,6 +281,7 @@ export function createTreeSystem({
     const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
     for (const wm of workerMegas) {
       const megaGroup = new T.Group();
+      megaGroup.visible = false;
       for (const entry of wm.lod0) {
         megaGroup.add(
           treeMesh(
@@ -310,7 +311,7 @@ export function createTreeSystem({
           tx: wt.tx,
           tz: wt.tz,
           center: vector(wt.cx, 0, wt.cz),
-          sphere: new T.Sphere(vector(...wt.sphereCenter), 260),
+          sphere: new T.Sphere(vector(...wt.sphereCenter), wt.sphereRadius ?? 260),
           instances,
           surveyed: wt.surveyed,
           low: null,
@@ -338,6 +339,7 @@ export function createTreeSystem({
     for (const wm of workerMegas) {
       if (slice) await slice();
       const megaGroup = new T.Group();
+      megaGroup.visible = false;
       for (const entry of wm.lod0) {
         megaGroup.add(
           treeMesh(
@@ -367,7 +369,7 @@ export function createTreeSystem({
           tx: wt.tx,
           tz: wt.tz,
           center: vector(wt.cx, 0, wt.cz),
-          sphere: new T.Sphere(vector(...wt.sphereCenter), 260),
+          sphere: new T.Sphere(vector(...wt.sphereCenter), wt.sphereRadius ?? 260),
           instances,
           surveyed: wt.surveyed,
           low: null,
@@ -473,8 +475,10 @@ export function createTreeSystem({
     const cz = camera.position.z;
     const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
     const pending = [];
+    const holdingMegas = [];
     for (const mega of treeMegas) {
       const distance = Math.hypot(cx - mega.x, cz - mega.z);
+      const prevState = mega.state;
       const state = coarseTreeFar
         ? distance >= treeFar
           ? "hidden"
@@ -486,8 +490,8 @@ export function createTreeSystem({
           : distance + mega.reach < treeFar && distance - mega.reach >= treeNear
             ? "far"
             : "mixed";
-      mega.group.visible = state === "far";
       if (state !== "mixed") {
+        mega.group.visible = state === "far";
         if (mega.state !== state) {
           for (const tile of mega.tiles) {
             if (tile.high) tile.high.visible = false;
@@ -498,46 +502,120 @@ export function createTreeSystem({
         continue;
       }
       mega.state = state;
+      const wasShowingMega = prevState === null || prevState === "far" || mega.group.visible;
+      const evals = [];
+      let allVisibleReady = true;
       for (const tile of mega.tiles) {
         const tileDistance = Math.hypot(cx - tile.center.x, cz - tile.center.z);
         const visible = tileDistance < treeFar && treeFrustum.intersectsSphere(tile.sphere);
         const high = tileDistance < treeNear;
+        if (visible && !tile.high && !tile.low) {
+          if (wasShowingMega) {
+            allVisibleReady = false;
+          } else {
+            tile.low = treeGroup(tile, 0, ctx);
+            tile.low.visible = true;
+          }
+        }
+        evals.push({ tile, tileDistance, visible, high });
+      }
+      if (wasShowingMega && !allVisibleReady) {
+        mega.group.visible = true;
+        for (const { tile, tileDistance, visible, high } of evals) {
+          if (tile.high) tile.high.visible = false;
+          if (tile.low) tile.low.visible = false;
+          if (visible) {
+            const wantLevel = high ? 1 : 0;
+            if ((wantLevel === 1 && !tile.high) || (wantLevel === 0 && !tile.low)) {
+              pending.push({ tile, level: wantLevel, dist: tileDistance, hold: true });
+            }
+          }
+        }
+        holdingMegas.push({ mega, evals });
+        continue;
+      }
+      mega.group.visible = false;
+      for (const { tile, tileDistance, visible, high } of evals) {
         if (visible && high) {
           if (tile.high) {
             tile.high.visible = true;
             if (tile.low) tile.low.visible = false;
           } else {
             if (tile.low) tile.low.visible = true;
-            pending.push({ tile, level: 1, dist: tileDistance });
+            pending.push({ tile, level: 1, dist: tileDistance, hold: false });
+          }
+        } else if (visible && !high) {
+          if (tile.low) {
+            tile.low.visible = true;
+            if (tile.high) tile.high.visible = false;
+          } else {
+            if (tile.high) tile.high.visible = true;
+            pending.push({ tile, level: 0, dist: tileDistance, hold: false });
           }
         } else {
           if (tile.high) tile.high.visible = false;
-          if (visible && !high) {
-            if (tile.low) tile.low.visible = true;
-            else pending.push({ tile, level: 0, dist: tileDistance });
-          } else if (tile.low) {
-            tile.low.visible = false;
-          }
+          if (tile.low) tile.low.visible = false;
         }
       }
     }
     let builds = 0;
     if (pending.length && maxBuilds > 0) {
-      pending.sort((a, b) => a.dist - b.dist);
+      pending.sort((a, b) => (b.hold - a.hold) || (a.dist - b.dist));
       for (const item of pending) {
         if (builds >= maxBuilds) break;
         if (item.level === 1) {
           item.tile.high ??= treeGroup(item.tile, 1, ctx);
-          item.tile.high.visible = true;
-          if (item.tile.low) item.tile.low.visible = false;
+          if (item.hold) {
+            item.tile.high.visible = false;
+          } else {
+            item.tile.high.visible = true;
+            if (item.tile.low) item.tile.low.visible = false;
+          }
         } else {
           item.tile.low ??= treeGroup(item.tile, 0, ctx);
-          item.tile.low.visible = true;
+          if (item.hold) {
+            item.tile.low.visible = false;
+          } else {
+            item.tile.low.visible = true;
+            if (item.tile.high) item.tile.high.visible = false;
+          }
         }
         builds++;
       }
+      for (const { mega, evals } of holdingMegas) {
+        let ready = true;
+        for (const { tile, visible } of evals) {
+          if (visible && !tile.high && !tile.low) {
+            ready = false;
+            break;
+          }
+        }
+        if (ready) {
+          mega.group.visible = false;
+          for (const { tile, visible, high } of evals) {
+            if (!visible) {
+              if (tile.high) tile.high.visible = false;
+              if (tile.low) tile.low.visible = false;
+            } else if (high) {
+              if (tile.high) {
+                tile.high.visible = true;
+                if (tile.low) tile.low.visible = false;
+              } else if (tile.low) {
+                tile.low.visible = true;
+              }
+            } else {
+              if (tile.low) {
+                tile.low.visible = true;
+                if (tile.high) tile.high.visible = false;
+              } else if (tile.high) {
+                tile.high.visible = true;
+              }
+            }
+          }
+        }
+      }
     }
-    return builds;
+    return { built: builds, pending: Math.max(0, pending.length - builds) };
   }
 
   return {

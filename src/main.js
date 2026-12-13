@@ -486,6 +486,7 @@ async function init() {
       camera: () => camera,
       ground,
       geo,
+      treeMegas: treeSystem.treeMegas,
       render: () => {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
