@@ -36,15 +36,12 @@ export function createControls({
   loop,
   renderer,
   stage,
-  lighting,
   views,
   creditsDialog,
   updateBearing,
   showViewDetails,
   stopCameraFlight,
   setView,
-  placeSun,
-  sunDirection,
 }) {
   const desktopCamera = matchMedia("(any-pointer: fine) and (any-hover: hover)");
   const heldCameraKeys = new Map();
@@ -100,10 +97,6 @@ export function createControls({
     explorePosition.set(x, y, z);
     state.viewTarget.add(explorePosition.sub(eye));
     eye.add(explorePosition);
-    const shadowFocus = lighting.sun.target.position;
-    if (Math.hypot(x - shadowFocus.x, z - shadowFocus.z) > 155) {
-      placeSun(lighting, vector(x, groundAfter, z), 440, sunDirection);
-    }
     updateBearing(state.camera);
   }
 

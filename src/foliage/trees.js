@@ -28,7 +28,9 @@ export function treeMesh(geometry, material, matrices, colors, detailed) {
   const mesh = new T.InstancedMesh(geometry, material, colors.length / 3);
   mesh.instanceMatrix = new T.InstancedBufferAttribute(matrices, 16);
   mesh.instanceColor = new T.InstancedBufferAttribute(colors, 3);
-  mesh.castShadow = detailed;
+  // Shown trees never cast: their shadows come from the casters of buildShadowCasters(), which do
+  // not depend on the level of detail shown when a shadow map is rendered.
+  mesh.castShadow = false;
   mesh.receiveShadow = detailed;
   mesh.computeBoundingSphere();
   return mesh;
@@ -225,7 +227,9 @@ export function createTreeSystem({
           },
           {
             key: "foliage " + type + " " + variant,
-            declarations: "uniform float uA2c;",
+            // One hardware shadow fetch per foliage fragment (threeCompat): the soft filter is lost
+            // in the leaf cut-outs and costs four times as much over many overdrawn layers.
+            declarations: "#define ALPINE_SHADOW_HARD\nuniform float uA2c;",
             fragment: "diffuseColor.rgb*=1.27;",
             alphaTestChunk: foliageAlphaTestChunk,
             vertex: "uniform vec2 uTreeFade;\n",
@@ -261,7 +265,11 @@ export function createTreeSystem({
               "vec3 skySpec=uFoliageSpecC*(tCross*viewElev)+uFoliageSpecS*(tBack*viewElev*(0.75+0.45*fSpec));",
               "reflectedLight.indirectDiffuse+=diffuseColor.rgb*max(envIBL,vec3(0.02))+skySpec;",
             ].join("\n"),
-            uniforms: { uTreeFade: treeFadeUniform, uA2c: a2cUniform, ...foliageEnvUniforms },
+            uniforms: {
+              uTreeFade: treeFadeUniform,
+              uA2c: a2cUniform,
+              ...foliageEnvUniforms,
+            },
           }
         );
         foliageMaterialsLow[type][variant].userData.envUniforms = foliageEnvUniforms;
@@ -278,7 +286,12 @@ export function createTreeSystem({
   }
 
   function ingestWorkerMegas(workerMegas, buildSurveyedHigh = true) {
-    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
+    const ctx = {
+      treeGeometries,
+      foliageMaterials,
+      foliageMaterialsLow,
+      foliage,
+    };
     for (const wm of workerMegas) {
       const megaGroup = new T.Group();
       megaGroup.visible = false;
@@ -335,7 +348,12 @@ export function createTreeSystem({
   }
 
   async function ingestWorkerMegasAsync(workerMegas, buildSurveyedHigh = true, slice = null) {
-    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
+    const ctx = {
+      treeGeometries,
+      foliageMaterials,
+      foliageMaterialsLow,
+      foliage,
+    };
     for (const wm of workerMegas) {
       if (slice) await slice();
       const megaGroup = new T.Group();
@@ -390,6 +408,57 @@ export function createTreeSystem({
         tiles,
       });
     }
+  }
+
+  // Shadow casters, drawn only into the sun shadow maps (see world/lighting.js), so that tree
+  // shadows never depend on the level of detail shown when a shadow map is rendered. Two sets:
+  // "coarse" casters (cutout LOD0 trees) for the fixed village and wide cascades, built for every
+  // tile they cover; "detailed" casters for the detail cascade, built on demand around it wherever
+  // the camera goes (LOD1 for the surveyed trees of the village, meadows and groves, LOD0 for the
+  // forest).
+  //
+  // The group stays out of the scene graph (lighting attaches it only while a shadow map renders):
+  // a thousand caster meshes traversed for nothing every frame cost ~8 % CPU on a phone.
+  const shadowCasters = new T.Group();
+  shadowCasters.name = "tree shadow casters";
+  shadowCasters.matrixAutoUpdate = false;
+  const castersBuilt = { coarse: new WeakSet(), detailed: new WeakSet() };
+  function buildTileCasters(tile, set, layer) {
+    castersBuilt[set].add(tile);
+    const level = set === "detailed" && tile.surveyed ? 1 : 0;
+    const mats = level === 1 ? foliageMaterials : foliageMaterialsLow;
+    for (const { type, variant, matrices } of tile.instances) {
+      const count = matrices.length / 16;
+      if (!count) continue;
+      const mesh = new T.InstancedMesh(treeGeometries[type][level][variant], mats[type][variant], count);
+      mesh.instanceMatrix = new T.InstancedBufferAttribute(matrices, 16);
+      mesh.castShadow = true;
+      mesh.receiveShadow = false;
+      mesh.layers.set(layer);
+      mesh.computeBoundingSphere();
+      mesh.matrixAutoUpdate = false;
+      shadowCasters.add(mesh);
+      mesh.updateMatrixWorld(true);
+    }
+  }
+  // Builds the casters of `set` ("coarse" | "detailed") on `layer` for every tile overlapping the
+  // x/z rectangle; returns how many tiles were added.
+  function ensureShadowCasters({ minX, maxX, minZ, maxZ }, set, layer) {
+    if (!treeGeometries) return 0;
+    const h = TREE_TILE / 2;
+    let built = 0;
+    for (const mega of treeMegas) {
+      if (Math.abs(mega.x - (minX + maxX) / 2) > (maxX - minX) / 2 + mega.reach + TREE_TILE) continue;
+      if (Math.abs(mega.z - (minZ + maxZ) / 2) > (maxZ - minZ) / 2 + mega.reach + TREE_TILE) continue;
+      for (const tile of mega.tiles) {
+        if (castersBuilt[set].has(tile)) continue;
+        const { x, z } = tile.center;
+        if (x + h < minX || x - h > maxX || z + h < minZ || z - h > maxZ) continue;
+        buildTileCasters(tile, set, layer);
+        built++;
+      }
+    }
+    return built;
   }
 
   async function addTrees() {
@@ -455,7 +524,12 @@ export function createTreeSystem({
 
   function stepPrewarm(maxBuilds = 1) {
     if (!foliageMaterials || !treeGeometries || maxBuilds <= 0 || !prewarmQueue.length) return 0;
-    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
+    const ctx = {
+      treeGeometries,
+      foliageMaterials,
+      foliageMaterialsLow,
+      foliage,
+    };
     let builds = 0;
     while (builds < maxBuilds && prewarmQueue.length) {
       const { tile } = prewarmQueue.shift();
@@ -469,7 +543,12 @@ export function createTreeSystem({
 
   async function prewarmTreeTilesAround(points, slice = null) {
     if (!foliageMaterials || !treeGeometries) return;
-    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
+    const ctx = {
+      treeGeometries,
+      foliageMaterials,
+      foliageMaterialsLow,
+      foliage,
+    };
     const candidates = collectPrewarmCandidates(points, quality.treeNear);
     for (const { tile } of candidates) {
       if (slice) await slice();
@@ -485,7 +564,12 @@ export function createTreeSystem({
     treeFrustum.setFromProjectionMatrix(treeViewProjection, camera.coordinateSystem, camera.reversedDepth);
     const cx = camera.position.x;
     const cz = camera.position.z;
-    const ctx = { treeGeometries, foliageMaterials, foliageMaterialsLow, foliage };
+    const ctx = {
+      treeGeometries,
+      foliageMaterials,
+      foliageMaterialsLow,
+      foliage,
+    };
     const pending = [];
     const holdingMegas = [];
     for (const mega of treeMegas) {
@@ -539,7 +623,12 @@ export function createTreeSystem({
           if (visible) {
             const wantLevel = high ? 1 : 0;
             if ((wantLevel === 1 && !tile.high) || (wantLevel === 0 && !tile.low)) {
-              pending.push({ tile, level: wantLevel, dist: tileDistance, hold: true });
+              pending.push({
+                tile,
+                level: wantLevel,
+                dist: tileDistance,
+                hold: true,
+              });
             }
           }
         }
@@ -651,6 +740,8 @@ export function createTreeSystem({
     prewarmTreeTilesAround,
     updateTreeLevels,
     treeMegas,
+    ensureShadowCasters,
+    shadowCasters,
     getTreeInstanceCount: () =>
       treeMegas.reduce((n, m) => n + m.group.children.reduce((c, mesh) => c + mesh.count, 0), 0),
   };

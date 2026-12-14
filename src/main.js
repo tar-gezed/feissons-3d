@@ -38,8 +38,16 @@ import {
 } from "./world/grids.js";
 import { addDerivedTerrainPatches, applyTerrainEdits } from "./world/edits.js";
 import { addTerrain, addRoadsideTerrainStage2 } from "./world/terrain.js";
+import { sunBakePages } from "./world/sunBake.js";
 import { makeSky } from "./world/sky.js";
-import { makeLighting, placeSun, resizeShadowMap } from "./world/lighting.js";
+import {
+  makeLighting,
+  placeSun,
+  resizeShadowMap,
+  SHADOW_CASTER_LAYERS,
+  VILLAGE_REGION,
+  WIDE_REGION,
+} from "./world/lighting.js";
 import { captureEnvironment } from "./world/environment.js";
 import { addTransport } from "./world/transport.js";
 import { updateBearing, setupGeographicLabels } from "./world/labels.js";
@@ -140,7 +148,10 @@ async function decodeAllGridsInWorkers(pool, terrainMeta) {
     tasks.push(
       pool.runTerrain(
         "decodePacked",
-        { url: absAssetUrl("assets/terrain/" + roadsideFile), entries: packedEntries },
+        {
+          url: absAssetUrl("assets/terrain/" + roadsideFile),
+          entries: packedEntries,
+        },
         [],
         pool.terrainWorkers.length - 1
       )
@@ -250,7 +261,15 @@ async function init() {
     }
     const cameraState = createCameraState(camera);
     const sky = makeSky({ scene, renderer, sunDirection, terrainGrids });
-    lighting = makeLighting({ scene, renderer, sunDirection, shadowMapSize: quality.shadowMapSize });
+    lighting = makeLighting({
+      scene,
+      renderer,
+      sunDirection,
+      ground,
+      shadowMapSize: quality.shadowMapSize,
+      detailShadowMapSize: quality.detailShadowMapSize,
+      wideShadowMapSize: quality.wideShadowMapSize,
+    });
     post = makePostProcessing({
       renderer,
       scene,
@@ -268,7 +287,7 @@ async function init() {
         Object.assign(quality, nextProfile);
         post?.syncQuality(quality);
         treeSystem?.syncQuality(quality);
-        resizeShadowMap(lighting, quality.shadowMapSize);
+        resizeShadowMap(lighting, quality.shadowMapSize, quality.detailShadowMapSize, quality.wideShadowMapSize);
         contextBuildings?.updateContextBuildings(camera);
         loop?.resize();
       },
@@ -290,6 +309,21 @@ async function init() {
       mesh.updateMatrix();
       mesh.matrixAutoUpdate = false;
     }
+    // The terrain meshes that read the baked ground sun visibility (Stage 2 swaps some of them).
+    lighting.setBakeSource({
+      pages: sunBakePages({
+        villageRegion: VILLAGE_REGION,
+        wideRegion: WIDE_REGION,
+        landmarks: geo.landmarks,
+      }),
+      receivers: () => {
+        const meshes = [];
+        landscape.traverse((mesh) => {
+          if (mesh.isMesh && mesh.receiveShadow && mesh.material === terrainMat) meshes.push(mesh);
+        });
+        return meshes;
+      },
+    });
     captureEnvironment({ renderer, scene, sky, lighting, stageGroup });
 
     await phaseStep("batiments");
@@ -323,7 +357,16 @@ async function init() {
     });
 
     bindPrimitives({ batches, architecture, ground, anisotropy, physical });
-    const buildingCtx = { geo, batches, architecture, ground, anisotropy, physical, terrainGrids, slice: timeSlicer() };
+    const buildingCtx = {
+      geo,
+      batches,
+      architecture,
+      ground,
+      anisotropy,
+      physical,
+      terrainGrids,
+      slice: timeSlicer(),
+    };
     bindBuildings(buildingCtx);
     bindFacades({ batches, geo });
     const sites = await addBuildings(buildingCtx, geo.buildings);
@@ -369,6 +412,11 @@ async function init() {
 
     await phaseStep("arbres");
     await treeSystem.addTrees();
+    treeSystem.ensureShadowCasters(WIDE_REGION, "coarse", SHADOW_CASTER_LAYERS.coarse);
+    lighting.addShadowCasterRoot(treeSystem.shadowCasters);
+    lighting.setDetailHook((region) =>
+      treeSystem.ensureShadowCasters(region, "detailed", SHADOW_CASTER_LAYERS.detailed)
+    );
     freezeMatrices(foliage);
     const restoreStageBindings = () => {
       bindPrimitives({ batches, architecture, ground, anisotropy, physical });
@@ -381,7 +429,7 @@ async function init() {
       onBuilt: () => {
         restoreStageBindings();
         stageGroup.updateMatrixWorld(true);
-        lighting.sun.shadow.needsUpdate = true;
+        lighting.invalidateShadows();
         loop?.invalidate();
       },
     });
@@ -408,6 +456,7 @@ async function init() {
       cameraPose,
       viewpoints,
       governor,
+      beforeRender: (moving) => lighting.updateShadows(camera, cameraState.viewTarget, { moving }),
     });
     let controls = null;
     const flights = createFlightController({
@@ -432,15 +481,12 @@ async function init() {
       loop,
       renderer,
       stage,
-      lighting,
       views: byId("views"),
       creditsDialog: byId("credits"),
       updateBearing,
       showViewDetails: (view, target) => showViewDetails(view, target, lighting, sunDirection),
       stopCameraFlight: flights.stopCameraFlight,
       setView: flights.setView,
-      placeSun,
-      sunDirection,
     });
     loop.setAdvanceExploration(controls.advanceExploration);
     loop.setStopCameraFlight(flights.stopCameraFlight);
@@ -474,6 +520,7 @@ async function init() {
         post.moving = true;
         post.scale = 1;
         post.render();
+        lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = false;
         post.scale = 1;
         post.aoImmediate = true;
@@ -492,7 +539,12 @@ async function init() {
     chargement.terminer();
     updateCreditsStatistics(geo);
 
-    const stage2Done = { roadside: false, context: false, forest: false, prewarm: false };
+    const stage2Done = {
+      roadside: false,
+      context: false,
+      forest: false,
+      prewarm: false,
+    };
     const stage2InFlight = { roadside: null, context: null, forest: null };
     let stage2RunningPromise = null;
     let initialMaskedForestPromise = maskedForestPromise;
@@ -590,7 +642,13 @@ async function init() {
           };
 
           const buildRoadsideStage2 = async () => {
-            await addRoadsideTerrainStage2({ geo, mat: terrainMat, landscape, pool: activePool, slice: stage2Slice });
+            await addRoadsideTerrainStage2({
+              geo,
+              mat: terrainMat,
+              landscape,
+              pool: activePool,
+              slice: stage2Slice,
+            });
           };
 
           const buildForestStage2 = async () => {
@@ -623,9 +681,10 @@ async function init() {
           }
 
           await stage2Slice();
+          treeSystem.ensureShadowCasters(WIDE_REGION, "coarse", SHADOW_CASTER_LAYERS.coarse);
           freezeMatrices(foliage);
           stageGroup.updateMatrixWorld(true);
-          lighting.sun.shadow.needsUpdate = true;
+          lighting.invalidateShadows();
           treeSystem.updateTreeLevels(camera);
           contextBuildings.updateContextBuildings(camera);
           activePool?.terminate();
@@ -662,6 +721,7 @@ async function init() {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
         contextBuildings.updateContextBuildings(camera);
+        lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = false;
         post.scale = 1;
         post.aoImmediate = true;
@@ -671,6 +731,7 @@ async function init() {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
         contextBuildings.updateContextBuildings(camera);
+        lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = false;
         post.scale = 1;
         post.aoImmediate = true;
@@ -690,6 +751,7 @@ async function init() {
         updateBearing(camera);
         treeSystem.updateTreeLevels(camera);
         contextBuildings.updateContextBuildings(camera);
+        lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = false;
         post.scale = 1;
         post.aoImmediate = true;

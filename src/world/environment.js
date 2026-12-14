@@ -56,7 +56,15 @@ export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup 
     renderer.toneMapping = T.NoToneMapping;
     renderer.outputColorSpace = T.LinearSRGBColorSpace;
 
-    cubeCamera.update(renderer, scene);
+    // The capture runs before any shadow map exists: render it without shadows, so it does not
+    // depend on what an empty shadow map compares to.
+    const prevShadows = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = false;
+    try {
+      cubeCamera.update(renderer, scene);
+    } finally {
+      renderer.shadowMap.enabled = prevShadows;
+    }
     pmrem = new T.PMREMGenerator(renderer);
     envRT = pmrem.fromCubemap(cubeRT.texture);
   } finally {
@@ -72,7 +80,7 @@ export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup 
     renderer.toneMapping = prevTone;
     renderer.outputColorSpace = prevSpace;
     renderer.setRenderTarget(prevTarget);
-    if (lighting?.sun?.shadow) lighting.sun.shadow.needsUpdate = true;
+    lighting?.invalidateShadows?.();
   }
 
   scene.environment = envRT ? envRT.texture : prevEnv;

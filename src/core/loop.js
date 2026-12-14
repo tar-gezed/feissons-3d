@@ -22,6 +22,7 @@ export function createLoop({
   cameraPose,
   viewpoints,
   governor = null,
+  beforeRender = () => {},
 }) {
   const reducedFlightMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // Layout of the stage and of the interface boxes the labels avoid. Reading it in the render
@@ -209,6 +210,7 @@ export function createLoop({
       }
       updateContextBuildings(camera);
       const moving = Boolean(cameraState.cameraFlight) || exploring || now < motionUntil;
+      beforeRender(moving);
       post.moving = moving;
       post.scale = moving ? resolution.scale : 1;
       post.render();

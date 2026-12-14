@@ -98,7 +98,7 @@ export function watchContextLoss(renderer, getLighting, invalidate) {
     clearTimeout(timer);
     const lighting = getLighting();
     if (quality.releaseCpuCopies || !lighting) return;
-    lighting.sun.shadow.needsUpdate = true;
+    lighting.invalidateShadows();
     invalidate();
   });
 }

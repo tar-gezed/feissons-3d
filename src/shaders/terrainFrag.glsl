@@ -120,7 +120,8 @@ if(grove>0.){
 }
 float naturalGrain=mix(grains.g*.79+grains.a*.44,grains.b*.65,cliffs);
 diffuseColor.rgb=surface*(1.+naturalGrain*detail*(1.-roadCover));
-vec2 tAlpineShade=midCover<1.?mix(sampleAlpine(uAlpineMid,xz,uBox0),sampleAlpine(uAlpineCore,xz,uBox1),midCover):sampleAlpine(uAlpineCore,xz,uBox1);
+// Baked terrain sun visibility and valley occlusion (8 m texels), sampled per vertex.
+vec2 tAlpineShade=vAlpineShade;
 float tMicroRoad=roadCover;
 float tMicroCliff=max(cliffs,alpine);
 float tMicroDetail=detail;

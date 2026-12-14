@@ -123,7 +123,6 @@ export function createFlightController({
     const lookPoint = new T.Vector3();
     const startHemi = lighting?.hemi?.intensity ?? 0.94;
     const startFill = lighting?.fill?.intensity ?? 0.18;
-    const startBias = lighting?.sun?.shadow?.normalBias ?? 0.14;
     const endLight = viewLightingParams ? viewLightingParams(view) : null;
     const progressButton = [...viewsDock.children].find((button) => button.dataset.view === view.id) || null;
     const flight = {
@@ -161,7 +160,6 @@ export function createFlightController({
         if (lighting && endLight) {
           lighting.hemi.intensity = mix(startHemi, endLight.hemiIntensity, u);
           lighting.fill.intensity = mix(startFill, endLight.fillIntensity, u);
-          lighting.sun.shadow.normalBias = mix(startBias, endLight.normalBias, u);
         }
         progressButton?.style.setProperty("--flight-progress", t.toFixed(3));
         if (t >= 0.8 && !flight.textShown) {
@@ -175,7 +173,7 @@ export function createFlightController({
           flight.sunPlaced = true;
           flight.arrived = true;
           if (lighting && endLight && placeSun && sunDirection) {
-            placeSun(lighting, pose.target, endLight.half, sunDirection);
+            placeSun(lighting, pose.target, sunDirection);
             sunPlacedThisFrame = true;
           } else if (!showViewText) {
             // Legacy fallback if showViewText not provided
@@ -204,15 +202,13 @@ export function createFlightController({
       if (!textShown) (showViewText ?? showViewDetails)(view, pose.target);
       if (!sunPlaced) {
         if (lighting && endLight && placeSun && sunDirection) {
-          placeSun(lighting, pose.target, endLight.half, sunDirection);
-          lighting.sun.shadow.normalBias = endLight.normalBias;
+          placeSun(lighting, pose.target, sunDirection);
           lighting.hemi.intensity = endLight.hemiIntensity;
           lighting.fill.intensity = endLight.fillIntensity;
         } else {
           showViewDetails(view, pose.target);
         }
       } else if (lighting && endLight) {
-        lighting.sun.shadow.normalBias = endLight.normalBias;
         lighting.hemi.intensity = endLight.hemiIntensity;
         lighting.fill.intensity = endLight.fillIntensity;
       }

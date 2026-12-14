@@ -10,21 +10,13 @@ export const iconPaths = {
   mountains: '<path d="M2 21 10 6l5 9 4-12 8 18H2Zm6-11 2 3 2-3m5 2 2 2 2-2"/>',
 };
 
+// Sky fill per view. The shadows themselves follow the camera (world/lighting.js); only the
+// close-up of the carved stone, in the shade of its grove, gets a brighter fill.
 export function viewLightingParams(view) {
   const id = view?.id;
   return {
-    half:
-      id === "house" ? 28
-      : id === "stone" ? 9
-      : id === "cross" ? 30
-      : id === "chapel" ? 35
-      : id === "church" ? 85
-      : id === "mairie" ? 46
-      : id === "hall" ? 60
-      : 440,
-    normalBias: id === "stone" ? 0.035 : id === "cross" ? 0.065 : 0.14,
-    hemiIntensity: id === "stone" ? 1.35 : 0.94,
-    fillIntensity: id === "stone" ? 0.37 : 0.18,
+    hemiIntensity: id === "stone" ? 0.95 : 0.62,
+    fillIntensity: id === "stone" ? 0.2 : 0.08,
   };
 }
 
@@ -38,9 +30,8 @@ export function showViewText(view) {
 export function showViewDetails(view, target, lighting, sunDirection) {
   showViewText(view);
   if (lighting) {
-    const { half, normalBias, hemiIntensity, fillIntensity } = viewLightingParams(view);
-    placeSun(lighting, target, half, sunDirection);
-    lighting.sun.shadow.normalBias = normalBias;
+    const { hemiIntensity, fillIntensity } = viewLightingParams(view);
+    placeSun(lighting, target, sunDirection);
     lighting.hemi.intensity = hemiIntensity;
     lighting.fill.intensity = fillIntensity;
   }

@@ -16,7 +16,7 @@ import {
   villageSurfaceBox,
 } from "./grids.js";
 import { cutBox } from "./terrainMath.js";
-import { sunShadowBox } from "./lighting.js";
+import { sunBakeGLSL, sunBakeUniforms } from "./sunBake.js";
 
 async function loadDecodedTexture(url) {
   const img = new Image();
@@ -334,14 +334,21 @@ export async function terrainMaterial({
     uAlpineMid: { value: alpineMid },
     uAlpineFar: { value: alpineFar },
     uMicroRelief: { value: microRelief },
-    uSunShadowBox: sunShadowBox,
+    ...sunBakeUniforms,
   };
   for (let i = 0; i < names.length; i++) {
     uniforms["uLand" + i] = { value: textures[i] };
-    uniforms["uBox" + i] = { value: new T.Vector4(...geo.texturesBox[names[i]]) };
+    uniforms["uBox" + i] = {
+      value: new T.Vector4(...geo.texturesBox[names[i]]),
+    };
   }
   const isFast = terrainShaderMode === "fast";
-  const declarations = (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") + glslNoise + asphaltGLSL + terrainDeclGLSL;
+  // Sun visibility: the baked ground atlas (world/sunBake.js); desktops that follow the camera
+  // with the detail cascade also read it near the focus.
+  const sunBakeDeclarations =
+    sunBakeGLSL + (quality.detailShadowFollow === "continuous" ? "#define ALPINE_SUN_BAKE_DETAIL\n" : "");
+  const declarations =
+    (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") + sunBakeDeclarations + glslNoise + asphaltGLSL + terrainDeclGLSL;
   const normalMaps = isFast
     ? [
         "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.18).rgb;",
@@ -373,9 +380,25 @@ export async function terrainMaterial({
       uniforms,
       declarations,
       fragment: terrainFragGLSL,
+      // The 8 m baked terrain shade is sampled per vertex: it keeps the fragment shader within 16
+      // texture units with the three sun shadow maps (world/lighting.js).
+      vertex: [
+        "uniform sampler2D uAlpineCore,uAlpineMid;",
+        "uniform vec4 uBox0,uBox1;",
+        "varying vec2 vAlpineShade;",
+        "float vEdge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}",
+        "vec2 vAlpine(sampler2D tex,vec2 xz,vec4 box){return textureLod(tex,clamp((xz-box.xy)/(box.zw-box.xy),0.,1.),0.).rg;}",
+        "",
+      ].join("\n"),
+      transform: [
+        "{vec2 axz=(modelMatrix*vec4(transformed,1.)).xz;",
+        "float aMid=smoothstep(0.,35.,vEdge(axz,uBox1));",
+        "vAlpineShade=aMid<1.?mix(vAlpine(uAlpineMid,axz,uBox0),vAlpine(uAlpineCore,axz,uBox1),aMid):vAlpine(uAlpineCore,axz,uBox1);}",
+      ].join("\n"),
       normalMaps,
       lightsEnd: [
-        "float tInSunShadow=1.0-smoothstep(uSunShadowBox.z*0.72,uSunShadowBox.z*0.98,max(abs(vWorld.x-uSunShadowBox.x),abs(vWorld.z-uSunShadowBox.y)));",
+        // alpineShadowCover: shadow-map coverage of this fragment (threeCompat sun cascades).
+        "float tInSunShadow=alpineShadowCover;",
         "float tSunVis=mix(tAlpineShade.r,1.0,tInSunShadow);",
         "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g)),1.0,tInSunShadow*0.85);",
         "reflectedLight.directDiffuse*=tSunVis;",
@@ -395,7 +418,13 @@ export async function terrainMaterial({
     microRelief,
     terrainShaderMode,
   });
-  return { material, farMaterial, forestFarTexture, groundDetail, roadDetailUniforms };
+  return {
+    material,
+    farMaterial,
+    forestFarTexture,
+    groundDetail,
+    roadDetailUniforms,
+  };
 }
 
 function geometryFromRaw(raw) {
@@ -780,10 +809,19 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
 }
 
 export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, landscape, pool, renderer = null }) {
-  const jobs = buildStage1TerrainJobs({ grids: terrainGrids, areas: detailAreas });
+  const jobs = buildStage1TerrainJobs({
+    grids: terrainGrids,
+    areas: detailAreas,
+  });
 
   // Load WebP textures on main thread while terrainWorkers compute Stage 1 terrain meshes in parallel.
-  const matPromise = terrainMaterial({ geo, textureURLs, roadDetail, anisotropy, renderer });
+  const matPromise = terrainMaterial({
+    geo,
+    textureURLs,
+    roadDetail,
+    anisotropy,
+    renderer,
+  });
   await chargement.phase("terrain");
   const [{ material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms }, meshResults] =
     await Promise.all([matPromise, runWorkerMeshJobs(pool, jobs)]);
@@ -802,7 +840,13 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
       landscape.add(mesh);
     }
   }
-  return { material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms };
+  return {
+    material: mat,
+    farMaterial: farMat,
+    forestFarTexture,
+    groundDetail,
+    roadDetailUniforms,
+  };
 }
 
 const roadsideStage2State = new WeakMap();

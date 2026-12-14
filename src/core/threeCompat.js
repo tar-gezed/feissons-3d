@@ -78,3 +78,185 @@ export function patchShaderSource(source, search, replacement, label = "shader")
   }
   return source.replace(search, replacement);
 }
+
+// Sun shadow cascades (see world/lighting.js). Directional light 0 is the sun with the village
+// shadow map; lights 1 (detail, around the camera focus) and 2 (wide, the slopes around the
+// village) have zero intensity and only carry shadow maps. Each fragment takes the finest cascade
+// that covers it, cross-faded near the cascade borders. A cascade only covers fragments inside its
+// light-space rectangle AND its depth range: three.js only rejects z > 1, and with a reversed depth
+// buffer the ground beyond the far plane (down-sun, below the village) compared as shadowed.
+// `alpineShadowCover` tells custom materials (terrain) how much of the fragment is covered by the
+// village or detail cascade, where the shadow map replaces their baked terrain shade.
+//
+// No shadow varyings: three.js projects every vertex into every cascade and interpolates one vec4
+// per cascade, which on a tiled phone GPU (Adreno 642L, a few million vertices per frame) cost
+// about 3 ms a frame for the three cascades. The fragment rebuilds its world position from the
+// view-space position every lit material already interpolates, offsets it along the vertex
+// normal (three.js's normal bias) and projects it into the cascades it actually reads.
+const RECEIVER_SETUP = `vec3 alpineWorld = ( vec4( geometryPosition - viewMatrix[ 3 ].xyz, 0.0 ) * viewMatrix ).xyz;
+		#ifdef FLAT_SHADED
+		vec3 alpineNormal = nonPerturbedNormal;
+		#else
+		vec3 alpineNormal = normalize( vNormal );
+		#endif
+		alpineNormal = ( vec4( alpineNormal, 0.0 ) * viewMatrix ).xyz;`;
+function cascadeCover(i, band) {
+  return `vec3 alpineC${i} = ( directionalShadowMatrix[ ${i} ] * vec4( alpineWorld + alpineNormal * directionalLightShadows[ ${i} ].shadowNormalBias, 1.0 ) ).xyz;
+		vec2 alpineE${i} = min( alpineC${i}.xy, 1.0 - alpineC${i}.xy );
+		alpineCover${i} = smoothstep( 0.0, ${band}, min( alpineE${i}.x, alpineE${i}.y ) ) * step( 0.0, alpineC${i}.z ) * step( alpineC${i}.z, 1.0 );`;
+}
+// The cascades' shadow maps are sampled through their depth textures with hardware comparison
+// (world/lighting.js attaches them; the declaration is patched to sampler2DShadow below): one
+// fetch is a bilinear 2x2 PCF. `soft`: four such fetches around the point (a 3x3 tent, about the
+// three.js PCF soft penumbra); otherwise a single one (one texel of penumbra), used where texels
+// are large or on phones.
+function cascadeShadow(i, soft) {
+  return `directionalLightShadow = directionalLightShadows[ ${i} ];
+			float alpineS${i} = ${soft ? "alpineShadowSoft" : "alpineShadowHw"}( directionalShadowMap[ ${i} ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, alpineC${i} );`;
+}
+// Two branch-free functions: a soft/hard switch inside one function made ANGLE (D3D11) return
+// "lit" for the four-fetch path.
+const HW_SHADOW_SOURCE = `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+	float alpineShadowHw( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, vec3 c ) {
+		c.z += shadowBias;
+		return mix( 1.0, texture( shadowMap, c ), shadowIntensity );
+	}
+	float alpineShadowHwSoft( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, vec3 c ) {
+		c.z += shadowBias;
+		vec2 o = 0.6 / shadowMapSize;
+		float s = texture( shadowMap, vec3( c.xy - o, c.z ) );
+		s += texture( shadowMap, vec3( c.xy + vec2( o.x, - o.y ), c.z ) );
+		s += texture( shadowMap, vec3( c.xy + vec2( - o.x, o.y ), c.z ) );
+		s += texture( shadowMap, vec3( c.xy + o, c.z ) );
+		return mix( 1.0, 0.25 * s, shadowIntensity );
+	}
+	// Materials that define ALPINE_SHADOW_HARD (foliage: noisy, heavy overdraw) take one fetch
+	// where the others take the soft filter.
+	#ifdef ALPINE_SHADOW_HARD
+	#define alpineShadowSoft alpineShadowHw
+	#else
+	#define alpineShadowSoft alpineShadowHwSoft
+	#endif
+#endif
+`;
+const sunCascadeSource = (fast) => `
+float alpineShadowCover = 0.0;
+#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+
+	DirectionalLight directionalLight;
+	float alpineSunShadow = 1.0;
+	#if defined( ALPINE_SUN_BAKE )
+	// Terrain: baked ground sun visibility (world/sunBake.js), one fetch. Desktops add the detail
+	// cascade near the camera focus for the finest contact shadows.
+	if ( receiveShadow ) {
+		vec3 alpineBake = alpineBakedSun( vWorld.xz );
+		alpineSunShadow = alpineBake.x;
+		alpineShadowCover = alpineBake.y;
+		#if defined( ALPINE_SUN_BAKE_DETAIL ) && defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
+		DirectionalLightShadow directionalLightShadow;
+		${RECEIVER_SETUP}
+		float alpineCover1 = 0.0;
+		${cascadeCover(1, "0.08")}
+		if ( alpineCover1 > 0.0 && dot( geometryNormal, directionalLights[ 0 ].direction ) > 0.0 ) {
+			${cascadeShadow(1, true)}
+			alpineSunShadow = mix( alpineSunShadow, alpineS1, alpineCover1 );
+		}
+		alpineShadowCover = max( alpineShadowCover, alpineCover1 );
+		#endif
+	}
+	#elif defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+	DirectionalLightShadow directionalLightShadow;
+	if ( receiveShadow ) {
+		// Fragments facing away from the sun get no direct light: skip the shadow lookups.
+		bool alpineLit = dot( geometryNormal, directionalLights[ 0 ].direction ) > 0.0;
+		${RECEIVER_SETUP}
+		float alpineCover0 = 0.0, alpineCover1 = 0.0, alpineCover2 = 0.0;
+		#if NUM_DIR_LIGHT_SHADOWS > 2
+		// Finest cascade first: a fragment well inside the detail square skips the other two.
+		${cascadeCover(1, "0.08")}
+		if ( alpineCover1 < 1.0 ) {
+			${cascadeCover(0, "0.03")}
+			if ( alpineCover0 < 1.0 ) {
+				${cascadeCover(2, "0.03")}
+				if ( alpineLit && alpineCover2 > 0.0 ) {
+					${cascadeShadow(2, false)}
+					alpineSunShadow = mix( 1.0, alpineS2, alpineCover2 );
+				}
+			}
+			if ( alpineLit && alpineCover0 > 0.0 ) {
+				${cascadeShadow(0, !fast)}
+				alpineSunShadow = mix( alpineSunShadow, alpineS0, alpineCover0 );
+			}
+		}
+		if ( alpineLit && alpineCover1 > 0.0 ) {
+			${cascadeShadow(1, !fast)}
+			alpineSunShadow = mix( alpineSunShadow, alpineS1, alpineCover1 );
+		}
+		#else
+		${cascadeCover(0, "0.03")}
+		if ( alpineLit && alpineCover0 > 0.0 ) {
+			${cascadeShadow(0, !fast)}
+			alpineSunShadow = mix( alpineSunShadow, alpineS0, alpineCover0 );
+		}
+		#endif
+		alpineShadowCover = max( alpineCover0, alpineCover1 );
+	}
+	#endif
+
+	#pragma unroll_loop_start
+	for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
+
+		#if UNROLLED_LOOP_INDEX == 0
+		directionalLight = directionalLights[ i ];
+		getDirectionalLightInfo( directionalLight, directLight );
+		directLight.color *= alpineSunShadow;
+		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		#endif
+
+	}
+	#pragma unroll_loop_end
+
+#endif
+`;
+
+// `fast` (phones): the village and detail cascades take a single hardware comparison (2x2 PCF)
+// instead of four; the terrain, most of the screen, reads the baked ground visibility instead.
+export function installSunShadowCascades(ShaderChunk, { fast = false } = {}) {
+  const chunk = ShaderChunk.lights_fragment_begin;
+  const start = chunk.indexOf("#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )");
+  const end = chunk.indexOf("#if ( NUM_RECT_AREA_LIGHTS > 0 )", start);
+  if (start < 0 || end < 0) {
+    console.warn("[threeCompat] lights_fragment_begin directional block not found; sun cascades disabled.");
+    return false;
+  }
+  if (chunk.includes("alpineSunShadow")) return true;
+  const declaration = "uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];";
+  if (!ShaderChunk.shadowmap_pars_fragment.includes(declaration)) {
+    console.warn("[threeCompat] directionalShadowMap declaration not found; sun cascades disabled.");
+    return false;
+  }
+  // Directional shadow coordinates are computed in the fragment (see RECEIVER_SETUP): no vertex
+  // projection, no varyings.
+  const loop =
+    "shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 );\n\t\t\tvDirectionalShadowCoord[ i ] = directionalShadowMatrix[ i ] * shadowWorldPosition;";
+  const vertexDeclarations =
+    "uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];";
+  const varying = "varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];";
+  if (
+    !ShaderChunk.shadowmap_vertex.includes(loop) ||
+    !ShaderChunk.shadowmap_pars_vertex.includes(vertexDeclarations) ||
+    !ShaderChunk.shadowmap_pars_fragment.includes(varying)
+  ) {
+    console.warn("[threeCompat] three.js shadow chunks changed; sun cascades disabled.");
+    return false;
+  }
+  ShaderChunk.lights_fragment_begin = chunk.slice(0, start) + sunCascadeSource(fast) + "\n" + chunk.slice(end);
+  ShaderChunk.shadowmap_vertex = ShaderChunk.shadowmap_vertex.replace(loop, "");
+  ShaderChunk.shadowmap_pars_vertex = ShaderChunk.shadowmap_pars_vertex.replace(vertexDeclarations, "");
+  ShaderChunk.shadowmap_pars_fragment =
+    ShaderChunk.shadowmap_pars_fragment
+      .replace(declaration, "uniform sampler2DShadow directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];")
+      .replace(varying, "uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];") + HW_SHADOW_SOURCE;
+  return true;
+}
