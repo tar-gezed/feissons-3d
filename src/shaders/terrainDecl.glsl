@@ -1,6 +1,5 @@
 varying vec2 vAlpineShade;
-uniform sampler2D uLand0,uLand1,uLand2,uRoadCore,uRoadVillage,uMeadowTone,uLandFar,uWidePatches,uAlpineCore,uAlpineMid,uAlpineFar,uMicroRelief;
-uniform vec4 uBoxFar;
+uniform sampler2D uLand0,uLand1,uLand2,uRoadCore,uRoadVillage,uMeadowTone,uWidePatches,uAlpineCore,uAlpineMid,uAlpineFar,uMicroRelief;
 uniform vec4 uBox0,uBox1,uBox2,uRoadCoreBox,uRoadVillageBox,uMeadowBox;
 uniform vec2 uRockXz;
 float edge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}

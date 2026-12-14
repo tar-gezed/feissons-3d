@@ -1569,6 +1569,102 @@ def _periodic_fbm(res: int, base_cells: int, seed: int) -> np.ndarray:
     return np.clip(out, 0.0, 1.0)
 
 
+GROUND_DETAIL_RES = 512  # one tile = 1 / 0.42 m = 2.38 m (asphalt.glsl groundGrains), 4.65 mm per texel
+GROUND_DETAIL_SS = 4     # blades are drawn at 4x and box-filtered down
+
+
+def _value_noise_tile(rng, res: int, cells: int) -> np.ndarray:
+    """Periodic smoothstep value noise in [-0.5, 0.5] with `cells` lattice cells across the tile."""
+    grid = rng.random((cells, cells))
+    c = np.arange(res, dtype=np.float64) * cells / res
+    i = np.floor(c).astype(np.int64)
+    f = c - i
+    f = f * f * (3.0 - 2.0 * f)
+    i0, i1 = i % cells, (i + 1) % cells
+    a = grid[np.ix_(i0, i0)] * (1 - f)[None, :] + grid[np.ix_(i0, i1)] * f[None, :]
+    b = grid[np.ix_(i1, i0)] * (1 - f)[None, :] + grid[np.ix_(i1, i1)] * f[None, :]
+    return a * (1 - f)[:, None] + b * f[:, None] - 0.5
+
+
+def _grass_blades(rng, res: int) -> tuple[np.ndarray, np.ndarray]:
+    """Top-down meadow sward: clumps of tapered blades over dark thatch.
+
+    Returns (luminance, dryness) in [0, 1] at `res`, tileable. Blades are drawn back to front, each
+    darker at its base (self-occlusion inside the sward) and brighter at its tip.
+    """
+    import cv2
+
+    S = res * GROUND_DETAIL_SS
+    lum = np.zeros((S, S), np.float32)
+    dry = np.zeros((S, S), np.float32)
+    # Thatch: dead matter between the blades, mottled at the clump scale.
+    lum += 0.16 + 0.10 * cv2.resize(_value_noise_tile(rng, res, 40).astype(np.float32), (S, S))
+    dry += 0.55 + 0.6 * cv2.resize(_value_noise_tile(rng, res, 24).astype(np.float32), (S, S))
+    px = S / (1 / 0.42)  # texels per metre at the supersampled size
+    clumps = 2600
+    blades = []
+    for _ in range(clumps):
+        cx, cy = rng.random() * S, rng.random() * S
+        spread = (0.012 + 0.03 * rng.random()) * px
+        clump_dry = rng.random() ** 3  # most clumps green, a few dead/yellow
+        lean = rng.random() * 2 * np.pi
+        for _ in range(int(8 + rng.random() * 22)):
+            h = rng.random()  # blade height in the sward: draw order and brightness
+            ang = lean + rng.normal(0, 0.9)
+            length = (0.025 + 0.07 * rng.random()) * px * (0.6 + 0.4 * h)
+            bx = cx + rng.normal(0, spread)
+            by = cy + rng.normal(0, spread)
+            d = min(1.0, clump_dry + (0.8 if rng.random() < 0.06 else 0.0))
+            blades.append((h, bx, by, ang, length, d))
+    blades.sort(key=lambda b: b[0])
+    width = max(1, int(round(0.0035 * px)))
+    for h, bx, by, ang, length, d in blades:
+        ex, ey = np.cos(ang), np.sin(ang)
+        bend = rng.normal(0, 0.35)
+        pts = []
+        for t in np.linspace(0, 1, 4):
+            a = ang + bend * t
+            pts.append((bx + np.cos(a) * length * t, by + np.sin(a) * length * t))
+        base = 0.30 + 0.45 * h
+        for k in range(3):
+            v = base + (0.25 + 0.1 * h) * (k / 2)
+            th = max(1, int(round(width * (1.4 - 0.35 * k))))
+            (x0, y0), (x1, y1) = pts[k], pts[k + 1]
+            for ox in (-S, 0, S):
+                for oy in (-S, 0, S):
+                    if ox and not (min(x0, x1) + ox < S and max(x0, x1) + ox > 0):
+                        continue
+                    if oy and not (min(y0, y1) + oy < S and max(y0, y1) + oy > 0):
+                        continue
+                    p0 = (int(round((x0 + ox) * 4)), int(round((y0 + oy) * 4)))
+                    p1 = (int(round((x1 + ox) * 4)), int(round((y1 + oy) * 4)))
+                    cv2.line(lum, p0, p1, float(v), th, cv2.LINE_AA, 2)
+                    cv2.line(dry, p0, p1, float(d), th, cv2.LINE_AA, 2)
+    lum = cv2.resize(lum, (res, res), interpolation=cv2.INTER_AREA)
+    dry = cv2.resize(dry, (res, res), interpolation=cv2.INTER_AREA)
+    return np.clip(lum, 0, 1), np.clip(dry, 0, 1)
+
+
+def bake_grass_blades_webp() -> Path:
+    """Bake tileable grass_blades.webp: top-down meadow sward luminance, one 2.38 m tile (512 px).
+
+    terrain.js packs it into the G channel of the runtime ground-detail texture (asphalt.glsl
+    groundGrains). Grey only: lossy WebP keeps it within 2/255 because there is no chroma to subsample.
+    Centred on 128 so it only modulates the macro meadow colour and its mipmaps fade to neutral.
+    """
+    res = GROUND_DETAIL_RES
+    rng = np.random.default_rng(620849)
+    lum, _ = _grass_blades(rng, res)
+    g = np.clip(np.rint(128 + (lum - lum.mean()) / (lum.std() + 1e-6) * 46), 0, 255).astype(np.uint8)
+    out_path = TEX_DIR / "grass_blades.webp"
+    Image.fromarray(g, mode="L").save(out_path, "WEBP", quality=90, method=6)
+    dec = np.asarray(Image.open(out_path).convert("L")).astype(np.float64)
+    mae = float(np.abs(dec - g).mean())
+    assert mae < 2.5, f"grass_blades.webp decoded MAE too high: {mae:.2f}"
+    print(f"  grass_blades.webp: {out_path.stat().st_size:,} B (MAE={mae:.2f}/255, mean={g.mean():.1f})")
+    return out_path
+
+
 def bake_wide_patches_webp() -> Path:
     """Bake tileable 512x512 wide_patches.webp (R=wide 1777.78m period, G=patches 150m period, B=128)."""
     res = 512
@@ -1846,6 +1942,10 @@ def main() -> None:
     if "--rebuild-surfaces" in args:
         print("[M5a] Rebuilding 1:1 surfaceCore & surfaceVillage from Feissons-sur-Salins.html...")
         rebuild_flight_surfaces_from_html()
+        ran_partial = True
+    if "--bake-grass-blades" in args:
+        bake_grass_blades_webp()
+        refresh_metadata_hashes()
         ran_partial = True
     if "--bake-wide-patches" in args:
         bake_wide_patches_webp()

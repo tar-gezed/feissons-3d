@@ -9,8 +9,8 @@ if(nearCover<1.){
   if(midCover<1.){
     float farCover=smoothstep(0.,290.,edge(xz,uBox0));
     if(farCover>0.)mask=groundMask(uLand0,xz,uBox0,dx,dy).rgb*farCover;
-    // Beyond the 11 km land-cover raster, forests come from the IGN forest mask (same levels).
-    if(farCover<1.)mask.r+=groundMask(uLandFar,xz,uBoxFar,dx,dy).r*(1.-farCover);
+    // This material only covers the core grid (terrain.js), kilometres inside the 11 km land-cover
+    // raster: the IGN forest mask beyond it is the far material's (terrainFar.glsl).
   }
   if(midCover>0.)mask=mix(mask,groundMask(uLand1,xz,uBox1,dx,dy).rgb,midCover);
 }
@@ -25,7 +25,7 @@ float patches=texture2D(uWidePatches,xz*0.00666667).g;
 float wide=fbm2(xz*.018), patches=fbm2(xz*.16);
 #endif
 float detail=1.-smoothstep(80.,440.,distance(cameraPosition,vWorld));
-vec3 grass=mix(vec3(.143,.171,.062),vec3(.293,.280,.132),smoothstep(.23,.77,wide*.65+patches*.35));
+vec3 grass=mix(vec3(.088,.158,.038),vec3(.178,.240,.070),smoothstep(.23,.77,wide*.65+patches*.35));
 float grassCover=smoothstep(.24,.88,mask.g);
 float toneEdge=smoothstep(0.,24.,edge(xz,uMeadowBox))*grassCover;
 // DataTexture rows run north to south, the same direction as scene z.
@@ -36,10 +36,20 @@ if(toneEdge>0.){
   fieldTone=mix(fieldTone,textureGrad(uMeadowTone,fieldUV,dx/fieldSize,dy/fieldSize).rg,toneEdge);
 }
 float meadowWet=smoothstep(.22,.77,wide*.59+patches*.41);
-vec3 meadow=mix(vec3(.107,.174,.061),vec3(.205,.233,.097),meadowWet);
-meadow=mix(meadow,vec3(.254,.234,.116),smoothstep(.38,.86,fieldTone.g)*.85);
-meadow*=1.+(fieldTone.r-.5)*.68;
+vec3 meadow=mix(vec3(.080,.164,.036),vec3(.160,.230,.060),meadowWet);
+meadow=mix(meadow,vec3(.226,.226,.082),smoothstep(.38,.86,fieldTone.g)*.35);
+meadow*=1.+(fieldTone.r-.5)*.45;
 grass=mix(grass,meadow,grassCover*.96);
+// Sward detail (groundGrains, 2.38 m tile): tussocks from the same blades sampled 9x coarser,
+// then dead blades. Mipmapping fades both to the mean colour with distance.
+vec4 sward=texture2D(uGroundDetail,xz*.047+vec2(patches,wide)*.61)-.5;
+float deadBlades=smoothstep(.05,.45,sward.a*.7+(fieldTone.g-.5)*.4+(patches-.5)*.3);
+grass=mix(grass,grass*vec3(1.30,1.06,1.05)+vec3(.012,.008,.004),deadBlades*.4);
+grass*=1.+sward.g*.34;
+// Seen from above, the thatch and soil between the blades show: the sward looks olive and paler
+// (drone photos). At grazing angles only the blade sides do: deep green (Street View).
+float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
+grass=mix(grass,mix(vec3(dot(grass,vec3(.30,.59,.11))),grass,.5)*vec3(1.10,1.,.95)+vec3(.010,.008,.010),topDown*.75);
 float forest=smoothstep(.12,.64,mask.r);
 vec3 forestFloor=mix(vec3(.069,.083,.037),vec3(.136,.139,.060),patches);
 vec3 surface=mix(grass,forestFloor,forest*.92);
@@ -70,6 +80,12 @@ float remotePaved=smoothstep(.51,.79,mask.b);
 vec4 weights=vec4(roadData.r,roadData.b,roadData.g,max(0.,roadData.a-dot(roadData.rgb,vec3(1.))))*coreRoadCover;
 weights.xy+=remoteRoad*vec2(remotePaved,1.-remotePaved);
 weights/=max(1.,dot(weights,vec4(1.)));
+// The masks are 0.25-1 m per texel: threshold them into a crisp carriageway edge, frayed by the
+// tussocks of the sward so the grass reaches unevenly over it. fwidth keeps distant edges smooth.
+float rawCover=dot(weights,vec4(1.));
+float edgeWidth=.10+fwidth(rawCover)*.9;
+float crisp=smoothstep(.32-edgeWidth,.32+edgeWidth,rawCover+sward.g*.16);
+weights*=crisp/max(rawCover,1e-4);
 float roadCover=dot(weights,vec4(1.));
 // Soft dusty edges track the footprint; there is no second road mesh to flicker against it.
 float margin=4.*roadCover*(1.-roadCover);
@@ -103,12 +119,12 @@ if(screeArea){
 }
 if(roads){
   vec3 asphalt=asphaltColor(patches,wear,grains,roadWear,margin,verge);
-  vec3 trail=mix(vec3(.193,.144,.096),vec3(.318,.262,.187),patches*.65+wear*.35);
+  vec3 trail=mix(vec3(.205,.168,.118),vec3(.330,.290,.222),patches*.65+wear*.35);
   trail=mix(trail,roadSurface,margin*(.18+.35*wear));
-  vec3 gravel=mix(vec3(.222,.184,.137),vec3(.352,.320,.262),patches*.65+wear*.35);
+  vec3 gravel=mix(vec3(.262,.246,.210),vec3(.400,.380,.330),patches*.65+wear*.35);
   vec3 concrete=mix(vec3(.244,.242,.221),vec3(.333,.324,.296),patches*.65+wear*.35);
-  surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail*(1.+grains.g)+
-    weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.a*.40);
+  surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail*(1.+grains.r*.9)+
+    weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.r*.40);
 }
 float grove=(1.-smoothstep(4.5,11.5,distance(xz,uRockXz)))*(1.-roadCover);
 if(grove>0.){
@@ -118,8 +134,10 @@ if(grove>0.){
   float moss=smoothstep(.58,.78,fbm2(xz*2.1));
   surface=mix(surface,mix(litter,ivy,moss*.52),grove*.96);
 }
-float naturalGrain=mix(grains.g*.79+grains.a*.44,grains.b*.65,cliffs);
-diffuseColor.rgb=surface*(1.+naturalGrain*detail*(1.-roadCover));
+// Blades and dead blades of the sward at full resolution; pebbles on rock.
+float naturalGrain=mix(grains.g*.80,grains.b*.65,cliffs);
+float fineDry=smoothstep(.04,.36,grains.a)*grassCover*(1.-cliffs)*(1.-forest)*detail*(1.-roadCover);
+diffuseColor.rgb=surface*mix(vec3(1.),vec3(1.24,1.05,.94),fineDry*.5)*(1.+naturalGrain*detail*(1.-roadCover));
 // Baked terrain sun visibility and valley occlusion (8 m texels), sampled per vertex.
 vec2 tAlpineShade=vAlpineShade;
 float tMicroRoad=roadCover;

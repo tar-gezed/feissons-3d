@@ -44,9 +44,28 @@ export async function loadLandCover(url, anisotropy, renderer = null) {
   return texture;
 }
 
-export function groundDetailTexture(anisotropy) {
-  // Four seamless monochrome materials packed into one linear texture.
-  const size = 256;
+// Top-down meadow sward luminance baked offline (scripts/build_assets.py --bake-grass-blades): one
+// 2.38 m tile, the same period as groundGrains() in asphalt.glsl. Returns its grey levels.
+export async function loadGrassBlades(url = "assets/textures/grass_blades.webp") {
+  const img = new Image();
+  img.decoding = "async";
+  img.src = assetUrl(url);
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const rgba = ctx.getImageData(0, 0, img.width, img.height).data;
+  const grey = new Uint8Array(img.width * img.height);
+  for (let i = 0; i < grey.length; i++) grey[i] = rgba[i * 4];
+  return { size: img.width, grey };
+}
+
+export function groundDetailTexture(anisotropy, grassBlades = null) {
+  // Four seamless monochrome layers packed into one linear texture, one 2.38 m tile:
+  // R asphalt grain, G meadow blades (baked), B gravel pebbles, A meadow dryness.
+  const size = 512;
   const random = seedRandom(620849);
   const bytes = new Uint8Array(size * size * 4);
   const noiseTile = (n) => {
@@ -78,7 +97,8 @@ export function groundDetailTexture(anisotropy) {
       bytes[k] = 128 + 20 * n + 24 * m + 49 * f + 32 * g;
       bytes[k + 1] = 128 + 42 * n + 58 * m + 33 * f + 18 * g;
       bytes[k + 2] = 128 + 21 * n + 30 * m + 35 * f + 15 * g;
-      bytes[k + 3] = 128 + 24 * n + 24 * m + 19 * f + 12 * g;
+      // Dead blades gather in patches a few decimetres wide.
+      bytes[k + 3] = 128 + 150 * n + 110 * m + 40 * f;
     }
   }
   const stone = (channel, count, lo, hi, strength) => {
@@ -101,9 +121,14 @@ export function groundDetailTexture(anisotropy) {
       }
     }
   };
-  stone(0, 4600, 0.65, 2, 80);
-  stone(1, 1300, 0.9, 3, 111);
-  stone(2, 2180, 1.2, 4.8, 162);
+  stone(0, 4600, 1.3, 4, 80);
+  stone(2, 2180, 2.4, 9.6, 162);
+  if (grassBlades) {
+    const { size: gs, grey } = grassBlades;
+    for (let y = 0, k = 1; y < size; y++) {
+      for (let x = 0; x < size; x++, k += 4) bytes[k] = grey[((y * gs) / size | 0) * gs + ((x * gs) / size | 0)];
+    }
+  }
   const tex = new T.DataTexture(bytes, size, size, T.RGBAFormat);
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.magFilter = T.LinearFilter;
@@ -275,6 +300,7 @@ export async function terrainMaterial({
     alpineMid,
     alpineFar,
     microRelief,
+    grassBlades,
   ] = await Promise.all([
     loadDecodedTexture(assetUrl(roadDetail.atlas)),
     loadDecodedTexture(assetUrl(roadDetail.index)),
@@ -288,6 +314,7 @@ export async function terrainMaterial({
     loadAlpineTexture("assets/textures/alpine_mid.webp", anisotropy, renderer),
     loadAlpineTexture("assets/textures/alpine_far.webp", anisotropy, renderer),
     loadMicroReliefTexture(anisotropy, renderer),
+    loadGrassBlades(),
   ]);
   wearAtlas.flipY = true;
   wearAtlas.colorSpace = T.NoColorSpace;
@@ -309,7 +336,7 @@ export async function terrainMaterial({
 
   const names = ["landMid", "landCore", "landVillage"];
   const forestFarTexture = forestFar;
-  const groundDetail = groundDetailTexture(anisotropy);
+  const groundDetail = groundDetailTexture(anisotropy, grassBlades);
   renderer?.initTexture(groundDetail);
   const roadDetailUniforms = {
     uWearAtlas: { value: wearAtlas },
@@ -328,8 +355,6 @@ export async function terrainMaterial({
     uRoadCoreBox: { value: new T.Vector4(...geo.texturesBox.ignRoadCore) },
     uRoadVillage: { value: roadVillage },
     uRoadVillageBox: { value: new T.Vector4(...villageSurfaceBox) },
-    uLandFar: { value: forestFar },
-    uBoxFar: { value: new T.Vector4(...terrainGrids.get("far").box) },
     uAlpineCore: { value: alpineCore },
     uAlpineMid: { value: alpineMid },
     uAlpineFar: { value: alpineFar },

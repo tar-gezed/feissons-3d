@@ -13,12 +13,15 @@ float patches=texture2D(uWidePatches,xz*0.00666667).g;
 #else
 float wide=fbm2(xz*.018), patches=fbm2(xz*.16);
 #endif
-vec3 grass=mix(vec3(.143,.171,.062),vec3(.293,.280,.132),smoothstep(.23,.77,wide*.65+patches*.35));
+vec3 grass=mix(vec3(.088,.158,.038),vec3(.178,.240,.070),smoothstep(.23,.77,wide*.65+patches*.35));
 float grassCover=smoothstep(.24,.88,mask.g);
 float meadowWet=smoothstep(.22,.77,wide*.59+patches*.41);
-vec3 meadow=mix(vec3(.107,.174,.061),vec3(.205,.233,.097),meadowWet);
-meadow=mix(meadow,vec3(.254,.234,.116),0.1328125);
+vec3 meadow=mix(vec3(.080,.164,.036),vec3(.160,.230,.060),meadowWet);
+meadow=mix(meadow,vec3(.226,.226,.082),0.055);
 grass=mix(grass,meadow,grassCover*.96);
+// Same view-angle tint as the near terrain (terrainFrag.glsl).
+float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
+grass=mix(grass,mix(vec3(dot(grass,vec3(.30,.59,.11))),grass,.5)*vec3(1.10,1.,.95)+vec3(.010,.008,.010),topDown*.75);
 float forest=smoothstep(.12,.64,mask.r);
 vec3 forestFloor=mix(vec3(.069,.083,.037),vec3(.136,.139,.060),patches);
 vec3 surface=mix(grass,forestFloor,forest*.92);
@@ -38,9 +41,9 @@ if(remoteRoad>0.){
   #ifndef USE_WIDE_PATCHES_TEX
   wear=n2(xz*1.15);
   #endif
-  vec3 asphalt=mix(vec3(.177,.172,.158),vec3(.257,.245,.218),patches)*(.92+.16*wear);
-  asphalt=mix(asphalt,vec3(.236,.210,.174),margin*(.20+.22*wear));
-  vec3 trail=mix(vec3(.193,.144,.096),vec3(.318,.262,.187),patches*.65+wear*.35);
+  vec3 asphalt=mix(vec3(.276,.276,.268),vec3(.376,.372,.352),patches)*(.92+.16*wear);
+  asphalt=mix(asphalt,vec3(.318,.296,.258),margin*(.20+.22*wear));
+  vec3 trail=mix(vec3(.205,.168,.118),vec3(.330,.290,.222),patches*.65+wear*.35);
   trail=mix(trail,surface,margin*(.18+.35*wear));
   surface=surface*(1.-remoteRoad)+remoteRoad*(remotePaved*asphalt+(1.-remotePaved)*trail);
 }
