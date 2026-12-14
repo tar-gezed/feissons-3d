@@ -181,6 +181,12 @@ export function makeLighting({
   flushCamera.updateMatrixWorld(true);
   if (reversed) enableCameraReversedDepth(flushCamera, true);
   const flushTarget = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  // The flush render only exists to run three.js's shadow pass. Its colour pass still draws the
+  // objects that skip frustum culling (sky, shader warm-up meshes); with their own materials, the
+  // receivers would sample a cascade whose map is the render target being written (RGBA, not the
+  // depth texture), an invalid draw. A texture-less material makes that pass trivial and valid;
+  // the shadow pass picks its depth materials from object.material and ignores the override.
+  const flushMaterial = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
   // Shadow-map targets with a depth texture. three.js renders into the target as usual (packed
   // depth colour + depth buffer); between renders, `shadow.map` is swapped for a view whose
   // `texture` is that depth texture, so the receivers' directionalShadowMap uniforms get a
@@ -225,9 +231,12 @@ export function makeLighting({
     flushCamera.layers.enable(layer);
     for (const root of casterRoots) scene.add(root);
     renderer.shadowMap.needsUpdate = true;
+    const override = scene.overrideMaterial;
+    scene.overrideMaterial = flushMaterial;
     try {
       renderer.render(scene, flushCamera);
     } finally {
+      scene.overrideMaterial = override;
       renderer.shadowMap.needsUpdate = false;
       for (const root of casterRoots) scene.remove(root);
     }

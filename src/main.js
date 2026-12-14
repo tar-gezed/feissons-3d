@@ -517,10 +517,12 @@ async function init() {
       try {
         // Pre-warm both motion (SMAA/FXAA + non-MSAA + uA2c=0) and still (MSAA4 + GTAO/CS + uA2c=1)
         // rendering paths & FBOs during #loading so Flight #01 Frame 0 has zero cold GPU stalls.
+        // Shadows first: a receiver drawn before its cascade exists samples a placeholder texture
+        // through its sampler2DShadow, which WebGL rejects.
+        lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = true;
         post.scale = 1;
         post.render();
-        lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = false;
         post.scale = 1;
         post.aoImmediate = true;
@@ -791,6 +793,7 @@ async function init() {
         camera: () => camera,
         geo,
         treeMegas: treeSystem.treeMegas,
+        lighting,
       });
     }
 
