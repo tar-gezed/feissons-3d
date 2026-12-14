@@ -1093,6 +1093,12 @@ SMOOTH_NORMAL_TYPES = {"plaster", "sandstone", "asphalt", "dirt"}
 NORMAL_WEBP_QUALITY = 92
 ROUGHNESS_WEBP_QUALITY = 85
 ALPINE_WEBP_QUALITY = 88
+# Fixed sun direction (x, y, z), un-normalised: MUST equal `sunDirection` in src/world/grids.js
+# (tests/unit/sunBake.test.js checks it). The alpine maps bake the terrain's own shadows for it.
+SUN_DIRECTION = (-0.77, 0.60, 0.50)
+# Records what alpine_{core,mid,far}.webp were baked from; tests/unit/sunBake.test.js fails when the
+# terrain grids or the sun change without `python scripts/build_assets.py --bake-alpine`.
+ALPINE_BAKE_STAMP = ROOT / "scripts" / "alpine-bake-stamp.json"
 M4A_HTTP_BUDGET_BYTES = 10 * 1024 * 1024  # Historical M4a Brotli ceiling (before .bin.gz on GH Pages)
 M5E_WIRE_BUDGET_BYTES = 11 * 1024 * 1024  # 11.000 MB GH Pages wire ceiling (gzip text + .bin.gz + WebP)
 M5E_DISK_BUDGET_BYTES = 12 * 1024 * 1024  # 12.000 MB lean dist/ disk ceiling (no .br/.gz sidecar bloat)
@@ -1318,7 +1324,7 @@ def bake_alpine_maps() -> list[Path]:
             h[in_core] = _sample_grid_vec(core_g, qx[in_core], qz[in_core])
         return h
 
-    sun = np.array([-0.77, 0.60, 0.50], dtype=np.float64)
+    sun = np.array(SUN_DIRECTION, dtype=np.float64)
     sun /= np.linalg.norm(sun)
     horiz_len = math.hypot(sun[0], sun[2])
     sun_dx = sun[0] / horiz_len
@@ -1388,7 +1394,23 @@ def bake_alpine_maps() -> list[Path]:
         out_paths.append(out_path)
 
     bake_terrain_micro_relief()
+    write_alpine_bake_stamp(t_meta, out_paths)
     return out_paths
+
+
+def write_alpine_bake_stamp(meta_terrain: dict, out_paths: list[Path]) -> None:
+    """SHA-256 of the decompressed terrain grids and of the baked maps, plus the sun direction."""
+    stamp = {
+        "note": "Written by `python scripts/build_assets.py --bake-alpine`; checked by tests/unit/sunBake.test.js.",
+        "sun": list(SUN_DIRECTION),
+        "terrain": {
+            key: hashlib.sha256(read_bin_or_gz(TERRAIN_DIR / meta_terrain[key]["file"])).hexdigest()
+            for key in ("far", "mid", "core")
+        },
+        "maps": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in out_paths},
+    }
+    ALPINE_BAKE_STAMP.write_text(json.dumps(stamp, indent=2) + "\n", encoding="utf-8")
+    print(f"  {ALPINE_BAKE_STAMP.relative_to(ROOT)} written")
 
 
 def bake_textures_webp() -> None:

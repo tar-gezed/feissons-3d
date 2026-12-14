@@ -1,0 +1,18 @@
+{
+  "note": "Written by `python scripts/build_assets.py --bake-alpine`; checked by tests/unit/sunBake.test.js.",
+  "sun": [
+    -0.77,
+    0.6,
+    0.5
+  ],
+  "terrain": {
+    "far": "dd10aed138ed88e67553fa413e7ff3056c0e5b11c735a83b62dc8c30fd7b51c1",
+    "mid": "972d61fc79a3db2dd80e0f7d65f88c3dafec7cb49bbee819e0d65efd3f71fce2",
+    "core": "a3006e67612d521c33b5fca0f2a092b0b9aec0baf650d921a74c65b758f54a53"
+  },
+  "maps": {
+    "alpine_core.webp": "a1976f101a87fd86b8ee119f656f52d57c3ebe4c6c4df3a7adeac17636263d3c",
+    "alpine_mid.webp": "b9843eddd401804e18dcfe1e995966f1631e923839004a443b6ed4cda3e18906",
+    "alpine_far.webp": "ca589ed9fffab54a411ef01dd81728bbb68e0e038e0a3519bb5e376d83aa1b91"
+  }
+}

@@ -71,11 +71,11 @@ Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatical
 
 | Profile | Target Hardware | Key Characteristics |
 |---|---|---|
-| `pc-high` (alias `desktop`) | Dedicated desktop GPU | `pixelRatio: 1.65`, `shadowMapSize: 2048`, `terrainShaderMode: "full"`, `msaa4` + still GTAO/Contact Shadows, full `lod` distances (`treeFar: 10000`) |
-| `pc-office` | Integrated laptop / office GPU | `pixelRatio: 1.25`, `shadowMapSize: 1024`, `terrainShaderMode: "fast"`, `smaa` / `fxaa`, Contact Shadows only, `contextBuildingsDistance: 5000` |
-| `phone-high` | Flagship mobile / tablet | `pixelRatio: 2.0`, `shadowMapSize: 1536`, `terrainShaderMode: "fast"`, `msaa4` + GTAO/Contact Shadows, `releaseCpuCopies: true` |
-| `phone-mid` | Mid-range smartphone | `pixelRatio: 1.65`, `shadowMapSize: 1024`, `smaa` / `fxaa`, AO disabled, `treeFar: 6500`, `contextBuildingsDistance: 3000` |
-| `phone-low` (alias `mobile`) | Entry-level / thermal-throttled phone | `pixelRatio: 1.35`, `shadowMapSize: 1024`, `fxaa` / `none`, `contextBuildingsEnabled: false`, `treeNear: 200`, `treeFar: 5000` |
+| `pc-high` (alias `desktop`) | Dedicated desktop GPU | `pixelRatio: 1.65`, shadow cascades `4096`/`2048`/`2048`, sun bake `8192x4096`, `terrainShaderMode: "full"`, `msaa4` + still GTAO/Contact Shadows, full `lod` distances (`treeFar: 10000`) |
+| `pc-office` | Integrated laptop / office GPU | `pixelRatio: 1.25`, shadow cascades `4096`/`1536`/`2048`, sun bake `8192x4096`, `terrainShaderMode: "fast"`, `smaa` / `fxaa`, Contact Shadows only, `contextBuildingsDistance: 5000` |
+| `phone-high` | Flagship mobile / tablet | `pixelRatio: 2.0`, shadow cascades `2048`/`2048`/`2048`, sun bake `8192x4096`, `terrainShaderMode: "fast"`, `msaa4` + GTAO/Contact Shadows, `releaseCpuCopies: true` |
+| `phone-mid` | Mid-range smartphone | `pixelRatio: 1.65`, shadow cascades `2048`/`1536`/`2048`, sun bake `4096x4096`, `smaa` / `fxaa`, AO disabled, `treeFar: 6500`, `contextBuildingsDistance: 3000` |
+| `phone-low` (alias `mobile`) | Entry-level / thermal-throttled phone | `pixelRatio: 1.35`, shadow cascades `2048`/`1024`/`2048`, sun bake `4096x4096`, `fxaa` / `none`, `contextBuildingsEnabled: false`, `treeNear: 200`, `treeFar: 5000` |
 
 ## Automation & Inspection API (`window.alpine`)
 
