@@ -23,7 +23,10 @@ grass=mix(grass,meadow,grassCover*.96);
 float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
 grass=mix(grass,mix(vec3(dot(grass,vec3(.30,.59,.11))),grass,.5)*vec3(1.10,1.,.95)+vec3(.010,.008,.010),topDown*.75);
 float forest=smoothstep(.12,.64,mask.r);
-vec3 forestFloor=mix(vec3(.069,.083,.037),vec3(.136,.139,.060),patches);
+// Forest floor: the far end of the near terrain's (terrainFrag.glsl), the floor between the trees
+// mostly hidden by their trunks and crowns.
+float needles=smoothstep(.40,.90,patches)*.2;
+vec3 forestFloor=mix(grass*vec3(.50,.58,.44),vec3(.118,.104,.058),needles);
 vec3 surface=mix(grass,forestFloor,forest*.92);
 float strata=sin(vWorld.y*.61+xz.x*.072+xz.y*.034+(wide-.5)*7.)*.5+.5;
 vec3 rock=mix(vec3(.172,.161,.142),vec3(.319,.301,.266),patches*.54+strata*.28);

@@ -23,6 +23,8 @@ export const qualityProfiles = {
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "full",
+    // 3D grass blades around a camera near the ground (foliage/grass.js).
+    grassBlades: true,
     treeNear: 370,
     treeFade: [6300, 9300],
     treeFar: 10000,

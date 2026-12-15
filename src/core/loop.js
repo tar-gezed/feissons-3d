@@ -23,6 +23,7 @@ export function createLoop({
   viewpoints,
   governor = null,
   beforeRender = () => {},
+  keepAnimating = () => false,
 }) {
   const reducedFlightMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // Layout of the stage and of the interface boxes the labels avoid. Reading it in the render
@@ -235,7 +236,7 @@ export function createLoop({
         hidden: typeof document !== "undefined" ? document.hidden : false,
       });
       if (!cameraState.cameraFlight) drawGeographicLabels();
-      if (cameraState.cameraFlight || exploring || pendingTrees > 0 || post.isSettling?.()) {
+      if (cameraState.cameraFlight || exploring || pendingTrees > 0 || post.isSettling?.() || keepAnimating()) {
         autoScheduledNext = true;
         invalidate(true);
       }

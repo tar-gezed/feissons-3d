@@ -398,6 +398,23 @@ export async function terrainMaterial({
         "vec3 tgT=gT-normal*dot(gT,normal);",
         "normal=normalize(normal-tgT*tMicroStrength);",
       ].join("\n");
+  // The 8 m baked terrain shade is sampled per vertex: it keeps the fragment shader within 16
+  // texture units with the three sun shadow maps (world/lighting.js).
+  const alpineVertex = [
+    "uniform sampler2D uAlpineCore,uAlpineMid;",
+    "uniform vec4 uBox0,uBox1;",
+    "varying vec2 vAlpineShade;",
+    "float vEdge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}",
+    "vec2 vAlpine(sampler2D tex,vec2 xz,vec4 box){return textureLod(tex,clamp((xz-box.xy)/(box.zw-box.xy),0.,1.),0.).rg;}",
+    "",
+  ].join("\n");
+  const alpineShadeAt = (xz) =>
+    [
+      `{vec2 axz=${xz};`,
+      "float aMid=smoothstep(0.,35.,vEdge(axz,uBox1));",
+      "vAlpineShade=aMid<1.?mix(vAlpine(uAlpineMid,axz,uBox0),vAlpine(uAlpineCore,axz,uBox1),aMid):vAlpine(uAlpineCore,axz,uBox1);}",
+    ].join("\n");
+  const alpineTransform = alpineShadeAt("(modelMatrix*vec4(transformed,1.)).xz");
   const material = physical(
     { color: 0xffffff, roughness: 0.98 },
     {
@@ -405,21 +422,8 @@ export async function terrainMaterial({
       uniforms,
       declarations,
       fragment: terrainFragGLSL,
-      // The 8 m baked terrain shade is sampled per vertex: it keeps the fragment shader within 16
-      // texture units with the three sun shadow maps (world/lighting.js).
-      vertex: [
-        "uniform sampler2D uAlpineCore,uAlpineMid;",
-        "uniform vec4 uBox0,uBox1;",
-        "varying vec2 vAlpineShade;",
-        "float vEdge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}",
-        "vec2 vAlpine(sampler2D tex,vec2 xz,vec4 box){return textureLod(tex,clamp((xz-box.xy)/(box.zw-box.xy),0.,1.),0.).rg;}",
-        "",
-      ].join("\n"),
-      transform: [
-        "{vec2 axz=(modelMatrix*vec4(transformed,1.)).xz;",
-        "float aMid=smoothstep(0.,35.,vEdge(axz,uBox1));",
-        "vAlpineShade=aMid<1.?mix(vAlpine(uAlpineMid,axz,uBox0),vAlpine(uAlpineCore,axz,uBox1),aMid):vAlpine(uAlpineCore,axz,uBox1);}",
-      ].join("\n"),
+      vertex: alpineVertex,
+      transform: alpineTransform,
       normalMaps,
       lightsEnd: [
         // alpineShadowCover: shadow-map coverage of this fragment (threeCompat sun cascades).
@@ -433,6 +437,21 @@ export async function terrainMaterial({
       ].join("\n"),
     }
   );
+  // Unlit variant for the 3D grass (foliage/grass.js): writes the ground albedo, seen from the side,
+  // and the blade cover. Built on first use: only the profiles with grass compile it.
+  let albedoMaterial = null;
+  const makeAlbedoMaterial = () =>
+    (albedoMaterial ??= physical(
+      { color: 0xffffff, roughness: 0.98 },
+      {
+        key: (isFast ? "procedural geographical terrain fast" : "procedural geographical terrain") + " albedo",
+        uniforms,
+        declarations: "#define TERRAIN_ALBEDO_BAKE\n" + declarations,
+        fragment: terrainFragGLSL,
+        vertex: alpineVertex,
+        transform: alpineTransform,
+      }
+    ));
   const farMaterial = terrainFarMaterial({
     geo,
     landMid: textures[0],
@@ -449,6 +468,8 @@ export async function terrainMaterial({
     forestFarTexture,
     groundDetail,
     roadDetailUniforms,
+    // For the 3D grass, which reads the same baked sun and valley shade as the ground.
+    grassGround: { makeAlbedoMaterial, uniforms, alpineVertex, alpineShadeAt, sunBakeDeclarations },
   };
 }
 
@@ -848,7 +869,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
     renderer,
   });
   await chargement.phase("terrain");
-  const [{ material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms }, meshResults] =
+  const [{ material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms, grassGround }, meshResults] =
     await Promise.all([matPromise, runWorkerMeshJobs(pool, jobs)]);
   meshResults.sort((a, b) => a.id - b.id);
   for (const res of meshResults) {
@@ -871,6 +892,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
     forestFarTexture,
     groundDetail,
     roadDetailUniforms,
+    grassGround,
   };
 }
 

@@ -49,9 +49,20 @@ grass*=1.+sward.g*.34;
 // Seen from above, the thatch and soil between the blades show: the sward looks olive and paler
 // (drone photos). At grazing angles only the blade sides do: deep green (Street View).
 float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
+#ifdef TERRAIN_ALBEDO_BAKE
+// The 3D grass bake (foliage/grass.js) wants the blades' colour, seen from the side.
+topDown=0.;
+#endif
 grass=mix(grass,mix(vec3(dot(grass,vec3(.30,.59,.11))),grass,.5)*vec3(1.10,1.,.95)+vec3(.010,.008,.010),topDown*.75);
 float forest=smoothstep(.12,.64,mask.r);
-vec3 forestFloor=mix(vec3(.069,.083,.037),vec3(.136,.139,.060),patches);
+// Forest floor. The IGN forest polygons also take in clearings, edges and open larch woods, where
+// the photos show grass between the trees (the canopy and its baked shadows darken the rest): a
+// mossier, darker sward of the same green as the meadows, with patches of needle litter. Further
+// away the trunks and crowns hide the floor between the trees: the woods darken to the deep green
+// of the drone photos (terrainFar.glsl takes the far end).
+float needles=smoothstep(.40,.90,patches)*.5;
+float woodsAway=smoothstep(120.,900.,distance(cameraPosition,vWorld));
+vec3 forestFloor=mix(grass*mix(vec3(.84,.90,.78),vec3(.50,.58,.44),woodsAway),vec3(.118,.104,.058),needles*(1.-woodsAway*.6));
 vec3 surface=mix(grass,forestFloor,forest*.92);
 float strata=sin(vWorld.y*.61+xz.x*.072+xz.y*.034+(wide-.5)*7.)*.5+.5;
 vec3 rock=mix(vec3(.172,.161,.142),vec3(.319,.301,.266),patches*.54+strata*.28);
@@ -144,3 +155,10 @@ float tMicroRoad=roadCover;
 float tMicroCliff=max(cliffs,alpine);
 float tMicroDetail=detail;
 float tMicroAO=1.;
+#ifdef TERRAIN_ALBEDO_BAKE
+// 3D grass bake (foliage/grass.js): the ground colour under the blades and where they grow.
+float bladeCover=(1.-forest*.55)*(1.-cliffs)*(1.-roadCover)*(1.-alpine)*(1.-snow)*(1.-grove);
+if(verges)bladeCover*=1.-roadWear.b*.69;
+gl_FragColor=vec4(diffuseColor.rgb,bladeCover);
+return;
+#endif

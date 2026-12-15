@@ -38,6 +38,7 @@ import {
 } from "./world/grids.js";
 import { addDerivedTerrainPatches, applyTerrainEdits } from "./world/edits.js";
 import { addTerrain, addRoadsideTerrainStage2 } from "./world/terrain.js";
+import { createGrass } from "./foliage/grass.js";
 import { sunBakePages } from "./world/sunBake.js";
 import { makeSky } from "./world/sky.js";
 import {
@@ -302,7 +303,13 @@ async function init() {
 
     await gridsSyncedPromise;
     await phaseStep("textures");
-    const { material: terrainMat, farMaterial: farMat, groundDetail, roadDetailUniforms } = await addTerrain({
+    const {
+      material: terrainMat,
+      farMaterial: farMat,
+      groundDetail,
+      roadDetailUniforms,
+      grassGround,
+    } = await addTerrain({
       geo,
       textureURLs,
       roadDetail,
@@ -430,6 +437,16 @@ async function init() {
       bindBuildings(buildingCtx);
       bindFacades({ batches, geo });
     };
+    // 3D grass blades near the ground (profiles with `grassBlades`); not shadow casters.
+    const grass = createGrass({
+      renderer,
+      quality,
+      grassGround,
+      landscape,
+      terrainMaterial: terrainMat,
+      blockers: [architecture, groundCover],
+      parent: stageGroup,
+    });
     contextBuildings = createContextBuildingSystem({
       quality,
       architecture,
@@ -437,6 +454,7 @@ async function init() {
         restoreStageBindings();
         stageGroup.updateMatrixWorld(true);
         lighting.invalidateShadows();
+        grass.invalidate();
         loop?.invalidate();
       },
     });
@@ -463,7 +481,12 @@ async function init() {
       cameraPose,
       viewpoints,
       governor,
-      beforeRender: (moving) => lighting.updateShadows(camera, cameraState.viewTarget, { moving }),
+      beforeRender: (moving) => {
+        grass.update(camera);
+        lighting.updateShadows(camera, cameraState.viewTarget, { moving });
+      },
+      // The wind in the grass: frames keep coming while the blades are drawn.
+      keepAnimating: () => grass.active,
     });
     let controls = null;
     const flights = createFlightController({
@@ -694,6 +717,7 @@ async function init() {
           freezeMatrices(foliage);
           stageGroup.updateMatrixWorld(true);
           lighting.invalidateShadows();
+          grass.invalidate();
           treeSystem.updateTreeLevels(camera);
           contextBuildings.updateContextBuildings(camera);
           activePool?.terminate();
@@ -730,6 +754,7 @@ async function init() {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
         contextBuildings.updateContextBuildings(camera);
+        grass.update(camera);
         lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = false;
         post.scale = 1;
@@ -740,6 +765,7 @@ async function init() {
         camera.updateMatrixWorld();
         treeSystem.updateTreeLevels(camera);
         contextBuildings.updateContextBuildings(camera);
+        grass.update(camera);
         lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = false;
         post.scale = 1;
@@ -760,6 +786,7 @@ async function init() {
         updateBearing(camera);
         treeSystem.updateTreeLevels(camera);
         contextBuildings.updateContextBuildings(camera);
+        grass.update(camera);
         lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = false;
         post.scale = 1;
@@ -801,6 +828,8 @@ async function init() {
         geo,
         treeMegas: treeSystem.treeMegas,
         lighting,
+        grass,
+        THREE: T,
       });
     }
 
