@@ -61,7 +61,7 @@ Press number keys `1` through `9` (or click any preset button in the `#chrome` H
 ### Deep-Link URL Parameters
 
 - `?quality=<profile>` — Force and lock a rendering profile (disables adaptive downgrade)
-- `?bench` (or `?bench=pc-office,pc-low`) — Measure this machine: the page reloads itself once per desktop profile (`auto`, `pc-high`, `pc-mid`, `pc-office`, `pc-low` by default), flies the nine views, walks a village street and flies over the village, then shows a table (fps, frame-time p90, share of frames over 33 ms, GPU time) and the raw JSON to copy. Leave the window in front and untouched for the 4–6 minutes it takes.
+- `?bench` (or `?bench=pc-office,pc-low`) — Measure this machine: the page reloads itself once per profile of its ladder (`auto`, then `pc-high`, `pc-mid`, `pc-office`, `pc-low` on a computer or `phone-ultra`, `phone-high`, `phone-mid`, `phone-low` on a phone or tablet), flies the nine views, walks a village street and flies over the village (the bench moves the camera itself, also on touch screens), measures the GPU once with the probe used for masked GPUs, then shows a table (fps, frame-time p90, share of frames over 33 ms, GPU time) and the raw JSON to copy. Leave the window in front and untouched for the 4–6 minutes it takes.
 - `?view=<id>` — Start directly on a named viewpoint (`panorama`..`vanoise`)
 - `?pose=x,y,z,tx,ty,tz[,fov]` or `#pose=...` — Open at an exact camera pose
 - `?debug` (or `?debug=1`) — Expose raw Three.js internals (`renderer`, `scene`, `camera`, `geo`, `treeMegas`) on `window.alpine` in production builds
@@ -77,6 +77,7 @@ Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatical
 | `pc-mid` | GTX 1650 / 1060, RTX 3050 Laptop, Radeon 780M / 890M, Arc A380, Intel Arc iGPU | `pixelRatio: 1.5`, clipmap `2048` (no fine level), no GTAO / grass, `smaa` / `fxaa`, distant tree geometry from 4 km, `treeFar: 9500` |
 | `pc-office` | Iris Xe, Radeon 680M / Vega iGPU, Apple M1 / M2 | `pixelRatio: 1.25` (motion frames from 0.75x), clipmap refreshed when the camera stops, `terrainShaderMode: "fast"`, `smaa` / `fxaa`, distant tree geometry from 2.6 km, `treeFar: 7500`, `contextBuildingsDistance: 4000` |
 | `pc-low` | UHD / HD Graphics, software rendering (SwiftShader, WARP, llvmpipe) | `pixelRatio: 1.0`, sun bake `4096x4096`, `fxaa` / `none`, distant tree geometry from 1.6 km, `treeFar: 6000`, `contextBuildingsDistance: 2500` |
+| `phone-ultra` | Snapdragon 8 Elite / Dimensity 9400-class phone, 8 GB | Same settings as `pc-high` (`pixelRatio: 1.65`, 4096 shadow clipmap, full terrain shader, grass blades, `msaa4` + GTAO), plus `releaseCpuCopies: true`; steps down to `phone-high` below about 38 fps |
 | `phone-high` | Flagship mobile / tablet | `pixelRatio: 2.0`, shadow cascades `2048`/`2048`/`2048`, sun bake `8192x4096`, `terrainShaderMode: "fast"`, `msaa4` + GTAO/Contact Shadows, `releaseCpuCopies: true` |
 | `phone-mid` | Mid-range smartphone | `pixelRatio: 1.65`, shadow cascades `2048`/`1536`/`2048`, sun bake `4096x4096`, `smaa` / `fxaa`, AO disabled, `treeFar: 6500`, `contextBuildingsDistance: 3000` |
 | `phone-low` (alias `mobile`) | Entry-level / thermal-throttled phone | `pixelRatio: 1.35`, shadow cascades `2048`/`1024`/`2048`, sun bake `4096x4096`, `fxaa` / `none`, `contextBuildingsEnabled: false`, `treeNear: 200`, `treeFar: 5000` |

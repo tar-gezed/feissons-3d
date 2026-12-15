@@ -1,4 +1,5 @@
-// In-app benchmark: open the page with ?bench to measure this machine under each desktop profile.
+// In-app benchmark: open the page with ?bench to measure this machine under each profile of its
+// ladder (desktop or phone).
 //
 // Each profile is measured in its own page load (several settings only apply at load): the page
 // reloads itself with ?quality=<profile>&benchStep=<i>, flies the nine views, walks a village street
@@ -6,14 +7,23 @@
 // without ?quality (with the runtime governor active). The results stay in sessionStorage across
 // the reloads; the last page shows a table and the raw JSON to copy.
 //
-//   ?bench                    auto, pc-high, pc-mid, pc-office, pc-low
+//   ?bench                    auto, then pc-high, pc-mid, pc-office, pc-low (computers) or
+//                             phone-ultra, phone-high, phone-mid, phone-low (phones and tablets)
 //   ?bench=pc-office,pc-low   only these
+//
+// The GPU probe of core/gpuProbe.js also runs once, so that its score can be checked against the
+// score of a named GPU (core/gpuTier.js).
 //
 // Frames are those the render loop draws (it draws only while something moves). GPU times come from
 // EXT_disjoint_timer_query_webgl2 when the browser exposes it.
 
+import { mobileDevice } from "./quality.js";
+import { probeGpu, probeScore } from "./gpuProbe.js";
+
 const STORE = "feissons-bench";
-const DEFAULT_PROFILES = ["auto", "pc-high", "pc-mid", "pc-office", "pc-low"];
+const DEFAULT_PROFILES = mobileDevice
+  ? ["auto", "phone-ultra", "phone-high", "phone-mid", "phone-low"]
+  : ["auto", "pc-high", "pc-mid", "pc-office", "pc-low"];
 const ROUTE = ["house", "church", "cross", "stone", "chapel", "mairie", "hall", "vanoise", "panorama"];
 
 function readState() {
@@ -159,20 +169,13 @@ function summarise(frames, durationMs) {
   };
 }
 
-function holdKeys(keys, ms) {
-  for (const key of keys) document.dispatchEvent(new KeyboardEvent("keydown", { key, code: `Key${key.toUpperCase()}` }));
-  return wait(ms).then(() => {
-    for (const key of keys) document.dispatchEvent(new KeyboardEvent("keyup", { key, code: `Key${key.toUpperCase()}` }));
-  });
-}
-
 async function waitFlight(cameraState) {
   const t0 = performance.now();
   while (cameraState.cameraFlight && performance.now() - t0 < 15000) await wait(50);
 }
 
 async function runScenarios(ctx, probe) {
-  const { setView, pose, ground, cameraState } = ctx;
+  const { setView, pose, walk, ground, cameraState } = ctx;
   const out = {};
   setView("panorama");
   await wait(1500);
@@ -197,7 +200,9 @@ async function runScenarios(ctx, probe) {
     await wait(800);
     probe.start();
     t0 = performance.now();
-    await holdKeys(["w"], 5000);
+    // Forward at the speed of a held W key, driven by the bench rather than by key events (on a
+    // touch screen the keys do not move the camera).
+    await walk(5000);
     await wait(300);
     out[name] = summarise(await probe.stop(), performance.now() - t0);
   }
@@ -207,7 +212,9 @@ async function runScenarios(ctx, probe) {
 function machineInfo(ctx) {
   const gl = ctx.renderer.getContext();
   const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+  const probe = probeGpu(gl);
   return {
+    probe: probe && { ...probe, score: probeScore(probe) },
     renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
     userAgent: navigator.userAgent,
     screen: `${screen.width}x${screen.height}@${devicePixelRatio}`,
@@ -317,11 +324,12 @@ export async function runBench(ctx) {
     return;
   }
   const tag = showProgress(state, index);
+  // The machine (and the GPU probe) before the first scenarios, on a GPU that has not heated up.
+  state.machine ??= machineInfo(ctx);
   const probe = createProbe(ctx);
   await wait(2000);
   const scenarios = await runScenarios(ctx, probe);
   const status = ctx.governor.getStatus();
-  state.machine ??= machineInfo(ctx);
   state.results.push({
     requested: state.profiles[index],
     quality: status.baseQuality,

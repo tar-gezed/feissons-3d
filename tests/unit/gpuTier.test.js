@@ -28,6 +28,27 @@ describe("gpuScore", () => {
     for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThan(order[i - 1]);
   });
 
+  it("scores phone GPUs on the same scale, in order", () => {
+    const gles = (vendor, name) => `ANGLE (${vendor}, ${name}, OpenGL ES 3.2)`;
+    const order = [
+      gles("ARM", "Mali-G52 MC2"),
+      gles("Qualcomm", "Adreno (TM) 619"),
+      gles("Qualcomm", "Adreno (TM) 642L"),
+      gles("Qualcomm", "Adreno (TM) 650"),
+      gles("ARM", "Mali-G710 MC10"),
+      gles("Qualcomm", "Adreno (TM) 740"),
+      gles("Qualcomm", "Adreno (TM) 750"),
+      gles("Qualcomm", "Adreno (TM) 830"),
+      gles("Qualcomm", "Adreno (TM) 840"),
+    ].map(gpuScore);
+    for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThan(order[i - 1]);
+    // An Adreno 840 sits with an Apple M2, an Adreno 642L below an Iris Xe.
+    expect(gpuScore(gles("Qualcomm", "Adreno (TM) 840"))).toBeGreaterThan(gpuScore("Apple M2"));
+    expect(gpuScore(gles("Qualcomm", "Adreno (TM) 642L"))).toBeLessThan(gpuScore(angle("Intel", "Intel(R) Iris(R) Xe Graphics")));
+    // Windows on Arm keeps its own scores.
+    expect(gpuScore("Qualcomm(R) Adreno(TM) X1-85 GPU")).toBe(2);
+  });
+
   it("tells laptop parts from desktop parts of the same name", () => {
     expect(gpuScore(angle("NVIDIA", "NVIDIA GeForce RTX 4070 Laptop GPU"))).toBeLessThan(
       gpuScore(angle("NVIDIA", "NVIDIA GeForce RTX 4070"))

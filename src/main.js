@@ -894,6 +894,7 @@ async function init() {
             cameraState,
             setView: flights.setView,
             pose: alpineApi.pose,
+            walk: controls.walkForward,
             ground,
             detection: qualityDetection(),
           })

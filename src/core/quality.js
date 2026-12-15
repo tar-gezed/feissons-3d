@@ -1,4 +1,5 @@
 import { gpuScore } from "./gpuTier.js";
+import { probeGpu, probeScore } from "./gpuProbe.js";
 
 // Rendering profiles. Desktops: "pc-high" ("desktop") is the reference rendering and keeps every
 // original setting; "pc-ultra" is identical for now and reserved for the costlier additions to come
@@ -151,6 +152,9 @@ export const qualityProfiles = {
     gtaoEnabled: false,
     contactShadowsEnabled: false,
   },
+  // Flagship phones (Snapdragon 8 Elite, Dimensity 9400 and up): the pc-high rendering. Only the
+  // CPU copies of the geometry are dropped once uploaded (memory; a lost context then reloads).
+  "phone-ultra": { ...PC_HIGH, name: "phone-ultra", releaseCpuCopies: true },
   "phone-high": {
     name: "phone-high",
     pixelRatio: 2.0,
@@ -246,7 +250,7 @@ export const qualityProfiles = {
 // Best first. The governor steps down a ladder, never across.
 export const QUALITY_LADDERS = {
   desktop: ["pc-ultra", "pc-high", "pc-mid", "pc-office", "pc-low"],
-  mobile: ["phone-high", "phone-mid", "phone-low"],
+  mobile: ["phone-ultra", "phone-high", "phone-mid", "phone-low"],
 };
 
 const QUALITY_ALIASES = {
@@ -335,8 +339,8 @@ export function screenPixels({
  * Desktop profile for a WebGL renderer string and a screen size in physical pixels. Also returns
  * why: the GPU score (null for an unknown or masked GPU), the pixel factor and the effective score.
  */
-export function classifyDesktop({ renderer = "", pixels = REFERENCE_PIXELS } = {}) {
-  const score = gpuScore(renderer);
+export function classifyDesktop({ renderer = "", pixels = REFERENCE_PIXELS, measuredScore = null } = {}) {
+  const score = gpuScore(renderer) ?? measuredScore;
   const pixelFactor = +Math.min(2.2, Math.max(0.6, (pixels / REFERENCE_PIXELS) ** PIXEL_EXPONENT)).toFixed(2);
   if (score === null) {
     // Unknown GPU: conservative, since the governor only steps down.
@@ -350,6 +354,60 @@ export function classifyDesktop({ renderer = "", pixels = REFERENCE_PIXELS } = {
   return { profile, tier, score, pixelFactor, effectiveScore };
 }
 
+// Phones by GPU score (core/gpuTier.js): phone-ultra from the Snapdragon 8 Elite / Dimensity 9400
+// class (an Adreno 840 holds pc-high's 60 fps with the dynamic resolution at 98 %, tools/perf and
+// the ?bench of a Find X9 Ultra); the other tiers are first chosen by GPU family (below), the
+// scores only place GPUs no pattern names and the GPUs measured by core/gpuProbe.js.
+export const MOBILE_TIER_SCORES = [
+  ["phone-ultra", 2.5],
+  ["phone-high", 1],
+  ["phone-mid", 0.4],
+  ["phone-low", 0],
+];
+// phone-ultra keeps pc-high's 4096 shadow maps and 8192 sun atlas: not below 8 GB (the most
+// navigator.deviceMemory reports).
+const PHONE_ULTRA_MIN_MEMORY = 8;
+
+/** Renderer strings that name no GPU: masked by the browser (Brave, Safari on iOS) or unknown. */
+export function rendererNeedsProbe(renderer, mobile = mobileDevice) {
+  const gpu = String(renderer ?? "").trim();
+  if (/swiftshader|llvmpipe|softpipe|lavapipe|basic render|\bwarp\b/i.test(gpu)) return false;
+  if (/^apple gpu$|metal renderer: apple gpu/i.test(gpu)) return mobile;
+  return gpuScore(gpu) === null;
+}
+
+function classifyMobile({ gpu, uaStr, mem, cores, dpr, measuredScore }) {
+  if (/swiftshader|llvmpipe|softpipe/i.test(gpu) || (mem !== null && mem <= 4)) return "phone-low";
+  const named = !rendererNeedsProbe(gpu, true);
+  const score = named ? gpuScore(gpu) : measuredScore;
+  const byScore = () => {
+    const tier = MOBILE_TIER_SCORES.find(([, min]) => score >= min)[0];
+    return tier === "phone-ultra" && mem !== null && mem < PHONE_ULTRA_MIN_MEMORY ? "phone-high" : tier;
+  };
+  if (!named) {
+    // Masked GPU: its measured score, else the former rules (an iPhone is a phone-mid).
+    if (score !== null && score !== undefined) return byScore();
+    if (/apple\s*gpu/i.test(gpu) && /iphone|ipad/i.test(uaStr) && (dpr >= 3 || cores >= 6)) return "phone-mid";
+    return "phone-low";
+  }
+  if (
+    /powervr|\bmali-t|\bmali-g(31|52|57|68|71|72|76)\b|\badreno\b[^0-9]*([1-5]\d\d|6[0-4]\d)\b|\bxclipse\s*5\d\d\b/i.test(gpu) &&
+    !/powervr.*(dxt|d-series)/i.test(gpu)
+  ) {
+    return "phone-low";
+  }
+  if (
+    /\bimmortalis\b|\bmali-g(715|720|725|925)\b|\badreno\b[^0-9]*(74\d|7[5-9]\d|8\d\d)\b|\bxclipse\s*(940|950)\b/i.test(gpu)
+  ) {
+    return score >= MOBILE_TIER_SCORES[0][1] ? byScore() : "phone-high";
+  }
+  if (/\badreno\b[^0-9]*(6[5-9]\d|7[0-3]\d)\b|\bmali-g(77|78|610|710)\b|\bxclipse\s*920\b/i.test(gpu)) {
+    return "phone-mid";
+  }
+  // A known GPU no family pattern names (Mali-G1, Tensor G5's PowerVR DXT…): by its score.
+  return score !== null ? byScore() : "phone-low";
+}
+
 export function detectQuality({
   search = typeof location !== "undefined" ? location.search : "",
   ua,
@@ -359,6 +417,7 @@ export function detectQuality({
   hardwareConcurrency,
   dpr = typeof devicePixelRatio !== "undefined" ? devicePixelRatio : 1,
   pixels,
+  measuredScore = null,
 } = {}) {
   const explicit = parseQualityParam(search);
   if (explicit) return explicit;
@@ -371,42 +430,22 @@ export function detectQuality({
       : mobileDevice);
 
   const gpu = String(renderer ?? "").trim();
+  // Brave randomises navigator.deviceMemory and hardwareConcurrency per site (a Find X9 Ultra with
+  // 16 GB reads 4 GB and 4 cores on one site, 8 and 8 on another): unknown there.
+  const farbled = /^brave$/i.test(gpu) || (typeof navigator !== "undefined" && Boolean(navigator.brave));
   const mem =
     deviceMemory !== undefined
       ? deviceMemory
-      : typeof navigator !== "undefined"
+      : typeof navigator !== "undefined" && !farbled
         ? navigator.deviceMemory ?? null
         : null;
   const cores =
     hardwareConcurrency ??
     (typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 4 : 4);
 
-  if (mobile) {
-    if (
-      /swiftshader|llvmpipe|softpipe|powervr|\bmali-t|\bmali-g(31|52|57|68|71|72|76)\b|\badreno\b[^0-9]*([1-5]\d\d|6[0-4]\d)\b|\bxclipse\s*5\d\d\b/i.test(
-        gpu
-      ) ||
-      (mem !== null && mem <= 4)
-    ) {
-      return qualityProfiles["phone-low"];
-    }
-    if (
-      /\bimmortalis\b|\bmali-g(715|720|725|925)\b|\badreno\b[^0-9]*(74\d|7[5-9]\d|8\d\d)\b|\bxclipse\s*(940|950)\b/i.test(
-        gpu
-      )
-    ) {
-      return qualityProfiles["phone-high"];
-    }
-    if (
-      /\badreno\b[^0-9]*(6[5-9]\d|7[0-3]\d)\b|\bmali-g(77|78|610|710)\b|\bxclipse\s*920\b/i.test(gpu) ||
-      (/apple\s*gpu/i.test(gpu) && /iphone|ipad/i.test(uaStr) && (dpr >= 3 || cores >= 6))
-    ) {
-      return qualityProfiles["phone-mid"];
-    }
-    return qualityProfiles["phone-low"];
-  }
+  if (mobile) return qualityProfiles[classifyMobile({ gpu, uaStr, mem, cores, dpr, measuredScore })];
 
-  return qualityProfiles[classifyDesktop({ renderer: gpu, pixels: pixels ?? screenPixels({ dpr }) }).profile];
+  return qualityProfiles[classifyDesktop({ renderer: gpu, pixels: pixels ?? screenPixels({ dpr }), measuredScore }).profile];
 }
 
 // Remembered governor fallbacks. The runtime governor only changes what a profile sets at run time
@@ -498,15 +537,63 @@ export function qualityDetection() {
   return { ...detection };
 }
 
+// GPU probe results (core/gpuProbe.js) are kept for 30 days per device and browser. A phone GPU
+// that has just woken up measures low (its clock rises under load): the first PROBE_SAMPLES visits
+// each measure again (about 0.8 s while the scene loads) and the best result counts; later visits
+// reuse it. The key leaves out navigator.hardwareConcurrency, which Brave randomises.
+const PROBE_KEY = "feissons-gpu-probe";
+const PROBE_MAX_AGE = 30 * 24 * 3600 * 1000;
+const PROBE_SAMPLES = 3;
+
+function probeCacheKey(renderer) {
+  if (typeof navigator === "undefined") return renderer;
+  const s = typeof screen !== "undefined" ? `${screen.width}x${screen.height}` : "";
+  return [renderer, navigator.userAgent, s].join("|");
+}
+
+/**
+ * The measured GPU score for a renderer string that names no GPU: the best of the samples kept
+ * for this device, measuring on `gl` (`measure`) while there are fewer than PROBE_SAMPLES. null
+ * when the probe could not run and nothing is kept.
+ */
+export function measuredGpuScore({ renderer, gl, storage = globalThis.localStorage, now = Date.now(), measure = probeGpu }) {
+  const key = probeCacheKey(renderer);
+  let cached = null;
+  try {
+    const entry = JSON.parse(storage?.getItem(PROBE_KEY) ?? "null");
+    // The score is recomputed from the kept rates, so that a new calibration applies at once.
+    const score = probeScore(entry?.result);
+    if (entry?.key === key && now - entry.at >= 0 && now - entry.at < PROBE_MAX_AGE && score !== null) cached = { ...entry, score };
+  } catch {
+    // unreadable entry: measure again
+  }
+  if (cached && cached.samples >= PROBE_SAMPLES) return { ...cached.result, score: cached.score, samples: cached.samples, cached: true };
+  const result = gl ? measure(gl) : null;
+  const score = probeScore(result);
+  if (score === null) return cached ? { ...cached.result, score: cached.score, samples: cached.samples, cached: true } : null;
+  const best = cached && cached.score >= score ? { score: cached.score, result: cached.result } : { score, result };
+  const samples = (cached?.samples ?? 0) + 1;
+  try {
+    storage?.setItem(PROBE_KEY, JSON.stringify({ key, ...best, samples, at: cached?.at ?? now }));
+  } catch {
+    // storage full or blocked: measured again next time
+  }
+  return { ...best.result, score: best.score, measured: score, samples, cached: false };
+}
+
 // Resolve WebGL-backed auto-detection once on the main WebGL2 context without creating a throwaway
 // context at module evaluation time. No-op when ?quality= explicitly selected a valid profile.
+// When the renderer string names no GPU, the GPU is measured on `gl` first (core/gpuProbe.js, which
+// restores the context state it changes).
 export function resolveAutoQuality(gl, { storage = globalThis.localStorage } = {}) {
   const renderer = readRendererString(gl);
   if (explicitQuality) {
     detection = { profile: quality.name, locked: true, renderer };
     return quality;
   }
-  const detected = detectQuality({ renderer });
+  const probe = rendererNeedsProbe(renderer) ? measuredGpuScore({ renderer, gl, storage }) : null;
+  const measuredScore = probe?.score ?? null;
+  const detected = detectQuality({ renderer, measuredScore });
   const ladder = ladderOf(detected.name);
   const remembered = rememberedFallback({ renderer, storage });
   const useRemembered = Boolean(
@@ -514,13 +601,14 @@ export function resolveAutoQuality(gl, { storage = globalThis.localStorage } = {
   );
   const profile = useRemembered ? qualityProfiles[remembered] : detected;
   applyQualityProfile(profile);
-  const desktop = mobileDevice ? {} : classifyDesktop({ renderer, pixels: screenPixels() });
+  const desktop = mobileDevice ? {} : classifyDesktop({ renderer, pixels: screenPixels(), measuredScore });
   detection = {
     renderer,
-    score: desktop.score ?? null,
+    score: mobileDevice ? (rendererNeedsProbe(renderer) ? measuredScore : gpuScore(renderer)) : desktop.score ?? null,
     pixelFactor: desktop.pixelFactor ?? null,
     effectiveScore: desktop.effectiveScore ?? null,
     tier: desktop.tier ?? null,
+    probe,
     detected: detected.name,
     remembered: useRemembered ? remembered : null,
     profile: profile.name,
@@ -533,6 +621,8 @@ export function resolveAutoQuality(gl, { storage = globalThis.localStorage } = {
 // ladder has none. pc-ultra and pc-high keep the original pc-high budget (about 38 fps).
 const GOVERNOR_BUDGETS = {
   "pc-ultra": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
+  // Steps down to phone-high below about 38 fps, like pc-high (a phone that heats up).
+  "phone-ultra": { budgetMs: 26, badStreakNeeded: 14, stillCpuMinMs: 24 },
   "pc-high": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
   "pc-mid": { budgetMs: 30, badStreakNeeded: 18, stillCpuMinMs: 26 },
   "pc-office": { budgetMs: 36, badStreakNeeded: 18, stillCpuMinMs: 30 },

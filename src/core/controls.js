@@ -49,6 +49,9 @@ export function createControls({
   let lastExploreFrame = null;
   let fastExplore = false;
   let dragging = null;
+  // Scripted walk (core/bench.js): moves the free camera forward like a held W key until this time,
+  // on any device (the keys only move the camera with a mouse; touch screens have no walk keys).
+  let walkUntil = 0;
 
   const exploreDirection = new T.Vector3();
   const exploreOffset = new T.Vector3();
@@ -56,6 +59,7 @@ export function createControls({
 
   function clearCameraKeys() {
     heldCameraKeys.clear();
+    walkUntil = 0;
     lastExploreFrame = null;
     fastExplore = false;
   }
@@ -101,14 +105,18 @@ export function createControls({
   }
 
   function advanceExploration(now) {
-    if (!heldCameraKeys.size) return false;
-    if (document.hidden || sceneBlocked() || !desktopCamera.matches) {
+    const walking = performance.now() < walkUntil;
+    if (!heldCameraKeys.size && !walking) {
+      lastExploreFrame = null;
+      return false;
+    }
+    if (!walking && (document.hidden || sceneBlocked() || !desktopCamera.matches)) {
       clearCameraKeys();
       return false;
     }
     const dt = lastExploreFrame === null ? 1 / 60 : clamp((now - lastExploreFrame) / 1000, 0, 0.075);
     lastExploreFrame = now;
-    const actions = new Set(heldCameraKeys.values());
+    const actions = walking ? new Set(["forward"]) : new Set(heldCameraKeys.values());
     const axis = (plus, minus) => Number(actions.has(plus)) - Number(actions.has(minus));
     const forward = axis("forward", "back");
     const side = axis("right", "left");
@@ -359,8 +367,18 @@ export function createControls({
     window.addEventListener("resize", loop.resize);
   }
 
+  /** Walks the free camera forward for `ms` (the speed of a held W key); resolves when done. */
+  function walkForward(ms) {
+    startExploration();
+    walkUntil = performance.now() + ms;
+    lastExploreFrame = null;
+    loop.invalidate();
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
   return {
     clearCameraKeys,
+    walkForward,
     finishExploration,
     startExploration,
     advanceExploration,

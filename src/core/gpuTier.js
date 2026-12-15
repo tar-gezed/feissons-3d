@@ -176,13 +176,78 @@ const APPLE = [
   [/m1\b/, 2],
 ];
 
+// Phone and tablet GPUs (also in ARM Chromebooks and Windows on Arm). Scores from 3DMark Wild
+// Life Extreme peak results (Geekerwan / SOCPK chart, UL) divided by 2600, the ratio of an Apple M1
+// or M2 between the two benchmarks, so that phones and computers share one scale. Renderer strings:
+//   Chrome, Android:  "ANGLE (Qualcomm, Adreno (TM) 642L, OpenGL ES 3.2)", "ANGLE (ARM, Mali-G78, …)",
+//                     "ANGLE (Samsung Electronics Co., Ltd., Xclipse 940, …)", "Immortalis-G925"
+//   Safari, iOS:      "Apple GPU" (masked: measured instead, core/gpuProbe.js)
+const MOBILE = [
+  // Windows on Arm (Snapdragon X) and Snapdragon compute platforms, before the phone Adrenos.
+  [/adreno.*x1-?85|x1e|x elite/, 2],
+  [/adreno.*x\d/, 1.4],
+  [/adreno.*\b8cx\b|adreno.*\b69\d\b/, 0.6],
+  // Adreno: 840 Snapdragon 8 Elite Gen 5, 830 8 Elite, 829 8 Gen 5, 825 8s Gen 4, 750 8 Gen 3,
+  // 740 8 Gen 2, 735 8s Gen 3, 732 7+ Gen 3, 730 8 (+) Gen 1, 725 7+ Gen 2, 722/720 7 Gen 3,
+  // 710 7s Gen 2, 660 888, 650 865/870, 644 7 Gen 1, 642(L) 780G/778G, 640 855, 630 845, 619 695.
+  [/adreno\D*(8[4-9]\d|9\d\d)\b/, 3],
+  [/adreno\D*83\d\b/, 2.65],
+  [/adreno\D*829\b/, 2.2],
+  [/adreno\D*82\d\b/, 1.7],
+  [/adreno\D*8\d\d\b/, 0.7],
+  [/adreno\D*75\d\b/, 2],
+  [/adreno\D*74\d\b/, 1.45],
+  [/adreno\D*73[5-9]\b/, 1.25],
+  [/adreno\D*73[1-4]\b/, 1.2],
+  [/adreno\D*730\b/, 1.05],
+  [/adreno\D*72[5-9]\b/, 0.75],
+  [/adreno\D*71\d\b/, 0.3],
+  [/adreno\D*7\d\d\b/, 0.5],
+  [/adreno\D*66\d\b/, 0.6],
+  [/adreno\D*65\d\b/, 0.45],
+  [/adreno\D*64[0-4]\b/, 0.3],
+  [/adreno\D*642l\b/, 0.27],
+  [/adreno\D*(63\d|64\d)/, 0.2],
+  [/adreno\D*6[12]\d\b/, 0.12],
+  [/adreno\D*6\d\d\b/, 0.08],
+  [/adreno/, 0.04],
+  // Arm: Mali-G1-Ultra Dimensity 9500, Immortalis-G925 9400, -G720 9300, -G715 9200; Mali-G720 8400,
+  // G715 Tensor G3/G4, G710 Dimensity 9000 / Tensor G2, G610/G615 Dimensity 8x00, G78 Exynos 2100 /
+  // Tensor, G77 Dimensity 1200, G76 Kirin 990, G68 Dimensity 1080, G57 Dimensity 700, G52 Helio G85.
+  [/mali-?g1-?ultra/, 3.2],
+  [/mali-?g1-?premium/, 1.6],
+  [/mali-?g1/, 0.8],
+  [/(?=.*immortalis)(?=.*9\d\d)/, 2.75],
+  [/(?=.*immortalis)(?=.*72\d)/, 2.25],
+  [/immortalis/, 1.5],
+  [/mali-?g9\d\d/, 2],
+  [/mali-?g72\d/, 1.6],
+  [/mali-?g71[5-9]/, 1],
+  [/mali-?g710/, 0.85],
+  [/mali-?g6[1-9]\d/, 0.6],
+  [/mali-?g78/, 0.7],
+  [/mali-?g77/, 0.5],
+  [/mali-?g76/, 0.27],
+  [/mali-?g68/, 0.25],
+  [/mali-?g57/, 0.13],
+  [/mali-?g72/, 0.12],
+  [/mali-?g71/, 0.1],
+  [/mali-?g52/, 0.07],
+  [/mali/, 0.04],
+  // Samsung Xclipse (AMD RDNA): 950 Exynos 2500, 940 2400, 920 2200, 5x0 Exynos 1380-1580.
+  [/xclipse\s*9[5-9]\d/, 1.9],
+  [/xclipse\s*94\d/, 1.7],
+  [/xclipse\s*9\d\d/, 0.8],
+  [/xclipse/, 0.35],
+  // PowerVR: D-Series DXT in the Tensor G5, older Rogue / B-Series in entry phones.
+  [/powervr.*(dxt|d-series)/, 1],
+  [/powervr.*(bxm|cxt|b-series|c-series)/, 0.15],
+  [/powervr|videocore/, 0.04],
+];
+
 const OTHERS = [
   // Software rasterisers: the GPU is emulated on the CPU.
   [/swiftshader|llvmpipe|softpipe|lavapipe|microsoft basic render|\bwarp\b/, 0.15],
-  // Windows on Arm (Snapdragon X) and ARM Chromebooks.
-  [/adreno.*x1-?85|x1e|x elite/, 2],
-  [/adreno.*x1/, 1.4],
-  [/adreno|mali|powervr|immortalis|videocore/, 0.6],
 ];
 
 // Firefox reports coarse buckets ("…, or similar", dom/canvas/SanitizeRenderer.cpp): every NVIDIA
@@ -223,9 +288,11 @@ export function gpuScore(renderer) {
     const bucket = FIREFOX_BUCKETS.find(([pattern]) => pattern.test(s));
     if (bucket && bucket[1] !== null) return bucket[1];
   }
-  const table = /swiftshader|llvmpipe|softpipe|lavapipe|basic render|\bwarp\b|adreno|mali|powervr|immortalis|videocore/.test(s)
+  const table = /swiftshader|llvmpipe|softpipe|lavapipe|basic render|\bwarp\b/.test(s)
     ? OTHERS
-    : /apple\s*m\d/.test(s)
+    : /adreno|mali|powervr|immortalis|videocore|xclipse/.test(s)
+      ? MOBILE
+      : /apple\s*m\d/.test(s)
       ? APPLE
       : /nvidia|geforce|quadro|rtx|gtx|titan|\bmx\s*\d/.test(s)
         ? NVIDIA

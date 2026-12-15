@@ -9,9 +9,12 @@ import {
   qualityProfiles,
   QUALITY_LADDERS,
   recordFallback,
+  measuredGpuScore,
   rememberedFallback,
+  rendererNeedsProbe,
   screenPixels,
 } from "../../src/core/quality.js";
+import { probeScore, PROBE_REFERENCES } from "../../src/core/gpuProbe.js";
 
 const FHD = 1920 * 1080;
 const desktop = (renderer, pixels = FHD) =>
@@ -159,6 +162,101 @@ describe("detectQuality", () => {
     );
   });
 });
+
+describe("phone-ultra and masked GPUs", () => {
+  const phone = (renderer, deviceMemory = 8, measuredScore = null, ua = "Mozilla/5.0 (Linux; Android 10; K)") =>
+    detectQuality({ search: "", isMobile: true, renderer, deviceMemory, measuredScore, ua }).name;
+
+  it("gives the flagship GPUs phone-ultra, from 8 GB", () => {
+    expect(phone("ANGLE (Qualcomm, Adreno (TM) 840, OpenGL ES 3.2)")).toBe("phone-ultra");
+    expect(phone("ANGLE (Qualcomm, Adreno (TM) 830, OpenGL ES 3.2)")).toBe("phone-ultra");
+    expect(phone("ANGLE (ARM, Immortalis-G925 MC12, OpenGL ES 3.2)")).toBe("phone-ultra");
+    expect(phone("ANGLE (ARM, Mali-G1-Ultra MC12, OpenGL ES 3.2)")).toBe("phone-ultra");
+    expect(phone("ANGLE (Qualcomm, Adreno (TM) 840, OpenGL ES 3.2)", null)).toBe("phone-ultra");
+    // Below 8 GB the flagships stay at phone-high, below 6 GB (reported as 4) at phone-low.
+    expect(phone("ANGLE (Qualcomm, Adreno (TM) 840, OpenGL ES 3.2)", 6)).toBe("phone-high");
+    expect(phone("ANGLE (Qualcomm, Adreno (TM) 840, OpenGL ES 3.2)", 4)).toBe("phone-low");
+    // The previous flagships keep phone-high.
+    expect(phone("ANGLE (Qualcomm, Adreno (TM) 750, OpenGL ES 3.2)")).toBe("phone-high");
+    expect(phone("ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)")).toBe("phone-high");
+    expect(phone("ANGLE (ARM, Immortalis-G720 MC12, OpenGL ES 3.2)")).toBe("phone-high");
+    expect(phone("ANGLE (Samsung Electronics Co., Ltd., Xclipse 940, OpenGL ES 3.2)")).toBe("phone-high");
+  });
+
+  it("places GPUs no family pattern names by their score", () => {
+    expect(phone("ANGLE (ARM, Mali-G1-Premium MC10, OpenGL ES 3.2)")).toBe("phone-high");
+    expect(phone("ANGLE (ARM, Mali-G1-Pro MC6, OpenGL ES 3.2)")).toBe("phone-mid");
+    expect(phone("ANGLE (Imagination Technologies, PowerVR D-Series DXT-48-1536, OpenGL ES 3.2)")).toBe("phone-high");
+    expect(phone("ANGLE (Imagination Technologies, PowerVR Rogue GE8320, OpenGL ES 3.2)")).toBe("phone-low");
+  });
+
+  it("measures the GPUs the browser does not name", () => {
+    expect(rendererNeedsProbe("Brave", true)).toBe(true);
+    expect(rendererNeedsProbe("", true)).toBe(true);
+    expect(rendererNeedsProbe("Apple GPU", true)).toBe(true);
+    expect(rendererNeedsProbe("Apple GPU", false)).toBe(false);
+    expect(rendererNeedsProbe("ANGLE (Qualcomm, Adreno (TM) 642L, OpenGL ES 3.2)", true)).toBe(false);
+    expect(rendererNeedsProbe("Google SwiftShader", true)).toBe(false);
+    // A masked GPU is placed by its measured score, and without one as before (phone-low, iPhone mid).
+    expect(phone("Brave", 8, 3)).toBe("phone-ultra");
+    expect(phone("Brave", 8, 1.5)).toBe("phone-high");
+    expect(phone("Brave", 8, 0.5)).toBe("phone-mid");
+    expect(phone("Brave", 8, 0.2)).toBe("phone-low");
+    expect(phone("Brave", 4, 3)).toBe("phone-low");
+    expect(phone("Brave")).toBe("phone-low");
+    const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)";
+    expect(detectQuality({ isMobile: true, renderer: "Apple GPU", deviceMemory: null, ua: iphone, dpr: 3 }).name).toBe("phone-mid");
+    expect(phone("Apple GPU", null, 2.6, iphone)).toBe("phone-ultra");
+    // On a computer a masked GPU gets its measured score instead of the unknown-GPU default.
+    expect(classifyDesktop({ renderer: "Brave", pixels: FHD, measuredScore: 1.2 })).toMatchObject({ profile: "pc-office", score: 1.2 });
+    expect(classifyDesktop({ renderer: "Brave", pixels: FHD, measuredScore: 13 })).toMatchObject({ profile: "pc-high", tier: "pc-ultra" });
+  });
+
+  it("turns a probe result into a score on the gpuTier scale", () => {
+    expect(probeScore(null)).toBeNull();
+    expect(probeScore({ geometry: 0, fill: 10 })).toBeNull();
+    // Each reference maps back to its own score; faster probes score higher.
+    for (const [throughput, score] of PROBE_REFERENCES) {
+      expect(probeScore({ geometry: throughput, fill: throughput })).toBeCloseTo(score, 1);
+    }
+    const scores = [10, 100, 1000, 10000, 100000].map((t) => probeScore({ geometry: t, fill: t }));
+    for (let i = 1; i < scores.length; i++) expect(scores[i]).toBeGreaterThan(scores[i - 1]);
+  });
+
+  it("measures on the first three visits, keeps the best, then reuses it for 30 days", () => {
+    const store = new Map();
+    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+    const [throughput] = PROBE_REFERENCES[PROBE_REFERENCES.length - 1];
+    // A GPU that warms up from one visit to the next: 50 %, 100 %, then 80 % of the reference.
+    const rates = [0.5, 1, 0.8, 0.9].map((f) => throughput * f);
+    let runs = 0;
+    const measure = () => ({ geometry: rates[runs], fill: rates[runs++], ms: 800 });
+    const visit = (now) => measuredGpuScore({ renderer: "Brave", gl: {}, storage, now, measure });
+    const first = visit(1000);
+    expect(first).toMatchObject({ cached: false, samples: 1 });
+    const second = visit(2000);
+    expect(second).toMatchObject({ cached: false, samples: 2 });
+    expect(second.score).toBeGreaterThan(first.score);
+    const third = visit(3000);
+    expect(third).toMatchObject({ cached: false, samples: 3, score: second.score });
+    expect(visit(4000)).toMatchObject({ cached: true, samples: 3, score: second.score });
+    // The kept rates are scored with the current calibration, not the score stored with them.
+    store.set("feissons-gpu-probe", JSON.stringify({ ...JSON.parse(store.get("feissons-gpu-probe")), score: 99 }));
+    expect(visit(4500).score).toBe(second.score);
+    expect(runs).toBe(3);
+    // After 30 days the samples start again.
+    expect(visit(1000 + 31 * 24 * 3600 * 1000)).toMatchObject({ cached: false, samples: 1 });
+    // A failed probe gives no score and caches nothing; no storage still measures.
+    expect(measuredGpuScore({ renderer: "Other", gl: {}, storage: new Map(), measure: () => null })).toBeNull();
+    expect(measuredGpuScore({ renderer: "Brave", gl: {}, storage: null, now: 1000, measure: () => ({ geometry: throughput, fill: throughput }) })).toMatchObject({ cached: false, samples: 1 });
+  });
+
+  it("ignores the memory Brave reports", () => {
+    // Brave randomises navigator.deviceMemory: a masked "Brave" renderer reading 4 GB is not held to phone-low.
+    expect(detectQuality({ search: "", isMobile: true, renderer: "Brave", measuredScore: 3 }).name).toBe("phone-ultra");
+  });
+});
+
 
 describe("quality profiles", () => {
   it("keeps pc-high as the reference and pc-ultra identical to it for now", () => {
