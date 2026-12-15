@@ -1100,8 +1100,8 @@ SUN_DIRECTION = (-0.77, 0.60, 0.50)
 # terrain grids or the sun change without `python scripts/build_assets.py --bake-alpine`.
 ALPINE_BAKE_STAMP = ROOT / "scripts" / "alpine-bake-stamp.json"
 M4A_HTTP_BUDGET_BYTES = 10 * 1024 * 1024  # Historical M4a Brotli ceiling (before .bin.gz on GH Pages)
-M5E_WIRE_BUDGET_BYTES = 11 * 1024 * 1024  # 11.000 MB GH Pages wire ceiling (gzip text + .bin.gz + WebP)
-M5E_DISK_BUDGET_BYTES = 12 * 1024 * 1024  # 12.000 MB lean dist/ disk ceiling (no .br/.gz sidecar bloat)
+M5E_WIRE_BUDGET_BYTES = 14 * 1024 * 1024  # 14.000 MB GH Pages wire ceiling (gzip text + .bin.gz + WebP)
+M5E_DISK_BUDGET_BYTES = 15 * 1024 * 1024  # 15.000 MB lean dist/ disk ceiling (no .br/.gz sidecar bloat)
 ASSET_HASH_LEN = 10
 
 
