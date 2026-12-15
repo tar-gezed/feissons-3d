@@ -183,6 +183,7 @@ h1 em{font-weight:400;color:#f4d5ab}
 .crest-ticks .is-passed::after{opacity:1}
 .loading-quips{display:grid;justify-items:center;margin:22px auto 0;padding:0;list-style:none;max-width:540px;font:italic 21px/1.25 var(--display);color:var(--cream);letter-spacing:.005em}
 .loading-quips li{grid-area:1/1;opacity:0;will-change:opacity,transform}
+.loading-note{max-width:520px;margin:14px auto 0;font-size:13px;line-height:1.45;color:#f0c9a0}
 .loading-step{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:12px 0 0;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#c9bfad}
 .loading-icon{width:18px;height:18px;flex:none;color:var(--gold)}
 .loading-error{display:grid;gap:10px;justify-items:center;margin:22px auto 0;max-width:500px}
@@ -335,6 +336,10 @@ dialog::backdrop{background:#080d10bb;backdrop-filter:blur(5px)}
       <nav class="dock" id="views" aria-label="Points de vue de la scène"></nav>
       <div class="meta"><span>© IGN · BD ORTHO, BD TOPO, LiDAR HD, RGE ALTI · © contributeurs OpenStreetMap</span><span><span id="orbit-camera-hint">Glisser : tourner · Pincer ou molette : zoom · Deux doigts : déplacer</span><span id="free-camera-hint">Flèches · ZQSD · WASD : explorer</span></span></div>
     </div>
+    <div class="stage2-toast" id="software-toast" role="status" aria-live="polite" hidden>
+      <span>Rendu sans carte graphique : activez l'accélération matérielle du navigateur pour un affichage fluide.</span>
+      <button type="button" class="control stage2-dismiss" id="software-dismiss" aria-label="Fermer">×</button>
+    </div>
     <div class="stage2-toast" id="stage2-toast" role="status" aria-live="polite" hidden>
       <span id="stage2-toast-msg">Détails lointains indisponibles.</span>
       <button type="button" class="control" id="stage2-retry">Réessayer</button>
@@ -373,6 +378,7 @@ dialog::backdrop{background:#080d10bb;backdrop-filter:blur(5px)}
         </div>
       </div>
       <ol class="loading-quips" id="loading-quips" aria-hidden="true"></ol>
+      <p class="loading-note" id="loading-software" hidden>Ce navigateur dessine la 3D sans la carte graphique : le chargement et l'affichage seront très lents. Activez l'accélération matérielle dans ses paramètres, puis rechargez la page.</p>
       <p class="loading-step" role="status"><svg class="loading-icon" id="loading-icon" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"></svg><span id="progress">Lecture des relevés IGN et LiDAR</span></p>
     </div>
   </section>

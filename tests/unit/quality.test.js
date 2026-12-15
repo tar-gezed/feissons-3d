@@ -1,62 +1,146 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  applyQualityProfile,
+  classifyDesktop,
   createQualityGovernor,
   detectQuality,
+  parseQualityOverrides,
   parseQualityParam,
   qualityProfiles,
+  QUALITY_LADDERS,
+  recordFallback,
+  rememberedFallback,
+  screenPixels,
 } from "../../src/core/quality.js";
+
+const FHD = 1920 * 1080;
+const desktop = (renderer, pixels = FHD) =>
+  detectQuality({ search: "", isMobile: false, renderer, hardwareConcurrency: 8, deviceMemory: 16, pixels }).name;
+// Tier of the GPU on the ladder (pc-ultra GPUs get the pc-high profile while pc-ultra is a copy of it).
+const tierOf = (renderer, pixels = FHD) => classifyDesktop({ renderer, pixels }).tier;
 
 describe("detectQuality", () => {
   it("respects explicit ?quality= profile names and aliases", () => {
     expect(parseQualityParam("?quality=desktop")?.name).toBe("pc-high");
     expect(parseQualityParam("?quality=mobile")?.name).toBe("phone-low");
-    expect(parseQualityParam("?quality=pc-office")?.name).toBe("pc-office");
+    for (const name of QUALITY_LADDERS.desktop) expect(parseQualityParam(`?quality=${name}`)?.name).toBe(name);
     expect(parseQualityParam("?quality=phone-mid")?.name).toBe("phone-mid");
     expect(detectQuality({ search: "?quality=pc-office", renderer: "NVIDIA GeForce RTX 4060" }).name).toBe("pc-office");
   });
 
-  it("classifies entry-level discrete GPUs and modern iGPUs as pc-office, not pc-high", () => {
-    const officeRenderers = [
-      "ANGLE (NVIDIA, NVIDIA GeForce MX450 Direct3D11 vs_5_0 ps_5_0)",
-      "NVIDIA GeForce MX150",
-      "NVIDIA GeForce GT 1030",
-      "NVIDIA GeForce GT 730",
-      "NVIDIA GeForce GTX 750 Ti",
-      "NVIDIA GeForce GTX 960M",
-      "NVIDIA Quadro P400",
-      "AMD Radeon R5 Graphics",
-      "AMD Radeon R7 240",
-      "AMD Radeon HD 8570D",
-      "AMD Radeon(TM) Graphics",
-      "AMD Radeon Graphics",
-      "Intel(R) UHD Graphics 630",
-      "Intel(R) Iris(R) Xe Graphics",
-      "Intel(R) Graphics",
-      "Intel(R) Arc(TM) Graphics",
-      "Google SwiftShader",
-      "",
-      "Unknown Virtual Adapter",
-    ];
-    for (const renderer of officeRenderers) {
-      expect(detectQuality({ isMobile: false, renderer, hardwareConcurrency: 8, deviceMemory: 16 }).name).toBe(
-        "pc-office"
-      );
+  it("places desktop GPUs on the five-tier ladder (1920x1080)", () => {
+    const expected = {
+      "pc-ultra": [
+        "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x00002484) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti Direct3D11 vs_5_0 ps_5_0)",
+        "NVIDIA GeForce RTX 4080 SUPER",
+        "AMD Radeon RX 6800 XT",
+        "Intel(R) Arc(TM) A770 Graphics",
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+      ],
+      "pc-high": [
+        "NVIDIA GeForce RTX 3060",
+        "NVIDIA GeForce GTX 1660 SUPER",
+        "NVIDIA GeForce RTX 2060",
+        "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "AMD Radeon RX 6600",
+        "NVIDIA GeForce GTX 1070",
+        "Apple M2 Pro",
+        "NVIDIA GeForce GTX 980, or similar",
+      ],
+      "pc-mid": [
+        "NVIDIA GeForce GTX 1650",
+        "NVIDIA GeForce GTX 1060 6GB",
+        "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "AMD Radeon 780M Graphics",
+        "AMD Radeon 890M",
+        "Intel(R) Arc(TM) A380 Graphics",
+        "Intel(R) Arc(TM) Graphics",
+        "Intel(R) Arc(TM) 140V GPU (16GB)",
+        "Apple M4",
+        "Apple GPU",
+        "Radeon R9 200 Series, or similar",
+      ],
+      "pc-office": [
+        "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "AMD Radeon 680M",
+        "AMD Radeon(TM) Graphics",
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+        "NVIDIA GeForce MX450",
+        "NVIDIA GeForce MX150",
+        "NVIDIA GeForce GT 1030",
+        "NVIDIA GeForce GTX 750 Ti",
+        "NVIDIA GeForce GTX 960M",
+        "NVIDIA Quadro P400",
+        "Intel(R) Graphics",
+        "Intel(R) HD Graphics, or similar",
+        "Qualcomm(R) Adreno(TM) X1-85 GPU",
+        "",
+        "Unknown Virtual Adapter",
+      ],
+      "pc-low": [
+        "Intel(R) UHD Graphics 620",
+        "Intel(R) UHD Graphics 630",
+        "Intel(R) UHD Graphics 770",
+        "Intel(R) HD Graphics 520",
+        "AMD Radeon R5 Graphics",
+        "AMD Radeon R7 240",
+        "AMD Radeon HD 8570D",
+        "NVIDIA GeForce GT 730",
+        "Google SwiftShader",
+        "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "llvmpipe (LLVM 15.0.7, 256 bits)",
+        "Microsoft Basic Render Driver",
+      ],
+    };
+    for (const [tier, renderers] of Object.entries(expected)) {
+      for (const renderer of renderers) expect([renderer, tierOf(renderer)]).toEqual([renderer, tier]);
     }
   });
 
-  it("classifies high-end discrete desktop GPUs and discrete Intel Arc as pc-high", () => {
-    const highRenderers = [
-      "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti Direct3D11 vs_5_0 ps_5_0)",
-      "NVIDIA GeForce GTX 1060 6GB",
-      "AMD Radeon RX 6700 XT",
-      "Intel(R) Arc(TM) A770 Graphics",
-      "Apple M2 Pro",
-    ];
-    for (const renderer of highRenderers) {
-      expect(detectQuality({ isMobile: false, renderer, hardwareConcurrency: 8, deviceMemory: 16 }).name).toBe(
-        "pc-high"
-      );
+  it("gives pc-ultra GPUs the pc-high profile while pc-ultra is a copy of it", () => {
+    const rtx = "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti (0x00002805) Direct3D11 vs_5_0 ps_5_0, D3D11)";
+    expect(tierOf(rtx)).toBe("pc-ultra");
+    expect(desktop(rtx)).toBe("pc-high");
+    expect(classifyDesktop({ renderer: "NVIDIA GeForce RTX 3060" })).toMatchObject({ tier: "pc-high", profile: "pc-high" });
+    const ultra = qualityProfiles["pc-ultra"];
+    try {
+      ultra.planarReflections = true;
+      expect(desktop(rtx)).toBe("pc-ultra");
+    } finally {
+      delete ultra.planarReflections;
     }
+    expect(desktop(rtx)).toBe("pc-high");
+  });
+
+  it("lowers the tier on screens with many more pixels, raises it on small ones", () => {
+    const xe = "Intel(R) Iris(R) Xe Graphics";
+    // 4K at 150 % renders up to 1.65x: far too many pixels for an Iris Xe.
+    expect(desktop(xe, screenPixels({ width: 2560, height: 1440, dpr: 1.5 }))).toBe("pc-low");
+    // A 1920x1080 laptop at 125 % (1536x864 CSS pixels) is the reference.
+    expect(desktop(xe, screenPixels({ width: 1536, height: 864, dpr: 1.25 }))).toBe("pc-office");
+    const rtx = "NVIDIA GeForce RTX 4060 Ti";
+    expect(desktop(rtx, screenPixels({ width: 2560, height: 1440, dpr: 1 }))).toBe("pc-high");
+    // Apple M1 / M2 on their MacBook Air Retina screens (1470x956 CSS pixels at 2x).
+    const air = screenPixels({ width: 1470, height: 956, dpr: 2 });
+    expect(desktop("ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)", air)).toBe("pc-office");
+    expect(desktop("ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", air)).toBe("pc-office");
+    // A GTX 1650 on a 1366x768 screen can afford pc-high's settings.
+    expect(desktop("NVIDIA GeForce GTX 1650 SUPER", screenPixels({ width: 1366, height: 768, dpr: 1 }))).toBe("pc-high");
+    // The pixel factor is bounded: a tiny window never promotes software rendering.
+    expect(classifyDesktop({ renderer: "Google SwiftShader", pixels: 320 * 240 }).profile).toBe("pc-low");
+    expect(classifyDesktop({ renderer: "Intel(R) Iris(R) Xe Graphics", pixels: 1e9 }).pixelFactor).toBe(2.2);
+  });
+
+  it("explains its choice", () => {
+    expect(classifyDesktop({ renderer: "Intel(R) Iris(R) Xe Graphics", pixels: FHD })).toEqual({
+      profile: "pc-office",
+      tier: "pc-office",
+      score: 1.3,
+      pixelFactor: 1,
+      effectiveScore: 1.3,
+    });
+    expect(classifyDesktop({ renderer: "", pixels: FHD })).toMatchObject({ profile: "pc-office", score: null });
   });
 
   it("classifies mobile GPUs accurately across phone-low, phone-mid, and phone-high", () => {
@@ -73,6 +157,56 @@ describe("detectQuality", () => {
     expect(detectQuality({ isMobile: true, renderer: "Immortalis-G720 MC12", deviceMemory: 12 }).name).toBe(
       "phone-high"
     );
+  });
+});
+
+describe("quality profiles", () => {
+  it("keeps pc-high as the reference and pc-ultra identical to it for now", () => {
+    const { name: _u, ...ultra } = qualityProfiles["pc-ultra"];
+    const { name: _h, ...high } = qualityProfiles["pc-high"];
+    expect(ultra).toEqual(high);
+    expect(high).toMatchObject({
+      pixelRatio: 1.65,
+      shadowMapSize: 4096,
+      detailShadowMapSize: 4096,
+      midShadowMapSize: 4096,
+      fineShadowMapSize: 2048,
+      detailShadowFollow: "continuous",
+      grassBlades: true,
+      treeLiteDistance: Infinity,
+      contextBuildingsDistance: Infinity,
+      aaMode: "msaa4",
+      gtaoEnabled: true,
+    });
+  });
+
+  it("lightens monotonically down the desktop ladder", () => {
+    const ladder = QUALITY_LADDERS.desktop.map((name) => qualityProfiles[name]);
+    for (let i = 1; i < ladder.length; i++) {
+      const [hi, lo] = [ladder[i - 1], ladder[i]];
+      expect(lo.pixelRatio).toBeLessThanOrEqual(hi.pixelRatio);
+      expect(lo.motionScale[0]).toBeLessThanOrEqual(hi.motionScale[0]);
+      expect(lo.treeFar).toBeLessThanOrEqual(hi.treeFar);
+      expect(lo.treeLiteDistance).toBeLessThanOrEqual(hi.treeLiteDistance);
+      expect(lo.contextBuildingsDistance).toBeLessThanOrEqual(hi.contextBuildingsDistance);
+      expect(lo.detailShadowMapSize).toBeLessThanOrEqual(hi.detailShadowMapSize);
+      expect(lo.anisotropy).toBeLessThanOrEqual(hi.anisotropy);
+    }
+  });
+
+  it("applies a profile exactly, without fields left over from the previous one", () => {
+    const target = { ...qualityProfiles["pc-high"] };
+    applyQualityProfile(qualityProfiles["pc-office"], target);
+    expect(target).toEqual(qualityProfiles["pc-office"]);
+    expect(target.grassBlades).toBeUndefined();
+    expect(target.fineShadowMapSize).toBeUndefined();
+  });
+
+  it("reads ?qset= overrides of known fields only", () => {
+    expect(parseQualityOverrides('?qset={"treeLiteDistance":2000,"bogus":1,"name":"x"}')).toEqual({
+      treeLiteDistance: 2000,
+    });
+    expect(parseQualityOverrides("?qset=not-json")).toEqual({});
   });
 });
 
@@ -147,6 +281,23 @@ describe("createQualityGovernor", () => {
     expect(onTierChange).toHaveBeenNthCalledWith(2, qualityProfiles["phone-low"]);
   });
 
+  it("walks the whole desktop ladder, skipping a tier identical to the current one", () => {
+    const onTierChange = vi.fn();
+    const gov = createQualityGovernor({ initialProfile: "pc-ultra", locked: false, onTierChange, warmupFrames: 0, cooldownFrames: 5 });
+    for (let i = 0; i < 400; i++) gov.recordFrame({ intervalMs: 80, renderCpuMs: 20, isContinuous: true });
+    // pc-ultra renders like pc-high: the first step goes straight to pc-mid.
+    expect(onTierChange.mock.calls.map(([p]) => p.name)).toEqual(["pc-mid", "pc-office", "pc-low"]);
+    expect(gov.getStatus().activeQuality).toBe("pc-low");
+  });
+
+  it("keeps a tier whose frames fit its budget", () => {
+    const onTierChange = vi.fn();
+    // 31 ms frames: over pc-mid's 30 ms budget, within pc-office's 36 ms.
+    const gov = createQualityGovernor({ initialProfile: "pc-mid", locked: false, onTierChange, warmupFrames: 0, cooldownFrames: 5 });
+    for (let i = 0; i < 300; i++) gov.recordFrame({ intervalMs: 31, renderCpuMs: 10, isContinuous: true });
+    expect(onTierChange.mock.calls.map(([p]) => p.name)).toEqual(["pc-office"]);
+  });
+
   it("never downgrades when locked by ?quality=", () => {
     const onTierChange = vi.fn();
     const gov = createQualityGovernor({
@@ -165,5 +316,41 @@ describe("createQualityGovernor", () => {
       downgraded: false,
       qualityLocked: true,
     });
+  });
+});
+
+describe("remembered fallbacks", () => {
+  const memoryStorage = () => {
+    const data = new Map();
+    return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)) };
+  };
+  const gpu = "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)";
+  const DAY = 24 * 3600 * 1000;
+
+  it("needs two separate visits that stepped down before starting lower", () => {
+    const storage = memoryStorage();
+    recordFallback({ renderer: gpu, tier: "pc-office", storage, now: 0, session: "a" });
+    // A further step in the same visit is not a confirmation.
+    recordFallback({ renderer: gpu, tier: "pc-low", storage, now: 1000, session: "a" });
+    expect(rememberedFallback({ renderer: gpu, storage, now: 2000 })).toBeNull();
+    // Another visit stepped down to pc-office only: confirmed down to pc-office, not pc-low.
+    recordFallback({ renderer: gpu, tier: "pc-office", storage, now: DAY, session: "b" });
+    expect(rememberedFallback({ renderer: gpu, storage, now: DAY + 1 })).toBe("pc-office");
+  });
+
+  it("forgets after 30 days or on another GPU", () => {
+    const storage = memoryStorage();
+    recordFallback({ renderer: gpu, tier: "pc-mid", storage, now: 0, session: "a" });
+    recordFallback({ renderer: gpu, tier: "pc-mid", storage, now: DAY, session: "b" });
+    expect(rememberedFallback({ renderer: gpu, storage, now: 2 * DAY })).toBe("pc-mid");
+    expect(rememberedFallback({ renderer: "NVIDIA GeForce RTX 3060", storage, now: 2 * DAY })).toBeNull();
+    expect(rememberedFallback({ renderer: gpu, storage, now: 32 * DAY })).toBeNull();
+  });
+
+  it("survives a missing or broken storage", () => {
+    expect(recordFallback({ renderer: gpu, tier: "pc-mid", storage: null })).toBeNull();
+    const broken = { getItem: () => "{oops", setItem: () => { throw new Error("quota"); } };
+    expect(rememberedFallback({ renderer: gpu, storage: broken })).toBeNull();
+    expect(recordFallback({ renderer: gpu, tier: "pc-mid", storage: broken })).toBeNull();
   });
 });

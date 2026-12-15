@@ -8,7 +8,7 @@ Interactive Three.js (`0.179.1`) 3D web reconstruction of **Feissons-sur-Salins*
 - **Fixed-Sun Shadows, Precomputed (`src/world/lighting.js`, `src/world/sunBake.js`)** — The sun never moves: buildings and trees cast shadows through three fixed cascades rendered once (plus a detail cascade following the camera focus), and the ground reads a sun-visibility atlas baked at load for the village, its surroundings, La Salette, the Croix de Feissons and the pierre à cupules. **After any terrain, building, tree or sun change, the precomputed shadows must be regenerated and checked** ([mandatory checklist](docs/maintenance.md#precomputed-lighting--shadows--mandatory-check), enforced in part by `npm test`).
 - **Surveyed & Procedural Village Architecture (`src/buildings/`)** — 176 detailed village buildings (plus 8,453 context buildings), barns, chapels, fountains, retaining walls, and stone/timber `facade` compositions paired with LiDAR-reconstructed `roof` meshes (`src/buildings/roofs.js`), analytic vertex ambient occlusion (`bakeArchitectureAO`), and calibrated PBR materials (`src/materials/`).
 - **Instanced Alpine Forest & Ground Cover (`src/foliage/`)** — Over 137,000 trees rendered via `InstancedMesh` LOD batches (`treeFade.glsl`, spherical crown normals, cutout LOD0 + detailed LOD1 with `alphaToCoverage` + `uA2c` on still `msaa4` frames) plus roadside props, boulders, and vegetation.
-- **Responsive Quality Scaling (`src/core/quality.js`, `src/core/loop.js`)** — Automatic GPU/viewport profile selection across five tiers (`pc-high`, `pc-office`, `phone-high`, `phone-mid`, `phone-low`) plus a runtime adaptive quality governor (`createQualityGovernor`) that steps down smoothly on sustained frame overruns, alongside dynamic monitor DPI detection (`matchMedia` DPR watcher).
+- **Responsive Quality Scaling (`src/core/quality.js`, `src/core/loop.js`)** — Automatic GPU/viewport profile selection across eight tiers (`pc-ultra`, `pc-high`, `pc-mid`, `pc-office`, `pc-low`, `phone-high`, `phone-mid`, `phone-low`), chosen on desktops from a GPU throughput score corrected for screen pixels, plus a runtime adaptive quality governor (`createQualityGovernor`) that steps down smoothly on sustained frame overruns, alongside dynamic monitor DPI detection (`matchMedia` DPR watcher).
 - **Resilient Worker Loading, Retries & Code Splitting (`src/workers/`, `src/world/fetchBinary.js`)** — Dedicated Web Workers (`terrainWorker.js`, `forestWorker.js`) fetch and decompress `.bin.gz` payloads off the main thread via `fetchWithRetry` + `DecompressionStream('gzip')`, terminate cleanly upon Stage 2 completion (`pool.terminate()`), surface a non-blocking French retry toast (`#stage2-toast`) on transient failures, and lazy-load heavy `facades/*` & `landmarks/*` chunks.
 - **Lean Static Output & CI (`.github/workflows/ci.yml`, `deploy-pages.yml`)** — Vite builds lean `dist/` (~12.2 MB on disk, ~10.7 MB GH Pages wire transfer, budgets 15 MB / 14 MB; optional `.gz`/`.br` sidecars via `VITE_PRECOMPRESS=1`), verified by ESLint, Vitest unit tests, asset budget audit, and headless Playwright smoke checks.
 
@@ -30,8 +30,10 @@ npm run audit:assets # Verify dist/ disk/wire budget & SHA-256 assetHashes
 
 Append `?quality=<profile>` to force a specific preset defined in [`src/core/quality.js`](src/core/quality.js):
 
-- **Desktop:** `pc-high` (alias `desktop`), `pc-office`
+- **Desktop:** `pc-ultra`, `pc-high` (alias `desktop`), `pc-mid`, `pc-office`, `pc-low`
 - **Mobile:** `phone-high`, `phone-mid`, `phone-low` (alias `mobile`)
+
+Append `?bench` to measure the current machine across the desktop profiles (the page reloads once per profile and ends with a table and JSON to copy).
 
 ## Controls & Runtime API
 

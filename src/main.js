@@ -6,7 +6,11 @@ import {
   createAnisotropy,
   isQualityLocked,
   createQualityGovernor,
+  applyQualityProfile,
+  qualityDetection,
+  recordFallback,
 } from "./core/quality.js";
+import { isSoftwareRenderer } from "./core/gpuTier.js";
 import {
   stage,
   scene,
@@ -235,6 +239,13 @@ async function init() {
     await phaseStep("moteur");
     const renderer = createSceneRenderer();
     resolveAutoQuality(renderer.getContext());
+    // WebGL drawn on the CPU (hardware acceleration off, blocklisted driver, VM): no profile makes the
+    // scene usable there, so say how to fix it, on the loading screen and then in a dismissible note.
+    const softwareRendering = isSoftwareRenderer(qualityDetection().renderer);
+    if (softwareRendering) {
+      console.warn("[quality] software WebGL renderer:", qualityDetection().renderer);
+      document.getElementById("loading-software")?.removeAttribute("hidden");
+    }
     const forestFarPath = textureURLs?.forestFar || geo.orthophotos?.forestFar;
     const maskedForestPromise = surveyedPromise.then(() =>
       activePool.runForest("buildMaskedForest", {
@@ -285,7 +296,8 @@ async function init() {
       initialProfile: quality.name,
       locked: isQualityLocked(),
       onTierChange: (nextProfile) => {
-        Object.assign(quality, nextProfile);
+        applyQualityProfile(nextProfile);
+        recordFallback({ renderer: qualityDetection().renderer, tier: nextProfile.name });
         post?.syncQuality(quality);
         treeSystem?.syncQuality(quality);
         resizeShadowMap(
@@ -569,6 +581,13 @@ async function init() {
     loop.setControlsReady(true);
     loop.invalidate();
     chargement.terminer();
+    if (softwareRendering) {
+      const note = document.getElementById("software-toast");
+      if (note) {
+        note.hidden = false;
+        document.getElementById("software-dismiss")?.addEventListener("click", () => (note.hidden = true), { once: true });
+      }
+    }
     updateCreditsStatistics(geo);
 
     const stage2Done = {
@@ -812,6 +831,7 @@ async function init() {
         draw: renderer.info.render,
         memory: renderer.info.memory,
         quality: quality.name,
+        detection: qualityDetection(),
         ...governor.getStatus(),
         pixelRatio: renderer.getPixelRatio(),
         motionScale: +loop.resolution.scale.toFixed(2),
@@ -829,6 +849,11 @@ async function init() {
         treeMegas: treeSystem.treeMegas,
         lighting,
         grass,
+        // Performance tooling (tools/perf/profile_bench.py): motion state, governor, post passes.
+        post,
+        loop,
+        governor,
+        cameraState,
         THREE: T,
       });
     }
@@ -855,6 +880,26 @@ async function init() {
     // Stage 2: stream roadside meshes + holed village/home swap, 8,453 near=0 context buildings,
     // and masked distant forest asynchronously without blocking Stage 1 interaction.
     activeStage2Promise = runStage2();
+
+    // ?bench: in-app benchmark of the desktop profiles (core/bench.js), loaded only on demand.
+    if (new URLSearchParams(location.search).has("bench")) {
+      activeStage2Promise
+        .then(() => import("./core/bench.js"))
+        .then(({ runBench }) =>
+          runBench({
+            renderer,
+            post,
+            quality,
+            governor,
+            cameraState,
+            setView: flights.setView,
+            pose: alpineApi.pose,
+            ground,
+            detection: qualityDetection(),
+          })
+        )
+        .catch((error) => console.error("bench failed:", error));
+    }
   } catch (error) {
     console.error(error);
     chargement.erreur(
@@ -865,4 +910,17 @@ async function init() {
   }
 }
 
-init();
+// ?bench: the first page (no benchStep) only sets the run up and the last one only shows the
+// results, both without loading the scene; each step in between loads it with its own ?quality=.
+if (new URLSearchParams(location.search).has("bench")) {
+  import("./core/bench.js")
+    .then(({ benchPage }) => {
+      if (!benchPage()) init();
+    })
+    .catch((error) => {
+      console.error("bench failed:", error);
+      init();
+    });
+} else {
+  init();
+}

@@ -61,18 +61,22 @@ Press number keys `1` through `9` (or click any preset button in the `#chrome` H
 ### Deep-Link URL Parameters
 
 - `?quality=<profile>` — Force and lock a rendering profile (disables adaptive downgrade)
+- `?bench` (or `?bench=pc-office,pc-low`) — Measure this machine: the page reloads itself once per desktop profile (`auto`, `pc-high`, `pc-mid`, `pc-office`, `pc-low` by default), flies the nine views, walks a village street and flies over the village, then shows a table (fps, frame-time p90, share of frames over 33 ms, GPU time) and the raw JSON to copy. Leave the window in front and untouched for the 4–6 minutes it takes.
 - `?view=<id>` — Start directly on a named viewpoint (`panorama`..`vanoise`)
 - `?pose=x,y,z,tx,ty,tz[,fov]` or `#pose=...` — Open at an exact camera pose
 - `?debug` (or `?debug=1`) — Expose raw Three.js internals (`renderer`, `scene`, `camera`, `geo`, `treeMegas`) on `window.alpine` in production builds
 
 ## Quality Profiles (`?quality=...`)
 
-Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatically picks an appropriate profile based on device GPU/screen hints, or can be overridden via `?quality=` (`desktop` aliases `pc-high`; `mobile` aliases `phone-low`):
+Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatically picks an appropriate profile based on device GPU/screen hints, or can be overridden via `?quality=` (`desktop` aliases `pc-high`; `mobile` aliases `phone-low`). On desktops the GPU named by WebGL gets a throughput score ([`src/core/gpuTier.js`](../src/core/gpuTier.js), ≈ 3DMark Time Spy Graphics / 1000), corrected for the screen's pixel count, and a runtime governor steps down the ladder `pc-ultra → pc-high → pc-mid → pc-office → pc-low` if frames stay too slow:
 
 | Profile | Target Hardware | Key Characteristics |
 |---|---|---|
-| `pc-high` (alias `desktop`) | Dedicated desktop GPU | `pixelRatio: 1.65`, shadow cascades `4096`/`2048`/`2048`, sun bake `8192x4096`, `terrainShaderMode: "full"`, `msaa4` + still GTAO/Contact Shadows, full `lod` distances (`treeFar: 10000`) |
-| `pc-office` | Integrated laptop / office GPU | `pixelRatio: 1.25`, shadow cascades `4096`/`1536`/`2048`, sun bake `8192x4096`, `terrainShaderMode: "fast"`, `smaa` / `fxaa`, Contact Shadows only, `contextBuildingsDistance: 5000` |
+| `pc-ultra` | RTX 3070+ / 40xx / 50xx, RX 6800 XT+, Arc A770 / B580, Apple M Max | Identical to `pc-high` for now, so auto-detection gives these GPUs `pc-high` until it gets costlier features (lightmaps, planar reflections) |
+| `pc-high` (alias `desktop`) | Mid-range dedicated GPU (GTX 1660, RTX 2060 / 3060 / 4050 Laptop, RX 6600, Apple M Pro) | `pixelRatio: 1.65`, shadow clipmap `4096`/`4096`/`2048` following the camera, sun bake `8192x4096`, `terrainShaderMode: "full"`, 3D grass, `msaa4` + still GTAO/Contact Shadows, full `lod` distances (`treeFar: 10000`) |
+| `pc-mid` | GTX 1650 / 1060, RTX 3050 Laptop, Radeon 780M / 890M, Arc A380, Intel Arc iGPU | `pixelRatio: 1.5`, clipmap `2048` (no fine level), no GTAO / grass, `smaa` / `fxaa`, distant tree geometry from 4 km, `treeFar: 9500` |
+| `pc-office` | Iris Xe, Radeon 680M / Vega iGPU, Apple M1 / M2 | `pixelRatio: 1.25` (motion frames from 0.75x), clipmap refreshed when the camera stops, `terrainShaderMode: "fast"`, `smaa` / `fxaa`, distant tree geometry from 2.6 km, `treeFar: 7500`, `contextBuildingsDistance: 4000` |
+| `pc-low` | UHD / HD Graphics, software rendering (SwiftShader, WARP, llvmpipe) | `pixelRatio: 1.0`, sun bake `4096x4096`, `fxaa` / `none`, distant tree geometry from 1.6 km, `treeFar: 6000`, `contextBuildingsDistance: 2500` |
 | `phone-high` | Flagship mobile / tablet | `pixelRatio: 2.0`, shadow cascades `2048`/`2048`/`2048`, sun bake `8192x4096`, `terrainShaderMode: "fast"`, `msaa4` + GTAO/Contact Shadows, `releaseCpuCopies: true` |
 | `phone-mid` | Mid-range smartphone | `pixelRatio: 1.65`, shadow cascades `2048`/`1536`/`2048`, sun bake `4096x4096`, `smaa` / `fxaa`, AO disabled, `treeFar: 6500`, `contextBuildingsDistance: 3000` |
 | `phone-low` (alias `mobile`) | Entry-level / thermal-throttled phone | `pixelRatio: 1.35`, shadow cascades `2048`/`1024`/`2048`, sun bake `4096x4096`, `fxaa` / `none`, `contextBuildingsEnabled: false`, `treeNear: 200`, `treeFar: 5000` |
@@ -90,7 +94,7 @@ Once initialized, the viewer exposes `window.alpine` for deterministic camera po
 - `alpine.capture()` — Render a clean frame at `scale = 1` and return a PNG data URL.
 - `alpine.render()` — Trigger an immediate synchronous frame render at `scale = 1`.
 - `alpine.ground(x, z)` — Query interpolated terrain elevation (`y` in scene datum coordinates) at `(x, z)`.
-- `alpine.diagnostics()` — Return live counts and telemetry (`buildings`, `trees`, `architecture`, `draw`, `memory`, `quality`, `baseQuality`, `activeQuality`, `downgraded`, `qualityLocked`, `pixelRatio`, `motionScale`, `treeInstances`, `depth`).
+- `alpine.diagnostics()` — Return live counts and telemetry (`buildings`, `trees`, `architecture`, `draw`, `memory`, `quality`, `detection` (renderer string, GPU score, pixel factor, effective score, detected / remembered profile), `baseQuality`, `activeQuality`, `downgraded`, `qualityLocked`, `pixelRatio`, `motionScale`, `treeInstances`, `depth`).
 - **Debug-only (`DEV` or `?debug=1`):** `alpine.camera()`, `alpine.renderer`, `alpine.scene`, `alpine.geo`, `alpine.treeMegas`.
 
 See [Architecture Overview](architecture.md#runtime-bootstrap-and-world-modules) and [Maintenance & Tooling](maintenance.md#qa-and-review-tooling) for CLI scripts that drive `window.alpine` automatically.

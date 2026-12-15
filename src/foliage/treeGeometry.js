@@ -138,7 +138,33 @@ export function treeGeometry(type, quality, variant) {
       quad([f(-1, -1), f(1, -1), f(1, 1), f(-1, 1)], patchUV, n, tint);
     }
   }
-  if (!quality) {
+  if (quality === 2) {
+    // Distant level (profiles with treeLiteDistance, trees a few pixels tall): LOD0's three side
+    // cards as one quad each over the extent of the side profile, and its middle crown patch as one
+    // quad. 8 triangles instead of 42-48; the silhouettes come from the same texture alpha.
+    const { vs, xL, xR } = SIDE_PROFILES[type];
+    const fx0 = Math.min(...xL);
+    const fx1 = Math.max(...xR);
+    const v0 = vs[0];
+    const v1 = vs[vs.length - 1];
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI + yaw;
+      const x = Math.cos(a) * atlasWidth * 0.53;
+      const z = Math.sin(a) * atlasWidth * 0.53;
+      const n = vector(-z, 0.14, x).normalize();
+      const pt = (fx, v) => [(fx * 2 - 1) * x, v, (fx * 2 - 1) * z];
+      const uvPt = (fx, v) => [fx * 0.499, v];
+      quad(
+        [pt(fx0, v0), pt(fx1, v0), pt(fx1, v1), pt(fx0, v1)],
+        [uvPt(fx0, v0), uvPt(fx1, v0), uvPt(fx1, v1), uvPt(fx0, v1)],
+        n
+      );
+    }
+    const angle = yaw + 2.39996;
+    const r = atlasWidth * (0.29 - 0.045);
+    const y = type === 1 ? 0.69 + 0.077 : 0.45 + 0.139;
+    cluster(Math.cos(angle) * r * 0.22, y, Math.sin(angle) * r * 0.22, angle, r, r * 0.84, 0, 0.82);
+  } else if (!quality) {
     const { vs, xL, xR } = SIDE_PROFILES[type];
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI + yaw;

@@ -276,13 +276,37 @@ export function createTreeSystem({
       }
       // Indexed like the batches: the same triangles in the same order, a third fewer vertices to
       // transform (each quad of a tree shares two corners), which counts with 100 k instances in view.
+      // Levels: 0 cutout LOD0, 1 detailed LOD1, 2 distant (treeLiteDistance).
       treeGeometries = Array.from({ length: 3 }, (_, type) =>
-        Array.from({ length: 2 }, (_, qLevel) =>
+        Array.from({ length: 3 }, (_, qLevel) =>
           Array.from({ length: 2 }, (_, variant) => indexedGeometry(treeGeometry(type, qLevel, variant)))
         )
       );
     })();
     return assetsPromise;
+  }
+
+  // LOD0 mesh of a mega tile. It switches to the distant geometry (same instances, same material)
+  // beyond quality.treeLiteDistance, see setMegaLite().
+  function megaTreeMesh(entry) {
+    const mesh = treeMesh(
+      treeGeometries[entry.type][0][entry.variant],
+      foliageMaterialsLow[entry.type][entry.variant],
+      entry.matrices,
+      entry.colors,
+      false
+    );
+    mesh.userData.lod0Geometry = mesh.geometry;
+    mesh.userData.liteGeometry = treeGeometries[entry.type][2][entry.variant];
+    return mesh;
+  }
+
+  function setMegaLite(mega, lite) {
+    if (Boolean(mega.lite) === lite) return;
+    mega.lite = lite;
+    for (const mesh of mega.group.children) {
+      mesh.geometry = lite ? mesh.userData.liteGeometry : mesh.userData.lod0Geometry;
+    }
   }
 
   function ingestWorkerMegas(workerMegas, buildSurveyedHigh = true) {
@@ -295,17 +319,7 @@ export function createTreeSystem({
     for (const wm of workerMegas) {
       const megaGroup = new T.Group();
       megaGroup.visible = false;
-      for (const entry of wm.lod0) {
-        megaGroup.add(
-          treeMesh(
-            treeGeometries[entry.type][0][entry.variant],
-            foliageMaterialsLow[entry.type][entry.variant],
-            entry.matrices,
-            entry.colors,
-            false
-          )
-        );
-      }
+      for (const entry of wm.lod0) megaGroup.add(megaTreeMesh(entry));
       freezeMatrices(megaGroup);
       foliage.add(megaGroup);
       megaGroup.updateMatrixWorld(true);
@@ -358,17 +372,7 @@ export function createTreeSystem({
       if (slice) await slice();
       const megaGroup = new T.Group();
       megaGroup.visible = false;
-      for (const entry of wm.lod0) {
-        megaGroup.add(
-          treeMesh(
-            treeGeometries[entry.type][0][entry.variant],
-            foliageMaterialsLow[entry.type][entry.variant],
-            entry.matrices,
-            entry.colors,
-            false
-          )
-        );
-      }
+      for (const entry of wm.lod0) megaGroup.add(megaTreeMesh(entry));
       freezeMatrices(megaGroup);
       foliage.add(megaGroup);
       megaGroup.updateMatrixWorld(true);
@@ -560,6 +564,9 @@ export function createTreeSystem({
 
   function updateTreeLevels(camera, maxBuilds = Infinity) {
     const { treeNear, treeFar, coarseTreeFar } = quality;
+    // Mega tiles beyond treeLiteDistance (centre distance, ±60 m of hysteresis) draw their trees with
+    // the 8-triangle distant geometry. Profiles without it (pc-high) never switch.
+    const liteFrom = Number.isFinite(quality.treeLiteDistance) ? quality.treeLiteDistance : Infinity;
     treeViewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     treeFrustum.setFromProjectionMatrix(treeViewProjection, camera.coordinateSystem, camera.reversedDepth);
     const cx = camera.position.x;
@@ -586,6 +593,9 @@ export function createTreeSystem({
           : distance + mega.reach < treeFar && distance - mega.reach >= treeNear
             ? "far"
             : "mixed";
+      if (state === "far" || mega.lite) {
+        setMegaLite(mega, state === "far" && distance > liteFrom + (mega.lite ? -60 : 60));
+      }
       if (state !== "mixed") {
         mega.group.visible = state === "far";
         if (mega.state !== state) {

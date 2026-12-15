@@ -1,50 +1,69 @@
-// Rendering profiles. "pc-high" ("desktop") is the reference rendering and keeps every original setting.
-// "pc-office" targets integrated / office GPUs; "phone-high", "phone-mid", and "phone-low" ("mobile")
-// scale resolution, texture filtering, shadow map size, tree distances, terrain shader complexity, and
-// context buildings for mobile GPUs. Force any profile with ?quality=<name>.
+import { gpuScore } from "./gpuTier.js";
+
+// Rendering profiles. Desktops: "pc-high" ("desktop") is the reference rendering and keeps every
+// original setting; "pc-ultra" is identical for now and reserved for the costlier additions to come
+// (lightmaps, planar reflections); "pc-mid", "pc-office" and "pc-low" lighten it step by step for
+// entry-level discrete GPUs, integrated GPUs and very weak or software renderers. Phones:
+// "phone-high", "phone-mid" and "phone-low" ("mobile"). Force any profile with ?quality=<name>.
+//
+// Where a desktop frame's GPU time goes (tools/perf/profile_bench.py, docs/maintenance.md#quality-
+// profiles--adaptive-governor): mostly the geometry of the trees (some 100 k cutout trees in view),
+// then the shadow clipmap re-rendered while the camera moves, then the pixels. The lighter profiles
+// trade, cheapest visual loss first:
+//   treeLiteDistance   mega tiles beyond it draw their trees with the 8-triangle distant geometry
+//                      instead of the 42-48 of LOD0 (foliage/treeGeometry.js);
+//   detailShadowFollow "still": the clipmap levels wait for the camera to stop (no shadow-map
+//                      render during motion) and the cascades take one hardware 2x2 PCF fetch;
+//   motionScale / motionFloor: resolution of the frames drawn while the camera moves.
+const PC_HIGH = {
+  name: "pc-high",
+  pixelRatio: 1.65,
+  motionScale: [1, 0.7, 1],
+  motionFloor: 0.9,
+  anisotropy: 16,
+  shadowMapSize: 4096,
+  detailShadowMapSize: 4096,
+  // Camera-centred shadow clipmap (world/lighting.js): near and mid levels of fixed size and
+  // resolution (half-side in metres), so a shadow never changes with the camera framing.
+  nearShadowHalf: 40,
+  midShadowMapSize: 4096,
+  midShadowHalf: 160,
+  fineShadowMapSize: 2048,
+  fineShadowHalf: 12,
+  wideShadowMapSize: 2048,
+  detailShadowFollow: "continuous",
+  // Ground sun-visibility atlas (world/sunBake.js), single channel.
+  sunBakeSize: [8192, 4096],
+  terrainShaderMode: "full",
+  // 3D grass blades around a camera near the ground (foliage/grass.js).
+  grassBlades: true,
+  treeNear: 370,
+  treeFade: [6300, 9300],
+  treeFar: 10000,
+  coarseTreeFar: true,
+  forestRadius: 10000,
+  treeLiteDistance: Infinity,
+  contextBuildingsEnabled: true,
+  contextBuildingsDistance: Infinity,
+  contextBuildingsShadow: true,
+  releaseCpuCopies: false,
+  aaMode: "msaa4",
+  motionAaMode: "smaa",
+  gtaoEnabled: true,
+  contactShadowsEnabled: true,
+};
+
 export const qualityProfiles = {
-  "pc-high": {
-    name: "pc-high",
-    pixelRatio: 1.65,
-    motionScale: [1, 0.7, 1],
-    motionFloor: 0.9,
-    anisotropy: 16,
-    shadowMapSize: 4096,
-    detailShadowMapSize: 4096,
-    // Camera-centred shadow clipmap (world/lighting.js): near and mid levels of fixed size and
-    // resolution (half-side in metres), so a shadow never changes with the camera framing.
-    nearShadowHalf: 40,
-    midShadowMapSize: 4096,
-    midShadowHalf: 160,
-    fineShadowMapSize: 2048,
-    fineShadowHalf: 12,
-    wideShadowMapSize: 2048,
-    detailShadowFollow: "continuous",
-    // Ground sun-visibility atlas (world/sunBake.js), single channel.
-    sunBakeSize: [8192, 4096],
-    terrainShaderMode: "full",
-    // 3D grass blades around a camera near the ground (foliage/grass.js).
-    grassBlades: true,
-    treeNear: 370,
-    treeFade: [6300, 9300],
-    treeFar: 10000,
-    coarseTreeFar: true,
-    forestRadius: 10000,
-    contextBuildingsEnabled: true,
-    contextBuildingsDistance: Infinity,
-    contextBuildingsShadow: true,
-    releaseCpuCopies: false,
-    aaMode: "msaa4",
-    motionAaMode: "smaa",
-    gtaoEnabled: true,
-    contactShadowsEnabled: true,
-  },
-  "pc-office": {
-    name: "pc-office",
-    pixelRatio: 1.25,
-    motionScale: [0.85, 0.55, 1],
+  "pc-ultra": { ...PC_HIGH, name: "pc-ultra" },
+  "pc-high": PC_HIGH,
+  // GTX 1650 / RTX 3050 Laptop / Radeon 780M class: pc-high without GTAO, the fine clipmap level
+  // and the grass blades, 2048 clipmap levels, SMAA, and the distant tree geometry from 4 km.
+  "pc-mid": {
+    name: "pc-mid",
+    pixelRatio: 1.5,
+    motionScale: [0.9, 0.65, 1],
     motionFloor: 0.85,
-    anisotropy: 4,
+    anisotropy: 16,
     shadowMapSize: 4096,
     detailShadowMapSize: 2048,
     nearShadowHalf: 32,
@@ -52,22 +71,85 @@ export const qualityProfiles = {
     midShadowHalf: 128,
     wideShadowMapSize: 2048,
     detailShadowFollow: "continuous",
-    // Ground sun-visibility atlas (world/sunBake.js), single channel.
     sunBakeSize: [8192, 4096],
-    terrainShaderMode: "fast",
-    treeNear: 310,
-    treeFade: [5200, 7400],
-    treeFar: 8000,
+    terrainShaderMode: "full",
+    treeNear: 340,
+    treeFade: [6000, 8800],
+    treeFar: 9500,
     coarseTreeFar: true,
-    forestRadius: 8000,
+    forestRadius: 9500,
+    treeLiteDistance: 4000,
     contextBuildingsEnabled: true,
-    contextBuildingsDistance: 5000,
+    contextBuildingsDistance: 8000,
     contextBuildingsShadow: false,
     releaseCpuCopies: false,
     aaMode: "smaa",
     motionAaMode: "fxaa",
     gtaoEnabled: false,
     contactShadowsEnabled: true,
+  },
+  // Integrated GPUs (Iris Xe, Radeon 680M, Apple M1/M2): native resolution when still, lower while
+  // moving; clipmap shadows refreshed when the camera stops; distant tree geometry from 2.6 km.
+  "pc-office": {
+    name: "pc-office",
+    pixelRatio: 1.25,
+    motionScale: [0.75, 0.55, 0.95],
+    motionFloor: 0.7,
+    anisotropy: 8,
+    shadowMapSize: 4096,
+    detailShadowMapSize: 2048,
+    nearShadowHalf: 32,
+    midShadowMapSize: 2048,
+    midShadowHalf: 128,
+    wideShadowMapSize: 2048,
+    detailShadowFollow: "still",
+    sunBakeSize: [8192, 4096],
+    terrainShaderMode: "fast",
+    treeNear: 300,
+    treeFade: [5000, 7000],
+    treeFar: 7500,
+    coarseTreeFar: true,
+    forestRadius: 7500,
+    treeLiteDistance: 2600,
+    contextBuildingsEnabled: true,
+    contextBuildingsDistance: 4000,
+    contextBuildingsShadow: false,
+    releaseCpuCopies: false,
+    aaMode: "smaa",
+    motionAaMode: "fxaa",
+    gtaoEnabled: false,
+    contactShadowsEnabled: false,
+  },
+  // UHD / HD Graphics, software rendering (SwiftShader, llvmpipe, WARP): close to phone-mid.
+  "pc-low": {
+    name: "pc-low",
+    pixelRatio: 1.0,
+    motionScale: [0.7, 0.5, 0.85],
+    motionFloor: 0.6,
+    anisotropy: 4,
+    shadowMapSize: 2048,
+    detailShadowMapSize: 1536,
+    nearShadowHalf: 28,
+    midShadowMapSize: 2048,
+    midShadowHalf: 112,
+    wideShadowMapSize: 2048,
+    detailShadowFollow: "still",
+    sunBakeSize: [4096, 4096],
+    terrainShaderMode: "fast",
+    treeNear: 240,
+    treeFade: [4000, 5600],
+    treeFar: 6000,
+    coarseTreeFar: true,
+    forestRadius: 6000,
+    treeLiteDistance: 1600,
+    contextBuildingsEnabled: true,
+    contextBuildingsDistance: 2500,
+    contextBuildingsShadow: false,
+    releaseCpuCopies: false,
+    aaMode: "fxaa",
+    motionAaMode: "none",
+    gtaoEnabled: false,
+    contactShadowsEnabled: false,
   },
   "phone-high": {
     name: "phone-high",
@@ -161,8 +243,9 @@ export const qualityProfiles = {
   },
 };
 
+// Best first. The governor steps down a ladder, never across.
 export const QUALITY_LADDERS = {
-  desktop: ["pc-high", "pc-office"],
+  desktop: ["pc-ultra", "pc-high", "pc-mid", "pc-office", "pc-low"],
   mobile: ["phone-high", "phone-mid", "phone-low"],
 };
 
@@ -195,6 +278,20 @@ export function parseQualityParam(search = typeof location !== "undefined" ? loc
   return qualityProfiles[resolved] ?? null;
 }
 
+// Tuning aid (tools/perf/): ?qset={"terrainShaderMode":"fast",...} overrides single fields of the
+// selected profile, JSON-encoded. Only fields the profiles define are taken.
+export function parseQualityOverrides(search = typeof location !== "undefined" ? location.search : "") {
+  const raw = new URLSearchParams(search).get("qset");
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    const known = new Set(Object.values(qualityProfiles).flatMap((profile) => Object.keys(profile)));
+    return Object.fromEntries(Object.entries(parsed).filter(([key]) => known.has(key) && key !== "name"));
+  } catch {
+    return {};
+  }
+}
+
 export function readRendererString(gl) {
   if (!gl) return "";
   try {
@@ -206,11 +303,52 @@ export function readRendererString(gl) {
   }
 }
 
-const DESKTOP_OFFICE_RE =
-  /(swiftshader|llvmpipe|softpipe|microsoft basic render|warp|mali|adreno|powervr|geforce\s*(?:mx\s*\d+|gt\s*\d+|[6-9]\d0m)|\bnvs\s*\d+|\bgtx\s*(?:6[0-4]0|7[0-4]0|745|750(?:\s*ti)?|[6-9]\d{2}m)\b|\bquadro\s*(?:k\d{3,4}|[pmt][456]00)\b|\bradeon(?:\(tm\))?\s*(?:r[357]|hd\b|graphics|vega|\d{3}m)|\bradeon\s*rx\s*(?:5[2-6]0|6400)\b|\bintel\b.*(?:uhd|iris|hd\s*graphics|\bgraphics\b))/i;
-const DESKTOP_DISCRETE_ARC_RE = /\bintel\b.*\barc\b(?:\(tm\))?\s*[ab]\d{3}/i;
-const DESKTOP_HIGH_RE =
-  /(\brtx\b|\bgtx\b|\btitan\b|\bquadro\b|\bgeforce\b|\bnvidia\b|\bradeon\s*(?:rx|pro)\b|\bapple\s*gpu\b|\bapple\s*m\d)/i;
+// Desktop tiers by GPU score (core/gpuTier.js, ≈ 3DMark Time Spy Graphics / 1000) for a
+// 1920x1080 screen: pc-ultra from an RTX 3070 / RX 6800 XT, pc-high for mid-range discrete GPUs
+// (GTX 1660, RTX 2060 / 3060, RX 6600), pc-mid for the GTX 1650 / RTX 3050 Laptop / Radeon 780M /
+// Arc A380 class, pc-office for Iris Xe / Radeon 680M / Apple M1-M2, pc-low below (UHD Graphics,
+// software rendering).
+export const DESKTOP_TIER_SCORES = [
+  ["pc-ultra", 12],
+  ["pc-high", 5.5],
+  ["pc-mid", 2.4],
+  ["pc-office", 0.9],
+  ["pc-low", 0],
+];
+// A screen with more physical pixels than 1920x1080 (counted at most at the highest pixel ratio a
+// profile renders, 1.65) lowers the effective score, a smaller one raises it. Exponent below 1:
+// the tree geometry, the shadow maps and the fixed passes do not grow with the pixel count.
+const REFERENCE_PIXELS = 1920 * 1080;
+const PIXEL_EXPONENT = 0.75;
+const MAX_RENDER_DPR = 1.65;
+
+export function screenPixels({
+  width = typeof screen !== "undefined" ? screen.width : 1920,
+  height = typeof screen !== "undefined" ? screen.height : 1080,
+  dpr = typeof devicePixelRatio !== "undefined" ? devicePixelRatio : 1,
+} = {}) {
+  const d = Math.min(Math.max(dpr || 1, 1), MAX_RENDER_DPR);
+  return Math.max(1, (width || 1920) * (height || 1080) * d * d);
+}
+
+/**
+ * Desktop profile for a WebGL renderer string and a screen size in physical pixels. Also returns
+ * why: the GPU score (null for an unknown or masked GPU), the pixel factor and the effective score.
+ */
+export function classifyDesktop({ renderer = "", pixels = REFERENCE_PIXELS } = {}) {
+  const score = gpuScore(renderer);
+  const pixelFactor = +Math.min(2.2, Math.max(0.6, (pixels / REFERENCE_PIXELS) ** PIXEL_EXPONENT)).toFixed(2);
+  if (score === null) {
+    // Unknown GPU: conservative, since the governor only steps down.
+    return { profile: "pc-office", tier: "pc-office", score: null, pixelFactor, effectiveScore: null };
+  }
+  const effectiveScore = +(score / pixelFactor).toFixed(2);
+  const tier = DESKTOP_TIER_SCORES.find(([, min]) => effectiveScore >= min)[0];
+  // pc-ultra is a copy of pc-high until it gets features of its own: until then its GPUs keep the
+  // pc-high profile (same name, same governor ladder as before the tiers existed).
+  const profile = tier === "pc-ultra" && sameSettings(qualityProfiles["pc-ultra"], qualityProfiles["pc-high"]) ? "pc-high" : tier;
+  return { profile, tier, score, pixelFactor, effectiveScore };
+}
 
 export function detectQuality({
   search = typeof location !== "undefined" ? location.search : "",
@@ -220,6 +358,7 @@ export function detectQuality({
   deviceMemory,
   hardwareConcurrency,
   dpr = typeof devicePixelRatio !== "undefined" ? devicePixelRatio : 1,
+  pixels,
 } = {}) {
   const explicit = parseQualityParam(search);
   if (explicit) return explicit;
@@ -267,42 +406,145 @@ export function detectQuality({
     return qualityProfiles["phone-low"];
   }
 
-  if (DESKTOP_DISCRETE_ARC_RE.test(gpu)) {
-    return qualityProfiles["pc-high"];
+  return qualityProfiles[classifyDesktop({ renderer: gpu, pixels: pixels ?? screenPixels({ dpr }) }).profile];
+}
+
+// Remembered governor fallbacks. The runtime governor only changes what a profile sets at run time
+// (resolution, shadow map sizes, antialiasing, tree distances); a page loaded in the lower profile
+// also gets its load-time settings (terrain shader, PCF taps, sun bake, forest radius). A fallback
+// is only remembered once confirmed: after two separate visits on the same GPU stepped down, the
+// following visits start at the higher of the two tiers reached, for 30 days.
+const MEMORY_KEY = "feissons-quality-fallback";
+const MEMORY_MAX_AGE = 30 * 24 * 3600 * 1000;
+const MEMORY_CONFIRMATIONS = 2;
+const sessionId = Math.random().toString(36).slice(2);
+
+function ladderOf(name) {
+  return Object.values(QUALITY_LADDERS).find((ladder) => ladder.includes(name)) ?? null;
+}
+
+function readMemory(storage, renderer, now) {
+  try {
+    const entry = JSON.parse(storage?.getItem(MEMORY_KEY) ?? "null");
+    if (!entry || entry.renderer !== renderer || !qualityProfiles[entry.tier]) return null;
+    if (!(now - entry.at >= 0 && now - entry.at < MEMORY_MAX_AGE)) return null;
+    return entry;
+  } catch {
+    return null;
   }
-  if (DESKTOP_OFFICE_RE.test(gpu)) {
-    return qualityProfiles["pc-office"];
+}
+
+/** Records a governor step down to `tier` on the GPU named `renderer`. */
+export function recordFallback({
+  renderer,
+  tier,
+  storage = globalThis.localStorage,
+  now = Date.now(),
+  session = sessionId,
+}) {
+  const ladder = ladderOf(tier);
+  if (!storage || !ladder) return null;
+  const previous = readMemory(storage, renderer, now);
+  let entry;
+  if (!previous || ladderOf(previous.tier) !== ladder) {
+    entry = { renderer, tier, confirmations: 1, at: now, session };
+  } else if (previous.session === session) {
+    // A further step in the same visit: still one confirmation, now of the lower tier.
+    const lower = ladder.indexOf(tier) > ladder.indexOf(previous.tier) ? tier : previous.tier;
+    entry = { ...previous, tier: lower, at: now };
+  } else {
+    // Another visit stepped down too: confirmed down to the higher of the two tiers reached.
+    const higher = ladder.indexOf(tier) < ladder.indexOf(previous.tier) ? tier : previous.tier;
+    entry = { renderer, tier: higher, confirmations: previous.confirmations + 1, at: now, session };
   }
-  if (DESKTOP_HIGH_RE.test(gpu)) {
-    return qualityProfiles["pc-high"];
+  try {
+    storage.setItem(MEMORY_KEY, JSON.stringify(entry));
+  } catch {
+    return null;
   }
-  // Empty or unrecognized generic desktop GPU strings stay conservative to avoid overloading weak/virtual GPUs.
-  return qualityProfiles["pc-office"];
+  return entry;
+}
+
+/** The confirmed fallback tier for this GPU, or null. */
+export function rememberedFallback({ renderer, storage = globalThis.localStorage, now = Date.now() }) {
+  const entry = readMemory(storage, renderer, now);
+  return entry && entry.confirmations >= MEMORY_CONFIRMATIONS ? entry.tier : null;
 }
 
 const explicitQuality = parseQualityParam();
+const qualityOverrides = parseQualityOverrides();
 export const quality = {
   ...(explicitQuality ?? (mobileDevice ? qualityProfiles["phone-low"] : qualityProfiles["pc-high"])),
+  ...qualityOverrides,
 };
+
+/**
+ * Makes `quality` exactly `profile` (plus the ?qset= overrides). Fields the profile does not define
+ * are removed rather than kept from the previous profile: merging used to leave pc-high's fine
+ * shadow level and grass blades on an auto-detected pc-office.
+ */
+export function applyQualityProfile(profile, target = quality) {
+  for (const key of Object.keys(target)) if (!(key in profile)) delete target[key];
+  return Object.assign(target, profile, qualityOverrides);
+}
+let detection = { profile: quality.name, locked: Boolean(explicitQuality) };
 
 export function isQualityLocked() {
   return Boolean(explicitQuality);
 }
 
+/** How the profile was chosen: renderer, GPU score, pixel factor, remembered fallback. */
+export function qualityDetection() {
+  return { ...detection };
+}
+
 // Resolve WebGL-backed auto-detection once on the main WebGL2 context without creating a throwaway
 // context at module evaluation time. No-op when ?quality= explicitly selected a valid profile.
-export function resolveAutoQuality(gl) {
-  if (explicitQuality) return quality;
-  const detected = detectQuality({ renderer: readRendererString(gl) });
-  Object.assign(quality, detected);
+export function resolveAutoQuality(gl, { storage = globalThis.localStorage } = {}) {
+  const renderer = readRendererString(gl);
+  if (explicitQuality) {
+    detection = { profile: quality.name, locked: true, renderer };
+    return quality;
+  }
+  const detected = detectQuality({ renderer });
+  const ladder = ladderOf(detected.name);
+  const remembered = rememberedFallback({ renderer, storage });
+  const useRemembered = Boolean(
+    remembered && ladder?.includes(remembered) && ladder.indexOf(remembered) > ladder.indexOf(detected.name)
+  );
+  const profile = useRemembered ? qualityProfiles[remembered] : detected;
+  applyQualityProfile(profile);
+  const desktop = mobileDevice ? {} : classifyDesktop({ renderer, pixels: screenPixels() });
+  detection = {
+    renderer,
+    score: desktop.score ?? null,
+    pixelFactor: desktop.pixelFactor ?? null,
+    effectiveScore: desktop.effectiveScore ?? null,
+    tier: desktop.tier ?? null,
+    detected: detected.name,
+    remembered: useRemembered ? remembered : null,
+    profile: profile.name,
+    locked: false,
+  };
   return quality;
 }
 
+// Per-tier budget of the frame-time EMA (ms) before the governor steps down. The last tier of a
+// ladder has none. pc-ultra and pc-high keep the original pc-high budget (about 38 fps).
 const GOVERNOR_BUDGETS = {
+  "pc-ultra": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
   "pc-high": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
+  "pc-mid": { budgetMs: 30, badStreakNeeded: 18, stillCpuMinMs: 26 },
+  "pc-office": { budgetMs: 36, badStreakNeeded: 18, stillCpuMinMs: 30 },
   "phone-high": { budgetMs: 36, badStreakNeeded: 14, stillCpuMinMs: 28 },
   "phone-mid": { budgetMs: 40, badStreakNeeded: 14, stillCpuMinMs: 32 },
 };
+
+// Two profiles that differ only by name render the same frame (pc-ultra and pc-high for now).
+function sameSettings(a, b) {
+  const strip = ({ name: _name, ...rest }) => JSON.stringify(rest);
+  return strip(a) === strip(b);
+}
 
 export function createQualityGovernor({
   initialProfile = quality.name,
@@ -315,18 +557,21 @@ export function createQualityGovernor({
 } = {}) {
   const baseQuality = qualityProfiles[initialProfile]?.name ?? "pc-high";
   let activeQuality = baseQuality;
-  const isMobileLadder = QUALITY_LADDERS.mobile.includes(baseQuality);
-  const ladder = isMobileLadder ? QUALITY_LADDERS.mobile : QUALITY_LADDERS.desktop;
+  const ladder = ladderOf(baseQuality) ?? QUALITY_LADDERS.desktop;
 
   let emaMs = 0;
   let badStreak = 0;
   let warmupRemaining = warmupFrames;
   let cooldownRemaining = 0;
 
+  // The next tier down that renders differently (pc-ultra → pc-mid while it equals pc-high).
   function nextLowerTier() {
-    const idx = ladder.indexOf(activeQuality);
-    if (idx < 0 || idx + 1 >= ladder.length) return null;
-    return ladder[idx + 1];
+    let idx = ladder.indexOf(activeQuality);
+    if (idx < 0) return null;
+    while (++idx < ladder.length) {
+      if (!sameSettings(qualityProfiles[ladder[idx]], qualityProfiles[activeQuality])) return ladder[idx];
+    }
+    return null;
   }
 
   function onVisibilityChange(hidden) {
