@@ -437,6 +437,9 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
       boxMin.set(x0, Math.min(...ys) - 1, z0);
       boxMax.set(x1, Math.max(...ys) + 1, z1);
       m.visible = boxInSides(frustum.planes, boxMin, boxMax);
+      // Front to back (the sectors all sit at the origin, so three.js cannot sort them by depth):
+      // the near blades fill the depth buffer first and hide the far ones from the fragment shader.
+      m.renderOrder = 3 + Math.hypot((i0 + i1 + 1) / 2, (j0 + j1 + 1) / 2) * 1e-3;
     }
   }
 
