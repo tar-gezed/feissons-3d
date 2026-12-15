@@ -29,9 +29,9 @@ const FILL_SIZE = 512; // pixels per side of the fill target
 // the Adreno 642L jumps between two levels from one load to another (272-285 or 470-534 Mfrag/s,
 // probably the driver's choice of binning mode) while its geometry rate stays within 5 %.
 export const PROBE_REFERENCES = [
-  // Adreno 642L (Snapdragon 778G, Xiaomi 12 Lite, Chrome 159), eight loads: 250-313 Mtri/s,
-  // 272-534 Mfrag/s, throughput 256-356 (median 323, scores 0.21-0.30).
-  [323, 0.27],
+  // Adreno 642L (Snapdragon 778G, Xiaomi 12 Lite, Chrome 159), five loads with the 600 ms warm-up:
+  // 380-445 Mtri/s, 403-534 Mfrag/s, throughput 387-470 (median 444, scores 0.24-0.29).
+  [444, 0.27],
   // Adreno 840 (Snapdragon 8 Elite Gen 5, OPPO Find X9 Ultra, Brave 1.93 beta, three loads with
   // the 600 ms warm-up): up to 2460 Mtri/s, 6210 Mfrag/s, throughput 2800-3250 (median 3150).
   [3150, 3],

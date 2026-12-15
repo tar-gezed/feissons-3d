@@ -626,8 +626,11 @@ const GOVERNOR_BUDGETS = {
   "pc-high": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
   "pc-mid": { budgetMs: 30, badStreakNeeded: 18, stillCpuMinMs: 26 },
   "pc-office": { budgetMs: 36, badStreakNeeded: 18, stillCpuMinMs: 30 },
-  "phone-high": { budgetMs: 36, badStreakNeeded: 14, stillCpuMinMs: 28 },
-  "phone-mid": { budgetMs: 40, badStreakNeeded: 14, stillCpuMinMs: 32 },
+  // Phones below phone-ultra aim for 30 fps or more: they step down once the EMA passes 35 ms
+  // (about 29 fps). Frames come in vsync steps of 16.7 ms, so that EMA means most frames at 30 fps
+  // and some at 20 fps (an Adreno 642L in phone-mid: 28 fps over the village, 1 frame in 10 at 20).
+  "phone-high": { budgetMs: 35, badStreakNeeded: 14, stillCpuMinMs: 28 },
+  "phone-mid": { budgetMs: 35, badStreakNeeded: 14, stillCpuMinMs: 30 },
 };
 
 // Two profiles that differ only by name render the same frame (pc-ultra and pc-high for now).

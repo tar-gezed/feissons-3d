@@ -396,6 +396,23 @@ describe("createQualityGovernor", () => {
     expect(onTierChange.mock.calls.map(([p]) => p.name)).toEqual(["pc-office"]);
   });
 
+  it("steps phones down below about 29 fps", () => {
+    const run = (intervalMs) => {
+      const onTierChange = vi.fn();
+      const gov = createQualityGovernor({ initialProfile: "phone-mid", locked: false, onTierChange, warmupFrames: 0, cooldownFrames: 5 });
+      for (let i = 0; i < 300; i++) gov.recordFrame({ intervalMs, renderCpuMs: 9, isContinuous: true });
+      return onTierChange.mock.calls.map(([p]) => p.name);
+    };
+    // 30 fps holds phone-mid; 34 ms frames (29.4 fps) do not, nor do 30 fps frames mixed with a 20 fps one in five.
+    expect(run(33.3)).toEqual([]);
+    expect(run(34)).toEqual([]);
+    expect(run(36)).toEqual(["phone-low"]);
+    const onTierChange = vi.fn();
+    const gov = createQualityGovernor({ initialProfile: "phone-high", locked: false, onTierChange, warmupFrames: 0, cooldownFrames: 5 });
+    for (let i = 0; i < 300; i++) gov.recordFrame({ intervalMs: i % 5 ? 33.3 : 50, renderCpuMs: 9, isContinuous: true });
+    expect(onTierChange.mock.calls.map(([p]) => p.name)[0]).toBe("phone-mid");
+  });
+
   it("never downgrades when locked by ?quality=", () => {
     const onTierChange = vi.fn();
     const gov = createQualityGovernor({
