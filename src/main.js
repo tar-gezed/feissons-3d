@@ -287,7 +287,14 @@ async function init() {
         Object.assign(quality, nextProfile);
         post?.syncQuality(quality);
         treeSystem?.syncQuality(quality);
-        resizeShadowMap(lighting, quality.shadowMapSize, quality.detailShadowMapSize, quality.wideShadowMapSize);
+        resizeShadowMap(
+          lighting,
+          quality.shadowMapSize,
+          quality.detailShadowMapSize,
+          quality.wideShadowMapSize,
+          quality.midShadowMapSize,
+          quality.fineShadowMapSize
+        );
         contextBuildings?.updateContextBuildings(camera);
         loop?.resize();
       },

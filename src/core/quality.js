@@ -10,7 +10,14 @@ export const qualityProfiles = {
     motionFloor: 0.9,
     anisotropy: 16,
     shadowMapSize: 4096,
-    detailShadowMapSize: 2048,
+    detailShadowMapSize: 4096,
+    // Camera-centred shadow clipmap (world/lighting.js): near and mid levels of fixed size and
+    // resolution (half-side in metres), so a shadow never changes with the camera framing.
+    nearShadowHalf: 40,
+    midShadowMapSize: 4096,
+    midShadowHalf: 160,
+    fineShadowMapSize: 2048,
+    fineShadowHalf: 12,
     wideShadowMapSize: 2048,
     detailShadowFollow: "continuous",
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
@@ -37,7 +44,10 @@ export const qualityProfiles = {
     motionFloor: 0.85,
     anisotropy: 4,
     shadowMapSize: 4096,
-    detailShadowMapSize: 1536,
+    detailShadowMapSize: 2048,
+    nearShadowHalf: 32,
+    midShadowMapSize: 2048,
+    midShadowHalf: 128,
     wideShadowMapSize: 2048,
     detailShadowFollow: "continuous",
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
@@ -65,6 +75,9 @@ export const qualityProfiles = {
     anisotropy: 8,
     shadowMapSize: 2048,
     detailShadowMapSize: 2048,
+    nearShadowHalf: 32,
+    midShadowMapSize: 2048,
+    midShadowHalf: 128,
     wideShadowMapSize: 2048,
     detailShadowFollow: "still",
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
@@ -92,6 +105,9 @@ export const qualityProfiles = {
     anisotropy: 4,
     shadowMapSize: 2048,
     detailShadowMapSize: 1536,
+    nearShadowHalf: 28,
+    midShadowMapSize: 2048,
+    midShadowHalf: 112,
     wideShadowMapSize: 2048,
     detailShadowFollow: "still",
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
@@ -119,6 +135,9 @@ export const qualityProfiles = {
     anisotropy: 2,
     shadowMapSize: 2048,
     detailShadowMapSize: 1024,
+    nearShadowHalf: 24,
+    midShadowMapSize: 1536,
+    midShadowHalf: 96,
     wideShadowMapSize: 2048,
     detailShadowFollow: "still",
     // Ground sun-visibility atlas (world/sunBake.js), single channel.

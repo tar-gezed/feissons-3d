@@ -30,6 +30,10 @@ export const sunBakeUniforms = {
   uSunBakeParam: {
     value: Array.from({ length: SUN_BAKE_MAX_PAGES }, () => new T.Vector4()),
   },
+  // Depth textures of the near and mid shadow clipmap levels (world/lighting.js), read by the
+  // ground on desktops (core/threeCompat.js) through named samplers.
+  alpineNearShadowMap: { value: null },
+  alpineMidShadowMap: { value: null },
 };
 
 // Returns (sun visibility, cover of the pages that replace the 8 m terrain shade, any cover).
@@ -172,32 +176,14 @@ void main() {
 
 // PCF over a 4x4 grid of bilinear comparisons half a shadow texel apart: it averages the shadow
 // texels that fall inside one atlas texel (shadow texels are about half the atlas texel), so the
-// baked edge is antialiased without being blurred further.
+// baked edge is antialiased without being blurred further. The shadow map is the cascade's depth
+// texture, compared in hardware (linear filtering: one bilinear 2x2 comparison per fetch), so the
+// colour attachment of the shadow targets is never read and can stay one byte per texel.
 const bakeFragment = /* glsl */ `
-#include <packing>
-uniform sampler2D uShadowMap;
+uniform sampler2DShadow uShadowMap;
 uniform vec2 uMapSize;
 uniform float uBias;
 varying vec4 vShadowCoord;
-float cmp( vec2 uv, float z ) {
-	float d = unpackRGBAToDepth( texture2D( uShadowMap, uv ) );
-	#ifdef BAKE_REVERSED
-	return step( d, z );
-	#else
-	return step( z, d );
-	#endif
-}
-float bilinear( vec2 uv, float z ) {
-	vec2 texel = 1.0 / uMapSize;
-	vec2 st = uv * uMapSize - 0.5;
-	vec2 f = fract( st );
-	vec2 base = ( floor( st ) + 0.5 ) * texel;
-	float a = cmp( base, z );
-	float b = cmp( base + vec2( texel.x, 0.0 ), z );
-	float c = cmp( base + vec2( 0.0, texel.y ), z );
-	float d = cmp( base + texel, z );
-	return mix( mix( a, b, f.x ), mix( c, d, f.x ), f.y );
-}
 void main() {
 	vec3 c = vShadowCoord.xyz / vShadowCoord.w;
 	c.z += uBias;
@@ -207,7 +193,7 @@ void main() {
 		float sum = 0.0;
 		for ( int j = 0; j < 4; j ++ ) {
 			for ( int i = 0; i < 4; i ++ ) {
-				sum += bilinear( c.xy + ( vec2( i, j ) - 1.5 ) * texel, c.z );
+				sum += texture( uShadowMap, vec3( c.xy + ( vec2( i, j ) - 1.5 ) * texel, c.z ) );
 			}
 		}
 		v = sum / 16.0;
@@ -217,7 +203,7 @@ void main() {
 `;
 
 // GPU side of the bake: the atlas render target and the top-down projection of the terrain.
-export function createSunBaker({ renderer, reversed, size = quality.sunBakeSize || [4096, 4096] }) {
+export function createSunBaker({ renderer, size = quality.sunBakeSize || [4096, 4096] }) {
   const max = renderer.capabilities.maxTextureSize || 4096;
   const atlasWidth = Math.min(size[0], max);
   const atlasHeight = Math.min(size[1], max);
@@ -230,7 +216,6 @@ export function createSunBaker({ renderer, reversed, size = quality.sunBakeSize 
       uNormalBias: { value: 0 },
       uBias: { value: 0 },
     },
-    defines: reversed ? { BAKE_REVERSED: "" } : {},
     vertexShader: bakeVertex,
     fragmentShader: bakeFragment,
   });

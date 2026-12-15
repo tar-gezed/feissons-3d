@@ -2,18 +2,25 @@ import * as T from "three";
 import { clamp } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 import { enableCameraReversedDepth, installSunShadowCascades, isReversedDepth } from "../core/threeCompat.js";
-import { createSunBaker, layoutSunBake } from "./sunBake.js";
+import { createSunBaker, layoutSunBake, sunBakeUniforms } from "./sunBake.js";
 
-// Sun shadows. The sun never moves and nothing in the scene moves, so the shadow maps are only
-// rendered when they have to be, from three fixed-direction cascades:
+// Sun shadows. The sun never moves and nothing in the scene moves, so a shadow map rendered once
+// stays right for ever: the maps are only rendered when they have to be, from fixed-direction
+// cascades:
 //
 //  - light 0, `sun`, the village cascade: fitted once in light space to every building of the
 //    village plus its meadows, rendered once (again only when Stage 2 adds casters or the WebGL
 //    context comes back). All its shadows exist whatever the camera does.
-//  - light 1, `detail` (zero intensity): a smaller square around the point the camera looks at,
-//    for crisp contact shadows (railings, eaves, balconies). Snapped to its light-space texel grid
-//    so shadows do not swim, re-rendered only when the focus has moved; phones re-render it only
-//    once the camera has stopped.
+//  - lights 1, `detail` ("near"), 3, `mid`, and 4, `fine` (pc-high) (zero intensity): a
+//    camera-centred clipmap, squares of FIXED size and resolution (quality.*ShadowHalf) around the
+//    ground the camera stands over, led towards what it looks at. Their texel grid is a global
+//    light-space grid (the square moves in whole grid steps), and the scene is static, so a given
+//    point always gets exactly the same shadow from a level, whenever and from wherever the map was
+//    rendered: moving or turning the camera never changes a shadow's detail (no popping), it only
+//    moves the levels' borders, cross-faded by the receivers. A level is re-rendered only when the
+//    camera has moved far enough for its square to step; phones wait for the camera to stop.
+//    (Before, one detail square followed the camera focus and grew with its distance, so its
+//    resolution changed with the framing: railings, balcony and eave shadows popped in and out.)
 //  - light 2, `wide` (zero intensity): the slopes, forest edges and hamlets around the village,
 //    coarser, rendered once.
 //
@@ -21,17 +28,16 @@ import { createSunBaker, layoutSunBake } from "./sunBake.js";
 // finest cascade covering each fragment; the zero-intensity lights add no light. The receivers
 // read the maps through their depth textures with hardware comparison (one fetch = 2x2 PCF).
 //
-// The ground (terrain, meadows, roads: most of the screen) does not read the cascades at all: its
-// sun visibility is baked once into a ground-space atlas (world/sunBake.js, bakeSunVisibility()
-// below), one texture fetch per pixel. Desktops still add the detail cascade on the ground near
-// the camera focus.
+// The ground (terrain, meadows, roads: most of the screen) reads its sun visibility from an atlas
+// baked once (world/sunBake.js, bakeSunVisibility() below), one texture fetch per pixel. Desktops
+// add the near and mid levels on the ground around the camera.
 //
 // The shadow maps are never rendered by the frame itself (renderer.shadowMap.autoUpdate is off):
 // flushShadows() renders them with a camera that sees no object but has a shadow-caster layer
 // enabled, because three.js tests the layers of shadow casters against the main camera. Tree
 // shadows come from dedicated casters (foliage/trees.js) that do not depend on the level of detail
 // shown: cutout trees on the `coarse` layer for the fixed cascades, detailed trees on the
-// `detailed` layer for the detail cascade.
+// `detailed` layer for the clipmap levels.
 
 export const SHADOW_CASTER_LAYERS = { detailed: 1, coarse: 2 };
 
@@ -119,6 +125,8 @@ export function makeLighting({
   shadowMapSize = quality.shadowMapSize,
   detailShadowMapSize = quality.detailShadowMapSize,
   wideShadowMapSize = quality.wideShadowMapSize,
+  midShadowMapSize = quality.midShadowMapSize,
+  fineShadowMapSize = quality.fineShadowMapSize,
 }) {
   // Sunny-day balance: strong direct sun against a dimmer, bluer sky fill, so that shaded walls
   // and cast shadows read as shade (the previous fill nearly equalled the sun on walls).
@@ -127,7 +135,13 @@ export function makeLighting({
   const fill = new T.AmbientLight(0xc9d6ee, 0.08);
   const detail = new T.DirectionalLight(0xffffff, 0);
   const wide = new T.DirectionalLight(0xffffff, 0);
-  const cascades = [sun, detail, wide];
+  // The mid level exists for the whole session or not at all: adding a cascade later would
+  // recompile every lit material.
+  const mid = midShadowMapSize > 0 ? new T.DirectionalLight(0xffffff, 0) : null;
+  // Fine level (light 4, pc-high): a few metres around the camera, for close-ups (dappled light
+  // under trees, fences). Only with the mid level, so that it is always cascade 4.
+  const fine = mid && fineShadowMapSize > 0 ? new T.DirectionalLight(0xffffff, 0) : null;
+  const cascades = [sun, detail, wide, mid, fine].filter(Boolean);
   const reversed = isReversedDepth(renderer);
 
   // Before any material compiles. Phones (detailShadowFollow "still") filter the village cascade
@@ -152,6 +166,8 @@ export function makeLighting({
   sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
   detail.shadow.mapSize.set(detailShadowMapSize, detailShadowMapSize);
   wide.shadow.mapSize.set(wideShadowMapSize, wideShadowMapSize);
+  mid?.shadow.mapSize.set(midShadowMapSize, midShadowMapSize);
+  fine?.shadow.mapSize.set(fineShadowMapSize, fineShadowMapSize);
 
   const basis = lightBasis(sunDirection);
   const villageExtent = fitCascade(sun, VILLAGE_REGION, sunDirection, ground, basis, 15);
@@ -202,9 +218,12 @@ export function makeLighting({
     depthTexture.compareFunction = reversed ? T.GreaterEqualCompare : T.LessEqualCompare;
     depthTexture.minFilter = T.LinearFilter;
     depthTexture.magFilter = T.LinearFilter;
+    // The colour attachment is never read (the receivers read the depth texture): one byte.
     const target = new T.WebGLRenderTarget(size, size, {
       minFilter: T.NearestFilter,
       magFilter: T.NearestFilter,
+      format: T.RedFormat,
+      depthBuffer: true,
       depthTexture,
     });
     target.texture.name = "sun cascade shadow map";
@@ -214,6 +233,8 @@ export function makeLighting({
       view: { texture: depthTexture, dispose: () => target.dispose() },
     };
     shadowTargets.set(light, entry);
+    if (light === detail) sunBakeUniforms.alpineNearShadowMap.value = depthTexture;
+    if (light === mid) sunBakeUniforms.alpineMidShadowMap.value = depthTexture;
     return entry;
   }
   function disposeShadowTarget(light) {
@@ -247,11 +268,12 @@ export function makeLighting({
   }
   function flushShadows() {
     const fixed = sun.shadow.needsUpdate || wide.shadow.needsUpdate;
-    if (!fixed && !detail.shadow.needsUpdate) return false;
+    const clips = clipLevels.filter((level) => level.light.shadow.needsUpdate).map((level) => level.light);
+    if (!fixed && !clips.length) return false;
     const previousTarget = renderer.getRenderTarget();
     renderer.setRenderTarget(flushTarget);
     if (fixed) renderShadowPass([sun, wide], SHADOW_CASTER_LAYERS.coarse);
-    if (detail.shadow.needsUpdate) renderShadowPass([detail], SHADOW_CASTER_LAYERS.detailed);
+    if (clips.length) renderShadowPass(clips, SHADOW_CASTER_LAYERS.detailed);
     renderer.setRenderTarget(previousTarget);
     return true;
   }
@@ -261,7 +283,6 @@ export function makeLighting({
   // above. Redone only when casters change (Stage 2, WebGL context restored).
   const baker = createSunBaker({
     renderer,
-    reversed,
     size: quality.sunBakeSize,
   });
   const BAKE_MAP_SIZE = 2048;
@@ -335,7 +356,7 @@ export function makeLighting({
           renderShadowPass([detail], SHADOW_CASTER_LAYERS.detailed);
           baker.renderTile(
             detail.shadow,
-            shadowTarget(detail).target.texture,
+            shadowTarget(detail).view.texture,
             tile,
             page.px + c0,
             page.py + r0,
@@ -349,8 +370,7 @@ export function makeLighting({
     }
     baker.end(layout);
     setDetailMapSize(profileSize);
-    detail.shadow.needsUpdate = true;
-    detailState.forced = true;
+    for (const level of clipLevels) level.forced = true;
     if (typeof window !== "undefined" && window.location?.search?.includes("debug")) {
       console.info(
         `[sun bake] ${tiles} tiles, village texel ${layout.texel.toFixed(3)} m, ${(performance.now() - started).toFixed(0)} ms`
@@ -359,34 +379,44 @@ export function makeLighting({
     return true;
   }
 
-  // Detail cascade state.
-  const detailState = {
-    center: new T.Vector3(Infinity, 0, Infinity),
-    half: 0,
+  // Clipmap levels (see the header): near (light 1), mid (light 3) and fine (light 4).
+  const clipLevels = [
+    { light: detail, half: quality.nearShadowHalf ?? 40 },
+    ...(mid ? [{ light: mid, half: quality.midShadowHalf ?? 160 }] : []),
+    ...(fine ? [{ light: fine, half: quality.fineShadowHalf ?? 12 }] : []),
+  ].map((level) => ({
+    ...level,
+    // Light-space position (right, up) of the square's centre; NaN until first placed.
+    x: NaN,
+    y: NaN,
     framesSinceUpdate: 99,
     forced: true,
-  };
+  }));
   const tmp = new T.Vector3();
-  const focus = new T.Vector3();
-  // Called with the world x/z rectangle of each new detail square (tree casters on demand).
+  const lead = new T.Vector3();
+  const desired = new T.Vector3();
+  // Called with the world x/z rectangle of each new clipmap square (tree casters on demand).
   let detailHook = null;
 
-  function placeDetail(center, half) {
-    const size = detail.shadow.mapSize.x;
-    const texel = (2 * half) / size;
-    // Snap the centre to the light-space texel grid so that the rasterised shadow edges stay put
-    // while the square follows the camera.
+  function placeClip(level, center) {
+    const { light, half } = level;
+    const texel = (2 * half) / light.shadow.mapSize.x;
+    // Whole grid steps (a multiple of the texel): the texel grid is the same global light-space
+    // grid wherever the square is, so the rasterised shadows of the static scene never change.
+    const step = half / 8;
     const cx = center.dot(basis.right);
     const cy = center.dot(basis.up);
+    const sx = Math.round(cx / step) * step;
+    const sy = Math.round(cy / step) * step;
     tmp
       .copy(center)
-      .addScaledVector(basis.right, Math.round(cx / texel) * texel - cx)
-      .addScaledVector(basis.up, Math.round(cy / texel) * texel - cy);
-    detail.target.position.copy(tmp);
-    detail.position.copy(tmp).addScaledVector(sunDirection, SUN_DISTANCE);
-    detail.target.updateMatrixWorld();
-    detail.updateMatrixWorld();
-    const cam = detail.shadow.camera;
+      .addScaledVector(basis.right, sx - cx)
+      .addScaledVector(basis.up, sy - cy);
+    light.target.position.copy(tmp);
+    light.position.copy(tmp).addScaledVector(sunDirection, SUN_DISTANCE);
+    light.target.updateMatrixWorld();
+    light.updateMatrixWorld();
+    const cam = light.shadow.camera;
     Object.assign(cam, {
       left: -half,
       right: half,
@@ -396,9 +426,9 @@ export function makeLighting({
       far: SUN_DISTANCE + 600,
     });
     cam.updateProjectionMatrix();
-    detail.shadow.normalBias = clamp(texel * 1.25, 0.012, 0.16);
-    detail.shadow.bias = biasSign * 0.00003;
-    detail.shadow.needsUpdate = true;
+    light.shadow.normalBias = clamp(texel * 1.25, 0.012, 0.16);
+    light.shadow.bias = biasSign * 0.00003;
+    light.shadow.needsUpdate = true;
     // The square's footprint on the ground is stretched down-sun: pad it generously.
     const reach = half * 2.2;
     detailHook?.({
@@ -407,39 +437,34 @@ export function makeLighting({
       minZ: tmp.z - reach,
       maxZ: tmp.z + reach,
     });
-    detailState.center.copy(center);
-    detailState.half = half;
-    detailState.framesSinceUpdate = 0;
-    detailState.forced = false;
-  }
-
-  // Half-size of the detail square for a camera at `distance` from what it looks at, rounded to
-  // steps of 1.2x so that zooming does not re-render the map on every frame.
-  function detailHalf(distance) {
-    const wanted = clamp(distance * 1.1 + 10, 9, 170);
-    const step = Math.round(Math.log(wanted / 9) / Math.log(1.2));
-    return Math.min(170, 9 * Math.pow(1.2, step));
+    level.x = sx;
+    level.y = sy;
+    level.framesSinceUpdate = 0;
+    level.forced = false;
   }
 
   // Called before every rendered frame with the camera and the point it orbits / looks at.
   function updateShadows(camera, viewTarget, { moving = false } = {}) {
     if (bakeDirty && bakeSource) bakeSunVisibility();
-    detailState.framesSinceUpdate++;
-    if (viewTarget) {
-      focus.copy(viewTarget);
-      const distance = camera.position.distanceTo(focus);
-      // Pull the square slightly towards the camera: the foreground matters more than what is
-      // behind the target.
-      tmp.copy(camera.position);
-      if (ground) tmp.y = ground(tmp.x, tmp.z);
-      focus.lerp(tmp, clamp(0.25 - distance / 2000, 0, 0.25));
-      const half = detailHalf(distance);
-      const drift = focus.distanceTo(detailState.center);
-      const stale = detailState.forced || half !== detailState.half || drift > half * 0.22;
+    // Where the levels are centred: the ground under the camera, led along the horizontal view
+    // direction (by less when looking down) towards the point looked at.
+    camera.getWorldDirection(lead);
+    lead.y = 0;
+    let ahead = Infinity;
+    if (viewTarget) ahead = Math.hypot(viewTarget.x - camera.position.x, viewTarget.z - camera.position.z);
+    for (const level of clipLevels) {
+      level.framesSinceUpdate++;
+      desired.copy(camera.position).addScaledVector(lead, Math.min(ahead, level.half * 0.55));
+      if (ground) desired.y = ground(desired.x, desired.z);
+      const drift = Math.hypot(desired.dot(basis.right) - level.x, desired.dot(basis.up) - level.y);
+      const stale = level.forced || !(drift <= level.half * 0.2);
       // Phones never re-render a shadow map during motion: the still frame that follows the
-      // motion does it. Desktops follow the camera, at most every 4th frame.
-      const allowed = !moving || (quality.detailShadowFollow === "continuous" && detailState.framesSinceUpdate >= 4);
-      if (stale && allowed) placeDetail(focus, half);
+      // motion does it. Desktops follow the camera, at most every other frame.
+      const allowed =
+        level.forced ||
+        !moving ||
+        (quality.detailShadowFollow === "continuous" && level.framesSinceUpdate >= 2);
+      if (stale && allowed) placeClip(level, desired);
     }
     return flushShadows();
   }
@@ -450,15 +475,19 @@ export function makeLighting({
   }
 
   function forceDetail() {
-    detailState.forced = true;
+    for (const level of clipLevels) level.forced = true;
   }
 
-  function resize(size, detailSize = size, wideSize = size) {
+  function resize(size, detailSize = size, wideSize = size, midSize = detailSize, fineSize = 0) {
     for (const [light, s] of [
       [sun, size],
       [detail, detailSize],
       [wide, wideSize],
+      // The mid level stays once created (see above), at least 1024.
+      [mid, Math.max(midSize || 0, 1024)],
+      [fine, Math.max(fineSize || 0, 1024)],
     ]) {
+      if (!light) continue;
       const shadow = light.shadow;
       if (!s || (shadow.mapSize.x === s && shadow.mapSize.y === s)) continue;
       disposeShadowTarget(light);
@@ -466,18 +495,24 @@ export function makeLighting({
       shadow.needsUpdate = true;
     }
     applyBias();
-    if (detailState.half) placeDetail(detailState.center.clone(), detailState.half);
+    for (const level of clipLevels) level.forced = true;
   }
 
   // The order matters: lights that all cast shadows keep the scene order in three.js, and the
-  // patched shader expects the sun first, then the detail and the wide cascades.
+  // patched shader expects the sun first, then the near, the wide and the mid cascades.
   scene.add(hemi, sun, sun.target, detail, detail.target, wide, wide.target, fill);
+  if (mid) scene.add(mid, mid.target);
+  if (fine) scene.add(fine, fine.target);
+  // The ground's named samplers must hold depth textures before the first frame.
+  for (const level of clipLevels) shadowTarget(level.light);
   return {
     hemi,
     sun,
     fill,
     detail,
     wide,
+    mid,
+    fine,
     updateShadows,
     flushShadows,
     invalidateShadows,
@@ -494,17 +529,17 @@ export function makeLighting({
     },
     setDetailHook: (fn) => {
       detailHook = fn;
-      detailState.forced = true;
+      forceDetail();
     },
   };
 }
 
-// Kept for the view code: a view arrival asks for the detail cascade to be re-fitted on the next
-// frame. The cascade itself follows the camera focus.
+// Kept for the view code: a view arrival asks for the clipmap levels to be placed on the next
+// frame. The levels themselves follow the camera.
 export function placeSun(lighting) {
   lighting?.forceDetail?.();
 }
 
-export function resizeShadowMap(lighting, size, detailSize, wideSize) {
-  lighting?.resize?.(size, detailSize, wideSize);
+export function resizeShadowMap(lighting, size, detailSize, wideSize, midSize, fineSize) {
+  lighting?.resize?.(size, detailSize, wideSize, midSize, fineSize);
 }
