@@ -33,6 +33,8 @@ export const SHRUBS = [
   [247.4, 9.5, 1.1, 2.1, AUTUMN], [248.7, 9.9, 0.7, 1.2, GOLD], [243.8, 11.4, 1.0, 1.4, BOXY], [242.4, 13, 0.8, 1.0, EVERGREEN], [250.9, 7.4, 1.1, 1.8, BOXY],
   // Before 59: spruce sapling, lilac and tufts on the bank.
   [-61.2, -35.4, 0.9, 1.3, GOLD], [-59.4, -36.4, 0.8, 0.9, BOXY], [-62.6, -31.4, 1.1, 2.3, AUTUMN], [-72.6, -40.2, 0.7, 0.8, BOXY], [-73.6, -42, 0.6, 0.8, EVERGREEN], [-75.9, -40.4, 1.4, 3.4, GOLD],
+  // Garden of 57: holly by the post, currant bushes and weeds along the wire.
+  [-105.2, 220.6, 0.8, 1.1, BOXY], [-103.4, 230.2, 0.7, 0.9, BOXY], [-105.7, 228.4, 0.6, 0.8, GOLD],
   // Weeds inside the mesh of 16.
   [-115.6, -132.2, 0.7, 0.9, GOLD], [-117.4, -133.6, 0.8, 1.2, AUTUMN], [-119.6, -133.8, 0.8, 1.0, BOXY], [-116.4, -130.6, 0.6, 0.8, EVERGREEN],
   [-39.2, 165.2, 0.45, 0.55, BOXY], [-40.4, 165.6, 0.45, 0.5, EVERGREEN], [-38.0, 164.6, 0.45, 0.55, BOXY],
@@ -45,6 +47,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-104.6, 229.4, -1, 0, 0], // read in the middle of the lane, 79:2
   [-101, 261, -1, 0, 0], // a concrete post that the survey took for a tree, corner of 1
   [-123, 263, 3, 0.95, 0.5], // old cherry tree over the wood heap of 1
   [137, -5, 0, 0.3, 0.4, 8.5], // tall spruce above garage 141
@@ -74,6 +77,9 @@ export const GARDEN_TREES = [
   [31.2, 56.9, 3.4, 3.6, 0.92, 0.15], [33.6, 54.2, 2.9, 3.2, 0.7, 0.2], [29.2, 59.8, 3.2, 3.4, 0.85, 0.15], // drive of 124
   // Bank below 88 (88:0, 88:1): hazel at the corner, two sumacs, a rowan and an old bare plum tree.
   [138.4, 207.2, 4.2, 3.8, 0.42, 0.6], [144.1, 216.4, 3.1, 2.8, 0.99, 0], [147.6, 220, 3.4, 2.8, 0.99, 0], [150.5, 219.1, 5.2, 4.2, 0.6, 0.5, 3],
+  [-102.7, 219.6, 5.2, 4.6, 0.72, 0.4], [-105.9, 213.4, 4.6, 4.2, 0.6, 0.45], [-109.9, 215.2, 6.2, 5.2, 0.18, 0.3], // orchard above the garden of 57
+  [-102.4, 227.5, 2.8, 2.3, 0.05, 0.15, 1], [-107.6, 218.9, 2.4, 2.4, 0.2, 0.3, 1], // holly and laurel of the same garden
+  [-100.7, 239.8, 6.2, 4.4, 0.62, 0.7, 3], // young ash of 79:2
   [-122.7, 256.8, 7.2, 5, 0.12, 0.5, 0], [-124.8, 254.6, 6.6, 4.4, 0.36, 0.6], // thuja and ash by the rail before 1
   // Overgrown garden between 78 and garage 141: spindle tree, elder, old apple trees.
   [126.6, 0.9, 4.6, 4.2, 0.92, 0.4], [122.8, -0.9, 5, 4.6, 0.3, 0.4], [119.6, -2.4, 6.6, 5, 0.6, 0.7], [131.6, -5.6, 6.4, 6, 0.74, 0.8],

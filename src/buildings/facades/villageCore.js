@@ -83,18 +83,18 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     break;
   }
   case 76: {
-    const { face, window, door, sheet } = _h;
+    const { face, window, sheet } = _h;
     const front=face(-.34,.94),side=face(-.94,-.33),w=front.len,deck=41.20;
     const depth=1.47,wood=0x997454;
     fixtureBox(front,"plaster",w*.48,deck-.14,depth*.48,w*.92,.26,depth,0xc8bbab);
     const plankRail=(left,right,y,depth,shade)=>{
       const count=Math.ceil((right-left)/.123);
       for(let i=0;i<count;i++){
-        fixtureBox(front,"timber",mix(left,right,(i+.5)/count),y+.40,depth,.087,.77,.055,shade);
+        fixtureBox(front,"timber",mix(left,right,(i+.5)/count),y+.40,depth,.084,.77,.03,color(shade).multiplyScalar(.8+.34*(((i*11+3)%7)/6)));
       }
       fixtureBox(front,"iron",(left+right)*.5,y+.805,depth,right-left,.045,.068,0x5f6059);
     };
-    plankRail(.30,w*.93,deck,depth-.09,0xa47756);
+    plankRail(.30,w*.93,deck,depth-.09,0xb08055);
     for(const f of [.20,.40,.65]){
       const u=w*f;
       openGlazing(front,u,deck+.93,1.24,1.71,wood,true);
@@ -107,8 +107,8 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       }
     }
     const upper=44.21,mid=w*.365,span=4.70,loftDepth=1.02;
-    fixtureBox(front,"plaster",mid,upper-.16,loftDepth*.48,span,.30,loftDepth,0xdad0c1);
-    plankRail(mid-span*.49,mid+span*.49,upper,loftDepth-.073,0xa47a58);
+    fixtureBox(front,"plaster",mid,upper-.1,loftDepth*.48,span,.18,loftDepth,0xdad0c1);
+    plankRail(mid-span*.49,mid+span*.49,upper,loftDepth-.073,0xa67c5a);
     for(const sign of [-1,1]){
       fixtureBox(front,"iron",mid+sign*span*.48,upper+.81,loftDepth*.5,.057,.055,loftDepth,0x60615a);
     }
@@ -118,10 +118,11 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     }
     const floor=38.43;
     for(const [f,span] of [[.22,2.15],[.62,2.35]]){
-      door(front,f,floor,span,2.27,0xb69069);
-      for(let i=1;i<6;i++)fixtureBox(front,"timber",w*f,floor+i*.349,.144,span-.08,.031,.028,0x8e6c52);
+      // Sectional doors: horizontal wood-grained panels, a row of small panes near the top.
+      fixtureBox(front,"plaster",w*f,floor+1.14,.04,span+.16,2.36,.05,0xd8cdbd);
+      for(let i=0;i<6;i++)fixtureBox(front,"timber",w*f,floor+.02+(i+.5)*.375,.1,span,.366,.05,color(0xa87545).multiplyScalar(.93+.1*(i%3)));
       for(let i=0;i<4;i++){
-        fixtureBox(front,"glass",w*f+span*(i-1.5)*.192,floor+1.94,.159,.267,.235,.034,0x66808e);
+        fixtureBox(front,"glass",w*f+span*(i-1.5)*.192,floor+2.08,.128,.3,.2,.02,0x66808e);
       }
     }
     const entrance=w*.070;
@@ -131,10 +132,10 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     }
     const local=x=>(x-front.a[0])/front.along[0];
     const stairs=local(106.96),entry=local(108.50);
-    fixtureBox(front,"timber",entry,floor+1.09,.061,1.09,2.16,.128,0xa07858);
+    fixtureBox(front,"timber",entry,floor+1.09,.061,1.09,2.16,.128,0xa87545);
     for(const v of [-.245,.245]){
       fixtureBox(front,"glass",entry+v,floor+1.80,.143,.32,.43,.037,0x6a7c7e);
-      fixtureBox(front,"timber",entry+v,floor+.67,.145,.33,1.22,.039,0x96684d);
+      fixtureBox(front,"timber",entry+v,floor+.67,.145,.33,1.22,.039,0x94643e);
     }
     fixtureBox(front,"plaster",entry+.59,39.59,-.05,.23,2.41,.34,0xc9bdab);
     fixtureBox(front,"plaster",entry,39.59,-.46,1.11,2.43,.19,0xa59786);

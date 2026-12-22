@@ -1,6 +1,8 @@
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { archFace, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, segment, topTri, windowFrame } from "../primitives.js";
 import { emitOrientedStep, planesHeightAt } from "../roofs.js";
+import { addJosephEaves, addJosephGarden } from "./josephSurroundings.js";
+import { boardWall } from "../facades/helpers.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 
 export function addJosephBarn(ctx = null) {
@@ -242,7 +244,7 @@ export function addJosephBarn(ctx = null) {
       // The west front is roughcast up to the eaves (-q5yMr); the south front shows its rubble above
       // the first floor (K6VuW5).
       const split = frontal < 0.5 || e.len < 1.2 ? 0.66 : -1.0;
-      band(-99, split, "aged", frontal < 0.5 ? 0xa4a7a6 : 0xd2d1ca);
+      band(-99, split, "aged", frontal < 0.5 ? 0x8f8e89 : 0xd2d1ca);
       band(split, 0.66, "stone", 0xbab4a6);
       band(0.66, 99, "timber", 0x6c5d4f);
     } else if (k === 3) {
@@ -256,7 +258,12 @@ export function addJosephBarn(ctx = null) {
       else {
         const cut = atEnd ? e.len - corner : corner;
         const eave = (u) => mix(ha, hb, u / e.len);
-        const panel = (u0, u1, mat, shade) => u1 > u0 + 0.01 && facadePanel(e, mat, u0, u1, split, split, eave(u0), eave(u1), color(shade));
+        const panel = (u0, u1, mat, shade) => {
+          if (u1 <= u0 + 0.01) return;
+          facadePanel(e, mat, u0, u1, split, split, eave(u0), eave(u1), color(mat === "timber" ? 0x3a2a20 : shade));
+          // Old boards nailed one by one, their feet broken off at different heights (57:1).
+          if (mat === "timber") boardWall(e, u0, u1, (u) => split - 0.12 + 0.3 * Math.abs(Math.sin(u * 3.7)), (u) => eave(u) - 0.02, 0x84553d, { width: 0.21, depth: 0.03, seed: 11, spread: 0.6, back: null });
+        };
         panel(0, cut, atEnd ? "timber" : "stone", atEnd ? 0x8f6a52 : 0xb3ad9f);
         panel(cut, e.len, atEnd ? "stone" : "timber", atEnd ? 0xb3ad9f : 0x8f6a52);
       }
@@ -287,7 +294,7 @@ export function addJosephBarn(ctx = null) {
     const a = 0.25;
     const b = 3.85;
     const depth = 1.05;
-    const rail = 0x8a8276;
+    const rail = 0x77736b;
     fixtureBox(w2, "plaster", (a + b) / 2, deck - 0.08, depth / 2, b - a, 0.16, depth, 0xb9b5aa);
     for (const h of [0.1, 0.95]) fixtureBox(w2, "timber", (a + b) / 2, deck + h, depth - 0.03, b - a, 0.06, 0.06, rail);
     for (const u of [a, b]) for (const h of [0.1, 0.95]) fixtureBox(w2, "timber", u, deck + h, depth / 2, 0.06, 0.06, depth, rail);
@@ -395,6 +402,8 @@ export function addJosephBarn(ctx = null) {
   for (const u of [from + 0.06, 4.69, 9.35]) {
     beam("iron", facade.at(u, deck - 0.63, 0.045), facade.at(u, deck - 0.15, depth * 0.79), 0.071, 0x8b877d);
   }
+  addJosephEaves();
+  addJosephGarden();
   addSaintJosephBarnFront(ctx);
 }
 
@@ -464,7 +473,7 @@ export function addSaintJosephBarnFront(ctx = null) {
   }
   // Downpipe: K6VuW5 shows it down the north-west corner of the tall rubble block (piece 2), not at
   // the white house, where it stood detached from the wall.
-  const corner = [-96.06, 232.82];
+  const corner = [-95.72, 232.8];
   beam("zinc", [corner[0], ground(...corner) + 0.05, corner[1]], [corner[0], 0.52, corner[1]], 0.062, 0x929b96, true);
   const gable = (lo, hi, base, mat, shade, depth = 0) => {
     const cuts = [lo, ...(-0.8 > lo && -0.8 < hi ? [-0.8] : []), hi];
