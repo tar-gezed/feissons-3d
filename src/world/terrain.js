@@ -860,7 +860,11 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
   const village = grids.get("village");
   const housePatch = grids.get("home");
   const roadsideBoxes = (geo.roadsideTerrain || []).map((key) => grids.get(key).box);
-  const fineBoxes = (geo.roadsideTerrain || []).filter((key) => grids.get(key).fine).map((key) => grids.get(key).box);
+  // The 50 cm grids go on for one cell under the finer ones: two of them may overlap there, at different levels.
+  const fineBoxes = (geo.roadsideTerrain || [])
+    .filter((key) => grids.get(key).fine)
+    .map((key) => grids.get(key).box)
+    .map(([x0, z0, x1, z1]) => [x0 + 0.5, z0 + 0.5, x1 - 0.5, z1 - 0.5]);
 
   const jobs = [];
   let jobId = 0;

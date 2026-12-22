@@ -2135,7 +2135,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       for(const s of [-1,1])closedShutters(e,v+s*.72,upper+1.02,.42,1.95,redwood,{leaves:1});
     }
     // Terrace of planks over a rendered room; the room leaves an open corner before the lower garden.
-    const {batches}=_ctx,deck=55.55,grey=0x8b7c6c,white=0xf1ede2;
+    const {batches}=_ctx,deck=55.55,grey=0x8b7c6c,white=0xf1ede2,xz=p=>[p[0],p[2]];
     const edge=[[-62.9,39.05],[-61.8,41],[-59.9,41.25],[-55.7,40.25],[-53.6,36.2],[-52.95,34.65]];
     const slab=[...edge,[-54.2,35.1]];
     polygonSurface(slab,batches.timber,color(0x7d7062),()=>deck);
@@ -2163,9 +2163,15 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     }
     // Outer stair along the gable, from the terrace to the lane.
     const flight=segment([-52.95,34.65],[-54.6,30.05],-1),low=ground(-54.7,30.2),steps=13;
-    for(let i=0;i<steps;i++){
-      const y=mix(deck,low,(i+1)/(steps+1)),u=flight.len*(i+.5)/steps;
-      fixtureBox(flight,"aged",u,(y+low-.3)/2,-.52,flight.len/steps+.005,y-low+.3,1.02,0xc9c5ba);
+    // Treads and risers from the guard to the wall of the house.
+    for(let i=0;i<=steps;i++){
+      const y=mix(deck,low,(i+1)/(steps+1)),u0=flight.len*i/steps,u1=flight.len*(i+1)/steps,tone=color(0xc9c5ba).multiplyScalar(.95+.1*noise(i*1.7));
+      const rise=segment(xz(flight.at(u0,0,0)),xz(flight.at(u0,0,-1.42)),1);
+      facadePanel(rise,"aged",0,rise.len,y,y,mix(deck,low,i/(steps+1)),mix(deck,low,i/(steps+1)),tone);
+      if(i===steps)break;
+      const [p,q,r,s]=[[u0,0],[u1,0],[u1,-1.42],[u0,-1.42]].map(([u,d])=>flight.at(u,y,d));
+      topTri(batches.aged,p,q,r,tone,[[0,0],[.15,0],[.15,.6]]);
+      topTri(batches.aged,p,r,s,tone,[[0,0],[.15,.6],[0,.6]]);
     }
     const slope=u=>mix(deck,low,(u/flight.len*steps+1)/(steps+1));
     facadePanel(flight,"plaster",0,flight.len,low-.3,low-.3,slope(0)+.12,slope(flight.len)+.12,color(white),.03);

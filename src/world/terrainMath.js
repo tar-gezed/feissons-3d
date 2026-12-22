@@ -241,10 +241,12 @@ export function surveyGround(x, z) {
         if (inBox(patch.box, x, z)) {
           if (patch.fine) {
             const edge = edgeDist(patch.box, x, z);
-            const fine = sampleGrid(patch, x, z);
-            if (edge >= 1) return fine;
+            if (edge >= 3) return sampleGrid(patch, x, z);
             const broad = cell.find((p) => !p.fine && inBox(p.box, x, z));
-            return mix(broad ? roadsideGround(broad, x, z) : villageGround(x, z), fine, smooth(0, 1, edge));
+            const around = (a, b) => (broad ? roadsideGround(broad, a, b) : villageGround(a, b));
+            const joined = (a, b) => mix(around(a, b), sampleGrid(patch, a, b), smooth(0, 1, edgeDist(patch.box, a, b)));
+            // Along the 2 m mesh of the village the border follows its long triangles.
+            return broad ? joined(x, z) : edgeSmoothing(patch.box, 2, x, z, joined, villageGround);
           }
           return edgeSmoothing(patch.box, 2, x, z, (a, b) => roadsideGround(patch, a, b), villageGround);
         }
@@ -346,6 +348,7 @@ export function addDerivedTerrainPatches(geo) {
 /** Finer grids where walls hold steps that the 50 cm survey cannot follow: box on its 50 cm lines, cell. */
 export const finePatches = [
   ["roadsideCarPark", [-58, 32, -30, 42.5], 0.2],
+  ["roadsideSchoolBay", [-44, 8, -34, 18], 0.2],
   ["roadsideRockWall", [-64.5, 0, -48.5, 14], 0.2],
 ];
 

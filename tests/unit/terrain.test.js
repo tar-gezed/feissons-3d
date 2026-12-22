@@ -106,7 +106,7 @@ describe("terrain job builders", () => {
     expect(jobs.slice(2).every((j) => j.kind === "roadsideCluster")).toBe(true);
   });
 
-  it("draws a fine grid once: at its own cell, with a hole in the 50 cm grid around it", () => {
+  it("draws a fine grid once: at its own cell, with a hole in the 50 cm grid, which goes on for one cell under it", () => {
     const grids = new Map([
       ["village", makeGrid([-400, -300, 400, 400], 2)],
       ["fine", { ...makeGrid([4, 4, 8, 8]), fine: 0.2 }],
@@ -117,7 +117,7 @@ describe("terrain job builders", () => {
     expect(patches).toHaveLength(2);
     expect(patches[0]).toEqual({ box: [4, 4, 8, 8], step: 0.2, holes: [] });
     expect(patches[1].step).toBe(0.5);
-    expect(patches[1].holes).toEqual([[4, 4, 8, 8]]);
+    expect(patches[1].holes).toEqual([[4.5, 4.5, 7.5, 7.5]]);
   });
 });
 

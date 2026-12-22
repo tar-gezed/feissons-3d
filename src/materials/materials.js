@@ -263,11 +263,11 @@ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.90,1.,1.13),vec3(1.18,.92,.78),rRust),r
 float rFlat=length(sN.xz);
 // The seams drawn below follow the slope; those of the photographed map follow its coordinates, which made a
 // lattice wherever the two disagree. On a slope only the mean of the map is kept.
-float rOwn=rFlat>.10&&rFlat<.93?1.:0.;
+float rOwn=rFlat>.045&&rFlat<.93?1.:0.;
 if(rOwn>.5)diffuseColor.rgb*=${mean}/max(dot(sampledDiffuseColor.rgb,vec3(.3333)),.05);
 // Sheet and place along it, for the rust of the old roofs.
 vec2 rPos=vMapUv*vec2(2.9,1.25),rRun=vMapUv*vec2(44.,3.2);
-if(rFlat>.10&&rFlat<.93){
+if(rFlat>.045&&rFlat<.93){
   vec3 rN=sN.y<0.?-sN:sN;
   vec2 rDown=rN.xz/rFlat,rSide=vec2(-rDown.y,rDown.x);
   vec2 rUV=vec2(dot(vWorld.xz,rSide),dot(vWorld.xz,rDown)/rN.y);

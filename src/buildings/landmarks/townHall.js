@@ -82,7 +82,7 @@ function noticeBoard(edge, u0, u1, y0, y1, doors) {
 }
 
 /** Flag hanging still from a leaning pole: bands along the fly, narrow and folded. */
-function flag(edge, foot, head, bands, stars) {
+export function flag(edge, foot, head, bands, stars) {
   beam("timber", edge.at(...foot), edge.at(...head), 0.013, 0xb08d5c, true);
   const at = (s, t) => {
     const p = mix(0.4, 0.97, s), hoist = foot.map((v, k) => mix(v, head[k], p));
@@ -416,27 +416,32 @@ export function addTownHall(survey, at) {
   fixtureBox(east, "paint", 0.16, 58.55, 0.05, 0.13, 0.17, 0.09, 0xd9d5bd);
   downpipe(east, east.len - 0.4, 0x7c8a84);
 
-  // Valley side: four windows over the terrace, two small ones below.
-  const rooms = [0.137, 0.381, 0.625, 0.869].map((f) => south.len * f), cellar = [0.31, 0.68].map((f) => south.len * f);
-  pierceWall(south, "plaster", {
-    low: low(south),
-    high: WALL_TOP,
-    shade: render,
-    openings: [
-      ...rooms.map((u) => ({ u0: u - 0.46, u1: u + 0.46, y0: 60.5, y1: 61.72, band: 0.05, depth: 0.25, reveal: color(REVEAL) })),
-      ...cellar.map((u) => ({ u0: u - 0.4, u1: u + 0.4, y0: 57.1, y1: 57.95, band: 0.1, depth: 0.2, reveal: color(GREY) })),
-    ],
-  });
-  for (const u of rooms) {
-    casement(south, u - 0.46, u + 0.46, 60.5, 61.72, 0.22);
-    fixtureBox(south, "plaster", u, 60.445, 0.04, 1.06, 0.11, 0.08, 0xc6cbce);
-    shutter(south, u + 0.47, u + 0.92, 60.51, 61.69);
-    shutter(south, u - 0.92, u - 0.47, 60.51, 61.69);
+  // Valley side (baU4kl, 50X9Ev, 2024): white render, a window and three glazed doors on a long balcony, two windows
+  // and two vents over the terrace. `v` runs from the school.
+  const v = (x) => south.len - x, floor = 59.32, plain = color(0xf1efe8);
+  const room = { u0: v(2.12), u1: v(0.98), y0: 60.28, y1: 61.6, depth: 0.2, reveal: plain, band: 0.07, bandShade: color(0x8f8f8a) };
+  const doors = [[3.45, 4.7], [6.2, 7.45], [8.85, 9.95]].map(([a, b]) => ({ u0: v(b), u1: v(a), y0: floor + 0.04, y1: 61.55, depth: 0.2, reveal: plain, band: 0.07, bandShade: color(0x8f8f8a) }));
+  const cellar = [[3.65, 4.75], [9.05, 10.15]].map(([a, b]) => ({ u0: v(b), u1: v(a), y0: 57.2, y1: 58.25, depth: 0.2, reveal: plain, band: 0.07, bandShade: color(0x8f8f8a) }));
+  pierceWall(south, "plaster", { low: low(south), high: WALL_TOP, shade: plain, openings: [room, ...doors, ...cellar] });
+  for (const o of [room, ...doors, ...cellar]) casement(south, o.u0, o.u1, o.y0, o.y1, 0.16, { wood: 0x7d5238, transom: doors.includes(o) ? 0.32 : 0 });
+  for (const o of [room, ...cellar]) fixtureBox(south, "plaster", (o.u0 + o.u1) / 2, o.y0 - 0.05, 0.04, o.u1 - o.u0 + 0.2, 0.09, 0.09, 0xdedcd4);
+  for (const { u0, u1, y0, y1 } of [room, ...doors]) {
+    if (u1 < room.u0) shutter(south, u0 - 0.62, u0 - 0.09, y0, y1);
+    shutter(south, u1 + 0.09, u1 + 0.62, y0, y1);
   }
-  for (const u of cellar) {
-    casement(south, u - 0.4, u + 0.4, 57.1, 57.95, 0.17);
-    fixtureBox(south, "plaster", u, 57.05, 0.03, 1.0, 0.1, 0.06, GREY);
+  for (const a of [1.05, 6.35]) fixtureBox(south, "iron", v(a + 0.55), 57.6, 0.01, 1.1, 0.13, 0.03, 0x4c4d4b);
+  // Balcony: a slab with its terracotta edge, thin iron guard.
+  const [b0, b1] = [v(10.25), v(0.25)], out = 0.98, iron = 0x5f6662;
+  box("plaster", ...south.at((b0 + b1) / 2, floor - 0.13, out / 2), b1 - b0, 0.2, out, south.yaw, 0xc67d55);
+  box("aged", ...south.at((b0 + b1) / 2, floor - 0.01, out / 2 + 0.02), b1 - b0 + 0.05, 0.05, out + 0.04, south.yaw, 0xc9c6bc);
+  const guard = [[b0 + 0.04, 0.05], [b0 + 0.04, out - 0.04], [b1 - 0.04, out - 0.04], [b1 - 0.04, 0.05]];
+  for (let k = 1; k < guard.length; k++) {
+    const [p, q] = [guard[k - 1], guard[k]], len = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.round(len / 0.125);
+    const point = (t, h) => south.at(mix(p[0], q[0], t), floor + h, mix(p[1], q[1], t));
+    for (const [h, r] of [[0.1, 0.02], [0.8, 0.02], [0.95, 0.04]]) beam("iron", point(0, h), point(1, h), r, iron);
+    for (let i = 0; i <= n; i++) beam("iron", point(i / n, i % 12 && i < n ? 0.1 : 0), point(i / n, i % 12 && i < n ? 0.8 : 0.95), i % 12 && i < n ? 0.013 : 0.03, iron);
   }
+  fixtureBox(south, "paint", v(6.0), 58.45, 0.09, 0.16, 0.2, 0.16, 0x55483c);
 
   // Blank west gable over the school wing (UvUQ2P, 2024), with its downpipe and a painted conduit.
   pierceWall(west, "plaster", { low: low(west), high: WALL_TOP, shade: render });

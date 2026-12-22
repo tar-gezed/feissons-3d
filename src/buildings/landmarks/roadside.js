@@ -1,4 +1,4 @@
-import { CAR_PARK_WALL } from "../../world/carPark.js";
+import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
 import {
   ball,
@@ -367,6 +367,7 @@ export function addRoadsideWalls(ctx = null) {
     {material:"plaster",body:0xefece2,cap:0xcfcabd,thickness:.3,line:[[-55.65,40.35,53.05],[-51.25,38.2,53.0]]},
     {material:"aged",body:0xc6c5be,cap:0xb8b7af,thickness:.3,line:[[-51.25,38.2,52.7],[-49.8,37.3,52.65],[-48.4,36.45,52.6]]},
     {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.38,line:CAR_PARK_WALL},
+    {material:"aged",body:0xc9c5b9,cap:0xd6d3c8,thickness:.32,line:BAY_WALL},
     {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-48.85,35.35,52.7],[-43.45,33.85,51.95]]},
     {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-43.6,34.95,51.95],[-43.45,33.85,51.95]]},
     {material:"stone",body:0x9d978b,cap:0xb9b4a6,thickness:.36,fence:true,

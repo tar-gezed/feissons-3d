@@ -21,7 +21,7 @@ function barRail(a, b, height = 0.98) {
 export function addCarPark(ctx = null) {
   const { batches, ground } = getBuildingContext(ctx);
   const { road, bank, foot, top } = STAIR;
-  const STEPS = 15;
+  const STEPS = 13;
   // Each step is a block that goes down to the ground.
   for (let i = 0; i < STEPS; i++) {
     const point = (line, t) => [mix(line[0][0], line[1][0], t), mix(line[0][1], line[1][1], t)];
@@ -33,6 +33,10 @@ export function addCarPark(ctx = null) {
     topTri(batches.aged, lift(a), lift(c), lift(d), tone, [[0, 0], [0.13, 0.5], [0, 0.5]]);
     facadePanel(segment(a, d, -1), "aged", 0, Math.hypot(a[0] - d[0], a[1] - d[1]), y - (top - foot) / STEPS - 0.02, y - (top - foot) / STEPS - 0.02, y, y, tone.clone().multiplyScalar(0.92));
   }
+  // Landing at the top, on the lawn.
+  const slab = [road[1], [road[1][0] - 1.05, road[1][1] + 0.32], [bank[1][0] - 1.0, bank[1][1] + 0.3], bank[1]].map(([x, z]) => [x, top + 0.005, z]);
+  topTri(batches.aged, slab[0], slab[1], slab[2], color(0xbdb9ae), [[0, 0], [0.4, 0], [0.4, 0.5]]);
+  topTri(batches.aged, slab[0], slab[2], slab[3], color(0xbdb9ae), [[0, 0], [0.4, 0.5], [0, 0.5]]);
   // Stone face under the stair, on the car park.
   const face = segment(road[1], road[0], -1);
   const under = (u) => { const [x, , z] = face.at(u, 0, 0.3); return ground(x, z) - 0.2; };
