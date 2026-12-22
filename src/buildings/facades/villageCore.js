@@ -5,7 +5,7 @@ import {
 } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
 import { ripRap } from "../stonework.js";
-import { createFacadeHelpers } from "./helpers.js";
+import { closedShutters, createFacadeHelpers } from "./helpers.js";
 
 const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 35, 36, 38, 45, 58, 60, 63, 72, 74, 76, 81, 89, 99, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 151, 157, 169]);
 
@@ -876,7 +876,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const peak=w*.493;
     const top=u=>main?mix(52.23,u<peak?49.84:50.26,Math.abs(u-peak)/(u<peak?peak:w-peak)):
       mix(48.08,50.28,clamp(u/w));
-    const piers=main?[w*.08,w*.65,w*.95]:[.17,w-.17];
+    const piers=main?[w*.08]:[.17,w-.17];
     for(const u of piers){
       const y=main?48.84:deck+.12;
       fixtureBox(frame,"stone",u,(y+43.00)*.5,-.025,main?.58:.43,y-43.00,.48,0xb9ad96);
@@ -893,6 +893,14 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const wall=main?[.08,.92]:[.06,.96];
     beam("timber",frame.at(w*wall[0],deck-.07,.08),frame.at(w*wall[1],deck+.96,.08),.133,0x896c58);
     if(main){
+      // 9:0: a massive rubble corner on the left, white render around the arched door and under the loft.
+      const low=u=>{const [x,,z]=frame.at(u,0,.1);return ground(x,z)-.2;};
+      facadePanel(frame,"stone",w*.77,w-.02,low(w*.77),low(w),deck+1.05,top(w)-.55,color(0xc9bd9f),.10);
+      for(let k=0;k<4;k++){
+        const a=mix(w*.05,w*.77,k/4),b=mix(w*.05,w*.77,(k+1)/4);
+        facadePanel(frame,"plaster",a,b,low(a),low(b),46.2,46.2,color(0xe6e2d8),.045);
+      }
+      facadePanel(frame,"plaster",w*.70,w*.77,46.2,46.2,deck-.3,deck-.3,color(0xe6e2d8),.045);
       beam("timber",frame.at(.03,top(0)-.24,.09),frame.at(peak,top(peak)-.27,.091),.15,oak);
       beam("timber",frame.at(peak,top(peak)-.27,.09),frame.at(w-.03,top(w)-.24,.09),.15,oak);
       for(const [l,r] of [[.03,.35],[.64,.95]]){
@@ -900,7 +908,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       }
       for(let j=0;j<20;j++){
         const u=w*(.105+j*.030),h=1.73+(j%4)*.031;
-        fixtureBox(frame,"timber",u,46.18+h*.5,.156,w*.028,h,.083,j%3===0?0xa8917a:0x9a7e65);
+        fixtureBox(frame,"timber",u,46.18+h*.5,.156,w*.028,h,.083,[0xa48577,0x96705f,0xb09082,0x8d6d60][(j*3)%4]);
       }
       const u=w*.784,p=frame.at(u,0,.17),y=ground(p[0],p[2])+.12;
       archFace(frame,u,y,.94,1.99,"timber",0xb1a38c,.196);
@@ -921,6 +929,19 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         }
       }
     }else{
+      // inScsJ4Y (2024): the west side is open from the grass to the eave, wide enough for a car; loose
+      // boards stand at its south end, and the north side is boarded.
+      const west=segment([-45.6,63.0],[-44.1,68.9],-1),W=west.len;
+      const eave=u=>mix(47.93,48.01,u/W)-.22,foot=u=>{const [x,,z]=west.at(u,0,0);return ground(x,z)-.1;};
+      for(const u of [.12,W*.52,W-.12])beam("timber",west.at(u,foot(u),-.02),west.at(u,eave(u),-.02),.18,0x6b503e);
+      beam("timber",west.at(0,eave(0),-.02),west.at(W,eave(W),-.02),.2,0x6b503e);
+      beam("timber",west.at(.12,eave(0)-1.1,-.02),west.at(1.2,eave(1.2)-.05,-.02),.13,0x6b503e);
+      for(let j=0;j<8;j++){
+        const u=W-.35-j*.2,h=2.5-(j*37%11)*.05;
+        fixtureBox(west,"timber",u,foot(u)+h/2,.03+(j%2)*.05,.17,h,.03,[0x5a463a,0x7a6250,0x4d3c32][j%3]);
+      }
+      const inner=[[-45.5,63.1],[-44.0,68.8],[-38.4,67.9],[-39.8,61.2]];
+      groundPolygon(inner,batches.plaster,color(0x5c503f),.07,.5);
       beam("timber",frame.at(w*.09,deck-.03,.07),frame.at(w*.69,48.81,.07),.144,oak);
       beam("timber",frame.at(w*.86,deck-.04,.08),frame.at(w*.33,48.56,.08),.131,oak);
     }
@@ -1625,41 +1646,64 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     // the loggia slot 163 in the north-east gable, the covered terrace 162 along the north-west long side,
     // the band 83 along the west gable. 162 and 163 have no walls of their own (wall loop); they are built
     // here as what they are: an open terrace under the eave, and a loggia over a closed ground floor.
-    const ash=0x6f4c34,shut=0x6a4128,white=0xeae8dd,floor=63.09,deck=65.5;
+    const ash=0x85593c,shut=0x9a5f36,white=0xeae8dd,floor=63.09,deck=65.5;
     const roofAt=(x,z)=>Math.min(69.6584+.2378*(x-213)+.3868*(z-63),69.6212-.2376*(x-213)-.3949*(z-63));
+    const baluster=piercedBaluster();
     const G=segment([220.4,64.8],[214.2,54.7],-1),W=G.len;            // north-east gable, faces the road
     const xz=p=>[p[0],p[2]],up=(e,u,d=0)=>{const p=e.at(u,0,d);return roofAt(p[0],p[2]);};
     // Gable ground floor: shuttered window, small window, door, shuttered window, letterbox.
-    windowFrame(G,2.6,floor+1.05,.82,1.05,color(shut),true);
-    windowFrame(G,5.1,floor+1.15,.55,.75,color(shut),false);
-    door(G,7.45/W,floor,.95,2.05,0x7a5233);
-    windowFrame(G,9.1,floor+1.05,.8,1.05,color(shut),true);
-    fixtureBox(G,"paint",10.6,floor+1.2,.08,.32,.38,.16,0x7a5233);
-    // Gable first floor (boards): two shuttered windows on the left half, a small one under the apex.
-    windowFrame(G,2.8,deck+1.15,.75,1.0,color(shut),true);
-    windowFrame(G,5.0,deck+1.25,.7,.95,color(shut),true);
-    windowFrame(G,5.3,deck+3.05,.5,.6,color(shut),false);
+    const honey=0xc47a42,u0=6.3;
+    closedShutters(G,2.25,floor+1.62,.74,1.3,honey,{leaves:1});
+    closedShutters(G,4.72,floor+1.82,.56,.92,honey,{leaves:1});
+    // Boards from the loggia to 1.1 m of the left corner, standing out from the render over the ground floor.
+    for(let k=0;k<4;k++){
+      const a=mix(1.1,u0,k/4),b=mix(1.1,u0,(k+1)/4);
+      facadePanel(G,"timber",a,b,deck-.08,deck-.08,up(G,a)-.12,up(G,b)-.12,color(ash),.09);
+    }
+    fixtureBox(G,"timber",(1.1+u0)/2,deck-.08,.05,u0-1.1,.05,.10,ash);
+    fixtureBox(G,"timber",1.1,(deck+up(G,1.1))/2-.1,.05,.05,up(G,1.1)-deck,.10,ash);
+    facadePanel(G,"plaster",0,1.1,65.6,65.6,up(G,0)-.14,up(G,1.1)-.14,color(white),.02);
+    closedShutters(G,2.3,deck+1.95,.55,.9,honey,{leaves:1});
+    closedShutters(G,4.5,deck+1.72,.82,2.2,honey,{leaves:1});
     // Loggia 163 (open in the wall generator above the first floor, edges 5-6): slab, railing on the gable
     // and on its south-east end, recessed boarded back wall 1.17 m behind the gable with two glazed doors,
     // boarded return wall on its north-west side, corner post with its brace to the eave beam.
     {
-      const u0=6.75,D=-1.17,side=segment([214.2,54.7],[213.1,55.4],-1);
-      const loggiaFloor=[[213.1,55.4],[215.9,59.7],[216.9,59.1],[214.2,54.7]];
+      const D=-1.17,side=segment([214.2,54.7],[213.1,55.4],-1);
+      const loggiaFloor=[[213.1,55.4],xz(G.at(u0,0,D)),xz(G.at(u0,0,0)),[214.2,54.7]];
       polygonSurface(loggiaFloor,batches.plaster,color(0xb9b3a6),()=>deck+.02);
       polygonSurface(loggiaFloor,batches.plaster,color(0xa59f92),()=>deck-.08,true);
       fixtureBox(G,"timber",(u0+W)/2,deck-.06,.05,W-u0,.14,.12,ash);
-      rail(G,u0+.05,W-.12,deck,-.04,ash);
-      rail(side,.12,side.len,deck,-.04,ash);
+      fittedBalcony(G,(u0+W)/2-.35,deck,W-u0-.7,.12,0xa0714d,baluster,true,"timber",false);
+      fittedBalcony(side,side.len/2,deck,side.len-.2,.12,ash,baluster,true,"timber",false);
+      baluster.dispose();
       const backA=G.at(u0,0,D),backB=G.at(W,0,D),back=segment(xz(backA),xz(backB),-1);
       for(let k=0;k<4;k++){
         const a=back.len*k/4,b=back.len*(k+1)/4;
         facadePanel(back,"timber",a,b,deck,deck,up(back,a)-.05,up(back,b)-.05,color(ash));
       }
+      facadePanel(back,"plaster",0,back.len,floor-.3,floor-.3,deck,deck,color(white));
+      door(back,(7.6-u0)/back.len,floor+.03,.98,2.08,0x8a5a36);
+      fixtureBox(back,"glass",9.55-u0,floor+1.5,.03,.75,1.05,.03,0x39443c);
+      closedShutters(back,10.4-u0,floor+1.5,.78,1.25,honey,{leaves:1});
+      fixtureBox(back,"paint",11.2-u0,floor+1.25,.1,.4,.3,.2,0x7a5233);
+      fixtureBox(back,"timber",11.2-u0,floor+1.46,.12,.5,.05,.28,0x7a5233);
+      // Entrance paved with irregular schist slabs, level with the door.
+      const paving=[xz(G.at(u0-.1,0,1.0)),xz(G.at(W+.9,0,1.0)),xz(G.at(W+.9,0,D)),xz(G.at(u0-.1,0,D))];
+      polygonSurface(paving,batches.stone,color(0x8d8b84),()=>floor+.02);
+      const kerb=segment(paving[0],paving[1],-1);
+      facadePanel(kerb,"stone",0,kerb.len,floor-.7,floor-.7,floor+.02,floor+.02,color(0x8d8b84));
+      for(const [p,q] of [[paving[1],paving[2]],[paving[3],paving[0]]]){
+        const e=segment(p,q,-1);
+        facadePanel(e,"stone",0,e.len,floor-.7,floor-.7,floor+.02,floor+.02,color(0x8d8b84));
+      }
       const ret=segment(xz(G.at(u0,0,0)),xz(G.at(u0,0,D)),-1);
+      facadePanel(ret,"plaster",0,ret.len,floor-.3,floor-.3,deck,deck,color(white));
       facadePanel(ret,"timber",0,ret.len,deck,deck,up(ret,0)-.05,up(ret,ret.len)-.05,color(ash));
       for(const f of [.3,.72])openGlazing(back,back.len*f,deck+1.02,.86,1.95,0x7a5233,true);
       const post=G.at(W-.1,0,-.1),top=roofAt(post[0],post[2])-.2;
-      box("timber",post[0],(deck+top)/2,post[2],.16,top-deck,.16,G.yaw,ash);
+      box("timber",post[0],(floor+top)/2,post[2],.19,top-floor,.19,G.yaw,ash);
+      beam("timber",G.at(u0,up(G,u0)-.55,.02),G.at(W-.1,up(G,W-.1)-.42,.02),.17,ash);
       beam("timber",G.at(W-.1,top-.85,-.1),G.at(W-.95,top-.05,-.1),.09,ash);
     }
     // Covered terrace 162 along the north-west wall: deck at the ground floor on a rubble wall (the ground

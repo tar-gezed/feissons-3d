@@ -4,7 +4,7 @@ import {
   archFace, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, logWall, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, topTri, windowFrame,
 } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
-import { createFacadeHelpers } from "./helpers.js";
+import { closedShutters, createFacadeHelpers } from "./helpers.js";
 import { villardBarnArches } from "./streetFacadesData.js";
 
 const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 40, 41, 42, 55, 65, 82, 84, 88, 103, 105, 111, 117, 128, 130, 132, 135, 139, 155, 159, 160, 166]);
@@ -436,7 +436,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const u of [6.6,8.8])window(sw,u/sw.len,-6.35,.70,.88,0x8c5c3a,true);
     window(sw,8.6/sw.len,-11.65,.78,.80,0x7c5a40);
     door(sw,1.5/sw.len,foot(sw,1.5),.90,2.0,0x7a5236);
-    window(se,1.7/se.len,-8.95,.88,1.08,0x8c5c3a,true);
+    closedShutters(se,1.7,-8.95,.95,1.0,0xa5653a,{lintel:0x6b4c38,sill:0xb9b7b0});
     door(se,3.5/se.len,-10.22,.86,2.0,0x8c5c3a);
     window(se,2.4/se.len,-6.35,.70,.88,0x8c5c3a,true);
     for(const [e,u,w,h,shade] of [[se,1.55,2.35,2.1,0x7d5a3e],[ax,3.0,3.2,2.2,0x4f5153]]){
@@ -455,18 +455,32 @@ export function buildVillardFacade(model, _site, _ctx) {
     // render on the ground storey with a glazed door between two shuttered windows, boards above
     // with two small shuttered windows (okPx8e).
     const terrace=segment([-104.49,250.01],[-99.73,243.26],-1),tl=terrace.len;
-    facadePanel(terrace,"plaster",.05,tl-.05,slab,slab,-7.62,-7.62,render,.03);
-    door(terrace,.53,slabTop,1.0,2.12,0x8a5a38);
-    fixtureBox(terrace,"glass",tl*.53,slabTop+1.45,.11,.62,.80,.03,0x4a5257);
-    for(const f of [.27,.79])window(terrace,f,-9.05,.82,.98,0x8c5c3a,true);
-    for(const f of [.36,.66])window(terrace,f,-6.95,.62,.72,0x8c5c3a,true);
-    fixtureBox(terrace,"iron",tl*.43,-8.05,.10,.10,.16,.10,0x3d3b37);
-    // Bench on the terrace.
+    // 159:2: the unrendered block wall rises to -7.3 over the balcony side, the boards come down to the
+    // door lintel on the other; closed plank shutters under timber lintels.
+    const step=tl*.385,honey=0xa5653a;
+    facadePanel(terrace,"aged",.05,step,slab,slab,-7.3,-7.3,render,.03);
+    facadePanel(terrace,"aged",step,tl-.05,slab,slab,-8.3,-8.3,render,.03);
+    facadePanel(terrace,"timber",step,tl-.05,-8.32,-8.32,-7.2,-7.2,color(0x7a5d45),.06);
+    fixtureBox(terrace,"timber",.55,-9.0,.05,.75,1.25,.03,0x2b2724);
+    openGlazing(terrace,tl*.55,slabTop+1.04,1.0,2.08,0xb06f3f,true);
+    for(const u of [2.3,6.8])closedShutters(terrace,u,-8.92,.95,.95,honey,{lintel:0x6b4c38,sill:0xb9b7b0});
+    window(terrace,5.65/tl,-6.86,.72,.78,0x9c663c,true);
+    fixtureBox(terrace,"timber",3.5,-9.0,.12,.26,.3,.2,honey);
+    fixtureBox(terrace,"timber",3.5,-8.82,.13,.36,.05,.28,0x6b4c38);
+    // The old grape press set on the terrace (159:1, 159:2): slatted basket, two iron hoops, screw and wheel.
     {
-      const b=segment([-98.6,247.2],[-97.2,249.1],1),y=slabTop;
-      fixtureBox(b,"timber",b.len/2,y+.44,0,b.len,.06,.38,0x7e5a3c);
-      fixtureBox(b,"timber",b.len/2,y+.75,-.17,b.len,.32,.05,0x7e5a3c);
-      for(const u of [.12,b.len-.12])fixtureBox(b,"timber",u,y+.22,0,.07,.44,.36,0x6b4b32);
+      const x=-98.2,z=244.9,y=slabTop;
+      for(const [i,j] of [[-1,-1],[-1,1],[1,-1],[1,1]])box("timber",x+i*.5,y+.2,z+j*.4,.12,.4,.12,.6,0x6f4c36);
+      box("timber",x,y+.44,z,1.35,.12,1.1,.6,0x9a6a48);
+      for(let k=0;k<22;k++){
+        const a=k*Math.PI/11;
+        box("timber",x+Math.cos(a)*.46,y+.86,z+Math.sin(a)*.46,.11,.72,.035,Math.PI/2-a,k%3?0x54403a:0x6a5146);
+        for(const h of [.62,1.1])box("iron",x+Math.cos(a)*.485,y+h,z+Math.sin(a)*.485,.14,.045,.012,Math.PI/2-a,0x4a3a35);
+      }
+      beam("iron",[x,y+.5,z],[x,y+1.75,z],.06,0x5f5a55,true);
+      box("timber",x,y+1.28,z,.8,.1,.16,.6,0x6f4c36);
+      box("iron",x,y+1.45,z,.3,.16,.3,.6,0x8e3f34);
+      beam("iron",[x-.35,y+1.52,z-.2],[x+.35,y+1.52,z+.2],.04,0x8e3f34,true);
     }
     const deck=[[-99.73,243.26],[-96.27,245.7],[-92.68,248.53],[-95.22,252.07],[-98.71,254.68],[-104.49,250.01]];
     polygonSurface(deck,batches.plaster,color(0x6f6e69),()=>slabTop);
@@ -558,9 +572,9 @@ export function buildVillardFacade(model, _site, _ctx) {
     // lane side: tall plank door, small window, far door. The carved eave brackets were removed: placed
     // 1.3 m under the eaves they carried nothing and read as hooks hanging on the wall (owner's review).
     const tall=7.4,tb=at(lane,tall);
-    fixtureBox(lane,"timber",tall,tb+1.72,.06,1.02,3.44,.10,0xc27b4c);
-    for(const h of [.7,1.5,2.3,3.0])fixtureBox(lane,"timber",tall,tb+h,.115,.98,.03,.015,0xa0623d);
-    window(lane,8.9/lane.len,-6.3,.46,.56,0x7d5a3e);
+    // Z3vkMgUS / DVlwKP9A: panelled doors painted terracotta, the sectional garage door in the same tone.
+    closedShutters(lane,tall,tb+1.4,1.5,2.8,0xc4764a,{panels:true});
+    windowFrame(lane,9.4,-6.3,.62,.62,color(0xb87043),false);
     door(lane,15.7/lane.len,at(lane,15.7),.86,2.0,0x5e4632);
     const strap=7.3,sb=at(east,strap);
     fixtureBox(east,"timber",strap,sb+1.35,.06,1.9,2.7,.11,0x6b4a33);
@@ -1252,9 +1266,9 @@ export function buildVillardFacade(model, _site, _ctx) {
     const west=edges.find(e=>e.normal[0]<-.7&&e.len>3);
     if(west){
       const sill=-17.6,top=-14.97,u=west.len*.48;
-      fixtureBox(west,"timber",u,(sill+top)*.5,.055,west.len*.70,top-sill,.10,0x6e6054);
-      fixtureBox(west,"timber",u,-16.15,.111,west.len*.78,.109,.12,0x827367);
-      for(const f of [.14,.83])fixtureBox(west,"timber",west.len*f,(sill+top)*.5,.105,.093,top-sill,.117,0x8a7a69);
+      fixtureBox(west,"timber",u,(sill+top)*.5,.055,west.len*.96,top-sill+.5,.10,0x5d4a3e);
+      fixtureBox(west,"timber",u,-16.15,.111,west.len*.98,.13,.14,0x8a7f72);
+      for(const f of [.14,.83])fixtureBox(west,"timber",west.len*f,(sill+top)*.5,.105,.093,top-sill,.117,0x4a3c33);
     }
     break;
   }

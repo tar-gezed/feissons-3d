@@ -255,6 +255,7 @@ export async function addBuildings(ctx = null, list = null) {
             facadePanel(inEdge,"timber",ix0,ix1,36.0,36.0,Math.max(36.05,hb),Math.max(36.05,ha),timber,.03);
             continue;
           }
+          if(street?.number===136&&i===2&&j===0)continue; // open to the ground, see the 136 branch
           if(barnLoft){
             const h=street.number===9?47.08:45.88;
             facadePanel(e,"stone",e.len*start,e.len*end,plinth,plinth,Math.min(ha,h),Math.min(hb,h),stone);
@@ -263,9 +264,9 @@ export async function addBuildings(ctx = null, list = null) {
           const x0=e.len*start,x1=e.len*end;
           const opening=isOpen((start+end)*.5);
           if(gallery&&opening){
-            // Closed white ground floor up to the loggia floor, open above it up to the eave beam;
-            // the recessed back wall, its return and the railing are drawn in the 120 branch.
-            const deck=65.5,headA=Math.max(deck,ha-.2),headB=Math.max(deck,hb-.2);
+            // Open from the paved entrance up to the eave beam: the recessed walls of both floors, the
+            // loggia and its railing are drawn in the 120 branch.
+            const deck=63.02,headA=Math.max(deck,ha-.2),headB=Math.max(deck,hb-.2);
             facadePanel(e,lowerMaterial,x0,x1,plinth,plinth,deck,deck,lowerColor);
             facadePanel(e,"timber",x0,x1,headA,headB,ha,hb,timber);
             continue;

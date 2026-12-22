@@ -9,6 +9,27 @@ export function facadeWindow(e, f, y, w, h, wood = 0x715343, shutters = false) {
   windowFrame(e, e.len * f, y, w, h, wood, shutters);
 }
 
+/** Plank shutters closed over a window, on their battens; a timber lintel and a sill if asked. */
+export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null, sill = null, panels = false } = {}) {
+  const leaf = w / leaves;
+  for (let i = 0; i < leaves; i++) {
+    const c = u - w / 2 + leaf * (i + 0.5);
+    if (panels) {
+      fixtureBox(e, "paint", c, y, 0.045, leaf - 0.02, h, 0.05, shade);
+      for (const v of [-0.48, -0.17, 0.17, 0.48]) fixtureBox(e, "paint", c, y + h * v * 0.98, 0.085, leaf - 0.02, 0.07, 0.035, shade);
+      for (const s of [-1, 1]) fixtureBox(e, "paint", c + s * (leaf / 2 - 0.045), y, 0.085, 0.07, h, 0.035, shade);
+      continue;
+    }
+    const n = Math.max(2, Math.round(leaf / 0.13));
+    for (let k = 0; k < n; k++) {
+      fixtureBox(e, "timber", c - leaf / 2 + (leaf * (k + 0.5)) / n, y, 0.05, leaf / n - 0.008, h, 0.05, color(shade).multiplyScalar(0.9 + 0.2 * (((k * 7 + i * 3) % 5) / 4)));
+    }
+    for (const v of [-0.33, 0.33]) fixtureBox(e, "timber", c, y + h * v, 0.09, leaf - 0.05, 0.08, 0.03, shade);
+  }
+  if (lintel != null) fixtureBox(e, "timber", u, y + h / 2 + 0.08, 0.07, w + 0.35, 0.15, 0.13, lintel);
+  if (sill != null) fixtureBox(e, "plaster", u, y - h / 2 - 0.05, 0.08, w + 0.2, 0.09, 0.2, sill);
+}
+
 export function door(e, f, b, w, h, wood = 0x755744, depth = 0.06) {
   fixtureBox(e, "timber", e.len * f, b + h / 2, depth, w, h, 0.14, wood);
   fixtureBox(e, "iron", e.len * f + w * 0.32, b + h * 0.49, depth + 0.085, 0.06, 0.11, 0.04, 0x625951);

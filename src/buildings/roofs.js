@@ -68,6 +68,8 @@ export const pcrsRoofTint = {
   BATIMENT0000000216586931: 0xa69388, // 98: rusty sheet
   BATIMENT0000000216583877: 0xb8c8d0, // 125: light blue-grey sheet (the PCRS median mixed in the red tiles next door)
   BATIMENT0000000216583932: 0xa4867a, // 139: rusty sheet
+  BATIMENT0000000216583922: 0x96705f, // 136: old brown rust
+  BATIMENT0000000216583921: 0x96705f, // 9: same sheets
   // Fifth batch, from the sheets of buildings 121-176.
   BATIMENT0000000216586923: 0x6c7777, // 152: grey sheet (drawn brown)
   BATIMENT0000000216583856: 0x50575b, // 162: anthracite, same chalet as 120/83 (Z56dnu, BGK_W6; PCRS glint)

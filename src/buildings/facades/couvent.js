@@ -1679,13 +1679,28 @@ export function buildCouventFacade(model, _site, _ctx) {
   }
   case 92: {
     const { edges } = _site;
-    const { door } = _h;
-    const road=edges[0];
-    const u=road.len*.30;
+    const { door, chimney } = _h;
+    // 9FEW7Cri / umPUcEmp (2024): a low door of horizontal planks near the south corner, a tall sliding barn
+    // door on its rail further up the lane, a barred window on the south wall, a block chimney.
+    const road=edges[0],south=edges[1];
+    {
+      const c=3.55,w=2.3,[gx,,gz]=road.at(c,0,.3),b=ground(gx,gz)+.05,h=2.75;
+      for(let k=0;k<14;k++)fixtureBox(road,"timber",c-w/2+w*(k+.5)/14,b+h/2,.07,w/14-.01,h,.05,[0x5b4031,0x3d2e28,0x6d4c38,0x352a26][(k*5)%4]);
+      fixtureBox(road,"iron",c+1.3,b+h+.1,.09,w+2.7,.05,.05,0x8d7f72);
+      for(const s of [-.8,.8])fixtureBox(road,"iron",c+s,b+h-.12,.11,.05,.55,.03,0x54483f);
+      const s=3.2;
+      windowFrame(south,s,71.72,.98,.95,color(0x6f4a33),false);
+      for(let k=0;k<4;k++)fixtureBox(south,"iron",s+(k-1.5)*.22,71.72,.1,.022,.95,.022,0x3b3a38);
+      fixtureBox(south,"plaster",s,72.28,.02,1.5,.17,.05,0xa7a9a6);
+      chimney(89,-44.7,73.95,0x9a9a94);
+    }
+    const u=7.45;
     const [x,,z]=road.at(u,0,.30),base=ground(x,z)+.02;
-    door(road,.30,base,1.23,2.04,0x695f51);
-    for(const side of [-1,1])fixtureBox(road,"timber",u+side*.64,base+1.01,.055,.094,2.10,.14,0x61584c);
-    fixtureBox(road,"timber",u,base+2.07,.055,1.42,.13,.19,0x62564a);
+    door(road,u/road.len,base,.98,2.02,0x74523c);
+    for(let k=1;k<14;k++)fixtureBox(road,"timber",u,base+k*.145,.135,.96,.012,.012,0x35271f);
+    fixtureBox(road,"plaster",u-.2,base+2.24,.02,1.9,.2,.05,0xa7a9a6);
+    for(const side of [-1,1])fixtureBox(road,"timber",u+side*.5,base+1.01,.055,.07,2.10,.14,0x61584c);
+    fixtureBox(road,"timber",u,base+2.07,.055,1.12,.09,.17,0x62564a);
     break;
   }
   case 98: {
