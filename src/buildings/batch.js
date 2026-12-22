@@ -424,6 +424,14 @@ export function indexedGeometry(g) {
   return out;
 }
 
+// Smallest height of a triangle, metres.
+function altitude(a, b, c) {
+  const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const area = Math.hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]);
+  return area / Math.max(Math.hypot(...e), Math.hypot(...f), Math.hypot(f[0] - e[0], f[1] - e[1], f[2] - e[2]), 1e-6);
+}
+
 export class Batch {
   constructor(material, parent) {
     this.material = material;
@@ -454,6 +462,8 @@ export class Batch {
     this.c = grow(this.c, 3 * vertices);
   }
   tri(a, b, c, shade, uv) {
+    // Large faces may have their own material: a stone wall is rubble, a stone sill is not.
+    if (this.wall && altitude(a, b, c) > 0.3) return this.wall.tri(a, b, c, shade, uv);
     const k = this.n;
     if (3 * (k + 3) > this.p.length) this.ensureCapacity(3);
     const p = this.p;
@@ -489,6 +499,12 @@ export class Batch {
   }
   geometry(g, m, shade) {
     const pAttr = g.attributes.position;
+    // Same rule for boxes: upright ones are walls, flat ones are slabs and steps.
+    if (this.wall && pAttr.count === 24) {
+      const e = m.elements;
+      if (Math.hypot(e[4], e[5], e[6]) > 0.45 && Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 0.45)
+        return this.wall.geometry(g, m, shade);
+    }
     const uAttr = g.attributes.uv;
     const index = g.index;
     const count = index ? index.count : pAttr.count;
@@ -914,5 +930,7 @@ export async function bakeArchitectureAOAsync(entries, groundFn, slice = null) {
 }
 
 export function createArchitectureState(mats, architecture) {
-  return Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, new Batch(m, architecture)]));
+  const batches = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, new Batch(m, architecture)]));
+  if (batches.masonry) batches.stone.wall = batches.masonry;
+  return batches;
 }

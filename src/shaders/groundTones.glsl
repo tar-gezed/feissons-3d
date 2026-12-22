@@ -21,8 +21,14 @@ vec3 meadowParcels(vec2 p,vec2 warp){
 #endif
 vec3 meadowColor(float dryness,float lush){
   vec3 c=mix(vec3(.098,.134,.036),vec3(.158,.165,.056),smoothstep(.18,.52,dryness));
-  c=mix(c,vec3(.262,.212,.100),smoothstep(.48,.95,dryness));
-  return mix(c,vec3(.082,.146,.030),lush)*vec3(.88,.80,1.10);
+#ifdef GROUND_LAYERS
+  // Measured on DJI_0118: dry banks (179,151,121), mown meadows (150,149,104) in sRGB.
+  const vec3 dry=vec3(.325,.246,.132),balance=vec3(.92,.84,1.45);
+#else
+  const vec3 dry=vec3(.262,.212,.100),balance=vec3(.88,.80,1.10);
+#endif
+  c=mix(c,dry,smoothstep(.48,.95,dryness));
+  return mix(c,vec3(.082,.146,.030),lush)*balance;
 }
 // Above the woods: dry alpine turf, then scree and bare rock.
 vec3 alpineTurf(float t){return mix(vec3(.150,.140,.056),vec3(.250,.185,.088),t);}

@@ -283,7 +283,7 @@ export function addSurveyHouse(ctx = null) {
     beam("zinc",rear.at(mail,y0+.229,.23),rear.at(mail+.24,y0+.112,.23),.049,0xa4a7a0);
     const edging=[rear.at(.09,0,.09),rear.at(rear.len-.05,0,.09),rear.at(rear.len-.24,0,.87),rear.at(.13,0,1.06)]
       .map(([x,,z])=>[x,z]);
-    groundPolygon(edging,batches.stone,color(0xa5705c),.021,.29);
+    groundPolygon(edging,batches.pavers ?? batches.stone,color(0xa5705c),.021,.29);
     const t=rear.len*.33,planters=rear.at(t,0,2.35),floor=ground(planters[0],planters[2]);
     for(const offset of [-.23,.23]){
       const pu=t+offset;
@@ -361,7 +361,7 @@ export function addSurveyHouse(ctx = null) {
   // are drawn with world-scaled UVs at about 1.7 times the facade scale (larger stones, as in reality).
   rubbleWall(wallStart,wallEnd,(u,v)=>Math.min(sample(u,v)-.45,sample(u,v-.45)-.25),7.86,.23,true,0xb0a794);
   function rubbleWall(a,b,botFn,topH,half,cap,shade){
-    const wallLen=Math.hypot(b[0]-a[0],b[1]-a[1]),stoneShade=color(shade),capShade=color(0xbcb4a3);
+    const wallLen=Math.hypot(b[0]-a[0],b[1]-a[1]),stoneShade=color(shade),capShade=color(0xbcb4a3),rubble=batches.masonry ?? batches.stone;
     const P=(t,d,h)=>{const u=mix(a[0],b[0],t),v=mix(a[1],b[1],t);
       const nu=-(b[1]-a[1])/wallLen,nv=(b[0]-a[0])/wallLen;return position(u+nu*d,v+nv*d,h);};
     const botAt=t=>botFn(mix(a[0],b[0],t),mix(a[1],b[1],t));
@@ -370,8 +370,8 @@ export function addSurveyHouse(ctx = null) {
       const t0=k/n,t1=(k+1)/n,s0=t0*wallLen,s1=t1*wallLen,b0=botAt(t0),b1=botAt(t1);
       for(const d of [-half,half]){
         const q=[P(t0,d,b0),P(t1,d,b1),P(t1,d,topH),P(t0,d,topH)],w=[uv(s0,b0),uv(s1,b1),uv(s1,topH),uv(s0,topH)];
-        if(d>0)batches.stone.quad(q[3],q[2],q[1],q[0],stoneShade,[w[3],w[2],w[1],w[0]]);
-        else batches.stone.quad(...q,stoneShade,w);
+        if(d>0)rubble.quad(q[3],q[2],q[1],q[0],stoneShade,[w[3],w[2],w[1],w[0]]);
+        else rubble.quad(...q,stoneShade,w);
       }
       if(!cap)continue;
       const c=[P(t0,-half-.03,topH+.07),P(t1,-half-.03,topH+.07),P(t1,half+.03,topH+.07),P(t0,half+.03,topH+.07)];
@@ -384,8 +384,8 @@ export function addSurveyHouse(ctx = null) {
     }
     for(const t of [0,1]){
       const b=botAt(t),e=[P(t,-half,b),P(t,half,b),P(t,half,topH),P(t,-half,topH)],w=[uv(0,b),uv(2*half,b),uv(2*half,topH),uv(0,topH)];
-      if(t===0)batches.stone.quad(e[3],e[2],e[1],e[0],stoneShade,[w[3],w[2],w[1],w[0]]);
-      else batches.stone.quad(...e,stoneShade,w);
+      if(t===0)rubble.quad(e[3],e[2],e[1],e[0],stoneShade,[w[3],w[2],w[1],w[0]]);
+      else rubble.quad(...e,stoneShade,w);
     }
   }
   // Narrow terrain-blended olive turf fill behind retaining wall where LiDAR terrain drops below 7.86
@@ -547,7 +547,7 @@ export function addSurveyHouse(ctx = null) {
   }
   const patio=[[wLeft-1.2,-.42],[wLeft-1.57,-2.63],[wLeft-.83,-3.48],[wRight+.63,-3.54],[wRight+1.04,-2.76],[wRight+.87,-.28]];
   const pavers=patio.map(([u,v])=>{const p=position(u,v,0);return [p[0],p[2]];});
-  groundPolygon(pavers,batches.stone,color(0xc7ad9d),.028,.28);
+  groundPolygon(pavers,batches.pavers ?? batches.stone,color(0xc7ad9d),.028,.28);
   // Roof antenna on SW gable
   const mastU=wLeft-.30,mastV=-.34,mastY=12.28;
   localBeam("iron",[mastU,mastV,mastY-.34],[mastU,mastV,mastY+.55],.033,0xadaea6,true);

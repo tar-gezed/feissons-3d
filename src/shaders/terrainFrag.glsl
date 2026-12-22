@@ -86,7 +86,7 @@ vec2 swardSlope=vec2(0.);
   float near=1.-smoothstep(40.,260.,distance(cameraPosition,vWorld));
   if(near>0.){
     vec2 clump=swardClump(xz);
-    grass*=mix(vec3(1.),vec3(.84,.98,.84),near);
+    grass*=mix(vec3(1.),vec3(.88,.94,.62),near);
     // Close by, the green foot of the blades hides most of the thatch.
     float foot=1.-smoothstep(12.,70.,distance(cameraPosition,vWorld));
     grass=mix(grass,vec3(.060,.092,.022)*(.45+1.1*s0.r)*mix(vec3(.9,1.05,.9),vec3(1.5,1.15,1.2),clump.y),foot*.70);

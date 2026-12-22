@@ -62,9 +62,9 @@ export function coverWithLeaves(hedge, target) {
     // Green leaves, and some already gold or brown (the photos are from October).
     const light = 0.72 + 0.62 * random();
     const gold = Math.max(0, random() - 0.66) * 1.7;
-    tint.r = colours[colour] * light * (1 + gold * 0.80);
-    tint.g = colours[colour + 1] * light * (1 + gold * 0.22);
-    tint.b = colours[colour + 2] * light * (1 - gold * 0.25);
+    tint.r = colours[colour] * light * 0.62 * (1 + gold * 0.80);
+    tint.g = colours[colour + 1] * light * 0.52 * (1 + gold * 0.30);
+    tint.b = colours[colour + 2] * light * 0.6 * (1 - gold * 0.25);
     const cell = Math.floor(random() * 4);
     const u0 = (cell % 2) * 0.5 + 0.005, v0 = (cell >> 1) * 0.46875 + 0.067;
     const u1 = u0 + 0.49, v1 = v0 + 0.459;

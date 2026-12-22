@@ -139,6 +139,7 @@ def layers():
     boards(n)
     asphalt(n)
     crushed_stone(n)
+    masonry(n)
     # 5: roughcast: thrown grains of two sizes, then what the rain left under the eaves (v = height).
     h = np.zeros((n, n), np.float32)
     for count, seed, w in ((16000, 41, 1.0), (4200, 42, 1.35)):
@@ -160,8 +161,8 @@ def boards(n):
     k = np.clip(np.searchsorted(edge, x[0], side="right") - 1, 0, 9)
     tone, height, gap, knots = (np.zeros((n, n), np.float32) for _ in range(4))
     wander = spectral(n, 1.8, 2, 40, 62)
-    fine = spectral(n, 0.7, 20, 500, 63, stretch=(1, 0.035))
-    streak = spectral(n, 1.2, 4, 200, 64, stretch=(1, 0.05))
+    fine = spectral(n, 0.7, 20, 500, 63, stretch=(1, 28))
+    streak = spectral(n, 1.2, 4, 200, 64, stretch=(1, 20))
     for b in range(10):
         c = k == b
         u, v = x[:, c], y[:, c]
@@ -175,7 +176,7 @@ def boards(n):
             spot = np.maximum(spot, np.clip(1.35 - r, 0, 1))
             ring = ring + np.sign(u - ku) * kr * 2.2 * np.exp(-(((u - ku) / (kr * 3)) ** 2) - (dv / (kr * 5)) ** 2)
         grain = np.sin(ring * rng.uniform(0.35, 0.6)) * 0.5 + np.sin(ring * 1.35 + b) * 0.28
-        tone[:, c] = rng.normal(0, 0.62) + grain * 0.36 + np.roll(fine, b * 131, 0)[:, c] * 0.26 + np.roll(streak, b * 57, 0)[:, c] * 0.42
+        tone[:, c] = rng.normal(0, 0.62) + grain * 0.36 + np.roll(fine, b * 131, 0)[:, c] * 0.26 + np.roll(streak, b * 57, 0)[:, c] * 0.24
         knots[:, c] = spot
         proud = b % 2
         near = np.minimum(u - edge[b], edge[b + 1] - u)
@@ -258,6 +259,53 @@ def crushed_stone(n):
     s = 0.42 / np.percentile(np.abs(gx), 98)
     pits = norm01(height - cv2.GaussianBlur(height, (0, 0), 5), 2, 85)
     save("ground_layer_8.webp", [np.clip(tone, 0, 1), 0.5 + gx * s, 0.5 + gz * s, pits], 84)
+
+
+def masonry(n):
+    """Rubble walls of the old houses, 2.4 m x 2.4 m: long flat schist, tightly laid, with wedges in the joints."""
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(101)
+    flat = 0.33  # stones about 3 times as long as they are high
+    rows, big = 25, []
+    for r in range(rows):
+        k = rng.integers(6, 11)
+        for c in range(k):
+            big.append([(c + rng.uniform(0.1, 0.9)) / k * n * flat, (r + 0.5 + rng.normal(0, 0.24)) / rows * n % n, rng.uniform(0.35, 1)])
+    big = np.array(big)
+    small = np.column_stack([rng.random(210) * n * flat, rng.random(210) * n, rng.uniform(0.0, 0.18, 210)])
+    seeds = np.vstack([big, small])
+    # Power diagram: a stone's weight becomes a third coordinate, so an ordinary nearest search does it.
+    unit = n / rows
+    lift = np.sqrt(np.maximum(0, 1 - seeds[:, 2])) * unit * 0.62
+    tree = cKDTree(np.column_stack([seeds[:, :2], lift]), boxsize=[n * flat, n, 0])
+    wx, wy = spectral(n, 1.7, 5, 110, 102) * 5.5, spectral(n, 1.7, 5, 110, 103) * 3.2
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) + 0.5
+    q = np.column_stack([(((x + wx) * flat) % (n * flat)).ravel(), ((y + wy) % n).ravel(), np.zeros(n * n)])
+    d, i = tree.query(q, k=2, workers=-1)
+    a, b = seeds[i[:, 0]], seeds[i[:, 1]]
+    dx = (a[:, 0] - b[:, 0] + n * flat / 2) % (n * flat) - n * flat / 2
+    dy = (a[:, 1] - b[:, 1] + n / 2) % n - n / 2
+    edge = ((d[:, 1] ** 2 - d[:, 0] ** 2) / (2 * np.hypot(dx, dy) + 1e-3)).reshape(n, n).astype(np.float32)
+    i = i[:, 0].reshape(n, n)
+    count = len(seeds)
+    joint = 1.5 + 2.2 * norm01(spectral(n, 1.8, 2, 30, 104))
+    body = np.clip((edge - joint) / 4.5, 0, 1)
+    body = body * body * (3 - 2 * body)
+    # The schist splits in sheets: fine level ridges across each face, and a face is never quite plumb.
+    sheets = np.stack([spectral(n, 1.1, 4, 420, 105 + k, stretch=(7, 1)) for k in range(3)])
+    sheet = np.take_along_axis(sheets, (i % 3)[None], 0)[0]
+    rough = spectral(n, 1.3, 12, 500, 109)
+    u = ((x + wx) * flat - seeds[i, 0] + n * flat / 2) % (n * flat) - n * flat / 2
+    v = ((y + wy) - seeds[i, 1] + n / 2) % n - n / 2
+    lean = u / flat * rng.normal(0, 0.055, count)[i] + v * rng.normal(0, 0.10, count)[i]
+    proud = rng.uniform(5, 13, count)[i]
+    mortar = 0.7 * spectral(n, 1.0, 20, 500, 110)
+    height = body * (proud + lean + 0.75 * sheet + 0.45 * rough) + (1 - body) * mortar
+    gx, gz = gradient(cv2.GaussianBlur(height.astype(np.float32), (0, 0), 0.9))
+    s = 0.30 / np.percentile(np.hypot(gx, gz), 93)
+    tone = rng.beta(1.6, 1.6, count)[i] * 0.74 + 0.13 + 0.055 * sheet + 0.035 * rough
+    depth = np.clip(body * 0.75 + 0.25 * np.clip(edge / 16, 0, 1), 0, 1)
+    save("ground_layer_9.webp", [np.clip(tone, 0, 1), np.clip(0.5 + gx * s, 0, 1), np.clip(0.5 + gz * s, 0, 1), depth], 88)
 
 
 def sward(n):

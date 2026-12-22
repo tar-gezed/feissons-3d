@@ -250,6 +250,45 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))
 sSlope=vec2((bW.g-.5)*2.4,0.);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
+  // Sills, lintels, steps and slab edges: cut stone or concrete, a little worn.
+  dressed: {
+    fragment: `${surfaceUV}
+vec4 sGrain=texture(uGroundLayers,vec3(sUV*.9,5.));
+diffuseColor.rgb=diffuse*vec3(.50,.49,.47)*(.74+.42*sGrain.r)*(.84+.30*sTone.g);
+sSlope=(sGrain.gb-.5)*.55;`,
+    normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
+  },
+  // Interlocking concrete pavers, 10 x 20 cm, of the yard of the drone photos.
+  pavers: {
+    fragment: `${surfaceUV}
+float pA=.49;
+vec2 pQ=mat2(cos(pA),-sin(pA),sin(pA),cos(pA))*vWorld.xz/vec2(.20,.10);
+pQ.x+=.5*mod(floor(pQ.y),2.);
+pQ.y+=.07*sin(pQ.x*6.2832);
+vec2 pC=floor(pQ),pF=abs(fract(pQ)-.5);
+float pSeen=1.-smoothstep(.15,.7,max(fwidth(pQ.x),fwidth(pQ.y)));
+float pJoint=max(smoothstep(.465,.49,pF.x),smoothstep(.43,.48,pF.y))*pSeen;
+float pTone=fract(sin(dot(pC,vec2(12.9898,78.233)))*43758.5453);
+vec4 sGrain=texture(uGroundLayers,vec3(sUV*1.7,5.));
+diffuseColor.rgb=diffuse*mix(vec3(.62,.55,.50),vec3(.80,.62,.53),mix(.5,pTone,pSeen))*(.78+.36*sGrain.r)*(.80+.36*sTone.g);
+diffuseColor.rgb*=mix(1.,.34,pJoint);
+sSlope=(sGrain.gb-.5)*.35;`,
+    normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
+  },
+  // Rubble of the barns and terraces: long flat schist, tightly laid (baked layer 9, 2.4 m).
+  masonry: {
+    fragment: `${surfaceUV}
+vec2 mUV=sUV/2.4+(sFlat?vec2(0.):vec2(dot(floor(sN.xz*3.+.5),vec2(.37,.61)),0.));
+vec4 mS=texture(uGroundLayers,vec3(mUV,9.));
+// Grey schist, brown weathered faces, pale quartzite.
+vec3 mStone=mix(mix(vec3(.17,.155,.135),vec3(.42,.345,.255),smoothstep(.12,.5,mS.r)),vec3(.66,.585,.47),smoothstep(.5,.95,mS.r));
+mStone=mix(mStone,vec3(dot(mStone,vec3(.33)))*vec3(1.,1.,.98),smoothstep(.35,.75,sTone.b)*.55);
+float mPointed=smoothstep(.40,.70,sTone.a);
+vec3 mJoint=mix(vec3(.075,.062,.048),vec3(.36,.32,.26),mPointed);
+diffuseColor.rgb=diffuse*mix(mJoint,mStone,smoothstep(.10,.62,mS.a))*mix(.62,1.,mS.a)*(.95+.32*sTone.g);
+sSlope=(mS.gb-.5)*vec2(3.4,-3.4)*mix(1.,.55,mPointed*(1.-mS.a));`,
+    normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
+  },
   mineral: {
     fragment: `${surfaceUV}
 diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.4,.9,sTone.r));`,
@@ -373,7 +412,11 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
   return {
     ...(leaves && { leafCards: leafMaterial(leaves) }),
     plaster: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "plaster"),
-    stone: mapped("stone", 0xffffff, 1.0, 1.0),
+    stone: mapped("stone", 0xffffff, 1.0, 1.0, 0, quality.groundLayers ? "dressed" : "mineral"),
+    ...(quality.groundLayers && {
+      masonry: mapped("stone", 0xffffff, 1.0, 1.0, 0, "masonry"),
+      pavers: mapped("stone", 0xffffff, 1.0, 1.0, 0, "pavers"),
+    }),
     block: mapped("block", 0xffffff, 1.0, 1.0),
     timber: mapped("timber", 0xffffff, 1.0, 1.0, 0, "timber"),
     ...(quality.groundLayers && { boards: mapped("timber", 0xffffff, 1.0, 1.0, 0, "boards") }),
