@@ -317,7 +317,7 @@ sAcross=normalize((dFdx(vWorld)*bY.y-dFdy(vWorld)*bX.y)*(bDet<0.?-1.:1.)+1e-6);
 vec2 bT=bP*.5;
 bT.y+=fract(sin(floor(bT.x)*12.9898+floor(vWorld.x*.05)*4.1)*43758.5453);
 vec4 bW=textureGrad(uGroundLayers,vec3(bT,6.),bX*.5,bY*.5);
-diffuseColor.rgb=diffuse*textureLod(map,vMapUv,9.).rgb*(.50+1.22*bW.r)*mix(.12,1.,bW.b)*mix(vec3(1.),vec3(.50,.40,.34),bW.a);
+diffuseColor.rgb=diffuse*textureLod(map,vMapUv,9.).rgb*(.56+1.10*bW.r)*mix(.10,1.,bW.b)*mix(vec3(1.),vec3(.50,.40,.34),bW.a);
 diffuseColor.rgb*=.86+.28*sTone.g;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.30);
 // Dust and sun-bleached fibres: even a dark board is never pure red-brown.
@@ -325,7 +325,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))
 // Never painted: the old boards went grey, then black where the rain runs.
 #ifdef USE_COLOR
 float bHigh=max(vColor.r,max(vColor.g,vColor.b)),bGrey=1.-smoothstep(.28,.55,(bHigh-min(vColor.r,min(vColor.g,vColor.b)))/max(bHigh,.01));
-diffuseColor.rgb*=mix(1.,mix(.34,.78,smoothstep(.25,.85,mix(sDrip.a*.55,.30,smoothstep(.4,.6,abs(sAcross.y)))+bW.r*.45)),bGrey*smoothstep(.10,.30,bHigh));
+diffuseColor.rgb*=mix(1.,mix(.42,.90,smoothstep(.22,.70,mix(sDrip.a*.55,.30,smoothstep(.4,.6,abs(sAcross.y)))+bW.r*.45)),bGrey*smoothstep(.10,.30,bHigh))*mix(vec3(1.),vec3(.97,.99,1.05),bGrey);
 #endif
 sSlope=vec2((bW.g-.5)*3.2,0.);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
@@ -363,17 +363,17 @@ vec4 mS=texture(uGroundLayers,vec3(mUV,9.));
 // Each stone has its own tone: blue-grey and green schist, rust, brown weathered faces, pale quartzite.
 // The vertex colours are those of a pale stone.
 float mT=mS.r;
-vec3 mStone=mix(vec3(.235,.25,.262),vec3(.37,.39,.375),smoothstep(.16,.30,mT));
+vec3 mStone=mix(vec3(.225,.245,.255),vec3(.38,.405,.375),smoothstep(.16,.30,mT));
 mStone=mix(mStone,vec3(.50,.475,.435),smoothstep(.36,.52,mT));
 mStone=mix(mStone,vec3(.66,.60,.50),smoothstep(.58,.68,mT));
 mStone=mix(mStone,vec3(.88,.84,.75),smoothstep(.72,.86,mT));
 vec4 mFine=texture(uGroundLayers,vec3(sUV*1.9,5.));
-mStone=mix(mStone,mStone*vec3(1.30,.90,.58),smoothstep(.56,.74,texture(uGroundLayers,vec3(sUV*.83,1.)).r)*.75);
-mStone*=vec3(.95,1.,1.06);
+mStone=mix(mStone,mStone*vec3(1.24,.93,.68),smoothstep(.60,.78,texture(uGroundLayers,vec3(sUV*.83,1.)).r)*.6);
+mStone*=vec3(.87,.915,.96);
 mStone*=.70+.60*mFine.r;
 float mPointed=smoothstep(.15,.70,sTone.a);
-vec3 mJoint=mix(vec3(.30,.285,.26),vec3(.56,.52,.45),mPointed)*(.75+.5*mFine.r);
-diffuseColor.rgb=diffuse*mix(mJoint,mStone,smoothstep(.10,.62,mS.a))*mix(mix(.55,.80,mPointed),1.,mS.a)*(.92+.30*sTone.g);
+vec3 mJoint=mix(vec3(.33,.31,.275),vec3(.53,.49,.42),mPointed)*(.66+.68*mFine.r);
+diffuseColor.rgb=diffuse*mix(mJoint,mStone,smoothstep(.10,.62,mS.a))*mix(mix(.74,.94,mPointed),1.,mS.a)*(.92+.30*sTone.g);
 // The light of the sky comes from above: each stone shades the joint below it.
 diffuseColor.rgb*=clamp(1.+(mS.b-.5)*1.7,.30,1.10);
 // Remains of the lime render that once covered the wall.

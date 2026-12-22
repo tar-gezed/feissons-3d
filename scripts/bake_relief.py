@@ -170,14 +170,14 @@ def boards(n):
         # Growth rings cut lengthwise, bent around the knots.
         ring = (u - (edge[b] + edge[b + 1]) / 2 + rng.uniform(-40, 40)) + 9 * np.roll(wander, b * 97, 0)[:, c]
         spot = np.zeros_like(u)
-        for _ in range(0 if b % 2 else rng.integers(2, 6)):
-            ku, kv, kr = rng.uniform(edge[b] + 12, edge[b + 1] - 12), rng.uniform(0, n), rng.uniform(4, 10)
+        for _ in range(0 if b % 2 else rng.integers(5, 11)):
+            ku, kv, kr = rng.uniform(edge[b] + 12, edge[b + 1] - 12), rng.uniform(0, n), rng.uniform(3.5, 10)
             dv = (v - kv + n / 2) % n - n / 2
             r = np.hypot((u - ku) / kr, dv / (kr * 1.35))
             spot = np.maximum(spot, np.clip(1.35 - r, 0, 1))
             ring = ring + np.sign(u - ku) * kr * 2.2 * np.exp(-(((u - ku) / (kr * 3)) ** 2) - (dv / (kr * 5)) ** 2)
         grain = np.sin(ring * rng.uniform(0.35, 0.6)) * 0.5 + np.sin(ring * 1.35 + b) * 0.28
-        tone[:, c] = rng.normal(0, 0.62) + grain * 0.36 + np.roll(fine, b * 131, 0)[:, c] * 0.26 + np.roll(streak, b * 57, 0)[:, c] * 0.24
+        tone[:, c] = rng.normal(0, 0.30) + grain * 0.36 + np.roll(fine, b * 131, 0)[:, c] * 0.26 + np.roll(streak, b * 57, 0)[:, c] * 0.24
         knots[:, c] = spot
         proud = b % 2
         near = np.minimum(u - edge[b], edge[b + 1] - u)
@@ -263,53 +263,85 @@ def crushed_stone(n):
 
 
 def masonry(n):
-    """Rubble walls of the old houses, 2.4 m x 2.4 m: schist of every size, tightly laid, with wedges in the joints."""
-    from scipy.spatial import cKDTree
+    """Rubble walls of the old houses, 2.4 m x 2.4 m: angular schist and gneiss of every size in sandy mortar."""
     rng = np.random.default_rng(101)
-    flat = 0.52  # stones about twice as long as they are high
-    # The largest stones first, then smaller and smaller ones in what is left: 45 cm slabs beside 6 cm wedges.
-    W, px = n * flat, n / 2.4
-    seeds = np.empty((0, 3))
-    for r in np.concatenate([np.full(14, 0.125), np.full(60, 0.085), np.full(220, 0.058), np.full(700, 0.036), np.full(1500, 0.022)]):
-        r = r * px * rng.uniform(0.82, 1.15)
-        p = rng.random(2) * (W, n)
-        if len(seeds):
-            dx = np.abs(seeds[:, 0] - p[0]); dx = np.minimum(dx, W - dx)
-            dy = np.abs(seeds[:, 1] - p[1]); dy = np.minimum(dy, n - dy)
-            if (np.hypot(dx, dy) < 0.86 * (seeds[:, 2] + r)).any():
+    cm = n / 240
+    best = np.full((n, n), 9.0, np.float32)
+    owner = np.full((n, n), -1, np.int32)
+    taken = np.zeros((n, n), bool)
+    stones = []
+
+    def gauge(stone, reach):
+        """Distance to a convex polygon in units of its own size (1 on its outline), over a wrapped window."""
+        cx, cy, a, b, turn, angles, radii = stone
+        w, h = int(a * reach) + 2, int(max(b, a * abs(np.sin(turn))) * reach) + 2
+        ys, xs = np.mgrid[-h:h + 1, -w:w + 1].astype(np.float32)
+        u = (xs * np.cos(turn) + ys * np.sin(turn)) / a
+        v = (-xs * np.sin(turn) + ys * np.cos(turn)) / b
+        d = np.max([(u * np.cos(t) + v * np.sin(t)) / r for t, r in zip(angles, radii)], axis=0)
+        # Corners worn round.
+        d = 0.87 * d + 0.13 * np.hypot(u, v)
+        return d, (np.arange(-h, h + 1) + int(cy)) % n, (np.arange(-w, w + 1) + int(cx)) % n
+
+    def try_stone(a, b):
+        room = cv2.distanceTransform((~np.tile(taken, (3, 3))).astype(np.uint8), cv2.DIST_L2, 3)[n:2 * n, n:2 * n] if len(stones) % 6 == 0 or try_stone.room is None else try_stone.room
+        try_stone.room = room
+        spots = np.argwhere(room > 0.62 * b)
+        if not len(spots):
+            return False
+        for _ in range(26):
+            cy, cx = spots[rng.integers(len(spots))]
+            faces = rng.integers(5, 9)
+            angles = np.sort((np.arange(faces) + rng.uniform(-0.32, 0.32, faces)) / faces * 2 * np.pi + rng.uniform(0, 6.28))
+            stone = (cx, cy, a, b, rng.normal(0, 0.07 if a > 1.5 * b else 0.35), angles, rng.uniform(0.80, 1.0, faces))
+            d, ys, xs = gauge(stone, 1.35)
+            grid = np.ix_(ys, xs)
+            inside = d < 1
+            if (taken[grid] & inside).sum() > 0.05 * inside.sum():
                 continue
-        seeds = np.vstack([seeds, [p[0], p[1], r]])
-    # Power diagram: a stone's weight becomes a third coordinate, so an ordinary nearest search does it.
-    lift = np.sqrt(np.maximum(0, seeds[:, 2].max() ** 2 - seeds[:, 2] ** 2))
-    tree = cKDTree(np.column_stack([seeds[:, :2] % (W, n), lift]), boxsize=[W, n, 0])
-    wx, wy = spectral(n, 1.5, 4, 160, 102) * 6.5, spectral(n, 1.5, 4, 160, 103) * 4.6
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32) + 0.5
-    q = np.column_stack([(((x + wx) * flat) % (n * flat)).ravel(), ((y + wy) % n).ravel(), np.zeros(n * n)])
-    d, i = tree.query(q, k=2, workers=-1)
-    a, b = seeds[i[:, 0]], seeds[i[:, 1]]
-    dx = (a[:, 0] - b[:, 0] + n * flat / 2) % (n * flat) - n * flat / 2
-    dy = (a[:, 1] - b[:, 1] + n / 2) % n - n / 2
-    edge = ((d[:, 1] ** 2 - d[:, 0] ** 2) / (2 * np.hypot(dx, dy) + 1e-3)).reshape(n, n).astype(np.float32)
-    i = i[:, 0].reshape(n, n)
-    count = len(seeds)
-    joint = 0.6 + 3.6 * norm01(spectral(n, 1.6, 3, 70, 104)) ** 1.6
-    body = np.clip((edge - joint) / 4.5, 0, 1)
+            k = len(stones)
+            stones.append(stone)
+            old, own = best[grid], owner[grid]
+            closer = d < old
+            best[grid] = np.where(closer, d, old)
+            owner[grid] = np.where(closer, k, own)
+            taken[grid] |= inside
+            return True
+        return False
+
+    try_stone.room = None
+    for count, long, high in [(9, (15, 21), (10, 14)), (34, (10, 16), (6, 9)), (90, (9, 16), (2.6, 4.6)), (150, (5, 8), (3.4, 5.4)),
+                              (300, (4.5, 9), (1.7, 3.0)), (900, (2.0, 3.8), (1.4, 2.4))]:
+        for _ in range(count):
+            try_stone(rng.uniform(*long) * cm, rng.uniform(*high) * cm)
+    count = len(stones)
+    wx, wy = spectral(n, 1.4, 8, 200, 102) * 1.5, spectral(n, 1.4, 8, 200, 103) * 1.3
+    y, x = np.mgrid[0:n, 0:n]
+    ix, iy = np.round(x + wx).astype(int) % n, np.round(y + wy).astype(int) % n
+    best, i = best[iy, ix], np.maximum(owner[iy, ix], 0)
+    # Distance in pixels to the edge of the stone: its own outline, or the line where it meets its neighbour.
+    stone = (best < 1.12) & (i == np.roll(i, 1, 0)) & (i == np.roll(i, 1, 1))
+    edge = cv2.distanceTransform(np.tile(stone, (3, 3)).astype(np.uint8), cv2.DIST_L2, 5)[n:2 * n, n:2 * n]
+    edge = cv2.GaussianBlur(edge.astype(np.float32), (0, 0), 0.8)
+    joint = 0.4 + 3.6 * norm01(spectral(n, 1.6, 3, 70, 104)) ** 1.5
+    body = np.clip((edge - joint) / 4.2, 0, 1)
     body = body * body * (3 - 2 * body)
     # The schist splits in sheets: fine level ridges across each face, and a face is never quite plumb.
-    sheets = np.stack([spectral(n, 1.1, 4, 420, 105 + k, stretch=(7, 1)) for k in range(3)])
+    sheets = np.stack([spectral(n, 1.1, 4, 420, 105 + k, stretch=(5, 1)) for k in range(3)])
     sheet = np.take_along_axis(sheets, (i % 3)[None], 0)[0]
-    rough = spectral(n, 1.3, 12, 500, 109)
-    u = ((x + wx) * flat - seeds[i, 0] + n * flat / 2) % (n * flat) - n * flat / 2
-    v = ((y + wy) - seeds[i, 1] + n / 2) % n - n / 2
-    lean = u / flat * rng.normal(0, 0.055, count)[i] + v * rng.normal(0, 0.10, count)[i]
-    proud = rng.uniform(5, 14, count)[i]
-    mortar = 0.7 * spectral(n, 1.0, 20, 500, 110)
-    height = body * (proud + lean + 0.75 * sheet + 0.45 * rough) + (1 - body) * mortar
-    gx, gz = gradient(cv2.GaussianBlur(height.astype(np.float32), (0, 0), 0.9))
-    s = 0.30 / np.percentile(np.hypot(gx, gz), 93)
-    tone = rng.beta(1.6, 1.6, count)[i] * 0.74 + 0.13 + 0.055 * sheet + 0.035 * rough
-    depth = np.clip(body * 0.75 + 0.25 * np.clip(edge / 16, 0, 1), 0, 1)
+    rough = spectral(n, 1.2, 10, 500, 109)
+    cx, cy = np.array([st[0] for st in stones])[i], np.array([st[1] for st in stones])[i]
+    u, v = (x - cx + n / 2) % n - n / 2, (y - cy + n / 2) % n - n / 2
+    lean = u * rng.normal(0, 0.05, count)[i] + v * rng.normal(0, 0.09, count)[i]
+    proud = rng.uniform(3, 11, count)[i]
+    mortar = 1.1 * spectral(n, 0.9, 20, 500, 110) + 1.6 * spectral(n, 1.8, 3, 60, 111)
+    height = body * (proud + lean + 0.9 * sheet + 0.8 * rough) + (1 - body) * mortar
+    gx, gz = gradient(cv2.GaussianBlur(height.astype(np.float32), (0, 0), 0.8))
+    s = 0.30 / np.percentile(np.hypot(gx, gz), 94)
+    tone = rng.beta(1.5, 1.5, count)[i] * 0.74 + 0.13 + 0.06 * sheet + 0.05 * rough
+    depth = np.clip(body * 0.8 + 0.2 * np.clip(edge / 14, 0, 1), 0, 1)
     save("ground_layer_9.webp", [np.clip(tone, 0, 1), np.clip(0.5 + gx * s, 0, 1), np.clip(0.5 + gz * s, 0, 1), depth], 88)
+    return count
 
 
 def sward(n):
