@@ -80,6 +80,8 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [15.2, 168.8, -1, 0, 0], // stood against the wall of the bend: the thicket begins 4 m lower
+  [70.6, 209.4, -1, 0, 0], [74.6, 211.4, -1, 0, 0], // behind the tunnel below 84: see GARDEN_TREES
   [-46.6, 204.6, 3, 0.62, 0.3, 9.6], // old cherry tree below the Maison du Villard, almost bare
   [-104.6, 229.4, -1, 0, 0], // read in the middle of the lane, 79:2
   [-101, 261, -1, 0, 0], // a concrete post that the survey took for a tree, corner of 1
@@ -109,6 +111,9 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [17.2, 173.6, 6, 5, 0.45, 0.5, 3], [22.5, 179.5, 8.5, 7.5, 0.5, 0.5], [27.5, 181.5, 8, 7, 0.56, 0.5], // thicket under the bend of the D89B
+  // Behind the tunnel and the log store below 84: thuja, two apple trees in yellow leaf.
+  [69.7, 208, 9.6, 3.2, 0.12, 0.3, 0], [72.7, 207.6, 5, 4.6, 0.6, 0.75], [76.3, 212.3, 5.4, 5.4, 0.68, 0.85],
   [-56.4, 206.3, 4.4, 5, 0.6, 0.3, 3], [-46.5, 199.1, 4.6, 5.6, 0.55, 0.4, 3], // fruit trees below the Maison du Villard
   [31.2, 56.9, 3.4, 3.6, 0.92, 0.15], [33.6, 54.2, 2.9, 3.2, 0.7, 0.2], [29.2, 59.8, 3.2, 3.4, 0.85, 0.15], // drive of 124
   // Bank below 88 (88:0, 88:1): hazel at the corner, two sumacs, a rowan and an old bare plum tree.

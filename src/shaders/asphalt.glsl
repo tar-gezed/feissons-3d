@@ -23,6 +23,23 @@ vec3 roadVerge(float wear,float grain){
   return mix(vec3(.178,.132,.083),vec3(.281,.245,.181),wear)*(1.+grain*2.);
 }
 #ifdef GROUND_LAYERS
+// Dead leaves on hard ground: one leaf at most per 13 cm cell, more along the edges and in drifts. Colour, cover.
+vec4 deadLeaves(vec2 xz,float edge,vec2 dx,vec2 dy){
+  float drift=smoothstep(.52,.86,n2(xz*.093+3.1))*.5+smoothstep(.45,.9,n2(xz*.71))*.3;
+  float amount=clamp(edge*(.25+drift)*1.5+drift*drift*.34,0.,.8);
+  float size=max(dot(dx,dx),dot(dy,dy));
+  if(amount<.004 || size>.0036)return vec4(0.);
+  vec2 q=xz/.13,cell=floor(q),f=fract(q)-.5;
+  vec4 a=fract(sin(vec4(dot(cell,vec2(127.1,311.7)),dot(cell,vec2(269.5,183.3)),dot(cell,vec2(419.2,371.9)),dot(cell,vec2(83.7,241.3))))*43758.5453);
+  if(a.x>amount)return vec4(0.);
+  float t=a.y*6.283,c=cos(t),s=sin(t),l=.17+.17*a.z;
+  f=mat2(c,s,-s,c)*(f-(a.zw-.5)*.42);
+  // Pointed oval; the midrib a little darker.
+  float w=l*(.62-.75*abs(f.x)*abs(f.x)/(l*l)*.62),soft=.02+sqrt(size)/.13;
+  float cover=(1.-smoothstep(-soft,soft,abs(f.y)-w))*step(abs(f.x),l+soft);
+  vec3 tone=mix(mix(vec3(.300,.185,.045),vec3(.150,.078,.032),smoothstep(.25,.6,a.w)),vec3(.215,.205,.060),step(.86,a.w));
+  return vec4(tone*(.78+.44*a.z)*(1.-.22*smoothstep(.05,.0,abs(f.y))),cover*(1.-smoothstep(.0012,.0036,size)));
+}
 // Village asphalt (bake_relief.py asphalt()): grey aggregate, cracks, stains, repairs, and the grit and
 // dust that traffic pushes to the edges. Measured on Street View, October 2024.
 vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margin,vec3 verge,vec2 xz,vec2 dx,vec2 dy){
@@ -33,9 +50,11 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
   vec4 broad=groundLayer(7.,p*.0476+.3,px*.0476,py*.0476);
   float dust=smoothstep(.45,1.,broad.a*.75+margin*.65);
   vec3 c=mix(vec3(.112,.115,.117),vec3(.190,.191,.190),broad.b*.8+patches*.2);
-  c*=.62+.80*stones;
+  c*=(.54+.98*stones)*vec3(1.035,1.01,.965);
   c=mix(c,vec3(.205,.188,.158)*(.6+.8*stones),dust*.30);
-  c*=1.-.62*smoothstep(.05,.6,cracks);
+  // Cracks in the tired places only: near the edges, and here and there; the panoramas show clean coats elsewhere.
+  float tired=smoothstep(.62,.86,n2(xz*.071+7.3)+margin*.22);
+  c*=1.-.55*smoothstep(.05,.6,cracks)*(.05+.95*tired);
   c*=1.-.32*smoothstep(.075,.56,roadWear.r)-.24*roadWear.g;
   return mix(c,verge,roadWear.b*.50);
 }

@@ -107,11 +107,12 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000295082920"){landmarks.addLaneEndChalet(resolved);continue;}
     if(fid==="BATIMENT0000000216583900"){landmarks.addLowerLaneWorkshop(resolved);continue;}
     if(fid==="BATIMENT0000000216583928"){landmarks.addAboveD89bChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000295082921"){landmarks.addStepChalet();continue;}
     if(fid==="BATIMENT0000000334738873"){landmarks.addLowerVillardChalet(resolved);continue;}
     if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.villardComplex.id||fid===geo.josephBarn.id||fid===geo.farm101.id||civicParts.has(fid)||coveredBasins.has(fid))continue;
     const scan=geo.roofScans[fid];
     const reconstructed=scan?.streetModel?null:geo.reconstructedRoofs[fid];
-    const detailedScan=scan&&fid!=="BATIMENT0000000216583927";
+    const detailedScan=scan;
     const ring=rings[0];
     const center=ring.reduce((s,p)=>[s[0]+p[0]/ring.length,s[1]+p[1]/ring.length],[0,0]);
     const close=Boolean(near);

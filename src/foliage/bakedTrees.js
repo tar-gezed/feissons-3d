@@ -282,7 +282,16 @@ export function createBakedTreeSystem({
       defines: { TREE_SHADOW: 1 },
       vertexShader: meshVertex + "void main(){\nvec3 transformed;\n" + treeMeshGLSL + "\ngl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}",
       fragmentShader:
-        "uniform sampler2D uTreeCard;varying vec2 vTreeUv;varying vec3 vTreeCard;void main(){if(vTreeCard.z<.9&&texture2D(uTreeCard,vTreeUv).a<.4)discard;gl_FragColor=vec4(1.);}",
+        // Where a texel of the shadow map spans several leaves, their share is drawn at random: a fixed threshold
+        // turned the cards of the sparse trees into leaves half a metre wide.
+        `uniform sampler2D uTreeCard;varying vec2 vTreeUv;varying vec3 vTreeCard;
+        void main(){
+          gl_FragColor=vec4(1.);
+          vec2 tTexel=fwidth(vTreeUv)*2048.;
+          float tMip=max(0.,log2(max(tTexel.x,tTexel.y))),tCover=texture2D(uTreeCard,vTreeUv).a;
+          float tDraw=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+          if(vTreeCard.z<.9&&tCover<mix(.4,.05+.9*tDraw,smoothstep(.6,2.2,tMip)))discard;
+        }`,
       side: T.DoubleSide,
     });
   }

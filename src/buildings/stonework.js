@@ -121,9 +121,9 @@ export function curvedEdge(points, side) {
 /**
  * Retaining wall of boulders set one against the other, as the photos show: big ones first, smaller ones in what
  * they leave, each cut to the room it has, over a dark bed of earth. `low` and `top` give the levels at u; the face
- * leans back by `batter` metres per metre.
+ * leans back by `batter` metres per metre; the stones go `thick` metres into the bank.
  */
-export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1 }) {
+export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, thick = 0.55 }) {
   const { batches } = getBuildingContext();
   const random = seedRandom(seed);
   const WIDE = 1.35; // stones lie flat
@@ -183,7 +183,7 @@ export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1 }
     const depth = (random() - 0.5) * 0.12;
     const point = ([u, v], d) => place(cu + u, cv + v, depth + d);
     const rings = [
-      ring.map((p) => point([p[0] * 0.92, p[1] * 0.92], -0.55)),
+      ring.map((p) => point([p[0] * 0.92, p[1] * 0.92], -thick)),
       ring.map((p) => point(p, -0.04)),
       ring.map((p) => {
         const k = mix(0.76, 0.88, random());

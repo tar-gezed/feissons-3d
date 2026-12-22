@@ -4,8 +4,8 @@ import { color, mix, seedRandom } from "../core/utils.js";
 import { getBuildingContext } from "./context.js";
 
 const PITCH = 0.104, GAP = 0.0035;
-// Fresh honey, orange split wood, pale birch, grey weathered ends: tints over the rings of the texture.
-const CUTS = [[0.9, 1.0, 1.24], [0.98, 0.9, 0.92], [0.98, 1.18, 1.6], [0.58, 0.72, 1.02]];
+// Fresh cut, reddish split wood, pale birch, grey weathered ends: tints over the rings of the texture.
+const CUTS = [[0.95, 0.97, 0.98], [0.96, 0.86, 0.76], [1.04, 1.08, 1.12], [0.6, 0.66, 0.74]];
 
 /** The part of `poly` nearer to the origin than to (x, y), less the gap; keeps which neighbour cut each side. */
 function nearer(poly, x, y, id) {

@@ -227,6 +227,8 @@ if(roads){
   concrete*=.80+.40*groundLayer(7.,xz*.6,dx*.6,dy*.6).r;
   concrete*=(1.-.4*smoothstep(.3,.9,groundLayer(7.,xz*.12,dx*.12,dy*.12).g))*.86;
   surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail+weights.z*gravel+weights.w*concrete+tilled*soil;
+  vec4 leaves=deadLeaves(xz,margin*(1.-tilled),dx,dy);
+  surface=mix(surface,leaves.rgb,leaves.a*step(.25,roadCover)*(1.-tilled));
   stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.z*(1.-fines*.6)+weights.y*.45+tilled*1.15);
 #else
   surface=surface*(1.-roadCover)+(weights.x*asphalt+weights.y*trail*(1.+grains.r*.9)+

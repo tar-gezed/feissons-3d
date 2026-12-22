@@ -975,9 +975,9 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
       const rings = Math.sin((r + warp) * 0.58) * 10 + Math.sin(r * 0.19) * 5;
       const bark = smooth(107, 130, r);
       const m = (random() - 0.5) * 22 + rings;
-      px.data[k] = mix(209, 96, bark) + m;
-      px.data[k + 1] = mix(165, 76, bark) + m;
-      px.data[k + 2] = mix(106, 51, bark) + m;
+      px.data[k] = mix(205, 94, bark) + m;
+      px.data[k + 1] = mix(180, 79, bark) + m;
+      px.data[k + 2] = mix(143, 60, bark) + m;
       px.data[k + 3] = 255;
     }
   }

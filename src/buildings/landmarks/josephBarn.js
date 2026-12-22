@@ -3,7 +3,10 @@ import { archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazin
 import { planesHeightAt } from "../roofs.js";
 import { addJosephGarden } from "./josephSurroundings.js";
 import { addBarnYard } from "./barnYard.js";
+import { addBendCorner } from "./bendCorner.js";
 import { addCouventGarden } from "./couventGarden.js";
+import { addTunnelYard } from "./tunnelYard.js";
+import { addWoodYard } from "./woodYard.js";
 import { addKitchenGardens } from "./kitchenGardens.js";
 import { LEAN_TO_DROP, addJosephRoofs, josephRoofHeights } from "./josephRoofs.js";
 import { boardWall } from "../facades/helpers.js";
@@ -278,6 +281,9 @@ export function addJosephBarn(ctx = null) {
   addKitchenGardens();
   addBarnYard();
   addCouventGarden();
+  addTunnelYard();
+  addBendCorner();
+  addWoodYard();
   addSaintJosephBarnFront(ctx);
 }
 

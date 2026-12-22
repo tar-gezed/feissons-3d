@@ -2,6 +2,8 @@ import { carParkEdits } from "./carPark.js";
 import { villardYardEdits } from "./villardYard.js";
 import { virageYardEdits } from "./virageYard.js";
 import { barnYardEdits } from "./barnYard.js";
+import { bendCornerEdits } from "./bendCorner.js";
+import { stepChaletEdits } from "./stepChalet.js";
 import { couventGardenEdits } from "./couventGarden.js";
 import { hallYardEdits } from "./hallYard.js";
 import { terraceHouseEdits } from "./terraceHouseYard.js";
@@ -340,6 +342,8 @@ export const terrainEdits = [
   ...hallYardEdits,
   ...barnYardEdits,
   ...couventGardenEdits,
+  ...bendCornerEdits,
+  ...stepChaletEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
   { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
 ];
@@ -368,7 +372,7 @@ export const finePatches = [
   ["roadsideCarPark", [-58, 32, -30, 42.5], 0.2],
   ["roadsideSchoolBay", [-44, 8, -34, 18], 0.2],
   ["roadsideRockWall", [-64.5, 0, -48.5, 14], 0.2],
-  ["roadsideGardenWall", [113.5, -11, 129, 6], 0.2],
+  ["roadsideGardenWall", [113.5, -11, 132, 6], 0.2],
   ["roadsideCouventBend", [-76, 35.5, -50.4, 50.7], 0.2],
   ["roadsideTerraceHouse", [-122, 244, -90, 254], 0.2],
   ["roadsideTerraceHouseWall", [-122, 254, -106, 258], 0.2],
@@ -377,14 +381,21 @@ export const finePatches = [
   ["roadsideVirageYard", [140, 22, 164, 31], 0.2],
   ["roadsideHallYard", [262, 38, 284, 50.5], 0.2],
   ["roadsideCouventGarden", [-110.5, -123, -78, -108], 0.2],
+  ["roadsideBendCorner", [0, 160, 26, 180], 0.2],
+  ["roadsideStepChalet", [-32, 168, -4, 190], 0.2],
   ["roadsideBarnYard", [86, 180, 104, 201], 0.2],
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */
 export function addFineTerrainPatches(geo) {
   const added = [];
-  for (const [key, box, cell] of finePatches) {
+  const village = terrainGrids.get("village");
+  const home = terrainGrids.get("home");
+  for (const [key, area, cell] of finePatches) {
     if (terrainGrids.has(key)) continue;
+    // On the 2 m lines of the village mesh, which it replaces: elsewhere its border left that mesh by a few centimetres.
+    const inHome = home && inBox(home.box, (area[0] + area[2]) / 2, (area[1] + area[3]) / 2);
+    const box = village && !inHome ? coverBox(area, village, 2) : area;
     const w = Math.round((box[2] - box[0]) / cell) + 1;
     const h = Math.round((box[3] - box[1]) / cell) + 1;
     const heights = new Float32Array(w * h);

@@ -1,7 +1,7 @@
 import { addFountainCorner } from "./fountainCorner.js";
 import { addCouventKerb } from "./couventKerb.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
-import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
+import { clamp, color, mix, noise, seedRandom } from "../../core/utils.js";
 import {
   beam,
   benchAt,
@@ -183,77 +183,6 @@ export function addMainRoadEdges(ctx = null) {
   }
 }
 
-export function addVillardBendWall(ctx = null) {
-  const { batches, ground } = getBuildingContext(ctx);
-  const raw=[[8.85,161.25],[11.20,162.05],[13.80,163.25],[16.50,164.85],[19.40,166.85],[22.50,169.25],[25.60,171.75],[28.80,174.20],[31.80,176.35],[34.60,178.15]];
-  let pts=raw.map(p=>[p[0],p[1]]);
-  for(let pass=0;pass<2;pass++){
-    const next=[pts[0]];
-    for(let i=0;i<pts.length-1;i++){
-      next.push([pts[i][0]*.75+pts[i+1][0]*.25,pts[i][1]*.75+pts[i+1][1]*.25]);
-      next.push([pts[i][0]*.25+pts[i+1][0]*.75,pts[i][1]*.25+pts[i+1][1]*.75]);
-    }
-    next.push(pts[pts.length-1]);
-    pts=next;
-  }
-  const n=pts.length;
-  const norms=[],cumS=[0];
-  for(let i=0;i<n;i++){
-    const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];
-    const tx=b[0]-a[0],tz=b[1]-a[1],l=Math.hypot(tx,tz)||1;
-    // Left-handed local XZ: tangent ~ (+x,+z) SE -> downhill outward normal is [-tz/l, +tx/l]
-    norms.push([-tz/l,tx/l]);
-    if(i>0)cumS.push(cumS[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
-  }
-  const totalS=cumS[n-1];
-  const pt=(i,d,y)=>[pts[i][0]+norms[i][0]*d,y,pts[i][1]+norms[i][1]*d];
-  const rawRy=[];
-  for(let i=0;i<n;i++){
-    // Sample well onto flat bench (dw >= +0.95) so parapet grade is smooth and never reads the outer drop
-    const [rx,,rz]=pt(i,-.95,0);
-    rawRy.push(ground(rx,rz)-.012);
-  }
-  const rY=rawRy.map((_,i)=>i===0||i===n-1?rawRy[i]:rawRy[i-1]*.25+rawRy[i]*.5+rawRy[i+1]*.25);
-  const parTop=[],parBot=[],wallBot=[];
-  for(let i=0;i<n;i++){
-    const t=cumS[i]/totalS;
-    const ry=rY[i];
-    parTop.push(ry+mix(.32,.22,t));
-    parBot.push(ry-.14);
-    const [ox,,oz]=pt(i,.55,0);
-    const gy=ground(ox,oz);
-    wallBot.push(Math.min(gy-.45,ry-(1.75*(1-smooth(.48,1,t))+.55)));
-  }
-  const capCol=color(0xbab9b2),faceCol=color(0xaeada6),inCol=color(0xa6a59e),underCol=color(0x9b9589),stoneCol=color(0xbab4a6);
-  for(let i=0;i<n-1;i++){
-    const s0=cumS[i],s1=cumS[i+1];
-    // Smooth concrete parapet + narrow 0.38m concrete gutter strip along inner road base
-    batches.aged.quad(pt(i,.065,parBot[i]),pt(i+1,.065,parBot[i+1]),pt(i+1,.065,parTop[i+1]),pt(i,.065,parTop[i]),faceCol,[[s0*.4,0],[s1*.4,0],[s1*.4,.3],[s0*.4,.3]]);
-    batches.aged.quad(pt(i+1,-.35,wallBot[i+1]),pt(i,-.35,wallBot[i]),pt(i,-.35,parTop[i]),pt(i+1,-.35,parTop[i+1]),inCol,[[s1*.4,0],[s0*.4,0],[s0*.4,.3],[s1*.4,.3]]);
-    batches.aged.quad(pt(i,.065,parTop[i]),pt(i+1,.065,parTop[i+1]),pt(i+1,-.35,parTop[i+1]),pt(i,-.35,parTop[i]),capCol,[[s0*.4,0],[s1*.4,0],[s1*.4,.25],[s0*.4,.25]]);
-    batches.aged.quad(pt(i,.04,parBot[i]),pt(i+1,.04,parBot[i+1]),pt(i+1,.065,parBot[i+1]),pt(i,.065,parBot[i]),underCol);
-    topTri(batches.aged,pt(i,-.34,rY[i]+.012),pt(i,-.72,rY[i]+.004),pt(i+1,-.72,rY[i+1]+.004),color(0x9a9892),[[0,0],[0,1],[1,1]]);
-    topTri(batches.aged,pt(i,-.34,rY[i]+.012),pt(i+1,-.72,rY[i+1]+.004),pt(i+1,-.34,rY[i+1]+.012),color(0x9a9892),[[0,0],[1,1],[1,0]]);
-    // Clean continuous battered Savoyard stone masonry body below parapet
-    batches.stone.quad(pt(i,.28,wallBot[i]),pt(i+1,.28,wallBot[i+1]),pt(i+1,.04,parBot[i+1]+.02),pt(i,.04,parBot[i]+.02),stoneCol,[[s0*.52,wallBot[i]*.58],[s1*.52,wallBot[i+1]*.58],[s1*.52,(parBot[i+1]+.02)*.58],[s0*.52,(parBot[i]+.02)*.58]]);
-  }
-  // Exposed square concrete + stone head at start [8.85, 161.25] and clean end closure at [34.60, 178.15]
-  batches.aged.quad(pt(0,-.35,parBot[0]),pt(0,.065,parBot[0]),pt(0,.065,parTop[0]),pt(0,-.35,parTop[0]),capCol);
-  batches.stone.quad(pt(0,-.35,wallBot[0]),pt(0,.28,wallBot[0]),pt(0,.04,parBot[0]+.02),pt(0,-.35,parBot[0]+.02),stoneCol);
-  batches.aged.quad(pt(n-1,.065,parBot[n-1]),pt(n-1,-.35,parBot[n-1]),pt(n-1,-.35,parTop[n-1]),pt(n-1,.065,parTop[n-1]),capCol);
-  batches.stone.quad(pt(n-1,.28,wallBot[n-1]),pt(n-1,-.35,wallBot[n-1]),pt(n-1,-.35,parBot[n-1]+.02),pt(n-1,.04,parBot[n-1]+.02),stoneCol);
-  // Flush roadside drainage grate set into ground beside parapet start ([8.35, 161.35] -> [6.45, 162.15])
-  const ge=segment([8.35,161.35],[6.45,162.15],1);
-  const gP=(u,d)=>{const [gx,,gz]=ge.at(u,0,d);return [gx,ground(gx,gz)+.014,gz];};
-  batches.aged.quad(gP(-.08,-.16),gP(ge.len+.08,-.16),gP(ge.len+.08,.16),gP(-.08,.16),color(0xb8b2a6));
-  const gN=Math.ceil(ge.len/.14);
-  for(let i=0;i<gN;i++){
-    const u0=i*ge.len/gN,u1=(i+1)*ge.len/gN,gCol=color(i%2?0x555752:0x6e706a);
-    topTri(batches.iron,gP(u0,-.09),gP(u1,-.09),gP(u1,.09),gCol,[[0,0],[1,0],[1,1]]);
-    topTri(batches.iron,gP(u0,-.09),gP(u1,.09),gP(u0,.09),gCol,[[0,0],[1,1],[0,1]]);
-  }
-}
-
 export function addMaterialStacks(ctx = null) {
   const { ground } = getBuildingContext(ctx);
   // Stored materials around shed 104 (Savoie PCRS 5 cm): two piles of rusted corrugated sheets, a pile
@@ -276,7 +205,6 @@ export function addMaterialStacks(ctx = null) {
 
 export function addRoadsideWalls(ctx = null) {
   const { batches, ground, terrainGrids } = ctx ? bindBuildings(ctx) : getBuildingContext();
-  addVillardBendWall(ctx);
   addMaterialStacks(ctx);
   addCellarRuin(ctx);
   addCouventKerb();
@@ -404,7 +332,7 @@ export function addRoadsideWalls(ctx = null) {
 }
 
 export function addVillardBendFixtures(ctx = null) {
-  const { batches, ground } = getBuildingContext(ctx);
+  const { ground } = getBuildingContext(ctx);
   // Self-contained oriented edge helper (normal=[nx,nz] facing road & junction camera)
   const mkEdge=(cx,cz,len,nx,nz)=>{const l=Math.hypot(nx,nz)||1,ux=nx/l,uz=nz/l;return segment([cx+uz*len*.5,cz-ux*len*.5],[cx-uz*len*.5,cz+ux*len*.5],1);};
 
@@ -484,47 +412,6 @@ export function addVillardBendFixtures(ctx = null) {
     ctx.font="bold 44px sans-serif";ctx.fillText("Rue",w*.5,h*.42);
     ctx.font="bold 42px sans-serif";ctx.fillText("Prairie de la Ville",w*.5,h*.76);
   });
-
-
-  // Covered roadside firewood pile at [46.5, 185.2]
-  const yw=ground(46.5,185.2);
-  box("timber",46.5,yw+.55,185.2,2.8,1.1,1.15,-.30,0x7b5b3d);
-  box("paint",46.5,yw+1.13,185.2,2.92,.09,1.26,-.30,0x2e3c33);
-
-  // Semi-cylindrical corrugated metal Nissen hut (abri demi-lune) at [69.5, 195.4] clear of D89B road
-  const hx=69.5,hz=195.4,hy=-.39,ca=Math.cos(hy),sa=Math.sin(hy);
-  const hutPt=(u,yy,v)=>[hx+u*ca+v*sa,yy,hz-u*sa+v*ca];
-  const rH=1.95,lenH=6.2,segs=14;
-  const yhBase=Math.min(ground(hx,hz),ground(...hutPt(-lenH*.45,0,0).filter((_,k)=>k!==1)),ground(...hutPt(lenH*.45,0,0).filter((_,k)=>k!==1)))-.05;
-  const metalCol=color(0x939a93),endCol=color(0x888f88),trimCol=color(0xb6bcb4),doorCol=color(0x899089),seamCol=color(0x454946);
-  const ybHut=yhBase-.38,ySkirt=yhBase-.45;
-  for(let i=0;i<segs;i++){
-    const t0=Math.PI*(i/segs),t1=Math.PI*((i+1)/segs);
-    const v0=-rH*Math.cos(t0),y0=yhBase+rH*1.12*Math.sin(t0);
-    const v1=-rH*Math.cos(t1),y1=yhBase+rH*1.12*Math.sin(t1);
-    batches.zinc.quad(hutPt(-lenH*.5,y0,v0),hutPt(lenH*.5,y0,v0),hutPt(lenH*.5,y1,v1),hutPt(-lenH*.5,y1,v1),metalCol,[[0,i/segs],[4,i/segs],[4,(i+1)/segs],[0,(i+1)/segs]]);
-    const rIn=rH-.05;
-    const vi0=-rIn*Math.cos(t0),yi0=yhBase+rIn*1.12*Math.sin(t0);
-    const vi1=-rIn*Math.cos(t1),yi1=yhBase+rIn*1.12*Math.sin(t1);
-    batches.zinc.quad(hutPt(-lenH*.5,yi1,vi1),hutPt(lenH*.5,yi1,vi1),hutPt(lenH*.5,yi0,vi0),hutPt(-lenH*.5,yi0,vi0),metalCol,[[0,(i+1)/segs],[4,(i+1)/segs],[4,i/segs],[0,i/segs]]);
-    // Arch-profile end walls so no square corners protrude past the barrel curve
-    batches.aged.quad(hutPt(-lenH*.5+.04,ybHut,v0),hutPt(-lenH*.5+.04,ybHut,v1),hutPt(-lenH*.5+.04,y1,v1),hutPt(-lenH*.5+.04,y0,v0),endCol);
-    batches.aged.quad(hutPt(lenH*.5-.04,ybHut,v1),hutPt(lenH*.5-.04,ybHut,v0),hutPt(lenH*.5-.04,y0,v0),hutPt(lenH*.5-.04,y1,v1),endCol);
-    // Front & rear arch trim flanges (offset front/back faces so zero coplanar z-fighting)
-    batches.aged.quad(hutPt(-lenH*.5-.02,y0+.04,v0*1.02),hutPt(-lenH*.5-.02,y0,v0*.97),hutPt(-lenH*.5-.02,y1,v1*.97),hutPt(-lenH*.5-.02,y1+.04,v1*1.02),trimCol);
-    batches.aged.quad(hutPt(-lenH*.5+.02,y1+.04,v1*1.02),hutPt(-lenH*.5+.02,y1,v1*.97),hutPt(-lenH*.5+.02,y0,v0*.97),hutPt(-lenH*.5+.02,y0+.04,v0*1.02),trimCol);
-    batches.aged.quad(hutPt(lenH*.5+.02,y1+.04,v1*1.02),hutPt(lenH*.5+.02,y1,v1*.97),hutPt(lenH*.5+.02,y0,v0*.97),hutPt(lenH*.5+.02,y0+.04,v0*1.02),trimCol);
-    batches.aged.quad(hutPt(lenH*.5-.02,y0+.04,v0*1.02),hutPt(lenH*.5-.02,y0,v0*.97),hutPt(lenH*.5-.02,y1,v1*.97),hutPt(lenH*.5-.02,y1+.04,v1*1.02),trimCol);
-    if(i===0)batches.zinc.quad(hutPt(-lenH*.5,y0,v0),hutPt(lenH*.5,y0,v0),hutPt(lenH*.5,ySkirt,v0),hutPt(-lenH*.5,ySkirt,v0),trimCol);
-    if(i===segs-1)batches.zinc.quad(hutPt(lenH*.5,y1,v1),hutPt(-lenH*.5,y1,v1),hutPt(-lenH*.5,ySkirt,v1),hutPt(lenH*.5,ySkirt,v1),trimCol);
-  }
-  // Light grey-green double front doors with pale frame, crossbars, central seam, and sticker
-  batches.aged.quad(hutPt(-lenH*.5+.02,ybHut,-.98),hutPt(-lenH*.5+.02,ybHut,.98),hutPt(-lenH*.5+.02,yhBase+1.78,.98),hutPt(-lenH*.5+.02,yhBase+1.78,-.98),trimCol);
-  batches.aged.quad(hutPt(-lenH*.5+.01,ybHut,-.90),hutPt(-lenH*.5+.01,ybHut,-.02),hutPt(-lenH*.5+.01,yhBase+1.72,-.02),hutPt(-lenH*.5+.01,yhBase+1.72,-.90),doorCol);
-  batches.aged.quad(hutPt(-lenH*.5+.01,ybHut,.02),hutPt(-lenH*.5+.01,ybHut,.90),hutPt(-lenH*.5+.01,yhBase+1.72,.90),hutPt(-lenH*.5+.01,yhBase+1.72,.02),doorCol);
-  batches.iron.quad(hutPt(-lenH*.5,ybHut,-.02),hutPt(-lenH*.5,ybHut,.02),hutPt(-lenH*.5,yhBase+1.72,.02),hutPt(-lenH*.5,yhBase+1.72,-.02),seamCol);
-  batches.iron.quad(hutPt(-lenH*.5,yhBase+.84,-.90),hutPt(-lenH*.5,yhBase+.84,.90),hutPt(-lenH*.5,yhBase+.88,.90),hutPt(-lenH*.5,yhBase+.88,-.90),seamCol);
-  batches.paint.quad(hutPt(-lenH*.5-.005,yhBase+1.25,.18),hutPt(-lenH*.5-.005,yhBase+1.25,.35),hutPt(-lenH*.5-.005,yhBase+1.42,.35),hutPt(-lenH*.5-.005,yhBase+1.42,.18),color(0xeceee8));
 }
 
 export function addFixtures(sites, ctx = null) {

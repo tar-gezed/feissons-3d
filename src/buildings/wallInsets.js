@@ -2,6 +2,7 @@
 // flush with the eaves; the panoramas show 0.5 to 1.5 m of overhang everywhere. The roofs that the Savoie
 // PCRS found wider than the footprint are extended instead (roofEaves.js).
 import { mix } from "../core/utils.js";
+import { LANE_CHALET } from "./landmarks/laneChalet.js";
 import { TERRACE_HOUSE } from "./landmarks/terraceHouse.js";
 import { roofHeightAt } from "./roofs.js";
 
@@ -182,6 +183,7 @@ const REBUILT = {
     ],
   },
   BATIMENT0000000216583833: TERRACE_HOUSE, // 159
+  BATIMENT0000000216583927: LANE_CHALET, // 11
   // 155: the log shed, its gable roof carried 1.2 m over the piles of the road side; new charcoal sheets on the north
   // slope, old grey ones on the south (PCRS, V_IdJH).
   BATIMENT0000002223236623: {

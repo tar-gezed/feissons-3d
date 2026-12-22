@@ -17,7 +17,7 @@ const footOf = (e, u, d = 0) => { const [x, , z] = e.at(u, 0, d); return ground(
  * Old corrugated sheet between four corners a, b (foot), c, d (head): waves of 76 mm across a-b, or across a-d when
  * `lying`. Rust comes in patches over the tint.
  */
-function corrugated(corners, shade, { lying = false, rust = 0.4, seed = 1 } = {}) {
+export function corrugated(corners, shade, { lying = false, rust = 0.4, seed = 1 } = {}) {
   const batch = getBuildingContext().batches.paint, [a, b, c, d] = lying ? [corners[1], corners[2], corners[3], corners[0]] : corners;
   const at = (s, t, out) => [0, 1, 2].map((k) => mix(mix(a[k], b[k], s), mix(d[k], c[k], s), t) + normal[k] * out);
   const side = [0, 1, 2].map((k) => b[k] - a[k]), rise = [0, 1, 2].map((k) => d[k] - a[k]);
@@ -43,7 +43,7 @@ function corrugated(corners, shade, { lying = false, rust = 0.4, seed = 1 } = {}
 }
 
 /** Crib of crossed logs that holds the end of a pile: `u` its middle, between the levels, `front` to `front - depth`. */
-function crib(e, u, low, high, front, depth, seed) {
+export function crib(e, u, low, high, front, depth, seed) {
   const random = seedRandom(seed), tones = [0xa48a6b, 0x7e7466, 0xb08a60, 0x8f8272, 0x6f6456, 0xb9a582];
   const pitch = 0.092, rows = Math.floor((high - low) / pitch), long = 0.56;
   for (let row = 0; row < rows; row++) {
@@ -63,7 +63,7 @@ function crib(e, u, low, high, front, depth, seed) {
 }
 
 /** Sheets laid side by side from `front` to `back` (metres in front of the edge), their level given by `at(u, d)`. */
-function sheets(e, from, to, front, back, at, tones, seed) {
+export function sheets(e, from, to, front, back, at, tones, seed) {
   const n = Math.round((to - from) / 0.86), random = seedRandom(seed);
   for (let i = 0; i < n; i++) {
     const a = mix(from, to, i / n), b = mix(from, to, (i + 1) / n), lift = (i % 2) * 0.012, over = front + (random() - 0.4) * 0.14;
@@ -89,7 +89,7 @@ function openGable(face) {
   for (const f of [0.03, 0.27, 0.5, 0.73, 0.97]) {
     const u = w * f, y = roof(u) - 0.2;
     beam("timber", face.at(u, y, HEART), face.at(u, y, 1.0), 0.13, 0xa07c5c, true);
-    beam("logEnd", face.at(u, y, 1.0), face.at(u, y, 1.012), 0.127, 0xb99a7c, true);
+    beam("logEnd", face.at(u, y, 1.0), face.at(u, y, 1.012), 0.127, 0xbdab94, true);
   }
   // Rafters under the sheets, and the pale board of the verge.
   for (const d of [-1.7, -0.9, -0.1, 0.6, 1.12]) for (const s of [0, 1]) {
