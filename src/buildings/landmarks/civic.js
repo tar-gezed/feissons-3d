@@ -313,11 +313,17 @@ export function addCivicCampus(ctx = null) {
     [-22.03, 21.28],
     [-34.13, 23.95],
   ];
-  const wing = surveyWalls(school, (x, z) => wingHeight(x, z) - 0.117, "plaster", color(0xc9bcab), 51.91);
+  // Open bay of the bicycles between the town hall and the sliding sheet (100:0, 100:1): the wall steps back.
+  const street = segment(school[0], school[1], 1).normal[1] < 0 ? segment(school[0], school[1], 1) : segment(school[0], school[1], -1);
+  const bay = 8.35, recess = 1.55;
+  const corner = (u, d) => [street.at(u, 0, d)].map((p) => [p[0], p[2]])[0];
+  const gable = Math.hypot(school[2][0] - school[1][0], school[2][1] - school[1][1]);
+  const plan = [school[0], corner(bay, 0), corner(bay, -recess), [mix(school[1][0], school[2][0], recess / gable), mix(school[1][1], school[2][1], recess / gable)], school[2], school[3]];
+  const wing = surveyWalls(plan, (x, z) => wingHeight(x, z) - 0.117, "plaster", color(0xc9bcab), 51.91);
   roofSurface(eave, wingHeight, "zinc", color(0xa4a8a9));
   roofSurface(eave, (x, z) => wingHeight(x, z) - 0.117, "timber", color(0x5b3d2a), true);
   for (let i = 0; i < eave.length; i++) gutterEdge(eave[i], eave[(i + 1) % eave.length], wingHeight);
-  const windows = wing[2];
+  const windows = wing[4];
   const sFloor = 55.73;
   facadePanel(windows, "timber", 0.16, windows.len - 0.11, sFloor + 0.44, sFloor + 0.44, sFloor + 2.58, sFloor + 2.58, color(0xae8055), 0.079);
   facadePanel(windows, "zinc", 0.13, windows.len - 0.1, sFloor + 0.02, sFloor + 0.02, sFloor + 0.5, sFloor + 0.5, color(0xa1a7a6), 0.084);
@@ -349,8 +355,8 @@ export function addCivicCampus(ctx = null) {
     const [x, , z] = windows.at(u, 0, galleryDepth * 0.75);
     beam("timber", [x, ground(x, z) - 0.13, z], [x, galleryY - 0.19, z], 0.143, 0x8c674b);
   }
-  const side = wing[3];
-  const back = wing[0];
+  const side = wing[5];
+  const back = street;
   {
     // Street frontage of the wing (Street View n21lflZk, 2024, columns projected on the wall): red-brown
     // boards over a corrugated skirt, a 3.5 m corrugated sliding door, a small window, the notice board,
@@ -358,30 +364,62 @@ export function addCivicCampus(ctx = null) {
     const L = back.len;
     const base = 55.42;
     const top = (u) => wingHeight(...[back.at(u, 0, 0)].map((p) => [p[0], p[2]])[0]) - 0.14;
-    const boards = color(0x8a4f33);
+    const boards = color(0x9a5636);
     for (const [a, b, lo] of [
       [0.1, 4.75, 56.2],
-      [8.3, L - 0.3, base],
     ]) {
       const n = Math.ceil((b - a) / 1.2);
       for (let k = 0; k < n; k++) {
         const p = a + ((b - a) * k) / n;
         const q = a + ((b - a) * (k + 1)) / n;
-        facadePanel(back, "timber", p, q, lo, lo, top(p), top(q), boards, 0.03);
+        facadePanel(back, "timber", p, q, lo, lo, top(p), top(q), boards, 0.03, true);
       }
     }
     facadePanel(back, "timber", 4.75, 8.3, 58.25, 58.25, top(4.75), top(8.3), boards, 0.03);
     facadePanel(back, "zinc", 0.1, 4.75, base, base, 56.2, 56.2, color(0xa6acab), 0.05);
     fixtureBox(back, "zinc", 6.52, (base + 58.25) / 2, 0.09, 3.55, 58.25 - base, 0.06, 0xb3b8b6);
     for (let k = 0; k <= 24; k++) fixtureBox(back, "zinc", 4.75 + (3.55 * k) / 24, (base + 58.25) / 2, 0.125, 0.035, 58.25 - base, 0.02, 0x8f9694);
-    beam("iron", back.at(4.6, 58.32, 0.16), back.at(10.2, 58.32, 0.16), 0.04, 0x4b4e4c);
+    beam("iron", back.at(4.6, 58.32, 0.16), back.at(8.3, 58.32, 0.16), 0.04, 0x4b4e4c);
     windowFrame(back, 3.65, 57.45, 0.55, 1.0, color(0x3f3a35), false);
     fixtureBox(back, "paint", 2.4, 57.0, 0.07, 0.82, 0.56, 0.04, 0xe7d9a9);
-    fixtureBox(back, "timber", 9.4, 57.3, 0.12, 0.46, 0.62, 0.2, 0x7a5a3f);
+    {
+      // Horizontal boards with round black portholes, the book cupboard, the green defibrillator box, two bicycles.
+      const x0 = bay + 0.05, x1 = L - 0.25, d = -recess + 0.05;
+      const [gx, , gz] = back.at((x0 + x1) / 2, 0, 0.1), floor = ground(gx, gz) + 0.04;
+      fixtureBox(back, "plaster", (x0 + x1) / 2, floor - 0.2, -recess / 2 + 0.05, x1 - x0 + 0.3, 0.4, recess + 0.1, 0x8f8e8a);
+      const rows = Math.ceil((58.2 - floor - 0.3) / 0.16);
+      for (let k = 0; k < rows; k++) fixtureBox(back, "timber", (x0 + x1) / 2, floor + 0.38 + k * 0.16, d, x1 - x0, 0.15, 0.03, color(0x87492e).multiplyScalar(0.85 + 0.25 * (((k * 7) % 5) / 4)));
+      fixtureBox(back, "zinc", (x0 + x1) / 2, floor + 0.15, d, x1 - x0, 0.3, 0.05, 0xa6acab);
+      for (const [u, y] of [[9.0, floor + 1.95], [9.55, floor + 1.0], [10.35, floor + 1.25]]) {
+        for (const [r, off, tint] of [[0.29, 0.04, 0x3a3936], [0.235, 0.055, 0x15171a]]) beam("iron", back.at(u, y, d), back.at(u, y, d + off), r, tint, true);
+      }
+      fixtureBox(back, "timber", 9.85, floor + 1.85, d + 0.13, 0.5, 0.85, 0.24, 0xa5683f);
+      for (const s of [-1, 1]) fixtureBox(back, "glass", 9.85 + s * 0.12, floor + 1.88, d + 0.26, 0.16, 0.62, 0.02, 0x5d6a6e);
+      fixtureBox(back, "paint", 8.75, floor + 1.35, d + 0.1, 0.42, 0.42, 0.16, 0x2f8f57);
+      for (const [u, tint, off] of [[9.1, 0xc98aa0, 0.75], [10.2, 0x3b4a3e, 0.95]]) {
+        const z = d + off, P = (a, h) => back.at(u + a, floor + h, z);
+        for (const w of [-0.48, 0.48]) {
+          for (let k = 0; k < 14; k++) {
+            const t = (k / 14) * Math.PI * 2, s = ((k + 1) / 14) * Math.PI * 2;
+            beam("iron", P(w + Math.cos(t) * 0.3, 0.32 + Math.sin(t) * 0.3), P(w + Math.cos(s) * 0.3, 0.32 + Math.sin(s) * 0.3), 0.035, 0x26282a, true);
+          }
+          for (let k = 0; k < 4; k++) beam("iron", P(w - Math.cos(k * 0.785) * 0.29, 0.32 - Math.sin(k * 0.785) * 0.29), P(w + Math.cos(k * 0.785) * 0.29, 0.32 + Math.sin(k * 0.785) * 0.29), 0.008, 0x9da1a3, true);
+        }
+        for (const [a, h, b, g] of [[-0.48, 0.32, -0.2, 0.74], [-0.2, 0.74, 0.33, 0.78], [-0.2, 0.74, -0.02, 0.3], [-0.02, 0.3, 0.33, 0.78], [-0.48, 0.32, -0.02, 0.3], [0.48, 0.32, 0.3, 0.95]]) beam("paint", P(a, h), P(b, g), 0.036, tint, true);
+        fixtureBox(back, "iron", u - 0.24, floor + 0.86, z, 0.24, 0.05, 0.1, 0x222325);
+        fixtureBox(back, "iron", u + 0.28, floor + 0.98, z, 0.04, 0.03, 0.5, 0x33363a);
+      }
+      for (const s of [-1, 1]) facadePanel(segment(corner(bay + 0.03, 0.02), corner(bay + 0.03, -recess), s), "zinc", 0, recess, floor, floor, 58.24, 58.24, color(0x9aa09f), 0.004);
+      // Yellow and green letterboxes on the corner of the town hall.
+      fixtureBox(back, "paint", L + 0.5, floor + 1.25, 0.24, 0.4, 0.5, 0.28, 0xd8c583);
+      fixtureBox(back, "paint", L + 0.02, floor + 1.32, 0.24, 0.42, 0.24, 0.28, 0xd8c583);
+      fixtureBox(back, "paint", L + 0.02, floor + 1.08, 0.24, 0.42, 0.24, 0.28, 0x2c5a44);
+    }
     fixtureBox(back, "iron", 2.85, 58.1, 0.1, 0.22, 0.1, 0.12, 0x2f3130);
     for (let k = 0; k <= 70; k++) {
       const u = 0.5 + ((L - 0.6) * k) / 70;
       const [x, , z] = back.at(u, 0, 1.45);
+      if (u > 9.3) break;
       const g = ground(x, z);
       box("timber", x, g + 0.5 + (k % 2) * 0.04, z, 0.09, 1.0 + (k % 2) * 0.08, 0.025, back.yaw, 0x8c8172);
     }
@@ -389,7 +427,7 @@ export function addCivicCampus(ctx = null) {
       beam(
         "timber",
         back.at(0.5, ground(...[back.at(0.5, 0, 1.47)].map((p) => [p[0], p[2]])[0]) + hh, 1.47),
-        back.at(L - 0.1, ground(...[back.at(L - 0.1, 0, 1.47)].map((p) => [p[0], p[2]])[0]) + hh, 1.47),
+        back.at(9.3, ground(...[back.at(9.3, 0, 1.47)].map((p) => [p[0], p[2]])[0]) + hh, 1.47),
         0.04,
         0x7a6f60
       );

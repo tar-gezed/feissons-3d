@@ -765,9 +765,13 @@ export function buildCouventFacade(model, _site, _ctx) {
       const W=segment([94.0,-34.7],[101.0,-47.9],Math.sign(signedArea(ring))),u=10.75;
       const [x,,z]=W.at(u,0,.3),b=ground(x,z)+.04,dw=1.95,dh=2.35;
       fixtureBox(W,"timber",u,b+dh/2,.04,dw,dh,.08,0x9298a0);
-      for(let k=1;k<9;k++)fixtureBox(W,"timber",u-dw/2+k*dw/9,b+dh/2,.085,.02,dh-.04,.012,0x5f5e58);
-      fixtureBox(W,"timber",u,b+dh/2,.09,.04,dh,.02,0x4d4c47);
-      for(const h of [.55,1.75])for(const s of [-1,1])fixtureBox(W,"iron",u+s*.5,b+h,.1,.75,.05,.02,0x5a3a26);
+      // 172:0, 172:1 (Oct. 2024): blue-grey planks, silvered and streaked; battens on the left leaf, strap hinges.
+      boardWall(W,u-dw/2,u+dw/2,()=>b,()=>b+dh,0x7a8ca6,{width:.21,depth:.09,seed:5,spread:.42,back:0x24262a});
+      fixtureBox(W,"timber",u-.02,b+dh/2,.125,.16,dh,.03,0x8596ae);
+      const left=W.at(1,0)[2]<W.at(0,0)[2]?1:-1;
+      for(const [h,t] of [[.75,.17],[1.62,.12]])fixtureBox(W,"timber",u+left*.52,b+h,.135,.92,t,.04,h<1?0xa2a797:0x8d8f90);
+      for(const h of [.3,1.2,2.05])fixtureBox(W,"iron",u+left*.66,b+h,.125,.6,.045,.02,0x3d2c24);
+      for(const h of [.3,2.0])fixtureBox(W,"iron",u-left*.66,b+h,.125,.6,.045,.02,0x4a4d52);
       for(let k=0;k<12;k++){
         const t0=Math.PI*(.12+.76*k/12),t1=Math.PI*(.12+.76*(k+1)/12);
         beam("plaster",W.at(u+Math.cos(t0)*1.12,b+dh-.32+Math.sin(t0)*.42,.04),W.at(u+Math.cos(t1)*1.12,b+dh-.32+Math.sin(t1)*.42,.04),.07,0x8f8c84);
@@ -1110,6 +1114,14 @@ export function buildCouventFacade(model, _site, _ctx) {
       if(width>2){
         for(const d of [-1,1])beam("timber",e.at(u+d*width*.47,base+.07,.154),e.at(u+d*width*.09,base+h-.16,.154),.073,0x756856);
       }
+    }
+    // 154:0, 154:1 (Oct. 2024): red-brown boards kept by the eaves, washed grey towards the ground, each plank
+    // to its own height; planks stand over the strip of red render.
+    for(let k=0;k<Math.floor(w/.2);k++){
+      const u=.1+k*.2,f=u/w;
+      if(f>.12&&f<.37||f>.535&&f<.61)continue;
+      const [x,,z]=e.at(u,0,.1),low=f>.44?68.62:ground(x,z)+.02,high=69.05+.75*noise(k*1.7)+.3*noise(k*.31);
+      fixtureBox(e,"timber",u,(low+high)/2,.026,.188,high-low,.02,[0xa69a89,0x948470,0xb0a596,0x877561][k*7%4]);
     }
     const hatch=w*.429;
     fixtureBox(e,"timber",hatch,68.86,.051,.58,.52,.08,0x9b8b76);

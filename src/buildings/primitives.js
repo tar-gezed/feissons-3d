@@ -42,6 +42,18 @@ export function ball(material, x, y, z, sx, sy, sz, yaw, shade) {
   object(sphereGeometry, material, x, y, z, sx, sy, sz, yaw, shade);
 }
 
+/** Window box planted with geraniums: small leaf cushions, blooms on top and a few trailing over the front. */
+export function flowerBox(e, u, y, d, width, blooms = [0xc22f3a, 0xd8566f], { box = 0x6d4a31, seed = 0 } = {}) {
+  if (box != null) fixtureBox(e, "timber", u, y, d, width, 0.15, 0.19, box);
+  const n = Math.round(width * 56);
+  for (let k = 0; k < n; k++) {
+    const i = k + seed, a = (i * 0.618034) % 1, b = (i * 0.754878) % 1, c = (i * 0.569841) % 1;
+    const bloom = k % 5 < 3, r = bloom ? 0.017 + 0.016 * c : 0.05 + 0.03 * c;
+    const p = e.at(u + (a - 0.5) * width * 0.98, y + 0.09 + (bloom ? 0.05 + 0.13 * c : 0.07 * c) - (b > 0.75 ? 0.12 : 0), d + (b - 0.4) * 0.26);
+    ball("hedge", ...p, r * 1.15, r * 0.85, r * 1.1, a * 6, bloom ? color(blooms[k % blooms.length]).multiplyScalar(1.5) : [0x4d6b34, 0x5d7a3c, 0x3f5a2c][k % 3]);
+  }
+}
+
 export function beam(material, a, b, radius, shade, round = false, thickness = radius) {
   const { batches } = assertBound();
   const A = vector(...a);

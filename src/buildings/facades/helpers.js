@@ -44,6 +44,46 @@ export function boardWall(e, from, to, low, high, shade, { width = 0.2, depth = 
   if (back != null) facadePanel(e, "paint", from, to, low(from), low(to), high(from), high(to), color(back), depth - 0.018);
 }
 
+/**
+ * Gallery of the old chalets: deck boards on joists, guard of uneven planks nailed outside two rails and hanging
+ * below the deck, carved corbels on the wall. `shades` are the tones of the planks, `y` the level of the deck.
+ */
+export function plankBalcony(e, center, y, span, depth, shades, { frame = 0x6f452b, seed = 0, corbels = 0, pitch = 0.178, drop = 0.24 } = {}) {
+  const left = center - span / 2, out = depth - 0.05;
+  const tone = (i) => color(shades[i % shades.length]).multiplyScalar(0.82 + 0.3 * (((i * 11 + 5) % 7) / 6));
+  const strips = Math.max(3, Math.round(depth / 0.17));
+  for (let i = 0; i < strips; i++) {
+    fixtureBox(e, "timber", center, y - 0.03, (depth * (i + 0.5)) / strips, span, 0.04, depth / strips - 0.012, color(frame).multiplyScalar(0.8 + 0.12 * (i % 3)));
+  }
+  const joists = Math.max(2, Math.round(span / 0.75));
+  for (let i = 0; i <= joists; i++) fixtureBox(e, "timber", left + 0.06 + ((span - 0.12) * i) / joists, y - 0.13, depth / 2, 0.1, 0.15, depth, frame);
+  fixtureBox(e, "timber", center, y - 0.13, out - 0.05, span, 0.16, 0.08, frame);
+  for (const h of [0.22, 0.8]) fixtureBox(e, "timber", center, y + h, out, span, 0.09, 0.05, frame);
+  fixtureBox(e, "timber", center, y + 0.98, out + 0.02, span + 0.04, 0.045, 0.13, frame);
+  const n = Math.round(span / pitch);
+  for (let k = 0; k < n; k++) {
+    const i = k + seed, u = left + ((k + 0.5) * span) / n;
+    const lean = (((i * 13 + 4) % 9) / 8 - 0.5) * 0.045, low = y - drop - (((i * 7 + 1) % 5) / 4) * 0.05, high = y + 0.93;
+    const w = pitch * (0.6 + 0.14 * (((i * 5) % 6) / 5));
+    // Two halves, the upper one shifted: a warped plank without a turned box.
+    fixtureBox(e, "timber", u - lean / 4, (low * 3 + high) / 4, out + 0.05, w, (high - low) / 2 + 0.002, 0.026, tone(i));
+    fixtureBox(e, "timber", u + lean / 4, (low + high * 3) / 4, out + 0.05, w, (high - low) / 2 + 0.002, 0.026, tone(i));
+  }
+  const side = Math.max(2, Math.round(depth / pitch) - 1);
+  for (const u of [left + 0.025, left + span - 0.025]) {
+    fixtureBox(e, "timber", u, y + 0.98, depth / 2, 0.1, 0.045, depth, frame);
+    for (const h of [0.22, 0.8]) fixtureBox(e, "timber", u, y + h, depth / 2, 0.05, 0.09, depth, frame);
+    for (let k = 0; k < side; k++) fixtureBox(e, "timber", u, y + 0.35, (depth * (k + 0.5)) / side, 0.03, 0.93 + drop, pitch * 0.66, tone(k * 3 + seed));
+  }
+  for (let i = 0; i < corbels; i++) {
+    const u = left + 0.3 + ((span - 0.6) * i) / Math.max(1, corbels - 1);
+    fixtureBox(e, "timber", u, y - 0.3, depth * 0.36, 0.17, 0.2, depth * 0.72, frame);
+    fixtureBox(e, "timber", u, y - 0.48, depth * 0.24, 0.16, 0.18, depth * 0.48, frame);
+    fixtureBox(e, "timber", u, y - 0.78, 0.09, 0.16, 0.5, 0.18, frame);
+    beam("timber", e.at(u, y - 0.95, 0.12), e.at(u, y - 0.5, depth * 0.42), 0.13, frame);
+  }
+}
+
 /** Loose lower ends of the boards that stop over a render: `spans` = [from, to, bottom], a few centimetres of play each. */
 export function boardSkirt(e, spans, shade, { drop = 0.45, width = 0.17, depth = 0.05 } = {}) {
   for (const [from, to, bottom] of spans) {

@@ -158,7 +158,7 @@ export async function addBuildings(ctx = null, list = null) {
         const groundA=close?Math.min(base+.05,ground(a[0],a[1]))-.20:base-.29;
         const groundB=close?Math.min(base+.05,ground(b[0],b[1]))-.20:base-.29;
         const shed=lodging==="roadBarnWest"||lodging==="roadBarnEast";
-        const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="yodine"?(e.normal[1]<-.62?57.80:61.03):lodging==="next"?58.68:lodging==="tredard"?base+3.11:
+        const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="yodine"?(e.normal[1]<-.62?57.80:e.normal[1]>.62?61.25:61.03):lodging==="next"?58.68:lodging==="tredard"?base+3.11:
           // 129: only the lower (north) volume has boards under its eaves; the tall volume is ochre render up
           // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
           lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:

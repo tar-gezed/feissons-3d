@@ -227,6 +227,12 @@ precision highp sampler2DArray;
 uniform sampler2DArray uGroundLayers;
 vec3 sAcross,sUp;vec2 sSlope=vec2(0.);`;
 const surfaceUV = `
+// The tint of the wall itself: diffuse is the colour of the material, white, before the vertex colours.
+#ifdef USE_COLOR
+vec3 sTint=diffuse*vColor.rgb;
+#else
+vec3 sTint=diffuse;
+#endif
 vec3 sN=inverseTransformDirection(normalize(vNormal),viewMatrix);
 bool sFlat=abs(sN.y)>.35;
 vec2 sT=sFlat?vec2(1.,0.):normalize(vec2(-sN.z,sN.x)+1e-5);
@@ -322,7 +328,7 @@ sSlope=(sGrain.gb-.5)*mix(.40,.62,sOld);`,
 vec4 gA=texture(uGroundLayers,vec3(sUV*.62,5.)),gB=texture(uGroundLayers,vec3(sUV*.23+.37,1.)),gC=texture(uGroundLayers,vec3(sUV*1.7+.2,5.));
 float gM=gB.g*.42+sTone.g*.26+gA.r*.20+gC.r*.12;
 // A light coat is a sounder one: its blotches are fainter.
-float gPale=smoothstep(.55,.85,dot(diffuse,vec3(.33)));
+float gPale=smoothstep(.55,.85,dot(sTint,vec3(.33)));
 diffuseColor.rgb=diffuse*vec3(.60,.615,.61)*mix(1.,mix(.76,1.10,smoothstep(.26,.72,gM)),1.-gPale*.55);
 // Damp and lichen: bluish and darker low on the wall and along the runs of rain, ochre where it dried.
 diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.87,.90),smoothstep(.42,.72,gB.r)*(.6-gPale*.3));
@@ -427,7 +433,7 @@ sSlope=(oA.gb-.5)*.95;`,
   masonry: {
     fragment: `${surfaceUV}
 // Pale walls are recent work: large squared stones, joints filled flush with a light mortar.
-float mNew=step(.70,dot(diffuse,vec3(.33)));
+float mNew=step(.60,dot(sTint,vec3(.33)));
 vec2 mUV=sUV/mix(vec2(4.3,3.9),vec2(4.6,4.6),mNew)+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
 vec4 mS=texture(uGroundLayers,vec3(mUV,9.));
 // Each stone has its own tone: blue-grey and green schist, rust, brown weathered faces, pale quartzite.
@@ -440,12 +446,12 @@ mStone=mix(mStone,vec3(.68,.60,.485),smoothstep(.58,.63,mT));
 mStone=mix(mStone,vec3(.76,.715,.63),smoothstep(.76,.88,mT));
 vec4 mFine=texture(uGroundLayers,vec3(sUV*1.9,5.));
 mStone=mix(mStone,mStone*vec3(1.24,.93,.68),smoothstep(.60,.78,texture(uGroundLayers,vec3(sUV*.83,1.)).r)*.38);
-mStone=max(mix(vec3(.46,.45,.42),mStone,1.22),.05)*vec3(.90,.945,1.0);
+mStone=max(mix(vec3(.45,.45,.43),mStone,mix(1.62,1.22,mNew)),.05)*mix(vec3(.86,.94,1.07),vec3(.90,.945,1.0),mNew);
 mStone*=(.56+.80*mFine.r);
 // The mortar is poured up to a level that changes along the wall: flush here, washed out of the joints there.
 float mPointed=mix(smoothstep(.32,.88,sTone.a),.9,mNew),mLevel=mix(.13,.53,mPointed)+(mFine.r-.5)*.20;
 float mEdge=max(.05,fwidth(mS.a)),mBare=smoothstep(mLevel-mEdge,mLevel+mEdge,mS.a);
-vec3 mJoint=mix(vec3(.16,.152,.137),vec3(.53,.50,.445),smoothstep(.08,.36,mLevel))*(.74+.50*mFine.r);
+vec3 mJoint=mix(mix(vec3(.095,.093,.088),vec3(.16,.152,.137),mNew),mix(vec3(.45,.435,.40),vec3(.53,.50,.445),mNew),smoothstep(.08,.36,mLevel))*(.74+.50*mFine.r);
 diffuseColor.rgb=diffuse*mix(mJoint,mStone,mBare)*(.92+.34*sTone.g);
 // The light of the sky comes from above: each stone shades the joint below it.
 diffuseColor.rgb*=clamp(1.+(mS.b-.5)*mix(2.6,1.1,mNew),.22,1.14);
@@ -459,11 +465,12 @@ sSlope=((mS.gb-.5)*mix(3.6,1.7,mNew)*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.g
   // render, the fewer stones it leaves bare.
   limed: {
     fragment: `${surfaceUV}
-float lWhite=smoothstep(.62,.86,dot(diffuse,vec3(.33)));
+// Limewash (white) hides the stones; the ochre pointing of the old houses leaves most of them flush.
+float lWhite=smoothstep(.62,.86,dot(sTint,vec3(.33)))*(1.-smoothstep(.20,.36,1.-sTint.b/max(sTint.r,.01)));
 vec2 lUV=sUV/(vec2(3.3,2.7)*mix(1.,1.7,step(.5,lWhite)))+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
 vec4 lS=texture(uGroundLayers,vec3(lUV,9.)),lG=texture(uGroundLayers,vec3(sUV*.62,5.)),lF=texture(uGroundLayers,vec3(sUV*1.9,5.)),lB=texture(uGroundLayers,vec3(sUV*.31+.2,1.));
 float lPick=lB.r*.44+sTone.a*.22+abs(fract(lS.r*2.7)-.5)*.68;
-float lBare=smoothstep(.40,.64,lS.a+(lF.r-.5)*.3-lWhite*.12)*smoothstep(0.,.05,lPick-mix(.46,.69,lWhite))*(sFlat?0.:1.);
+float lBare=smoothstep(mix(.24,.40,lWhite),mix(.46,.64,lWhite),lS.a+(lF.r-.5)*.3-lWhite*.12)*smoothstep(0.,.05,lPick-mix(.53,.69,lWhite))*(sFlat?0.:1.);
 vec3 lStone=mix(mix(vec3(.27,.28,.275),vec3(.50,.47,.41),smoothstep(.2,.5,lS.r)),vec3(.70,.62,.50),smoothstep(.55,.85,lS.r))*(.50+.45*lF.r)*clamp(1.+(lS.b-.5)*1.6,.45,1.12);
 vec3 lCoat=diffuse*.632*(.86+.26*lG.r)*mix(1.,.80+.36*lB.g,1.-lWhite*.8);
 lCoat*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r)*mix(.20,.07,lWhite);

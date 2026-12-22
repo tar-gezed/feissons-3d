@@ -225,7 +225,7 @@ export function addChurch(site, ctx = null) {
     // Straight copings from corner to corner, as in the photos: each corner takes the mean level of both
     // sides next to it.
     const corner = border.map((_, s) => [0.02, 0.12, 0.25].reduce((sum, t) => sum + lineAt(s, t).high + lineAt((s + 3) % 4, 1 - t).high, 0) / 6);
-    const lime = color(0xbcbdb6);
+    const lime = color(0x9b9f9d);
     for (let s = 0; s < 4; s++) {
       const a = border[s];
       const b = border[(s + 1) % 4];

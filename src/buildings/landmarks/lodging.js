@@ -9,6 +9,7 @@ import {
   facadePanel,
   faceToward,
   fittedBalcony,
+  flowerBox,
   fixtureBox,
   mergedEdges,
   object,
@@ -24,7 +25,7 @@ import { carpentryWorkshopId } from "../roofs.js";
 import { basin } from "./heritage.js";
 import { getBuildingContext } from "../context.js";
 import { lodgingIds, lodgingById } from "./ids.js";
-import { boardWall } from "../facades/helpers.js";
+import { boardWall, closedShutters, plankBalcony } from "../facades/helpers.js";
 
 export { lodgingIds, lodgingById };
 
@@ -36,11 +37,15 @@ export function addLodgingFronts(sites, ctx = null) {
     // Honey larch balconies and boards (Street View 2023-2024, chaletdelayodine.com), not dark brown.
     const dark=0xb07444;
     for(const [f,h,span,depth] of [[.28,59.15,.54,1.08],[.50,61.37,.968,1.10],[.50,63.86,.963,1.06],[.51,66.33,.66,.93]]){
-      fittedBalcony(e,w*f,h,w*span,depth,dark);
+      // 112:0 to 112:3 (Oct. 2024): uneven planks, silvered and streaked, hanging below each deck.
+      const low=h<60;
+      plankBalcony(e,w*f,h,w*span,depth,low?[0xb98a62,0xc4966c,0xa97a54]:[0xb07a52,0x91603f,0xbf9670,0xa38c76,0x84563c],
+        {frame:0x94603c,seed:Math.round(h*7),corbels:low?0:h<62?6:0});
       const count=span>.9?5:span>.6?4:3;
       for(let i=0;i<count;i++){
         const u=w*(f-span*.43+span*.86*(i+.5)/count);
-        openGlazing(e,u,h+.98,span>.9?1.26:1.03,1.87,dark,true);
+        if(low)closedShutters(e,u,h+1.02,1.2,1.95,0xc79a62);
+        else openGlazing(e,u,h+.98,span>.9?1.26:1.03,1.87,dark,true);
       }
       for(let i=1;i<count;i++){
         const u=w*(f-span*.48+span*.96*i/count);
@@ -83,8 +88,7 @@ export function addLodgingFronts(sites, ctx = null) {
       }
       // Window with its flower box (x 6.5-7.7), the timber door (x 12.4-13.4), green mailbox.
       windowFrame(F,6.95,57.75,1.15,.72,color(brown),false);
-      fixtureBox(F,"timber",6.95,57.27,.24,1.2,.18,.24,0x6d4a31);
-      for(let i=0;i<6;i++)ball("hedge",...F.at(6.5+i*.18,57.42,.25),.11,.1,.11,0,[0xd23b4a,0xe2577f,0x4f6a36][i%3]);
+      flowerBox(F,6.95,57.29,.24,1.15);
       fixtureBox(F,"timber",1.15,g(1.15)+1.05,.07,1.0,2.1,.08,brown);
       fixtureBox(F,"paint",2.4,57.55,.1,.28,.36,.16,0x3e7a4c);
       // West part (white render): glazed double door of the gite (x -1.8-0.0), its timber door and
@@ -110,9 +114,7 @@ export function addLodgingFronts(sites, ctx = null) {
       // "ENTRÉE ÉTÉ / SUMMER - BAR RESTAURANT TERRASSE" (arrow left), "GÎTE DE SÉJOURS / HOLIDAY GITE -
       // CHAMBRES / ROOMS", "ENTRÉE HIVER / WINTER - CASIERS À SKI / SKI LOCKERS" (arrow down).
       const panel=(u,ww,l1,l2,arrow)=>{
-        fixtureBox(F,"paint",u,58.56,.05,ww,.42,.025,0xf6f6f4);
-        decal(F,u,58.56,.066,ww-.02,.40,(c,W,H)=>{
-          c.fillStyle="#f6f6f4";c.fillRect(0,0,W,H);
+        decal(F,u,58.56,.03,ww-.02,.40,(c,W,H)=>{
           const tx=arrow==="left"?W*.58:arrow==="down"?W*.45:W*.5,tw=W*(arrow?.78:.92);
           c.fillStyle="#6c6283";c.textAlign="center";c.textBaseline="middle";
           c.font="500 "+Math.round(H*.36)+"px Arial";c.fillText(l1,tx,H*.36,tw);
@@ -131,8 +133,7 @@ export function addLodgingFronts(sites, ctx = null) {
         windowFrame(F,u,59.72,.86,1.75,color(0x6b4b33),true);
         for(const h of [.05,.82])fixtureBox(F,"timber",u,58.85+h,.2,1.0,.06,.06,0x5e4130);
         for(let k=0;k<7;k++)fixtureBox(F,"timber",u-.42+k*.14,59.28,.2,.08,.78,.025,0x6b4b33);
-        fixtureBox(F,"paint",u,59.76,.26,.7,.13,.15,0x7a5a43);
-        for(let k=0;k<5;k++)ball("paint",...F.at(u-.28+k*.14,59.87,.27),.08,.08,.08,0,k%2?0xd2464a:0x4f7a3a);
+        flowerBox(F,u,59.76,.28,.72,[0xc22f3a,0xd8566f],{box:0x7a5a43,seed:Math.round(u*3)});
       }
       // Logo plaque of the Chalet de la Yodine between the two windows (Street View 2021-2024 and
       // chaletdelayodine.com): white board, lilac cloud, the leaping sheep, "Chalet de la Yodine" in white

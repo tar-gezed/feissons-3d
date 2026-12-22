@@ -373,7 +373,7 @@ export function addVillardOvenShelter(context = null) {
   for(const v of [(VR+VS)/2,(VR+VN)/2])fixtureBox(L,"timber",U1/2,roofY(v)-.15,v,U1+.5,.12,.12,oak);
   // Roof: rusted north slope, silver south slope, boarded underside, eave and verge boards.
   const og=.35,oh=.45;
-  for(const [v0,v1,mat,shade] of [[VN-oh,VR,"rustedZinc",0x9b6a4c],[VR,VS+oh,"streakedZinc",0xb8bbb3]]){
+  for(const [v0,v1,mat,shade] of [[VN-oh,VR,"rustedZinc",0x9b6a4c],[VR,VS+oh,"zinc",0xb8bbb3]]){
     const q=[P(-og,roofY(v0)+.03,v0),P(U1+og,roofY(v0)+.03,v0),P(U1+og,roofY(v1)+.03,v1),P(-og,roofY(v1)+.03,v1)];
     const uv=q.map(([x,,z])=>[x*.42,z*.39]);
     topTri(batches[mat],q[0],q[1],q[2],color(shade),[uv[0],uv[1],uv[2]]);
