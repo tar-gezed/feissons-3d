@@ -10,17 +10,19 @@ export const TREE_SPECIES = [
   { kind: "conifer", width: 0.41 },
   { kind: "conifer", width: 0.56 },
   { kind: "broad", width: 0.66 },
-  { kind: "broad", width: 0.54 },
-  { kind: "broad", width: 0.8 },
-  { kind: "broad", width: 0.62 },
+  { kind: "broad", width: 0.5 },
+  { kind: "broad", width: 0.86 },
+  { kind: "broad", width: 0.68 },
   { kind: "larch", width: 0.44 },
   { kind: "larch", width: 0.5 },
+  { kind: "broad", width: 1.02 }, // bush
 ];
 const BY_TYPE = [
   [0, 1, 2], // spruce, fir
   [3, 4, 5, 6], // broadleaf
   [7, 8], // larch
 ];
+const BUSH = 9;
 // Bytes 0-7 of an instance: species, width ratio, yaw, brightness, hue, sun height, crowding, mirror.
 export const INSTANCE_BYTES = 8;
 export const SPECIES_STEP = 28;
@@ -112,6 +114,13 @@ export function describeTree(x, z, y, h, type, major, minor) {
   };
 }
 
+/** A garden shrub: x, z, radius, height, tone [hue, brightness] (foliage/gardenShrubs.js). */
+export function describeShrub(x, z, y, radius, h, [hue, bright]) {
+  const width = TREE_SPECIES[BUSH].width;
+  const ratio = Math.max(0.5, Math.min(2.2, (radius * 2) / h / width));
+  return { x, z, y, h, species: BUSH, ratio, crown: width * ratio * h, pointed: false, kind: 1, hue, bright };
+}
+
 /**
  * Packs trees into 920 m "mega" tiles of 230 m tiles. Returns transferable buffers: `place` (x and z
  * relative to the mega's centre, y, height) and `traits` (INSTANCE_BYTES per tree).
@@ -189,8 +198,8 @@ export function packForest(trees, canopy, sun) {
         traits[b + 2] = byte(hash(x, z, 11));
         // Stands share a tone: half of the variation is a slow one.
         const stand = 0.5 + 0.5 * Math.sin(x * 0.021 + Math.sin(z * 0.017) * 2.1) * Math.cos(z * 0.024 + x * 0.006);
-        traits[b + 3] = byte(0.55 * hash(x, z, 12) + 0.45 * stand);
-        traits[b + 4] = byte(kind === 1 ? hash(x, z, 13) ** 1.6 * 0.75 + (1 - stand) * 0.25 : hash(x, z, 13));
+        traits[b + 3] = byte(t.bright ?? 0.55 * hash(x, z, 12) + 0.45 * stand);
+        traits[b + 4] = byte(t.hue !== undefined ? t.hue : kind === 1 ? hash(x, z, 13) ** 1.25 * 0.82 + (1 - stand) * 0.22 : hash(x, z, 13));
         traits[b + 5] = byte(hidden / 1.2);
         traits[b + 6] = byte(crowd / 1.2);
         traits[b + 7] = byte(hash(x, z, 14));

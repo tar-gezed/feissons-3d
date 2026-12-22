@@ -10,12 +10,14 @@ SPECIES = [
     dict(name="spruce_a", kind="conifer", seed=11, width=0.48, base=0.04),
     dict(name="spruce_b", kind="conifer", seed=23, width=0.41, base=0.07),
     dict(name="spruce_c", kind="conifer", seed=37, width=0.56, base=0.02),
-    dict(name="broad_a", kind="broad", seed=5, width=0.68, base=0.17),
-    dict(name="broad_b", kind="broad", seed=17, width=0.58, base=0.24),
-    dict(name="broad_c", kind="broad", seed=29, width=0.80, base=0.07),
-    dict(name="broad_d", kind="broad", seed=43, width=0.70, base=0.21),
+    dict(name="broad_a", kind="broad", seed=5, width=0.66, base=0.12, top=0.50),
+    dict(name="broad_b", kind="broad", seed=17, width=0.50, base=0.10, top=0.38),
+    dict(name="broad_c", kind="broad", seed=29, width=0.86, base=0.13, top=0.58),
+    dict(name="broad_d", kind="broad", seed=43, width=0.68, base=0.09, top=0.44),
     dict(name="larch_a", kind="larch", seed=53, width=0.44, base=0.08),
     dict(name="larch_b", kind="larch", seed=67, width=0.50, base=0.05),
+    # Garden shrubs (lilac, hazel, cotoneaster): several stems from the ground, leaves down to the grass.
+    dict(name="bush", kind="broad", seed=71, width=1.02, base=0.0, top=0.42, leaves=52000, leaf=0.0165),
 ]
 
 
@@ -30,37 +32,34 @@ def broad_skeleton(sp):
     base = sp["base"]
     cy = base + (1 - base) * 0.52
     ry = (1 - base) * 0.47
-    # Crown: a small core and separate boughs, uneven around the trunk and in height, with real gaps
-    # between them: the outline is ragged and the hollows are dark, as on the drone photos.
-    lobes = [(np.array([0, cy * 0.96, 0]), np.array([w * 0.60, ry * 0.80, w * 0.60]))]
-    n = 18
+    # Street View, October 2024: the sky shows through every village tree, its limbs can be followed up
+    # to the tips, the leaves thin out towards them. The crown fills an uneven envelope whose density
+    # comes from a few random waves: thick boughs, real gaps, no separate balls.
+    waves = rng.normal(size=(9, 3)) * np.array([7.5, 5.0, 7.5]) / (w / 0.33)
+    phase = rng.uniform(0, 2 * np.pi, 9)
     heavy = rng.uniform(0, 2 * np.pi)
-    for i in range(n):
-        t = (i + 0.5) / n
-        a = i * 2.39996 + rng.uniform(-0.55, 0.55)
-        h = base + 0.07 + (0.86 - base) * t ** 0.92 + rng.uniform(-0.035, 0.035)
-        k = np.sqrt(max(0.05, 1 - ((h - cy + 0.04) / (ry * 1.06)) ** 2))
-        reach = (0.80 + 0.20 * np.cos(a - heavy)) * rng.uniform(0.82, 1.12)
-        r = w * k * reach * 0.80
-        s = w * rng.uniform(0.30, 0.52) * (0.70 + 0.30 * k)
-        lobes.append((np.array([np.cos(a) * r, h, np.sin(a) * r]), np.array([s, s * rng.uniform(0.66, 0.92), s])))
+    top = sp.get("top", 0.55)  # height share where the crown is widest
     pts = []
-    while len(pts) < 3600:
-        c, r = lobes[rng.integers(len(lobes))]
-        p = rng.normal(size=3)
-        p = p / np.linalg.norm(p) * rng.uniform(0.35, 1) ** 0.45 * r + c
-        q = (np.hypot(p[0], p[2]) / w) ** 2 + (abs(p[1] - cy) / (0.985 - cy if p[1] > cy else cy - base * 0.7)) ** 2.3
-        if q < 1.0:
+    while len(pts) < 2600:
+        h = rng.uniform(max(base, 0.03), 0.99)
+        t = (h - base) / (0.99 - base) if base else 0.22 + h * 0.78
+        k = (np.sin(np.pi / 2 * min(1, t / top)) ** 0.62) if t < top else np.sqrt(max(0, 1 - ((t - top) / (1 - top)) ** 2.1))
+        a = rng.uniform(0, 2 * np.pi)
+        edge = w * k * (0.86 + 0.13 * np.cos(a - heavy) + 0.13 * np.sin(3 * a + phase[0] + h * 9) + 0.09 * np.sin(5 * a + phase[1] - h * 17))
+        r = edge * np.sqrt(rng.uniform(0.02, 1))
+        p = np.array([np.cos(a) * r, h, np.sin(a) * r])
+        f = np.cos(waves @ p * 2 + phase).sum() / 3 + 0.5 * r / max(edge, 1e-6)
+        if f > rng.normal(0.12, 0.10):
             pts.append(p)
     pts = np.array(pts)
-    nodes = [np.array([0.0, y, 0.0]) for y in np.arange(0, base + 0.10, 0.02)]
+    nodes = [np.array([0.0, y, 0.0]) for y in np.arange(0, base + 0.10 if base else 0.05, 0.02 if base else 0.01)]
     lean = rng.normal(size=2) * 0.02
     for i, q in enumerate(nodes):
         q[0] += lean[0] * (i / len(nodes)) ** 2
         q[2] += lean[1] * (i / len(nodes)) ** 2
     parent = [-1] + list(range(len(nodes) - 1))
     alive = np.ones(len(pts), bool)
-    step, kill, reach = 0.019, 0.034, 0.22
+    step, kill, reach = 0.019, 0.031, 0.17
     P = np.array(nodes)
     near = np.full(len(pts), 9.0)
     idx = np.zeros(len(pts), int)
@@ -81,7 +80,7 @@ def broad_skeleton(sp):
         add = []
         for i in np.unique(idx[use]):
             sel = pts[use & (idx == i)]
-            v = norm((norm(sel - P[i])).sum(0) + np.array([0, 0.22, 0]) + rng.normal(size=3) * 0.12)
+            v = norm((norm(sel - P[i])).sum(0) + np.array([0, 0.34, 0]) + rng.normal(size=3) * 0.20)
             add.append(P[i] + v * step)
             parent.append(i)
         P = np.vstack([P, add])
@@ -102,11 +101,11 @@ def broad_skeleton(sp):
     return P, parent, radius, depth, rng
 
 
-def broad_leaves(P, depth, rng, w, cy, count=76000, size=0.0088):
+def broad_leaves(P, depth, rng, w, cy, count=38000, size=0.0096):
     tips = np.where(depth <= 3)[0]
-    tips = tips[P[tips, 1] > 0.10]
+    tips = tips[P[tips, 1] > min(0.10, w * 0.04)]
     pick = tips[rng.integers(len(tips), size=count)]
-    off = rng.normal(size=(count, 3)) * np.array([0.0150, 0.0105, 0.0150])
+    off = rng.normal(size=(count, 3)) * np.array([0.0155, 0.0125, 0.0155])
     c = P[pick] + off
     out = norm(c - np.array([0, cy - 0.12, 0]))
     n = norm(out * 0.55 + np.array([0, 0.62, 0]) + rng.normal(size=(count, 3)) * 0.52)

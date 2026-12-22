@@ -156,7 +156,7 @@ def make_broad(sp):
     V, _, F = tm.tubes(P[par[i]], P[i], rad[par[i]], rad[i], 6)
     mesh_object("wood", V, F, "bark", smooth=True)
     cyc = sp["base"] + (1 - sp["base"]) * 0.52
-    c, n, s = tm.broad_leaves(P, depth, rng, sp["width"], cyc)
+    c, n, s = tm.broad_leaves(P, depth, rng, sp["width"], cyc, sp.get("leaves", 38000), sp.get("leaf", 0.0096))
     V, F = leaf_quads(c, rng.normal(size=c.shape), n, s * 1.25, s, 0.35)
     k = np.clip(rng.normal(1, 0.16, len(c)), 0.6, 1.5)[:, None]
     warm = np.clip(rng.normal(0, 1, len(c)) * 0.10, -0.2, 0.35)[:, None]

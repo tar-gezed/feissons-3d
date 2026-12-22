@@ -5,7 +5,7 @@ attribute vec4 aPlace;  // x, y, z (relative to the mesh), height
 attribute vec4 aTraitA; // species, width ratio, yaw, brightness
 attribute vec4 aTraitB; // hue, height hidden from the sun by the neighbours, crowding, mirror
 uniform vec3 uSun;
-uniform vec3 uTreeSpecies[9]; // x: crown width of each model
+uniform vec3 uTreeSpecies[10]; // x: crown width of each model
 uniform vec4 uTreeLod; // near/mid switch, mid/impostor switch, fade start, fade end (metres)
 uniform vec3 uTreeEye; // camera the levels are chosen for: the shadow passes use the view camera
 varying vec4 vTreeTint; // rgb tint, neighbours' crowding
@@ -35,12 +35,12 @@ vec2 treeValleyLight(vec2 xz) {
   return m > 0. ? mix(s, tAlpine(uAlpineCore, xz, uBox1), m) : s;
 }
 vec3 treeTint(int species) {
-  float light = mix(.74, 1.2, aTraitA.w);
+  float light = mix(.62, 1.10, aTraitA.w);
   float hue = aTraitB.x;
   // The models were painted light, for clean bounces; these are the tones of the drone photos.
   vec3 t;
   if (species < 3) t = mix(vec3(.29, .32, .34), vec3(.42, .36, .31), hue);
-  else if (species < 7) t = mix(mix(vec3(.33, .37, .30), vec3(.49, .47, .32), smoothstep(0., .6, hue)), vec3(.95, .52, .24), smoothstep(.78, 1., hue));
+  else if (species < 7 || species == 9) t = mix(mix(vec3(.34, .43, .20), vec3(.70, .61, .15), smoothstep(0., .62, hue)), vec3(1.02, .52, .15), smoothstep(.78, 1., hue));
   else t = mix(vec3(.42, .50, .46), vec3(.60, .43, .36), hue);
   return t * light;
 }

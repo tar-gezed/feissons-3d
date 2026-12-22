@@ -33,15 +33,17 @@
       "tree_impostor_0.webp": "97b88ebb56f2431e815aede8282f9b0ccbdbf298b9b82652c82fdc4d7f58fc92",
       "tree_impostor_1.webp": "88187fe4dcf190ead423b1ce23212a2a252a5db580ecd07ab62127822025fb11",
       "tree_impostor_2.webp": "a1c63b334cdfac1f74bf44d1fcd9cb70ee2058ce527e502736ca8ba3c5f41eda",
-      "tree_impostor_3.webp": "f352449b37c1fab037b210f515f26e612ee25d7fec53ae0c98a726513f404ffa",
-      "tree_impostor_4.webp": "782f1c6c688a6671952656171db649610a66cd0aa858ab136d533d12bd7288bb",
-      "tree_impostor_5.webp": "37bf74e2cb5c96ddadadb8c4b53da600f56843263087dbd30fdd20f53e58bcc8",
-      "tree_impostor_6.webp": "3023640b71fecc43aa819687bc9b8dda1988ea4375a8a37ff77207f48ff99780",
+      "tree_impostor_3.webp": "e631a13b224b79e1072caf9af1e2597001fa2918d66d619537169edfeb6f4915",
+      "tree_impostor_4.webp": "17518d4485b6758ccc65a5913fbe9c37cc2a13165dba41d18207503fa75cd5e5",
+      "tree_impostor_5.webp": "c3c13a71e808330fe935d3cd0042f3e325826d8a38298f60b940b6fbdd3113f6",
+      "tree_impostor_6.webp": "7b921464291b71f31df2abcb3d0b71141459be43a1f25dd0235be8bd8dbc0e74",
       "tree_impostor_7.webp": "c52622d99c786750cc74001468bb9cb0486ef0c08d1c6ad89f6160dc8f29151a",
       "tree_impostor_8.webp": "adc34d56ffbc5b24d5d9dd10d848bc179fea5bb741f00396cca1d65a6884db77",
+      "tree_impostor_9.webp": "634fadf01bcffb6a7dff117122aa452ecd66e191fa5a9fac7bb9c82847cf5a8c",
       "tree_impostor_sky_0.webp": "67c6aeb131848ac80a2feab906c784a794b873e9bb28e91c0df9607da9057ae6",
-      "tree_impostor_sky_1.webp": "a529e09eda7ed81d9294b7cd215b016aa1ee863171a9f375f286d53fc3400ec5",
-      "tree_impostor_sky_2.webp": "340d33c58ca2093a91f253a1ea81e3ee1ab2ac79e7ef5fd2e8a43939a36890cf"
+      "tree_impostor_sky_1.webp": "7b589bacdb6307481e6c5d629c806c78ad39d5a07fe158046daad8f6497fe40b",
+      "tree_impostor_sky_2.webp": "a24fa898a269ae190849d784e565e8ae15d8886caa14f4c9a905b59d0d6d0fdb",
+      "tree_impostor_sky_3.webp": "dfbf7446be9b7880ab4f3fba869b539b5e439b36919b7a66b614468cb89722e4"
     },
     "redo": "tools/foliage/bake_trees.py then pack_trees.py",
     "sun": [

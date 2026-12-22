@@ -215,7 +215,7 @@ export function createBakedTreeSystem({
           "uniform float uA2c, uDither;",
           `const float tMipCover=${kind === "broad" ? ".10" : ".09"};`,
           // Close to the tone of the impostors that take over further away.
-          `const vec3 tNearTone=${kind === "broad" ? "vec3(.74,.78,.72)" : kind === "conifer" ? "vec3(.72,.76,.60)" : "vec3(.86,.72,.42)"};`,
+          `const vec3 tNearTone=${kind === "broad" ? "vec3(.84,.90,.80)" : kind === "conifer" ? "vec3(.72,.76,.60)" : "vec3(.86,.72,.42)"};`,
           "varying vec2 vTreeUv, vTreeLod;",
           "varying vec3 vTreeCard;",
           "varying vec4 vTreeTint, vTreeLight;",
@@ -265,7 +265,7 @@ export function createBakedTreeSystem({
           "float tUp=dot(tLeaf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.5+.5;",
           "float tOpen=mix(.34,1.,smoothstep(-.62,.12,tHeight-vTreeTint.w))*mix(.55,1.,smoothstep(.45,.90,vTreeLight.y));",
           "vec3 tSky=mix(vec3(.105,.120,.060),vec3(.250,.330,.480),tUp);",
-          "reflectedLight.indirectDiffuse=tAlb*tSky*1.25*tOpen*mix(vec3(.40,.47,.60),vec3(1.),vTreeLight.x)*mix(.12,1.15,tVis);",
+          "reflectedLight.indirectDiffuse=tAlb*tSky*1.25*tOpen*mix(vec3(.40,.47,.60),vec3(1.),vTreeLight.x)*mix(.24,1.2,tVis);",
         ].join("\n"),
       }
     );
@@ -291,7 +291,7 @@ export function createBakedTreeSystem({
           colorSpace: T.SRGBColorSpace,
           size: 2048,
         }),
-        loadTextureArray(renderer, [0, 1, 2].map((i) => `assets/textures/tree_impostor_sky_${i}.webp`), {
+        loadTextureArray(renderer, [0, 1, 2, 3].map((i) => `assets/textures/tree_impostor_sky_${i}.webp`), {
           colorSpace: T.NoColorSpace,
           size: 1024,
         }),

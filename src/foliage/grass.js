@@ -214,8 +214,8 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   vNormal = normalize(normalMatrix * normalize(terrainN + bladeN * aVert.x * .35 + vec3(bend.x, 0., bend.y) * .3));
   // Blade colour: the ground's, some drier and paler blades.
   // Living blades are greener and darker than the thatch the ground colour averages in.
-  float dry = pow(h2, 6.) * .6;
-  vGrassColor = albedo.rgb * vec3(.50, .80, .36) * (.72 + .34 * h0) * mix(vec3(1.), vec3(1.40, 1.18, .80), dry)
+  float dry = smoothstep(.72 - .30 * clump.y, 1., h2) * .7;
+  vGrassColor = albedo.rgb * vec3(.92, 1.10, .55) * (.76 + .40 * h0) * mix(vec3(1.), vec3(1.65, 1.22, 1.05), dry)
     * mix(.62, 1.14, clump.x) * mix(vec3(.74, 1.05, .70), vec3(1.22, 1.04, 1.02), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
   vGrassColor = mix(vGrassColor, vec3(.300, .235, .125) * (.65 + .6 * h0), stem * .82);
   vGrassColor = mix(vGrassColor, albedo.rgb * vec3(.92, .95, .90), melt);

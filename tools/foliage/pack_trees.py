@@ -76,6 +76,8 @@ def impostors():
         cov = sheet[..., 3] > 0.5
         print(p.name, p.stat().st_size // 1024, "KB  p99 radiance", np.percentile(sheet[..., :3][cov], 99).round(3), "mean", sheet[..., :3][cov].mean(0).round(3), "sky", ratio[cov].mean().round(2), flush=True)
         ratios.append(cv2.resize(ratio, (SIZE // 2, SIZE // 2), interpolation=cv2.INTER_AREA))
+    while len(ratios) % 3:
+        ratios.append(np.zeros_like(ratios[0]))
     for n in range(0, len(ratios), 3):
         Image.fromarray(u8(np.dstack(ratios[n:n + 3])), "RGB").save(TEX / f"tree_impostor_sky_{n // 3}.webp", quality=72, method=6)
 
@@ -128,7 +130,7 @@ def meshes():
     for sp in tm.SPECIES:
         entry = dict(name=sp["name"], kind={"conifer": "conifer", "broad": "broad", "larch": "larch"}[sp["kind"]], width=sp["width"])
         if sp["kind"] == "broad":
-            lods = dict(near=tm.realtime_broad(sp, 4200, 0.62, 5, 0.0017), mid=tm.realtime_broad(sp, 1500, 0.92, 3, 0.0036), cast=tm.realtime_broad(sp, 260, 1.65, 3, 0.0045))
+            lods = dict(near=tm.realtime_broad(sp, 2500, 0.62, 5, 0.0013), mid=tm.realtime_broad(sp, 1000, 0.90, 3, 0.0026), cast=tm.realtime_broad(sp, 210, 1.55, 3, 0.0040))
         else:
             lods = dict(near=tm.realtime_conifer(sp, 1, 1.0, 6), mid=tm.realtime_conifer(sp, 2, 1.12, 4), cast=tm.realtime_conifer(sp, 3, 1.2, 3))
         for lod, m in lods.items():

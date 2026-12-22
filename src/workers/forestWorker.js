@@ -1,6 +1,7 @@
 import { clamp, smooth, terrainGrids, setGridContext, ground } from "../world/terrainMath.js";
 import { fetchWithRetry } from "../world/fetchBinary.js";
-import { createCanopyMap, describeTree, packForest } from "../foliage/forestLayout.js";
+import { createCanopyMap, describeShrub, describeTree, packForest } from "../foliage/forestLayout.js";
+import { GARDEN_TREES, SHRUBS, recognizedTree, shrubTone } from "../foliage/gardenShrubs.js";
 
 const TREE_TILE = 230;
 const TREE_MEGA = 4;
@@ -244,7 +245,10 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
 
       const place = (x, z, h, rawType, major, minor, bearing) => {
         if (baked) {
-          bakedTrees.push(describeTree(x, z, ground(x, z) - 0.12, h * 1.035, bakedTreeType(x, z, rawType), major, minor));
+          const known = recognizedTree(x, z);
+          if (known?.type < 0) return;
+          const tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known ? known.type : bakedTreeType(x, z, rawType), major, minor);
+          bakedTrees.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
           return;
         }
         const tx = Math.floor(x / TREE_TILE);
@@ -272,8 +276,24 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
       const treesLen = workerTrees.length;
       const records = workerTrees.slice().sort((a, b) => b[2] - a[2]);
       records.push(...lowCanopy);
+      // The survey tells a height and a crown, hardly ever a species. The panoramas show fruit trees,
+      // ashes and walnuts in the village, with a fir here and there: a lone conifer of the records that
+      // is small, or too wide for one, becomes a broadleaf.
+      const stands = new Map();
+      const standKey = (x, z) => Math.floor(x / 16) * 4096 + Math.floor(z / 16);
+      if (baked) for (const [x, z] of records) stands.set(standKey(x, z), (stands.get(standKey(x, z)) ?? 0) + 1);
+      const crowded = (x, z) => {
+        let n = 0;
+        for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) n += stands.get(standKey(x + i * 16, z + j * 16)) ?? 0;
+        return n > 9;
+      };
+      const villageType = (x, z, h, type, crown) => {
+        if (!baked || type === 1 || Math.hypot(x + 36, z - 35) > 700 || crowded(x, z)) return type;
+        return noise(x * 0.917 + z * 1.713) < (h < 12 || crown > h * 0.5 ? 0.84 : 0.4) ? 1 : type;
+      };
       for (let i = 0; i < records.length; i++) {
-        const [x, z, h, rawType, major = 0, minor = 0, bearing = 0] = records[i];
+        const [x, z, h, surveyedType, major = 0, minor = 0, bearing = 0] = records[i];
+        const rawType = villageType(x, z, h, surveyedType, (major + (minor || major)) / 2);
         const shrub = i >= treesLen;
         if (Math.hypot(x - rockX, z - rockZ) < 2.3 || Math.hypot(x + 487.6, z + 677.5) < 8.6) continue;
         const near = Math.hypot(x + 36, z - 35) < 1000;
@@ -285,6 +305,12 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
       }
 
       if (baked) {
+        for (const [x, z, radius, h, shade] of SHRUBS) {
+          bakedTrees.push(describeShrub(x, z, ground(x, z) - 0.06, radius, h, shrubTone(shade)));
+        }
+        for (const [x, z, h, crown, hue, bright] of GARDEN_TREES) {
+          bakedTrees.push({ ...describeTree(x, z, ground(x, z) - 0.12, h, 1, crown, crown), hue, bright });
+        }
         workerCanopy = createCanopyMap();
         for (const tree of bakedTrees) workerCanopy.add(tree);
         const { megas, transfer } = packForest(bakedTrees, workerCanopy, baked.sun);
