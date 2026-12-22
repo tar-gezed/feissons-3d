@@ -1,0 +1,76 @@
+// Walls with real openings: the wall is one surface cut round its doors and windows, and the reveals run back
+// into its thickness. Nothing is laid over the render, painted surrounds included.
+import { getBuildingContext } from "./context.js";
+import { facadePanel } from "./primitives.js";
+
+const ARCH = 14;
+
+/** Quad between two pairs of points of a wall [u, y, depth], turned towards the point `eye` [u, y, depth]. */
+export function wallQuad(edge, mat, points, eye, shade) {
+  const { batches } = getBuildingContext();
+  const [a, b, c, d] = points.map(([u, y, depth]) => edge.at(u, y, depth)), o = edge.at(...eye);
+  const p = b.map((v, k) => v - a[k]), q = c.map((v, k) => v - a[k]);
+  const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const front = n.reduce((s, v, k) => s + v * (o[k] - a[k]), 0) > 0;
+  const uv = points.map(([u, y, depth]) => [(u + depth) * 0.44, (y + depth) * 0.39]);
+  if (front) batches[mat].quad(a, b, c, d, shade, uv);
+  else batches[mat].quad(d, c, b, a, shade, uv.reverse());
+}
+
+/** Outline of the top of an opening widened by `grow`: [u, y] from its left jamb to its right one. */
+function headOf({ u0, u1, y1, arch }, grow = 0) {
+  const a = u0 - grow, b = u1 + grow;
+  if (!arch) return [[a, y1 + grow], [b, y1 + grow]];
+  const middle = (u0 + u1) / 2, r = (b - a) / 2, rise = (u1 - u0) / 2 + grow, spring = y1 - (u1 - u0) / 2;
+  return Array.from({ length: ARCH + 1 }, (_, i) => {
+    const t = Math.PI * (1 - i / ARCH);
+    return [middle + r * Math.cos(t), spring + rise * Math.sin(t)];
+  });
+}
+
+/**
+ * Draws `edge` from `from` to `to`, between low(u) and `high`, cut round its openings:
+ * { u0, u1, y0, y1, arch, band, bandShade, depth, reveal, solid }. `band` is the width of a painted surround, level
+ * with the wall; `depth` that of the reveal; `solid` draws no sill (a door on its threshold).
+ */
+export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, openings = [], shade }) {
+  const holes = openings.map((o) => ({ ...o, head: headOf(o, o.band ?? 0) }));
+  const cuts = [from, to];
+  for (const { head } of holes) cuts.push(...head.map(([u]) => u));
+  const sorted = [...new Set(cuts.map((u) => Math.round(u * 1e4) / 1e4))].filter((u) => u >= from - 1e-4 && u <= to + 1e-4).sort((a, b) => a - b);
+  const lines = [sorted[0]];
+  for (const u of sorted.slice(1)) {
+    const start = lines[lines.length - 1], n = Math.max(1, Math.ceil((u - start) / 1.1));
+    for (let k = 1; k <= n; k++) lines.push(start + ((u - start) * k) / n);
+  }
+  const above = ({ head }, u) => {
+    const i = Math.max(1, head.findIndex(([v]) => v >= u - 1e-6)), [a, b] = [head[i - 1], head[i]];
+    return b[0] - a[0] < 1e-9 ? b[1] : a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]);
+  };
+  for (let i = 1; i < lines.length; i++) {
+    const a = lines[i - 1], b = lines[i], m = (a + b) / 2;
+    let foot = [low(a), low(b)];
+    const inside = holes.filter(({ head }) => head[0][0] < m && head[head.length - 1][0] > m).sort((p, q) => p.y0 - q.y0);
+    for (const hole of inside) {
+      if (hole.y0 > Math.max(...foot) + 0.02) facadePanel(edge, mat, a, b, ...foot, hole.y0, hole.y0, shade);
+      foot = [above(hole, a), above(hole, b)];
+    }
+    facadePanel(edge, mat, a, b, ...foot, high, high, shade);
+  }
+  for (const o of holes) {
+    const { u0, u1, y0, y1, arch, band = 0, depth = 0.25, reveal, bandShade = reveal } = o;
+    const inner = headOf(o), middle = (u0 + u1) / 2, eye = [middle, (y0 + y1) / 2, 0.5];
+    const spring = arch ? y1 - (u1 - u0) / 2 : y1;
+    if (band) {
+      const sides = [[[u0 - band, y0], [u0, y0], [u0, spring], [u0 - band, spring + (arch ? 0 : band)]], [[u1, y0], [u1 + band, y0], [u1 + band, spring + (arch ? 0 : band)], [u1, spring]]];
+      for (const side of sides) wallQuad(edge, "plaster", side.map((p) => [...p, 0]), [middle, y0, 1], bandShade);
+      for (let i = 1; i < inner.length; i++) wallQuad(edge, "plaster", [inner[i - 1], inner[i], o.head[i], o.head[i - 1]].map((p) => [...p, 0]), [middle, y0, 1], bandShade);
+    }
+    const ring = [[u0, y0], ...inner, [u1, y0]];
+    if (arch) ring.splice(1, 1, [u0, spring]);
+    for (let i = 1; i < ring.length + (o.solid ? 0 : 1); i++) {
+      const p = ring[i - 1], q = ring[i % ring.length];
+      wallQuad(edge, "plaster", [[...p, 0], [...q, 0], [...q, -depth], [...p, -depth]], eye, reveal);
+    }
+  }
+}

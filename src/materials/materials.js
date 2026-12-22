@@ -2,6 +2,7 @@ import { loadImage } from "../world/fetchBinary.js";
 import { foliageDither } from "../foliage/dither.js";
 import * as T from "three";
 import { mix, smooth, seedRandom } from "../core/utils.js";
+import { WEAR } from "./wear.js";
 import { quality } from "../core/quality.js";
 import { foliageCard } from "../foliage/foliageCards.js";
 import { groundLayersUniform } from "../core/textureArray.js";
@@ -348,16 +349,16 @@ const surfaceKinds = {
   plaster: {
     fragment: `${surfaceUV}
 vec4 sGrain=texture(uGroundLayers,vec3(sUV*.62,5.));
-// White walls were painted lately; the grey and ochre ones carry decades of rain.
+// Painted walls, white or coloured, are clean; only the bare grey renders carry a little of their age.
 #ifdef USE_COLOR
-float sOld=1.-smoothstep(.42,.68,dot(vColor.rgb,vec3(.3,.5,.2)));
+float sHue=max(vColor.r,max(vColor.g,vColor.b))-min(vColor.r,min(vColor.g,vColor.b));
+float sOld=(1.-smoothstep(.42,.68,dot(vColor.rgb,vec3(.3,.5,.2))))*(1.-smoothstep(.08,.20,sHue));
 #else
 float sOld=0.;
 #endif
-diffuseColor.rgb=diffuse*.632*(.94+.12*sGrain.r)*(1.-.04*(1.-sTone.g)*(1.+sOld*3.4));
+diffuseColor.rgb=diffuse*.632*(.96+.08*sGrain.r)*(1.-(1.-sTone.g)*mix(${WEAR.painted.blotch},${WEAR.bare.blotch},sOld));
 float sWet=smoothstep(.40,.95,sDrip.a)*smoothstep(.35,.80,sTone.r)*(sFlat?0.:1.);
-diffuseColor.rgb*=1.-sWet*mix(.04,.15,sOld);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.03,1.,.95),sOld*.35*smoothstep(.40,.75,sTone.b));
+diffuseColor.rgb*=1.-sWet*mix(${WEAR.painted.rain},${WEAR.bare.rain},sOld);
 // The thrown grains proper, 3 to 8 mm; the wider relief above is the hand of the mason.
 vec4 sFine=texture(uGroundLayers,vec3(sUV*2.13+.41,5.));
 diffuseColor.rgb*=.93+.14*sFine.r;
@@ -372,13 +373,13 @@ vec4 gA=texture(uGroundLayers,vec3(sUV*.62,5.)),gB=texture(uGroundLayers,vec3(sU
 float gM=gB.g*.42+sTone.g*.26+gA.r*.20+gC.r*.12;
 // A light coat is a sounder one: its blotches are fainter.
 float gPale=smoothstep(.55,.85,dot(sTint,vec3(.33)));
-diffuseColor.rgb=diffuse*vec3(.60,.615,.61)*mix(1.,mix(.76,1.10,smoothstep(.26,.72,gM)),1.-gPale*.55);
+diffuseColor.rgb=diffuse*vec3(.60,.615,.61)*mix(1.,mix(1.-${WEAR.aged.blotch},1.06,smoothstep(.26,.72,gM)),1.-gPale*.55);
 // Damp and lichen: bluish and darker low on the wall and along the runs of rain, ochre where it dried.
 diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.87,.90),smoothstep(.42,.72,gB.r)*(.6-gPale*.3));
 diffuseColor.rgb*=mix(vec3(1.),vec3(1.08,1.01,.90),smoothstep(.50,.80,sTone.b)*.5);
 float gWet=smoothstep(.42,.92,sDrip.a)*(sFlat?0.:1.);
-diffuseColor.rgb*=1.-gWet*.20*smoothstep(.25,.65,sTone.r);
-diffuseColor.rgb*=1.-.26*smoothstep(.60,.78,gC.r*.55+gB.a*.45)*smoothstep(.35,.6,gB.r);
+diffuseColor.rgb*=1.-gWet*${WEAR.aged.rain}*smoothstep(.25,.65,sTone.r);
+diffuseColor.rgb*=1.-${WEAR.aged.lichen}*smoothstep(.60,.78,gC.r*.55+gB.a*.45)*smoothstep(.35,.6,gB.r);
 float gSeen=1.-smoothstep(.006,.030,max(fwidth(sUV.x),fwidth(sUV.y)));
 // A crack is a level line of a slow noise: divided by its slope it keeps one width, 1.5 mm, all along.
 float gLevel=texture(uGroundLayers,vec3(sUV*vec2(.075,.052)+.61,1.),1.5).g-.5;
