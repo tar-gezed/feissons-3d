@@ -181,6 +181,9 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   float height = mix(${(HEIGHT * 0.27).toFixed(3)}, ${HEIGHT.toFixed(3)}, h0 * h0) * (.8 + .4 * h2) * mix(.75, 1., amount) * cover * keep * radial;
   vec2 clump = swardClump(xz);
   height *= mix(.60, 1.35, clump.x);
+  // Far blades are few and wide: they shrink and melt into the ground instead of standing out as spikes.
+  float melt = smoothstep(${(FULL * 1.2).toFixed(1)}, ${(RADIUS * 0.75).toFixed(1)}, dist);
+  height *= 1. - .72 * melt;
   // Width grows with the distance as the density falls, to keep the cover.
   float width = mix(.008, .015, h1) * (1. + dist * .1);
   float facing = h1 * 6.2832;
@@ -205,9 +208,10 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   // Blade colour: the ground's, some drier and paler blades.
   // Living blades are greener and darker than the thatch the ground colour averages in.
   float dry = pow(h2, 6.) * .6;
-  vGrassColor = albedo.rgb * vec3(.62, .97, .52) * (.80 + .32 * h0) * mix(vec3(1.), vec3(1.40, 1.18, .80), dry)
+  vGrassColor = albedo.rgb * vec3(.52, .77, .47) * (.72 + .34 * h0) * mix(vec3(1.), vec3(1.40, 1.18, .80), dry)
     * mix(.62, 1.14, clump.x) * mix(vec3(.74, 1.05, .70), vec3(1.22, 1.04, 1.02), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
-  vGrassT = t;
+  vGrassColor = mix(vGrassColor, albedo.rgb * vec3(.92, .95, .90), melt);
+  vGrassT = mix(t, 1., melt);
 }
 ${alpineShadeAt("transformed.xz")}
 `;
@@ -296,7 +300,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
       vertex: grassGround.alpineVertex + grassVertex,
       transform: grassTransform(grassGround.alpineShadeAt, options),
       declarations: grassGround.sunBakeDeclarations + "varying vec3 vGrassColor;\nvarying float vGrassT;\nvarying vec2 vAlpineShade;\n",
-      colorFragment: "diffuseColor.rgb=vGrassColor*mix(.50,1.,smoothstep(0.,.75,vGrassT));",
+      colorFragment: "diffuseColor.rgb=vGrassColor*mix(.38,1.,smoothstep(0.,.80,vGrassT));",
       // Both faces take the blade's normal: three.js flips it on back faces.
       normalMaps: "normal=normalize(vNormal);",
       lightsEnd: [

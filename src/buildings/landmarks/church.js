@@ -202,6 +202,7 @@ export function addChurch(site, ctx = null) {
   {
     const cx = border.reduce((s, p) => s + p[0], 0) / 4;
     const cz = border.reduce((s, p) => s + p[1], 0) / 4;
+    const corners = [-Infinity, -Infinity, -Infinity, -Infinity];
     for (let s = 0; s < 4; s++) {
       const a = border[s];
       const b = border[(s + 1) % 4];
@@ -233,12 +234,24 @@ export function addChurch(site, ctx = null) {
         if (s === 0 && i === 0) hi = Math.max(hi, 70.9);
         // box(), not beam(): a beam's cross-section rolls with its direction and lays walls flat.
         const yawS = -Math.atan2(z1 - z0, x1 - x0);
+        if (i === 0) corners[s] = Math.max(corners[s], hi);
+        if (i === n - 1) corners[(s + 1) % 4] = Math.max(corners[(s + 1) % 4], hi);
         const mx = (x0 + x1) / 2;
         const mz = (z0 + z1) / 2;
         const l = Math.hypot(x1 - x0, z1 - z0) + 0.2;
         box("plaster", mx, (lo + hi) / 2, mz, l, hi - lo, 0.42, yawS, 0xb7b5ad);
         box("plaster", mx, hi + 0.05, mz, l, 0.14, 0.56, yawS, 0xd0cec6);
       }
+    }
+    // A square pier closes each corner: the two thicknesses of wall left a notch there.
+    for (let s = 0; s < 4; s++) {
+      const [x, z] = border[s];
+      const q = border[(s + 1) % 4];
+      const g = Math.min(...[[-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.8]].map(([dx, dz]) => ground(x + dx, z + dz)));
+      const hi = corners[s];
+      const yaw = -Math.atan2(q[1] - z, q[0] - x);
+      box("plaster", x, (g - 0.2 + hi) / 2, z, 0.44, hi - g + 0.2, 0.44, yaw, 0xb7b5ad);
+      box("plaster", x, hi + 0.051, z, 0.58, 0.145, 0.58, yaw, 0xd0cec6);
     }
     // 8mpWlK0O: at the end of the lane wall two rendered pillars carry a black iron gate across the
     // lane down to the church door (pillar shadows on the PCRS at (251.7, 70.0) and (248.2, 71.5)).

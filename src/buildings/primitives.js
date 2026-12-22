@@ -1,5 +1,5 @@
 import * as T from "three";
-import { mix, color, vector, up, noise, tint } from "../core/utils.js";
+import { mix, color, vector, up, noise, tint, seedRandom } from "../core/utils.js";
 
 export const boxGeometry = new T.BoxGeometry(1, 1, 1);
 export const sphereGeometry = new T.SphereGeometry(1, 10, 7);
@@ -100,11 +100,21 @@ export function fixtureBox(edge, mat, w, y, d, sx, sy, sz, shade) {
   box(mat, x, y, z, sx, sy, sz, edge.yaw, shade);
 }
 
+// Jambs, head and sill of an opening: the panes sit some 8 cm behind them and take their shadow.
+function frameRing(edge, w, y, ww, hh, thick, front, wood) {
+  const depth = front + 0.03;
+  const d = front - depth / 2;
+  for (const s of [-1, 1]) {
+    fixtureBox(edge, "timber", w + s * (ww + thick) * 0.5, y, d, thick, hh + thick * 2, depth, wood);
+    fixtureBox(edge, "timber", w, y + s * (hh + thick) * 0.5, d, ww, thick, depth, wood);
+  }
+}
+
 export function windowFrame(edge, w, y, ww, hh, wood, shutters = false) {
-  fixtureBox(edge, "timber", w, y, 0.033, ww + 0.15, hh + 0.16, 0.13, wood);
-  fixtureBox(edge, "glass", w, y, 0.107, ww, hh, 0.034, 0x343e48);
-  fixtureBox(edge, "timber", w, y, 0.139, 0.047, hh, 0.049, wood);
-  fixtureBox(edge, "timber", w, y, 0.142, ww, 0.046, 0.049, wood);
+  frameRing(edge, w, y, ww, hh, 0.075, 0.13, wood);
+  fixtureBox(edge, "glass", w, y, 0.03, ww, hh, 0.034, 0x343e48);
+  fixtureBox(edge, "timber", w, y, 0.052, 0.047, hh, 0.04, wood);
+  fixtureBox(edge, "timber", w, y, 0.054, ww, 0.046, 0.04, wood);
   fixtureBox(edge, "stone", w, y - hh * 0.5 - 0.065, 0.124, ww + 0.23, 0.09, 0.26, 0xaaa094);
   if (shutters) {
     for (const side of [-1, 1]) {
@@ -469,9 +479,66 @@ export function fittedBalcony(edge, center, y, span, depth, shade, carved = null
   }
 }
 
+// Stacked firewood, ends to the front: split and round logs of every size on a dark ground.
+export function logWall(e, left, right, baseAt, topAt, front, seed, shade = 0xa8a09a) {
+  const { batches } = assertBound();
+  const random = seedRandom(seed);
+  const flip = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0;
+  const n = Math.max(1, Math.ceil((right - left) / 1.2));
+  for (let i = 0; i < n; i++) {
+    const a = mix(left, right, i / n);
+    const b = mix(left, right, (i + 1) / n);
+    facadePanel(e, "timber", a, b, baseAt(a) - 0.1, baseAt(b) - 0.1, topAt(a) - 0.1, topAt(b) - 0.1, color(0x1d1712), front - 0.16);
+  }
+  const pitch = 0.128;
+  for (let row = 0; row < 40; row++) {
+    let u = left + (row % 2) * 0.05;
+    let any = false;
+    while (u < right - 0.06) {
+      const r = 0.05 + random() * 0.05;
+      u += r;
+      const h = baseAt(u) + 0.05 + row * pitch + (random() - 0.5) * 0.035;
+      if (h + r * 0.7 < topAt(u)) {
+        any = true;
+        const split = random() < 0.62;
+        const count = split ? 4 : 7;
+        const turn = random() * 6.28;
+        const out = front + (random() - 0.5) * 0.09;
+        const ring = [];
+        for (let k = 0; k < count; k++) {
+          const t = turn + ((k + (split ? (random() - 0.5) * 0.45 : 0)) / count) * Math.PI * 2;
+          const rr = r * (split ? 0.95 + random() * 0.35 : 0.98 + random() * 0.12);
+          ring.push([Math.cos(t) * rr, Math.sin(t) * rr]);
+        }
+        const cut = color(shade).multiplyScalar(0.5 + random() * 0.62);
+        const barkTone = color(0x5d4d3f).multiplyScalar(0.7 + random() * 0.6);
+        // Each split log shows its own part of the rings.
+        const cx = split ? random() * 0.5 : 0.5;
+        const cy = split ? random() * 0.5 : 0.5;
+        const k0 = split ? 2.2 : 1.05;
+        const uv = (p) => [cx + (p[0] / r) * 0.45 / k0 + (split ? 0.25 : 0), cy + (p[1] / r) * 0.45 / k0 + (split ? 0.25 : 0)];
+        for (let k = 0; k < count; k++) {
+          const p = ring[k];
+          const q = ring[(k + 1) % count];
+          const P = (c, d) => e.at(u + c[0], h + c[1], d);
+          if (flip) {
+            batches.logEnd.tri(P([0, 0], out), P(q, out), P(p, out), cut, [uv([0, 0]), uv(q), uv(p)]);
+            batches.timber.quad(P(p, out), P(q, out), P(q, front - 0.15), P(p, front - 0.15), barkTone);
+          } else {
+            batches.logEnd.tri(P([0, 0], out), P(p, out), P(q, out), cut, [uv([0, 0]), uv(p), uv(q)]);
+            batches.timber.quad(P(q, out), P(p, out), P(p, front - 0.15), P(q, front - 0.15), barkTone);
+          }
+        }
+      }
+      u += r * 0.92;
+    }
+    if (!any && row > 2) break;
+  }
+}
+
 export function openGlazing(e, w, y, ww, hh, shade, door = false) {
-  fixtureBox(e, "timber", w, y, 0.065, ww + 0.125, hh + 0.13, 0.122, shade);
-  fixtureBox(e, "glass", w, y, 0.138, ww, hh, 0.046, door ? 0x5f676b : 0x768c92);
-  fixtureBox(e, "timber", w, y, 0.168, 0.061, hh, 0.069, shade);
+  frameRing(e, w, y, ww, hh, 0.063, 0.15, shade);
+  fixtureBox(e, "glass", w, y, 0.045, ww, hh, 0.046, door ? 0x5f676b : 0x768c92);
+  fixtureBox(e, "timber", w, y, 0.074, 0.061, hh, 0.05, shade);
   if (!door) fixtureBox(e, "stone", w, y - hh / 2 - 0.065, 0.14, ww + 0.23, 0.092, 0.23, 0xbeb3a0);
 }

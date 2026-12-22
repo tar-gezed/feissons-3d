@@ -1,7 +1,7 @@
 // Clothes the volumes of the "hedge" batch (clipped hedges, bushes, flower boxes) with the leaf clumps
 // of the trees: the volume stays underneath as the dark inside of the plant, and still casts the shadow.
 
-const DENSITY = 95; // clumps per square metre
+const DENSITY = 120; // clumps per square metre
 const HALF = 0.095; // half size of a clump, metres
 const MIN_AREA = 0.012; // smaller faces belong to stems, wires and posts
 
@@ -47,7 +47,7 @@ export function coverWithLeaves(hedge, target) {
   const colours = hedge.c.slice(0, hedge.n * 3);
   scatter(hedge, random, (x, y, z, n, colour) => {
     // Two axes in the plane of the clump, tilted at random away from the face.
-    const tilt = 0.75;
+    const tilt = 0.55;
     let nx = n[0] + (random() - 0.5) * 2 * tilt;
     let ny = n[1] + (random() - 0.5) * 2 * tilt;
     let nz = n[2] + (random() - 0.5) * 2 * tilt;
@@ -60,10 +60,10 @@ export function coverWithLeaves(hedge, target) {
     ax *= size / al; ay *= size / al; az *= size / al;
     const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax;
     // Green leaves, and some already gold or brown (the photos are from October).
-    const light = 0.72 + 0.62 * random();
+    const light = 0.86 + 0.34 * random();
     const gold = Math.max(0, random() - 0.66) * 1.7;
-    tint.r = colours[colour] * light * 0.62 * (1 + gold * 0.80);
-    tint.g = colours[colour + 1] * light * 0.52 * (1 + gold * 0.30);
+    tint.r = colours[colour] * light * 0.58 * (1 + gold * 0.80);
+    tint.g = colours[colour + 1] * light * 0.55 * (1 + gold * 0.30);
     tint.b = colours[colour + 2] * light * 0.6 * (1 - gold * 0.25);
     const cell = Math.floor(random() * 4);
     const u0 = (cell % 2) * 0.5 + 0.005, v0 = (cell >> 1) * 0.46875 + 0.067;

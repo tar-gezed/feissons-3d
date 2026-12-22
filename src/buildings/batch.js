@@ -502,7 +502,10 @@ export class Batch {
     // Same rule for boxes: upright ones are walls, flat ones are slabs and steps.
     if (this.wall && pAttr.count === 24) {
       const e = m.elements;
-      if (Math.hypot(e[4], e[5], e[6]) > 0.45 && Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10])) > 0.45)
+      const sx = Math.hypot(e[0], e[1], e[2]);
+      const sz = Math.hypot(e[8], e[9], e[10]);
+      // Thin ones are the dressed surrounds of doors and windows.
+      if (Math.hypot(e[4], e[5], e[6]) > 0.45 && Math.max(sx, sz) > 0.45 && Math.min(sx, sz) > 0.19)
         return this.wall.geometry(g, m, shade);
     }
     const uAttr = g.attributes.uv;

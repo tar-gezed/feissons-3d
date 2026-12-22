@@ -1,3 +1,4 @@
+import { foliageDither } from "./dither.js";
 import * as T from "three";
 import { foliageCard } from "./foliageCards.js";
 import { loadTextureArray } from "../core/textureArray.js";
@@ -150,7 +151,7 @@ export function createBakedTreeSystem({
     uTreeTime: { value: 0 },
     uGrove: { value: new T.Vector2(...geo.landmarks.cupules.slice(0, 2)) },
     uPixelAngle: { value: 0.001 },
-    uDither: { value: 0 },
+    uDither: foliageDither,
     uA2c: { value: 0 },
     uImpostor: { value: null },
     uImpostorSky: { value: null },

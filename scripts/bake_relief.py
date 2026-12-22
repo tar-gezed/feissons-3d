@@ -153,23 +153,24 @@ def layers():
 
 
 def boards(n):
-    """Rough-sawn boards, 2 m x 2 m: every other one stands proud of its neighbours, as on the barns."""
+    """Rough-sawn boards, 2 m x 2 m: the joints covered by narrow battens, as on the houses and barns."""
     rng = np.random.default_rng(61)
-    w = rng.uniform(0.75, 1.25, 10)
+    count = 18
+    w = np.where(np.arange(count) % 2, rng.uniform(0.30, 0.38, count), rng.uniform(1.25, 1.9, count))
     edge = np.concatenate([[0], np.cumsum(w) / w.sum()]) * n
     y, x = np.mgrid[0:n, 0:n].astype(np.float32) + 0.5
-    k = np.clip(np.searchsorted(edge, x[0], side="right") - 1, 0, 9)
+    k = np.clip(np.searchsorted(edge, x[0], side="right") - 1, 0, count - 1)
     tone, height, gap, knots = (np.zeros((n, n), np.float32) for _ in range(4))
     wander = spectral(n, 1.8, 2, 40, 62)
     fine = spectral(n, 0.7, 20, 500, 63, stretch=(1, 28))
     streak = spectral(n, 1.2, 4, 200, 64, stretch=(1, 20))
-    for b in range(10):
+    for b in range(count):
         c = k == b
         u, v = x[:, c], y[:, c]
         # Growth rings cut lengthwise, bent around the knots.
         ring = (u - (edge[b] + edge[b + 1]) / 2 + rng.uniform(-40, 40)) + 9 * np.roll(wander, b * 97, 0)[:, c]
         spot = np.zeros_like(u)
-        for _ in range(rng.integers(2, 6)):
+        for _ in range(0 if b % 2 else rng.integers(2, 6)):
             ku, kv, kr = rng.uniform(edge[b] + 12, edge[b + 1] - 12), rng.uniform(0, n), rng.uniform(4, 10)
             dv = (v - kv + n / 2) % n - n / 2
             r = np.hypot((u - ku) / kr, dv / (kr * 1.35))
@@ -180,9 +181,9 @@ def boards(n):
         knots[:, c] = spot
         proud = b % 2
         near = np.minimum(u - edge[b], edge[b + 1] - u)
-        height[:, c] = proud * np.clip(near / 2.5, 0, 1) * 5 + grain * 0.10
+        height[:, c] = proud * np.clip(near / 2.5, 0, 1) * 7 + grain * 0.10
         # The lower boards are in the shade of the edges of the upper ones.
-        gap[:, c] = 1 - (0 if proud else 1) * np.exp(-near / 3.2) * 0.85 - (np.exp(-near / 1.2) * 0.35 if proud else 0)
+        gap[:, c] = 1 - (0 if proud else 1) * np.exp(-near / 5.0) * 0.90 - (np.exp(-near / 1.2) * 0.35 if proud else 0)
     gx, _ = gradient(cv2.GaussianBlur(height, (0, 0), 0.8))
     save("ground_layer_6.webp", [norm01(tone, 1, 99), np.clip(0.5 + gx * 0.28, 0, 1), np.clip(gap, 0, 1), knots], 86)
 
@@ -262,23 +263,26 @@ def crushed_stone(n):
 
 
 def masonry(n):
-    """Rubble walls of the old houses, 2.4 m x 2.4 m: long flat schist, tightly laid, with wedges in the joints."""
+    """Rubble walls of the old houses, 2.4 m x 2.4 m: schist of every size, tightly laid, with wedges in the joints."""
     from scipy.spatial import cKDTree
     rng = np.random.default_rng(101)
-    flat = 0.33  # stones about 3 times as long as they are high
-    rows, big = 25, []
-    for r in range(rows):
-        k = rng.integers(6, 11)
-        for c in range(k):
-            big.append([(c + rng.uniform(0.1, 0.9)) / k * n * flat, (r + 0.5 + rng.normal(0, 0.24)) / rows * n % n, rng.uniform(0.35, 1)])
-    big = np.array(big)
-    small = np.column_stack([rng.random(210) * n * flat, rng.random(210) * n, rng.uniform(0.0, 0.18, 210)])
-    seeds = np.vstack([big, small])
+    flat = 0.52  # stones about twice as long as they are high
+    # The largest stones first, then smaller and smaller ones in what is left: 45 cm slabs beside 6 cm wedges.
+    W, px = n * flat, n / 2.4
+    seeds = np.empty((0, 3))
+    for r in np.concatenate([np.full(14, 0.125), np.full(60, 0.085), np.full(220, 0.058), np.full(700, 0.036), np.full(1500, 0.022)]):
+        r = r * px * rng.uniform(0.82, 1.15)
+        p = rng.random(2) * (W, n)
+        if len(seeds):
+            dx = np.abs(seeds[:, 0] - p[0]); dx = np.minimum(dx, W - dx)
+            dy = np.abs(seeds[:, 1] - p[1]); dy = np.minimum(dy, n - dy)
+            if (np.hypot(dx, dy) < 0.86 * (seeds[:, 2] + r)).any():
+                continue
+        seeds = np.vstack([seeds, [p[0], p[1], r]])
     # Power diagram: a stone's weight becomes a third coordinate, so an ordinary nearest search does it.
-    unit = n / rows
-    lift = np.sqrt(np.maximum(0, 1 - seeds[:, 2])) * unit * 0.62
-    tree = cKDTree(np.column_stack([seeds[:, :2], lift]), boxsize=[n * flat, n, 0])
-    wx, wy = spectral(n, 1.7, 5, 110, 102) * 5.5, spectral(n, 1.7, 5, 110, 103) * 3.2
+    lift = np.sqrt(np.maximum(0, seeds[:, 2].max() ** 2 - seeds[:, 2] ** 2))
+    tree = cKDTree(np.column_stack([seeds[:, :2] % (W, n), lift]), boxsize=[W, n, 0])
+    wx, wy = spectral(n, 1.5, 4, 160, 102) * 6.5, spectral(n, 1.5, 4, 160, 103) * 4.6
     y, x = np.mgrid[0:n, 0:n].astype(np.float32) + 0.5
     q = np.column_stack([(((x + wx) * flat) % (n * flat)).ravel(), ((y + wy) % n).ravel(), np.zeros(n * n)])
     d, i = tree.query(q, k=2, workers=-1)
@@ -288,7 +292,7 @@ def masonry(n):
     edge = ((d[:, 1] ** 2 - d[:, 0] ** 2) / (2 * np.hypot(dx, dy) + 1e-3)).reshape(n, n).astype(np.float32)
     i = i[:, 0].reshape(n, n)
     count = len(seeds)
-    joint = 1.5 + 2.2 * norm01(spectral(n, 1.8, 2, 30, 104))
+    joint = 0.6 + 3.6 * norm01(spectral(n, 1.6, 3, 70, 104)) ** 1.6
     body = np.clip((edge - joint) / 4.5, 0, 1)
     body = body * body * (3 - 2 * body)
     # The schist splits in sheets: fine level ridges across each face, and a face is never quite plumb.
@@ -298,7 +302,7 @@ def masonry(n):
     u = ((x + wx) * flat - seeds[i, 0] + n * flat / 2) % (n * flat) - n * flat / 2
     v = ((y + wy) - seeds[i, 1] + n / 2) % n - n / 2
     lean = u / flat * rng.normal(0, 0.055, count)[i] + v * rng.normal(0, 0.10, count)[i]
-    proud = rng.uniform(5, 13, count)[i]
+    proud = rng.uniform(5, 14, count)[i]
     mortar = 0.7 * spectral(n, 1.0, 20, 500, 110)
     height = body * (proud + lean + 0.75 * sheet + 0.45 * rough) + (1 - body) * mortar
     gx, gz = gradient(cv2.GaussianBlur(height.astype(np.float32), (0, 0), 0.9))

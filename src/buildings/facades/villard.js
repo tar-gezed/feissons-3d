@@ -1,7 +1,7 @@
 import { color, mix, noise, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
-  archFace, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, topTri, windowFrame,
+  archFace, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, logWall, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, topTri, windowFrame,
 } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
 import { createFacadeHelpers } from "./helpers.js";
@@ -977,28 +977,18 @@ export function buildVillardFacade(model, _site, _ctx) {
     const [b0,b1]=[baseAt(0),baseAt(w)];
     facadePanel(face,"timber",.01,w-.01,b0-.20,b1-.20,36.00,36.00,color(0x625445),-.83);
     facadePanel(faceIn,"timber",.01,w-.01,b1-.20,b0-.20,36.00,36.00,color(0x625445),.86);
-    const random=seedRandom(15527);
-    const piles=[{l:.18,r:3.16,rows:14,d:.20},{l:3.34,r:6.31,rows:13,d:.18},
-      {l:6.49,r:w-.18,rows:13,d:.19}];
+    // Cribs of crossed logs hold the ends of each pile.
     const timber=0x9b795a;
-    for(const {l,r,rows,d} of piles){
-      const count=Math.floor((r-l)/.164);
-      for(let j=0;j<rows;j++)for(let k=0;k<count;k++){
-        const u=mix(l,r,(k+.45+.19*(j%2))/count),h=baseAt(u)+.08+.151*j+(random()-.5)*.06;
-        if(h>joist-.14)continue;
-        const radius=.093+random()*.110,inset=.51+random()*.24;
-        const oak=[0x9b7858,0xad8d6b,0x866a50,0xb19a7b,0x736451][Math.floor(random()*5)];
-        beam("timber",face.at(u,h,-inset),face.at(u,h,d),radius,0x7e6550,true);
-        beam("timber",face.at(u,h,d-.012),face.at(u,h,d+.004),radius*.74,oak,true);
-      }
-    }
-    for(const u of [.55,3.25,6.40,w-.55]){
+    [[.02,3.02],[3.62,6.12],[6.76,w-.02]].forEach(([l,r],k)=>
+      logWall(face,l,r,u=>baseAt(u)+.03,u=>joist-.20-.10*Math.abs(Math.sin(u*1.3+k)),.16,15527+k));
+    const random=seedRandom(15527);
+    for(const u of [3.32,6.44]){
       const bu=baseAt(u);
-      for(let row=0;row<9;row++){
-        const y=bu+.12+.226*row,halfWidth=.28+(row%3)*.035;
-        if(y>joist-.14)continue;
-        beam("timber",face.at(u-halfWidth,y,.21),face.at(u+halfWidth,y,.21),
-          .119+(row%2)*.028,row%2?0x7d6752:0x9a8065,true);
+      for(let row=0;row<18;row++){
+        const y=bu+.09+.118*row;
+        if(y>joist-.25)continue;
+        if(row%2)for(const s of [-1,1])beam("timber",face.at(u+s*.19,y,-.25),face.at(u+s*.19,y,.20),.10+random()*.03,0x8d755c,true);
+        else beam("timber",face.at(u-.30,y,.13),face.at(u+.30,y+random()*.02,.13),.095+random()*.04,[0x7d6752,0x9a8065,0x6c5a48][row%3],true);
       }
     }
     for(const u of [.10,3.25,6.40,w-.10]){
@@ -1064,12 +1054,18 @@ export function buildVillardFacade(model, _site, _ctx) {
       for(let i=0;i<amount;i++){
         const u=mix(left,right,scatter()),h=mix(base,peak,scatter());
         const rx=.032+scatter()*.107,ry=.021+scatter()*.066;
-        const a=e.at(u-rx,h-.8*ry,.025),b=e.at(u+rx*.65,h-ry,.025);
-        const c=e.at(u+rx,h+.64*ry,.025),d=e.at(u-rx*.42,h+ry,.025);
-        const shade=color(scatter()<.44?0x928979:0xab9f8a);
+        const shade=color([0x6f7170,0x8d8a80,0x5d605f,0x9a8b73,0x7b7f7c][Math.floor(scatter()*5)]);
+        const ring=[],n=7,turn=scatter();
+        for(let k=0;k<n;k++){
+          const t=(k+turn+(scatter()-.5)*.5)/n*Math.PI*2,q=.75+scatter()*.45;
+          ring.push(e.at(u+Math.cos(t)*rx*q,h+Math.sin(t)*ry*q,.034));
+        }
+        const mid=e.at(u,h,.046);
         const along=e.along[1]*e.normal[0]-e.along[0]*e.normal[1];
-        const vertices=along>0?[b,a,d,c]:[a,b,c,d];
-        batches.stone.quad(...vertices,shade,[[0,0],[.11,0],[.11,.08],[0,.08]]);
+        for(let k=0;k<n;k++){
+          const p=ring[k],q=ring[(k+1)%n];
+          (batches.masonry??batches.stone).tri(mid,along>0?q:p,along>0?p:q,shade,[[0,0],[.11,0],[.11,.08]]);
+        }
       }
     };
     const painted=0xa09c8e;
@@ -1602,7 +1598,7 @@ export function buildVillardFacade(model, _site, _ctx) {
   }
   case 3: {
     const { center, roofTop } = _site;
-    const { face, window, chimney, sheet, rail } = _h;
+    const { face, window, chimney, sheet, rail, metalRail } = _h;
     const uphill=face(-.43,-.90),downhill=face(.42,.91),side=face(.91,-.42);
     const wood=0x8b5f46;
     window(uphill,.77,-17.42,.79,.91,wood);
@@ -1663,8 +1659,23 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const f of [.29,.66])window(downhill,f,-19.35,.96,1.00,wood);
     const l=downhill.len*.09,r=downhill.len*.86,y=-21.17,depth=2.15;
     fixtureBox(downhill,"plaster",(l+r)/2,y-.11,depth/2,r-l,.23,depth,0xd7cbbb);
-    rail(downhill,l,r,y,depth,0xb5ac9a);
-    const leanL=l,leanR=downhill.len*.68;
+    metalRail(downhill,l,r,y,depth,0xe6e4de);
+    for(const s of [0,1])metalRail(segment(downhill.at(s?r:l,0,0).filter((_,k)=>k!==1),downhill.at(s?r:l,0,depth).filter((_,k)=>k!==1),s?-1:1),0,depth,y,0,0xe6e4de);
+    // Oct. 2024 (view from the yard): under the white railing, a brick-red band, piers of pale rubble, the
+    // cellar door and the double garage door; the log store only covers the west half.
+    const leanL=l,leanR=downhill.len*.44;
+    const footAt=u=>{const [x,,z]=downhill.at(u,0,.3);return Math.min(ground(x,z),y-2.6);};
+    {
+      const w=downhill.len,panel=(m,a,b,lo,hi,c,s)=>facadePanel(downhill,m,w*a,w*b,lo??footAt(w*a)-.15,lo??footAt(w*b)-.15,hi,hi,color(c),s);
+      panel("plaster",.44,.97,y-.62,y-.22,0xb98a6d,.045);
+      for(const [a,b] of [[.44,.53],[.62,.68],[.94,.97]])panel("stone",a,b,null,y-.62,0xd9d3c4,.05);
+      for(const [a,b,c] of [[.53,.62,0x9a7353],[.68,.94,0xa57c58]]){
+        panel("timber",a,b,null,y-.62,c,.035);
+        const n=a<.6?1:4;
+        for(let k=0;k<=n;k++)fixtureBox(downhill,"timber",w*mix(a,b,k/n),(footAt(w*a)+y-.62)/2,.05,.07,y-.62-footAt(w*a),.05,0x68462f);
+      }
+      fixtureBox(downhill,"glass",w*.575,y-1.45,.05,.42,.75,.03,0x343e48);
+    }
     fixtureBox(downhill,"timber",(leanL+leanR)/2,-23.28,2.43,leanR-leanL,2.54,.15,0xc6ae8c);
     for(const x of [leanL,leanR]){
       beam("timber",downhill.at(x,-24.59,2.46),downhill.at(x,-21.91,2.46),.16,0x867058);

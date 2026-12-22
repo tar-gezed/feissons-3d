@@ -453,10 +453,10 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     for(const f of [.26,.75]){
       const w0=w*.405;
       fixtureBox(east,"stone",w*f,cap+1.16,.04,w0+.14,2.37,.14,0xa9a49a);
-      fixtureBox(east,"timber",w*f,cap+1.13,.119,w0,2.27,.113,0xa36e50);
+      fixtureBox(east,"timber",w*f,cap+1.13,.119,w0,2.27,.113,0x8a5d38);
       for(let j=0;j<12;j++){
         const u=w*f+(j-5.5)*w0/12;
-        fixtureBox(east,"timber",u,cap+1.13,.176,w0/12*.93,2.215,.034,j%4===0?0xa77051:0xa16b51);
+        fixtureBox(east,"timber",u,cap+1.13,.176,w0/12*.93,2.215,.034,j%4===0?0x9a6b3f:0x8f6139);
       }
       fixtureBox(east,"iron",w*f+w0*.30,cap+1.04,.201,.105,.046,.036,0x6f6658);
     }
