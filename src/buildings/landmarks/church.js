@@ -233,6 +233,7 @@ export function addChurch(site, ctx = null) {
       const a = border[s];
       const b = border[(s + 1) % 4];
       const e = segment(a, b, 1);
+      const back = segment(b, a, 1);
       const n = Math.max(4, Math.round(e.len / 1.2));
       const points = Array.from({ length: n + 1 }, (_, i) => lineAt(s, i / n));
       const top = points.map((_, i) => mix(corner[s], corner[(s + 1) % 4], i / n));
@@ -243,7 +244,8 @@ export function addChurch(site, ctx = null) {
           const spare = Math.hypot(middle[0] - cx, middle[2] - cz) > Math.hypot((a[0] + b[0]) / 2 - cx, (a[1] + b[1]) / 2 - cz) ? 0.21 : -0.21;
           const u0 = i === 0 ? -spare : (e.len * i) / n;
           const u1 = i === n - 1 ? e.len + spare : (e.len * (i + 1)) / n;
-          facadePanel(e, "aged", u0, u1, points[i].low, points[i + 1].low, top[i], top[i + 1], lime, side);
+          if (side > 0) facadePanel(e, "aged", u0, u1, points[i].low, points[i + 1].low, top[i], top[i + 1], lime, side);
+          else facadePanel(back, "aged", e.len - u1, e.len - u0, points[i + 1].low, points[i].low, top[i + 1], top[i], lime, -side);
         }
       }
       const level = (u) => {

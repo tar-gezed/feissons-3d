@@ -119,6 +119,37 @@ const REBUILT = {
       [-111.3, 265.42, -6.04], [-108.75, 274.4, -9.55], [-105.41, 268.79, -9.23],
     ],
   },
+  // 6 with 5, which is its car port: the footprint took the porch on the lane for a part of the house, 2.4 m too wide.
+  // Walls from six panoramas, roofs from the LiDAR planes and the outlines of the PCRS: wing, house, car port, porch,
+  // rusty and galvanised sheets of the lean-to.
+  BATIMENT0000000216583892: {
+    from: "BATIMENT0000000216583891",
+    ring: [[43.88, 118.65], [36.2, 113.9], [34.31, 116.96], [29.23, 113.96], [24.85, 119.7], [30.5, 123.19], [31.77, 121.13], [39.42, 125.86]],
+    low: { edges: [2, 3, 4, 5], size: 36 },
+    // Rafter tails under the porch only; the wing and the car port end in plain boards.
+    rafters: (p, q, level) => level && Math.min(p[0], q[0]) > 40,
+    runs: [[4, "zinc", 0x5f7185], [8, "zinc", 0x5f7185], [12, "zinc", 0x5b6f76], [14, "zinc", 0x8a9094], [16, "rustedZinc", 0xa06a55], [18, "zinc", 0x9aa09c]],
+    mesh: [
+      [31.74, 121.11, 39.54], [32.08, 121.32, 39.63], [30.36, 124.1, 39.63],
+      [31.74, 121.11, 39.54], [30.36, 124.1, 39.63], [24.07, 120.21, 37.96],
+      [31.74, 121.11, 39.54], [24.07, 120.21, 37.96], [29.45, 112.84, 38.12],
+      [31.74, 121.11, 39.54], [29.45, 112.84, 38.12], [34.81, 116.15, 39.54],
+      [35.68, 112.46, 39.9], [40.36, 115.35, 42.1], [34.54, 124.75, 42.1],
+      [35.68, 112.46, 39.9], [34.54, 124.75, 42.1], [29.87, 121.86, 39.9],
+      [40.36, 115.35, 42.1], [45.25, 118.38, 39.8], [39.43, 127.78, 39.8],
+      [40.36, 115.35, 42.1], [39.43, 127.78, 39.8], [34.54, 124.75, 42.1],
+      [36.21, 113.88, 35.65], [34.32, 116.94, 36.33], [29.04, 113.68, 36.33],
+      [36.21, 113.88, 35.65], [29.04, 113.68, 36.33], [31.43, 109.83, 35.47],
+      [36.21, 113.88, 35.65], [31.43, 109.83, 35.47], [36.95, 113.25, 35.47],
+      [36.21, 113.88, 35.65], [36.95, 113.25, 35.47], [36.47, 114.04, 35.65],
+      [44.27, 118.06, 36.14], [46.73, 119.59, 35.04], [41.39, 128.22, 35.04],
+      [44.27, 118.06, 36.14], [41.39, 128.22, 35.04], [38.93, 126.7, 36.14],
+      [24.33, 119.41, 30.36], [27.64, 121.46, 30.36], [25.48, 124.96, 29.66],
+      [24.33, 119.41, 30.36], [25.48, 124.96, 29.66], [22.16, 122.91, 29.66],
+      [27.64, 121.46, 30.36], [29.0, 122.3, 30.36], [26.84, 125.81, 29.66],
+      [27.64, 121.46, 30.36], [26.84, 125.81, 29.66], [25.48, 124.96, 29.66],
+    ],
+  },
   // 4: the garage now runs 4 m further south over an open shelter (tD2nWT, taBQjS, 2024).
   BATIMENT0000000216583890: {
     ring: [[-58.5, 48.8], [-56.35, 56.75], [-52.15, 55.75], [-48.25, 54.8], [-50.05, 47.75], [-54.05, 48.2]],
@@ -265,7 +296,8 @@ export function insetWalls(geo) {
       const kept = (rebuilt.keep ?? []).flatMap((i) => Array.from(roof.mesh.slice(i * 9, i * 9 + 9)));
       roof.mesh = [...rebuilt.mesh.flat(), ...kept];
       roof.eaves = [];
-      refit(ring, ring.map((_, i) => i), roof.mesh, roof.wallJoins?.[0], scan?.wall);
+      if (rebuilt.runs) Object.assign(roof, { materialRuns: rebuilt.runs, steps: [], overhang: rebuilt.rafters ?? true });
+      refit(ring, ring.map((_, i) => i), roof.mesh, roof.wallJoins?.[0], scan?.wall, rebuilt.low);
       continue;
     }
     if (!roof?.mesh || building[6] || (roof.overhang && !measured)) continue;

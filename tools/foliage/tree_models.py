@@ -16,8 +16,8 @@ SPECIES = [
     dict(name="broad_d", kind="broad", seed=43, width=0.68, base=0.09, top=0.44),
     dict(name="larch_a", kind="larch", seed=53, width=0.44, base=0.08),
     dict(name="larch_b", kind="larch", seed=67, width=0.50, base=0.05),
-    # Garden shrubs (lilac, hazel, cotoneaster): arching shoots from the ground, uneven top, sky between them.
-    dict(name="bush", kind="broad", form="shrub", seed=71, width=1.02, base=0.0, leaves=17000, leaf=0.030),
+    # Garden shrubs (lilac, hazel, cotoneaster, rose): leafy down to the grass, uneven bosses, short twigs out of the outline.
+    dict(name="bush", kind="broad", form="shrub", seed=71, width=1.02, base=0.0, leaves=42000, leaf=0.0205),
     # Late October in the orchards: old fruit trees and ashes with a few leaves left on fine twigs.
     dict(name="bare", kind="broad", seed=83, width=0.80, base=0.14, top=0.52, leaves=2600, leaf=0.0085, twigs=3),
     dict(name="willow", kind="broad", form="willow", seed=97, width=0.92, base=0.16, leaves=78000, leaf=0.0130),
@@ -71,45 +71,71 @@ def willow_skeleton(sp):
 
 
 def shrub_skeleton(sp):
-    """Unclipped shrub: stems fanning out of the ground, each with side shoots; the leaves follow them."""
+    """Unclipped shrub: crooked stems hidden behind a coat of short leafy twigs that turn every way, down to the ground."""
     rng = np.random.default_rng(sp["seed"])
     w = sp["width"] / 2
     seg, strands = [], []
-    for i in range(58):
-        az = i * 2.39996 + rng.normal() * 0.3
+    phase = rng.uniform(0, 2 * np.pi, 4)
+
+    def outline(az, up):
+        """Reach of the crown, 1 = `w`, in the direction `az` at the height `up`: bosses, not a dome."""
+        lump = 0.13 * np.sin(3 * az + phase[0] + up * 5) + 0.10 * np.sin(5 * az + phase[1] - up * 9) + 0.07 * np.sin(8 * az + phase[2] + up * 14)
+        return (0.80 + lump) * np.sqrt(max(0.0, 1 - max(0.0, (up - 0.36) / 0.60) ** 2.3)) * (0.80 + 0.20 * min(1, up / 0.22))
+
+    t = np.linspace(0, 1, 9)
+    for i in range(34):
+        az = i * 2.39996 + rng.normal() * 0.35
+        up = rng.uniform(0.25, 0.86)
         d = np.array([np.cos(az), 0, np.sin(az)])
-        reach = w * rng.uniform(0.05, 1.0) ** 0.8
-        tall = rng.uniform(0.55, 1.0) * (1 - 0.52 * (reach / w) ** 2)
-        t = np.linspace(0, 1, 9)
-        side = np.array([-d[2], 0, d[0]]) * rng.normal() * 0.06
-        q = d * (min(reach, w * rng.uniform(0.04, 0.45)) + max(0, reach - w * 0.25) * t ** 1.7)[:, None] + np.array([0, 1, 0]) * (tall * np.sin(t * np.pi * 0.5) ** 0.9)[:, None] + side * (t ** 2)[:, None]
+        reach = w * outline(az, up) * rng.uniform(0.30, 0.80)
+        q = d * (0.05 * w + reach * t ** 1.25)[:, None] + np.array([0, 1, 0]) * (up * np.sin(t * np.pi * 0.5) ** 0.95)[:, None]
+        q += np.cumsum(rng.normal(size=(9, 3)) * np.array([0.014, 0.004, 0.014]), 0) * t[:, None]
         for k in range(8):
-            r = 0.0075 * (1 - t[k]) + 0.0012
-            seg.append((q[k], q[k + 1], r, r * 0.85))
-        strands.append(np.stack([np.interp(np.linspace(0.5, 8, 9), np.arange(9), q[:, a]) for a in range(3)], 1))
-        for _ in range(11):
-            k = rng.uniform(0.3, 7.9)
+            r = 0.0052 * (1 - t[k]) + 0.0008
+            seg.append((q[k], q[k + 1], r, r * 0.86))
+        strands.append(np.stack([np.interp(np.linspace(3, 8, 9), np.arange(9), q[:, a]) for a in range(3)], 1))
+        for _ in range(9):
+            # Side branches: a third of them low, so that the foot is leafy too.
+            k = rng.uniform(0.6, 7.9) if rng.random() > 0.35 else rng.uniform(0.3, 3.0)
             a = q[int(k)] + (q[int(k) + 1] - q[int(k)]) * (k % 1)
-            out = norm(d * 0.5 + rng.normal(size=3) * 0.75 + np.array([0, 0.45, 0]))
-            long = rng.uniform(0.07, 0.24)
-            strands.append(a + out * (long * t)[:, None] - np.array([0, 1, 0]) * (0.05 * t ** 2)[:, None])
-    return seg, np.array(strands), rng
+            out = norm(d * rng.uniform(0.1, 0.9) + rng.normal(size=3) * np.array([0.8, 0.45, 0.8]) + np.array([0, 0.12, 0]))
+            long = rng.uniform(0.10, 0.26)
+            b = a + out * (long * t)[:, None] + np.array([0, 1, 0]) * (long * rng.uniform(-0.35, 0.25) * t ** 2)[:, None]
+            b[:, 1] = np.maximum(b[:, 1], 0.012 + 0.02 * t)
+            strands.append(b)
+            for _ in range(6):
+                k = rng.uniform(1.5, 7.9)
+                c = b[int(k)] + (b[int(k) + 1] - b[int(k)]) * (k % 1)
+                o = norm(out * 0.5 + rng.normal(size=3) * 0.8)
+                e = c + o * (rng.uniform(0.035, 0.11) * t)[:, None]
+                e[:, 1] = np.maximum(e[:, 1], 0.010)
+                strands.append(e)
+    strands = np.array(strands)
+    # Twigs that leave the outline are drawn back, but for a few long shoots.
+    end = strands[:, -1]
+    az, r = np.arctan2(end[:, 2], end[:, 0]), np.hypot(end[:, 0], end[:, 2])
+    allowed = np.array([w * outline(a, min(0.95, max(0.02, y))) for a, y in zip(az, end[:, 1])])
+    over = (r > allowed * 1.05) & (rng.random(len(r)) > 0.03)
+    return seg, strands[~over], rng
+
+
+SHRUB_LEAF = (0.012, 0.85)  # distance from the twig, freedom of the axis
 
 
 def strand_tree(sp):
     return (willow_skeleton if sp["form"] == "willow" else shrub_skeleton)(sp)
 
 
-def willow_leaves(strands, rng, count, size, loose=0.0045):
-    """Narrow leaves along the shoots: centres, axes, normals, lengths."""
+def willow_leaves(strands, rng, count, size, loose=0.0045, free=0.24):
+    """Leaves along the shoots: centres, axes, normals, lengths. `free`: how far they turn away from the shoot."""
     long = np.linalg.norm(strands[:, -1] - strands[:, 0], axis=1) ** 1.3
     i = rng.choice(len(strands), count, p=long / long.sum())
     s = rng.uniform(0.02, 1, count) * 7.99
     k = s.astype(int)
     a, b = strands[i, k], strands[i, k + 1]
     c = a + (b - a) * (s % 1)[:, None] + rng.normal(size=(count, 3)) * loose
-    ax = norm(norm(b - a) * 0.8 + rng.normal(size=(count, 3)) * 0.24)
-    return c, ax, norm(rng.normal(size=(count, 3)) + np.array([0, 0.3, 0])), size * rng.uniform(0.7, 1.25, count)
+    ax = norm(norm(b - a) * 0.8 + rng.normal(size=(count, 3)) * free)
+    return c, ax, norm(rng.normal(size=(count, 3)) + np.array([0, 0.3 if free < 0.5 else 0.9, 0])), size * rng.uniform(0.7, 1.25, count)
 
 
 def broad_skeleton(sp):
@@ -402,11 +428,11 @@ def realtime_broad(sp, cards, scale, sides, min_radius, leaf_uv=np.array([[0.25,
         seg, strands, rng = strand_tree(sp)
         leaves = willow_leaves(strands, rng, 30000, 0.01)[0]
         a, b = np.array([s[0] for s in seg]), np.array([s[1] for s in seg])
-        bark(out, a, b, np.array([s[2] for s in seg]), np.array([s[3] for s in seg]), sides + 1, visibility(b, leaves) * 0.8 + 0.1)
-        near, mid, cast = ((15000, 1.6), (5600, 2.5), (1500, 4.2)) if willow else ((8000, 1.35), (3000, 2.1), (500, 4.6))
+        bark(out, a, b, np.array([s[2] for s in seg]), np.array([s[3] for s in seg]), sides + 1, visibility(b, leaves) * (0.8 if willow else 0.16) + 0.1)
+        near, mid, cast = ((15000, 1.6), (5600, 2.5), (1500, 4.2)) if willow else ((15000, 1.3), (4600, 2.1), (700, 4.6))
         count, k = near if scale < 0.6 else mid if scale < 1 else cast
-        c, ax, n, s = willow_leaves(strands, rng, count, sp["leaf"], 0.0045 if willow else 0.011)
-        return leaf_mesh(out, c, ax, n, s * k, 0.21 if willow else 0.42, leaf_uv, 0.35 + 0.65 * visibility(c, leaves), cyc, rng)
+        c, ax, n, s = willow_leaves(strands, rng, count, sp["leaf"], *((0.0045,) if willow else SHRUB_LEAF))
+        return leaf_mesh(out, c, ax, n, s * k, 0.21 if willow else 0.62, leaf_uv, 0.35 + 0.65 * visibility(c, leaves), cyc, rng)
     else:
         P, par, rad, depth, rng = broad_skeleton(sp)
         leaves, _, _ = broad_leaves(P, depth, rng, sp["width"], cyc, count=30000)

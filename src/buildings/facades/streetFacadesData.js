@@ -1,5 +1,6 @@
 import { ground } from "../../world/grids.js";
 import { balconyHouseWalls } from "../landmarks/balconyHouse.js";
+import { porchHouseWalls } from "../landmarks/porchHouse.js";
 import { cornerBayWalls, roadShedWalls } from "../landmarks/roadShed.js";
 
 // Distance along the southwest wall of the lower Villard barn, opening radius, spring and rise.
@@ -60,10 +61,7 @@ export const streetFacades = {
     split:31.92,horizontal:true,masonry:()=>true,roof:0x767e76,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216583923:{number:137,wall:0xc5beb0,stone:0xb4b3ac,wood:0x957153,
     split:99,block:true,roof:0x6c7473,roofType:"zinc",plainRoof:true},
-  BATIMENT0000000216583891:{number:5,wall:0xdad0bf,stone:0xb4ac9f,wood:0x8f7362,
-    split:37.29,masonry:()=>false,plainRoof:true},
-  BATIMENT0000000216583892:{number:6,wall:0xd5ccbc,stone:0xb6ad9f,wood:0x8d735c,
-    split:e=>e.normal[1]>.49?38.57:39.06,masonry:()=>false,plainRoof:true},
+  BATIMENT0000000216583892:{number:6, stretches:porchHouseWalls, wall:0xbcaa9c, stone:0xb6ad9f, wood:0x978b80, plainRoof:true},
   BATIMENT0000000216586875:{number:142,wall:0xb4ad9b,stone:0xcdc8bc,wood:0xb0ab9c,
     split:(e,i)=>i===0?80.31:i===2?78.46:i===3?79.65:80.12,masonry:()=>true,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216586883:{number:93, wall:0xd8d4c4, wood:0x927458, roof:0x7d8993,

@@ -2,6 +2,8 @@ import * as T from "three";
 import { describe, expect, it } from "vitest";
 import { cutReplacedWalls, inset, subtract } from "../../src/buildings/wallCuts.js";
 import { groundWalls } from "../../src/buildings/wallFeet.js";
+import { bakeArchitectureAO } from "../../src/buildings/architectureAO.js";
+import { applyShade } from "../../src/buildings/shadeStore.js";
 
 /** Geometry of upright panels facing +z: [x0, y0, x1, y1, z]. Corners are not shared, as in the batches. */
 function panels(...list) {
@@ -86,5 +88,43 @@ describe("walls stand on the ground", () => {
 
   it("leaves the storeys over a passage", () => {
     expect(groundWalls([{ key: "boards", geometry: panels([0, 2.7, 6, 5, 0]) }], () => 0).count).toBe(0);
+  });
+});
+
+describe("shade of the walls", () => {
+  // Two halves of a façade, one of them cut below a window, on ground that climbs along it.
+  const ground = (x) => 0.1 * x;
+  const facade = () => [{ key: "plaster", geometry: panels([0, -1, 4, 6, 0], [4, -1, 8, 2, 0], [4, 2, 8, 6, 0]) }];
+  const shadeAt = (geometry, x, y) => {
+    const p = geometry.attributes.position, c = geometry.attributes.color, ix = geometry.index.array, v = [0, 1, 2].map(() => new T.Vector3()), at = new T.Vector3(x, y, 0), w = new T.Vector3();
+    for (let t = 0; t < ix.length; t += 3) {
+      v.forEach((q, k) => q.fromBufferAttribute(p, ix[t + k]));
+      if (!T.Triangle.containsPoint(at, ...v)) continue;
+      T.Triangle.getBarycoord(at, ...v, w);
+      return [0, 1, 2].reduce((sum, k) => sum + w.getComponent(k) * c.getX(ix[t + k]), 0);
+    }
+    return NaN;
+  };
+
+  it("fades within half a metre of the ground and leaves no seam between two pieces of a wall", () => {
+    const [entry] = facade();
+    bakeArchitectureAO([entry], ground);
+    expect(shadeAt(entry.geometry, 2, 3)).toBeCloseTo(0.5, 3);
+    expect(shadeAt(entry.geometry, 2, 0.25)).toBeLessThan(0.4);
+    for (const y of [0.5, 0.7, 1, 1.9, 3, 5]) expect(Math.abs(shadeAt(entry.geometry, 3.999, y) - shadeAt(entry.geometry, 4.001, y))).toBeLessThan(0.02);
+  });
+
+  it("is the same once stored, and is refused for other walls or another ground", () => {
+    const [live, stored, moved] = [facade(), facade(), facade()];
+    const file = bakeArchitectureAO(live, ground, true).buffer;
+    expect(applyShade(file, stored, ground)).toBe(true);
+    expect(stored[0].geometry.index.array).toEqual(live[0].geometry.index.array);
+    for (const [x, y] of [[1, 0.2], [3.3, 0.6], [6, 0.9], [6, 4]]) expect(shadeAt(stored[0].geometry, x, y)).toBeCloseTo(shadeAt(live[0].geometry, x, y), 2);
+    moved[0].geometry.attributes.position.array[0] += 0.2;
+    const before = moved[0].geometry.attributes.color.array.slice();
+    expect(applyShade(file, moved, ground)).toBe(false);
+    expect(applyShade(file, facade(), (x) => ground(x) + 0.1)).toBe(false);
+    expect(applyShade(null, facade(), ground)).toBe(false);
+    expect(moved[0].geometry.attributes.color.array).toEqual(before);
   });
 });

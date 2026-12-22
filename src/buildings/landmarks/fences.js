@@ -76,6 +76,7 @@ const STYLES = {
 // [style, polyline (x, z), options]
 export const FENCES = [
   // Kitchen garden of 57, on the wall along the lane (57:5).
+  ["mesh", [[119.4, 0.55], [121.2, 1.2], [122.9, 1.75], [125.0, 2.4]], { height: 1.2, post: 0x1a352c, wood: false }], // garden above the lane beside 78
   ["mesh", [[-113.1, 221.9], [-109.3, 225.4], [-104.6, 229.6], [-102.3, 231.3]], { height: 1.05, post: 0x4d4f48, wood: false }],
   // Garden of 51 along the lane: mesh on rusted angle posts, and the weathered pales before the house (51:1).
   ["mesh", [[-92.5, -116.9], [-88, -117.1], [-83.5, -117.3], [-79.6, -117.9]], { height: 1.15, post: 0x6b4032, wood: false }],

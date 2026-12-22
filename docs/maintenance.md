@@ -12,7 +12,7 @@ npm run build        # Bundle client + workers + compressed assets into dist/
 npm run preview      # Serve dist/ locally (http://localhost:4173/)
 npm run lint         # Run ESLint across src/, tests/unit/, scripts/*.mjs, configs
 npm test             # Run Vitest unit tests (tests/unit/)
-npm run audit:assets # Verify dist/ disk <= 41 MB, GH Pages wire <= 40 MB & assetHashes
+npm run audit:assets # Verify dist/ disk <= 58 MB, GH Pages wire <= 56 MB & assetHashes
 ```
 
 `vite.config.js` reads `VITE_BASE` (defaulting to `"./"` for portable relative `./chunks/...` output in `dist/index.html`), injects `__METADATA_HASH__` (10-char SHA-256 of `assets/data/metadata.json`) so all runtime asset fetches carry `?v=<hash>` cache-busting query parameters, and keeps `dist/` lean on disk (~11.6 MB) with `.bin.gz` payloads decoded natively via `DecompressionStream('gzip')`. Set `VITE_PRECOMPRESS=1` if you also need `.gz`/`.br` sidecar files for custom static servers.
@@ -78,7 +78,7 @@ One surface per wall and per slope, nothing laid over a wrong piece to hide it: 
 
 After any change to a building:
 
-1. `python tools/review/check_walls.py` on the built page: stacked walls, walls that end in the air, pieces through a roof, chimneys above theirs, windows behind a wall. The limits are the reviewed present state: lower them, never raise them.
+1. `python tools/review/check_walls.py` on the built page: stacked walls, walls that end in the air, pieces through a roof, chimneys above theirs, windows behind a wall, shade that jumps in the middle of a wall (pale or dark columns under the windows, diagonals). The limits are the reviewed present state: lower them, never raise them.
 2. Look at it from at least three directions, one of them from above, and compare with the photographs.
 3. Plaster stays clean: the wear of the materials has a ceiling (`WEAR`, `tests/unit/wear.test.js`). No streaks, no stains, no dark panel beside a light one.
 4. Windows, doors: use the functions above rather than boxes laid on the wall, otherwise they are not set in it.
@@ -130,7 +130,7 @@ Edit `qualityProfiles` (`pc-ultra`, `pc-high`, `pc-mid`, `pc-office`, `pc-low`, 
 ### Workers & Asset Baking (`src/workers/workerPool.js`, `scripts/build_assets.py`)
 
 - `getWorkerPool()` spawns `2–3` `terrainWorker.js` instances (`cores >= 6 ? 3 : 2`) plus `1` dedicated `forestWorker.js` and transfers vertex/matrix `ArrayBuffer`s zero-copy via `Transferable` lists.
-- `scripts/build_assets.py` controls WebP compression (`FOLIAGE_WEBP_QUALITY = 85`, `ALBEDO_WEBP_QUALITY = 87`, `MEADOW_WEBP_QUALITY = 90`, `alpine_*.webp` `q=88`), deterministic `.bin.gz` packing, SHA-256 `assetHashes` generation in `assets/data/metadata.json`, and enforces lean `dist/` disk (`<= 41 MB`) & GitHub Pages wire (`<= 40 MB`) budgets via `--audit-dist`.
+- `scripts/build_assets.py` controls WebP compression (`FOLIAGE_WEBP_QUALITY = 85`, `ALBEDO_WEBP_QUALITY = 87`, `MEADOW_WEBP_QUALITY = 90`, `alpine_*.webp` `q=88`), deterministic `.bin.gz` packing, SHA-256 `assetHashes` generation in `assets/data/metadata.json`, and enforces lean `dist/` disk (`<= 58 MB`) & GitHub Pages wire (`<= 56 MB`) budgets via `--audit-dist`.
 
 ## Tuning Graphics & Visuals
 
@@ -184,8 +184,9 @@ Walls, roofs, trees and props get their sun shadows from the shadow maps (the gr
 2. **Sun direction changed:** change both `sunDirection` (`src/world/grids.js`) and `SUN_DIRECTION` (`scripts/build_assets.py`), then re-run `--bake-alpine`, `bake_relief.py`, `bake_sky.py` and the Blender tree bake. `npm test` fails if they disagree or if one of these bakes was made for another sun.
 3. **New or moved shadow casters** (buildings, landmarks, props, trees): `castShadow = true`, placed under `stageGroup`, and visible whatever the camera position (shadow maps and the bake only see visible objects; trees use LOD-independent casters from `treeSystem.ensureShadowCasters()`). Add them before the first frame (Stage 1) or call `lighting.invalidateShadows()` afterwards, as Stage 2 and `contextBuildings.onBuilt` do; otherwise the bake and the fixed cascades keep the old shadows.
 4. **Coverage:** every detailed building must lie in `VILLAGE_REGION` ([`src/world/lighting.js`](../src/world/lighting.js)) or a site page of `sunBakePages()` (`npm test` checks the 176 `near=1` buildings). A new remote site needing fine ground shadows gets its own page (at most `SUN_BAKE_MAX_PAGES = 5`, the shader's loop bound); the test also checks that every profile's atlas still holds all pages with a village texel ≤ 0.31 m.
-5. **New ground receivers:** only the terrain meshes (`material === terrainMat`, `setBakeSource()` in `src/main.js`) read the bake; any other receiver uses the realtime cascades.
-6. **Verify:** `npm test`; open `?debug` and read the console line `[sun bake] N tiles, village texel X m, T ms`; take before/after captures on `pc-high` and `phone-low` of at least the village, house, church, chapel (La Salette), cross and cupule-stone views, and check there are no missing, floating or misplaced shadows.
+5. **Buildings, or the ground beside them, changed:** `npm run build && python scripts/bake_wall_shade.py && npm run build`, then commit `assets/data/wall-shade-{rich,light}.bin.gz` and `metadata.json`. `?debug` says `[wall shade] stored` when the files match the geometry; otherwise the page computes the shade itself, correct but 4 s longer on a desktop (`--check` tests both files).
+6. **New ground receivers:** only the terrain meshes (`material === terrainMat`, `setBakeSource()` in `src/main.js`) read the bake; any other receiver uses the realtime cascades.
+7. **Verify:** `npm test`; open `?debug` and read the console line `[sun bake] N tiles, village texel X m, T ms`; take before/after captures on `pc-high` and `phone-low` of at least the village, house, church, chapel (La Salette), cross and cupule-stone views, and check there are no missing, floating or misplaced shadows.
 
 ## Asset Pipeline (`scripts/`)
 
@@ -195,7 +196,8 @@ Walls, roofs, trees and props get their sun shadows from the shadow maps (the gr
 - **`python scripts/build_assets.py --bake-wide-patches`** — Re-bakes `assets/textures/wide_patches.webp` terrain/asphalt detail noise and refreshes `assetHashes`.
 - **`python scripts/build_assets.py --bake-normals`** — Re-bakes hybrid tangent-space `*_normal.webp` and `*_roughness.webp` material maps and refreshes `assetHashes`.
 - **`python scripts/build_assets.py --bake-alpine`** — Recomputes raymarched alpine shadow/horizon and valley AO textures (`alpine_*.webp` at `q=88`) for `SUN_DIRECTION`, writes `scripts/alpine-bake-stamp.json` (hashes of the terrain grids and maps, checked by `npm test`) and refreshes `assetHashes`. **Mandatory after any terrain relief or sun change** (see [Precomputed Lighting & Shadows](#precomputed-lighting--shadows--mandatory-check)). The bake is deterministic: unchanged inputs give byte-identical maps.
-- **`python scripts/build_assets.py --audit-dist`** — Audits `dist/` disk footprint (`<= 41 MB`; about 21 MB of it is only fetched by pc-mid and up), GitHub Pages wire transfer (`<= 40 MB` with zero `Content-Encoding` on `.bin.gz` / `.webp`), and SHA-256 `assetHashes` integrity.
+- **`python scripts/bake_wall_shade.py`** — Stores the shade of the buildings on themselves (contact with the ground, eaves, corners) and the way the large walls are divided for it, for the two sets of materials of the profiles (`src/buildings/shadeStore.js`). Reads the built page, so it runs between two `npm run build`.
+- **`python scripts/build_assets.py --audit-dist`** — Audits `dist/` disk footprint (`<= 58 MB`; about 21 MB of it is only fetched by pc-mid and up), GitHub Pages wire transfer (`<= 56 MB` with zero `Content-Encoding` on `.bin.gz` / `.webp`), and SHA-256 `assetHashes` integrity.
 
 ## QA and Review Tooling
 

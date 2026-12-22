@@ -67,6 +67,7 @@ import {
 } from "./buildings/batch.js";
 import { removeCoveredFaces } from "./buildings/coveredFaces.js";
 import { bakeArchitectureAO } from "./buildings/architectureAO.js";
+import { applyShade, shadeFile } from "./buildings/shadeStore.js";
 import { cutOpenings, cutReplacedWalls } from "./buildings/wallCuts.js";
 import { trimAtRoofs } from "./buildings/roofTrims.js";
 import { groundWalls } from "./buildings/wallFeet.js";
@@ -250,6 +251,11 @@ async function init() {
     // Baked trees (profiles with `bakedTrees`) or the leaf-card trees of the lighter ones.
     const bakedForest = () =>
       quality.bakedTrees ? { sun: sunDirection.toArray(), forestStep: quality.bakedTrees.forestStep } : null;
+    // `?debug&shade=live` leaves the stored shade of the walls aside and keeps a new one for scripts/bake_wall_shade.py;
+    // `shade=none` leaves the walls whole and unshaded (tools/review/check_walls.py).
+    const query = new URLSearchParams(location.search), debug = query.has("debug"), shadeMode = debug ? query.get("shade") : null;
+    const storedShade = shadeMode ? null : fetchArrayBuffer(assetUrl(shadeFile(Boolean(quality.groundLayers)))).catch(() => null);
+    let wallShade = null;
     const foliageImagesPromise = quality.bakedTrees ? null : metadataPromise.then(() => preloadFoliageImages());
     // Kick off forestWorker surveyed tree generation immediately so it overlaps Stage 1 CPU work.
     const surveyedPromise = gridsSyncedPromise.then(() =>
@@ -460,11 +466,14 @@ async function init() {
     await slice();
     const replaced = removeCoveredFaces(builtEntries);
     const cut = cutReplacedWalls(builtEntries);
-    if (new URLSearchParams(location.search).has("debug")) {
+    if (debug) {
       console.info(`[walls] ${Math.round(grounded.length)} m carried down to the ground, ${trimmed.count} faces cut level with the roofs, ${trimmed.stacks} stacks set down, ${Math.round(replaced.area)} m2 of covered faces removed, ` +
         `${Math.round(cut.area)} m2 cut out behind panels, ${openings.length} of ${windows.length} windows set in masonry, ${alone} without a wall, ${Math.round(performance.now() - started)} ms`);
     }
-    bakeArchitectureAO(builtEntries, ground);
+    await slice();
+    const stored = await storedShade, shadeStarted = performance.now(), upToDate = applyShade(stored, builtEntries, ground);
+    if (!upToDate && shadeMode !== "none") wallShade = bakeArchitectureAO(builtEntries, ground, shadeMode === "live");
+    if (debug) console.info(`[wall shade] ${upToDate ? "stored" : "computed (scripts/bake_wall_shade.py stores it)"}, ${Math.round(performance.now() - shadeStarted)} ms`);
     cutOpenings(builtEntries, openings);
     for (const { key, batch, geometry } of builtEntries) {
       await slice();
@@ -913,6 +922,7 @@ async function init() {
         governor,
         cameraState,
         THREE: T,
+        wallShade,
       });
     }
 

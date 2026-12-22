@@ -6,12 +6,16 @@ import { boardWall } from "../facades/helpers.js";
 import { beam, box, fixtureBox, openGlazing, segment } from "../primitives.js";
 
 const PARAPET = 68.3, GLASS = 70.75, STREET_BAY = 1.75, PASSAGE_BAY = 2.72, LANDING = 66.7, SILL = 67.7;
-const PLANK = 0x7d7067, DARK = 0x4a3a30, GREY = 0x777a7b, LOFT = 0x725242;
+const PLANK = 0x7d7067, DARK = 0x4a3a30, GREY = 0x777a7b, LOFT = 0x725242, PEACH = 0xa38d77;
 
 /** Walls of 78 at the corner of the passage: a parapet and the opening of the bay, grey cement around it. */
 export function cornerBayWalls(e, i) {
-  // East house: peach render between the grey ground storey and the boards of the loft.
-  if (i >= 5 && i <= 9) return [{ to: e.len, bands: [[66.86, "plaster", GREY], [i < 7 ? 99 : 71.9, "plaster", 0xd6ab88], [99, "timber", LOFT]] }];
+  // East house: peach render between the ground storey (gardenCorner.js) and the boards of the loft.
+  // Behind the thick part of the ground storey that reaches up to the balcony, the wall starts at its floor.
+  const reach = [e.len, 1.2][i - 5] ?? 0;
+  if (i >= 5 && i <= 9) return [{ to: reach, bands: [[66.78, null], [66.86, "plaster", GREY], [i < 7 ? 99 : 71.9, "plaster", PEACH], [99, "timber", LOFT]] }, { to: e.len, bands: [[66.1, null], [66.86, "plaster", GREY], [i < 7 ? 99 : 71.9, "plaster", PEACH], [99, "timber", LOFT]] }];
+  // Its side on the garden path is peach down to the ground.
+  if (i === 4) return [{ to: e.len, bands: [[99, "plaster", PEACH]] }];
   // Rubble laid bare under the concrete balcony, where the cement was hacked off.
   if (i === 13) {
     const plain = [[71.75, "plaster", GREY], [99, "timber", LOFT]];

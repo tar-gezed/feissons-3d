@@ -134,8 +134,9 @@ export function addVillardComplex(ctx = null) {
       const ySplit = 31.82;
       const split = tops.map((h, i) => Math.min(h, Math.max([baseA, baseB][i] + 0.5, ySplit)));
       // Lower cement-grey plaster walls + darker concrete base skirt + floor slab bands
-      facadePanel(e, "plaster", 0, e.len, baseA, baseB, split[0], split[1], color(0xc9c2b4));
-      facadePanel(e, "plaster", 0, e.len, baseA, baseB, Math.min(split[0], baseA + 1.15), Math.min(split[1], baseB + 1.15), color(0xb0aaa0), 0.015);
+      const skirt = [Math.min(split[0], baseA + 1.15), Math.min(split[1], baseB + 1.15)];
+      facadePanel(e, "plaster", 0, e.len, baseA, baseB, skirt[0], skirt[1], color(0xb0aaa0));
+      facadePanel(e, "plaster", 0, e.len, skirt[0], skirt[1], split[0], split[1], color(0xc9c2b4));
       // Upper dark-brown vertical timber cladding (bardage) above y = 31.82
       if (tops[0] > split[0] + 0.04 || tops[1] > split[1] + 0.04) {
         facadePanel(e, "timber", 0, e.len, split[0], split[1], tops[0], tops[1], color(0x5d3726), 0, false);

@@ -159,8 +159,8 @@ def make_broad(sp):
         a, b = strands[:, :-1].reshape(-1, 3), strands[:, 1:].reshape(-1, 3)
         V, _, F = tm.tubes(a, b, np.full(len(a), 0.0006), np.full(len(a), 0.0005), 3)
         mesh_object("shoots", V, F, "bark")
-        c, ax, n, s = tm.willow_leaves(strands, rng, sp["leaves"], sp["leaf"], 0.0045 if willow else 0.011)
-        V, F = leaf_quads(c, ax, n, s * 1.5, s * 0.36, 0.2) if willow else leaf_quads(c, ax, n, s * 1.25, s * 0.8, 0.35)
+        c, ax, n, s = tm.willow_leaves(strands, rng, sp["leaves"], sp["leaf"], *((0.0045,) if willow else tm.SHRUB_LEAF))
+        V, F = leaf_quads(c, ax, n, s * 1.5, s * 0.36, 0.2) if willow else leaf_quads(c, ax, n, s * 1.25, s * 0.95, 0.35)
         k = np.clip(rng.normal(1.05, 0.18, len(c)), 0.6, 1.6)[:, None]
         mesh_object("leaves", V, F, "broad", np.repeat(k * (1 + rng.normal(0, 0.08, (len(c), 1)) * np.array([[1.3, 0.4, 0.0]])), 4, 0))
         return

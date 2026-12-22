@@ -670,6 +670,8 @@ export const reconstructedFacades = {
 
 // Chimneys and vents identified in the panoramas and classified LiDAR.
 export const reconstructedRoofFixtures = {
+  // 6: rendered stack by the ridge, steel flue on the slope of the car port (PCRS, kfnzgX).
+  BATIMENT0000000216583892: [[36.95, 120.0, 41.7, 42.95, 0.6, "plaster", 0xa79788], [35.1, 118.25, 40.7, 42.9, 0.3, "zinc", 0x8c9089]],
   [carpentryWorkshopId]: [[13.8, 29.7, 51.44, 52.02, 0.33, "zinc", 0x8c9089]],
   BATIMENT0000000216586890: [
     [-117.38, -124.17, 90.86, 92.43, 0.62, "plaster", 0xa3a19a],
@@ -736,11 +738,6 @@ export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, sp
   if (fid === "BATIMENT0000000216586893" && e.normal[1] < -0.9) {
     if (i === 6) fixtureBox(e, "timber", e.len * 0.6, low + 1.32, 0.068, 1.56, 2.64, 0.12, 0x625a4e);
     if (i === 7) fixtureBox(e, "timber", e.len * 0.5, height - 0.73, 0.067, 0.52, 0.42, 0.1, 0x4b463f);
-    return true;
-  }
-  if (fid === "BATIMENT0000000216583892" && i === 4) {
-    windowFrame(e, e.len * 0.67, low + 4.05, 0.7, 0.86, color(0x795044), false);
-    fixtureBox(e, "timber", e.len * 0.68, low + 1.03, 0.072, 0.9, 2.06, 0.13, 0x82513b);
     return true;
   }
   if (fid === "BATIMENT0000000216586898" && i === 10) {

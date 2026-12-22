@@ -283,6 +283,16 @@ export const terrainEdits = [
   // bank starts level with its top (Street View, landmarks/roadside.js).
   { width: 1.5, feather: 0.5, points: [[-83.4, 236.3, -8.1], [-80.0, 234.9, -7.8], [-76.6, 232.1, -7.05], [-74.6, 231.2, -6.75]] },
   { width: 1.0, feather: 0.9, points: [[-83.2, 233.7, -6.45], [-81.3, 232.4, -6.2], [-77.8, 229.6, -5.6], [-75.4, 228.7, -5.55]] },
+  // House 6: the lane runs level into the car port; steps go down to the yard along the porch (landmarks/porchHouse.js).
+  { width: 1.7, feather: 0.5, points: [[31.00, 110.33, 32.57], [33.81, 112.07, 32.58], [36.36, 113.64, 32.58], [47.35, 120.21, 32.55]] },
+  { width: 1.1, feather: 0.6, points: [[46.04, 120.87, 32.0], [44.01, 124.14, 29.72], [43.83, 124.44, 29.92], [43.07, 125.67, 29.9]] },
+  // Garden above the lane beside 78 (landmarks/gardenCorner.js): the earth behind its wall, then the path along the
+  // house and the verge at the foot of the wall, both level with the road.
+  { width: 0.95, feather: 0.5, points: [[117.64, -3.41, 64.7], [117.41, -1.99, 64.72], [117.85, -0.65, 64.6], [118.58, 0.33, 64.45], [119.96, 1.17, 64.35], [122.84, 1.87, 64.35], [124.91, 2.54, 64.35], [127.05, 3.13, 64.3]] },
+  { width: 1.25, feather: 0.7, points: [[117.05, -4.55, 63.75], [117.9, -6.1, 64.05], [119.3, -8.7, 64.6]] },
+  { width: 1.3, feather: 0.1, points: [[115.3, -1.4, 63.25], [115.75, -1.95, 63.32], [116.55, -3.6, 63.6], [117.05, -4.55, 63.75]] },
+  { width: 1.3, feather: 0.3, points: [[115.7, -1.7, 63.28], [116.1, -0.5, 63.22], [116.7, 0.6, 63.17]] },
+  { width: 0.95, feather: 0.04, points: [[116.61, -3.58, 63.5], [116.34, -1.91, 63.3], [116.9, -0.17, 63.2], [117.86, 1.13, 63.15], [119.56, 2.15, 63.2], [122.55, 2.88, 63.3], [124.61, 3.55, 63.3], [126.77, 4.14, 63.3]] },
   // 141: the LiDAR took the shed for ground; the bank only climbs along its east wall (Street View).
   { width: 4.4, feather: 0.9, points: [[132.9, 7.0, 63.35], [133.6, 3.4, 64.05], [134.6, -1.4, 65.1]] },
   { width: 4.2, feather: 0.3, points: [[-52.3, -55.4, 68.5], [-42.2, -55.9, 68.25]] },
@@ -350,6 +360,7 @@ export const finePatches = [
   ["roadsideCarPark", [-58, 32, -30, 42.5], 0.2],
   ["roadsideSchoolBay", [-44, 8, -34, 18], 0.2],
   ["roadsideRockWall", [-64.5, 0, -48.5, 14], 0.2],
+  ["roadsideGardenWall", [113.5, -11, 129, 6], 0.2],
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */

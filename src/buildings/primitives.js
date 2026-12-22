@@ -243,6 +243,35 @@ export function panelDoor(edge, u, b, w, h, wood) {
   }, null]);
 }
 
+/** Closed shutters set in their opening: red frames and bars round pale panels, as many columns per leaf. */
+export function latticeShutters(edge, u, y, w, h, frame, pane, { leaves = 2, columns = 2, rows = 4, band = null, sill = null } = {}) {
+  const front = 0.09, leaf = w / leaves;
+  setWindow(edge, u, y, w, h, 0, front, [() => {
+    for (let i = 0; i < leaves; i++) {
+      const c = u - w / 2 + leaf * (i + 0.5), wide = leaf - 0.012, bar = 0.055, side = 0.075;
+      fixtureBox(edge, "paint", c, y, front - 0.045, wide, h - 0.01, 0.03, pane);
+      for (const s of [-1, 1]) {
+        fixtureBox(edge, "paint", c + s * (wide - side) / 2, y, front - 0.02, side, h - 0.01, 0.04, frame);
+        fixtureBox(edge, "paint", c, y + s * (h - 0.01 - side) / 2, front - 0.02, wide - 2 * side, side, 0.04, frame);
+      }
+      for (let k = 1; k < columns; k++) fixtureBox(edge, "paint", c - wide / 2 + (wide * k) / columns, y, front - 0.022, bar, h - 2 * side, 0.03, frame);
+      for (let k = 1; k < rows; k++) fixtureBox(edge, "paint", c, y - h / 2 + (h * k) / rows, front - 0.024, wide - 2 * side, bar, 0.03, frame);
+      for (const v of [-0.32, 0.32]) fixtureBox(edge, "iron", c + (i || leaves === 1 ? 1 : -1) * (wide / 2 - 0.05), y + h * v, front + 0.004, 0.09, 0.04, 0.012, frame);
+    }
+  }, sill], band);
+}
+
+/** Tilting garage door of narrow ribs with its handle, foot at `b`. */
+export function ribbedDoor(edge, u, b, w, h, shade, band = null) {
+  const front = 0.06, ribs = Math.round(w / 0.095);
+  setWindow(edge, u, b + h / 2, w, h, 0, front, [() => {
+    fixtureBox(edge, "paint", u, b + h / 2, front - 0.04, w, h, 0.03, color(shade).multiplyScalar(0.72));
+    for (let k = 0; k < ribs; k++) fixtureBox(edge, "paint", u - w / 2 + (w * (k + 0.5)) / ribs, b + h / 2, front - 0.02, w / ribs - 0.014, h - 0.03, 0.026, shade);
+    for (const [x, y, sx, sy] of [[-w * 0.17, h * 0.88, w * 0.32, 0.018], [-w * 0.335, h * 0.44, 0.016, h * 0.88], [-w * 0.01, h * 0.44, 0.016, h * 0.88]]) fixtureBox(edge, "iron", u - x, b + y, front - 0.004, sx, sy, 0.008, 0x3f3f33);
+    fixtureBox(edge, "iron", u + w * 0.05, b + 1.02, front + 0.015, 0.13, 0.035, 0.03, 0x22221f);
+  }, null], band);
+}
+
 /** `band`: { side, shade } of a painted surround, level with the wall, which is cut round it (windowRecess.js). */
 export function windowFrame(edge, w, y, ww, hh, wood, shutters = false, band = null) {
   setWindow(edge, w, y, ww, hh, 0.075, 0.13, [

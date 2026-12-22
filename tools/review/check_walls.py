@@ -1,5 +1,6 @@
 """Checks the buildings of the whole village in the built page (dist/): no wall behind another one, none that ends in
-the air, nothing that comes out of a roof, no chimney above its roof, no window behind its wall.
+the air, nothing that comes out of a roof, no chimney above its roof, no window behind its wall,
+no shade that jumps in the middle of a wall.
 
     python tools/review/check_walls.py        exits with 1 and lists the places when a limit is passed
     python tools/review/check_walls.py x,z,r  also lists every place less than r metres from x,z
@@ -20,9 +21,11 @@ CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 WALLS = {"plaster", "aged", "limed", "masonry", "block", "boards", "stone", "cleanPlaster"}
 VILLAGE = 420
 LIMITS = {
-    "touching (under 9 cm)": 97, "plates (9 to 45 cm)": 252, "hanging edges": 7,
+    "touching (under 9 cm)": 57, "plates (9 to 45 cm)": 127, "hanging edges": 3.5,
     # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
-    "pieces through a roof": 240, "stacks above their roof": 12, "windows behind a wall": 15,
+    "pieces through a roof": 171, "stacks above their roof": 12, "windows behind a wall": 15,
+    # Metres of upright cuts where the baked shade jumps: pale or dark columns under the windows, diagonals on a wall.
+    "seams in the shade": 820,
 }
 
 
@@ -33,11 +36,19 @@ def main() -> int:
     with open_target_url(str(ROOT / "dist")) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         page = browser.new_page(viewport={"width": 640, "height": 400})
-        page.goto(with_query_params(base, quality="pc-high", debug="1"), timeout=120000)
-        page.wait_for_function("window.alpine?.ready && window.alpine?.stage2Ready", timeout=180000)
+
+        def load(**options):
+            page.goto(with_query_params(base, quality="pc-high", debug="1", **options), timeout=120000)
+            page.wait_for_function("window.alpine?.ready && window.alpine?.stage2Ready", timeout=180000)
+
+        # Walls in one piece: the shade divides them, and the pieces would each count.
+        load(shade="none")
         places = json.loads(page.evaluate(stacked))["places"]
         edges = json.loads(page.evaluate(hanging))
-        pierced, lifted, blind = [json.loads(page.evaluate((here / f"{name}.js").read_text(encoding="utf8"))) for name in ("through_roofs", "floating_stacks", "blind_windows")]
+        pierced, lifted = [json.loads(page.evaluate((here / f"{name}.js").read_text(encoding="utf8"))) for name in ("through_roofs", "floating_stacks")]
+        load()
+        blind = json.loads(page.evaluate((here / "blind_windows.js").read_text(encoding="utf8")))
+        seams = json.loads(page.evaluate((here / "shade_seams.js").read_text(encoding="utf8")))
         browser.close()
     found = {name: [] for name in LIMITS}
     for name, area, gap, y, x, z, *_ in places:
@@ -56,6 +67,8 @@ def main() -> int:
     for name, _count, gap, x, y, z, *_ in blind:
         if name in WALLS:
             found["windows behind a wall"].append((1, f"{name}, {gap:.2f} m, at {x:.0f},{y:.0f},{z:.0f}"))
+    for name, length, jump, x, y, z in seams:
+        found["seams in the shade"].append((length, f"{name}, {jump * 100:.0f} %, at {x:.0f},{y:.0f},{z:.0f}"))
     near = [float(v) for v in sys.argv[1].split(",")] if len(sys.argv) > 1 else None
     failed = False
     for name, items in found.items():

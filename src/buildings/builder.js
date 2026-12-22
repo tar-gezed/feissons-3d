@@ -261,7 +261,7 @@ export async function addBuildings(ctx = null, list = null) {
         }
         const stretches=j===0?street?.stretches?.(e,i):null;
         if(stretches){drawStretches(e,spans,stretches,groundA,groundB);continue;}
-        if(close&&street?.floor==null){
+        if(close&&streetFloor==null){
           const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===151||street?.number===45||lodging==="yodine";
           const material=plasterFoot?"plaster":concreteBlock?"block":"stone";
           const shade=street?.plainFoot?lowerColor:plasterFoot?color(street?.number===151?0xc9c5b5:0xd9d2bf):stone;

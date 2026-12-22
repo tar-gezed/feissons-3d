@@ -567,9 +567,10 @@ diffuseColor.rgb=diffuse*mix(mJoint,mStone,mBare)*(.92+.34*sTone.g);
 // The light of the sky comes from above: each stone shades the joint below it.
 diffuseColor.rgb*=clamp(1.-(mS.b-.5)*mix(2.6,1.1,mNew),.22,1.14);
 // Remains of the lime render that once covered the wall.
-float mRender=smoothstep(.74,.86,sTone.r+(.65-mS.a)*.16+(mS.r-.5)*.05)*(sFlat?0.:.9);
-diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.68,.645,.585)*(.70+.45*sDrip.r),mRender);
-sSlope=((mS.gb-.5)*mix(3.6,1.7,mNew)*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.gb-.5)*.6)*(1.-mRender*.75);`,
+vec4 mCoat=texture(uGroundLayers,vec3(sUV*.62,5.));
+float mRender=smoothstep(.77,.83,sTone.r+(.65-mS.a)*.16+(mS.r-.5)*.05+(mCoat.r-.5)*.10)*(sFlat?0.:.9);
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.60,.575,.53)*(.62+.42*mCoat.r+.24*mFine.r),mRender);
+sSlope=((mS.gb-.5)*mix(3.6,1.7,mNew)*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.gb-.5)*.6)*(1.-mRender)+((mCoat.gb-.5)*.9+(mFine.gb-.5)*.5)*mRender;`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Rubble under a lime render rubbed back to the faces of the stones ("pierres vues"). The whiter the

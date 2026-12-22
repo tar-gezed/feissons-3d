@@ -2,25 +2,25 @@
 // behind it: that part of the wall is cut out of its own polygon. Only a narrow lap is left all round, where the
 // panel is fixed, so that nobody can look into the house through the joint.
 
-import { area2, clip, frameOf, readPanels, rebuild, surfaceOf } from "./wallPanels.js";
+import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "./wallPanels.js";
 
 const NEAR = 0.0015, REACH = 0.13;
 const LAP = 0.03;
 const COVER_AREA = 0.15, CUT_AREA = 0.08; // square metres
-const OPENING_AREA = 0.02;
+const OPENING_AREA = 0.0005; // the shade leaves small pieces, and one of them across a pane would show
 const CELL = 2;
 /** A wall this far in front of the depth given for an opening is still cut. */
 export const LEVEL = 0.03;
 const walls = new Set(["plaster", "aged", "limed", "stone", "masonry", "block", "boards", "homePlaster"]);
 const covers = new Set([...walls, "timber", "paint", "zinc", "rustedZinc"]);
 
-/** A convex counter-clockwise polygon moved in by `margin` on every side; null when nothing is left of it. */
+/** A convex counter-clockwise polygon moved in by `margin`, one for all sides or one each; null when nothing is left of it. */
 export function inset(points, margin) {
   let inner = points;
   points.forEach((p, i) => {
     const q = points[(i + 1) % points.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (l < 1e-6 || inner.length < 3) return;
-    const nx = (-(q[1] - p[1]) / l) * margin, ny = ((q[0] - p[0]) / l) * margin;
+    const m = margin[i] ?? margin, nx = (-(q[1] - p[1]) / l) * m, ny = ((q[0] - p[0]) / l) * m;
     inner = clip(inner, [p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], 1);
   });
   return inner.length >= 3 && area2(inner) > 1e-4 ? inner : null;
@@ -77,7 +77,7 @@ function cutWalls(panels, cut) {
       return;
     }
     if (!edits.has(wall.geometry)) edits.set(wall.geometry, []);
-    edits.get(wall.geometry).push({ wall, pieces: pieces.map((piece) => piece.map(surface)) });
+    edits.get(wall.geometry).push({ wall, surface, ...meshOf(pieces) });
     count++;
     area += areaOf([frame.outline]) - areaOf(pieces);
   };
@@ -86,13 +86,24 @@ function cutWalls(panels, cut) {
   return { count, area };
 }
 
+/** Middle and length of a side of a panel, the same seen from the panel next to it. */
+function sideKey(pos, a, b) {
+  const far = Math.abs(pos[a] - pos[b]) + Math.abs(pos[a + 1] - pos[b + 1]) + Math.abs(pos[a + 2] - pos[b + 2]);
+  return `${[0, 1, 2].map((k) => Math.round((pos[a + k] + pos[b + k]) * 250)).join()},${Math.round(far * 250)}`;
+}
+
 /** Cuts the walls behind the panels that replace them; returns the number of walls cut and the area taken out. */
 export function cutReplacedWalls(entries) {
-  const panels = [], cells = new Map();
+  const panels = [], cells = new Map(), sides = new Map();
   for (const { key, geometry } of entries) if (covers.has(key)) readPanels(key, geometry, panels, Math.min(COVER_AREA, CUT_AREA));
   for (const panel of panels) {
     panel.bounds = boundsOf(panel);
-    if (panel.area >= COVER_AREA) visit(panel.bounds, (k) => file(cells, k, panel));
+    if (panel.area < COVER_AREA) continue;
+    visit(panel.bounds, (k) => file(cells, k, panel));
+    // Two panels side by side in one plane need no lap between them.
+    const pos = panel.geometry.attributes.position.array;
+    panel.sides = panel.corners.map((v, i) => `${sideKey(pos, v, panel.corners[(i + 1) % panel.corners.length])},${Math.round(panel.n[0] * 20)},${Math.round(panel.n[2] * 20)}`);
+    for (const side of panel.sides) sides.set(side, (sides.get(side) ?? 0) + 1);
   }
   return cutWalls(panels, (wall, { flatten, outline }) => {
     if (wall.area < CUT_AREA) return null;
@@ -106,7 +117,7 @@ export function cutReplacedWalls(entries) {
       const depths = front.corners.map((v) => (p[v] - pos[o]) * n[0] + (p[v + 1] - pos[o + 1]) * n[1] + (p[v + 2] - pos[o + 2]) * n[2]);
       const deep = Math.max(...depths);
       if (Math.min(...depths) < NEAR || deep > REACH) continue;
-      const hole = inset(front.corners.map((v) => flatten(p, v)), LAP + deep);
+      const hole = inset(front.corners.map((v) => flatten(p, v)), front.sides.map((side) => (sides.get(side) > 1 ? 0 : LAP + deep)));
       if (!hole) continue;
       const rest = subtract(pieces ?? [outline], hole);
       if (areaOf(pieces ?? [outline]) - areaOf(rest) >= CUT_AREA) pieces = rest;

@@ -4,6 +4,7 @@ import {
   archFace, beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, groundPolygon, gutterEdge, logWall, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
 } from "../primitives.js";
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
+import { addGardenCorner } from "../landmarks/gardenCorner.js";
 import { boardSkirt, boardWall, closedShutters, createFacadeHelpers, plankBalcony } from "./helpers.js";
 import { buildSaletteHouses } from "./salette.js";
 import { addBalconyHouse } from "../landmarks/balconyHouse.js";
@@ -1673,14 +1674,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     }
     // Curtained loft window in the boards.
     windowFrame(east,5.5,73.05,1.4,1.12,color(0x6a4b36),false);
-    // Ground storey: plank door under a proud cement lintel, two deep small windows.
-    fixtureBox(east,"timber",5.33,64.98,.02,.95,1.95,.06,0x5f4431);
-    for(let q=1;q<6;q++)fixtureBox(east,"timber",4.855+q*.158,64.98,.053,.014,1.9,.01,0x5f3a20);
-    fixtureBox(east,"iron",5.62,65.05,.06,.05,.12,.03,0x3a3835);
-    fixtureBox(east,"plaster",5.9,66.2,.03,5.0,.22,.10,0xa3a29b);
-    for(const [u,y] of [[7.18,65.6],[1.86,65.55]]){
-      windowFrame(east,u,y,.52,.52,color(0x8a5a38),false,{side:.14,shade:0xb4b3ab});
-    }
+    addGardenCorner(_site);
     // West house: concrete balcony with a dark lattice rail, a small carved one, plain shuttered windows.
     const deck=67.6,slab=[W(8.85),W(16.4)],grey=0x4b443d;
     fixtureBox(west,"plaster",(slab[0]+slab[1])/2,deck-.11,.52,slab[1]-slab[0],.22,1.04,0x8f8d85);

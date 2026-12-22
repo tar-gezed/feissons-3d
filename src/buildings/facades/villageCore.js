@@ -1,3 +1,5 @@
+import { addGardenWall } from "../landmarks/gardenCorner.js";
+import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { clamp, color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { ROCK_WALL, ROCK_WALL_FENCE } from "../../world/rockWall.js";
@@ -486,113 +488,8 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     beam("zinc",[px,p-.03,pz],[px,35.47,pz],.066,0xa2a196,true);
     break;
   }
-  case 5: {
-    const { batches } = _ctx;
-    const { sheet, metalRail } = _h;
-    const e=segment([29.2,114.0],[31.4,111.0],1),w=e.len;
-    for(const [f,y,sx,sy] of [[.50,36.68,.72,.81],[.50,34.13,.68,.78]]){
-      const u=w*f;
-      fixtureBox(e,"plaster",u,y,.025,sx+.23,sy+.19,.104,0xd5cabe);
-      fixtureBox(e,"timber",u,y,.090,sx+.055,sy+.061,.105,0x8e5346);
-      fixtureBox(e,"glass",u,y,.145,sx,sy,.025,0x8d938d);
-      for(const dy of [-.31,-.08,.17,.37])fixtureBox(e,"timber",u,y+sy*dy,.170,sx,.033,.036,0x8e4539);
-      for(const f of [-.32,0,.32])fixtureBox(e,"timber",u+sx*f,y,.17,.045,sy,.036,0x8a483c);
-    }
-    // The lower surveyed roof on 5 is the canopy visible from the lane.
-    const front=segment([29.12,113.43],[31.30,110.47],1),v=front.len;
-    const floorY=32.87;
-    const head=u=>mix(36.38,35.57,u/v);
-    const span=v*.89,center=v*.50;
-    const [a,,b]=front.at(0,0,.045),[c,,d]=front.at(v,0,.045);
-    facadePanel(front,"plaster",0,v,Math.min(floorY-.12,ground(a,b)-.16),
-      Math.min(floorY-.12,ground(c,d)-.16),floorY,floorY,color(0xb4ac9e),.046);
-    fixtureBox(front,"plaster",center,floorY-.086,-.19,span,.17,.49,0xb5aea1);
-    fixtureBox(front,"zinc",center,floorY+.28,.057,span,.48,.048,0xa19e93);
-    metalRail(front,v*.06,v*.94,floorY,.087,0x766e60);
-    for(const u of [v*.07,v*.90]){
-      beam("timber",front.at(u,floorY-.073,.044),front.at(u,head(u)-.15,.044),.127,0x968375);
-    }
-    beam("zinc",front.at(.025,head(.025)-.138,.07),front.at(v-.028,head(v-.028)-.138,.07),.078,0x969e96,true);
-    beam("zinc",front.at(v*.88,head(v*.88)-.20,.073),front.at(v*.72,head(v*.72)-.65,.079),.066,0x8c9891,true);
-    beam("zinc",front.at(v*.72,head(v*.72)-.65,.079),front.at(v*.72,floorY-.055,.079),.066,0x8c9891,true);
-    // Street View V49zEd / AqQRKl (2024): at road level the annex is an open car port under a lean-to
-    // canopy on timber posts, with the green two-leaf garage door and a red-latticed window on its back
-    // wall; the rendered upper storey closes the north wall above the canopy.
-    const north=segment([31.4,111.0],[36.2,113.9],1),back=segment([34.3,116.9],[29.2,114.0],1),nl=north.len;
-    const port=32.52,lintel=35.95;
-    facadePanel(north,"plaster",0,nl,lintel,lintel,37.29,37.29,color(0xe2d3c4));
-    facadePanel(north,"timber",0,nl,37.29,37.29,37.84,37.84,color(0x8f7362));
-    beam("timber",north.at(-.05,lintel-.08,.02),north.at(nl+.05,lintel-.08,.02),.13,0x6f5644);
-    polygonSurface([[31.4,111.0],[36.2,113.9],[34.3,116.9],[29.2,114.0]].map(p=>p),batches.plaster,color(0xa9a59c),()=>port);
-    const apron=[north.at(0,0,0),north.at(nl,0,0),north.at(nl,0,1.75),north.at(0,0,1.75)].map(([x,,z])=>[x,z]);
-    polygonSurface(apron,batches.plaster,color(0xa9a59c),()=>port-.03);
-    sheet("zinc",north.at(-.25,lintel+.30,0),north.at(nl+.25,lintel+.30,0),north.at(nl+.25,lintel-.05,1.85),north.at(-.25,lintel-.05,1.85),0x8f958f,"double");
-    beam("zinc",north.at(-.25,lintel-.10,1.88),north.at(nl+.25,lintel-.10,1.88),.07,0x9aa39d,true);
-    beam("timber",north.at(-.1,lintel-.25,1.72),north.at(nl+.1,lintel-.25,1.72),.12,0x6f5644);
-    for(const u of [.12,nl-.12])beam("timber",north.at(u,port,1.72),north.at(u,lintel-.25,1.72),.13,0x6f5644);
-    beam("zinc",north.at(nl+.18,lintel-.12,1.86),north.at(nl+.18,port+.05,1.86),.05,0x9aa39d,true);
-    // back wall seen from inside the port (negative depth = inner face)
-    const bl=back.len,gd=bl*.48;
-    fixtureBox(back,"paint",gd,port+1.08,-.06,2.05,2.15,.06,0x7f9168);
-    fixtureBox(back,"iron",gd,port+1.08,-.10,.03,2.1,.02,0x55604a);
-    for(const h of [.6,1.3])fixtureBox(back,"iron",gd,port+h,-.10,2.0,.02,.02,0x66744f);
-    const rw=bl*.16;
-    fixtureBox(back,"plaster",rw,port+1.5,-.03,1.12,1.42,.05,0xe7ddd0);
-    fixtureBox(back,"glass",rw,port+1.5,-.07,.90,1.20,.03,0x3f4648);
-    for(const k of [-1.5,-.5,.5,1.5])fixtureBox(back,"timber",rw+k*.22,port+1.5,-.09,.045,1.2,.03,0x8e3b34);
-    for(const k of [-2,-1,0,1,2])fixtureBox(back,"timber",rw,port+1.5+k*.24,-.09,.90,.04,.03,0x8e3b34);
-    break;
-  }
   case 6: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window, sheet, metalRail } = _h;
-    // Street View GOx3G8 and l6HRuz (east, 2024) and the PCRS 5 cm: a timber porch with a plank
-    // balustrade and a translucent lean-to canopy runs along the east front; red-framed windows in
-    // white surrounds on the rendered walls (also on the road wall, choq6o).
-    {
-      const L=segment([45.9,119.9],[40.83,127.94],1),deck=33.45,red=0xa33a32;
-      const redWin=(e,u,d,y,w,h)=>{
-        fixtureBox(e,"plaster",u,y,d,w+.3,h+.3,.05,0xeeeae2);
-        fixtureBox(e,"glass",u,y,d+.04,w,h,.03,0x3d4446);
-        fixtureBox(e,"timber",u,y,d+.06,w+.06,.05,.03,red);fixtureBox(e,"timber",u,y,d+.06,.05,h,.03,red);
-        for(const s of [-1,1]){fixtureBox(e,"timber",u+s*w/2,y,d+.06,.06,h+.06,.03,red);fixtureBox(e,"timber",u,y+s*h/2,d+.06,w+.06,.06,.03,red);}
-      };
-      for(const poly of [[[0,0],[4.49,0],[4.49,1.8],[0,1.8]],[[4.49,-2.1],[9.6,-2.1],[9.6,1.8],[4.49,1.8]]]){
-        const pts=poly.map(([u,d])=>{const [x,,z]=L.at(u,0,d);return [x,z];});
-        polygonSurface(pts,batches.timber,color(0x6e5440),()=>deck);
-        polygonSurface(pts,batches.timber,color(0x5b4433),()=>deck-.08,true);
-      }
-      fixtureBox(L,"timber",4.8,deck-.1,1.8,9.7,.2,.08,0x5a3e2c);
-      for(let k=0;k<=52;k++)fixtureBox(L,"timber",9.6*k/52,deck+.5,1.76,.15,.98,.035,0x5a3e2c);
-      fixtureBox(L,"timber",4.8,deck+1.02,1.76,9.7,.07,.12,0x4e3526);
-      for(const u of [.15,3.3,6.4,9.45]){
-        const [x,,z]=L.at(u,0,1.75);
-        beam("timber",[x,ground(x,z)-.05,z],[x,36.9,z],.07,0x5e4230);
-      }
-      sheet("zinc",L.at(-.2,37.25,0),L.at(4.49,37.25,0),L.at(4.49,36.85,2.0),L.at(-.2,36.85,2.0),0xd9ddd8,"double");
-      sheet("zinc",L.at(4.49,37.6,-2.1),L.at(9.8,37.6,-2.1),L.at(9.8,36.85,2.0),L.at(4.49,36.85,2.0),0xd9ddd8,"double");
-      beam("timber",L.at(-.2,36.82,1.9),L.at(9.8,36.82,1.9),.08,0x5e4230);
-      fixtureBox(L,"timber",1.15,deck+1.08,.07,1.3,2.15,.10,0x6b4a33);
-      for(let k=1;k<8;k++)fixtureBox(L,"timber",.5+k*.163,deck+1.08,.125,.015,2.1,.015,0x4f3626);
-      fixtureBox(L,"timber",6.1,deck+1.03,-2.04,.92,2.05,.10,0x6b4a33);
-      fixtureBox(L,"glass",6.1,deck+1.45,-1.98,.5,.8,.03,0x3d4446);
-      redWin(L,3.2,.04,deck+1.4,.62,.9);redWin(L,8.0,-2.06,deck+1.4,.62,.9);
-      for(const u of [1.9,3.5])redWin(L,u,.04,38.2,.6,.95);
-      for(const u of [6.1,7.7])redWin(L,u,-2.06,38.2,.6,.95);
-      redWin(segment([45.9,119.9],[39.17,115.74],-1),4.45,.04,36.1,.58,.62);
-    }
-    const low=edges[9],v=low.len;
-    const deckY=33.52;
-    const depth=1.29;
-    fixtureBox(low,"plaster",v*.44,deckY-.097,depth*.45,v*.74,.21,depth,0xc0b7a8);
-    metalRail(low,v*.068,v*.812,deckY,depth-.08,0x7e756e);
-    for(const f of [.22,.48,.72]){
-      openGlazing(low,v*f,34.38,.88,1.54,0xa27963,true);
-      if(f!==.48)window(low,f,36.79,.83,1.06,0x9e735f,true);
-    }
-    window(low,.46,39.02,.76,.76,0x8b684d);
-
+    addPorchHouse(_site);
     break;
   }
   case 81: {
@@ -1392,38 +1289,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       const end=east.at(u+.21,h(u)+.103,-2.76-(i%3)*.16);
       beam("timber",start,end,.073+i%3*.043,[0x7c735f,0x929084,0xa1937c][i%3],i%3===1);
     }
-    const wall=[[117.90,1.24],[119.75,1.78],[122.69,2.40],[124.75,3.07],[126.90,3.66]];
-    for(let i=1;i<wall.length;i++){
-      const e=segment(wall[i-1],wall[i],-1),n=Math.ceil(e.len/.64);
-      const y=(u,d)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
-      const top=u=>Math.max(y(u,-.59),y(u,.46)+.69);
-      const toe=u=>y(u,.45)-.115;
-      for(let k=0;k<n;k++){
-        const a=e.len*k/n,b=e.len*(k+1)/n,u=(a+b)*.5;
-        facadePanel(e,"stone",a,b,toe(a),toe(b),top(a),top(b),color(0x8f8c79),.012);
-        // The faceted rock blobs stacked on this wall read as polygon lumps; the rubble texture alone
-        // reads as the dry-stone wall of ANC0ER. Cap stones along the top instead.
-        fixtureBox(e,"stone",u,top(u)+.04,-.06,b-a+.02,.1,.42,0xa29e90);
-      }
-    }
-    const trail=segment([117.57,1.93],[118.72,2.19],-1),u=trail.len*.49,p=trail.at(u,0);
-    const height=ground(p[0],p[2]);
-    // ANC0ER (Oct. 2024): a timber post carrying separate brown arrow boards (about 0.75 x 0.13 m) and a
-    // small red plate; the former single 1.15 m panel and 1.58 m board were far too large.
-    fixtureBox(trail,"timber",u,height+1.1,0,.11,2.3,.11,0x6a4d36);
-    const arrow=(y,text,left)=>sign(trail,u+(left?-.3:.3),y,.065,.76,.13,(ctx,W,H)=>{
-      ctx.clearRect(0,0,W,H);ctx.fillStyle="#8a5233";ctx.beginPath();
-      if(left){ctx.moveTo(0,H/2);ctx.lineTo(W*.1,0);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.lineTo(W*.1,H);}
-      else{ctx.moveTo(W,H/2);ctx.lineTo(W*.9,0);ctx.lineTo(0,0);ctx.lineTo(0,H);ctx.lineTo(W*.9,H);}
-      ctx.closePath();ctx.fill();ctx.fillStyle="#f1e9d6";ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.font="600 70px Arial";ctx.fillText(text,W*.53,H*.56,W*.8);
-    });
-    arrow(height+2.05,"CROIX DE FEISSONS",true);
-    arrow(height+1.89,"PRÉ-BENOÎT · GRAND PRÉ",true);
-    arrow(height+1.73,"MONTJOVET",false);
-    arrow(height+1.57,"SALLE POLYVALENTE – ÉGLISE",false);
-    sign(trail,u,height+1.36,.065,.13,.13,(ctx,W,H)=>{ctx.fillStyle="#c0262d";ctx.fillRect(0,0,W,H);
-      ctx.fillStyle="#fff";ctx.fillRect(W*.2,H*.42,W*.6,H*.16);});
+    addGardenWall();
     break;
   }
   case 60: {
@@ -1533,12 +1399,14 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     groundPolygon([[-72.40,10.06],[-74.85,1.5],[-82.2,2.75],[-83.6,7.5],[-81.5,10.2],
       [-76.66,11.50],[-74.12,10.95]],batches.asphalt,color(0x8b8986),.025,.43);
     // High rendered wall that holds the bank left of the yard, with its log rail (LazO7P, 2024).
-    const bank=segment([-83,2.6],[-73.9,.24],1),out=bank.normal[1]>0?1:-1;
+    const bank=segment([-83,2.6],[-73.9,.24],1),out=bank.normal[1]>0?1:-1,bankBack=segment([-73.9,.24],[-83,2.6],1);
     for(let j=0;j<10;j++){
       const a=bank.len*j/10,b=bank.len*(j+1)/10;
       const foot=u=>{const [x,,z]=bank.at(u,0,out*.35);return ground(x,z)-.25;},top=u=>mix(62.45,62.95,u/bank.len);
-      facadePanel(bank,"plaster",a,b,foot(a),foot(b),top(a),top(b),color(0xe8e7e1),out*.12);
-      facadePanel(bank,"aged",a,b,foot(a),foot(b),top(a),top(b),color(0xe2e1db),out*-.12);
+      for(const [face,x0,x1,material,shade] of [[bank,a,b,out>0?"plaster":"aged",out>0?0xe8e7e1:0xe2e1db],[bankBack,bank.len-b,bank.len-a,out>0?"aged":"plaster",out>0?0xe2e1db:0xe8e7e1]]){
+        const at=u=>face===bank?u:bank.len-u;
+        facadePanel(face,material,x0,x1,foot(at(x0)),foot(at(x1)),top(at(x0)),top(at(x1)),color(shade),.12);
+      }
       beam("aged",bank.at(a,top(a)+.03),bank.at(b,top(b)+.03),.3,0xb9b7ae,false,.09);
       if(j%2===0)beam("timber",bank.at(a+.1,top(a)),bank.at(a+.1,top(a)+.75),.07,0x7c6f5c,true);
       for(const h of [.32,.68])beam("timber",bank.at(a,top(a)+h),bank.at(b,top(b)+h),.05,0x8b7d68,true);

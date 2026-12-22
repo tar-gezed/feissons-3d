@@ -18,16 +18,19 @@ export function clip(points, p, q, side) {
   return kept;
 }
 
+/** Unit normal and area of the triangle whose corners start at a, b and c in `pos`, or null when it is flat. */
+export function normalOf(pos, a, b, c) {
+  const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+  const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+  const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z);
+  return l > 1e-9 ? [x / l, y / l, z / l, l / 2] : null;
+}
+
 /** Upright panels of a geometry: pairs of neighbouring triangles make one quad. */
 export function readPanels(key, geometry, panels, minArea) {
   const pos = geometry.attributes.position.array, ix = geometry.index.array;
   const same = (a, b) => Math.abs(pos[a] - pos[b]) + Math.abs(pos[a + 1] - pos[b + 1]) + Math.abs(pos[a + 2] - pos[b + 2]) < 0.002;
-  const normal = (a, b, c) => {
-    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
-    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
-    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.hypot(...n);
-    return l > 1e-9 ? [n[0] / l, n[1] / l, n[2] / l, l / 2] : null;
-  };
+  const normal = (a, b, c) => normalOf(pos, a, b, c);
   for (let t = 0; t < ix.length; t += 3) {
     const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3], n = normal(a, b, c);
     if (!n || Math.abs(n[1]) > 0.2) continue;
@@ -52,29 +55,43 @@ export function readPanels(key, geometry, panels, minArea) {
   }
 }
 
-/** Every attribute of a panel as a function of the place on it, or null when it is not linear over the quad. */
+/**
+ * Weights of the first three corners of a panel at any place on it, from which every attribute is read; null when one
+ * of them is not linear over the quad.
+ */
 export function surfaceOf(panel, flat) {
   const [p, q, r, s] = flat, det = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
   if (Math.abs(det) < 1e-6) return null;
-  const weights = ([x, y]) => {
+  const weights = (x, y) => {
     const j = ((x - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (y - p[1])) / det;
     const k = ((q[0] - p[0]) * (y - p[1]) - (x - p[0]) * (q[1] - p[1])) / det;
     return [1 - j - k, j, k];
   };
-  const read = (attribute, w) => Array.from({ length: attribute.itemSize }, (_, k) =>
-    w.reduce((sum, v, i) => sum + v * attribute.array[(panel.corners[i] / 3) * attribute.itemSize + k], 0));
-  const attributes = Object.entries(panel.geometry.attributes);
   if (s) {
-    const w = weights(s);
-    for (const [, attribute] of attributes) {
-      const value = read(attribute, w);
-      if (value.some((v, k) => Math.abs(v - attribute.array[(panel.corners[3] / 3) * attribute.itemSize + k]) > 0.01)) return null;
+    const w = weights(s[0], s[1]), [a, b, c, d] = panel.corners.map((v) => v / 3);
+    for (const { array, itemSize: size } of Object.values(panel.geometry.attributes)) {
+      for (let k = 0; k < size; k++) {
+        if (Math.abs(w[0] * array[a * size + k] + w[1] * array[b * size + k] + w[2] * array[c * size + k] - array[d * size + k]) > 0.01) return null;
+      }
     }
   }
-  return (point) => {
-    const w = weights(point);
-    return attributes.map(([name, attribute]) => [name, read(attribute, w)]);
+  return weights;
+}
+
+/** Points and triangles of convex polygons drawn on one panel; the corners they share are written once. */
+export function meshOf(pieces) {
+  const points = [], triangles = [], known = new Map();
+  const vertex = (p) => {
+    const key = Math.round(p[0] * 2000) * 4194304 + Math.round(p[1] * 2000);
+    let id = known.get(key);
+    if (id === undefined) known.set(key, (id = points.push(p) - 1));
+    return id;
   };
+  for (const piece of pieces) {
+    const ids = piece.map(vertex);
+    for (let i = 2; i < ids.length; i++) if (ids[0] !== ids[i - 1] && ids[i - 1] !== ids[i] && ids[i] !== ids[0]) triangles.push(ids[0], ids[i - 1], ids[i]);
+  }
+  return { points, triangles };
 }
 
 /** Plane of a panel: its outline in metres, across and up from its first corner, and the way back to space. */
@@ -90,31 +107,43 @@ export function frameOf({ geometry, corners, n }) {
   return { flatten, place, outline: corners.map((v) => flatten(pos, v)) };
 }
 
-/** Replaces the triangles of the walls that were cut by those of their remaining pieces. */
+/** Replaces the triangles of the walls that were cut: `edits` are { wall, surface, points, triangles } (surfaceOf, meshOf). */
 export function rebuild(geometry, edits) {
-  const gone = new Uint8Array(geometry.index.array.length / 3), added = {}, index = [];
-  let vertex = geometry.attributes.position.count;
-  for (const name of Object.keys(geometry.attributes)) added[name] = [];
-  for (const { wall, pieces } of edits) {
-    for (let t = wall.first; t < wall.first + wall.count; t += 3) gone[t / 3] = 1;
-    for (const piece of pieces) {
-      for (const corner of piece) for (const [name, values] of corner) added[name].push(...values);
-      for (let i = 2; i < piece.length; i++) index.push(vertex, vertex + i - 1, vertex + i);
-      vertex += piece.length;
+  const old = geometry.index.array, gone = new Uint8Array(old.length / 3), start = geometry.attributes.position.count;
+  let points = 0, corners = 0;
+  for (const edit of edits) {
+    for (let t = edit.wall.first; t < edit.wall.first + edit.wall.count; t += 3) gone[t / 3] = 1;
+    points += edit.points.length;
+    corners += edit.triangles.length;
+  }
+  const attributes = Object.values(geometry.attributes).map((attribute) => {
+    const size = attribute.itemSize, from = attribute.array, array = new from.constructor((start + points) * size);
+    array.set(from.subarray(0, start * size));
+    return { attribute, size, from, array };
+  });
+  const index = new Uint32Array(old.length + corners);
+  let kept = 0, vertex = start;
+  for (let t = 0; t < old.length; t += 3) {
+    if (gone[t / 3]) continue;
+    index[kept++] = old[t];
+    index[kept++] = old[t + 1];
+    index[kept++] = old[t + 2];
+  }
+  for (const { wall, surface, points: places, triangles } of edits) {
+    const a = wall.corners[0] / 3, b = wall.corners[1] / 3, c = wall.corners[2] / 3;
+    for (const id of triangles) index[kept++] = vertex + id;
+    for (const [x, y] of places) {
+      const [u, v, w] = surface(x, y);
+      for (const { size, from, array } of attributes) {
+        for (let k = 0; k < size; k++) array[vertex * size + k] = u * from[a * size + k] + v * from[b * size + k] + w * from[c * size + k];
+      }
+      vertex++;
     }
   }
-  for (const [name, attribute] of Object.entries(geometry.attributes)) {
-    const array = new attribute.array.constructor(attribute.array.length + added[name].length);
-    array.set(attribute.array);
-    array.set(added[name], attribute.array.length);
+  for (const { attribute, array } of attributes) {
     attribute.array = array;
     attribute.count = vertex;
   }
-  const old = geometry.index.array, kept = [];
-  for (let t = 0; t < old.length; t += 3) if (!gone[t / 3]) kept.push(old[t], old[t + 1], old[t + 2]);
-  const array = new Uint32Array(kept.length + index.length);
-  array.set(kept);
-  array.set(index, kept.length);
-  geometry.index.array = array;
-  geometry.index.count = array.length;
+  geometry.index.array = index.slice(0, kept);
+  geometry.index.count = kept;
 }

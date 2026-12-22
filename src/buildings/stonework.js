@@ -242,7 +242,15 @@ export function copingStones(e, from, to, top, d, width, shade, seed) {
 
 /** Free-standing dry-stone wall along a line, both faces and an uneven coping. */
 export function rubbleWall(line, { height, width = 0.42, shade = 0xa49f93, cap = 0xaaa598, seed = 1, topAt = null }) {
+  // Both faces run up to the line that halves the angle of each bend: no gap outside it, no overlap inside.
+  const heading = (i) => Math.atan2(line[i][1] - line[i - 1][1], line[i][0] - line[i - 1][0]);
+  const mitre = (i) => {
+    if (i < 2 || i >= line.length + 1) return 0;
+    const turn = heading(i) - heading(i - 1);
+    return Math.tan(Math.atan2(Math.sin(turn), Math.cos(turn)) / 2) * (width / 2);
+  };
   for (let i = 1; i < line.length; i++) {
+    const m0 = mitre(i), m1 = i + 1 < line.length ? mitre(i + 1) : 0;
     const [ax, az] = line[i - 1];
     const [bx, bz] = line[i];
     const len = Math.hypot(bx - ax, bz - az);
@@ -263,10 +271,12 @@ export function rubbleWall(line, { height, width = 0.42, shade = 0xa49f93, cap =
       const b = (len * (j + 1)) / n;
       for (const e of [front, back]) {
         const foot = (u) => { const [x, , z] = e.at(u, 0, width / 2); return Math.min(ground(x, z), top(u) - 0.1) - 0.2; };
-        facadePanel(e, "stone", a, b, foot(a), foot(b), top(a), top(b), color(shade), width / 2);
+        const s = e === front ? 1 : -1, a1 = j ? a : -s * m0, b1 = j < n - 1 ? b : len + s * m1;
+        facadePanel(e, "stone", a1, b1, foot(a), foot(b), top(a), top(b), color(shade), width / 2);
       }
     }
     for (const [u, sign] of [[0, -1], [len, 1]]) {
+      if (sign < 0 ? i > 1 : i < line.length - 1) continue;
       const p = front.at(u, 0, width / 2);
       const q = front.at(u, 0, -width / 2);
       const { batches } = getBuildingContext();
