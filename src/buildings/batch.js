@@ -661,6 +661,8 @@ function growFloatBuffer(buf, needed) {
 }
 
 const PROBE_DISTS = [0.16, 0.36];
+// Reach of a wall corner. Each wall is filed in every 1 m cell within that reach, so a vertex reads one cell only.
+const CORNER_REACH = 0.55;
 const aoCellKey = (ix, iz) => (ix + 32768) * 65536 + (iz + 32768);
 
 function createAoContext() {
@@ -675,10 +677,10 @@ function createAoContext() {
 }
 
 function insertAoCell(grid, minX, minZ, maxX, maxZ, id) {
-  const ix0 = Math.floor(minX * 0.5);
-  const ix1 = Math.floor(maxX * 0.5);
-  const iz0 = Math.floor(minZ * 0.5);
-  const iz1 = Math.floor(maxZ * 0.5);
+  const ix0 = Math.floor(minX);
+  const ix1 = Math.floor(maxX);
+  const iz0 = Math.floor(minZ);
+  const iz1 = Math.floor(maxZ);
   for (let iz = iz0; iz <= iz1; iz++) {
     for (let ix = ix0; ix <= ix1; ix++) {
       const k = aoCellKey(ix, iz);
@@ -740,6 +742,11 @@ function collectAoTriangle(ctx, pos, nor, ix, t) {
           const tnx = snx / snLen;
           const tnz = snz / snLen;
           const o = ctx.wallCount * 8;
+          // The two triangles of a rectangle give the same wall: keep the first.
+          const w = ctx.wallSegs, l = o - 8;
+          const px = Math.fround(pAx), pz = Math.fround(pAz), qx = Math.fround(pBx), qz = Math.fround(pBz);
+          if (l >= 0 && w[l + 4] === yMin && w[l + 5] === yMax && Math.abs(w[l + 6] - tnx) < 1e-6 && Math.abs(w[l + 7] - tnz) < 1e-6 &&
+            ((w[l] === qx && w[l + 1] === qz && w[l + 2] === px && w[l + 3] === pz) || (w[l] === px && w[l + 1] === pz && w[l + 2] === qx && w[l + 3] === qz))) return;
           ctx.wallSegs = growFloatBuffer(ctx.wallSegs, o + 8);
           ctx.wallSegs[o] = pAx; ctx.wallSegs[o + 1] = pAz;
           ctx.wallSegs[o + 2] = pBx; ctx.wallSegs[o + 3] = pBz;
@@ -747,10 +754,10 @@ function collectAoTriangle(ctx, pos, nor, ix, t) {
           ctx.wallSegs[o + 6] = tnx; ctx.wallSegs[o + 7] = tnz;
           insertAoCell(
             ctx.wallGrid,
-            Math.min(pAx, pBx),
-            Math.min(pAz, pBz),
-            Math.max(pAx, pBx),
-            Math.max(pAz, pBz),
+            Math.min(pAx, pBx) - CORNER_REACH,
+            Math.min(pAz, pBz) - CORNER_REACH,
+            Math.max(pAx, pBx) + CORNER_REACH,
+            Math.max(pAz, pBz) + CORNER_REACH,
             ctx.wallCount
           );
           ctx.wallCount++;
@@ -760,7 +767,22 @@ function collectAoTriangle(ctx, pos, nor, ix, t) {
   }
 }
 
-function applyAoVertex(ctx, groundFn, pos, nor, col, seenSeg, stampRef, v) {
+/** Same heights as `ground`, remembered for the last points: the corners of a box share theirs. */
+function rememberGround(ground) {
+  if (!ground) return ground;
+  const size = 4096, xs = new Float64Array(size).fill(NaN), zs = new Float64Array(size), ys = new Float64Array(size);
+  return (x, z) => {
+    const i = (Math.imul((x * 1024) | 0, 73856093) ^ Math.imul((z * 1024) | 0, 19349663)) & (size - 1);
+    if (xs[i] !== x || zs[i] !== z) {
+      ys[i] = ground(x, z);
+      xs[i] = x;
+      zs[i] = z;
+    }
+    return ys[i];
+  };
+}
+
+function applyAoVertex(ctx, groundFn, pos, nor, col, v) {
   const v3 = v * 3;
   const nx = nor[v3];
   const ny = nor[v3 + 1];
@@ -795,13 +817,16 @@ function applyAoVertex(ctx, groundFn, pos, nor, col, seenSeg, stampRef, v) {
       const d = PROBE_DISTS[pIdx];
       const qx = x + hnx * d;
       const qz = z + hnz * d;
-      const cell = ctx.overhangGrid.get(aoCellKey(Math.floor(qx * 0.5), Math.floor(qz * 0.5)));
+      const cell = ctx.overhangGrid.get(aoCellKey(Math.floor(qx), Math.floor(qz)));
       if (!cell) continue;
       for (let k = 0; k < cell.length; k++) {
         const o = cell[k] * 9;
-        const ax = overhangTris[o], ay = overhangTris[o + 1], az = overhangTris[o + 2];
-        const bx = overhangTris[o + 3], by = overhangTris[o + 4], bz = overhangTris[o + 5];
-        const cx = overhangTris[o + 6], cy = overhangTris[o + 7], cz = overhangTris[o + 8];
+        const ay = overhangTris[o + 1], by = overhangTris[o + 4], cy = overhangTris[o + 7];
+        // Wholly below the vertex, or out of reach above it.
+        if ((ay < y && by < y && cy < y) || (ay > y + 0.71 && by > y + 0.71 && cy > y + 0.71)) continue;
+        const ax = overhangTris[o], az = overhangTris[o + 2];
+        const bx = overhangTris[o + 3], bz = overhangTris[o + 5];
+        const cx = overhangTris[o + 6], cz = overhangTris[o + 8];
         const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
         if (Math.abs(den) < 1e-10) continue;
         const l1 = ((bz - cz) * (qx - cx) + (cx - bx) * (qz - cz)) / den;
@@ -822,46 +847,35 @@ function applyAoVertex(ctx, groundFn, pos, nor, col, seenSeg, stampRef, v) {
 
   // (c) Re-entrant wall corner AO (dist <= 0.55 m, proj > 0.15 m, dotN <= 0.70)
   let maxOcc = 0;
-  if (seenSeg) {
-    const stamp = ++stampRef.value;
+  const cell = ctx.wallGrid.get(aoCellKey(Math.floor(x), Math.floor(z)));
+  if (cell) {
     const wallSegs = ctx.wallSegs;
-    const cx0 = Math.floor(x * 0.5);
-    const cz0 = Math.floor(z * 0.5);
-    for (let dz = -1; dz <= 1; dz++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const cell = ctx.wallGrid.get(aoCellKey(cx0 + dx, cz0 + dz));
-        if (!cell) continue;
-        for (let k = 0; k < cell.length; k++) {
-          const s = cell[k];
-          if (seenSeg[s] === stamp) continue;
-          seenSeg[s] = stamp;
-          const o = s * 8;
-          const yMin = wallSegs[o + 4];
-          const yMax = wallSegs[o + 5];
-          if (y < yMin - 0.15 || y > yMax + 0.15) continue;
-          const tnx = wallSegs[o + 6];
-          const tnz = wallSegs[o + 7];
-          const dotN = hnx * tnx + hnz * tnz;
-          if (dotN > 0.70) continue;
-          const ax = wallSegs[o], az = wallSegs[o + 1];
-          const bx = wallSegs[o + 2], bz = wallSegs[o + 3];
-          const sideDist = (x - ax) * tnx + (z - az) * tnz;
-          if (sideDist < -0.25) continue;
-          const abx = bx - ax;
-          const abz = bz - az;
-          const len2 = abx * abx + abz * abz || 1;
-          const projT = clamp(((x - ax) * abx + (z - az) * abz) / len2, 0, 1);
-          const dist = Math.hypot(x - (ax + abx * projT), z - (az + abz * projT));
-          if (dist >= 0.55) continue;
-          const proj = Math.max((ax - x) * hnx + (az - z) * hnz, (bx - x) * hnx + (bz - z) * hnz);
-          if (proj <= 0.15) continue;
-          const cornerFactor = clamp((0.75 - dotN) / 1.25, 0, 1);
-          const distFactor = 1 - smooth(0, 0.55, dist);
-          const projFactor = smooth(0.15, 0.65, proj);
-          const occ = cornerFactor * distFactor * projFactor;
-          if (occ > maxOcc) maxOcc = occ;
-        }
-      }
+    for (let k = 0; k < cell.length; k++) {
+      const o = cell[k] * 8;
+      const yMin = wallSegs[o + 4];
+      const yMax = wallSegs[o + 5];
+      if (y < yMin - 0.15 || y > yMax + 0.15) continue;
+      const tnx = wallSegs[o + 6];
+      const tnz = wallSegs[o + 7];
+      const dotN = hnx * tnx + hnz * tnz;
+      if (dotN > 0.70) continue;
+      const ax = wallSegs[o], az = wallSegs[o + 1];
+      const bx = wallSegs[o + 2], bz = wallSegs[o + 3];
+      const sideDist = (x - ax) * tnx + (z - az) * tnz;
+      if (sideDist < -0.25) continue;
+      const abx = bx - ax;
+      const abz = bz - az;
+      const len2 = abx * abx + abz * abz || 1;
+      const projT = clamp(((x - ax) * abx + (z - az) * abz) / len2, 0, 1);
+      const dist = Math.hypot(x - (ax + abx * projT), z - (az + abz * projT));
+      if (dist >= CORNER_REACH) continue;
+      const proj = Math.max((ax - x) * hnx + (az - z) * hnz, (bx - x) * hnx + (bz - z) * hnz);
+      if (proj <= 0.15) continue;
+      const cornerFactor = clamp((0.75 - dotN) / 1.25, 0, 1);
+      const distFactor = 1 - smooth(0, CORNER_REACH, dist);
+      const projFactor = smooth(0.15, 0.65, proj);
+      const occ = cornerFactor * distFactor * projFactor;
+      if (occ > maxOcc) maxOcc = occ;
     }
   }
   const aoCorner = 1.0 - 0.34 * maxOcc;
@@ -888,8 +902,7 @@ export function bakeArchitectureAO(entries, groundFn) {
     const triCount = (ix.length / 3) | 0;
     for (let t = 0; t < triCount; t++) collectAoTriangle(ctx, pos, nor, ix, t);
   }
-  const seenSeg = ctx.wallCount > 0 ? new Int32Array(ctx.wallCount) : null;
-  const stampRef = { value: 0 };
+  const groundAt = rememberGround(groundFn);
   for (const { key, geometry } of entries) {
     if (!geometry || SKIP_AO_KEYS.has(key)) continue;
     const pos = geometry.attributes.position?.array;
@@ -897,7 +910,7 @@ export function bakeArchitectureAO(entries, groundFn) {
     const col = geometry.attributes.color?.array;
     if (!pos || !nor || !col) continue;
     const vCount = geometry.attributes.position.count;
-    for (let v = 0; v < vCount; v++) applyAoVertex(ctx, groundFn, pos, nor, col, seenSeg, stampRef, v);
+    for (let v = 0; v < vCount; v++) applyAoVertex(ctx, groundAt, pos, nor, col, v);
   }
 }
 
@@ -916,8 +929,7 @@ export async function bakeArchitectureAOAsync(entries, groundFn, slice = null) {
       collectAoTriangle(ctx, pos, nor, ix, t);
     }
   }
-  const seenSeg = ctx.wallCount > 0 ? new Int32Array(ctx.wallCount) : null;
-  const stampRef = { value: 0 };
+  const groundAt = rememberGround(groundFn);
   for (const { key, geometry } of entries) {
     if (!geometry || SKIP_AO_KEYS.has(key)) continue;
     const pos = geometry.attributes.position?.array;
@@ -927,7 +939,7 @@ export async function bakeArchitectureAOAsync(entries, groundFn, slice = null) {
     const vCount = geometry.attributes.position.count;
     for (let v = 0; v < vCount; v++) {
       if (slice && (v & 2047) === 2047) await slice();
-      applyAoVertex(ctx, groundFn, pos, nor, col, seenSeg, stampRef, v);
+      applyAoVertex(ctx, groundAt, pos, nor, col, v);
     }
   }
 }
