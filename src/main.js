@@ -64,9 +64,11 @@ import {
   groundCoverBatches,
   splitIntoTiles,
   createArchitectureState,
-  bakeArchitectureAO,
 } from "./buildings/batch.js";
 import { removeCoveredFaces } from "./buildings/coveredFaces.js";
+import { bakeArchitectureAO } from "./buildings/architectureAO.js";
+import { cutReplacedWalls } from "./buildings/wallCuts.js";
+import { groundWalls } from "./buildings/wallFeet.js";
 import { bindPrimitives } from "./buildings/primitives.js";
 import { bindBuildings } from "./buildings/context.js";
 import { addBuildings, createContextBuildingSystem, loadLandmarks } from "./buildings/builder.js";
@@ -445,8 +447,14 @@ async function init() {
       if (geometry) builtEntries.push({ key: k, batch, geometry });
     }
     await slice();
+    const started = performance.now();
+    const grounded = groundWalls(builtEntries, ground);
     const replaced = removeCoveredFaces(builtEntries);
-    if (new URLSearchParams(location.search).has("debug")) console.info(`[covered faces] ${replaced.count} removed, ${Math.round(replaced.area)} m2`);
+    const cut = cutReplacedWalls(builtEntries);
+    if (new URLSearchParams(location.search).has("debug")) {
+      console.info(`[walls] ${Math.round(grounded.length)} m carried down to the ground, ${Math.round(replaced.area)} m2 of covered faces removed, ` +
+        `${Math.round(cut.area)} m2 cut out behind panels, ${Math.round(performance.now() - started)} ms`);
+    }
     bakeArchitectureAO(builtEntries, ground);
     for (const { key, batch, geometry } of builtEntries) {
       await slice();

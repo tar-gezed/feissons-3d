@@ -31,8 +31,9 @@
       else cells.set(k, [id]);
     }
   });
-  const hit = (p, n, f) => {
-    if (n[0] * f.n[0] + n[1] * f.n[1] + n[2] * f.n[2] < 0.94) return null;
+  // Distance to face `f` along `n`, when it looks the same way (side 1) or the opposite way (side -1).
+  const hit = (p, n, f, side = 1) => {
+    if (side * (n[0] * f.n[0] + n[1] * f.n[1] + n[2] * f.n[2]) < 0.94) return null;
     const d = f.n[0] * n[0] + f.n[1] * n[1] + f.n[2] * n[2], r = f.a.map((q, k) => q - p[k]);
     const t = (r[0] * f.n[0] + r[1] * f.n[1] + r[2] * f.n[2]) / d;
     if (t < 0.0015 || t > reach) return null;
@@ -58,19 +59,25 @@
         if (d != null && (!best || d < best[0])) best = [d, faces[other].name];
       }
       if (!best) continue;
+      // Beyond 9 cm a solid piece (step, pillar, thick wall) shows its own back in between: only bare plates count.
+      if (best[0] > 0.09 && [p, p.map((v, k) => v + f.n[k] * best[0])].some((q) => (cells.get(key(...q.map((v) => Math.floor(v / CELL)))) ?? []).some((other) => {
+        const d = hit(p, f.n, faces[other], -1);
+        return d != null && d < best[0] - 0.004;
+      }))) continue;
       covered += share;
       const slope = f.n[1] > 0.35 ? "top" : f.n[1] < -0.35 ? "under" : "wall";
       const pair = `${slope} ${f.name} < ${best[1]}`;
       pairs[pair] = (pairs[pair] ?? 0) + share;
       const place = `${Math.round(p[0] / 4) * 4},${Math.round(p[2] / 4) * 4}`;
-      const e = (places[`${pair} @ ${place}`] ??= [0, 0, 0]);
+      const e = (places[`${pair} @ ${place},${Math.round(Math.atan2(f.n[0], f.n[2]) * 4 / Math.PI)}`] ??= [0, 0, 0, 0, 0, 0, 0]);
       e[0] += share; e[1] += best[0] * share; e[2] += p[1] * share;
+      e[3] += p[0] * share; e[4] += p[2] * share; e[5] += f.n[0] * share; e[6] += f.n[2] * share;
     }
   });
   const sort = (o, f) => Object.entries(o).sort((a, b) => f(b[1]) - f(a[1]));
   return JSON.stringify({
     faces: faces.length, total: Math.round(total), covered: Math.round(covered),
     pairs: sort(pairs, (v) => v).slice(0, 40).map(([k, v]) => [k, Math.round(v)]),
-    places: sort(places, (v) => v[0]).slice(0, 4000).filter(([, v]) => v[0] > 0.5).map(([k, v]) => [k, +v[0].toFixed(1), +(v[1] / v[0]).toFixed(3), +(v[2] / v[0]).toFixed(1)]),
+    places: sort(places, (v) => v[0]).slice(0, 4000).filter(([, v]) => v[0] > 0.5).map(([k, v]) => [k, +v[0].toFixed(1), +(v[1] / v[0]).toFixed(3), +(v[2] / v[0]).toFixed(1), ...v.slice(3).map((q) => +(q / v[0]).toFixed(2))]),
   });
 })(REACH)

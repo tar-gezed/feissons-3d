@@ -337,14 +337,16 @@ export function archFace(e, w, y, ww, hh, inside, surround, depth = 0.19, surrou
     const flip = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0;
     if (flip) batches[mat].tri(a, c, b, shade, [uv[0], uv[2], uv[1]]);
     else batches[mat].tri(a, b, c, shade, uv);
-    const d = p(radius + 0.15, t0, depth + 0.01);
-    const f = p(radius + 0.15, t1, depth + 0.01);
+    // The voussoirs are as thick as the jambs: front, underside and top.
     const sh = color(surround).multiplyScalar(0.87 + noise(i) * 0.26);
-    if (flip) batches[surroundMat].quad(b, f, d, a, sh);
-    else batches[surroundMat].quad(a, d, f, b, sh);
+    const outer = radius + 0.148, face = depth + 0.05, back = depth - 0.13;
+    for (const [r0, d0, r1, d1] of [[radius, face, outer, face], [radius, depth, radius, face], [outer, face, outer, back]]) {
+      const ring = [p(r0, t0, d0), p(r1, t0, d1), p(r1, t1, d1), p(r0, t1, d0)];
+      batches[surroundMat].quad(...(flip ? ring.reverse() : ring), sh);
+    }
   }
   for (const side of [-1, 1]) {
-    fixtureBox(e, surroundMat, w + side * (radius + 0.073), mix(y, spring, 0.5), depth - 0.018, 0.15, spring - y, 0.22, surround);
+    fixtureBox(e, surroundMat, w + side * (radius + 0.073), mix(y, spring, 0.5), depth - 0.04, 0.15, spring - y, 0.18, surround);
   }
 }
 
@@ -369,7 +371,7 @@ export function roofSurface(points, height, material, shade, downward = false) {
   }
 }
 
-export function surveyWalls(points, height, mat, shade, base) {
+export function surveyWalls(points, height, mat, shade, base, skip = []) {
   const { ground } = assertBound();
   const o = Math.sign(signedArea(points));
   const edges = [];
@@ -378,7 +380,7 @@ export function surveyWalls(points, height, mat, shade, base) {
     const b = points[(i + 1) % points.length];
     const e = segment(a, b, o);
     const low = base === undefined ? Math.min(ground(...a), ground(...b)) - 0.16 : base;
-    fitWallTop(e, mat, height, shade, low);
+    if (!skip.includes(i)) fitWallTop(e, mat, height, shade, low);
     edges.push(e);
   }
   return edges;

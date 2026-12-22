@@ -1,6 +1,7 @@
 import * as T from "three";
 import { clamp, color, mix, noise, seedRandom, timeSlicer } from "../core/utils.js";
-import { Batch, splitIntoTilesAsync, bakeArchitectureAOAsync } from "./batch.js";
+import { bakeArchitectureAOAsync } from "./architectureAO.js";
+import { Batch, splitIntoTilesAsync } from "./batch.js";
 import {
   addProfileRoof,
   balcony,
@@ -43,7 +44,7 @@ import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./la
 // 171: its porch front (edge 10) is drawn by sharedPorch.js; edges 11 and 12 are inside the house it forms with 46.
 const STONE_PORCH_HOUSE = "BATIMENT0000000216586881";
 // Walls that the façade module of the house draws in full, or that stand inside a house of two parcels.
-const drawnApart = { 5: [5], 46: [0, 1, 2, 3, 4, 5], 47: [0, 1], 73: [0, 1], 81: [1, 2], 175: [1] };
+const drawnApart = { 5: [5], 46: [0, 1, 2, 3, 4, 5], 47: [0, 1, 2, 3], 73: [0, 1], 81: [1, 2], 175: [1] };
 
 /** Footprints of the cadastre that hold no building of their own: nothing on the photographs, or 161, a piece of 1. */
 const unbuiltFootprints = (geo) =>

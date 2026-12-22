@@ -148,8 +148,11 @@ export function addChurch(site, ctx = null) {
   archFace(front, middle, frontY + 0.27, 2.12, 3.19, "timber", 0xb6a488);
   fixtureBox(front, "timber", middle, frontY + 1.49, 0.11, 0.066, 2.37, 0.07, 0x5a3d30);
   fixtureBox(front, "iron", middle + 0.14, frontY + 1.38, 0.23, 0.1, 0.1, 0.08, 0x473c34);
+  const low = Math.min(...[-1.35, 0, 1.35].map((u) => ground(front.at(middle + u, 0, 0.89)[0], front.at(middle + u, 0, 0.89)[2])));
   for (let i = 0; i < 3; i++) {
-    fixtureBox(front, "stone", middle, frontY + 0.04 + i * 0.092, 0.45 - i * 0.1, 2.7 - i * 0.21, 0.105, 0.89 - i * 0.13, 0xc7bba9);
+    // Each step is a solid block that goes down into the sloping ground.
+    const top = frontY + 0.0925 + i * 0.092, foot = low - 0.15;
+    fixtureBox(front, "stone", middle, (top + foot) / 2, 0.45 - i * 0.1, 2.7 - i * 0.21, top - foot, 0.89 - i * 0.13, 0xc7bba9);
   }
   for (const off of [-0.69, 0, 0.69]) {
     archFace(front, middle + off, frontY + 6.28, 0.57, off === 0 ? 1.89 : 1.65, "glass", 0x9e5d49, 0.19);
