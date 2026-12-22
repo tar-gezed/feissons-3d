@@ -41,7 +41,7 @@ import {
   parseBuildingsNear0Async,
 } from "./world/grids.js";
 import { addDerivedTerrainPatches, addFineTerrainPatches, applyTerrainEdits } from "./world/edits.js";
-import { addTerrain, addRoadsideTerrainStage2 } from "./world/terrain.js";
+import { addTerrain, addRoadsideTerrainStage2, loadGroundSky } from "./world/terrain.js";
 import { coverWithLeaves } from "./foliage/leafCover.js";
 import { createGrass } from "./foliage/grass.js";
 import { sunBakePages } from "./world/sunBake.js";
@@ -255,7 +255,8 @@ async function init() {
     // `shade=none` leaves the walls whole and unshaded (tools/review/check_walls.py).
     const query = new URLSearchParams(location.search), debug = query.has("debug"), shadeMode = debug ? query.get("shade") : null;
     const storedShade = shadeMode ? null : fetchArrayBuffer(assetUrl(shadeFile(Boolean(quality.groundLayers)))).catch(() => null);
-    let wallShade = null;
+    const groundSkyPromise = quality.groundLayers ? loadGroundSky() : null;
+    let wallShade = null, recordGround = null;
     const foliageImagesPromise = quality.bakedTrees ? null : metadataPromise.then(() => preloadFoliageImages());
     // Kick off forestWorker surveyed tree generation immediately so it overlaps Stage 1 CPU work.
     const surveyedPromise = gridsSyncedPromise.then(() =>
@@ -365,6 +366,7 @@ async function init() {
     }
     // The terrain meshes that read the baked ground sun visibility (Stage 2 swaps some of them).
     lighting.setBakeSource({
+      sky: await groundSkyPromise,
       pages: sunBakePages({
         villageRegion: VILLAGE_REGION,
         wideRegion: WIDE_REGION,
@@ -473,8 +475,13 @@ async function init() {
     await slice();
     const stored = await storedShade, shadeStarted = performance.now(), upToDate = applyShade(stored, builtEntries, ground);
     if (!upToDate && shadeMode !== "none") {
-      const traced = shadeMode === "live" && quality.groundLayers;
-      wallShade = traced ? await (await import("./bake/recordShade.js")).recordShade(builtEntries, ground) : bakeArchitectureAO(builtEntries, ground, shadeMode === "live");
+      if (shadeMode === "live" && quality.groundLayers) {
+        const [{ recordShade }, bake] = await Promise.all([import("./bake/recordShade.js"), import("./bake/recordGround.js")]);
+        const { file, solid } = await recordShade(builtEntries, ground);
+        wallShade = file;
+        // Once every tree stands (Stage 2).
+        recordGround = (width, height) => bake.recordGround({ solid, megas: treeSystem.treeMegas, ground, region: VILLAGE_REGION, width, height });
+      } else wallShade = bakeArchitectureAO(builtEntries, ground, shadeMode === "live");
     }
     if (debug) console.info(`[wall shade] ${upToDate ? "stored" : "computed (scripts/bake_wall_shade.py stores it)"}, ${Math.round(performance.now() - shadeStarted)} ms`);
     cutOpenings(builtEntries, openings);
@@ -926,6 +933,7 @@ async function init() {
         cameraState,
         THREE: T,
         wallShade,
+        recordGround,
       });
     }
 

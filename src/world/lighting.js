@@ -374,6 +374,7 @@ export function makeLighting({
         }
       }
     }
+    if (bakeSource.sky) baker.renderSky(bakeSource.sky, layout.pages.find((page) => page.id === "village"));
     baker.end(layout);
     bakeSource.onBaked?.(receivers);
     setDetailMapSize(profileSize);
@@ -525,7 +526,8 @@ export function makeLighting({
     invalidateShadows,
     forceDetail,
     resize,
-    // pages: sunBakePages(); receivers(): the terrain meshes that read the bake.
+    // pages: sunBakePages(); receivers(): the terrain meshes that read the bake; sky: map of the light of the sky
+    // on the village page (terrain.js, loadGroundSky).
     setBakeSource: (source) => {
       bakeSource = source;
       bakeDirty = true;

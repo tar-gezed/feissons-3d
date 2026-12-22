@@ -4,6 +4,9 @@ with rays (src/bake/recordShade.js, 2 to 3 minutes). Phones and pc-low: contact 
 
     npm run build && python scripts/bake_wall_shade.py && npm run build
 
+The first also makes assets/textures/ground_sky.webp: the share of the sky seen from the ground of the village, past the
+houses, the trees and the shrubs (src/bake/recordGround.js).
+
 Run it after any change to the buildings or to the ground near them. The page checks the files against its geometry:
 one that is out of date is left aside and the shade is computed at load, seconds longer (`[wall shade]` with ?debug).
 `--check` only says whether both files are up to date in dist/. `rich` or `light`: that file only.
@@ -16,6 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "scripts"))
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
 from http_target import open_target_url, with_query_params  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -26,6 +31,15 @@ ENCODE = """() => new Promise((done) => {
   reader.onload = () => done(reader.result.split(",")[1]);
   reader.readAsDataURL(new Blob([window.alpine.wallShade]));
 })"""
+SKY_SIZE = [2130, 2044]  # texels of 35 cm over VILLAGE_REGION
+GROUND = """async ([width, height]) => {
+  const map = await window.alpine.recordGround(width, height);
+  return new Promise((done) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result.split(",")[1]);
+    reader.readAsDataURL(new Blob([map]));
+  });
+}"""
 
 
 def main() -> int:
@@ -50,6 +64,12 @@ def main() -> int:
                 changed = not target.exists() or target.read_bytes() != packed
                 if changed:
                     target.write_bytes(packed)
+                if name == "rich":
+                    page.wait_for_function("window.alpine?.stage2Ready", timeout=300000)
+                    sky = np.frombuffer(base64.b64decode(page.evaluate(GROUND, SKY_SIZE)), np.uint8).reshape(SKY_SIZE[::-1])
+                    image = ROOT / "assets" / "textures" / "ground_sky.webp"
+                    Image.fromarray(sky).convert("RGB").save(image, "WEBP", quality=88, method=6)
+                    print(f"{image.name}: {image.stat().st_size / 1e6:.2f} MB")
                 print(f"{target.name}: {len(raw) / 1e6:.1f} MB, {len(packed) / 1e6:.2f} MB packed, {'written' if changed else 'unchanged'}")
             page.close()
         browser.close()

@@ -1,5 +1,5 @@
 // Share of the open sky seen from points of the buildings (skyTrace.js): rays against a tree of boxes.
-let boxes, links, triangles;
+let solid, veil = null, through = 1;
 const sets = new Map();
 
 /** Directions of a half-sphere around +z, denser near its axis: each weighs the same in the light of a surface. */
@@ -16,7 +16,7 @@ const ASIDE = 0.035; // metres
 const stack = new Int32Array(128);
 
 /** Whether a triangle stands on the way, nearer than `reach`. */
-function blocked(ox, oy, oz, dx, dy, dz, reach) {
+function blocked({ boxes, links, triangles }, ox, oy, oz, dx, dy, dz, reach) {
   const ix = 1 / dx, iy = 1 / dy, iz = 1 / dz;
   let top = 0;
   stack[top++] = 0;
@@ -66,7 +66,7 @@ function open(points, reach, rays) {
     for (let k = 0; k < rays; k++) {
       const a = directions[k * 3], b = directions[k * 3 + 1], c = directions[k * 3 + 2];
       const dx = tx * a + bx * b + nx * c || 1e-9, dy = by * b + ny * c || 1e-9, dz = tz * a + bz * b + nz * c || 1e-9;
-      if (!blocked(x, y, z, dx, dy, dz, reach)) free++;
+      if (!blocked(solid, x, y, z, dx, dy, dz, reach)) free += veil && blocked(veil, x, y, z, dx, dy, dz, reach) ? through : 1;
     }
     return free;
   };
@@ -86,13 +86,13 @@ function open(points, reach, rays) {
     }
     for (let k = 0; k < 4 && !touched; k++) {
       const [dx, dy, dz] = ways[k];
-      touched = blocked(x - dx * ASIDE, y - dy * ASIDE, z - dz * ASIDE, dx, dy, dz, 2 * ASIDE);
+      touched = blocked(solid, x - dx * ASIDE, y - dy * ASIDE, z - dz * ASIDE, dx, dy, dz, 2 * ASIDE);
     }
     let free = 0;
     if (!touched) free = freeRays(x, y, z, tx, tz, bx, by, bz, nx, ny, nz);
     else for (const [dx, dy, dz] of ways) {
       const cx = x + dx * ASIDE, cy = y + dy * ASIDE, cz = z + dz * ASIDE;
-      if (!blocked(cx, cy, cz, -dx, -dy, -dz, ASIDE * 0.9)) free = Math.max(free, freeRays(cx, cy, cz, tx, tz, bx, by, bz, nx, ny, nz));
+      if (!blocked(solid, cx, cy, cz, -dx, -dy, -dz, ASIDE * 0.9)) free = Math.max(free, freeRays(cx, cy, cz, tx, tz, bx, by, bz, nx, ny, nz));
     }
     shares[i] = free / rays;
   }
@@ -100,8 +100,8 @@ function open(points, reach, rays) {
 }
 
 self.onmessage = ({ data }) => {
-  if (data.boxes) {
-    ({ boxes, links, triangles } = data);
+  if (data.solid) {
+    ({ solid, veil, through } = data);
     return;
   }
   const shares = open(data.points, data.reach, data.rays);

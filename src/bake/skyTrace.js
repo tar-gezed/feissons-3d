@@ -85,11 +85,14 @@ export function buildTree(corners) {
   return { boxes: new Float32Array(boxes), links: new Int32Array(links), triangles };
 }
 
-/** `open(points, reach, rays)` gives the share of the half-sphere left open at each point (place and normal, six numbers). */
-export function createSkyTracer(corners, { workers = Math.max(2, navigator.hardwareConcurrency - 3) } = {}) {
-  const tree = buildTree(corners);
+/**
+ * `corners`: what hides the sky; `veil`: what only dims it, to the share `through`. `open(points, reach, rays)` gives
+ * the share of the half-sphere left open at each point (place and normal, six numbers).
+ */
+export function createSkyTracer(corners, { veil = null, through = 1, workers = Math.max(2, navigator.hardwareConcurrency - 3) } = {}) {
+  const trees = { solid: buildTree(corners), veil: veil && buildTree(veil), through };
   const team = Array.from({ length: workers }, () => new Worker(new URL("./skyTraceWorker.js", import.meta.url), { type: "module" }));
-  for (const worker of team) worker.postMessage(tree);
+  for (const worker of team) worker.postMessage(trees);
   const open = (points, reach, rays) => new Promise((done, failed) => {
     const count = points.length / 6, shares = new Float32Array(count);
     let next = 0, left = Math.ceil(count / CHUNK);

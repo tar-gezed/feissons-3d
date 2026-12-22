@@ -30,6 +30,7 @@ function occluders(entries) {
   return new Float32Array(corners);
 }
 
+/** Traces everything. `file`: content of the wall-shade file; `solid`: the triangles in the way, for the ground. */
 export async function recordShade(entries, ground) {
   const signature = signatureOf(entries, ground), solid = occluders(entries), tracer = createSkyTracer(solid);
   console.info(`[sky] ${solid.length / 9} triangles in the way`);
@@ -106,5 +107,5 @@ export async function recordShade(entries, ground) {
     shades.push(shade);
   }
   tracer.close();
-  return packShade(signature, entries.map(({ geometry }) => edits.get(geometry)), shades, { sky: true });
+  return { solid, file: packShade(signature, entries.map(({ geometry }) => edits.get(geometry)), shades, { sky: true }) };
 }

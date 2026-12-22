@@ -175,6 +175,17 @@ export async function loadWidePatchesTexture(anisotropy, renderer = null) {
   return tex;
 }
 
+/** Share of the sky seen from the ground of the village (scripts/bake_wall_shade.py), for the bake of the sun. */
+export async function loadGroundSky() {
+  const tex = await loadDecodedTexture(assetUrl("assets/textures/ground_sky.webp"));
+  tex.flipY = false;
+  tex.colorSpace = T.NoColorSpace;
+  tex.format = T.RedFormat;
+  tex.minFilter = tex.magFilter = T.LinearFilter;
+  tex.generateMipmaps = false;
+  return tex;
+}
+
 export async function loadAlpineTexture(url, anisotropy, renderer = null) {
   const tex = await loadDecodedTexture(assetUrl(url));
   tex.flipY = false;
@@ -395,7 +406,7 @@ export async function terrainMaterial({
   // Sun visibility: the baked ground atlas (world/sunBake.js); desktops that follow the camera
   // with the detail cascade also read it near the focus.
   const sunBakeDeclarations =
-    sunBakeGLSL + (quality.detailShadowFollow === "continuous" ? "#define ALPINE_SUN_BAKE_DETAIL\n" : "");
+    (quality.groundLayers ? "#define ALPINE_GROUND_SKY\n" : "") + sunBakeGLSL + (quality.detailShadowFollow === "continuous" ? "#define ALPINE_SUN_BAKE_DETAIL\n" : "");
   const declarations =
     (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") +
     (groundLayers ? "#define GROUND_LAYERS\n" + swardClumpGLSL : "") +
@@ -477,7 +488,7 @@ export async function terrainMaterial({
         // alpineShadowCover: shadow-map coverage of this fragment (threeCompat sun cascades).
         "float tInSunShadow=alpineShadowCover;",
         "float tSunVis=mix(tAlpineShade.r,1.0,tInSunShadow);",
-        "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g)),1.0,tInSunShadow*0.85);",
+        "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g)),1.0,tInSunShadow*0.85)*alpineGroundSky;",
         "reflectedLight.directDiffuse*=tSunVis;",
         `reflectedLight.directSpecular*=tSunVis${groundLayers ? "*mix(1.,.22,smoothstep(.35,.75,material.roughness))" : ""};`,
         `reflectedLight.indirectDiffuse*=tValleyAo*tMicroAO${groundLayers ? "*vec3(1.20,1.02,.80)" : ""};`,

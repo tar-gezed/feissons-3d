@@ -314,7 +314,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
       lightsEnd: [
         "float tInSunShadow=alpineShadowCover;",
         "float tSunVis=mix(vAlpineShade.r,1.0,tInSunShadow);",
-        "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,vAlpineShade.g)),1.0,tInSunShadow*0.85);",
+        "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,vAlpineShade.g)),1.0,tInSunShadow*0.85)*mix(alpineGroundSky,1.,.25*vGrassT);",
         "reflectedLight.directDiffuse*=tSunVis;",
         "reflectedLight.directSpecular*=tSunVis;",
         "reflectedLight.indirectDiffuse*=tValleyAo;",

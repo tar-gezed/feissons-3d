@@ -1,4 +1,5 @@
 import * as T from "three";
+import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { quality } from "../core/quality.js";
 
 // Baked sun visibility of the ground ("shadowmask").
@@ -36,15 +37,18 @@ export const sunBakeUniforms = {
   alpineMidShadowMap: { value: null },
 };
 
+// alpineGroundSky: share of the light of the sky, from the second channel, where the profile has it.
 // Returns (sun visibility, cover of the pages that replace the 8 m terrain shade, any cover).
 export const sunBakeGLSL = `
 #define ALPINE_SUN_BAKE
 uniform sampler2D uSunBake;
 uniform int uSunBakeCount;
 uniform vec4 uSunBakeRect[ ${SUN_BAKE_MAX_PAGES} ], uSunBakeUv[ ${SUN_BAKE_MAX_PAGES} ], uSunBakeParam[ ${SUN_BAKE_MAX_PAGES} ];
+float alpineGroundSky = 1.0;
 vec3 alpineBakedSun( vec2 xz ) {
 	// Finest page first; a fragment well inside a page stops after one fetch.
-	float vis = 0.0, rest = 1.0, fine = 0.0;
+	vec2 vis = vec2( 0.0 );
+	float rest = 1.0, fine = 0.0;
 	for ( int i = 0; i < ${SUN_BAKE_MAX_PAGES}; i ++ ) {
 		if ( i >= uSunBakeCount ) break;
 		vec4 r = uSunBakeRect[ i ];
@@ -55,12 +59,15 @@ vec3 alpineBakedSun( vec2 xz ) {
 		vec2 f = clamp( vec2( xz.x - r.x, r.w - xz.y ) / ( r.zw - r.xy ), p.zw, 1.0 - p.zw );
 		vec4 a = uSunBakeUv[ i ];
 		float k = w * rest;
-		vis += textureLod( uSunBake, a.xy + f * a.zw, 0.0 ).r * k;
+		vis += textureLod( uSunBake, a.xy + f * a.zw, 0.0 ).rg * k;
 		fine += k * p.y;
 		rest -= k;
 		if ( rest <= 0.0 ) break;
 	}
-	return vec3( vis + rest, fine, 1.0 - rest );
+	#ifdef ALPINE_GROUND_SKY
+	alpineGroundSky = vis.y + rest;
+	#endif
+	return vec3( vis.x + rest, fine, 1.0 - rest );
 }
 `;
 
@@ -198,7 +205,7 @@ void main() {
 		}
 		v = sum / 16.0;
 	}
-	gl_FragColor = vec4( v, v, v, 1.0 );
+	gl_FragColor = vec4( v, 1.0, 1.0, 1.0 );
 }
 `;
 
@@ -207,7 +214,7 @@ export function createSunBaker({ renderer, size = quality.sunBakeSize || [4096, 
   const max = renderer.capabilities.maxTextureSize || 4096;
   const atlasWidth = Math.min(size[0], max);
   const atlasHeight = Math.min(size[1], max);
-  let target = null;
+  let target = null, skyQuad = null;
   const material = new T.ShaderMaterial({
     uniforms: {
       uShadowMap: { value: null },
@@ -227,7 +234,8 @@ export function createSunBaker({ renderer, size = quality.sunBakeSize || [4096, 
   function ensureTarget() {
     if (target) return target;
     target = new T.WebGLRenderTarget(atlasWidth, atlasHeight, {
-      format: T.RedFormat,
+      // Sun, and the sky where it is traced.
+      format: quality.groundLayers ? T.RGFormat : T.RedFormat,
       type: T.UnsignedByteType,
       minFilter: T.LinearFilter,
       magFilter: T.LinearFilter,
@@ -301,6 +309,28 @@ export function createSunBaker({ renderer, size = quality.sunBakeSize || [4096, 
     renderer.render(scene, camera);
   }
 
+  // Puts the map of the sky, seen from above with its first row at the smallest z, beside the sun of a page.
+  function renderSky(texture, { px, py, pw, ph }) {
+    const rt = ensureTarget();
+    rt.viewport.set(px, py, pw, ph);
+    rt.scissorTest = false;
+    renderer.setRenderTarget(rt);
+    skyQuad ??= new FullScreenQuad(
+      new T.ShaderMaterial({
+        uniforms: { uSky: { value: null } },
+        vertexShader: "varying vec2 vUv;\nvoid main(){vUv=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}",
+        fragmentShader: "varying vec2 vUv;\nuniform sampler2D uSky;\nvoid main(){gl_FragColor=vec4(1.,texture2D(uSky,vUv).r,1.,1.);}",
+        blending: T.CustomBlending,
+        blendSrc: T.ZeroFactor,
+        blendDst: T.SrcColorFactor,
+        depthTest: false,
+        depthWrite: false,
+      })
+    );
+    skyQuad.material.uniforms.uSky.value = texture;
+    skyQuad.render(renderer);
+  }
+
   // Ends a bake and publishes the pages to the terrain uniforms.
   function end(layout) {
     const rt = ensureTarget();
@@ -333,5 +363,5 @@ export function createSunBaker({ renderer, size = quality.sunBakeSize || [4096, 
     sunBakeUniforms.uSunBakeCount.value = 0;
   }
 
-  return { atlasWidth, atlasHeight, begin, renderTile, end, invalidate };
+  return { atlasWidth, atlasHeight, begin, renderTile, renderSky, end, invalidate };
 }
