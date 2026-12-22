@@ -9,6 +9,9 @@ const RED = 0x6e5641;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Gardens of house 41: vine by the loft, roses along the reed fence, dogwood and quince at the foot of the chalet.
+  [-75.4, 313.2, 1.5, 2.1, BOXY], [-74.2, 311.4, 1.1, 1.7, GOLD], [-73.6, 318.2, 0.8, 1.5, EVERGREEN], [-72.4, 317, 0.75, 1.3, BOXY], [-68.2, 306.6, 0.9, 1.3, GOLD], [-66.9, 304.2, 1, 1.5, BOXY], [-65.2, 301.6, 1.1, 1.6, EVERGREEN], [-64.6, 298.6, 1, 1.4, BOXY],
+  [-89.8, 332.3, 0.8, 2.3, RED], [-87.6, 331.7, 0.7, 1.9, RED], [-80.6, 329.3, 0.9, 2.3, AUTUMN], [-78.6, 328.6, 0.6, 1.3, AUTUMN],
   // Kitchen garden above the road at the bottom of Le Villard: elder, vine and tall weeds on its edge (OsHs3A, WOFY45).
   [-104.7, 334.1, 1.1, 2.5, EVERGREEN], [-106.0, 333.3, 1.25, 2.9, BOXY], [-107.6, 333.9, 1.0, 2.1, GOLD], [-108.9, 333.2, 1.3, 2.7, BOXY], [-110.5, 333.7, 0.9, 1.6, EVERGREEN], [-111.7, 333.1, 1.15, 2.4, GOLD],
   [-113.4, 333.3, 0.8, 1.3, BOXY], [-104.9, 332.3, 0.9, 1.8, BOXY], [-115.2, 332.9, 0.7, 1.1, AUTUMN], [-117.5, 322.4, 1.1, 1.9, BOXY], [-115.9, 321.9, 0.9, 1.5, EVERGREEN], [-120.6, 320.8, 1.0, 1.6, BOXY],
@@ -83,6 +86,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-63.4, 304.6, 3, 0.62, 0.55, 5.6], [-70.6, 300.6, 3, 0.7, 0.8, 5.2], // apple tree and cherry above the reed fence of 41
   [15.2, 168.8, -1, 0, 0], // stood against the wall of the bend: the thicket begins 4 m lower
   [70.6, 209.4, -1, 0, 0], [74.6, 211.4, -1, 0, 0], // behind the tunnel below 84: see GARDEN_TREES
   [-46.6, 204.6, 3, 0.62, 0.3, 9.6], // old cherry tree below the Maison du Villard, almost bare
@@ -114,6 +118,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-74.4, 308.8, 5.2, 3, 0.2, 0.5, 0], [-73.2, 298.6, 5.6, 5.4, 0.85, 0.7], // cypress and maple in the upper garden of 41
   [17.2, 173.6, 6, 5, 0.45, 0.5, 3], [22.5, 179.5, 8.5, 7.5, 0.5, 0.5], [27.5, 181.5, 8, 7, 0.56, 0.5], // thicket under the bend of the D89B
   // Behind the tunnel and the log store below 84: thuja, two apple trees in yellow leaf.
   [69.7, 208, 9.6, 3.2, 0.12, 0.3, 0], [72.7, 207.6, 5, 4.6, 0.6, 0.75], [76.3, 212.3, 5.4, 5.4, 0.68, 0.85],

@@ -1,4 +1,5 @@
 import { greenHouseWalls } from "../landmarks/greenHouse.js";
+import { chaletWalls } from "../landmarks/villardChalet.js";
 import { toolShedWalls } from "../landmarks/toolShed.js";
 import { cartShedWalls, cornerHouseWalls, rowEndWalls } from "../landmarks/villardCorner.js";
 import { laneChaletWalls } from "../landmarks/laneChalet.js";
@@ -226,7 +227,7 @@ export const streetFacades = {
     split:(e,i)=>i===1||i===4?20.81:i===2||i===3?19.72:i>=6?19.48:19.80,
     masonry:()=>false,plainRoof:true},
   BATIMENT0000000216583897:{number:39,wall:0xc3bcb0,plainRoof:true},
-  BATIMENT0000000216583905:{number:41, stretches:(e)=>villardRowWalls(e)??rowEndWalls(e), wall:0xcbc6bc, stone:0xa39d91, wood:0x74533f,
+  BATIMENT0000000216583905:{number:41, stretches:(e,i)=>villardRowWalls(e)??rowEndWalls(e)??chaletWalls(e,i), wall:0xcbc6bc, stone:0xa39d91, wood:0x74533f,
     masonry:(e,i)=>i===25||i===26||e.normal[0]>.58, split:(e,i)=>i===26?-19.66:-19.8,
     plainRoof:true},
   BATIMENT0000000216583840:{number:28, stretches:greenHouseWalls, wall:0xd6d1c6, stone:0xaaa595, wood:0x7d5644,

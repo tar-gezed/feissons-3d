@@ -25,7 +25,7 @@ LIMITS = {
     # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
     "pieces through a roof": 171, "stacks above their roof": 12, "windows behind a wall": 15,
     # Metres of upright cuts where the baked shade jumps: pale or dark columns under the windows, diagonals on a wall.
-    "seams in the shade": 605,
+    "seams in the shade": 400,
 }
 
 

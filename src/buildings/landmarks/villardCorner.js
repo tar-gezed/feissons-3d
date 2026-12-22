@@ -10,7 +10,7 @@ const RENDER = 0xd0c7ba, ROUGH = 0xc8beb0, CREAM = 0xcfc8b8, OAK = 0x8a5f48, SHU
 const flat = (p) => [p[0], p[2]];
 
 /** Guard along world points [x, floor, z]: square bars, or carved planks. */
-function guard(points, shade, { carved = false, spacing = 0.15, height = 1 } = {}) {
+export function guard(points, shade, { carved = false, spacing = 0.15, height = 1 } = {}) {
   const plank = carved ? shapedBaluster() : null;
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]], [dx, dy, dz] = a.map((v, k) => b[k] - v), long = Math.hypot(dx, dz), n = Math.round(long / spacing);

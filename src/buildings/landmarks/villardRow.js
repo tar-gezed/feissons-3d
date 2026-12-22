@@ -6,11 +6,12 @@ import { getBuildingContext } from "../context.js";
 import { closedShutters, sheet } from "../facades/helpers.js";
 import { facadePanel, openGlazing, segment, setDoor } from "../primitives.js";
 import { facing, laneFront } from "./laneFront.js";
+import { CHALET_CORNERS } from "./villardChalet.js";
 
 /** Corners of the wall along the lane, from north to south: 0.55 m behind the outline of the roofs. */
 const CORNERS = [[1, [-96.8, 285.76]], [0, [-96.05, 291.8]], [33, [-96.05, 296.34]], [32, [-96.05, 298.3]], [31, [-95.05, 302.5]], [30, [-95.03, 304.41]], [29, [-94.95, 310.4]], [28, [-95, 310.82]], [27, [-95.85, 317.9]]];
 /** Moves of the footprint (see wallInsets.js). */
-export const VILLARD_ROW = { origin: [0, 0], along: [1, 0], inward: [0, 1], corners: Object.fromEntries([[2, [-96.9, 284.4]], ...CORNERS]) };
+export const VILLARD_ROW = { origin: [0, 0], along: [1, 0], inward: [0, 1], corners: Object.fromEntries([[2, [-96.9, 284.4]], ...CORNERS, ...CHALET_CORNERS]) };
 const LINE = [[-96.9, 284.4], ...CORNERS.map(([, p]) => p)];
 const RENDER = 0xcbc6bc, STONE = 0x98938a, DARK = 0x57453b, RED = 0x6e4d40, BARN = 0x614b3f, JOINERY = 0x9a643b, SHUTTER = 0xa56c42, CEMENT = 0x8b867c;
 const render = (level = 99) => [level, "plaster", RENDER], stone = (level = 99) => [level, "stone", STONE], boards = (shade) => [99, "timber", shade];

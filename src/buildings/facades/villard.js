@@ -7,6 +7,8 @@ import { addLaneChalet } from "../landmarks/laneChalet.js";
 import { addTerraceHouse } from "../landmarks/terraceHouse.js";
 import { TERRACE_WALL } from "../../world/garageTerrace.js";
 import { addCartShed, addCornerHouse, addRowEnd } from "../landmarks/villardCorner.js";
+import { addVillardChalet } from "../landmarks/villardChalet.js";
+import { addChaletGarden } from "../landmarks/chaletGarden.js";
 import { addBarnGable, addToolShed } from "../landmarks/toolShed.js";
 import { addGreenHouse } from "../landmarks/greenHouse.js";
 import { addVillardRow } from "../landmarks/villardRow.js";
@@ -159,14 +161,12 @@ export function buildVillardFacade(model, _site, _ctx) {
     box("iron",x,crown+.257,z,.37,.071,.37,0,0x4b514e);
     break;
   }
-  case 41: {
-    const { window } = _h;
+  case 41:
     addVillardRow();
     addRowEnd();
-    const south=segment([-75.8,326],[-83.91,329.13],1);
-    for(const f of [.3,.72])window(south,f,-22.34,.61,.75,0x997755);
+    addVillardChalet();
+    addChaletGarden();
     break;
-  }
   case 28: {
     const { window } = _h;
     addGreenHouse();
