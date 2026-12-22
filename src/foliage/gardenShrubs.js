@@ -26,6 +26,10 @@ export const SHRUBS = [
   [-91.4, -118.3, 0.7, 0.8, EVERGREEN], [-89.6, -119.2, 0.8, 0.9, BOXY], [-87.8, -118.4, 0.75, 0.8, EVERGREEN], [-86, -119.4, 0.8, 0.95, BOXY], [-84.4, -118.4, 0.6, 1.1, GOLD],
   [-82.6, -119, 0.8, 1.5, AUTUMN], [-81.2, -118.6, 0.9, 1.6, GOLD], [-83.6, -122.6, 1.2, 2.1, RED], [-85.4, -122.8, 0.9, 1.5, AUTUMN], [-88.2, -123, 0.6, 2.9, EVERGREEN], [-91.8, -122.9, 0.8, 1.7, BOXY],
   [-95.6, -122.4, 0.9, 1.6, AUTUMN], [-98.6, -126.4, 1.5, 2.5, EVERGREEN], [-79.6, -120.6, 1.1, 1.5, BOXY],
+  // Planter before the veranda of 119: broom, lavender, sage.
+  [262.6, 7.9, 0.6, 1.0, GOLD], [261.6, 7.95, 0.6, 0.8, BOXY], [260.6, 8, 0.65, 1.2, AUTUMN], [259.6, 9.2, 0.7, 1.1, GOLD], [258.3, 9.4, 0.7, 0.9, EVERGREEN], [256.9, 9.5, 0.6, 1.0, AUTUMN],
+  // Bank before 2: hazel and spirea over the low wall.
+  [247.4, 9.5, 1.1, 2.1, AUTUMN], [248.7, 9.9, 0.7, 1.2, GOLD], [243.8, 11.4, 1.0, 1.4, BOXY], [242.4, 13, 0.8, 1.0, EVERGREEN], [250.9, 7.4, 1.1, 1.8, BOXY],
   // Before 59: spruce sapling, lilac and tufts on the bank.
   [-61.2, -35.4, 0.9, 1.3, GOLD], [-59.4, -36.4, 0.8, 0.9, BOXY], [-62.6, -31.4, 1.1, 2.3, AUTUMN], [-72.6, -40.2, 0.7, 0.8, BOXY], [-73.6, -42, 0.6, 0.8, EVERGREEN], [-75.9, -40.4, 1.4, 3.4, GOLD],
   // Weeds inside the mesh of 16.
@@ -41,7 +45,7 @@ export const shrubTone = (shade) =>
 // 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
   [273.4, 13.4, 3, 0.75, 0.5], // ash by the workshop of 119
-  [248.6, 10.6, 0, 0.2, 0.55, 8], // blue spruce below 119
+  [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
   [217, 29, 1, 0.66, 0.8], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
   [31.4, 56.6, 1, 1, 0.45, 4.2], // maple over the drive of 124
@@ -63,6 +67,8 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.
+  [252.3, 9.3, 5.4, 5.8, 0.72, 0.6, 3], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
   [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 3], [181, 35, 6, 7.2, 0.34, 0.6, 3], // old apple trees in the yard of 122
   [187.7, 35.9, 6.5, 5.6, 0.8, 0.7], // apple tree in front of shed 45
   // Weeping willow over the fountain: several models in one, for the thickness of its curtains.

@@ -24,6 +24,20 @@ const MEASURED = {
     inward: [0.382, -0.924],
     corners: { 0: [11.9, 2.1], 1: [12.4, 12.1], 7: [0.9, 9.66], 8: [1, 2.1], 9: [6.69, 2.1] },
   },
+  // 2 and 119, below the willow: 119 is only a balcony under the roof of 2, and the lean-to stands open,
+  // its wall 1.9 m behind the eave (119:0 to 119:2).
+  BATIMENT0000000216583854: {
+    origin: [0, 0],
+    along: [1, 0],
+    inward: [0, 1],
+    corners: { 1: [266.77, 7.0], 2: [266.9, 7.1], 3: [262.3, 7.12], 4: [262.2, 7.12], 5: [259.9, 7.1], 6: [259.96, 7.05] },
+  },
+  BATIMENT0000000216583855: {
+    origin: [0, 0],
+    along: [1, 0],
+    inward: [0, 1],
+    corners: { 19: [273.23, 4.3], 20: [273.3, 4.62], 21: [267.35, 4.95] },
+  },
   // 157: covered terrace at the east end, 2.4 m deep under the roof (157:0, 157:2).
   BATIMENT0000002493159819: {
     origin: [0, 0],
