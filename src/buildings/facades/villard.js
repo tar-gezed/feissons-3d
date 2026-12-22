@@ -793,10 +793,10 @@ export function buildVillardFacade(model, _site, _ctx) {
     const point=(u,h,offset)=>awning.at(u,h,offset);
     for(const [l,lh,r,rh] of [[-.17,eave,w*.53,ridge],[w*.53,ridge,w+.14,eave]]){
       const p0=point(l,lh,.21),p1=point(r,rh,.21),p2=point(r,rh,-d),p3=point(l,lh,-d);
-      const sCol=color(0x697076),sUnder=color(0x52575c);
+      const sCol=color(0x4d545a),sUnder=color(0x52575c);
       const sUv=[[0,0],[1,0],[1,1],[0,1]];
-      topTri(batches.slate,p0,p1,p2,sCol,[sUv[0],sUv[1],sUv[2]]);
-      topTri(batches.slate,p0,p2,p3,sCol,[sUv[0],sUv[2],sUv[3]]);
+      topTri(batches.tiles,p0,p1,p2,sCol,[sUv[0],sUv[1],sUv[2]]);
+      topTri(batches.tiles,p0,p2,p3,sCol,[sUv[0],sUv[2],sUv[3]]);
       const dp=q=>[q[0],q[1]-.04,q[2]];
       bottomTri(batches.slate,dp(p0),dp(p1),dp(p2),sUnder,[sUv[0],sUv[1],sUv[2]]);
       bottomTri(batches.slate,dp(p0),dp(p2),dp(p3),sUnder,[sUv[0],sUv[2],sUv[3]]);

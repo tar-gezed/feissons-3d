@@ -39,20 +39,34 @@ export function lowestRoofAlong(spans, start, end, fallback) {
   return height;
 }
 
+const SCHIST = 0x949aa2; // stone slabs
 // Roof tints measured on the Savoie PCRS 5 cm (median of the roof pixels, tools/review/roof_colors.py)
 // for the roofs whose rendered tint was more than 0.2 off in value (mostly light galvanized sheet drawn
 // dark navy). Applied before every other roof colour source, but not to material runs.
 export const pcrsRoofTint = {
   BATIMENT0000000216586881: 0x64696e, // 171: flat grey tiles shared with 46, PCRS and Street View 46:2
   BATIMENT0000000216586882: 0x64696e, // 46
+  BATIMENT0000000216583860: SCHIST, // 30: stone slabs
+  // Clay tiles: greyer when covered with lichen.
+  BATIMENT0000000216583910: 0xb07c60, // 8
+  BATIMENT0000000216583876: 0xbc7d5e, // 36
+  BATIMENT0000000216583883: 0x9d7763, // 38
+  BATIMENT0000000216586918: 0xb48362, // 51
+  BATIMENT0000000216586920: 0x927062, // 52
+  BATIMENT0000000216586922: 0x927a70, // 53
+  BATIMENT0000000216586915: 0xd2926f, // 96
+  BATIMENT0000000295082921: 0x464d53, // 55
+  BATIMENT0000000129537822: 0x5a6065, // 74
+  BATIMENT0000000216583893: 0x545b61, // 76
+  BATIMENT0000000216583915: 0x656c71, // 88
   BATIMENT0000000216583855: 0x75807f, // 2: dark green-grey slate, 119:2
   BATIMENT0000002489935190: 0xa89e92, // 107: weathered silver with rust patches, PCRS
   BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
-  BATIMENT0000000216583913: 0xb3b6b2, // 65: tint 626665 (street), PCRS median b3b6b2
-  BATIMENT0000000216583914: 0xb5b4ae, // 132: tint 626665 (street), PCRS median b5b4ae
+  BATIMENT0000000216583913: 0xb0aaa4, // 65: small faded tiles, PCRS median b3b6b2
+  BATIMENT0000000216583914: 0xb4aba4, // 132: small faded tiles, PCRS median b5b4ae
   BATIMENT0000000216583903: 0xd1e0e4, // 40: tint 8a949b (street), PCRS median d1e0e4
   BATIMENT0000000216586873: 0x7d8a92, // 170: tint 6d7374 (recon), PCRS median a3b3b8
-  BATIMENT0000000216583920: 0x505963, // 135: tint a37763 (palette), PCRS median 505963
+  BATIMENT0000000216583920: 0x5c6267, // 135: grey tiles, the darker PCRS median is that of the shaded slope
   BATIMENT0000000295082920: 0x565a5e, // 23: tint 9b7c65 (palette), PCRS median 565a5e
   BATIMENT0000000216583878: 0x94a1a7, // 164: tint 4d5a6d (palette), PCRS median 94a1a7
   BATIMENT0000000216583839: 0xc8d4d5, // 1: tint 7e8d9e (palette), PCRS median c8d4d5
@@ -86,9 +100,8 @@ export const pcrsRoofTint = {
   // Fourth batch, from the sheets of buildings 91-120.
   BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
   BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
-  BATIMENT0000000216586906: 0xafaca7, // 94: grey sheet (drawn off-white from the BD TOPO colour)
   BATIMENT0000000216586883: 0x5d686d, // 93: dark grey sheet, Street View (the ortho catches its glint)
-  BATIMENT0000002331805688: 0x6f777b, // 103: grey sheet
+  BATIMENT0000002331805688: 0x7c8286, // 103: grey tiles
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
@@ -112,6 +125,23 @@ export const pcrsRoofTint = {
 export const pcrsRoofMaterial = {
   BATIMENT0000000216586881: "tiles", // 171 and 46: flat grey tiles
   BATIMENT0000000216586882: "tiles",
+  // Rows of tiles parallel to the ridge on the PCRS, on roofs drawn as folded sheet.
+  BATIMENT0000000216583910: "tiles", // 8
+  BATIMENT0000000216583876: "tiles", // 36
+  BATIMENT0000000216583883: "tiles", // 38
+  BATIMENT0000000216586918: "tiles", // 51
+  BATIMENT0000000216586920: "tiles", // 52
+  BATIMENT0000000216586922: "rustedZinc", // 53: sheets below the tiles of 52
+  BATIMENT0000000216586915: "tiles", // 96
+  BATIMENT0000000295082921: "tiles", // 55
+  BATIMENT0000000129537822: "tiles", // 74
+  BATIMENT0000000216583893: "tiles", // 76
+  BATIMENT0000000216583915: "tiles", // 88
+  BATIMENT0000000216583920: "tiles", // 135
+  BATIMENT0000002331805688: "tiles", // 103
+  BATIMENT0000000216583913: "tiles", // 65
+  BATIMENT0000000216583914: "tiles", // 132
+  BATIMENT0000000216583860: "tiles", // 30: stone slabs
   BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
   BATIMENT0000000216583834: "rustedZinc",
   BATIMENT0000000216586892: "rustedZinc",
@@ -130,52 +160,102 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216583930: "rustedZinc",
 };
 
-// Slopes covered otherwise than the rest of their roof: horizontal direction they face, material, tint (PCRS), part of the roof.
-const slopeCover = {
-  BATIMENT0000000216586881: [[-0.93, -0.36], "zinc", 0x71504a, (x, z) => x > -126 && z > -43], // 171: annex under brown sheets
-  BATIMENT0000000216586926: [[-0.81, -0.59], "rustedZinc", 0x8d8480], // 22: old sheets towards the north-west
+// Parts of a roof covered otherwise than the rest, read on the PCRS. `faces`: horizontal direction of the slope;
+// `inside`: half-planes [a, b, c] keeping the points where a x + b z >= c. The first rule that applies wins.
+const roofParts = {
+  BATIMENT0000000216586881: [{ faces: [-0.93, -0.36], inside: [[1, 0, -126], [0, 1, -43]], material: "zinc", tint: 0x71504a }], // 171: annex under brown sheets
+  BATIMENT0000000216586926: [{ faces: [-0.81, -0.59], material: "rustedZinc", tint: 0x8d8480 }], // 22: old sheets towards the north-west
+  // 41: old clay tiles between the pale sheets of the north part and the dark ones of the south part.
+  BATIMENT0000000216583905: [
+    { inside: [[0.367, 1, 270.2], [-0.367, -1, -278]], material: "tiles", tint: 0xb5805f },
+    { inside: [[0.367, 1, 278]], material: "zinc", tint: 0x68757a },
+    { inside: [[0.1, -1, -300.8]], material: "zinc", tint: 0x8c959d },
+    { faces: [-1, 0], material: "zinc", tint: 0x5f7482 },
+    { material: "zinc", tint: 0x8c959d },
+  ],
+  BATIMENT0000000216583884: [{ inside: [[-0.146, -1, -50.1]], material: "tiles", tint: 0x9d7763 }], // 127, north end
+  // 125: tiles towards 8, sheets on the other slope.
+  BATIMENT0000000216583877: [{ faces: [-1, 0], material: "tiles", tint: 0xb27f64 }, { material: "zinc", tint: 0xb8c8d0 }],
+  // 52: tiles on the ridge, rusty sheets on the lower half of the lane slope.
+  BATIMENT0000000216586920: [{ inside: [[0.87, 0.5, 68.4]], material: "rustedZinc", tint: 0x927a70 }],
+  // 28: corrugated iron, then clay tiles and pale sheets with rust streaks further down.
+  BATIMENT0000000216583840: [
+    { inside: [[-0.71, -0.7, -131.7], [-0.62, 0.78, 309.6]], material: "tiles", tint: 0xc88862 },
+    { inside: [[0.71, 0.7, 131.7], [-0.62, 0.78, 309.6]], material: "rustedZinc", tint: 0xcdc4bb },
+    { faces: [-0.87, -0.5], inside: [[-0.78, -0.62, -100.4], [-0.62, 0.78, 302.5]], material: "rustedZinc", tint: 0xa58a7c },
+  ],
+  // 77: stone slabs on both sides of the ridge, rusty sheets along the eaves.
+  BATIMENT0000000216586913: [
+    { inside: [[0.855, 0.52, 95.7], [-0.855, -0.52, -102]], material: "tiles", tint: SCHIST },
+    { material: "rustedZinc", tint: 0xb9a49c },
+  ],
+  // 17: rust all over at the north end, pale sheets patched with rust further down, orange sheets on the lane corner.
+  BATIMENT0000000216586893: [
+    { inside: [[0.253, -0.967, 33.1], [0.95, 0.32, -132.2], [-0.95, -0.32, 131.0], [0, 1, -69.2]], material: "zinc", tint: 0xc3c7c6 },
+    { inside: [[0.253, -0.967, 33.1]], material: "rustedZinc", tint: 0x7d6058 },
+    { inside: [[0.93, 0.36, -124.9], [0, 1, -57.9]], material: "rustedZinc", tint: 0xa98b78 },
+    { inside: [[-0.32, 0.95, -20.5], [-0.95, -0.32, 129.9]], material: "zinc", tint: 0xc9cccb },
+    { material: "rustedZinc", tint: 0xd6d2cb },
+  ],
+  // 104: second-hand sheets of several blues and greys.
+  BATIMENT0000002331805692: [
+    { inside: [[0.08, -0.997, 169.3], [-0.997, -0.08, 220.6]], material: "zinc", tint: 0x6d8199 },
+    { inside: [[0.08, -0.997, 169.3]], material: "zinc", tint: 0x838e94 },
+    { inside: [[0.08, -0.997, 167.9], [-0.997, -0.08, 219.2]], material: "zinc", tint: 0x86a4c4 },
+    { inside: [[0.08, -0.997, 167.9]], material: "zinc", tint: 0x97a3a1 },
+    { inside: [[0.08, -0.997, 167.3], [0.997, 0.08, -219.2]], material: "zinc", tint: 0x86a4c4 },
+    { inside: [[0.08, -0.997, 166.2]], material: "zinc", tint: 0xa5b1b0 },
+    { inside: [[-0.997, -0.08, 221]], material: "zinc", tint: 0x86a4c4 },
+    { material: "zinc", tint: 0x868e91 },
+  ],
+  // 94: stone slabs, rust on the low part, the southern eave and the east corner.
+  BATIMENT0000000216586906: [
+    { inside: [[-0.52, 0.855, -80.6]], material: "rustedZinc", tint: 0xb5a294 },
+    { inside: [[0.52, -0.855, 83.6], [-0.855, -0.52, -100.8]], material: "rustedZinc", tint: 0xa99a8a },
+    { inside: [[0.855, 0.52, 104.3]], material: "rustedZinc", tint: 0xb5a294 },
+    { material: "tiles", tint: SCHIST },
+  ],
 };
 
-/** Material and tint of a roof triangle (x, y, z corners), or null when it has those of the whole roof. */
-function coverOf(fid, a, b, c) {
-  const cover = slopeCover[fid];
-  if (!cover) return null;
+/** Cuts a convex polygon: [part where a x + b z >= c, the rest]. */
+function cutPolygon(polygon, [a, b, c]) {
+  const side = ([x, , z]) => a * x + b * z - c;
+  const kept = [], rest = [];
+  polygon.forEach((p, i) => {
+    const q = polygon[(i + 1) % polygon.length], s = side(p), t = side(q);
+    (s >= 0 ? kept : rest).push(p);
+    if (s >= 0 !== t >= 0) {
+      const m = p.map((v, k) => mix(v, q[k], s / (s - t)));
+      kept.push(m);
+      rest.push(m);
+    }
+  });
+  return [kept, rest];
+}
+
+/** Pieces of a roof triangle (x, y, z corners): [polygon, material, tint], null for the covering of the whole roof. */
+function coveredPieces(fid, triangle) {
+  const [a, b, c] = triangle;
   let x = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
   let z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0) { x = -x; z = -z; }
-  const [facing, material, tint, where] = cover;
-  if (where && !where((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3)) return null;
-  return x * facing[0] + z * facing[1] > 0.7 * Math.hypot(x, z) ? [material, color(tint)] : null;
-}
-
-/**
- * One upward normal per slope: the surveyed triangles of a slope differ by a few degrees, and the seams of the
- * sheets, drawn along the slope, broke at each of their edges.
- */
-function slopeNormals(mesh) {
-  const faces = [];
-  for (let i = 0; i < mesh.length; i += 9) {
-    const ux = mesh[i + 3] - mesh[i], uz = mesh[i + 4] - mesh[i + 1], uy = mesh[i + 5] - mesh[i + 2];
-    const vx = mesh[i + 6] - mesh[i], vz = mesh[i + 7] - mesh[i + 1], vy = mesh[i + 8] - mesh[i + 2];
-    let n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    if (n[1] < 0) n = n.map((v) => -v);
-    faces.push({ n, area: Math.hypot(...n), slope: null });
+  const pieces = [];
+  let open = [triangle];
+  for (const { faces, inside = [], material, tint } of roofParts[fid] ?? []) {
+    if (faces && x * faces[0] + z * faces[1] <= 0.7 * Math.hypot(x, z)) continue;
+    const left = [];
+    for (let polygon of open) {
+      for (const plane of inside) {
+        const [kept, rest] = cutPolygon(polygon, plane);
+        if (rest.length > 2) left.push(rest);
+        polygon = kept;
+      }
+      if (polygon.length > 2) pieces.push([polygon, material, color(tint)]);
+    }
+    open = left;
   }
-  const slopes = [];
-  for (const face of [...faces].sort((a, b) => b.area - a.area)) {
-    if (face.area < 1e-6) continue;
-    face.slope = slopes.find((s) => {
-      const dot = s[0] * face.n[0] + s[1] * face.n[1] + s[2] * face.n[2];
-      return dot > 0.993 * Math.hypot(...s) * face.area;
-    });
-    if (face.slope) for (let k = 0; k < 3; k++) face.slope[k] += face.n[k];
-    else slopes.push((face.slope = [...face.n]));
-  }
-  for (const s of slopes) {
-    const length = Math.hypot(...s);
-    for (let k = 0; k < 3; k++) s[k] /= length;
-  }
-  return faces.map((face) => face.slope);
+  for (const polygon of open) pieces.push([polygon, null, null]);
+  return pieces;
 }
 
 /** Edges used by a single triangle of a roof mesh (x, z, height triples), as [x, height, z] pairs. */
@@ -208,7 +288,6 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
   const runs = roof.materialRuns ?? [];
   let runIndex = 0;
   const soffit = timber.clone().multiplyScalar(0.92);
-  const normals = slopeNormals(roof.mesh);
   for (let i = 0; i < roof.mesh.length; i += 9) {
     if (runs[runIndex]?.[0] === i / 9) runIndex++;
     // Tiles were stored as slate: a roof known to be tiled takes its measured tint everywhere.
@@ -226,10 +305,14 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
         const col = color(run[2]);
         return col.r <= Math.max(col.g, col.b) + 0.01;
       })();
-    const cover = coverOf(fid, a, b, c);
-    const sheet = cover ? batches[cover[0]] : batch, before = sheet.n;
-    topTri(sheet, a, b, c, cover ? cover[1] : run && !(roof.pcrsTint && grey) ? color(run[2]) : shade, [uv(a), uv(b), uv(c)]);
-    if (sheet.n === before + 3 && normals[i / 9]) sheet.faceLast(normals[i / 9]);
+    const own = run && !(roof.pcrsTint && grey) ? color(run[2]) : shade;
+    for (const [polygon, covering, tint] of coveredPieces(fid, [a, b, c])) {
+      const sheet = covering ? batches[covering] : batch;
+      for (let k = 1; k < polygon.length - 1; k++) {
+        const piece = [polygon[0], polygon[k], polygon[k + 1]];
+        topTri(sheet, ...piece, tint ?? own, piece.map(uv));
+      }
+    }
     // Keep the projecting roof visible from below at ground level.
     const underside = [down(a), down(b), down(c)];
     const cross = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);

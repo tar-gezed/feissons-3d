@@ -432,6 +432,57 @@ function altitude(a, b, c) {
   return area / Math.max(Math.hypot(...e), Math.hypot(...f), Math.hypot(f[0] - e[0], f[1] - e[1], f[2] - e[2]), 1e-6);
 }
 
+/**
+ * One normal per roof slope. The courses and seams of the coverings are drawn down the slope, from its normal: a
+ * slope surveyed as several triangles a few degrees apart, or made of several pieces, broke them at every edge.
+ * Triangles that touch and face the same way within 8 degrees take the mean normal of the group.
+ */
+function alignSlopes(g) {
+  const pos = g.attributes.position.array, nor = g.attributes.normal.array;
+  const CELL = 2, REACH = 0.12, cells = new Map(), faces = [];
+  for (let i = 0; i + 9 <= pos.length; i += 9) {
+    const ux = pos[i + 3] - pos[i], uy = pos[i + 4] - pos[i + 1], uz = pos[i + 5] - pos[i + 2];
+    const vx = pos[i + 6] - pos[i], vy = pos[i + 7] - pos[i + 1], vz = pos[i + 8] - pos[i + 2];
+    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], area = Math.hypot(...n);
+    if (area < 1e-5 || Math.abs(n[1]) < 0.3 * area || Math.abs(n[1]) > 0.997 * area) continue;
+    const low = [0, 1, 2].map((k) => Math.min(pos[i + k], pos[i + 3 + k], pos[i + 6 + k]) - REACH);
+    const high = [0, 1, 2].map((k) => Math.max(pos[i + k], pos[i + 3 + k], pos[i + 6 + k]) + REACH);
+    const face = { i, n, area, low, high, slope: null };
+    faces.push(face);
+    for (let x = Math.floor(low[0] / CELL); x <= Math.floor(high[0] / CELL); x++)
+      for (let z = Math.floor(low[2] / CELL); z <= Math.floor(high[2] / CELL); z++) {
+        const key = (x + 32768) * 65536 + z + 32768, cell = cells.get(key);
+        if (cell) cell.push(face);
+        else cells.set(key, [face]);
+      }
+  }
+  for (const seed of [...faces].sort((a, b) => b.area - a.area)) {
+    if (seed.slope) continue;
+    const slope = [...seed.n], queue = [seed];
+    seed.slope = slope;
+    while (queue.length) {
+      const { low, high } = queue.pop();
+      for (let x = Math.floor(low[0] / CELL); x <= Math.floor(high[0] / CELL); x++)
+        for (let z = Math.floor(low[2] / CELL); z <= Math.floor(high[2] / CELL); z++)
+          for (const face of cells.get((x + 32768) * 65536 + z + 32768) ?? []) {
+            if (face.slope) continue;
+            const dot = seed.n[0] * face.n[0] + seed.n[1] * face.n[1] + seed.n[2] * face.n[2];
+            if (dot < 0.99 * seed.area * face.area) continue;
+            if ([0, 1, 2].some((k) => face.low[k] > high[k] || face.high[k] < low[k])) continue;
+            for (let k = 0; k < 3; k++) slope[k] += face.n[k];
+            face.slope = slope;
+            queue.push(face);
+          }
+    }
+  }
+  for (const { i, slope } of faces) {
+    const length = Math.hypot(...slope);
+    for (let k = 0; k < 9; k++) nor[i + k] = slope[k % 3] / length;
+  }
+}
+
+const roofCoverings = ["zinc", "slate", "rustedZinc", "streakedZinc", "tiles"];
+
 export class Batch {
   constructor(material, parent) {
     this.material = material;
@@ -446,15 +497,6 @@ export class Batch {
     this.p = new Float32Array(9 * 256);
     this.u = new Float32Array(6 * 256);
     this.c = new Float32Array(9 * 256);
-    this.facing = [];
-  }
-  /** Normal of the triangle just added, when it is not its own (roof slopes surveyed as several planes). */
-  faceLast(normal) {
-    this.facing.push([this.n - 3, normal]);
-  }
-  applyFacing(g) {
-    const nor = g.attributes.normal.array;
-    for (const [first, normal] of this.facing) for (let v = first; v < first + 3; v++) nor.set(normal, v * 3);
   }
   ensureCapacity(extraVerts) {
     const needed = this.n + extraVerts;
@@ -627,7 +669,7 @@ export class Batch {
     g.setAttribute("uv", new T.BufferAttribute(this.u.slice(0, 2 * n), 2));
     g.setAttribute("color", new T.BufferAttribute(this.c.slice(0, 3 * n), 3));
     g.computeVertexNormals();
-    this.applyFacing(g);
+    if (this.roof) alignSlopes(g);
     const indexed = indexedGeometry(g);
     this.reset();
     return indexed;
@@ -641,7 +683,7 @@ export class Batch {
     g.setAttribute("color", new T.BufferAttribute(this.c.slice(0, 3 * n), 3));
     if (slice) await slice();
     g.computeVertexNormals();
-    this.applyFacing(g);
+    if (this.roof) alignSlopes(g);
     if (slice) await slice();
     const indexed = await indexedGeometryAsync(g, slice);
     this.reset();
@@ -958,6 +1000,7 @@ export async function bakeArchitectureAOAsync(entries, groundFn, slice = null) {
 export function createArchitectureState(mats, architecture) {
   const batches = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, new Batch(m, architecture)]));
   if (batches.masonry) batches.stone.wall = batches.masonry;
+  for (const key of roofCoverings) if (batches[key]) batches[key].roof = true;
   // The light profiles have neither weathered render nor rough rock: both go to the plain materials (not
   // enumerable, each batch is built once).
   if (!batches.aged) Object.defineProperty(batches, "aged", { value: batches.plaster });

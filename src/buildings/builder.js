@@ -36,9 +36,14 @@ import {
   roofHeightAt,
   roofWallSpans,
 } from "./roofs.js";
-import { eaveCarpentry } from "./roofEaves.js";
+import { eaveCarpentry, roofNeighbours } from "./roofEaves.js";
 import { addStreetFacade, bindFacades, preloadFacades, streetFacades, villardBarnArches } from "./facades/index.js";
 import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./landmarks/ids.js";
+
+// 171: its porch front (edge 10) is drawn by sharedPorch.js; edges 11 and 12 are inside the house it forms with 46.
+const STONE_PORCH_HOUSE = "BATIMENT0000000216586881";
+// Walls that the façade module of the house draws in full, or that stand inside a house of two parcels.
+const drawnApart = { 5: [5], 46: [0, 1, 2, 3, 4, 5], 47: [0, 1], 73: [0, 1], 81: [1, 2], 175: [1] };
 
 /** Footprints of the cadastre that hold no building of their own: nothing on the photographs, or 161, a piece of 1. */
 const unbuiltFootprints = (geo) =>
@@ -81,6 +86,7 @@ export async function addBuildings(ctx = null, list = null) {
   // the hedge and nothing above it. It stood as a lone stone tower: left out.
   const vacantFootprints=resolved.vacantFootprints??unbuiltFootprints(geo);
   const items = list ?? geo.buildings;
+  const carriesOn=roofNeighbours(geo);
   const needsDetailed = items.some((b) => b[5] || b[8]);
   let landmarks = landmarksCache;
   if (needsDetailed) {
@@ -152,9 +158,11 @@ export async function addBuildings(ctx = null, list = null) {
         const e=segment(a,b,orientation);
         const chapelMasonry=isChapel&&(e.normal[0]*.453+e.normal[1]*.892<.80);
         if(j===0)edges.push(e);
-        if(j===0&&(street?.number===175&&i===1||street?.number===73&&i<2||street?.number===47&&i<2||
-          street?.number===81&&(i===1||i===2)||street?.number===111&&e.normal[0]>.78&&e.normal[1]>.28||
-          street?.number===5&&i===5))continue;
+        if(j===0&&(drawnApart[street?.number]?.includes(i)||street?.number===111&&e.normal[0]>.78&&e.normal[1]>.28))continue;
+        if(j===0&&fid===STONE_PORCH_HOUSE&&i>=10){
+          if(i===10)landmarks.addSharedStonePorch(e,resolved);
+          continue;
+        }
         const groundA=close?Math.min(base+.05,ground(a[0],a[1]))-.20:base-.29;
         const groundB=close?Math.min(base+.05,ground(b[0],b[1]))-.20:base-.29;
         const shed=lodging==="roadBarnWest"||lodging==="roadBarnEast";
@@ -201,7 +209,6 @@ export async function addBuildings(ctx = null, list = null) {
           }
           spans=clamped;
         }
-        const sharedPorch=fid==="BATIMENT0000000216586881"&&j===0&&i===10;
         const openGarage=street?.number===76&&j===0&&e.normal[1]>.85&&Math.abs(b[0]-a[0])>.1;
         const carport=j===0&&street?.number===122&&i===3;
         // 120: the loggia (BD TOPO 163) opens the gable (edge 5) and its south-east end (edge 6) above
@@ -229,7 +236,7 @@ export async function addBuildings(ctx = null, list = null) {
         const archCuts=arches.flatMap(([center,radius])=>Array.from({length:15},(_,k)=>
           (center+radius*Math.cos(k*Math.PI/14))/e.len));
         const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
-          [(center-radius)/e.len,(center+radius)/e.len]):roadBays?(i===0?[[.65,.99]]:[[.05,.82]]):sharedPorch?[[.385,.60]]:openGarage?[[100.51,102.58],[106.24,109.18]].map(
+          [(center-radius)/e.len,(center+radius)/e.len]):roadBays?(i===0?[[.65,.99]]:[[.05,.82]]):openGarage?[[100.51,102.58],[106.24,109.18]].map(
           interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===68?(i===2?[[.377,.995]]:[[.03,.97]]):street?.number===38?[[.214,.925]]:terrace120?[[0,1]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?(i===5?[[.5696,1]]:[[0,1]]):[];
         const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
         const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
@@ -318,8 +325,7 @@ export async function addBuildings(ctx = null, list = null) {
               facadePanel(inEdge,lowerMaterial,ix0,ix1,lowB,lowA,tb,ta,lowerColor,.03);
             }
           }
-          const beneathSharedRoof=fid==="BATIMENT0000000216586881"&&i>=10;
-          if(close&&eaveBoards&&!reconstructed&&!beneathSharedRoof&&!logShed&&lodging!=="schoolWest"&&e.len>1.1&&x1-x0>.025){
+          if(close&&eaveBoards&&!reconstructed&&!logShed&&lodging!=="schoolWest"&&e.len>1.1&&x1-x0>.025){
             beam("timber",e.at(x0,ta-.04,.10),e.at(x1,tb-.04,.10),.13,timber);
           }
         }
@@ -358,9 +364,8 @@ export async function addBuildings(ctx = null, list = null) {
             }
           }
         }
-        if(sharedPorch)landmarks.addSharedStonePorch(e, resolved);
         const customFront=street&&(street.number!==132||e.normal[1]>.85);
-        if(!close||landmark||isVillardChapel||presbytery||modernHall||lodging||customFront||sharedPorch||j>0||e.len<2.2)continue;
+        if(!close||landmark||isVillardChapel||presbytery||modernHall||lodging||customFront||j>0||e.len<2.2)continue;
         const low=Math.max(ground(e.at(e.len*.5,0,.3)[0],e.at(e.len*.5,0,.3)[2]),base);
         const edgeHeight=roofJoins?.length?Math.max(...spans.flatMap(span=>span.slice(2))):Math.min(a[2],b[2]);
         const h=edgeHeight-low;
@@ -466,7 +471,7 @@ export async function addBuildings(ctx = null, list = null) {
       // the wall or in the air ("crochets dans le vide", owner's review, 22 Nov 2026).
       addReconstructedRoof(reconstructed, roofType, roofColor, fascia, timber, roofUv, false,
         renderedStepWalls.has(fid) ? ["plaster", plaster] : null, resolved, fid);
-      if(close)eaveCarpentry(batches,reconstructed.mesh,meshOutline(reconstructed.mesh),timber,!isBarn,reconstructed.overhang);
+      if(close)eaveCarpentry(batches,reconstructed.mesh,meshOutline(reconstructed.mesh),timber,!isBarn,reconstructed.overhang,(...edge)=>carriesOn(fid,...edge));
       for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
         const yaw=-Math.atan2(axis[1],axis[0]);
         if(mat==="plaster"){
@@ -502,7 +507,7 @@ export async function addBuildings(ctx = null, list = null) {
         }
         bottomTri(batches[close?"timber":roofType],down(p),down(q),down(r),close?timber:underShade,[roofUv(p),roofUv(q),roofUv(r)]);
       }
-      if(close)eaveCarpentry(batches,mesh,[...boundary.values()],timber,!isBarn,scan.overhang);
+      if(close)eaveCarpentry(batches,mesh,[...boundary.values()],timber,!isBarn,scan.overhang,(...edge)=>carriesOn(fid,...edge));
       for(const [p,q] of boundary.values()){
         const a=[p[0],p[1]-.18,p[2]],b=[q[0],q[1]-.18,q[2]];
         batches.zinc.quad(q,p,a,b,fascia);

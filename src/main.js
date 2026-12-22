@@ -66,6 +66,7 @@ import {
   createArchitectureState,
   bakeArchitectureAO,
 } from "./buildings/batch.js";
+import { removeCoveredFaces } from "./buildings/coveredFaces.js";
 import { bindPrimitives } from "./buildings/primitives.js";
 import { bindBuildings } from "./buildings/context.js";
 import { addBuildings, createContextBuildingSystem, loadLandmarks } from "./buildings/builder.js";
@@ -443,6 +444,9 @@ async function init() {
       const geometry = batch.buildIndexedGeometry();
       if (geometry) builtEntries.push({ key: k, batch, geometry });
     }
+    await slice();
+    const replaced = removeCoveredFaces(builtEntries);
+    if (new URLSearchParams(location.search).has("debug")) console.info(`[covered faces] ${replaced.count} removed, ${Math.round(replaced.area)} m2`);
     bakeArchitectureAO(builtEntries, ground);
     for (const { key, batch, geometry } of builtEntries) {
       await slice();

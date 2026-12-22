@@ -1,56 +1,7 @@
-import { color, mix } from "../../core/utils.js";
+import { color } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
-import { boardWall } from "../facades/helpers.js";
-import { ball, beam, bottomTri, box, fixtureBox, segment, topTri } from "../primitives.js";
-import { planesHeightAt } from "../roofs.js";
+import { ball, beam, box, fixtureBox, segment } from "../primitives.js";
 import { rock, rubbleWall } from "../stonework.js";
-
-/**
- * Roof carried past an eave wall: sheet, plank soffit, fascia and rafter tails, with an optional band of old boards
- * hung under it. `level(u)` is the roof at the wall.
- */
-function deepEave(batches, e, from, to, level, { out, slope = 0.5, material, shade, band = 0, boards = 0x5b4536 }) {
-  const n = Math.max(2, Math.round((to - from) / 0.9));
-  const tone = color(shade);
-  for (let k = 0; k < n; k++) {
-    const u0 = mix(from, to, k / n), u1 = mix(from, to, (k + 1) / n);
-    const at = (u, d, lift) => e.at(u, level(u) - d * slope + lift, d);
-    const p = at(u0, -0.12, 0.05), q = at(u1, -0.12, 0.05), r = at(u1, out, 0.05), s = at(u0, out, 0.05);
-    const uv = (v) => [v[2] * 0.36, v[0] * 0.42 + v[1] * 0.12];
-    topTri(batches[material], p, q, r, tone, [uv(p), uv(q), uv(r)]);
-    topTri(batches[material], p, r, s, tone, [uv(p), uv(r), uv(s)]);
-    const low = (v) => [v[0], v[1] - 0.05, v[2]];
-    const plank = color(0x5d4637);
-    bottomTri(batches.timber, low(p), low(q), low(r), plank, [uv(p), uv(q), uv(r)]);
-    bottomTri(batches.timber, low(p), low(r), low(s), plank, [uv(p), uv(r), uv(s)]);
-    beam("timber", at(u0, out, -0.02), at(u1, out, -0.02), 0.04, 0x54412f, false, 0.15);
-    beam("timber", at((u0 + u1) / 2, -0.05, -0.08), at((u0 + u1) / 2, out - 0.06, -0.08), 0.1, 0x4f3c2d);
-  }
-  if (band) boardWall(e, from, to, (u) => level(u) - band + 0.12 * Math.abs(Math.sin(u * 5.1)), (u) => level(u) - 0.03, boards, { width: 0.19, depth: 0.05, seed: 3, spread: 0.5, back: null });
-}
-
-/** Overhanging eaves of house 57 and its barn (57:0, 57:3, 57:4, Oct. 2024; outline on the PCRS orthophoto). */
-export function addJosephEaves() {
-  const { geo, batches } = getBuildingContext();
-  const { planes } = geo.josephBarn;
-  const roofAt = (e, slope) => (u) => {
-    const [x, , z] = e.at(u, 0, -0.45);
-    const y = planesHeightAt(planes, x, z);
-    return y == null ? null : y - 0.45 * slope;
-  };
-  const steady = (e, slope, fallback) => {
-    const read = roofAt(e, slope);
-    const levels = [0.2, 0.35, 0.5, 0.65, 0.8].map((f) => read(e.len * f)).filter((y) => y != null).sort((a, b) => a - b);
-    const y = levels.length ? levels[levels.length >> 1] : fallback;
-    return () => y;
-  };
-  const west = segment([-95.9, 232.7], [-95.3, 226.5], 1);
-  deepEave(batches, west, -0.45, west.len - 0.15, steady(west, 0.5, 0.98), { out: 0.6, material: "rustedZinc", shade: 0xc9c2b8, band: 0.75 });
-  const house = segment([-98.6, 224.2], [-97.2, 213.2], 1);
-  deepEave(batches, house, -0.5, house.len + 0.1, steady(house, 0.5, 2.47), { out: 0.7, material: "zinc", shade: 0xc0c8cc, band: 1.1 });
-  const east = segment([-80.0, 216.3], [-81.2, 227.0], 1);
-  deepEave(batches, east, -0.2, east.len + 0.3, steady(east, 0.5, 2.5), { out: 1.0, material: "slate", shade: 0xf3c0a4 });
-}
 
 /** Tarpaulin thrown over a heap: a height field with sagging folds, its hem a little above the ground. */
 function drape(x, z, halfLength, halfWidth, height, along, shade) {

@@ -295,6 +295,9 @@ if(rFlat>.10&&rFlat<.93){
   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-rDark*.58),diffuseColor.rgb*1.35,rTop);` : ""}
 }`;
 // Flat interlocking tiles, laid in staggered courses 34 cm apart: each course throws a thin shadow on the next.
+// The tint chooses the covering, as measured on the Savoie PCRS: warm ones are clay tiles, greyed by lichen and
+// peppered with black spots the darker they are; pale ones cooler than grey are stone slabs (lauzes), of unequal
+// widths, each its own grey.
 const roofTiles = (mean) => `${surfaceUV}
 float tAbove=smoothstep(.12,.60,abs(dot(sN,normalize(cameraPosition-vWorld))));
 diffuseColor.rgb*=${mean}/max(dot(sampledDiffuseColor.rgb,vec3(.3333)),.05)*mix(.70,.86,tAbove)*(.80+.34*sTone.g);
@@ -303,12 +306,27 @@ if(tFlat>.06&&tFlat<.95){
   vec3 rN=sN.y<0.?-sN:sN;
   vec2 rDown=rN.xz/tFlat,rSide=vec2(-rDown.y,rDown.x);
   vec2 rUV=vec2(dot(vWorld.xz,rSide),dot(vWorld.xz,rDown)/rN.y);
-  float tY=rUV.y/.34,tRow=floor(tY),tV=fract(tY),tX=rUV.x/.30+.5*mod(tRow,2.),tId=floor(tX),tU=abs(fract(tX)-.5);
+  float tStone=step(sTint.r*1.04,sTint.b)*step(.27,dot(sTint,vec3(.3333))),tClay=smoothstep(.05,.14,sTint.r-sTint.b);
+  float tY=rUV.y/mix(.34,.26,tStone),tRow=floor(tY),tV=fract(tY),tAny=fract(sin(tRow*91.345)*47453.5453);
+  float tX=rUV.x/mix(.30,.24+.22*tAny,tStone)+mix(.5*mod(tRow,2.),tAny*7.,tStone),tId=floor(tX),tU=abs(fract(tX)-.5);
   float tW=max(fwidth(tY),1e-4),tH=max(fwidth(tX),1e-4),tSeen=1.-smoothstep(.22,.70,max(tW,tH));
   float tOdd=fract(sin(dot(vec2(tId,tRow),vec2(12.9898,78.233)))*43758.5453);
   // Shadow of the course above at the head of each tile, light on the thick edge at its foot, joints between tiles.
   float tHead=1.-smoothstep(.05,.15+tW,tV),tFoot=smoothstep(.93-tW,.97,tV),tJoint=smoothstep(.465-tH,.49,tU);
-  diffuseColor.rgb*=mix(1.,(.88+.24*tOdd)*(1.-.52*tHead)*(1.+.14*tFoot)*(1.-.40*tJoint),tSeen);
+  diffuseColor.rgb*=mix(1.,mix(.88+.24*tOdd,.66+.68*tOdd,tStone)*(1.-.52*tHead)*(1.+.14*tFoot)*(1.-.40*tJoint),tSeen);
+  if(tClay>0.){
+    vec4 tL=texture(uGroundLayers,vec3(rUV*vec2(.055,.085),1.)),tM=texture(uGroundLayers,vec3(rUV*vec2(.31,.23)+.37,5.));
+    float tOld=tClay*(1.-smoothstep(.42,.62,sTint.r)),tPatch=smoothstep(.30,.66,tL.g*.7+tM.r*.3+.24*tOld-.12);
+    float tLum=dot(sTint,vec3(.36,.44,.20));
+    vec3 tMoss=mix(vec3(1.02,.98,.88),vec3(1.06,1.10,.62),smoothstep(.45,.75,tL.b))*tLum/max(sTint,vec3(.02));
+    float tTile=mix(1.,.80+.4*fract(tOdd*13.),tSeen);
+    diffuseColor.rgb*=mix(vec3(1.),tMoss*.86,clamp(tPatch*tTile,0.,1.)*mix(.22,.82,tOld)*tClay);
+    // Black lichen: up to two rounded spots of 5 to 15 cm on a tile, some across the joints.
+    vec2 tCell=vec2(tX,tV*1.13)*1.35+(tM.gb-.5)*.5,tAt=fract(tCell),tIn=floor(tCell);
+    vec3 tRnd=fract(sin(vec3(dot(tIn,vec2(12.99,78.23)),dot(tIn,vec2(39.35,11.14)),dot(tIn,vec2(73.16,52.24))))*43758.55);
+    float tSpot=(1.-smoothstep(-.09,.05,length(tAt-.3-.4*tRnd.xy)-.10-.17*tRnd.z*tRnd.z-.06*tPatch))*step(.42-.25*tPatch,fract(tRnd.x*17.));
+    diffuseColor.rgb*=1.-tOld*mix(.12,.62*tSpot,tSeen);
+  }
   diffuseColor.rgb*=.92+.16*texture(uGroundLayers,vec3(rUV*vec2(.9,.12),1.)).g;
   sAcross=vec3(rSide.x,0.,rSide.y);sUp=vec3(rDown.x*rN.y,-tFlat,rDown.y*rN.y);
   sSlope=vec2((tOdd-.5)*.05,-.10+(fract(tOdd*7.)-.5)*.05)*tSeen;

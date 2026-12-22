@@ -166,12 +166,38 @@ export function extendRoofEaves(reconstructedRoofs, roofScans) {
   }
 }
 
+/** Test for the edges a-b of a roof (outward normal nx, nz) beyond which the roof of another parcel carries on. */
+export function roofNeighbours(geo) {
+  const ids = new Set([...Object.keys(geo.roofScans), ...Object.keys(geo.reconstructedRoofs)]);
+  const boxed = [...ids].map((id) => {
+    const scan = geo.roofScans[id];
+    return [id, (scan?.streetModel ? null : geo.reconstructedRoofs[id]?.mesh) ?? scan?.mesh];
+  }).filter(([, mesh]) => mesh?.length).map(([id, mesh]) => {
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < mesh.length; i += 3) {
+      box[0] = Math.min(box[0], mesh[i]);
+      box[1] = Math.min(box[1], mesh[i + 1]);
+      box[2] = Math.max(box[2], mesh[i]);
+      box[3] = Math.max(box[3], mesh[i + 1]);
+    }
+    return { id, mesh, box };
+  });
+  return (own, a, b, nx, nz) => [0.2, 0.5, 0.8].filter((t) => {
+    const x = a[0] + (b[0] - a[0]) * t + nx * 0.35, z = a[2] + (b[2] - a[2]) * t + nz * 0.35, y = a[1] + (b[1] - a[1]) * t;
+    return boxed.some(({ id, mesh, box }) => {
+      if (id === own || x < box[0] || z < box[1] || x > box[2] || z > box[3]) return false;
+      const h = roofHeightAt(mesh, x, z);
+      return h !== null && Math.abs(h - y) < 0.45;
+    });
+  }).length > 1;
+}
+
 /**
  * Carpentry under a deep overhang: rafter tails under the level eaves, purlin ends under the verges and a
  * gutter along the eaves. Only the gutter where the roof barely leaves the wall (`deep` false): beam ends
  * there read as hooks stuck in the wall. `edges` are the outline segments of the finished roof mesh.
  */
-export function eaveCarpentry(batches, mesh, edges, timber, gutters, deep) {
+export function eaveCarpentry(batches, mesh, edges, timber, gutters, deep, carriesOn) {
   const wood = timber.clone().multiplyScalar(0.8);
   const zinc = color(0x8b8f90);
   for (const [a, b] of edges) {
@@ -184,6 +210,7 @@ export function eaveCarpentry(batches, mesh, edges, timber, gutters, deep) {
     const outer = probe(-1, run / 2, 0.25) !== null;
     if (inner === outer) continue;
     const side = inner ? 1 : -1;
+    if (carriesOn(a, b, uz * side, -ux * side)) continue;
     const level = Math.abs(b[1] - a[1]) < 0.06 * run;
     const spacing = level ? 0.85 : 1.9;
     const count = Math.max(1, Math.round((run - 0.3) / spacing));

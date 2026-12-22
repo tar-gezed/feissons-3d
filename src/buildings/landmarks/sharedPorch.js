@@ -114,14 +114,17 @@ export function addStoneGable46(turn, ctx = null) {
   const foot = (u) => { const [x, , z] = e.at(u, 0, 0.1); return ground(x, z) - 0.3; };
   const top = 73.1;
   boardWall(e, 0, 0.95, () => top, (u) => roof(u) - 0.14, RED_LARCH, { width: 0.2, depth: 0.03, spread: 0.3, seed: 1 });
-  facadePanel(e, "stone", -0.05, 1.0, foot(0), foot(1), top + 0.02, top + 0.02, color(MASONRY), 0.07);
+  for (let k = 0; k < 4; k++) {
+    const a = (len * k) / 4, b = (len * (k + 1)) / 4;
+    facadePanel(e, "stone", a, b, foot(a), foot(b), top, top, color(MASONRY));
+  }
   // Boards of the loft: still red near the buttress, bleached grey where the rain reaches them.
   for (const [a, b, shade, spread] of [[1.95, 3.4, 0xce8154, 0.3], [3.4, 4.8, 0xc79a76, 0.5], [4.8, 7.0, 0xbdb4a9, 0.42], [7.0, 8.45, 0xc29a7c, 0.6]]) {
     boardWall(e, a, b, () => top - 0.04, (u) => roof(u) - 0.14, shade, { width: 0.2, depth: 0.03, spread, seed: Math.round(a * 3) });
   }
   // Buttress up to the roof, corner of rubble at the other end, kerb along the lane.
   fixtureBox(e, "stone", 1.45, (foot(1.45) + roof(1.45) - 0.2) / 2, 0.02, 1.0, roof(1.45) - 0.2 - foot(1.45), 0.52, MASONRY);
-  facadePanel(e, "stone", 8.45, len, foot(8.45), foot(len), roof(8.45) - 0.12, roof(len) - 0.12, color(MASONRY), 0.03);
+  facadePanel(e, "stone", 8.45, len, top, top, roof(8.45) - 0.12, roof(len) - 0.12, color(MASONRY));
   for (let k = 0; k < 8; k++) {
     const a = 2 + ((len - 2) * k) / 8, b = 2 + ((len - 2) * (k + 1)) / 8;
     beam("aged", e.at(a, foot(a) + 0.33, 0.12), e.at(b, foot(b) + 0.33, 0.12), 0.24, 0xa19d94);

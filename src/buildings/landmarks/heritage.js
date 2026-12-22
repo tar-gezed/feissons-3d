@@ -7,13 +7,11 @@ import {
   bottomTri,
   box,
   facadePanel,
-  faceToward,
   fixtureBox,
   groundPolygon,
   rectEdge,
   segment,
   sign,
-  signedArea,
   topTri,
   windowFrame,
 } from "../primitives.js";
@@ -641,227 +639,129 @@ export function addVillardWoodShed(context = null) {
 }
 
 export function addCoveredBasins(context = null) {
-  const { geo, batches, ground } = getBuildingContext(context);
-  for(const [id,direction] of coveredBasins){
-    if(id==="BATIMENT0000000216583930"){addVillardOvenShelter(context);continue;}
-    const [rings,roof]=geo.buildings.find(b=>b[8]===id);
-    const ring=rings[0],orientation=Math.sign(signedArea(ring));
-    const isVillard=id==="BATIMENT0000000216583930";
-    const sides=[];
-    const stone=color(isVillard?0xb2afa1:0xb9af99),wood=0x806953;
-    const roofMaterial="zinc";
-    const roofEdges=new Map();
-    const eKey=(p,q)=>{const a=p.map(v=>v.toFixed(3)).join(","),b=q.map(v=>v.toFixed(3)).join(",");return a<b?`${a}|${b}`:`${b}|${a}`;};
-    const rcx=ring.reduce((s,p)=>s+p[0],0)/ring.length,rcz=ring.reduce((s,p)=>s+p[1],0)/ring.length;
-    for(let i=0;i<roof.length;i+=9){
-      const tri=[];
-      for(let j=0;j<9;j+=3)tri.push([roof[i+j],roof[i+j+2]+.018,roof[i+j+1]]);
-      // Villard: the Savoie PCRS 5 cm shows the north slope in rusted corrugated sheet and the south
-      // (road) slope in silver sheet with darker strips (7DNfy9, Oct. 2024). Ridge from
-      // (-47.52, 263.48) to (-41.12, 260.35).
-      const cx=tri.reduce((s,p)=>s+p[0],0)/3,cz=tri.reduce((s,p)=>s+p[2],0)/3;
-      const rusty=isVillard&&(cx+47.52)*(260.35-263.48)-(cz-263.48)*(-41.12+47.52)>0;
-      const rCol=color(rusty?0x9b6a4c:isVillard?0xb8bbb3:0x566063);
-      const rMat=rusty?"rustedZinc":roofMaterial;
-      // The ribs of the sheets run down the slope.
-      const [o,m,n]=tri,nx=(m[1]-o[1])*(n[2]-o[2])-(m[2]-o[2])*(n[1]-o[1]),nz=(m[0]-o[0])*(n[1]-o[1])-(m[1]-o[1])*(n[0]-o[0]),flat=Math.hypot(nx,nz)||1;
-      topTri(batches[rMat],...tri,rCol,tri.map(([x,,z])=>[(x*-nz+z*nx)/flat*.42,(x*nx+z*nz)/flat*.39]));
-      const under=tri.map(([x,y,z])=>[x,y-.075,z]);
-      bottomTri(batches.timber,...under,color(0xa18c6d),under.map(([x,_y,z])=>[x*.53,z*.37]));
-      for(const [p,q] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){
-        const k=eKey(p,q);
-        if(roofEdges.has(k))roofEdges.delete(k);
-        else roofEdges.set(k,[p,q,rMat,rCol]);
-      }
+  addVillardOvenShelter(context);
+  addCouventWashhouse(context);
+}
+
+/** Wash-house 85. */
+function addCouventWashhouse(context) {
+  const { batches, ground } = getBuildingContext(context);
+  // Lavoir on the D89B at the foot of the Route du Couvent (Street View "Water Tap", Oct. 2024):
+  // a U of white rendered walls under a timber gable roof. The back wall rises to the tie beam;
+  // the side walls slope from about 0.8 m at the road up to the tie beam at the back, and the two
+  // front posts stand on them. A long grey stone trough lies against the back wall, a white pillar
+  // with a flower pot beside it, the tap above its right end; concrete floor a step above the road.
+  // The LiDAR ground rose 1-2 m inside the shelter (interpolated under the roof): terrainEdits
+  // cuts it to the floor level.
+  const front=segment([-71.5,23.7],[-67.3,19.3],-1),w=front.len;
+  const at=front.at,floor=54.34,header=56.36,back=-2.45,oak=0xa37b58;
+  const pale=0xe7e4da,white=color(pale);
+  const plasterUv=(p,q)=>[p*.44,q*.39];
+  fixtureBox(front,"plaster",w*.50,floor-.07,-1.27,w-.24,.22,2.60,0xc9c6bb);
+  fixtureBox(front,"iron",w*.50,floor+.045,-.30,.62,.012,.22,0x4b4d4a);
+  // Sloping side walls, 0.26 m thick: inner and outer faces, sloped cap, front end.
+  const sideWall=(u,thick)=>{
+    const lo=floor+.03,t0=floor+.80,t1=header-.02,k=thick/2;
+    const P=(du,y,d)=>at(u+du,y,d);
+    for(const du of [-k,k]){
+      const q=[P(du,lo,0),P(du,lo,back),P(du,t1,back),P(du,t0,0)];
+      const uvs=[plasterUv(0,lo),plasterUv(2.45,lo),plasterUv(2.45,t1),plasterUv(0,t0)];
+      if(du<0){q.reverse();uvs.reverse();}
+      batches.plaster.quad(...q,white,uvs);
     }
-    for(const [a,b,rMat,rCol] of roofEdges.values()){
-      const c=[b[0],b[1]-.075,b[2]],d=[a[0],a[1]-.075,a[2]];
-      const mx=(a[0]+b[0])*.5-rcx,mz=(a[2]+b[2])*.5-rcz;
-      const nx=b[2]-a[2],nz=-(b[0]-a[0]);
-      if(mx*nx+mz*nz<0)batches[rMat].quad(b,a,d,c,rCol);
-      else batches[rMat].quad(a,b,c,d,rCol);
+    batches.plaster.quad(P(-k,t0,0),P(k,t0,0),P(k,t1,back),P(-k,t1,back),color(0xeeebe2),
+      [plasterUv(0,0),plasterUv(thick,0),plasterUv(thick,2.6),plasterUv(0,2.6)]);
+    batches.plaster.quad(P(-k,lo,0),P(k,lo,0),P(k,t0,0),P(-k,t0,0),white,
+      [plasterUv(0,lo),plasterUv(thick,lo),plasterUv(thick,t0),plasterUv(0,t0)]);
+  };
+  const sideA=.30,sideB=w-.30;
+  sideWall(sideA,.26);sideWall(sideB,.26);
+  fixtureBox(front,"plaster",w*.50,(floor+header)*.5,back,w-.60+.26,header-floor,.26,pale);
+  // Timber frame: posts on the side walls, braces, tie beam, wall plates, king post.
+  const postD=-.36,postFoot=floor+.80+(header-.02-floor-.80)*(-postD/-back);
+  for(const u of [sideA,sideB]){
+    fixtureBox(front,"timber",u,(postFoot+header)*.5,postD,.16,header-postFoot,.17,oak);
+    beam("timber",at(u,mix(postFoot,header,.38),postD),at(u+(u<w*.5?.78:-.78),header-.05,postD),.10,oak);
+    beam("timber",at(u,header+.06,postD+.12),at(u,header+.06,back),.13,0xa07856);
+  }
+  beam("timber",at(w*.035,header,postD+.04),at(w*.965,header,postD+.04),.20,0xa07856);
+  beam("timber",at(w*.50,header+.08,postD+.04),at(w*.50,57.32,postD+.04),.15,oak);
+  const eave=56.56,ridge=57.55;
+  const roofY=f=>mix(ridge,eave,Math.abs(f-.50)*2);
+  // Charcoal ribbed sheet with its pale edge trim, and the planks under it (85:0, 85:1).
+  const roofAt=(f,d,lift=.02)=>at(w*f,roofY(f)+lift,d),lip=.36,tail=back-.92;
+  for(const [a,b] of [[-.04,.50],[.50,1.04]]){
+    const top=[roofAt(a,lip),roofAt(b,lip),roofAt(b,tail),roofAt(a,tail)],sheetUv=([x,y,z])=>[(x+z)*.22,y*.69];
+    topTri(batches.zinc,top[0],top[1],top[2],color(0x5b6468),top.slice(0,3).map(sheetUv));
+    topTri(batches.zinc,top[0],top[2],top[3],color(0x5b6468),[top[0],top[2],top[3]].map(sheetUv));
+    const under=top.map(([x,y,z])=>[x,y-.06,z]);
+    bottomTri(batches.timber,under[0],under[1],under[2],color(0xa77b55),under.slice(0,3).map(([x,,z])=>[x*.53,z*.37]));
+    bottomTri(batches.timber,under[0],under[2],under[3],color(0xa77b55),[under[0],under[2],under[3]].map(([x,,z])=>[x*.53,z*.37]));
+    for(const d of [lip,tail])beam("zinc",roofAt(a,d,-.04),roofAt(b,d,-.04),.04,0x9aa3a4,false,.15);
+    const eaveF=a<.4?a:b;
+    beam("zinc",roofAt(eaveF,lip,-.03),roofAt(eaveF,tail,-.03),.05,0x7b8588,false,.1);
+  }
+  for(const [a,b] of [[.03,.50],[.50,.97]]){
+    beam("timber",at(w*a,roofY(a)-.15,.06),at(w*b,roofY(b)-.15,.06),.13,0xa77b55);
+    beam("timber",at(w*mix(a,b,.5),roofY(mix(a,b,.5))-.24,postD),at(w*mix(a,b,.5),roofY(mix(a,b,.5))-.24,back),.12,0x9b7655);
+  }
+  for(const f of [.06,.20,.35,.50,.65,.80,.94]){
+    const u=w*f;
+    beam("timber",at(u,roofY(f)-.10,.10),at(u,roofY(f)-.10,back-.20),.085,0x9b7655);
+  }
+  // Back gable above the wall: boarded, under the roof planks.
+  for(const [a,b] of [[.04,.50],[.50,.96]]){
+    facadePanel(front,"timber",w*a,w*b,header+.10,header+.10,roofY(a)-.18,roofY(b)-.18,color(0x9d7a58),back+.02);
+  }
+  // Grey stone trough against the back wall.
+  const tw=2.92,tc=w*.45,td=-1.93,tDepth=.74,tTop=floor+.64,stoneShade=0x8f8e88;
+  fixtureBox(front,"plaster",tc,floor+.12,td,tw,.20,tDepth,0x84837d);
+  for(const s of [-1,1]){
+    fixtureBox(front,"plaster",tc,(floor+.2+tTop)*.5,td+s*(tDepth/2-.06),tw,tTop-floor-.2,.12,stoneShade);
+    fixtureBox(front,"plaster",tc+s*(tw/2-.06),(floor+.2+tTop)*.5,td,.12,tTop-floor-.2,tDepth-.02,stoneShade);
+  }
+  fixtureBox(front,"water",tc,tTop-.10,td,tw-.24,.015,tDepth-.24,0x7f938c);
+  for(const s of [-.32,.30])fixtureBox(front,"iron",tc+s*tw,floor+.34,td+tDepth/2+.005,.05,.05,.03,0x55534d);
+  // White pillar with a flower pot, tap above the right end of the trough.
+  const pillar=w*.78;
+  fixtureBox(front,"plaster",pillar,floor+.50,-1.86,.46,1.00,.50,pale);
+  box("paint",...at(pillar,floor+1.11,-1.86),.32,.22,.28,front.yaw,0xd9d6cc);
+  for(let j=0;j<9;j++){
+    const ang=j*2.399,[x,,z]=at(pillar+.13*Math.cos(ang),0,-1.86+.11*Math.sin(ang));
+    ball("paint",x,floor+1.29+(j%3)*.05,z,.10,.10,.09,0,j%3?0x4f7a3a:(j%2?0xd2464a:0xf0e4d0));
+  }
+  const spout=w*.64;
+  beam("iron",at(spout,floor+.92,back+.13),at(spout,floor+.92,td+.05),.022,0x767e76,true);
+  beam("water",at(spout,floor+.90,td+.06),at(spout,tTop-.09,td+.06),.008,0xaabcb3,true);
+  // "EAU POTABLE" plaque on the inner face of the right wall.
+  const xz=p=>[p[0],p[2]],rightWall=segment(xz(at(sideB-.14,0,-.55)),xz(at(sideB-.14,0,-1.65)),1);
+  fixtureBox(rightWall,"timber",.55,floor+1.42,.006,.40,.26,.025,0x8d6b50);
+  for(const f of [.35,.69]){
+    const [x,,z]=at(w*f,0,postD+.12);
+    beam("iron",[x,header-.11,z],[x,header-.71,z],.012,0x626854,true);
+    box("paint",x,header-.76,z,.18,.19,.165,front.yaw,0x4f8a78);
+    for(let j=0;j<7;j++){
+      const ang=j*2.399,dx=.087*Math.cos(ang),dz=.073*Math.sin(ang);
+      ball("paint",x+dx,header-.62+(j%3)*.039,z+dz,.086,.091,.078,0,j%3?0x577842:0xd24a4e);
     }
-    for(let i=0;i<ring.length;i++){
-      const a=ring[i],b=ring[(i+1)%ring.length],e=segment(a,b,orientation);
-      sides.push(e);
-      beam("timber",e.at(0,a[2]-.09),e.at(e.len,b[2]-.09),.109,wood);
-    }
-    if(!isVillard){
-      // Lavoir on the D89B at the foot of the Route du Couvent (Street View "Water Tap", Oct. 2024):
-      // a U of white rendered walls under a timber gable roof. The back wall rises to the tie beam;
-      // the side walls slope from about 0.8 m at the road up to the tie beam at the back, and the two
-      // front posts stand on them. A long grey stone trough lies against the back wall, a white pillar
-      // with a flower pot beside it, the tap above its right end; concrete floor a step above the road.
-      // The LiDAR ground rose 1-2 m inside the shelter (interpolated under the roof): terrainEdits
-      // cuts it to the floor level.
-      const front=segment([-71.5,23.7],[-67.3,19.3],-1),w=front.len;
-      const at=front.at,floor=54.34,header=56.36,back=-2.45,oak=0xa37b58;
-      const pale=0xe7e4da,white=color(pale);
-      const plasterUv=(p,q)=>[p*.44,q*.39];
-      fixtureBox(front,"plaster",w*.50,floor-.07,-1.27,w-.24,.22,2.60,0xc9c6bb);
-      fixtureBox(front,"iron",w*.50,floor+.045,-.30,.62,.012,.22,0x4b4d4a);
-      // Sloping side walls, 0.26 m thick: inner and outer faces, sloped cap, front end.
-      const sideWall=(u,thick)=>{
-        const lo=floor+.03,t0=floor+.80,t1=header-.02,k=thick/2;
-        const P=(du,y,d)=>at(u+du,y,d);
-        for(const du of [-k,k]){
-          const q=[P(du,lo,0),P(du,lo,back),P(du,t1,back),P(du,t0,0)];
-          const uvs=[plasterUv(0,lo),plasterUv(2.45,lo),plasterUv(2.45,t1),plasterUv(0,t0)];
-          if(du<0){q.reverse();uvs.reverse();}
-          batches.plaster.quad(...q,white,uvs);
-        }
-        batches.plaster.quad(P(-k,t0,0),P(k,t0,0),P(k,t1,back),P(-k,t1,back),color(0xeeebe2),
-          [plasterUv(0,0),plasterUv(thick,0),plasterUv(thick,2.6),plasterUv(0,2.6)]);
-        batches.plaster.quad(P(-k,lo,0),P(k,lo,0),P(k,t0,0),P(-k,t0,0),white,
-          [plasterUv(0,lo),plasterUv(thick,lo),plasterUv(thick,t0),plasterUv(0,t0)]);
-      };
-      const sideA=.30,sideB=w-.30;
-      sideWall(sideA,.26);sideWall(sideB,.26);
-      fixtureBox(front,"plaster",w*.50,(floor+header)*.5,back,w-.60+.26,header-floor,.26,pale);
-      // Timber frame: posts on the side walls, braces, tie beam, wall plates, king post.
-      const postD=-.36,postFoot=floor+.80+(header-.02-floor-.80)*(-postD/-back);
-      for(const u of [sideA,sideB]){
-        fixtureBox(front,"timber",u,(postFoot+header)*.5,postD,.16,header-postFoot,.17,oak);
-        beam("timber",at(u,mix(postFoot,header,.38),postD),at(u+(u<w*.5?.78:-.78),header-.05,postD),.10,oak);
-        beam("timber",at(u,header+.06,postD+.12),at(u,header+.06,back),.13,0xa07856);
-      }
-      beam("timber",at(w*.035,header,postD+.04),at(w*.965,header,postD+.04),.20,0xa07856);
-      beam("timber",at(w*.50,header+.08,postD+.04),at(w*.50,57.32,postD+.04),.15,oak);
-      const eave=56.56,ridge=57.55;
-      const roofY=f=>mix(ridge,eave,Math.abs(f-.50)*2);
-      for(const [a,b] of [[.03,.50],[.50,.97]]){
-        beam("timber",at(w*a,roofY(a)-.15,.06),at(w*b,roofY(b)-.15,.06),.13,0xa77b55);
-        beam("timber",at(w*mix(a,b,.5),roofY(mix(a,b,.5))-.24,postD),at(w*mix(a,b,.5),roofY(mix(a,b,.5))-.24,back),.12,0x9b7655);
-      }
-      for(const f of [.06,.20,.35,.50,.65,.80,.94]){
-        const u=w*f;
-        beam("timber",at(u,roofY(f)-.10,.10),at(u,roofY(f)-.10,back-.20),.085,0x9b7655);
-      }
-      // Back gable above the wall: boarded, under the roof planks.
-      for(const [a,b] of [[.04,.50],[.50,.96]]){
-        facadePanel(front,"timber",w*a,w*b,header+.10,header+.10,roofY(a)-.18,roofY(b)-.18,color(0x9d7a58),back+.02);
-      }
-      // Grey stone trough against the back wall.
-      const tw=2.92,tc=w*.45,td=-1.93,tDepth=.74,tTop=floor+.64,stoneShade=0x8f8e88;
-      fixtureBox(front,"plaster",tc,floor+.12,td,tw,.20,tDepth,0x84837d);
-      for(const s of [-1,1]){
-        fixtureBox(front,"plaster",tc,(floor+.2+tTop)*.5,td+s*(tDepth/2-.06),tw,tTop-floor-.2,.12,stoneShade);
-        fixtureBox(front,"plaster",tc+s*(tw/2-.06),(floor+.2+tTop)*.5,td,.12,tTop-floor-.2,tDepth-.02,stoneShade);
-      }
-      fixtureBox(front,"water",tc,tTop-.10,td,tw-.24,.015,tDepth-.24,0x7f938c);
-      for(const s of [-.32,.30])fixtureBox(front,"iron",tc+s*tw,floor+.34,td+tDepth/2+.005,.05,.05,.03,0x55534d);
-      // White pillar with a flower pot, tap above the right end of the trough.
-      const pillar=w*.78;
-      fixtureBox(front,"plaster",pillar,floor+.50,-1.86,.46,1.00,.50,pale);
-      box("paint",...at(pillar,floor+1.11,-1.86),.32,.22,.28,front.yaw,0xd9d6cc);
-      for(let j=0;j<9;j++){
-        const ang=j*2.399,[x,,z]=at(pillar+.13*Math.cos(ang),0,-1.86+.11*Math.sin(ang));
-        ball("paint",x,floor+1.29+(j%3)*.05,z,.10,.10,.09,0,j%3?0x4f7a3a:(j%2?0xd2464a:0xf0e4d0));
-      }
-      const spout=w*.64;
-      beam("iron",at(spout,floor+.92,back+.13),at(spout,floor+.92,td+.05),.022,0x767e76,true);
-      beam("water",at(spout,floor+.90,td+.06),at(spout,tTop-.09,td+.06),.008,0xaabcb3,true);
-      // "EAU POTABLE" plaque on the inner face of the right wall.
-      const xz=p=>[p[0],p[2]],rightWall=segment(xz(at(sideB-.14,0,-.55)),xz(at(sideB-.14,0,-1.65)),1);
-      fixtureBox(rightWall,"timber",.55,floor+1.42,.006,.40,.26,.025,0x8d6b50);
-      for(const f of [.35,.69]){
-        const [x,,z]=at(w*f,0,postD+.12);
-        beam("iron",[x,header-.11,z],[x,header-.71,z],.012,0x626854,true);
-        box("paint",x,header-.76,z,.18,.19,.165,front.yaw,0x4f8a78);
-        for(let j=0;j<7;j++){
-          const ang=j*2.399,dx=.087*Math.cos(ang),dz=.073*Math.sin(ang);
-          ball("paint",x+dx,header-.62+(j%3)*.039,z+dz,.086,.091,.078,0,j%3?0x577842:0xd24a4e);
-        }
-      }
-      // Low dry-stone walls flanking the shelter on the road side.
-      const flank=segment(xz(at(w+.02,0,-.12)),xz(at(w+1.75,0,-.55)),1);
-      for(let j=0;j<4;j++){
-        const u=flank.len*(j+.5)/4,[x,,z]=flank.at(u,0,0),g=ground(x,z);
-        fixtureBox(flank,"stone",u,(Math.min(g,floor)-.25+Math.max(g+.45,floor+.72))*.5,-.22,flank.len/4+.02,Math.max(g+.45,floor+.72)-Math.min(g,floor)+.25,.46,0xaaa596);
-      }
-      const retaining=segment([-74.35,24.39],[-71.04,22.91],-1);
-      const [gX,,gZ]=retaining.at(0,0),[hX,,hZ]=retaining.at(retaining.len,0);
-      facadePanel(retaining,"stone",0,retaining.len,ground(gX,gZ)-.13,ground(hX,hZ)-.17,55.77,55.19,color(0xa8a898));
-      const railLine=segment([-75.22,20.83],[-70.21,15.88],-1);
-      const grade=u=>{const [x,,z]=railLine.at(u,0);return ground(x,z);};
-      for(let i=0;i<=4;i++){
-        const u=railLine.len*i/4,y=grade(u);
-        beam("timber",railLine.at(u,y-.09),railLine.at(u,y+.82),.091,0xa19881,true);
-        if(!i)continue;
-        const v=railLine.len*(i-1)/4;
-        for(const h of [.39,.73])beam("timber",railLine.at(v,grade(v)+h),railLine.at(u,y+h),.073,0xa19881,true);
-      }
-      continue;
-    }
-    const front=faceToward({edges:sides},direction);
-    const at=front.at;
-    const [x,,z]=at(front.len*.50,0,.39),floor=ground(x,z)+.073;
-    const span=front.len, high=Math.max(...ring.map(p=>p[2])),eave=Math.min(...ring.map(p=>p[2]))-.12;
-    const y=eave-.13;
-    const depth=Math.max(1.65,Math.max(...ring.map(([x,z])=>-(x-front.a[0])*front.normal[0]-(z-front.a[1])*front.normal[1])));
-    for(const f of [.095,.905]){
-      const u=span*f;
-      fixtureBox(front,"timber",u,(floor+y)*.5,-.22,.155,y-floor,.169,wood);
-      fixtureBox(front,"stone",u,floor+.11,-.22,.24,.24,.24,0xb4ae9c);
-      beam("timber",at(u,floor+(y-floor)*.68,-.22),at(u+(f<.5?1:-1)*.65,y-.013,-.22),.097,wood);
-      beam("timber",at(u,y-.015,-.09),at(u,y-.015,-depth+.25),.123,wood);
-    }
-    beam("timber",at(span*.055,y,-.20),at(span*.945,y,-.20),.136,wood);
-    if(high-eave>.62&&!isVillard){
-      beam("timber",at(span*.50,y,-.24),at(span*.50,high-.24,-.24),.109,wood);
-      for(const f of [.16,.84])beam("timber",at(span*f,y+.08,-.23),at(span*.50,high-.28,-.23),.099,wood);
-    }
-    const back=-depth+.25;
-    fixtureBox(front,isVillard?"timber":"stone",span*.50,(floor+y)*.50,back,span*.94,y-floor,.19,isVillard?wood:stone);
-    fixtureBox(front,"stone",span*.50,floor+.53,back+.09,span*.92,1.06,.28,stone);
-    for(const f of [.08,.92])fixtureBox(front,"stone",span*f,floor+.42,-depth*.66,.25,.85,depth*.61,stone);
-    const w=Math.min(span*.79,4.35),mid=span*.49,d=-.62;
-    if(isVillard){
-      // WP0ws / 7DNfy9 (Oct. 2024): brown arrow sign "CHALET de la YODINE" with a "1 Km" plate and a
-      // small red plate below, nailed to the front post at the west corner; white notices on the
-      // front boards; an "EAU POTABLE" plaque on the back beam.
-      {
-        const [px,,pz]=at(span*.095,0,-.22),[qx,,qz]=at(span*.905,0,-.22);
-        const [sx,sz]=px<qx?[px,pz]:[qx,qz];
-        const g=ground(sx,sz),E=segment([sx-1,sz+.20],[sx+1,sz+.20],-1);
-        box("timber",sx,g+1.85,sz+.15,.06,.4,.05,0,0x5a4130);
-        sign(E,1-.32,g+1.95,0,.78,.19,(ctx,W,H)=>{
-          ctx.clearRect(0,0,W,H);ctx.fillStyle="#a6532f";ctx.beginPath();
-          ctx.moveTo(0,H/2);ctx.lineTo(W*.12,0);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.lineTo(W*.12,H);ctx.closePath();ctx.fill();
-          ctx.fillStyle="#f2ece0";ctx.textAlign="center";ctx.textBaseline="middle";
-          ctx.font="italic 600 150px Georgia";ctx.fillText("CHALET de la YODINE",W*.57,H*.55,W*.82);
-        });
-        sign(E,1-.25,g+1.76,0,.26,.12,(ctx,W,H)=>{
-          ctx.fillStyle="#a6532f";ctx.fillRect(0,0,W,H);ctx.fillStyle="#f2ece0";ctx.textAlign="center";
-          ctx.textBaseline="middle";ctx.font="600 170px Georgia";ctx.fillText("1 Km",W/2,H*.55);
-        });
-        sign(E,1,g+1.52,.0,.14,.14,(ctx,W,H)=>{ctx.fillStyle="#c0262d";ctx.fillRect(0,0,W,H);
-          ctx.fillStyle="#fff";ctx.fillRect(W*.2,H*.42,W*.6,H*.16);});
-      }
-      const street=segment([-46.9,264.7],[-40.6,261.4],-1),w=street.len;
-      // White notice on the closed board bay (it hung in the open bay before).
-      fixtureBox(street,"paint",w*.79,-16.0,.055,.42,.52,.015,0xeeeae0);
-      const bottom=-17.52,top=-14.97,bay=w*.81;
-      fixtureBox(street,"timber",bay,(bottom+top)*.5,-.11,w*.27,top-bottom,.19,0x897460);
-      fixtureBox(street,"timber",bay,(bottom+top)*.5,.010,w*.23,top-bottom-.13,.060,0x796755);
-      fixtureBox(street,"paint",bay,top-.66,.056,.32,.30,.028,0xd1d0c4);
-      const seat=w*.42;
-      fixtureBox(street,"timber",seat,bottom+.43,-.12,1.64,.075,.27,0x99866f);
-      for(const u of [seat-.64,seat+.64]){
-        fixtureBox(street,"timber",u,bottom+.20,-.12,.10,.39,.24,0x806c55);
-      }
-    }
-    fixtureBox(front,"stone",mid,floor+.19,d,w,.35,.76,stone);
-    for(const j of [-1,1]){
-      fixtureBox(front,"stone",mid,floor+.48,d+j*.35,w,.37,.14,stone);
-      fixtureBox(front,"stone",mid+j*(w-.14)/2,floor+.48,d,.15,.37,.69,stone);
-    }
-    fixtureBox(front,"water",mid,floor+.58,d,w-.22,.021,.51,0x78938d);
-    fixtureBox(front,"stone",mid,floor+.47,d,.13,.34,.64,stone);
-    beam("iron",at(span*.82,floor+.86,back+.19),at(span*.82,floor+.86,d-.21),.027,0x85857b,true);
-    beam("water",at(span*.82,floor+.85,d-.20),at(span*.82,floor+.58,d-.20),.010,0xb1bfac,true);
-    const apron=[at(0,0,-depth),at(span,0,-depth),at(span+.13,0,.73),at(-.13,0,.74)].map(([x,,z])=>[x,z]);
-    groundPolygon(apron,batches.stone,color(0xc3baab),.023,.37);
+  }
+  // Low dry-stone walls flanking the shelter on the road side.
+  const flank=segment(xz(at(w+.02,0,-.12)),xz(at(w+1.75,0,-.55)),1);
+  for(let j=0;j<4;j++){
+    const u=flank.len*(j+.5)/4,[x,,z]=flank.at(u,0,0),g=ground(x,z);
+    fixtureBox(flank,"stone",u,(Math.min(g,floor)-.25+Math.max(g+.45,floor+.72))*.5,-.22,flank.len/4+.02,Math.max(g+.45,floor+.72)-Math.min(g,floor)+.25,.46,0xaaa596);
+  }
+  const retaining=segment([-74.35,24.39],[-71.04,22.91],-1);
+  const [gX,,gZ]=retaining.at(0,0),[hX,,hZ]=retaining.at(retaining.len,0);
+  facadePanel(retaining,"stone",0,retaining.len,ground(gX,gZ)-.13,ground(hX,hZ)-.17,55.77,55.19,color(0xa8a898));
+  const railLine=segment([-75.22,20.83],[-70.21,15.88],-1);
+  const grade=u=>{const [x,,z]=railLine.at(u,0);return ground(x,z);};
+  for(let i=0;i<=4;i++){
+    const u=railLine.len*i/4,y=grade(u);
+    beam("timber",railLine.at(u,y-.09),railLine.at(u,y+.82),.091,0xa19881,true);
+    if(!i)continue;
+    const v=railLine.len*(i-1)/4;
+    for(const h of [.39,.73])beam("timber",railLine.at(v,grade(v)+h),railLine.at(u,y+h),.073,0xa19881,true);
   }
 }
 

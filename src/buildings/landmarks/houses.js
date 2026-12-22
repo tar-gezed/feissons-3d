@@ -241,8 +241,8 @@ export function addAboveD89bChalet(ctx = null) {
   const end=13.64,depth=12.04;
   const a=at(0,0),b=at(0,depth),c=at(end,depth),d=at(end,0),r=at(ridge(0),0),s=at(ridge(depth),depth);
   const wood=0x805c46,trim=0x624838,plaster=color(0xe7e1d4),stone=color(0xa49b8c);
-  roofSurface([a,b,s,r],north,"slate",color(0x7e8589));
-  roofSurface([r,s,c,d],south,"slate",color(0x878e90));
+  roofSurface([a,b,s,r],north,"tiles",color(0x5a6067));
+  roofSurface([r,s,c,d],south,"tiles",color(0x666c70));
   for(const [points,plane] of [[[a,b,s,r],north],[[r,s,c,d],south]]){
     roofSurface(points,(x,z)=>plane(x,z)-.074,"timber",color(0x81654f),true);
   }
@@ -413,7 +413,7 @@ export function addLaneEndChalet(ctx = null) {
   const pos=([x,z],h)=>[x,h,z];
   for(const [pts,plane,shade] of [[[northWest,northEast,ridgeEast,ridgeWest],north,0x797f83],
         [[ridgeWest,ridgeEast,southEast,southWest],south,0x888d90]]){
-    roofSurface(pts,plane,"slate",color(shade));
+    roofSurface(pts,plane,"tiles",color(shade));
     roofSurface(pts,(x,z)=>plane(x,z)-.067,"timber",color(trim),true);
   }
   gutterEdge(northWest,northEast,north,0x828987);
@@ -479,8 +479,8 @@ export function addVillardOrchardChalet(ctx = null) {
   const southwest=[-58.23,138.06],southeast=[-45.49,137.52];
   const ridgeNorth=ridge(127.65),ridgeSouth=ridge(137.79);
   const fascia=0x766353,cladding=0x995b43,trim=0x7c4b34,render=color(0xe2dfd1);
-  roofSurface([northwest,ridgeNorth,ridgeSouth,southwest],west,"zinc",color(0x92999a));
-  roofSurface([ridgeNorth,northeast,southeast,ridgeSouth],east,"zinc",color(0xa2a4a1));
+  roofSurface([northwest,ridgeNorth,ridgeSouth,southwest],west,"tiles",color(0x968c84));
+  roofSurface([ridgeNorth,northeast,southeast,ridgeSouth],east,"tiles",color(0xa59f98));
   roofSurface([northwest,ridgeNorth,ridgeSouth,southwest],(x,z)=>west(x,z)-.07,"timber",color(0x7e5c45),true);
   roofSurface([ridgeNorth,northeast,southeast,ridgeSouth],(x,z)=>east(x,z)-.07,"timber",color(0x7e5c45),true);
   const edgeRoof=(a,b,mat,width,tint)=>{
@@ -652,7 +652,7 @@ export function addLowerVillardChalet(ctx = null) {
   const north=v=>.3969*v-26.609, south=v=>-.4374*v-23.247;
   const mainRoof=(u,v)=>u>6.38?east(u):v<8.35?Math.max(west(u),Math.min(north(v),south(v))):west(u);
   const wingRoof=u=>u>9?east(u):wingWest(u);
-  const render=color(0xf6f4ec),schist=color(0x9aa1a7),larch=color(0xe0a56c),lauze=color(0x74777a);
+  const render=color(0xf6f4ec),schist=color(0x9aa1a7),larch=color(0xe0a56c),lauze=color(0x949aa2);
   const trim=0xc0a07c,gutter=0x5c463a,joinery=0x8a5f41,court=-30.22,deck=-29.96;
   const yaw=-Math.atan2(axis[1],axis[0]);
   const outline=[[-3.45,.55],[5.95,.55],[5.95,-2.7],[12.1,-2.7],[12.1,7.65],[-3.45,7.65]];
@@ -720,7 +720,7 @@ export function addLowerVillardChalet(ctx = null) {
     const top=poly.map(([u,v])=>xyz(u,v,h(u,v))),under=top.map(([x,y,z])=>[x,y-.16,z]);
     const uv=poly.map(([u,v])=>downU?[v*.21,u*.225]:[u*.21,v*.225]);
     for(const [i,j,k] of T.ShapeUtils.triangulateShape(poly.map(([u,v])=>new T.Vector2(u,v)),[])){
-      topTri(batches.slate,top[i],top[j],top[k],lauze,[uv[i],uv[j],uv[k]]);
+      topTri(batches.tiles,top[i],top[j],top[k],lauze,[uv[i],uv[j],uv[k]]);
       bottomTri(batches.timber,under[i],under[j],under[k],color(0x9a7a5c),[uv[i],uv[j],uv[k]]);
     }
   };
@@ -748,9 +748,9 @@ export function addLowerVillardChalet(ctx = null) {
   edge([.19,10.04],[6.38,10.04],Wm);edge([.19,8.42],[.19,10.04],Wm,true);edge([.46,-.27],[6.38,-.27],Wm);edge([6.38,-.27],[9,-.2],E);
   edge([-4.26,-.27],[.46,-.27],N,true);edge([-4.26,-.27],[-4.26,4.03],N);
   edge([-4.26,8.42],[.19,8.42],S,true);edge([-4.26,4.03],[-4.26,8.42],S);
-  beam("slate",xyz(6.38,-.2,east(6.38)+.03),xyz(6.38,10.04,east(6.38)+.03),.26,0x6b6e71,false,.09);
-  beam("slate",xyz(9,-4.1,east(9)+.03),xyz(9,-.2,east(9)+.03),.26,0x6b6e71,false,.09);
-  beam("slate",xyz(-4.26,4.03,north(4.03)+.03),xyz(4.72,4.03,north(4.03)+.03),.26,0x6b6e71,false,.09);
+  beam("tiles",xyz(6.38,-.2,east(6.38)+.03),xyz(6.38,10.04,east(6.38)+.03),.26,0x949aa2,false,.09);
+  beam("tiles",xyz(9,-4.1,east(9)+.03),xyz(9,-.2,east(9)+.03),.26,0x949aa2,false,.09);
+  beam("tiles",xyz(-4.26,4.03,north(4.03)+.03),xyz(4.72,4.03,north(4.03)+.03),.26,0x949aa2,false,.09);
   // Scalloped boards hanging under the gable verges of the wing and of the main roof.
   const scallops=(a,b,h)=>{
     const n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.30));

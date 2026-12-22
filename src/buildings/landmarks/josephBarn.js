@@ -1,7 +1,8 @@
 import { color, mix, seedRandom } from "../../core/utils.js";
-import { archFace, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, segment, topTri, windowFrame } from "../primitives.js";
+import { archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, segment, windowFrame } from "../primitives.js";
 import { emitOrientedStep, planesHeightAt } from "../roofs.js";
-import { addJosephEaves, addJosephGarden } from "./josephSurroundings.js";
+import { addJosephGarden } from "./josephSurroundings.js";
+import { LEAN_TO_DROP, addJosephRoofs, josephRoofHeights } from "./josephRoofs.js";
 import { boardWall } from "../facades/helpers.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 
@@ -9,90 +10,7 @@ export function addJosephBarn(ctx = null) {
   const { geo, batches, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
   const { planes, walls, steps } = geo.josephBarn;
   const toWorld = ([x, z, y]) => [x, y, z];
-  // Savoie PCRS 5 cm: light standing-seam sheet on the west slope of the house, orange tiles on the
-  // east slope, rusty corrugated sheet on the north barn and on the whole southern barn.
-  const roofColors = [0xc0c8cc, 0xf3c0a4, 0xd3cec6, 0xc9c2b8, 0xd3cec6, 0xc9c2b8, 0xd3cec6];
-  const roofMaterials = ["zinc", "slate", "rustedZinc", "rustedZinc", "rustedZinc", "rustedZinc", "rustedZinc"];
-  const roofJoin = (point) => -0.1263 * (point[0] + 90) + 0.992 * (point[2] - 225) + 9.4;
-  const uv = ([x, y, z]) => [(-x * 0.1263 + z * 0.992) * 0.36, (x * 0.992 + z * 0.1263) * 0.42 + y * 0.12];
-  function clipRoof(poly, side) {
-    const result = [];
-    for (let i = 0; i < poly.length; i++) {
-      const current = poly[i];
-      const next = poly[(i + 1) % poly.length];
-      const a = roofJoin(current) * side;
-      const b = roofJoin(next) * side;
-      if (a >= 0) result.push(current);
-      if (a >= 0 !== b >= 0) result.push(current.map((v, k) => mix(v, next[k], a / (a - b))));
-    }
-    return result;
-  }
-  const drop = ([x, y, z]) => [x, y - 0.05, z];
-  const roofGroups = [new Map(), new Map(), new Map()];
-  const edgeKey = (p, q) => {
-    const ka = p.map((v) => v.toFixed(3)).join(",");
-    const kb = q.map((v) => v.toFixed(3)).join(",");
-    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-  };
-  function roofPatch(points, material, shade, groupIdx = 2) {
-    const underShade = shade.clone().multiplyScalar(0.8);
-    const map = roofGroups[groupIdx];
-    for (let i = 1; i < points.length - 1; i++) {
-      const [a, b, c] = [points[0], points[i], points[i + 1]];
-      topTri(batches[material], a, b, c, shade, [uv(a), uv(b), uv(c)]);
-      bottomTri(batches[material], drop(a), drop(b), drop(c), underShade, [uv(a), uv(b), uv(c)]);
-      for (const [p, q] of [[a, b], [b, c], [c, a]]) {
-        const k = edgeKey(p, q);
-        if (map.has(k)) map.delete(k);
-        else map.set(k, [p, q, material, shade]);
-      }
-    }
-  }
-  for (const [j, vertices] of planes.entries()) {
-    for (let i = 0; i < vertices.length; i += 9) {
-      const points = [0, 3, 6].map((k) => toWorld(vertices.slice(i + k, i + k + 3)));
-      const shade = color(roofColors[j]);
-      if (j >= 2) {
-        roofPatch(points, roofMaterials[j], shade, 2);
-        continue;
-      }
-      const house = clipRoof(points, 1);
-      const barn = clipRoof(points, -1);
-      roofPatch(house, roofMaterials[j], shade, 0);
-      const tinLift = -0.13;
-      const lower = (point) => [point[0], point[1] + tinLift, point[2]];
-      roofPatch(barn.map(lower), "rustedZinc", color(0x93796c), 1);
-      const border = house.filter((point) => Math.abs(roofJoin(point)) < 0.0001);
-      if (border.length === 2) {
-        const p0 = border[0], p1 = border[1], p2 = lower(border[1]), p3 = lower(border[0]);
-        const dx = p1[0] - p0[0], dz = p1[2] - p0[2];
-        const dotJoin = dz * -0.1263 + -dx * 0.992;
-        if (dotJoin > 0) batches.timber.quad(p1, p0, p3, p2, color(0x84776a));
-        else batches.timber.quad(p0, p1, p2, p3, color(0x84776a));
-      }
-    }
-  }
-  for (const map of roofGroups) {
-    for (const [a, b, material, shade] of map.values()) {
-      const c = drop(b), d = drop(a);
-      const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz);
-      let flip = false, skip = false;
-      if (len > 1e-6) {
-        const nx = dz / len, nz = -dx / len;
-        const mx = (a[0] + b[0]) * 0.5, mz = (a[2] + b[2]) * 0.5;
-        for (const dist of [0.08, 0.25, 0.55]) {
-          const hP = planesHeightAt(planes, mx + nx * dist, mz + nz * dist);
-          const hM = planesHeightAt(planes, mx - nx * dist, mz - nz * dist);
-          if ((hP !== null) !== (hM !== null)) { flip = hP !== null; break; }
-          if (hP !== null && hM !== null) {
-            if (Math.abs(hP - hM) > 0.08) { flip = hP > hM; break; }
-            if (dist === 0.08) skip = true;
-          }
-        }
-      }
-      if (!skip) batches[material].quad(...(flip ? [b, a, d, c] : [a, b, c, d]), shade);
-    }
-  }
+  addJosephRoofs();
   for (const [x, z, foot, top] of [
     [-93.1, 220.3, 5.55, 7.69],
     [-87.25, 221.25, 6.02, 7.92],
@@ -128,6 +46,8 @@ export function addJosephBarn(ctx = null) {
       }
     }
     if (cols.length !== 2) continue;
+    // Under the sheets, not flush with them.
+    for (const c of cols) c.hi -= 0.08;
     const [A, B] = cols;
     const len = Math.hypot(B.x - A.x, B.z - A.z);
     const mx = (A.x + B.x) / 2;
@@ -135,6 +55,8 @@ export function addJosephBarn(ctx = null) {
     // The two faces at the south end (white house south wall, upper barn south gable) lie in the
     // plane of walls that are already drawn: drawn again they z-fought ("double texture").
     if (mz < 225.2 && mx < -93) continue;
+    // Below the eaves of the chapel, whose own wall stands there.
+    if (Math.max(A.hi, B.hi) < -5) continue;
     const bands =
       mz > 232.8 && mx < -94.2
         ? [
@@ -179,6 +101,7 @@ export function addJosephBarn(ctx = null) {
     }
   }
   for (const [a, b, k] of walls) {
+    if (k === 5) continue;
     let e = segment(a, b, 1);
     if (e.len < 0.06) continue;
     const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
@@ -190,7 +113,10 @@ export function addJosephBarn(ctx = null) {
       if (hP !== null && hM !== null && Math.abs(hP - hM) > 0.08) { flip = hP > hM; break; }
     }
     if (flip) e = segment(a, b, -1);
-    const [ha, hb] = [a[2] - 0.025, b[2] - 0.025];
+    // The roof of the north barn and the lean-to are lower than the surveyed planes (josephRoofs.js).
+    const north = Math.min(a[1], b[1]) - 225 < -0.1273 * (90 + a[0]) - 10.5;
+    const under = 0.08 + (k === 4 ? LEAN_TO_DROP : north && k < 2 ? 0.13 : 0);
+    const [ha, hb] = [a[2] - under, b[2] - under];
     const y0 = Math.min(ha - 0.2, ground(a[0], a[1]) - 0.28);
     const y1 = Math.min(hb - 0.2, ground(b[0], b[1]) - 0.28);
     const frontal = e.normal[0] * -0.1263 + e.normal[1] * 0.992;
@@ -402,81 +328,33 @@ export function addJosephBarn(ctx = null) {
   for (const u of [from + 0.06, 4.69, 9.35]) {
     beam("iron", facade.at(u, deck - 0.63, 0.045), facade.at(u, deck - 0.15, depth * 0.79), 0.071, 0x8b877d);
   }
-  addJosephEaves();
   addJosephGarden();
   addSaintJosephBarnFront(ctx);
 }
 
 export function addSaintJosephBarnFront(ctx = null) {
-  const { geo, batches, ground } = getBuildingContext(ctx);
+  const { ground } = getBuildingContext(ctx);
   // South-facing gable of the upper barn, behind the lower lean-to roofs.
   const at = (u, v) => [-90 + 0.992 * u - 0.1263 * v, 225 + 0.1263 * u + 0.992 * v];
   const e = segment(at(-8.22, 0.48), at(8.51, 0.48), -1);
   // Gable top and verge follow the LiDAR roof planes of geo.josephBarn sampled on the gable line: the
   // former analytic slope stood up to 0.4 m above the real planes, so the gable boards rose out of the
   // east slope and the verge rafters showed as blocks on the roof (owner's review, 22 Nov 2026).
-  const planeTris = geo.josephBarn.planes.flatMap((v) => {
-    const t = [];
-    for (let i = 0; i < v.length; i += 9) t.push(v.slice(i, i + 9));
-    return t;
-  });
-  const planeY = (x, z) => {
-    let best = null;
-    for (const [ax, az, ay, bx, bz, by, cx, cz, cy] of planeTris) {
-      const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
-      if (Math.abs(den) < 1e-9) continue;
-      const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / den;
-      const l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / den;
-      if (Math.min(l1, l2, 1 - l1 - l2) >= -1e-6) {
-        const y = l1 * ay + l2 * by + (1 - l1 - l2) * cy;
-        best = best == null ? y : Math.max(best, y);
-      }
-    }
-    return best;
-  };
-  const analytic = (u) => 7.53 - Math.max(0, -0.8 - u) * 0.498 - Math.max(0, u + 0.8) * 0.5;
+  const heights = josephRoofHeights();
   const roof = (u) => {
-    const [x, , z] = e.at(u + 8.22, 0, -0.08);
-    const y = planeY(x, z);
-    return y == null ? analytic(u) : Math.min(y, analytic(u)) - 0.02;
+    const [x, , z] = e.at(u + 8.22, 0, 0.06);
+    return Math.min(heights[0](x, z), heights[1](x, z)) - 0.07;
   };
   const balcony = segment(at(-8.65, -7.12), at(-8.65, -0.56), -1);
   // Only the north part of the west front carries this balcony (-q5yMr shows bare render with two
   // windows and a small metal balcony on its south part).
   fittedBalcony(balcony, balcony.len * 0.24, 0.88, balcony.len * 0.4, 0.72, 0x8c8271);
-  // Verge overhang: the roof sheet carried 0.5 m past the gable at the sampled height, with a verge
-  // board; it starts at the white house's east wall (u = -5.37), not over the white house.
-  for (const [a, b, material, tint] of [
-    [-5.37, -0.8, "zinc", 0xaab5b8],
-    [-0.8, 4.46, "slate", 0xc4825b],
-  ]) {
-    const uv = ([x, y, z]) => [(-x * 0.1263 + z * 0.992) * 0.36, (x * 0.992 + z * 0.1263) * 0.42 + y * 0.12];
-    const shade = color(tint);
-    const n = Math.max(2, Math.ceil((b - a) / 0.5));
-    for (let k = 0; k < n; k++) {
-      const u0 = mix(a, b, k / n);
-      const u1 = mix(a, b, (k + 1) / n);
-      const y0 = roof(u0) + 0.035;
-      const y1 = roof(u1) + 0.035;
-      const p = e.at(u0 + 8.22, y0, 0.52);
-      const q = e.at(u1 + 8.22, y1, 0.52);
-      const r = e.at(u1 + 8.22, y1, -0.1);
-      const s = e.at(u0 + 8.22, y0, -0.1);
-      topTri(batches[material], p, q, r, shade, [uv(p), uv(q), uv(r)]);
-      topTri(batches[material], p, r, s, shade, [uv(p), uv(r), uv(s)]);
-      const drop = ([x, y, z]) => [x, y - 0.06, z];
-      const soffitCol = color(0x5b4436);
-      bottomTri(batches.timber, drop(p), drop(q), drop(r), soffitCol, [uv(p), uv(q), uv(r)]);
-      bottomTri(batches.timber, drop(p), drop(r), drop(s), soffitCol, [uv(p), uv(r), uv(s)]);
-      beam("timber", e.at(u0 + 8.22, y0 - 0.09, 0.52), e.at(u1 + 8.22, y1 - 0.09, 0.52), 0.05, 0x6d5143, false, 0.16);
-    }
-  }
   // Downpipe: K6VuW5 shows it down the north-west corner of the tall rubble block (piece 2), not at
   // the white house, where it stood detached from the wall.
   const corner = [-95.72, 232.8];
   beam("zinc", [corner[0], ground(...corner) + 0.05, corner[1]], [corner[0], 0.52, corner[1]], 0.062, 0x929b96, true);
   const gable = (lo, hi, base, mat, shade, depth = 0) => {
-    const cuts = [lo, ...(-0.8 > lo && -0.8 < hi ? [-0.8] : []), hi];
+    const cuts = [lo, ...(-0.75 > lo && -0.75 < hi ? [-0.75] : []), hi];
     for (let i = 1; i < cuts.length; i++) {
       const a = cuts[i - 1];
       const b = cuts[i];
@@ -520,41 +398,6 @@ export function addSaintJosephBarnFront(ctx = null) {
       const q = at(u, v);
       return [q[0], midRoof(u) + lift, q[1]];
     };
-    const p = point(a, 9.1);
-    const q = point(b, 9.1);
-    const r = point(b, 7.81);
-    const t = point(a, 7.81);
-    const tint = color(a < 0 ? 0xa6a6a0 : 0x988d83);
-    topTri(batches.rustedZinc, p, q, r, tint, [
-      [0, 0],
-      [1, 0],
-      [1, 1],
-    ]);
-    topTri(batches.rustedZinc, p, r, t, tint, [
-      [0, 0],
-      [1, 1],
-      [0, 1],
-    ]);
-    const drop = ([x, y, z]) => [x, y - 0.085, z];
-    const underTint = tint.clone().multiplyScalar(0.8);
-    bottomTri(batches.rustedZinc, drop(p), drop(q), drop(r), underTint, [
-      [0, 0],
-      [1, 0],
-      [1, 1],
-    ]);
-    bottomTri(batches.rustedZinc, drop(p), drop(r), drop(t), underTint, [
-      [0, 0],
-      [1, 1],
-      [0, 1],
-    ]);
-    const mx = (p[0] + q[0] + r[0] + t[0]) * 0.25, mz = (p[2] + q[2] + r[2] + t[2]) * 0.25;
-    for (const [qa, qb] of [[p, q], [q, r], [r, t], [t, p]]) {
-      const nx = qb[2] - qa[2], nz = -(qb[0] - qa[0]);
-      const cx = (qa[0] + qb[0]) * 0.5 - mx, cz = (qa[2] + qb[2]) * 0.5 - mz;
-      if (nx * cx + nz * cz < 0) batches.rustedZinc.quad(qb, qa, drop(qa), drop(qb), tint);
-      else batches.rustedZinc.quad(qa, qb, drop(qb), drop(qa), tint);
-    }
-    beam("zinc", p, q, 0.105, 0xa7aeaa, false, 0.096);
     for (let u = a + 0.27; u < b - 0.04; u += 0.44) {
       beam("timber", point(u, 9.09, -0.105), point(u, 8.01, -0.119), 0.087, 0x705747);
     }
