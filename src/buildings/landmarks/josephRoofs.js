@@ -37,8 +37,8 @@ const slopes = [
   { plane: 2, material: "rustedZinc", tint: 0xd3cec6, outline: [[-5.75, 0.5], [1.73, 0.5], [1.73, 9.15], [-5.75, 9.15]], boards: [2, 3] },
   { plane: 3, material: "rustedZinc", tint: 0xc9c2b8, outline: [[1.73, 0.5], [8.55, 0.5], [8.55, 9.15], [1.73, 9.15]], boards: [1, 2] },
   // Lean-to west of the chapel, under its eaves (K6VuW5, RhUU0z), then the wood shed east of it.
-  { plane: 4, drop: LEAN_TO_DROP, material: "rustedZinc", tint: 0xd3cec6, outline: [[-4.3, 8.66], [-1.2, 8.66], [-1.2, 12.68], [-3.21, 12.58]], boards: [2, 3] },
-  { plane: 6, material: "rustedZinc", tint: 0xd3cec6, outline: [[4.37, 8.66], [8, 8.66], [7.14, 9.32], [5.41, 11], [4.37, 11.29]], boards: [1, 2, 3] },
+  { plane: 4, drop: LEAN_TO_DROP, material: "rustedZinc", tint: 0xd3cec6, outline: [[-4.5, 8.38], [-1.2, 8.38], [-1.2, 12.68], [-3.35, 12.62]], boards: [2, 3] },
+  { plane: 6, material: "rustedZinc", tint: 0xd3cec6, outline: [[4.37, 8.38], [8, 8.38], [7.14, 9.32], [5.41, 11], [4.37, 11.29]], boards: [1, 2, 3] },
 ];
 
 // Lower edges with rafter tails: plane, façade, reach of the roof beyond it, band of old boards hung on the wall.

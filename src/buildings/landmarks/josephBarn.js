@@ -1,15 +1,18 @@
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, segment, windowFrame } from "../primitives.js";
-import { emitOrientedStep, planesHeightAt } from "../roofs.js";
+import { planesHeightAt } from "../roofs.js";
 import { addJosephGarden } from "./josephSurroundings.js";
 import { LEAN_TO_DROP, addJosephRoofs, josephRoofHeights } from "./josephRoofs.js";
 import { boardWall } from "../facades/helpers.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 
+// Position along (east) and across (south) the walls of the building, as in josephRoofs.js.
+const frameOf = (x, z) => [0.992 * (x + 90) + 0.1263 * (z - 225), 0.992 * (z - 225) - 0.1263 * (x + 90)];
+
 export function addJosephBarn(ctx = null) {
-  const { geo, batches, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
-  const { planes, walls, steps } = geo.josephBarn;
-  const toWorld = ([x, z, y]) => [x, y, z];
+  const { geo, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
+  const { planes, walls } = geo.josephBarn;
+  const heights = josephRoofHeights();
   addJosephRoofs();
   for (const [x, z, foot, top] of [
     [-93.1, 220.3, 5.55, 7.69],
@@ -29,82 +32,24 @@ export function addJosephBarn(ctx = null) {
     }
   }
 
-  // Step faces: the walls of a taller piece above a lower roof, up to 7 m high. They were one stone
-  // quad each with unit UVs, so a single stone tile stretched over the whole face (the owner's
-  // screenshot), and stone even on the white house. Each face is now split into the finish bands of
-  // the wall it belongs to, with world-scaled UVs like facadePanel (Street View K6VuW5, -q5yMr).
-  for (const vertices of steps) {
-    const point = vertices.map(toWorld);
-    const cols = [];
-    for (const p of point) {
-      const c = cols.find((q) => Math.hypot(q.x - p[0], q.z - p[2]) < 0.01);
-      if (c) {
-        c.lo = Math.min(c.lo, p[1]);
-        c.hi = Math.max(c.hi, p[1]);
-      } else {
-        cols.push({ x: p[0], z: p[2], lo: p[1], hi: p[1] });
-      }
-    }
-    if (cols.length !== 2) continue;
-    // Under the sheets, not flush with them.
-    for (const c of cols) {
-      c.hi -= 0.08;
-      if (c.z > 232.8) c.lo -= LEAN_TO_DROP + 0.1;
-    }
-    const [A, B] = cols;
-    const len = Math.hypot(B.x - A.x, B.z - A.z);
-    const mx = (A.x + B.x) / 2;
-    const mz = (A.z + B.z) / 2;
-    // The two faces at the south end (white house south wall, upper barn south gable) lie in the
-    // plane of walls that are already drawn: drawn again they z-fought ("double texture").
-    if (mz < 225.2 && mx < -93) continue;
-    // Below the eaves of the chapel, whose own wall stands there.
-    if (Math.max(A.hi, B.hi) < -5) continue;
-    const bands =
-      mz > 232.8 && mx < -94.2
-        ? [
-            [-99, 0.66, "aged", 0xa4a7a6],
-            [0.66, 99, "timber", 0x6c5d4f],
-          ]
-        : mz > 232.8 && mx < -91.5
-          ? [[-99, 99, "stone", 0xbab4a6]]
-          : mz > 232.8 && mx < -88.2
-            ? [
-                [-99, -1.0, "aged", 0xd2d1ca],
-                [-1.0, 0.66, "stone", 0xbab4a6],
-                [0.66, 99, "timber", 0x6c5d4f],
-              ]
-            : mz > 232.8
-          ? [
-              [-99, -3.6, "aged", 0xdad6cc],
-              [-3.6, 99, "stone", 0xb3ad9f],
-            ]
-          : mx > -87.5
-            ? [[-99, 99, "plaster", 0xe6e2d6]]
-            : [[-99, 99, "stone", 0xb3ad9f]];
-    for (const [lo, hi, mat, shade] of bands) {
-      const a0 = Math.max(A.lo, lo);
-      const a1 = Math.min(A.hi, hi);
-      const b0 = Math.max(B.lo, lo);
-      const b1 = Math.min(B.hi, hi);
-      if (a1 <= a0 + 0.01 && b1 <= b0 + 0.01) continue;
-      const q = [
-        [A.x, a0, A.z],
-        [B.x, b0, B.z],
-        [B.x, Math.max(b1, b0), B.z],
-        [A.x, Math.max(a1, a0), A.z],
-      ];
-      const uvs = [
-        [0, a0 * 0.39],
-        [len * 0.44, b0 * 0.39],
-        [len * 0.44, Math.max(b1, b0) * 0.39],
-        [0, Math.max(a1, a0) * 0.39],
-      ];
-      emitOrientedStep(batches[mat], q, color(shade), (x, z) => planesHeightAt(planes, x, z), uvs);
-    }
-  }
-  for (const [a, b, k] of walls) {
-    if (k === 5) continue;
+  // The survey also stores the faces between a tall piece and the lower roof beside it (geo.josephBarn.steps).
+  // They repeat walls that are drawn below from the photographs; only the south wall of the east house, above the
+  // roof of the barn, exists nowhere else.
+  const eastHouse = segment([-80.956, 226.615], [-85.723, 226.008], 1);
+  facadePanel(eastHouse, "plaster", 0, eastHouse.len, 0.203, 2.181, 2.563 - 0.08, 4.887 - 0.08, color(0xe6e2d6));
+  addSouthFront(heights);
+  for (const [from, to, surveyed] of walls) {
+    let [a, b] = [from, to];
+    if (surveyed === 5) continue;
+    const [across, down] = frameOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    // Drawn by addSouthFront: the whole south front of the barn, one wall from corner to corner.
+    const front = (surveyed === 2 || surveyed === 3) && down > 7.5;
+    // The west wall of the lean-to runs up to that front; the survey gave its last metre to the barn.
+    const k = front && across < -3.5 && Math.abs(b[1] - a[1]) > 0.1 ? 4 : surveyed;
+    if (front && k !== 4) continue;
+    if (front) [a, b] = [a, b].map(([x, z]) => [x, z, heights[4](x, z)]);
+    // Sides of the lean-to against the barn and the chapel: their walls stand there.
+    if (k === 4 && across > -2.5 && down < 12) continue;
     let e = segment(a, b, 1);
     if (e.len < 0.06) continue;
     const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
@@ -170,20 +115,17 @@ export function addJosephBarn(ctx = null) {
       band(2.0, 99, "timber", 0x6c5d4f);
     } else if (k === 0) facadePanel(e, "plaster", 0, e.len, y0, y1, ha, hb, color(0xe4e0d5));
     else if (k === 2) {
-      // The west front is roughcast up to the eaves (-q5yMr); the south front shows its rubble above
-      // the first floor (K6VuW5).
-      const split = frontal < 0.5 || e.len < 1.2 ? 0.66 : -1.0;
-      band(-99, split, "aged", frontal < 0.5 ? 0x8f8e89 : 0xd2d1ca);
-      band(split, 0.66, "stone", 0xbab4a6);
+      // Roughcast up to the eaves (-q5yMr).
+      band(-99, 0.66, "aged", 0x8f8e89);
       band(0.66, 99, "timber", 0x6c5d4f);
     } else if (k === 3) {
-      // Old lime render to 2.3 m, then rubble on the south front and at the corner, boards elsewhere
+      // Old lime render to 2.3 m, then rubble at the south corner, boards elsewhere
       // (Street View of the ruelle de la Chapelle, Oct. 2024).
       const split = Math.max(y0, y1) + 2.3;
       const corner = Math.min(e.len, 1.15);
       const atEnd = e.at(e.len, 0)[2] > e.at(0, 0)[2];
       band(-99, split, "aged", 0xdad6cc);
-      if (frontal > 0.6 || Math.max(a[1], b[1]) < 231.5) band(split, 99, frontal > 0.6 ? "stone" : "timber", frontal > 0.6 ? 0xb3ad9f : 0x8f6a52);
+      if (Math.max(a[1], b[1]) < 231.5) band(split, 99, "timber", 0x8f6a52);
       else {
         const cut = atEnd ? e.len - corner : corner;
         const eave = (u) => mix(ha, hb, u / e.len);
@@ -203,8 +145,6 @@ export function addJosephBarn(ctx = null) {
       for (let h = Math.max(y0, y1) + 0.28; h < Math.min(ha, hb) - 0.12; h += 0.23) {
         beam("timber", e.at(0, h, 0.043), e.at(e.len, h, 0.043), 0.065, 0x63503e, false, 0.04);
       }
-    } else if (k >= 2 && frontal > 0.66 && e.len > 1.58) {
-      windowFrame(e, e.len * 0.53, Math.min(ha, hb) - 0.97, 0.61, 0.72, color(0x68594c), false);
     }
   }
   const barn = segment([-95.0, 210.5], [-84.0, 211.9], 1);
@@ -335,6 +275,50 @@ export function addJosephBarn(ctx = null) {
   addSaintJosephBarnFront(ctx);
 }
 
+/**
+ * South front of the lower barn, over the lean-to and the chapel (K6VuW5, okPx8e, Oct. 2024): one flat wall from the
+ * downpipe to the east corner. Lime render below, rubble above it, planks in the middle, boarded gable. The zones meet
+ * edge to edge: nothing is laid over anything else.
+ */
+function addSouthFront(heights) {
+  const { ground } = getBuildingContext();
+  const e = segment([-95.9, 232.7], [-83.3, 234.3], -1);
+  const SILL = 0.2, PEAK = 6.61;
+  const roof = (u) => {
+    const [x, , z] = e.at(u, 0);
+    return Math.min(heights[2](x, z), heights[3](x, z)) - 0.06;
+  };
+  const foot = (u) => {
+    const [x, , z] = e.at(u, 0, 0.1);
+    return ground(x, z) - 0.28;
+  };
+  // The render ends in a broken line where it fell off the stones.
+  const broken = (u) => -1.95 + 0.16 * Math.sin(u * 1.3 + 0.4) + 0.07 * Math.sin(u * 4.1) + 0.05 * Math.sin(u * 11.3 + 1);
+  const zones = [
+    // from, to, lower edge, material, tint
+    [0, 5.7, broken, "stone", 0xb3ad9f],
+    [5.7, 10.05, () => -2.2, "timber", 0x7b5744],
+    [10.05, 11, () => -1.15, "timber", 0x5a4136],
+    [11, e.len, (u) => broken(u) - 0.9, "stone", 0xb3ad9f],
+  ];
+  for (const [from, to, edge, material, tint] of zones) {
+    const n = material === "stone" ? Math.round((to - from) / 0.14) : 1;
+    for (let i = 0; i < n; i++) {
+      const a = mix(from, to, i / n), b = mix(from, to, (i + 1) / n);
+      facadePanel(e, "aged", a, b, foot(a), foot(b), edge(a), edge(b), color(0xdad6cc));
+      if (material === "stone") facadePanel(e, material, a, b, edge(a), edge(b), SILL, SILL, color(tint));
+    }
+    if (material !== "stone") facadePanel(e, material, from, to, edge(from), edge(to), SILL, SILL, color(tint));
+  }
+  facadePanel(e, "timber", 0, PEAK, SILL, SILL, roof(0), roof(PEAK), color(0x695040));
+  facadePanel(e, "timber", PEAK, e.len, SILL, SILL, roof(PEAK), roof(e.len), color(0x695040));
+  beam("timber", e.at(0, SILL, 0.05), e.at(e.len, SILL, 0.05), 0.1, 0x5e4838, false, 0.13);
+  windowFrame(e, 5.2, 1.22, 0.62, 1.0, color(0x8a7560), false);
+  windowFrame(e, 6.15, -1.4, 0.6, 0.85, color(0x76624f), false);
+  windowFrame(e, 8.05, -1.72, 0.56, 0.7, color(0x76624f), false);
+  windowFrame(e, 2.4, -4.45, 0.55, 0.8, color(0x76624f), false);
+}
+
 export function addSaintJosephBarnFront(ctx = null) {
   const { ground } = getBuildingContext(ctx);
   // South-facing gable of the upper barn, behind the lower lean-to roofs.
@@ -371,9 +355,9 @@ export function addSaintJosephBarnFront(ctx = null) {
   // The gable stops at u = 4.46 (x = -85.6): east of it the white east house runs on 1.1 m further
   // south under the same roof, so a gable there stood inside its roof slope (owner's review). The
   // house's own south wall above the barn roof is the plaster step face of geo.josephBarn.
-  facadePanel(e, "stone", -5.37 + 8.22, -2.35 + 8.22, 0.86, 0.86, 4.28, 4.28, color(0x989084), 0.03);
-  facadePanel(e, "timber", 5.87, 12.68, 1.36, 1.36, 4.36, 4.36, color(0x523e34), 0.05);
-  gable(-5.37, 4.46, 4.27, "timber", 0x4d3930, 0.055);
+  facadePanel(e, "stone", -5.37 + 8.22, -2.35 + 8.22, 0.86, 0.86, 4.28, 4.28, color(0x989084));
+  facadePanel(e, "timber", 5.87, 12.68, 1.36, 1.36, 4.28, 4.28, color(0x523e34));
+  gable(-5.37, 4.46, 4.28, "timber", 0x4d3930);
 
   for (const [u, y, w, h] of [
     [-1.23, 2.53, 1.45, 1.56],
@@ -386,62 +370,4 @@ export function addSaintJosephBarnFront(ctx = null) {
     fixtureBox(e, "timber", u + 8.22, 3.49, 0.19, 0.17, 1.6, 0.19, 0x695041);
   }
   beam("timber", e.at(5.9, 3.52, 0.19), e.at(12.68, 3.52, 0.19), 0.19, 0x795b44);
-  // Street view resolves the overhanging gable of the middle volume.
-  const middleLeft = -5.51;
-  const middleRight = 8.43;
-  const midPeak = 1.71;
-  const lower = segment(at(middleLeft, 8.66), at(middleRight, 8.66), -1);
-  const midRoof = (u) => Math.min(0.393 * u + 2.59, -0.412 * u + 4.0);
-  const timberLine = 1.21;
-  for (const [a, b] of [
-    [middleLeft, midPeak],
-    [midPeak, middleRight],
-  ]) {
-    const point = (u, v, lift = 0) => {
-      const q = at(u, v);
-      return [q[0], midRoof(u) + lift, q[1]];
-    };
-    for (let u = a + 0.27; u < b - 0.04; u += 0.44) {
-      beam("timber", point(u, 9.09, -0.105), point(u, 8.01, -0.119), 0.087, 0x705747);
-    }
-    const h0 = midRoof(a) - 0.08;
-    const h1 = midRoof(b) - 0.08;
-    facadePanel(lower, "timber", a - middleLeft, b - middleLeft, Math.min(timberLine, h0), Math.min(timberLine, h1), h0, h1, color(0x695040), 0.032);
-  }
-  function portion(lo, hi, base, top, mat, tint, depth = 0.033) {
-    const w0 = lo - middleLeft;
-    const w1 = hi - middleLeft;
-    facadePanel(lower, mat, w0, w1, base, base, Math.min(top, midRoof(lo) - 0.09), Math.min(top, midRoof(hi) - 0.09), color(tint), depth);
-  }
-  portion(-3.42, -0.75, -5.6, timberLine, "stone", 0xb8b9b2);
-  portion(5.48, 8.24, -3.88, timberLine, "stone", 0xafb2ad);
-  portion(-0.75, 5.47, -1.63, timberLine, "timber", 0x705343);
-  portion(-0.64, 5.47, -4.85, -1.63, "plaster", 0xbab9ac, 0.035);
-  const grain = seedRandom(2254);
-  for (let u = -0.67; u < 5.44; u += 0.22) {
-    const top = Math.min(timberLine, midRoof(u) - 0.18);
-    const lo = -1.55 + grain() * 0.26;
-    fixtureBox(
-      lower,
-      "timber",
-      u - middleLeft,
-      (top + lo) * 0.5,
-      0.079,
-      0.166,
-      top - lo,
-      0.052,
-      [0x7b5b47, 0x957456, 0x695040, 0x806251][Math.floor(grain() * 4)]
-    );
-  }
-  for (const [u, h, w, t] of [
-    [0.22, 1.96, 0.63, 0.94],
-    [0.67, -0.57, 0.87, 1.22],
-    [2.14, -0.55, 1.03, 1.26],
-    [6.17, -2.27, 0.69, 0.65],
-  ]) {
-    windowFrame(lower, u - middleLeft, h, w, t, color(0x76624f), false);
-  }
-  for (const h of [timberLine, -1.56]) {
-    beam("timber", lower.at(-0.72 - middleLeft, h, 0.139), lower.at(5.49 - middleLeft, h, 0.139), 0.093, 0x755745);
-  }
 }

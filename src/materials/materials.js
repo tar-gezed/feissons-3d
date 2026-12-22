@@ -358,7 +358,10 @@ diffuseColor.rgb=diffuse*.632*(.94+.12*sGrain.r)*(1.-.04*(1.-sTone.g)*(1.+sOld*3
 float sWet=smoothstep(.40,.95,sDrip.a)*smoothstep(.35,.80,sTone.r)*(sFlat?0.:1.);
 diffuseColor.rgb*=1.-sWet*mix(.04,.15,sOld);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.03,1.,.95),sOld*.35*smoothstep(.40,.75,sTone.b));
-sSlope=(sGrain.gb-.5)*mix(.40,.62,sOld);`,
+// The thrown grains proper, 3 to 8 mm; the wider relief above is the hand of the mason.
+vec4 sFine=texture(uGroundLayers,vec3(sUV*2.13+.41,5.));
+diffuseColor.rgb*=.93+.14*sFine.r;
+sSlope=(sGrain.gb-.5)*mix(.20,.40,sOld)+(sFine.gb-.5)*mix(.55,.70,sOld);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Old lime or cement render never painted again (cemetery wall, barns): grey blotches, black lichen,
@@ -377,9 +380,11 @@ float gWet=smoothstep(.42,.92,sDrip.a)*(sFlat?0.:1.);
 diffuseColor.rgb*=1.-gWet*.20*smoothstep(.25,.65,sTone.r);
 diffuseColor.rgb*=1.-.26*smoothstep(.60,.78,gC.r*.55+gB.a*.45)*smoothstep(.35,.6,gB.r);
 float gSeen=1.-smoothstep(.006,.030,max(fwidth(sUV.x),fwidth(sUV.y)));
-float gLine=abs(texture(uGroundLayers,vec3(sUV*.115+.61,1.)).g+(gA.r-.5)*.10-.5);
-float gCrack=(1.-smoothstep(.002,.012,gLine))*smoothstep(.45,.62,sTone.a)*gSeen;
-diffuseColor.rgb*=1.-gCrack*.55;
+// A crack is a level line of a slow noise: divided by its slope it keeps one width, 1.5 mm, all along.
+float gLevel=texture(uGroundLayers,vec3(sUV*vec2(.075,.052)+.61,1.),1.5).g-.5;
+float gWide=abs(gLevel)/max(length(vec2(dFdx(gLevel),dFdy(gLevel))),1e-6)*max(fwidth(sUV.x),fwidth(sUV.y));
+float gCrack=(1.-smoothstep(.0008,.0022+.5*fwidth(sUV.y),gWide))*smoothstep(.62,.74,sTone.a)*gSeen;
+diffuseColor.rgb*=1.-gCrack*.4;
 sSlope=(gA.gb-.5)*.75+(gC.gb-.5)*.45;
 float gLoss=sFlat?0.:smoothstep(.885,.905,gB.r*.62+sTone.a*.30+gA.r*.14);
 if(gLoss>0.){
@@ -580,7 +585,9 @@ lCoat*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r)*mix(.20,.07,lWh
 // The coat is thinner over each stone and hollow along the joints.
 lCoat*=mix(1.,.90+.16*lS.a,.8);
 diffuseColor.rgb=mix(lCoat,lStone*mix(vec3(1.),vec3(1.05,1.12,1.18),lWhite),lBare);
-sSlope=(lG.gb-.5)*.6+(lS.gb-.5)*mix(.8,2.3,lBare);`,
+vec4 lFine=texture(uGroundLayers,vec3(sUV*2.13+.41,5.));
+diffuseColor.rgb*=mix(.93+.14*lFine.r,1.,lBare);
+sSlope=(lG.gb-.5)*.35+(lFine.gb-.5)*.5*(1.-lBare)+(lS.gb-.5)*mix(.8,2.3,lBare);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Concrete blocks, 50 x 20 cm, left bare: each its own grey, smears of mortar along the joints.
