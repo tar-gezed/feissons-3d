@@ -61,6 +61,12 @@ dryness+=(tones2.b-.5)*.16;
 dryness=mix(dryness,.18+fieldTone.g*.72+(patches-.5)*.30,toneEdge*.7);
 vec3 grass=meadowColor(dryness,lush);
 grass*=1.+(fieldTone.r-.5)*.55*toneEdge;
+#ifdef GROUND_LAYERS
+// Rough tussocks, molehills and damp hollows, 2 to 15 m across: from the air a meadow is never one even
+// tone (DJI_0118, DJI_0144).
+float rough=tones2.g*.50+tones1.b*.22+tones2.a*.28;
+grass*=mix(vec3(.66,.74,.62),vec3(1.12,1.09,1.08),smoothstep(.30,.62,rough));
+#endif
 grass=mix(grass,alpineTurf(patches),smoothstep(1650.,2050.,altitude+(wide-.5)*300.));
 // Sward detail (groundGrains, 2.38 m tile): tussocks from the same blades sampled 9x coarser,
 // then dead blades. Mipmapping fades both to the mean colour with distance.
@@ -233,7 +239,7 @@ if(grove>0.){
 // Blades and dead blades of the sward at full resolution; pebbles on rock.
 float naturalGrain=mix(grains.g*.80,grains.b*.65,cliffs);
 float fineDry=smoothstep(.04,.36,grains.a)*grassCover*(1.-cliffs)*(1.-forest)*detail*(1.-roadCover);
-diffuseColor.rgb=surface*mix(vec3(1.),vec3(1.24,1.05,.94),fineDry*.5)*(1.+naturalGrain*detail*(1.-roadCover));
+diffuseColor.rgb=surface*mix(vec3(1.),vec3(1.13,1.05,.90),fineDry*.5)*(1.+naturalGrain*detail*(1.-roadCover));
 // Baked terrain sun visibility and valley occlusion (8 m texels), sampled per vertex.
 vec2 tAlpineShade=vAlpineShade;
 float tMicroRoad=roadCover;

@@ -245,7 +245,13 @@ const surfaceNormal =
   "normal=normalize(normal-((viewMatrix*vec4(sAcross,0.)).xyz*sSlope.x+(viewMatrix*vec4(sUp,0.)).xyz*sSlope.y));";
 const roofSheet = (period, stops) => `${surfaceUV}
 // The stored tints come from the aerial photo, where the sheets shine; from the street they are dark.
-diffuseColor.rgb*=.62*(.82+.30*sTone.g)*mix(vec3(1.),vec3(.88,.84,.77),smoothstep(.50,.92,sTone.a)*.35);
+float rAbove=smoothstep(.12,.60,abs(dot(sN,normalize(cameraPosition-vWorld))));
+diffuseColor.rgb*=mix(.62,.80,rAbove)*(.82+.30*sTone.g)*mix(vec3(1.),vec3(.88,.84,.77),smoothstep(.50,.92,sTone.a)*.35);
+#ifdef USE_COLOR
+// Seen from the air (DJI_0144) the steel takes the blue of the sky and the old sheets are plain rust.
+float rRust=smoothstep(.04,.14,vColor.r-vColor.b);
+diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.90,1.,1.13),vec3(1.18,.92,.78),rRust),rAbove);
+#endif
 float rFlat=length(sN.xz);
 if(rFlat>.10&&rFlat<.93){
   vec3 rN=sN.y<0.?-sN:sN;

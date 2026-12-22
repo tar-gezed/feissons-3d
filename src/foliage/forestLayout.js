@@ -199,7 +199,7 @@ export function packForest(trees, canopy, sun) {
         // Stands share a tone: half of the variation is a slow one.
         const stand = 0.5 + 0.5 * Math.sin(x * 0.021 + Math.sin(z * 0.017) * 2.1) * Math.cos(z * 0.024 + x * 0.006);
         traits[b + 3] = byte(t.bright ?? 0.55 * hash(x, z, 12) + 0.45 * stand);
-        traits[b + 4] = byte(t.hue !== undefined ? t.hue : kind === 1 ? hash(x, z, 13) ** 1.25 * 0.82 + (1 - stand) * 0.22 : hash(x, z, 13));
+        traits[b + 4] = byte(t.hue !== undefined ? t.hue : kind === 1 ? hash(x, z, 13) ** 2.4 * 0.86 + (1 - stand) * 0.18 : hash(x, z, 13));
         traits[b + 5] = byte(hidden / 1.2);
         traits[b + 6] = byte(crowd / 1.2);
         traits[b + 7] = byte(hash(x, z, 14));
