@@ -4,8 +4,126 @@ import {
   archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, gutterEdge, logWall, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
 } from "../primitives.js";
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
-import { boardSkirt, boardWall, closedShutters, createFacadeHelpers } from "./helpers.js";
+import { boardSkirt, boardWall, closedShutters, createFacadeHelpers, plankBalcony } from "./helpers.js";
 import { buildSaletteHouses } from "./salette.js";
+
+const footAt=(e,u,d=.25)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
+
+// Voussoirs of a flat arch: tapered stones between two half ellipses.
+function voussoirs(e,batches,u,spring,inner,outer,count,shades,d=.07){
+  const p=(r,k)=>{const t=Math.PI*k/count;return e.at(u+Math.cos(t)*r[0],spring+Math.sin(t)*r[1],d);};
+  for(let k=0;k<count;k++){
+    const a=p(inner,k+.06),b=p(outer,k+.06),c=p(outer,k+.94),f=p(inner,k+.94),shade=color(shades[(k*5+1)%shades.length]);
+    batches.stone.quad(a,b,c,f,shade);batches.stone.quad(f,c,b,a,shade);
+  }
+}
+
+// Lane side of 18 (18:0, 18:1, 49:3, Oct. 2024): rubble ground floor with a wide flat-arched garage, a gallery of dark
+// planks, a stone storey with its joinery, then red-brown boards with two bands of glazing.
+function laneFront18(e,batches){
+  const deck=69.05,red=0x7d4a33,u=4.15,sill=footAt(e,u)-.05,spring=67.35;
+  plankBalcony(e,6.0,deck,10.4,1.3,[0x5d3b2d,0x6b4636,0x4c3129,0x74584a],{frame:0x574236,seed:4,corbels:5,pitch:.17,drop:.12});
+  beam("zinc",e.at(.9,deck-.42,.75),e.at(8.2,deck-.36,.75),.06,0x9b9c9c,true);
+  beam("zinc",e.at(.3,74.2,.09),e.at(.3,footAt(e,.3)+.1,.09),.05,0xa7a8a7,true);
+  {
+    const dark=color(0x161514),half=1.3,rise=.72;
+    facadePanel(e,"paint",u-half,u+half,sill,sill,spring,spring,dark,.045);
+    for(let k=0;k<16;k++){
+      const p=q=>e.at(u+Math.cos(Math.PI*q/16)*half,spring+Math.sin(Math.PI*q/16)*rise,.045),c=e.at(u,spring,.045);
+      const flat=[[0,0],[1,0],[.5,1]];batches.paint.tri(c,p(k),p(k+1),dark,flat);batches.paint.tri(c,p(k+1),p(k),dark,flat);
+    }
+    voussoirs(e,batches,u,spring,[half-.02,rise-.02],[half+.32,rise+.34],22,[0xaca595,0x9a9588,0xb7ad98,0xa39c8c]);
+    for(const s of [-1,1])for(let k=0,y=sill;y<spring-.05;k++,y+=.3)
+      fixtureBox(e,"stone",u+s*(half+.14),y+.15,.05,.3+.06*(k%2),.285,.12,[0xb5b2a8,0xa29f95,0xada89b][k%3]);
+  }
+  // Timber-framed service hatch, meter box.
+  fixtureBox(e,"paint",7.4,footAt(e,7.4)+.62,.05,.75,1.1,.04,0x2b2724);
+  for(const s of [-1,1])fixtureBox(e,"timber",7.4+s*.44,footAt(e,7.4)+.62,.09,.13,1.25,.13,0xa9825c);
+  fixtureBox(e,"timber",7.4,footAt(e,7.4)+1.28,.09,1.12,.14,.14,0xa9825c);
+  // Stone storey behind the gallery.
+  const leaf=(at,w,h,y)=>{
+    fixtureBox(e,"timber",at,y,.07,w,h,.05,red);
+    for(const q of [-.32,.32])fixtureBox(e,"timber",at,y+h*q,.1,w-.06,.09,.03,0x653a29);
+    fixtureBox(e,"paint",at,y+h*.17,.105,.13,.17,.02,0x33302d);
+  };
+  openGlazing(e,3.0,deck+1.4,1.2,1.35,0x8a5338);
+  leaf(2.05,.6,1.45,deck+1.4);leaf(3.95,.6,1.45,deck+1.4);
+  fixtureBox(e,"timber",3.0,deck+2.24,.1,2.2,.2,.2,0x4a3429);
+  for(let k=0;k<6;k++)fixtureBox(e,"timber",5.15+k*.2,deck+1.03,.05,.19,2.05,.05,color(0x6a3429).multiplyScalar(.85+.3*((k*5%7)/6)));
+  fixtureBox(e,"timber",5.65,deck+2.2,.1,1.9,.2,.2,0x4a3429);
+  fixtureBox(e,"paint",5.65,deck+2.62,.09,1.2,.34,.03,0xcdb257);
+  openGlazing(e,8.3,deck+1.08,1.25,2.05,0x8a5338,true);
+  leaf(7.35,.6,2.05,deck+1.08);
+  openGlazing(e,10.2,deck+1.08,1.25,2.05,0x8a5338,true);
+  leaf(9.25,.6,2.05,deck+1.08);
+  fixtureBox(e,"timber",9.2,deck+2.26,.1,4.0,.22,.2,0x4a3429);
+  // Bands of glazing in the boards.
+  for(const [from,panes] of [[2.0,3],[7.5,3]]){
+    const pane=.82,span=panes*pane;
+    for(let k=0;k<panes;k++)openGlazing(e,from+(k+.5)*pane,72.75,pane-.1,1.75,0x8a5338,true);
+    fixtureBox(e,"timber",from+span/2,71.72,.1,span+.3,.16,.16,0x5a3d2e);
+  }
+}
+
+// Lane side of 49 (49:0 and 49:1, Oct. 2024; columns and heights projected on the walls): new squared masonry, a
+// boarded lean-to with its pent roof under a carved balcony, an arched cellar door, a ledge with closed shutters.
+function laneFront49(edges,batches,sheet){
+  const floorAt=footAt;
+  // New masonry of the south part.
+  const pale=color(0xa3a4a1);
+  for(const [e,top] of [[edges[22],69.28],[edges[21],69.28],[edges[20],69.28],[edges[19],69.28]]){
+    facadePanel(e,"stone",0,e.len,floorAt(e,0)-.3,floorAt(e,e.len)-.3,top,top,pale,.03);
+  }
+  {
+    // Boarded lean-to.
+    const a=[-91.4,-22.75],b=[-92.38,-26.05],e=segment(a,b,1).normal[0]<0?segment(a,b,1):segment(a,b,-1);
+    const foot=u=>floorAt(e,u,.05)-.12,eave=67.62;
+    boardWall(e,0,e.len,foot,()=>eave,0x75462f,{width:.19,depth:.02,seed:9,spread:.3,back:0x35211a});
+    for(const [u,w] of [[.75,.75],[1.75,.8]])openGlazing(e,u,66.95,w,.95,0xa9683f);
+    fixtureBox(e,"timber",2.75,floorAt(e,2.75)+1.0,.07,.82,2.05,.05,0x6b3f2c);
+    fixtureBox(e,"glass",2.75,66.75,.1,.42,.7,.02,0x55606a);
+    for(const [p,q] of [[b,[-91.4,-26.3]],[a,[-90.6,-23.0]]]){
+      for(const s of [-1,1]){
+        const side=segment(p,q,s);
+        facadePanel(side,"timber",0,side.len,floorAt(side,0,0)-.15,floorAt(side,side.len,0)-.15,eave,68.45,color(0x70432e));
+      }
+    }
+    sheet("zinc",e.at(-.2,68.55,-1.05),e.at(e.len+.25,68.55,-1.05),e.at(e.len+.25,67.5,.42),e.at(-.2,67.5,.42),0xa3aaab,"double");
+    beam("zinc",e.at(-.22,67.47,.46),e.at(e.len+.27,67.47,.46),.055,0x5b4a42,true);
+    beam("timber",e.at(-.1,67.52,.2),e.at(e.len+.1,67.52,.2),.12,0x7a4630);
+    // Lantern by the door.
+    fixtureBox(e,"iron",3.3,66.95,.12,.16,.24,.16,0x3a3532);
+  }
+  {
+    // Carved balcony over it.
+    const e=segment([-89.75,-18.9],[-91.95,-26.4],1).normal[0]<0?segment([-89.75,-18.9],[-91.95,-26.4],1):segment([-89.75,-18.9],[-91.95,-26.4],-1);
+    const carving=piercedBaluster();
+    fittedBalcony(e,e.len/2,69.35,e.len-.2,1.2,0x6d4432,carving);
+    carving.dispose();
+    for(const f of [.25,.62])openGlazing(e,e.len*f,70.35,.95,1.85,0x8e5236,true);
+  }
+  {
+    const e=edges[19],u=3.0,b=floorAt(e,u)+.02;
+    // Arched cellar door, grey voussoirs, meter box; ledge and closed shutters above.
+    archFace(e,u,b,1.05,1.62,"timber",0xaaa89f,.045);
+    for(let k=0;k<5;k++)fixtureBox(e,"timber",u-.4+k*.2,b+.55,.06,.19,1.1,.035,color(0x9a5d38).multiplyScalar(.88+.25*((k*3%5)/4)));
+    for(const h of [.3,.95])fixtureBox(e,"timber",u,b+h,.09,.96,.09,.03,0x7d4a2e);
+    voussoirs(e,batches,u,b+1.1,[.52,.52],[.86,.86],11,[0xa3a5a4,0xbab3a2,0x979c9f],.09);
+    fixtureBox(e,"paint",1.75,65.45,.08,.42,.62,.08,0xe9e9e5);
+    fixtureBox(e,"timber",1.75,65.85,.1,.75,.12,.14,0x6d4431);
+    fixtureBox(e,"stone",2.3,66.86,.13,3.4,.1,.26,0xb4b3ac);
+    closedShutters(e,2.95,67.72,1.35,1.55,0x8f573a,{leaves:2});
+  }
+  {
+    // Plank garage door above three granite steps, stone block at their foot.
+    const e=edges[22],u=2.2,b=floorAt(e,u)+.75;
+    for(let k=0;k<8;k++)fixtureBox(e,"timber",u-.7+k*.2,b+1.1,.06,.19,2.2,.05,color(0x87512f).multiplyScalar(.9+.2*((k*5%7)/6)));
+    fixtureBox(e,"timber",u,b+2.32,.1,1.9,.22,.2,0x6a4632);
+    for(let k=0;k<3;k++)fixtureBox(e,"stone",u,b-.15-k*.27,.3+k*.3,1.9,.26,.6+k*.0,0xb7b5ad);
+    fixtureBox(e,"stone",.3,floorAt(e,.3)+.42,.62,1.0,1.2,.95,0xb9b7b0);
+    fixtureBox(e,"stone",.3,floorAt(e,.3)+1.06,.62,1.12,.1,1.06,0xc9c8c2);
+  }
+}
 
 const HANDLED = new Set([13, 16, 17, 18, 22, 46, 47, 49, 51, 52, 53, 54, 59, 68, 69, 70, 73, 78, 90, 92, 93, 96, 98, 102, 110, 113, 142, 143, 144, 146, 147, 150, 153, 154, 170, 172, 173, 174, 175]);
 
@@ -1196,17 +1314,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     const [x,,z]=north.at(.04,0,.11),floor=ground(x,z);
     beam("zinc",north.at(.035,75.43,.135),north.at(.035,floor+.13,.135),.069,0x858881,true);
     const west=segment([-94.52,-27.4],[-98.31,-38.2],Math.sign(signedArea(ring)));
-    // zhV1Eju7 (2024; station about 1.5 m off, positions measured against the wall line): a long
-    // gallery runs above the stone ground storey, and a round stone arch opens on the cellar/barn
-    // near the south end of the lane front (u 1.7-3.7 m, crown about 2.4 m above the lane).
-    const w0=west.len*.08,w1=west.len*.85;
-    fittedBalcony(west,(w0+w1)*.5,69.55,w1-w0,1.05,0x7d5f45);
-    {
-      const [ax,,az]=west.at(2.7,0,.3),foot=ground(ax,az);
-      archFace(west,2.7,foot-.05,2.0,2.45,"glass",0x9e978a,.06,"stone");
-      archFace(west,2.7,foot-.02,2.4,2.65,"glass",0x8c867a,.04,"stone");
-    }
-    for(const f of [.26,.60])openGlazing(west,west.len*f,71.60,.69,1.54,0x806147,true);
+    laneFront18(west,batches);
     const apron=[[-99.09,-42.48],[-92.59,-44.31],[-91.81,-46.10],[-92.23,-48.74],
       [-97.18,-48.60],[-100.23,-46.33]];
     groundPolygon(apron,batches.asphaltGround,color(0xa9a9a0),.043,.35);
@@ -1214,6 +1322,7 @@ export function buildCouventFacade(model, _site, _ctx) {
   }
   case 49: {
     const { edges } = _site;
+    const { batches } = _ctx;
     const { window, door, sheet } = _h;
     const north=edges[1],w=north.len,ridge=w*.305;
     const loft=76.09;
@@ -1264,6 +1373,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     for(const f of [.33,.58,.82])openGlazing(south,south.len*f,67.45,.68,1.61,oak,true);
     const e=edges[12];
     fittedBalcony(e,e.len*.50,66.91,e.len*.91,.97,oak);
+    laneFront49(edges,batches,sheet);
     const garden=segment([-86.82,-7.36],[-82.59,-8.34],-1);
     const h=u=>{const [x,,z]=garden.at(u,0);return ground(x,z);};
     for(let j=0;j<8;j++){

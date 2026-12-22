@@ -144,6 +144,8 @@ export const groundFloors = [
   { a: [-47.52, 263.48], along: [0.898, -0.439], u: [0, 7.13], d: [-2.79, 1.37], level: -17.48, feather: 0.3 },
   // Foot of the ruined cellar in front of 110: the survey smooths its 3 m wall into a bank.
   { a: [-88.3, -55.2], along: [0.9999, 0.0129], u: [0.4, 11.4], d: [-3.5, 0.9], level: 70.05, feather: 0.5 },
+  // Open garage bays under 65 (132:0, 166:0): the slope filled them.
+  { a: [-44.8, 222.1], along: [0.2095, 0.9778], u: [0.45, 8.6], d: [-3.45, 0.6], level: -5.9, feather: 0.12 },
   // Forecourt under the arch of 99.
   { a: [184.6, 24], along: [-0.924, -0.382], u: [0.2, 7.7], d: [0.6, 3], level: 63.0, feather: 0.4 },
   // Terrace under the open lean-to of 2 (119:2).

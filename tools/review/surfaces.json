@@ -17,7 +17,7 @@
      "points": [[-84.5, 189.6], [-76, 189.2], [-67.5, 189.5], [-66.0, 190.2], [-66.6, 191.9], [-76, 191.0], [-84.3, 191.5]]},
     {"kind": "concrete", "note": "Chalet 128: pale concrete drive from the road to the garage apron, on the level strip of the terrain below the retaining wall (embedded IGN orthophoto, Street View 0O6tLN, IibQbZ)",
      "points": [[-25.5, 168.2], [-31, 167.6], [-34.5, 168.55], [-38.5, 169.75], [-42.5, 170.35], [-47, 170.4], [-50, 170.5], [-64.5, 171.0], [-66, 174.2], [-50, 174.8], [-44, 174.4], [-38, 174.2], [-33, 173.2], [-27, 172.0]]},
-    {"kind": "gravel", "note": "House 65: beaten-earth and gravel yard between the lane, the carport under the house and building 130; it was drawn as concrete with an asphalt patch (embedded IGN orthophoto, Street View DhfYwb)",
+    {"kind": "trail", "note": "House 65: beaten-earth and gravel yard between the lane, the carport under the house and building 130; it was drawn as concrete with an asphalt patch (embedded IGN orthophoto, Street View DhfYwb)",
      "points": [[-61.5, 224.6], [-57, 223.1], [-50, 221.6], [-44.5, 221.6], [-43.5, 229.5], [-47, 231], [-52, 232.5], [-57.5, 233], [-59.5, 230]]},
     {"kind": "grass", "note": "Lower Villard: clear the generalized lower-lane outline before tracing the actual paved edges (PCRS Savoie Ortho5cm_PCRS73, Lambert-93)",
      "points": [[-65.0, 312.5], [-65.0, 307.5], [-61.25, 302.35], [-59.8, 299.1], [-56.4, 294.0], [-50.3, 292.25], [-40.85, 291.15], [-38.1, 295.15], [-36.55, 298.35], [-32.0, 301.65], [-27.5, 306.65], [-22.2, 315.2], [-31.1, 315.2], [-31.25, 314.45], [-36.35, 308.4], [-41.45, 303.05], [-45.25, 301.4], [-53.0, 302.0], [-56.85, 306.7], [-61.1, 313.0], [-62.95, 315.35], [-65.0, 315.35]]},
@@ -257,6 +257,12 @@
     {"kind": "grass", "final": true, "note": "Rough grass against the block wall of 141 (Street View, Oct. 2024)",
      "points": [[131.4, 0.5], [136.8, 0.5], [137, 5.6], [135.9, 6.9], [132, 5.9]]},
     {"kind": "grass", "final": true, "note": "Garden of 1 under the curved wall (PCRS 5 cm, Street View 161:3, Oct. 2024)",
-     "points": [[-109.6, 272.4], [-107.2, 272.3], [-106.2, 272.5], [-105.2, 273], [-104.2, 273.6], [-102.8, 273.8], [-102.8, 278], [-103.1, 283], [-104.6, 284.2], [-116.5, 283]]}
+     "points": [[-109.6, 272.4], [-107.2, 272.3], [-106.2, 272.5], [-105.2, 273], [-104.2, 273.6], [-102.8, 273.8], [-102.8, 278], [-103.1, 283], [-104.6, 284.2], [-116.5, 283]]},
+    {"kind": "grass", "final": true, "note": "Bank between the lane and the yard of 65 (Street View 132:0, 166:0, Oct. 2024)",
+     "points": [[-45.8, 221.3], [-48.5, 222.3], [-52.4, 223.3], [-54.5, 224.0], [-56.3, 224.8], [-58.2, 226.0], [-57.6, 227.2], [-54.5, 226.7], [-52.5, 226.2], [-50.5, 225.3], [-48.0, 224.2], [-46.2, 223.4]]},
+    {"kind": "grass", "final": true, "note": "Grass along the foot of barn 166 (Street View 166:0, Oct. 2024)",
+     "points": [[-42.6, 231.3], [-44.6, 231.5], [-48.0, 234.6], [-52.0, 236.7], [-55.6, 238.6], [-55.2, 240.2], [-51.2, 238.4], [-47.0, 236.4], [-43.0, 233.2]]},
+    {"kind": "asphalt", "final": true, "note": "Lane laid up to the walls of 18 and 49 (Street View 18:1, 49:0, 49:1, Oct. 2024)",
+     "points": [[-99.1, -42.0], [-98.3, -38.0], [-94.3, -27.4], [-92.4, -27.3], [-90.6, -22.6], [-89.5, -18.7], [-87.2, -11.2], [-89.8, -10.5], [-92.1, -18.0], [-93.7, -22.0], [-95.2, -26.0], [-97.0, -27.2], [-100.8, -37.5], [-101.6, -42.0]]}
   ]
 }

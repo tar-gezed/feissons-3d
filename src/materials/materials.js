@@ -289,9 +289,9 @@ if(rFlat>.10&&rFlat<.93){
   #else
   float rSteel=1.;
   #endif
-  float rBar=(1.-smoothstep(.30,.34,abs(rF)))*rSeenV*rSeen*step(.02,sN.y)*rSteel;
+  float rBar=(1.-smoothstep(.17,.21,abs(rF)))*rSeenV*rSeen*step(.02,sN.y)*rSteel;
   float rDark=(1.-smoothstep(.045,.075,abs(rV-.085*(dot(rDown,uSun.xz)>0.?-1.:1.))))*rBar,rTop=(1.-smoothstep(.020,.032,abs(rV)))*rBar;
-  diffuseColor.rgb=mix(diffuseColor.rgb*(1.-rDark*.74),diffuseColor.rgb*1.35,rTop);` : ""}
+  diffuseColor.rgb=mix(diffuseColor.rgb*(1.-rDark*.58),diffuseColor.rgb*1.35,rTop);` : ""}
 }`;
 // The tint of each piece of wood (vertex colour, applied after this code) is far more orange than on the
 // photographs: sunlit balconies and boards measure B/R 0.55-0.75 in sRGB, the render gave 0.25-0.45.
