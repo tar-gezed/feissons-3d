@@ -79,14 +79,50 @@ export function flowerBox(e, u, y, d, width, blooms = [0xc22f3a, 0xd8566f], { bo
   }
 }
 
+const beamAxes = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+const beamBasis = new T.Matrix4();
+const COPINGS = new Set(["stone", "plaster", "aged"]);
+
+/**
+ * Bar from `a` to `b`. Its section lies square to the horizon, whatever its direction: `radius` and `thickness` each
+ * go to the side (level, or upright) they are nearest to. Use `plank` to say which one is upright.
+ */
 export function beam(material, a, b, radius, shade, round = false, thickness = radius) {
   const { batches } = assertBound();
   const A = vector(...a);
   const B = vector(...b);
   const diff = B.clone().sub(A);
-  placeQuat.setFromUnitVectors(up, diff.clone().normalize());
+  const [across, along, over] = beamAxes;
+  along.copy(diff).normalize();
+  placeQuat.setFromUnitVectors(up, along);
+  if (!round && Math.abs(along.y) < 0.98) {
+    over.crossVectors(along, up).normalize();
+    across.set(1, 0, 0).applyQuaternion(placeQuat);
+    const lean = Math.abs(across.dot(over));
+    // Turned about halfway: `radius` is the level side of a board or a rafter; a coping lies on its broad face.
+    const halfway = lean > 0.35 && lean < 0.94 && Math.abs(along.y) < 0.45;
+    if (halfway ? thickness <= radius || !COPINGS.has(material) : lean > Math.SQRT1_2) across.copy(over);
+    else across.crossVectors(along, over);
+    over.crossVectors(across, along);
+    placeQuat.setFromRotationMatrix(beamBasis.makeBasis(across, along, over));
+  }
   placeMatrix.compose(A.add(B).multiplyScalar(0.5), placeQuat, vector(radius, diff.length(), thickness));
   batches[material].geometry(round ? cylinderGeometry : boxGeometry, placeMatrix, tint(shade));
+}
+
+/** Flat board from `a` to `b`: `width` measured level, `height` upright. */
+export function plank(material, a, b, width, height, shade) {
+  const { batches } = assertBound();
+  const A = vector(...a);
+  const B = vector(...b);
+  const diff = B.clone().sub(A);
+  const [across, along, over] = beamAxes;
+  along.copy(diff).normalize();
+  across.crossVectors(along, up).normalize();
+  over.crossVectors(across, along);
+  placeQuat.setFromRotationMatrix(beamBasis.makeBasis(across, along, over));
+  placeMatrix.compose(A.add(B).multiplyScalar(0.5), placeQuat, vector(width, diff.length(), height));
+  batches[material].geometry(boxGeometry, placeMatrix, tint(shade));
 }
 
 export function topTri(batch, a, b, c, shade, uv = [[0, 0], [1, 0], [1, 1]]) {

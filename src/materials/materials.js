@@ -495,7 +495,7 @@ sSlope=(sGrain.gb-.5)*.55;`,
   // Interlocking concrete pavers, 10 x 20 cm, of the yard of the drone photos.
   pavers: {
     fragment: `${surfaceUV}
-float pA=.49;
+float pA=-.1735;
 vec2 pQ=mat2(cos(pA),-sin(pA),sin(pA),cos(pA))*vWorld.xz/vec2(.20,.10);
 pQ.x+=.5*mod(floor(pQ.y),2.);
 pQ.y+=.17*(abs(fract(pQ.x*2.)*2.-1.)-.5);

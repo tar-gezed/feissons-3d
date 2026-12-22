@@ -1,4 +1,5 @@
 import { carParkEdits } from "./carPark.js";
+import { villardYardEdits } from "./villardYard.js";
 import { terraceHouseEdits } from "./terraceHouseYard.js";
 import { fountainEdits } from "./fountainCorner.js";
 import { logShedEdits } from "./logShedYard.js";
@@ -141,8 +142,6 @@ export function roadsideGround(patch, x, z) {
 export const groundFloors = [
   // Lavoir on the D89B: the shelter straddles the southern border of the roadside7 patch (z = 18).
   { a: [-71.5, 23.7], along: [0.69048, -0.72336], u: [-0.05, 6.13], d: [-2.5, 0.25], level: 54.3, feather: 0.15 },
-  // East patio of the Maison du Villard (slab top 7.93): the slope rose through the pavers (owner's review).
-  { a: [-62.55, 201.65], along: [0.98499, -0.17263], u: [6.1, 11.75], d: [-5.5, -1.45], level: 7.78, feather: 0.25 },
   // Woodshed 44 next to it, dug into the bank: earth floor of the open bay, floor of the closed bay.
   { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [-0.45, 3.55], d: [-3.15, 0.05], level: -16.95, feather: 0.15 },
   { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [3.55, 7.0], d: [-3.15, 0.05], level: -17.35, feather: 0.15 },
@@ -332,19 +331,7 @@ export const terrainEdits = [
   // Foot of the west wall of chalet 4, down the lane.
   { width: 1.5, feather: 0.4, points: [[-59.2, 48.9, 48.4], [-58.95, 50.4, 48.35], [-58.7, 52, 48.05]] },
   { width: 5.0, feather: 1.0, points: [[-138.42, 238.43, -14.98], [-137.5, 237.58, -14.76], [-135.68, 235.88, -14.36]] },
-  {
-    width: 2.6,
-    feather: 0.7,
-    points: [
-      [-51.87, 195.44, 7.93], [-51.46, 194.98, 8.02], [-51.14, 194.5, 8.18],
-      [-50.91, 194.13, 8.34], [-50.73, 193.76, 8.5], [-50.52, 193.37, 8.66],
-      [-50.35, 193.0, 8.83], [-50.17, 192.62, 8.99], [-50.02, 192.26, 9.15],
-      [-49.88, 191.96, 9.31], [-49.68, 191.58, 9.47], [-49.58, 191.14, 9.63],
-      [-49.51, 190.84, 9.79], [-49.36, 190.47, 9.96], [-49.23, 190.13, 10.12],
-      [-49.11, 189.7, 10.28], [-49.04, 189.12, 10.44], [-49.16, 188.63, 10.6],
-      [-49.27, 188.17, 10.74],
-    ],
-  },
+  ...villardYardEdits,
 ];
 
 export function addDerivedTerrainPatches(geo) {

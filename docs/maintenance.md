@@ -79,9 +79,21 @@ One surface per wall and per slope, nothing laid over a wrong piece to hide it: 
 After any change to a building:
 
 1. `python tools/review/check_walls.py` on the built page: stacked walls, walls that end in the air, pieces through a roof, chimneys above theirs, windows behind a wall, shade that jumps in the middle of a wall (pale or dark columns under the windows, diagonals). The limits are the reviewed present state: lower them, never raise them.
-2. Look at it from at least three directions, one of them from above, and compare with the photographs.
+2. Look at it from at least three directions, more at the least doubt: one from above, one at eye height, one framed like the reference photograph. This holds for everything that is added or corrected (stairs, fences, signs, plants, ground), not only for buildings. Check which way round the pieces are: boards on their edge or lying flat (`plank()` states the upright side, `beam()` only squares the section to the horizon), texts not mirrored, treads and shutters on the right side.
 3. Plaster stays clean: the wear of the materials has a ceiling (`WEAR`, `tests/unit/wear.test.js`). No streaks, no stains, no dark panel beside a light one.
 4. Windows, doors: use the functions above rather than boxes laid on the wall, otherwise they are not set in it.
+
+### Photographs over LiDAR — the ground follows what is seen
+
+The LiDAR grid turns steps, low walls and terraces into slopes, swells against the façades and lets a yard run down into the meadow. When a photograph (drone, owner, street panorama, PCRS orthophoto) shows a level floor, a sharp edge or another height, the photograph is right and the ground is corrected:
+
+- `terrainEdits` (`src/world/terrainMath.js`, or one module per place such as `villardYard.js`, `terraceHouseYard.js`, `fountainCorner.js`): polylines `{ width, feather, points: [x, z, height] }`, applied in order, that raise or lower the ground;
+- `groundFloors`: level floors that only lower it; `finePatches`: 0.2 m cells where a wall needs a sharp foot;
+- `tools/review/surfaces.json`: outline of the surface; a paving, a terrace, a parking or a landing stops where it really stops. No path where there are only steps in the grass.
+
+A paved floor is level: give it one height, and set the ground a few centimetres under it. Heights and outlines are measured by matching the camera of the photo on known corners of the house. Then regenerate what depends on the ground (surfaces, wall and ground shade, see [mandatory check](#precomputed-lighting--shadows--mandatory-check)).
+
+Things of the day (tyres, cans, bins, crates, tarpaulins, leaning boards, cars) are not modelled: only what makes the place.
 
 ### Reconstructed Roofs (`src/buildings/roofs.js`, `assets/data/roofs.bin.gz`)
 
@@ -233,4 +245,5 @@ All active tools in `tools/review/` and `tools/perf/` target the modular `src/` 
 4. Keep `alpine_core.webp`, `alpine_mid.webp`, and `alpine_far.webp` baked at `q=88` to preserve telephoto visual quality while staying within the lean `dist/` & wire budgets, and re-bake them after any terrain or sun change ([mandatory check](#precomputed-lighting--shadows--mandatory-check)).
 5. Verify all nine `?quality=` profiles (`pc-ultra`, `pc-high`, `pc-mid`, `pc-office`, `pc-low`, `phone-ultra`, `phone-high`, `phone-mid`, `phone-low`) load with zero console, page, or WebGL errors after shader, `lod`, or `post` edits.
 6. After any change to the terrain, buildings, trees, landmarks or the sun, run the [Precomputed Lighting & Shadows checklist](#precomputed-lighting--shadows--mandatory-check): precomputed shadows that no longer match the geometry are a bug.
-7. **Commit every stable step.** Before moving on, and after each significant step, commit the state that passes lint, `npm test` and `npm run build` and that was checked on screen: one topic per commit, a [Conventional Commits](https://www.conventionalcommits.org/) header (`type(scope): summary`) and a full body (what, why, systems touched, checks run, known limits).
+7. **Photographs prevail over the LiDAR**, everything is checked from at least three viewpoints, and passing clutter is not modelled ([details](#photographs-over-lidar--the-ground-follows-what-is-seen)).
+8. **Commit every stable step.** Before moving on, and after each significant step, commit the state that passes lint, `npm test` and `npm run build` and that was checked on screen: one topic per commit, a [Conventional Commits](https://www.conventionalcommits.org/) header (`type(scope): summary`) and a full body (what, why, systems touched, checks run, known limits).
