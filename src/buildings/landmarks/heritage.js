@@ -8,6 +8,7 @@ import {
   box,
   facadePanel,
   fixtureBox,
+  pottedFlowers,
   groundPolygon,
   rectEdge,
   segment,
@@ -726,10 +727,7 @@ function addCouventWashhouse(context) {
   const pillar=w*.78;
   fixtureBox(front,"plaster",pillar,floor+.50,-1.86,.46,1.00,.50,pale);
   box("paint",...at(pillar,floor+1.11,-1.86),.32,.22,.28,front.yaw,0xd9d6cc);
-  for(let j=0;j<9;j++){
-    const ang=j*2.399,[x,,z]=at(pillar+.13*Math.cos(ang),0,-1.86+.11*Math.sin(ang));
-    ball("paint",x,floor+1.29+(j%3)*.05,z,.10,.10,.09,0,j%3?0x4f7a3a:(j%2?0xd2464a:0xf0e4d0));
-  }
+  {const [x,y,z]=at(pillar,floor+1.26,-1.86);pottedFlowers(x,y,z,.19,[0xd2464a,0xf0e4d0]);}
   const spout=w*.64;
   beam("iron",at(spout,floor+.92,back+.13),at(spout,floor+.92,td+.05),.022,0x767e76,true);
   beam("water",at(spout,floor+.90,td+.06),at(spout,tTop-.09,td+.06),.008,0xaabcb3,true);
@@ -740,10 +738,7 @@ function addCouventWashhouse(context) {
     const [x,,z]=at(w*f,0,postD+.12);
     beam("iron",[x,header-.11,z],[x,header-.71,z],.012,0x626854,true);
     box("paint",x,header-.76,z,.18,.19,.165,front.yaw,0x4f8a78);
-    for(let j=0;j<7;j++){
-      const ang=j*2.399,dx=.087*Math.cos(ang),dz=.073*Math.sin(ang);
-      ball("paint",x+dx,header-.62+(j%3)*.039,z+dz,.086,.091,.078,0,j%3?0x577842:0xd24a4e);
-    }
+    pottedFlowers(x,header-.62,z,.17,[0xd24a4e,0xe2607a]);
   }
   // Low dry-stone walls flanking the shelter on the road side.
   const flank=segment(xz(at(w+.02,0,-.12)),xz(at(w+1.75,0,-.55)),1);

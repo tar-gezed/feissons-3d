@@ -225,7 +225,9 @@ const glassLightsEnd = [
 const surfaceDeclarations = `#define SURFACE_DETAIL
 precision highp sampler2DArray;
 uniform sampler2DArray uGroundLayers;
-vec3 sAcross,sUp;vec2 sSlope=vec2(0.);`;
+vec3 sAcross,sUp;vec2 sSlope=vec2(0.);
+// Share of the sunlight that the relief of the wall lets through (stones shading the joints).
+float sMicro=1.;`;
 const surfaceUV = `
 // The tint of the wall itself: diffuse is the colour of the material, white, before the vertex colours.
 #ifdef USE_COLOR
@@ -383,9 +385,9 @@ float gLoss=sFlat?0.:smoothstep(.885,.905,gB.r*.62+sTone.a*.30+gA.r*.14);
 if(gLoss>0.){
   vec4 gS=texture(uGroundLayers,vec3(sUV/vec2(2.8,3.7),9.));
   vec3 gStone=mix(vec3(.30,.31,.31),vec3(.66,.60,.50),smoothstep(.20,.75,gS.r))*(.66+.68*gA.r);
-  vec3 gBare=diffuse*mix(vec3(.30,.28,.25),gStone,smoothstep(.10,.60,gS.a))*clamp(1.+(gS.b-.5)*2.,.3,1.1);
+  vec3 gBare=diffuse*mix(vec3(.30,.28,.25),gStone,smoothstep(.10,.60,gS.a))*clamp(1.-(gS.b-.5)*2.,.3,1.1);
   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.45*step(.001,gLoss)*(1.-gLoss)),gBare,gLoss);
-  sSlope=mix(sSlope,(gS.gb-.5)*vec2(2.6,-2.6),gLoss);
+  sSlope=mix(sSlope,(gS.gb-.5)*2.6,gLoss);
 }`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
@@ -397,14 +399,54 @@ diffuseColor.rgb=diffuse*vec3(.665,.68,.725)*(.955+.09*sGrain.r)*(.985+.03*sTone
 sSlope=(sGrain.gb-.5)*.40;`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
+  // Beams, shutters, doors, rails: the boxes that make them carry texture coordinates from 0 to 1, which
+  // stretched the twelve boards of the map over each piece whatever its size. The wood is drawn in metres
+  // instead: fibres along the piece, a few knots, drying cracks, and planks of 17 cm on the wide ones.
   timber: {
     fragment: `${surfaceUV}
+vec2 wX=dFdx(vMapUv),wY=dFdy(vMapUv);
+float wDet=wX.x*wY.y-wX.y*wY.x,wBox=0.;
+// Pixels on an edge are read a little outside the face.
+vec2 wOut=vec2(.001)+fwidth(vMapUv);
+if(abs(wDet)>1e-12&&all(greaterThanEqual(vMapUv,-wOut))&&all(lessThanEqual(vMapUv,1.+wOut))){
+  vec3 wA=(dFdx(vWorld)*wY.y-dFdy(vWorld)*wX.y)/wDet,wB=(dFdy(vWorld)*wX.x-dFdx(vWorld)*wY.x)/wDet;
+  float wW=length(wA),wH=length(wB);
+  bool wLong=wW>wH;
+  // Metres across and along the fibres, and a draw for each piece.
+  vec2 wP=wLong?vec2(vMapUv.y*wH,vMapUv.x*wW):vec2(vMapUv.x*wW,vMapUv.y*wH);
+  vec3 wC=floor((vWorld+wA*(.5-vMapUv.x)+wB*(.5-vMapUv.y))*8.+.5);
+  float wR=fract(sin(dot(wC,vec3(12.9898,78.233,37.719)))*43758.5453),wSide=min(wW,wH);
+  wBox=1.;
+  sAcross=normalize(wLong?wB:wA);
+  float wPix=max(fwidth(wP.x),1e-5),wJoint=0.,wTone=0.;
+  if(wSide>.30){
+    float wN=max(1.,floor(wSide/.17+.5)),wQ=wP.x/wSide*wN,wI=floor(wQ),wE=(.5-abs(fract(wQ)-.5))*wSide/wN;
+    wR=fract(wR+wI*.618034);
+    wJoint=(1.-smoothstep(.0015,.005+wPix,wE))*min(1.,.005/wPix)*step(.5,wI+step(.5,fract(wQ)))*step(wI+step(.5,fract(wQ)),wN-.5);
+    wTone=fract(wR*7.31)-.5;
+  }
+  vec2 wF=wP+vec2(wR*9.7,wR*53.);
+  // A knot now and then: the fibres go round it.
+  float wK=wF.y/.85,wKi=floor(wK);
+  vec3 wKr=fract(sin(vec3(wKi*12.9,wKi*78.2,wKi*37.7)+wR*40.)*43758.5453);
+  vec2 wKd=vec2(wP.x-min(wSide,.17)*(.25+.5*wKr.x)-floor(wP.x/.17)*.17*step(.30,wSide),(fract(wK)-.2-.6*wKr.y)*.85);
+  float wKs=.010+.009*wKr.z,wKnot=(1.-smoothstep(.55,1.15,length(wKd*vec2(1.,.7))/wKs))*step(wKr.z,.62);
+  float wBend=wKs*2.4*sign(wKd.x)*exp(-pow(wKd.x/(wKs*3.),2.)-pow(wKd.y/(wKs*6.),2.))*step(wKr.z,.62);
+  vec4 wL=texture(uGroundLayers,vec3((wF+vec2(wBend,0.))*vec2(1.1,.10),1.)),wM=texture(uGroundLayers,vec3((wF+vec2(wBend,0.))*vec2(6.5,.21)+.37,1.));
+  float wRing=(wF.x-wBend)*430.+wL.r*24.,wFine=1.-smoothstep(.0012,.0045,wPix);
+  float wGrain=sin(wRing)*.5*wFine;
+  float wCrack=(1.-smoothstep(.0,.035+wPix*6.,abs(wM.b-.5)))*smoothstep(.56,.70,wL.a)*smoothstep(.45,.6,wL.b)*(1.-smoothstep(.003,.012,wPix));
+  diffuseColor.rgb=diffuse*textureLod(map,vMapUv,9.).rgb*(1.+wTone*.26)*(.80+.40*wL.g)*(.80+.40*wM.r)*(1.+wGrain*.16);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.36,.30),wKnot)*(1.-.62*wCrack)*(1.-.80*wJoint);
+  sSlope=vec2(cos(wRing)*.10*wFine+(wM.g-.5)*.35+wBend*3.,0.);
+}
 diffuseColor.rgb*=(.80+.40*sTone.g)*(.88+.24*sDrip.a)*vec3(1.06,1.01,.98);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.38);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.05,1.,.93),.66)*1.02;
 ${bleached}
 // Soffits and gallery floors never see the rain or the sun: smoke, dust and old varnish.
 diffuseColor.rgb*=1.-.42*smoothstep(.35,.8,-sN.y);`,
+    normal: "if(wBox>.5)normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Vertical (or horizontal) boards of the façades: the texture coordinates are metres along the wall.
   boards: {
@@ -473,7 +515,30 @@ sSlope=(oA.gb-.5)*.95;`,
 // Pale walls are recent work: large squared stones, joints filled flush with a light mortar.
 float mNew=max(step(.60,dot(sTint,vec3(.33))),step(sTint.r*1.06,sTint.b));
 vec2 mUV=sUV/mix(vec2(4.3,3.9),vec2(4.6,4.6),mNew)+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
-vec4 mS=texture(uGroundLayers,vec3(mUV,9.));
+vec2 mSize=mix(vec2(4.3,3.9),vec2(4.6),mNew);
+// Up close the stones stand 3 cm out of the joints: the view ray is followed down to them, then the sun ray up.
+vec2 mDx=dFdx(mUV),mDy=dFdy(mUV);
+float mNear=1.-smoothstep(.003,.009,max(length(mDx*mSize),length(mDy*mSize)));
+vec3 mOut=sFlat?vec3(0.,sign(sN.y),0.):sN;
+float mDeep=.032*mix(1.,.55,mNew);
+if(mNear>0.){
+  vec3 mV=normalize(cameraPosition-vWorld);
+  vec2 mStep=-vec2(dot(mV,sAcross),dot(mV,sUp))/max(abs(dot(mV,mOut)),.30)*mDeep*mNear/mSize/7.;
+  float mAt=1.,mH=textureGrad(uGroundLayers,vec3(mUV,9.),mDx,mDy).a,mPrev=mH;
+  for(int i=0;i<7&&mH<mAt;i++){mAt-=.142857;mUV+=mStep;mPrev=mH;mH=textureGrad(uGroundLayers,vec3(mUV,9.),mDx,mDy).a;}
+  if(mAt<1.){float mOver=mH-mAt,mUnder=mAt+.142857-mPrev;mUV-=mStep*mOver/max(mOver+mUnder,1e-3);}
+}
+vec4 mS=textureGrad(uGroundLayers,vec3(mUV,9.),mDx,mDy);
+if(mNear>0.){
+  vec3 mL=uSun;
+  float mUpward=dot(mL,mOut);
+  if(mUpward>.02){
+    vec2 mStep=vec2(dot(mL,sAcross),dot(mL,sUp))/max(mUpward,.18)*mDeep/mSize*.25;
+    float mShade=0.;
+    for(int i=1;i<=4;i++)mShade=max(mShade,textureGrad(uGroundLayers,vec3(mUV+mStep*float(i),9.),mDx,mDy).a-mS.a-.25*float(i)-.04);
+    sMicro=1.-min(1.,mShade*5.)*.85*mNear;
+  }
+}
 // Each stone has its own tone: blue-grey and green schist, rust, brown weathered faces, pale quartzite.
 // The vertex colours are those of a pale stone.
 float mT=mS.r;
@@ -492,11 +557,11 @@ float mEdge=max(.05,fwidth(mS.a)),mBare=smoothstep(mLevel-mEdge,mLevel+mEdge,mS.
 vec3 mJoint=mix(mix(vec3(.095,.093,.088),vec3(.16,.152,.137),mNew),mix(vec3(.45,.435,.40),vec3(.53,.50,.445),mNew),smoothstep(.08,.36,mLevel))*(.74+.50*mFine.r);
 diffuseColor.rgb=diffuse*mix(mJoint,mStone,mBare)*(.92+.34*sTone.g);
 // The light of the sky comes from above: each stone shades the joint below it.
-diffuseColor.rgb*=clamp(1.+(mS.b-.5)*mix(2.6,1.1,mNew),.22,1.14);
+diffuseColor.rgb*=clamp(1.-(mS.b-.5)*mix(2.6,1.1,mNew),.22,1.14);
 // Remains of the lime render that once covered the wall.
 float mRender=smoothstep(.74,.86,sTone.r+(.65-mS.a)*.16+(mS.r-.5)*.05)*(sFlat?0.:.9);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.68,.645,.585)*(.70+.45*sDrip.r),mRender);
-sSlope=((mS.gb-.5)*mix(3.6,1.7,mNew)*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.gb-.5)*.6)*vec2(1.,-1.)*(1.-mRender*.75);`,
+sSlope=((mS.gb-.5)*mix(3.6,1.7,mNew)*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.gb-.5)*.6)*(1.-mRender*.75);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Rubble under a lime render rubbed back to the faces of the stones ("pierres vues"). The whiter the
@@ -509,13 +574,13 @@ vec2 lUV=sUV/(vec2(3.3,2.7)*mix(1.,1.7,step(.5,lWhite)))+(sFlat?vec2(0.):vec2(do
 vec4 lS=texture(uGroundLayers,vec3(lUV,9.)),lG=texture(uGroundLayers,vec3(sUV*.62,5.)),lF=texture(uGroundLayers,vec3(sUV*1.9,5.)),lB=texture(uGroundLayers,vec3(sUV*.31+.2,1.));
 float lPick=lB.r*.44+sTone.a*.22+abs(fract(lS.r*2.7)-.5)*.68;
 float lBare=smoothstep(mix(.24,.40,lWhite),mix(.46,.64,lWhite),lS.a+(lF.r-.5)*.3-lWhite*.12)*smoothstep(0.,.05,lPick-mix(.53,.69,lWhite))*(sFlat?0.:1.);
-vec3 lStone=mix(mix(vec3(.27,.28,.275),vec3(.50,.47,.41),smoothstep(.2,.5,lS.r)),vec3(.70,.62,.50),smoothstep(.55,.85,lS.r))*(.50+.45*lF.r)*clamp(1.+(lS.b-.5)*1.6,.45,1.12);
+vec3 lStone=mix(mix(vec3(.27,.28,.275),vec3(.50,.47,.41),smoothstep(.2,.5,lS.r)),vec3(.70,.62,.50),smoothstep(.55,.85,lS.r))*(.50+.45*lF.r)*clamp(1.-(lS.b-.5)*1.6,.45,1.12);
 vec3 lCoat=diffuse*.632*(.86+.26*lG.r)*mix(1.,.80+.36*lB.g,1.-lWhite*.8);
 lCoat*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r)*mix(.20,.07,lWhite);
 // The coat is thinner over each stone and hollow along the joints.
 lCoat*=mix(1.,.90+.16*lS.a,.8);
 diffuseColor.rgb=mix(lCoat,lStone*mix(vec3(1.),vec3(1.05,1.12,1.18),lWhite),lBare);
-sSlope=(lG.gb-.5)*.6+(lS.gb-.5)*vec2(1.,-1.)*mix(.8,2.3,lBare);`,
+sSlope=(lG.gb-.5)*.6+(lS.gb-.5)*mix(.8,2.3,lBare);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Concrete blocks, 50 x 20 cm, left bare: each its own grey, smears of mortar along the joints.
@@ -551,9 +616,14 @@ diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.
 // own grazing facets, so the direct glint fades with the roughness.
 const roughGlint = "reflectedLight.directSpecular*=mix(1.,.22,smoothstep(.35,.75,material.roughness));\n";
 const surfaceBounce = roughGlint + `
+#ifdef SURFACE_DETAIL
+reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
+#endif
 #if NUM_DIR_LIGHTS > 0
 vec3 bN=inverseTransformDirection(normal,viewMatrix);
-reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*(groundBounce(vWorld,bN)*(.80-.60*bN.y)+vec3(.128,.130,.132)*(1.-.45*abs(bN.y)));
+// The meadows are green and gold, the light they send back much less so.
+vec3 bBounce=groundBounce(vWorld,bN);bBounce=mix(bBounce,vec3(dot(bBounce,vec3(.33,.45,.22))),.68);
+reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*(bBounce*(.80-.60*bN.y)+vec3(.128,.130,.132)*(1.-.45*abs(bN.y)));
 #endif`;
 function surfaceDetail(kind) {
   if (!quality.groundLayers) return {};

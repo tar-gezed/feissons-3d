@@ -4,7 +4,6 @@ import { Batch, splitIntoTilesAsync, bakeArchitectureAOAsync } from "./batch.js"
 import {
   addProfileRoof,
   balcony,
-  ball,
   beam,
   bottomTri,
   bindPrimitives,
@@ -14,6 +13,7 @@ import {
   facadePanel,
   faceToward,
   fixtureBox,
+  flowerBox,
   roofProfileShape,
   segment,
   signedArea,
@@ -406,10 +406,7 @@ export async function addBuildings(ctx = null, list = null) {
               windowFrame(e,w,y,isBarn?.54:.73+random()*.23,isBarn?.60:.96+random()*.26,shutterColor,evidence?Boolean(evidence.shutter):!isBarn&&random()<.76);
               if(!evidence&&f===1&&balconySide&&random()<.44){
                 fixtureBox(e,"timber",w,y-.58,.22,.92,.20,.24,0x72513a);
-                for(let j=0;j<5;j++){
-                  const [x,Y,z]=e.at(w-.35+j*.17,y-.41+random()*.05,.28);
-                  ball("paint",x,Y,z,.079,.07,.07,0,j%2?0xaa3530:0xd96350);
-                }
+                flowerBox(e,w,y-.5,.22,.86,[0xaa3530,0xd96350],{box:null,seed:i*7});
               }
             }
           }

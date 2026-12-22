@@ -1,5 +1,5 @@
 import { color, mix } from "../../core/utils.js";
-import { archFace, ball, beam, bottomTri, box, facadePanel, faceToward, fixtureBox, groundPolygon, profile, sign, topTri } from "../primitives.js";
+import { archFace, ball, beam, bottomTri, box, facadePanel, faceToward, fixtureBox, flowerBox, groundPolygon, profile, sign, topTri } from "../primitives.js";
 import { getBuildingContext } from "../context.js";
 
 export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
@@ -198,10 +198,7 @@ export function addChapels(p, hamlet, ctx = null) {
       fixtureBox(e, "stone", w, y + 1.15, 0.065, 0.53, 0.7, 0.14, 0xd4a990);
       fixtureBox(e, "glass", w, y + 1.17, 0.143, 0.39, 0.55, 0.038, 0x424445);
       fixtureBox(e, "timber", w, y + 0.145, 0.48, 0.47, 0.21, 0.33, 0x83644b);
-      for (let j = 0; j < 5; j++) {
-        const q = e.at(w - 0.18 + j * 0.09, y + 0.31, 0.46);
-        ball("paint", ...q, 0.084, 0.078, 0.068, 0, j % 2 ? 0xbd3035 : 0xe35753);
-      }
+      flowerBox(e, w, y + 0.19, 0.48, 0.42, [0xbd3035, 0xe35753], { box: null });
     }
     archFace(e, mid, y + 2.15, 0.34, 0.65, "timber", 0xc49e8a, 0.13);
     for (const h of [y + 2.62, y + 2.71]) beam("paint", e.at(0.04, h, 0.084), e.at(e.len - 0.04, h, 0.084), 0.022, 0xa06d5c);

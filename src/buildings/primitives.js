@@ -42,6 +42,16 @@ export function ball(material, x, y, z, sx, sy, sz, yaw, shade) {
   object(sphereGeometry, material, x, y, z, sx, sy, sz, yaw, shade);
 }
 
+/** Geranium in its pot: a cushion of small leaves about (x, y, z), blooms over it, a few stems hanging. */
+export function pottedFlowers(x, y, z, r, blooms = [0xc22f3a, 0xd8566f]) {
+  for (let k = 0; k < 34; k++) {
+    const a = k * 2.399, t = (k * 0.618034) % 1, bloom = k % 5 < 2, reach = r * Math.sqrt(t) * 1.05;
+    const s = bloom ? 0.016 + 0.014 * ((k * 0.57) % 1) : 0.036 + 0.02 * ((k * 0.57) % 1);
+    const up = (bloom ? 0.07 : 0) + r * (0.75 - 0.95 * t) - (k % 7 === 0 ? r * 0.8 : 0);
+    ball("hedge", x + reach * Math.cos(a), y + up, z + reach * Math.sin(a), s * 1.15, s * 0.85, s, a, bloom ? color(blooms[k % blooms.length]).multiplyScalar(1.5) : [0x4d6b34, 0x5d7a3c, 0x3f5a2c][k % 3]);
+  }
+}
+
 /** Window box planted with geraniums: small leaf cushions, blooms on top and a few trailing over the front. */
 export function flowerBox(e, u, y, d, width, blooms = [0xc22f3a, 0xd8566f], { box = 0x6d4a31, seed = 0 } = {}) {
   if (box != null) fixtureBox(e, "timber", u, y, d, width, 0.15, 0.19, box);

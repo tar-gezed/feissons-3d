@@ -633,7 +633,7 @@ export function addVillardOrchardChalet(ctx = null) {
     for(let i=0;i<23;i++){
       const a=i*2.3998,f=i?(.39+.29*noise(x+i)):0,d=r*(.24+.17*noise(z+i));
       const shade=color(tint).multiplyScalar(.78+.31*noise(i*3.311+x));
-      ball("paint",x+r*f*Math.cos(a),y+h*(.39+.34*noise(z+i)),z+r*f*Math.sin(a),d,h*(.22+.14*noise(x+i)),d,a,shade);
+      ball("hedge",x+r*f*Math.cos(a),y+h*(.39+.34*noise(z+i)),z+r*f*Math.sin(a),d,h*(.22+.14*noise(x+i)),d,a,shade);
     }
   }
 }

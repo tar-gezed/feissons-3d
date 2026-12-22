@@ -47,7 +47,10 @@ export function addJosephBarn(ctx = null) {
     }
     if (cols.length !== 2) continue;
     // Under the sheets, not flush with them.
-    for (const c of cols) c.hi -= 0.08;
+    for (const c of cols) {
+      c.hi -= 0.08;
+      if (c.z > 232.8) c.lo -= LEAN_TO_DROP + 0.1;
+    }
     const [A, B] = cols;
     const len = Math.hypot(B.x - A.x, B.z - A.z);
     const mx = (A.x + B.x) / 2;
