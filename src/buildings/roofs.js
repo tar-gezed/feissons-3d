@@ -43,6 +43,8 @@ export function lowestRoofAlong(spans, start, end, fallback) {
 // for the roofs whose rendered tint was more than 0.2 off in value (mostly light galvanized sheet drawn
 // dark navy). Applied before every other roof colour source, but not to material runs.
 export const pcrsRoofTint = {
+  BATIMENT0000000216586881: 0x64696e, // 171: flat grey tiles shared with 46, PCRS and Street View 46:2
+  BATIMENT0000000216586882: 0x64696e, // 46
   BATIMENT0000000216583855: 0x75807f, // 2: dark green-grey slate, 119:2
   BATIMENT0000002489935190: 0xa89e92, // 107: weathered silver with rust patches, PCRS
   BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
@@ -108,6 +110,8 @@ export const pcrsRoofTint = {
 
 // Roof material where the PCRS shows rust on a roof drawn as clean sheet, or the reverse.
 export const pcrsRoofMaterial = {
+  BATIMENT0000000216586881: "tiles", // 171 and 46: flat grey tiles
+  BATIMENT0000000216586882: "tiles",
   BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
   BATIMENT0000000216583834: "rustedZinc",
   BATIMENT0000000216586892: "rustedZinc",
@@ -126,8 +130,9 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216583930: "rustedZinc",
 };
 
-// Slopes covered otherwise than the rest of their roof: horizontal direction they face, material, tint (PCRS).
+// Slopes covered otherwise than the rest of their roof: horizontal direction they face, material, tint (PCRS), part of the roof.
 const slopeCover = {
+  BATIMENT0000000216586881: [[-0.93, -0.36], "zinc", 0x71504a, (x, z) => x > -126 && z > -43], // 171: annex under brown sheets
   BATIMENT0000000216586926: [[-0.81, -0.59], "rustedZinc", 0x8d8480], // 22: old sheets towards the north-west
 };
 
@@ -138,7 +143,8 @@ function coverOf(fid, a, b, c) {
   let x = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
   let z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0) { x = -x; z = -z; }
-  const [facing, material, tint] = cover;
+  const [facing, material, tint, where] = cover;
+  if (where && !where((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3)) return null;
   return x * facing[0] + z * facing[1] > 0.7 * Math.hypot(x, z) ? [material, color(tint)] : null;
 }
 
@@ -205,7 +211,8 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
   const normals = slopeNormals(roof.mesh);
   for (let i = 0; i < roof.mesh.length; i += 9) {
     if (runs[runIndex]?.[0] === i / 9) runIndex++;
-    const run = runs[runIndex];
+    // Tiles were stored as slate: a roof known to be tiled takes its measured tint everywhere.
+    const run = material === "tiles" ? null : runs[runIndex];
     const batch = run ? batches[run[1]] : undersideBatch;
     const a = toWorld(roof.mesh, i);
     const b = toWorld(roof.mesh, i + 3);

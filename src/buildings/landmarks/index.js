@@ -23,10 +23,10 @@ export {
   addCouventBendRail,
   addMaterialStacks,
   addRoadsideWalls,
-  addSharedStonePorch,
   addVillardBendFixtures,
   addFixtures,
 } from "./roadside.js";
+export { addSharedStonePorch, addStoneGable46 } from "./sharedPorch.js";
 export {
   addFarmAboveVillard,
   addRoadsideBasin140,

@@ -443,34 +443,6 @@ export function addRoadsideWalls(ctx = null) {
   }
 }
 
-export function addSharedStonePorch(e, ctx = null) {
-  const { ground } = getBuildingContext(ctx);
-  const u0=e.len*.51,u1=e.len*.83,u=(u0+u1)*.5;
-  const [x,,z]=e.at(u,0,-.25);
-  const low=ground(x,z)+.08;
-  const back=-.94, lintel=72.78;
-  fixtureBox(e,"stone",u1+.09,(low+lintel)/2,.11,.42,lintel-low,.44,0xa79c8d);
-  fixtureBox(e,"timber",u0-.08,(low+lintel)/2,.11,.19,lintel-low,.26,0x7c624c);
-  fixtureBox(e,"timber",u,lintel,.13,u1-u0+.32,.19,.32,0x745d46);
-  fixtureBox(e,"paint",u,(low+lintel)*.5,back,u1-u0+.11,lintel-low,.065,0x514940);
-  fixtureBox(e,"timber",u+.29,low+1.00,back+.048,.83,1.98,.11,0x78614e);
-  fixtureBox(e,"glass",u+.29,low+1.27,back+.113,.55,1.14,.027,0x59616a);
-  fixtureBox(e,"timber",u+.29,low+1.27,back+.143,.044,1.15,.045,0x78614e);
-  fixtureBox(e,"timber",u+.29,low+1.24,back+.143,.55,.046,.045,0x78614e);
-  const trellis=u0+.32;
-  for(const i of [0,1,2,3]){
-    const x=trellis+i*.11;
-    beam("timber",e.at(x,low+1.45,back+.09),e.at(x+.24,low+1.95,back+.09),.027,0x807361);
-    beam("timber",e.at(x+.24,low+1.45,back+.10),e.at(x,low+1.95,back+.10),.027,0x807361);
-  }
-  for(const along of [u0+.03,u1-.03])fixtureBox(e,"stone",along,(low+lintel)/2,back*.5,.13,lintel-low,.94,0x968675);
-  for(const side of [-1,1]){
-    const w=(u1-u0)*.50-.11,center=u+side*(w*.50+.05);
-    for(let i=0;i<5;i++)fixtureBox(e,"timber",center+w*((i+.5)/5-.5),low+.50,.24,w*.169,.86+(i%3)*.039,.074,0x9a7d62);
-    for(const y of [low+.27,low+.70])fixtureBox(e,"timber",center,y,.28,w,.066,.086,0x78624c);
-  }
-}
-
 export function addVillardBendFixtures(ctx = null) {
   const { batches, ground } = getBuildingContext(ctx);
   // Self-contained oriented edge helper (normal=[nx,nz] facing road & junction camera)

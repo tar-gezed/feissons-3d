@@ -1,0 +1,178 @@
+// Uphill front of 171 and 46, one stone house under a single roof of flat grey tiles: porch with its two leaves,
+// pier, walled niche, buttress and boarded loft. Positions measured on Street View 46:0-2 and 148:0-2 (Oct. 2024).
+import { color } from "../../core/utils.js";
+import { archFace, beam, box, facadePanel, fixtureBox, segment } from "../primitives.js";
+import { boardWall, sheet } from "../facades/helpers.js";
+import { getBuildingContext } from "../context.js";
+
+const MASONRY = 0xa9afb6, LARCH = 0xd29a6c, RED_LARCH = 0xc97a50, OAK = 0x8a5f42, TILE = 0x64696e;
+
+/** Verge of the tiled roof: overhanging strip, plank soffit, barge board and the turned-down edge tiles. */
+function tiledVerge(e, from, to, height, inner, outer) {
+  const { batches } = getBuildingContext();
+  const at = (u, d, drop = 0) => e.at(u, height(u) - drop, d);
+  sheet(batches, "tiles", at(from, inner), at(to, inner), at(to, outer), at(from, outer), TILE);
+  sheet(batches, "timber", at(from, inner, 0.13), at(to, inner, 0.13), at(to, outer, 0.13), at(from, outer, 0.13), 0x9a7452, "bottom");
+  beam("timber", at(from, outer - 0.03, 0.2), at(to, outer - 0.03, 0.2), 0.06, 0xa98260, false, 0.3);
+  const n = Math.round(Math.abs(to - from) / 0.36);
+  for (let k = 0; k < n; k++) {
+    const a = from + ((to - from) * k) / n, b = from + ((to - from) * (k + 1)) / n;
+    beam("tiles", at(a, outer + 0.03, 0.02), at(b, outer + 0.03, -0.02), 0.17, color(TILE).multiplyScalar(1.15 + 0.3 * ((k * 5) % 3) / 2), false, 0.11);
+  }
+}
+
+/** Purlin end with its diagonal brace against the wall. */
+function bracedPurlin(e, u, y, reach, wall = 0.05) {
+  fixtureBox(e, "timber", u, y, reach / 2 + wall, 0.3, 0.3, reach, OAK);
+  beam("timber", e.at(u, y - 0.85, wall + 0.06), e.at(u, y - 0.12, reach * 0.85), 0.15, OAK);
+}
+
+/** The porch side: `e` runs from the low corner (0) to the wall of 46, over 7.9 m. */
+export function addSharedStonePorch(e, ctx = null) {
+  const { batches, ground } = getBuildingContext(ctx);
+  const len = e.len, roof = (u) => 71.76 + 0.3576 * u;
+  const from = e.len * 0.385, to = e.len * 0.6;
+  const floor = (u) => 70.3 - 0.022 * u;
+  const deep = (u) => { const [x, , z] = e.at(u, 0, 0.1); return Math.min(ground(x, z), floor(u)) - 0.3; };
+  // Concrete apron in front of the porch.
+  const edge = (u) => e.at(u, floor(u), Math.max(0.7, 2.2 - u * 0.17));
+  const steps = 8;
+  for (let k = 0; k < steps; k++) {
+    const a = (len * k) / steps, b = (len * (k + 1)) / steps;
+    batches.aged.quad(e.at(b, floor(b), -0.05), e.at(a, floor(a), -0.05), edge(a), edge(b), color(0xa9a59b), [[b, 0], [a, 0], [a, 1.6], [b, 1.6]]);
+    const A = edge(a), B = edge(b);
+    batches.aged.quad([A[0], A[1] - 0.6, A[2]], [B[0], B[1] - 0.6, B[2]], B, A, color(0x97938a), [[a, 0], [b, 0], [b, 0.4], [a, 0.4]]);
+  }
+  // Low wall and larch boards beside the opening.
+  facadePanel(e, "stone", 0, from, deep(0), deep(from), 71.5, 71.5, color(MASONRY), 0.05);
+  fixtureBox(e, "stone", from / 2, 71.5, 0.02, from, 0.07, 0.2, 0xa9a49a);
+  boardWall(e, 0.02, from, () => 71.54, (u) => roof(u) - 0.16, LARCH, { width: 0.21, depth: 0.03, spread: 0.36, seed: 2 });
+  for (const u of [0.75, from - 0.22]) fixtureBox(e, "timber", u, roof(u) - 0.3, 0.24, 0.42, 0.34, 0.62, 0x9d7a5e);
+  // Opening: dark passage, larch gate and lattice towards the valley, door, window in the return of the pier.
+  const y0 = floor(from) - 0.05, back = -1.35, high = roof(from) - 0.2;
+  facadePanel(e, "paint", from - 0.05, to + 0.05, y0, y0, roof(from) - 0.25, roof(to) - 0.25, color(0x2d2925), back);
+  boardWall(e, from + 0.02, from + 0.72, () => y0, () => 72.05, RED_LARCH, { width: 0.17, depth: back + 0.05, seed: 4, back: null });
+  fixtureBox(e, "paint", from + 0.37, 72.3, back + 0.05, 0.7, 0.56, 0.02, 0x9fb4cc);
+  for (let k = -4; k < 6; k++) {
+    for (const lean of [-1, 1]) {
+      const clampU = (v) => Math.min(from + 0.72, Math.max(from + 0.02, v)), c = from + 0.14 + k * 0.14;
+      const a = clampU(c), b = clampU(c + 0.54);
+      if (b - a < 0.05) continue;
+      const h = (v) => (lean > 0 ? 72.03 + (v - c) : 72.57 - (v - c));
+      beam("timber", e.at(a, h(a), back + 0.08), e.at(b, h(b), back + 0.08), 0.022, 0x7d5a40);
+    }
+  }
+  fixtureBox(e, "timber", from + 0.74, (y0 + high) / 2, back + 0.08, 0.1, high - y0, 0.1, OAK);
+  fixtureBox(e, "timber", from + 1.22, y0 + 1.02, back + 0.05, 0.78, 2.04, 0.06, 0x3b2a20);
+  fixtureBox(e, "stone", from + 0.03, (y0 + 71.5) / 2, back / 2, 0.24, 71.5 - y0, -back, MASONRY);
+  fixtureBox(e, "stone", to + 0.1, (y0 + 73.2) / 2, back / 2, 0.24, 73.2 - y0, -back, 0x9ba1a8);
+  fixtureBox(e, "timber", to - 0.05, 72.05, -0.62, 0.07, 1.12, 0.72, 0xb07b4e);
+  fixtureBox(e, "glass", to - 0.1, 72.05, -0.62, 0.02, 0.96, 0.56, 0x8f8b7d);
+  // Pier.
+  fixtureBox(e, "stone", to + 0.26, (deep(to) + 73.05) / 2, 0.02, 0.56, 73.05 - deep(to), 0.56, MASONRY);
+  fixtureBox(e, "timber", to + 0.3, 73.27, 0.2, 0.5, 0.42, 0.95, 0x8d6a50);
+  fixtureBox(e, "paint", to + 0.3, 72.5, 0.312, 0.17, 0.12, 0.02, 0x7a4630);
+  fixtureBox(e, "aged", (from + to) / 2, y0 - 0.2, back / 2, to - from, 0.46, -back + 0.1, 0x8d8981);
+  // Two bleached leaves with a scooped top, the right one open.
+  const leaf = 0.8;
+  for (let k = 0; k < 5; k++) {
+    const t = (k + 0.5) / 5, h = 0.72 + 0.3 * (1 - t) ** 2, tone = [0xcbc6bd, 0xbab4aa, 0xd3cdc2][k % 3];
+    fixtureBox(e, "timber", from + 0.12 + leaf * t, y0 + 0.08 + h / 2, 0.02, leaf / 5 - 0.008, h, 0.035, tone);
+    fixtureBox(e, "timber", to - 0.09, y0 + 0.08 + h / 2, -0.05 - leaf * t, 0.035, h, leaf / 5 - 0.008, tone);
+  }
+  for (const h of [0.25, 0.66]) fixtureBox(e, "iron", from + 0.38, y0 + h, 0.045, 0.46, 0.035, 0.015, 0x37332f);
+  // Wall between the pier and 46: rubble with a niche, red boards above.
+  const right = to + 0.54;
+  facadePanel(e, "stone", right, len, deep(right), deep(len), 73.1, 73.1, color(MASONRY), 0.05);
+  boardWall(e, right, len, () => 73.08, (u) => roof(u) - 0.16, RED_LARCH, { width: 0.2, depth: 0.05, spread: 0.3, seed: 6 });
+  archFace(e, right + 0.82, 71.95, 0.36, 0.62, "darkPaint", 0xa8a297, 0.07);
+  const jug = e.at(right + 0.82, 0, 0.1);
+  beam("plaster", [jug[0], 71.97, jug[2]], [jug[0], 72.2, jug[2]], 0.095, 0x9c7152, true);
+  beam("plaster", [jug[0], 72.2, jug[2]], [jug[0], 72.34, jug[2]], 0.055, 0xa87c5b, true);
+  bracedPurlin(e, right + 1.35, roof(right + 1.35) - 0.32, 0.85);
+  // Letter box on its post.
+  fixtureBox(e, "paint", right + 1.62, floor(7) + 0.45, 0.4, 0.06, 0.9, 0.06, 0x5e6062);
+  fixtureBox(e, "paint", right + 1.62, floor(7) + 1.02, 0.42, 0.42, 0.3, 0.34, 0xc3b59a);
+  tiledVerge(e, -0.35, len, roof, 0.05, 0.62);
+  // Palisade of silver planks in front of 144.
+  const pale = segment([-115.15, -46.55], [-112.1, -47.3], 1), side = e.normal[0] * pale.normal[0] + e.normal[1] * pale.normal[1] < 0 ? -1 : 1;
+  for (let k = 0; k < 15; k++) {
+    const u = (pale.len * (k + 0.5)) / 15, [x, , z] = pale.at(u, 0), g = ground(x, z), h = 1.28 + 0.07 * Math.sin(k * 2.3) + 0.05 * ((k * 7) % 3);
+    fixtureBox(pale, "timber", u, g + h / 2 - 0.05, side * 0.012 * (k % 2), pale.len / 15 - 0.012, h + 0.1, 0.035, color(0xa8a49c).multiplyScalar(0.82 + 0.09 * ((k * 5) % 4)));
+  }
+  for (const h of [0.35, 1.0]) {
+    const a = pale.at(0, 0, -side * 0.05), b = pale.at(pale.len, 0, -side * 0.05);
+    beam("timber", [a[0], ground(a[0], a[2]) + h, a[2]], [b[0], ground(b[0], b[2]) + h, b[2]], 0.07, 0x8b867c);
+  }
+}
+
+/** The gable of 46: `turn` is the orientation of its ring. */
+export function addStoneGable46(turn, ctx = null) {
+  const { ground } = getBuildingContext(ctx);
+  const e = segment([-122.9, -47.0], [-132.3, -51.8], -turn), len = e.len;
+  const roof = (u) => Math.min(74.65 + 0.368 * u, 78.39 - 0.4 * u);
+  const foot = (u) => { const [x, , z] = e.at(u, 0, 0.1); return ground(x, z) - 0.3; };
+  const top = 73.1;
+  boardWall(e, 0, 0.95, () => top, (u) => roof(u) - 0.14, RED_LARCH, { width: 0.2, depth: 0.03, spread: 0.3, seed: 1 });
+  facadePanel(e, "stone", -0.05, 1.0, foot(0), foot(1), top + 0.02, top + 0.02, color(MASONRY), 0.07);
+  // Boards of the loft: still red near the buttress, bleached grey where the rain reaches them.
+  for (const [a, b, shade, spread] of [[1.95, 3.4, 0xce8154, 0.3], [3.4, 4.8, 0xc79a76, 0.5], [4.8, 7.0, 0xbdb4a9, 0.42], [7.0, 8.45, 0xc29a7c, 0.6]]) {
+    boardWall(e, a, b, () => top - 0.04, (u) => roof(u) - 0.14, shade, { width: 0.2, depth: 0.03, spread, seed: Math.round(a * 3) });
+  }
+  // Buttress up to the roof, corner of rubble at the other end, kerb along the lane.
+  fixtureBox(e, "stone", 1.45, (foot(1.45) + roof(1.45) - 0.2) / 2, 0.02, 1.0, roof(1.45) - 0.2 - foot(1.45), 0.52, MASONRY);
+  facadePanel(e, "stone", 8.45, len, foot(8.45), foot(len), roof(8.45) - 0.12, roof(len) - 0.12, color(MASONRY), 0.03);
+  for (let k = 0; k < 8; k++) {
+    const a = 2 + ((len - 2) * k) / 8, b = 2 + ((len - 2) * (k + 1)) / 8;
+    beam("aged", e.at(a, foot(a) + 0.33, 0.12), e.at(b, foot(b) + 0.33, 0.12), 0.24, 0xa19d94);
+  }
+  // Two windows with thick sills.
+  for (const [u, y, w, h] of [[3.45, 73.95, 0.36, 0.78], [6.0, 74.3, 0.62, 1.12]]) {
+    fixtureBox(e, "timber", u, y, 0.075, w + 0.16, h + 0.16, 0.06, 0xb58a5f);
+    fixtureBox(e, "glass", u, y, 0.1, w, h, 0.03, 0x6f7069);
+    fixtureBox(e, "timber", u, y - h / 2 - 0.13, 0.13, w + 0.6, 0.12, 0.2, 0x9c9184);
+    fixtureBox(e, "timber", u, y + h / 2 + 0.13, 0.11, w + 0.44, 0.12, 0.14, 0x9c8a76);
+  }
+  for (const u of [1.45, 4.87, 8.6, 10.2]) fixtureBox(e, "timber", u, roof(u) - 0.3, 0.32, 0.32, 0.32, 0.6, OAK);
+  // Cupboard of the meters under two slates, against the foot of the wall.
+  const g = Math.max(foot(0.5) + 0.3, 70.13);
+  fixtureBox(e, "block", 0.45, g - 0.4, 0.33, 1.0, 0.86, 0.54, 0xa5a198);
+  fixtureBox(e, "timber", 0.45, g + 0.52, 0.34, 1.05, 1.0, 0.56, 0xb7a896);
+  for (let k = 0; k < 6; k++) fixtureBox(e, "timber", 0.45 + (k - 2.5) * 0.172, g + 0.5, 0.635, 0.162, 0.94, 0.02, [0xc4b29c, 0xb5a28b, 0xcbbaa6][k % 3]);
+  for (const [u, h] of [[0.16, 0.25], [0.16, 0.8], [0.74, 0.25], [0.74, 0.8]]) fixtureBox(e, "iron", u, g + h, 0.65, 0.34, 0.035, 0.014, 0x37332f);
+  for (const [u, d] of [[0.2, 0.36], [0.76, 0.38]]) fixtureBox(e, "slate", u, g + 1.06 + (u - 0.2) * 0.05, d, 0.68, 0.045, 0.72, 0x74797c);
+
+  // Side towards the barn: white render with bare stones, boarded loft with two windows.
+  const w = segment([-133.6, -47.7], [-132.3, -51.8], -turn), low = (u) => { const [x, , z] = w.at(u, 0, 0.1); return ground(x, z) - 0.3; };
+  const face = w.normal[0] < 0 ? w : segment([-133.6, -47.7], [-132.3, -51.8], turn);
+  facadePanel(face, "limed", 0, face.len, low(0), low(face.len), 72.35, 72.35, color(0xe9e7e0), 0.03);
+  boardWall(face, 0.02, face.len - 0.35, () => 72.32, () => 74.0, 0xbd6d4b, { width: 0.19, depth: 0.05, spread: 0.3, seed: 8 });
+  facadePanel(face, "limed", face.len - 0.35, face.len, 72.3, 72.3, 74.05, 74.05, color(0xe9e7e0), 0.03);
+  for (const u of [0.95, 3.05]) {
+    fixtureBox(face, "timber", u, 73.25, 0.1, 0.9, 1.22, 0.06, 0xa9805c);
+    fixtureBox(face, "glass", u, 73.25, 0.135, 0.72, 1.04, 0.025, 0x7c796e);
+    fixtureBox(face, "timber", u, 72.6, 0.15, 1.15, 0.1, 0.2, 0x9b8f80);
+  }
+  fixtureBox(face, "timber", 3.0, low(3.0) + 1.4, 0.05, 0.86, 1.5, 0.06, 0x8a5b45);
+  fixtureBox(face, "paint", 1.0, 70.9, 0.05, 0.6, 0.9, 0.04, 0x55575a);
+  for (let k = 0; k < 26; k++) {
+    const u = 0.25 + ((k * 0.618) % 1) * (face.len - 0.5), y = 69.6 + ((k * 0.414) % 1) * 2.5;
+    if (y < low(u) + 0.5 || Math.abs(u - 3) < 0.6 || Math.abs(u - 1) < 0.45) continue;
+    fixtureBox(face, "stone", u, y, 0.03, 0.16 + 0.05 * (k % 4), 0.1 + 0.03 * (k % 3), 0.03, [0x8b8d8c, 0xa19c92, 0x777b7d][k % 3]);
+  }
+  const corner = e.at(len + 0.14, 0, 0.1);
+  beam("zinc", [corner[0], 73.7, corner[2]], [corner[0], ground(corner[0], corner[2]), corner[2]], 0.05, 0xa7acac, true);
+
+  // Green railing on its kerb where the lane overlooks the garden.
+  const line = [[-132.0, -52.35], [-132.35, -54.3], [-133.3, -55.9], [-134.6, -57.1]].map(([x, z]) => [x, ground(x, z) + 0.12, z]);
+  for (let k = 0; k < line.length; k++) {
+    const p = line[k];
+    box("iron", p[0], p[1] + 0.5, p[2], 0.07, 1.05, 0.07, 0.3, 0x46504c);
+    if (!k) continue;
+    const q = line[k - 1];
+    beam("aged", [q[0], q[1] - 0.12, q[2]], [p[0], p[1] - 0.12, p[2]], 0.3, 0xa5a198);
+    for (const h of [0.55, 0.98]) beam("paint", [q[0], q[1] + h, q[2]], [p[0], p[1] + h, p[2]], 0.03, 0x355f4c, true);
+  }
+  tiledVerge(e, 0, 4.87, roof, 0.3, 0.72);
+  tiledVerge(e, len + 0.45, 4.87, roof, 0.3, 0.72);
+}

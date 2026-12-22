@@ -294,6 +294,25 @@ if(rFlat>.10&&rFlat<.93){
   float rDark=(1.-smoothstep(.045,.075,abs(rV-.085*(dot(rDown,uSun.xz)>0.?-1.:1.))))*rBar,rTop=(1.-smoothstep(.020,.032,abs(rV)))*rBar;
   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-rDark*.58),diffuseColor.rgb*1.35,rTop);` : ""}
 }`;
+// Flat interlocking tiles, laid in staggered courses 34 cm apart: each course throws a thin shadow on the next.
+const roofTiles = (mean) => `${surfaceUV}
+float tAbove=smoothstep(.12,.60,abs(dot(sN,normalize(cameraPosition-vWorld))));
+diffuseColor.rgb*=${mean}/max(dot(sampledDiffuseColor.rgb,vec3(.3333)),.05)*mix(.70,.86,tAbove)*(.80+.34*sTone.g);
+float rOwn=1.,tFlat=length(sN.xz);
+if(tFlat>.06&&tFlat<.95){
+  vec3 rN=sN.y<0.?-sN:sN;
+  vec2 rDown=rN.xz/tFlat,rSide=vec2(-rDown.y,rDown.x);
+  vec2 rUV=vec2(dot(vWorld.xz,rSide),dot(vWorld.xz,rDown)/rN.y);
+  float tY=rUV.y/.34,tRow=floor(tY),tV=fract(tY),tX=rUV.x/.30+.5*mod(tRow,2.),tId=floor(tX),tU=abs(fract(tX)-.5);
+  float tW=max(fwidth(tY),1e-4),tH=max(fwidth(tX),1e-4),tSeen=1.-smoothstep(.22,.70,max(tW,tH));
+  float tOdd=fract(sin(dot(vec2(tId,tRow),vec2(12.9898,78.233)))*43758.5453);
+  // Shadow of the course above at the head of each tile, light on the thick edge at its foot, joints between tiles.
+  float tHead=1.-smoothstep(.05,.15+tW,tV),tFoot=smoothstep(.93-tW,.97,tV),tJoint=smoothstep(.465-tH,.49,tU);
+  diffuseColor.rgb*=mix(1.,(.88+.24*tOdd)*(1.-.52*tHead)*(1.+.14*tFoot)*(1.-.40*tJoint),tSeen);
+  diffuseColor.rgb*=.92+.16*texture(uGroundLayers,vec3(rUV*vec2(.9,.12),1.)).g;
+  sAcross=vec3(rSide.x,0.,rSide.y);sUp=vec3(rDown.x*rN.y,-tFlat,rDown.y*rN.y);
+  sSlope=vec2((tOdd-.5)*.05,-.10+(fract(tOdd*7.)-.5)*.05)*tSeen;
+}`;
 // The tint of each piece of wood (vertex colour, applied after this code) is far more orange than on the
 // photographs: sunlit balconies and boards measure B/R 0.55-0.75 in sRGB, the render gave 0.25-0.45.
 const bleached = `#ifdef USE_COLOR
@@ -434,7 +453,7 @@ sSlope=(oA.gb-.5)*.95;`,
   masonry: {
     fragment: `${surfaceUV}
 // Pale walls are recent work: large squared stones, joints filled flush with a light mortar.
-float mNew=step(.60,dot(sTint,vec3(.33)));
+float mNew=max(step(.60,dot(sTint,vec3(.33))),step(sTint.r*1.06,sTint.b));
 vec2 mUV=sUV/mix(vec2(4.3,3.9),vec2(4.6,4.6),mNew)+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
 vec4 mS=texture(uGroundLayers,vec3(mUV,9.));
 // Each stone has its own tone: blue-grey and green schist, rust, brown weathered faces, pale quartzite.
@@ -505,6 +524,7 @@ diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.
   // Folded steel sheets, lacquered or weathered to a dull finish: raised seams down the slope and, on the dark ones, staggered snow stops.
   zinc: { fragment: roofSheet(0.3, true, 0.524), normal: ownSeams + surfaceNormal + dullSheet },
   slate: { fragment: roofSheet(0.34, true, 0.445), normal: ownSeams + surfaceNormal + dullSheet },
+  tiles: { fragment: roofTiles(0.445), normal: ownSeams + surfaceNormal + "roughnessFactor=max(roughnessFactor,.78);" },
 };
 // Sunlight sent back by the meadows, roads and facing walls: without it the walls in shade only see
 // the blue sky (on the photos of the house they stay a warm grey).
@@ -658,6 +678,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
       rock: mapped("stone", 0xffffff, 1.0, 1.0, 0, "rock"),
       masonry: mapped("stone", 0xffffff, 1.0, 1.0, 0, "masonry"),
       pavers: mapped("stone", 0xffffff, 1.0, 1.0, 0, "pavers"),
+      tiles: mapped("slate", 0xffffff, 1.0, 1.0, 0, "tiles"),
     }),
     block: mapped("block", 0xffffff, 1.0, 1.0, 0, quality.groundLayers ? "block" : "mineral"),
     timber: mapped("timber", 0xffffff, 1.0, 1.0, 0, "timber"),

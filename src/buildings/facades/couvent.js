@@ -6,6 +6,7 @@ import {
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
 import { boardSkirt, boardWall, closedShutters, createFacadeHelpers, plankBalcony } from "./helpers.js";
 import { buildSaletteHouses } from "./salette.js";
+import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 
 const footAt=(e,u,d=.25)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
 
@@ -2110,15 +2111,10 @@ export function buildCouventFacade(model, _site, _ctx) {
     break;
   }
   case 46: {
-    const { center, roofTop } = _site;
+    const { center, ring, roofTop } = _site;
     const { face, window, door, chimney } = _h;
-    const e=face(.45,-.89),w=e.len,back=face(-.42,.91);
-    for(const [f,y,h] of [[.24,71.69,.94],[.54,72.73,1.19],[.73,73.11,1.04]]){
-      window(e,f,y,.46,h,0xa58160);
-    }
-    for(const [f,wid,h] of [[.38,.36,2.53],[.93,.42,2.11]]){
-      fixtureBox(e,"stone",w*f,71.12+h*.5,.052,wid,h,.105,0xb2a89b);
-    }
+    const back=face(-.42,.91);
+    addStoneGable46(Math.sign(signedArea(ring)),_ctx);
     window(back,.52,73.69,.45,.91,0x99775e);
     window(back,.68,72.98,.41,.83,0x927357);
     door(back,.32,67.09,.93,1.95,0x6e5543);
