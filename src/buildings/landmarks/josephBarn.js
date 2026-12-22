@@ -9,7 +9,7 @@ export function addJosephBarn(ctx = null) {
   const toWorld = ([x, z, y]) => [x, y, z];
   // Savoie PCRS 5 cm: light standing-seam sheet on the west slope of the house, orange tiles on the
   // east slope, rusty corrugated sheet on the north barn and on the whole southern barn.
-  const roofColors = [0xc0c8cc, 0xc77a52, 0x9a8170, 0x9a8170, 0x9a8170, 0x9a8170, 0x9a8170];
+  const roofColors = [0xc0c8cc, 0xf3c0a4, 0xd3cec6, 0xc9c2b8, 0xd3cec6, 0xc9c2b8, 0xd3cec6];
   const roofMaterials = ["zinc", "slate", "rustedZinc", "rustedZinc", "rustedZinc", "rustedZinc", "rustedZinc"];
   const roofJoin = (point) => -0.1263 * (point[0] + 90) + 0.992 * (point[2] - 225) + 9.4;
   const uv = ([x, y, z]) => [(-x * 0.1263 + z * 0.992) * 0.36, (x * 0.992 + z * 0.1263) * 0.42 + y * 0.12];
@@ -59,7 +59,7 @@ export function addJosephBarn(ctx = null) {
       roofPatch(house, roofMaterials[j], shade, 0);
       const tinLift = -0.13;
       const lower = (point) => [point[0], point[1] + tinLift, point[2]];
-      roofPatch(barn.map(lower), "rustedZinc", color(0xc4b6a6), 1);
+      roofPatch(barn.map(lower), "rustedZinc", color(0x93796c), 1);
       const border = house.filter((point) => Math.abs(roofJoin(point)) < 0.0001);
       if (border.length === 2) {
         const p0 = border[0], p1 = border[1], p2 = lower(border[1]), p3 = lower(border[0]);

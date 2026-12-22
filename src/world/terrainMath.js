@@ -142,6 +142,10 @@ export const groundFloors = [
   { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [3.55, 7.0], d: [-3.15, 0.05], level: -17.35, feather: 0.15 },
   // Bread oven shelter of Le Villard: its floor slab is level; the slope rose 1 m inside it.
   { a: [-47.52, 263.48], along: [0.898, -0.439], u: [0, 7.13], d: [-2.79, 1.37], level: -17.48, feather: 0.3 },
+  // Foot of the ruined cellar in front of 110: the survey smooths its 3 m wall into a bank.
+  { a: [-88.3, -55.2], along: [0.9999, 0.0129], u: [0.4, 11.4], d: [-3.5, 0.9], level: 70.05, feather: 0.5 },
+  // Forecourt under the arch of 99.
+  { a: [184.6, 24], along: [-0.924, -0.382], u: [0.2, 7.7], d: [0.6, 3], level: 63.0, feather: 0.4 },
   // Log store in front of 3: the survey kept its roof as a mound of earth.
   { a: [-56.8, 290.7], along: [0.906, -0.423], u: [-0.2, 5.9], d: [0, 5.1], level: -24.85, feather: 0.4 },
   // Drive of the garage 58, dug behind a rendered wall that the survey smoothed into a slope.

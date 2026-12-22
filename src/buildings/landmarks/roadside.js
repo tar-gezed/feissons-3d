@@ -12,6 +12,7 @@ import {
 } from "../primitives.js";
 import { copingStones, rock, rubbleWall } from "../stonework.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
+import { addCellarRuin } from "./cellarRuin.js";
 import { addChurch } from "./church.js";
 import { addChapels } from "./chapels.js";
 import { addCivicCampus, addVillageHall } from "./civic.js";
@@ -325,6 +326,7 @@ export function addRoadsideWalls(ctx = null) {
   const { batches, ground, terrainGrids } = ctx ? bindBuildings(ctx) : getBuildingContext();
   addVillardBendWall(ctx);
   addMaterialStacks(ctx);
+  addCellarRuin(ctx);
   addCouventBendRail(ctx);
   // Cross-drain at the north end of the old Villard street.
   const drain=segment([-103.25,285.62],[-97.46,284.43],1);
@@ -365,11 +367,6 @@ export function addRoadsideWalls(ctx = null) {
     {material:"stone",body:0x9d978b,cap:0xb9b4a6,thickness:.36,fence:true,
      line:[[51.2,115.6,35.26],[55,117.9,35.27],[59,120.35,35.32],[64,123.12,35.26],
        [69,126.1,35.12],[74.8,129.43,34.81],[77.4,131.12,34.62]]},
-    {material:"stone",body:0xc6c0b0,cap:0xbab4a3,thickness:.36,
-     openings:[[-83.63,-83.22,69.79,70.32],[-82.18,-81.15,69.36,70.72]],
-     line:[[-85.4,-55.86,71.55],[-83,-55.65,71.47],[-80,-55.45,71.47],
-       [-77.23,-55.48,71.47],[-77.09,-56.4,71.48],[-77.05,-58.8,71.41],
-       [-76.83,-60.6,71.20],[-76.25,-62.52,71.30]]},
     {material:"aged",body:0x9f9e98,cap:0x97968f,thickness:.30,
      line:[[-151.36,187.35,-7.65],[-150.61,189.62,-7.55],[-149.36,191.67,-7.45],
        [-147.93,193.7,-7.38],[-145.55,196.13,-7.46],[-143.4,198.1,-7.61]]}

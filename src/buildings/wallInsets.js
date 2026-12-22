@@ -16,6 +16,14 @@ const MEASURED = {
     inward: [0.66, -0.751],
     corners: { 5: [0, 1.35], 6: [1.6, 1.35], 7: [3.05, 1.35], 8: [4.8, 1.35], 9: [6.6, 1.35], 10: [8.55, 1.35], 11: [8.6, 1.05], 12: [9.6, 1.05], 13: [14, 1], 14: [18.4, 0.98], 15: [22.9, 0.95] },
   },
+  // 99: the footprint is the roof edge; the front wall stands 2.1 m behind it, a loggia over the arch
+  // (views 99:0 and 99:1 crossed).
+  BATIMENT0000000334738925: {
+    origin: [184.6, 24],
+    along: [-0.924, -0.382],
+    inward: [0.382, -0.924],
+    corners: { 0: [11.9, 2.1], 1: [12.4, 12.1], 7: [0.9, 9.66], 8: [1, 2.1], 9: [6.69, 2.1] },
+  },
   // 105: footprint and LiDAR roof reach 1 m further than the wall of view 105:0.
   BATIMENT0000002331805702: {
     origin: [-146.4, 188.0],
@@ -65,6 +73,19 @@ const REBUILT = {
       [-51.75, 57.35, 55.5], [-56.75, 58.45, 53.31], [-59.45, 48.45, 53.31],
       [-54.2, 47.55, 55.54], [-49.05, 46.8, 53.45], [-51.75, 57.35, 55.5],
       [-49.05, 46.8, 53.45], [-46.95, 56.15, 53.5], [-51.75, 57.35, 55.5],
+    ],
+  },
+  // 96 with 21, one house in two BD TOPO pieces: hipped tiles on the street, gable at the back. Walls from
+  // 21:0, 21:1 and 110:3 crossed (within 10 cm), roof from the Savoie PCRS.
+  BATIMENT0000000216586915: {
+    from: "BATIMENT0000000216586917",
+    ring: [[-65.3, -65.5], [-72.65, -65.5], [-72.65, -57.15], [-65.3, -57.15]],
+    mesh: [
+      [-69, -60.8, 79.45], [-73.65, -56.1, 77], [-64.35, -56.1, 77],
+      [-69, -60.8, 79.45], [-73.65, -66.5, 77], [-73.65, -56.1, 77],
+      [-69, -60.8, 79.45], [-69, -66.5, 79.45], [-73.65, -66.5, 77],
+      [-69, -60.8, 79.45], [-64.35, -56.1, 77], [-64.35, -66.5, 77],
+      [-69, -60.8, 79.45], [-64.35, -66.5, 77], [-69, -66.5, 79.45],
     ],
   },
 };
@@ -134,6 +155,15 @@ function refit(ring, touched, mesh, joins, wall, low = null) {
 }
 
 export function insetWalls(geo) {
+  // A house cut in two pieces by the survey: the rebuilt one takes the roof record of the other.
+  for (const [fid, { from }] of Object.entries(REBUILT)) {
+    const other = from ? geo.buildings.findIndex((b) => b[8] === from) : -1;
+    if (other < 0) continue;
+    geo.reconstructedRoofs[fid] = { ...geo.reconstructedRoofs[from], wallJoins: [[]] };
+    delete geo.reconstructedRoofs[from];
+    if (geo.roofScans) delete geo.roofScans[fid];
+    geo.buildings.splice(other, 1);
+  }
   // The walls follow the ring of a rebuilt roof where it has its own.
   const wallRing = (building) => geo.reconstructedRoofs?.[building[8]]?.rings?.[0] ?? building[0][0];
   const near = geo.buildings.filter((b) => b[5] && b[0]?.[0]);

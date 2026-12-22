@@ -281,6 +281,15 @@ if(rFlat>.10&&rFlat<.93){
   float rDark=(1.-smoothstep(.045,.075,abs(rV-.085*(dot(rDown,uSun.xz)>0.?-1.:1.))))*rBar,rTop=(1.-smoothstep(.020,.032,abs(rV)))*rBar;
   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-rDark*.74),diffuseColor.rgb*1.35,rTop);` : ""}
 }`;
+// The tint of each piece of wood (vertex colour, applied after this code) is far more orange than on the
+// photographs: sunlit balconies and boards measure B/R 0.55-0.75 in sRGB, the render gave 0.25-0.45.
+const bleached = `#ifdef USE_COLOR
+{
+  vec3 wT=max(vColor.rgb,vec3(.012)),wC=diffuseColor.rgb*wT;
+  diffuseColor.rgb=mix(wC,vec3(dot(wC,vec3(.45,.40,.15)))*vec3(1.10,.98,.86),.36)*1.14/wT;
+}
+#endif
+`;
 const surfaceKinds = {
   // The plaster tile shows its period: only its mean is kept. The renders of the village are clean
   // (Street View); a few keep a faint trace of rain.
@@ -306,9 +315,11 @@ sSlope=(sGrain.gb-.5)*mix(.40,.62,sOld);`,
     fragment: `${surfaceUV}
 vec4 gA=texture(uGroundLayers,vec3(sUV*.62,5.)),gB=texture(uGroundLayers,vec3(sUV*.23+.37,1.)),gC=texture(uGroundLayers,vec3(sUV*1.7+.2,5.));
 float gM=gB.g*.42+sTone.g*.26+gA.r*.20+gC.r*.12;
-diffuseColor.rgb=diffuse*vec3(.60,.615,.61)*mix(.76,1.10,smoothstep(.26,.72,gM));
+// A light coat is a sounder one: its blotches are fainter.
+float gPale=smoothstep(.55,.85,dot(diffuse,vec3(.33)));
+diffuseColor.rgb=diffuse*vec3(.60,.615,.61)*mix(1.,mix(.76,1.10,smoothstep(.26,.72,gM)),1.-gPale*.55);
 // Damp and lichen: bluish and darker low on the wall and along the runs of rain, ochre where it dried.
-diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.87,.90),smoothstep(.42,.72,gB.r)*.6);
+diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.87,.90),smoothstep(.42,.72,gB.r)*(.6-gPale*.3));
 diffuseColor.rgb*=mix(vec3(1.),vec3(1.08,1.01,.90),smoothstep(.50,.80,sTone.b)*.5);
 float gWet=smoothstep(.42,.92,sDrip.a)*(sFlat?0.:1.);
 diffuseColor.rgb*=1.-gWet*.20*smoothstep(.25,.65,sTone.r);
@@ -340,7 +351,8 @@ sSlope=(sGrain.gb-.5)*.40;`,
     fragment: `${surfaceUV}
 diffuseColor.rgb*=(.80+.40*sTone.g)*(.88+.24*sDrip.a)*vec3(1.06,1.01,.98);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.38);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.05,1.,.93),.66)*.96;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.05,1.,.93),.66)*1.02;
+${bleached}
 // Soffits and gallery floors never see the rain or the sun: smoke, dust and old varnish.
 diffuseColor.rgb*=1.-.42*smoothstep(.35,.8,-sN.y);`,
   },
@@ -357,7 +369,8 @@ diffuseColor.rgb=diffuse*textureLod(map,vMapUv,9.).rgb*(.56+1.10*bW.r)*mix(.10,1
 diffuseColor.rgb*=.80+.28*sTone.g;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.30);
 // Dust and sun-bleached fibres: even a dark board is never pure red-brown.
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.06,1.,.92),.62)*.95+vec3(.013,.011,.009);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.06,1.,.92),.62)*1.02+vec3(.013,.011,.009);
+${bleached}
 // Never painted: the old boards went grey, then black where the rain runs.
 #ifdef USE_COLOR
 float bHigh=max(vColor.r,max(vColor.g,vColor.b)),bGrey=1.-smoothstep(.28,.55,(bHigh-min(vColor.r,min(vColor.g,vColor.b)))/max(bHigh,.01));
@@ -717,7 +730,18 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
       float oxidation=smoothstep(.42,.70,wide*.55+run*.6);
       vec3 grey=vec3(dot(diffuseColor.rgb,vec3(.3333)));
       vec3 base=mix(diffuseColor.rgb,grey*vec3(.99,1.,1.01),.30);
-      diffuseColor.rgb=mix(base,diffuseColor.rgb*vec3(1.30,.86,.68),oxidation);`,
+      #ifdef USE_COLOR
+      // Savoie PCRS over the Saint-Joseph barn: whole sheets rust, others stay galvanised with streaks.
+      // A pale sheet keeps its zinc between brown patches; a dark one is brown all over.
+      vec3 rT=max(vColor.rgb,vec3(.02));
+      float rPale=smoothstep(.22,.55,dot(rT,vec3(.33)));
+      float rSheet=fract(sin(dot(floor(vMapUv*vec2(2.9,1.25)),vec2(12.99,78.23)))*43758.5453);
+      float rOld=clamp(oxidation*mix(1.,.55+.75*rSheet,rPale)+smoothstep(.62,.80,rSheet+run*.35-.1)*rPale*.75,0.,1.);
+      vec3 rust=mix(vec3(.175,.098,.068),vec3(.30,.185,.125),run)*(.80+.45*wide);
+      diffuseColor.rgb=mix(base,rust/rT*mix(dot(rT,vec3(.33))/.21,1.,rPale),rOld*mix(.62,.88,rPale));
+      #else
+      diffuseColor.rgb=mix(base,diffuseColor.rgb*vec3(1.30,.86,.68),oxidation);
+      #endif`,
       }
     ),
     streakedZinc: physical(
