@@ -239,8 +239,8 @@ export function addChurch(site, ctx = null) {
         const mx = (x0 + x1) / 2;
         const mz = (z0 + z1) / 2;
         const l = Math.hypot(x1 - x0, z1 - z0) + 0.2;
-        box("plaster", mx, (lo + hi) / 2, mz, l, hi - lo, 0.42, yawS, 0xb7b5ad);
-        box("plaster", mx, hi + 0.05, mz, l, 0.14, 0.56, yawS, 0xd0cec6);
+        box("plaster", mx, (lo + hi) / 2, mz, l, hi - lo, 0.42, yawS, 0x9b9a94);
+        box("plaster", mx, hi + 0.05, mz, l, 0.14, 0.56, yawS, 0xb2b1a9);
       }
     }
     // A square pier closes each corner: the two thicknesses of wall left a notch there.
@@ -250,8 +250,8 @@ export function addChurch(site, ctx = null) {
       const g = Math.min(...[[-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.8]].map(([dx, dz]) => ground(x + dx, z + dz)));
       const hi = corners[s];
       const yaw = -Math.atan2(q[1] - z, q[0] - x);
-      box("plaster", x, (g - 0.2 + hi) / 2, z, 0.44, hi - g + 0.2, 0.44, yaw, 0xb7b5ad);
-      box("plaster", x, hi + 0.051, z, 0.58, 0.145, 0.58, yaw, 0xd0cec6);
+      box("plaster", x, (g - 0.2 + hi) / 2, z, 0.44, hi - g + 0.2, 0.44, yaw, 0x9b9a94);
+      box("plaster", x, hi + 0.051, z, 0.58, 0.145, 0.58, yaw, 0xb2b1a9);
     }
     // 8mpWlK0O: at the end of the lane wall two rendered pillars carry a black iron gate across the
     // lane down to the church door (pillar shadows on the PCRS at (251.7, 70.0) and (248.2, 71.5)).

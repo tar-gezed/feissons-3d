@@ -1,9 +1,9 @@
-import * as T from "three";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
-  archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, gutterEdge, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
+  archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, gutterEdge, logWall, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
 } from "../primitives.js";
+import { rock, rubbleWall, tiledSlope } from "../stonework.js";
 import { createFacadeHelpers } from "./helpers.js";
 
 const HANDLED = new Set([13, 16, 17, 18, 22, 46, 47, 49, 51, 52, 53, 54, 59, 68, 69, 70, 73, 78, 90, 92, 93, 96, 98, 102, 110, 113, 142, 143, 144, 146, 147, 150, 153, 154, 170, 172, 173, 174, 175]);
@@ -62,7 +62,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     door(front,.095,68.66,.97,2.40,0x85674e);
     window(north,.70,73.47,.59,.69,0x785c44);
     for(const [x,z,bottom,top,shade] of [
-      [-201.79,-76.63,78.62,81.69,0xaea496],[-200.90,-84.37,78.94,80.20,0xb9b2a3]
+      [-201.79,-76.63,78.62,80.36,0xaea496],[-200.90,-84.37,78.94,80.20,0xb9b2a3]
     ]){
       box("block",x,(bottom+top)/2,z,.47,top-bottom,.44,0,shade);
       box("zinc",x,top,z,.60,.09,.56,0,0x595b57);
@@ -545,11 +545,11 @@ export function buildCouventFacade(model, _site, _ctx) {
       if(i===0)window(wall,f,y+1.09,.53,.58,0x817461);
       else door(wall,f,y+.035,.73,1.72,0x89765c);
     }
-    box("plaster",-108.25,71.45,-23.75,.42,2.47,.38,0,0xb1ada3);
-    box("zinc",-108.25,72.72,-23.75,.50,.115,.46,0,0x737c78);
+    box("plaster",-108.25,71.05,-23.75,.46,1.67,.42,0,0xa09c92);
+    box("zinc",-108.25,71.92,-23.75,.56,.09,.52,0,0x737c78);
     const ax=-108.38,az=-23.63;
-    beam("iron",[ax,72.57,az],[ax,74.28,az],.023,0x88918c,true);
-    for(const [y,l] of [[73.50,.55],[73.79,.90],[74.07,1.11]]){
+    beam("iron",[ax,71.77,az],[ax,73.48,az],.023,0x88918c,true);
+    for(const [y,l] of [[72.70,.55],[72.99,.90],[73.27,1.11]]){
       beam("iron",[ax-l*.50,y,az],[ax+l*.50,y,az],.016,0x868e8a,true);
       for(const f of [-.34,0,.34]){
         beam("iron",[ax+l*f,y,az-.15],[ax+l*f,y,az+.15],.012,0x8d948a,true);
@@ -564,6 +564,64 @@ export function buildCouventFacade(model, _site, _ctx) {
       const d=-.11+noise(j*.65+r*.42)*.08;
       beam("timber",e.at(u,y,d-.30),e.at(u+.025*noise(j*.63),y+.014,d),.104,cuts[(r+j)%4],true);
     }
+    // Yard on the road side (three panoramas of Oct. 2024, corners found by crossing their sight lines):
+    // the tiled shelter, the log store under stone-weighted sheets, the logs along the white wall.
+    const {batches}=_ctx;
+    const ridge=[[-101.98,67.95,-27.75],[-103.18,67.78,-23.65]];
+    const east=[[-99.75,66.86,-27.05],[-100.95,66.69,-23.0]],west=[[-104.2,66.74,-28.4],[-105.4,66.56,-24.3]];
+    tiledSlope(ridge[0],ridge[1],east[1],east[0],0x99958a,{seed:171});
+    tiledSlope(ridge[1],ridge[0],west[0],west[1],0x99958a,{seed:172});
+    const under=p=>[p[0],p[1]-.05,p[2]];
+    for(const side of [east,west]){
+      const [p,q,r,s]=[ridge[0],ridge[1],side[1],side[0]].map(under);
+      _h.sheet("timber",p,q,r,s,0x9a7450,"bottom");
+      beam("zinc",[side[0][0],side[0][1]-.05,side[0][2]],[side[1][0],side[1][1]-.05,side[1][2]],.11,0x5e625f,true);
+      for(const k of [0,1])beam("timber",under(ridge[k]),under(side[k]),.12,0x94714f);
+    }
+    beam("timber",[ridge[0][0],ridge[0][1]-.14,ridge[0][2]],[ridge[1][0],ridge[1][1]-.14,ridge[1][2]],.16,0x8a6848);
+    for(let k=0;k<13;k++){
+      const p=ridge[0].map((v,j)=>mix(v,ridge[1][j],(k+.5)/13));
+      beam("stone",[p[0]+.05,p[1]+.045,p[2]-.17],[p[0]-.05,p[1]+.035,p[2]+.17],.17,k%3?0x928e84:0xa39f94,true);
+    }
+    // Walls set back under the roof: larch boards, boarded gables up to the slopes.
+    const hut=[[-100.2,-26.8],[-101.25,-23.45],[-104.9,-24.5],[-103.8,-28.0]];
+    const roofAt=(x,z)=>{
+      const t=(z+27.75)/4.1,cx=mix(-101.98,-103.18,t);
+      return mix(67.95,67.78,t)-.10-Math.abs(x-cx)*(x>cx?.50:.56);
+    };
+    for(let j=0;j<4;j++){
+      const wallE=segment(hut[j],hut[(j+1)%4],Math.sign(signedArea(hut))),n=8;
+      for(let i=0;i<n;i++){
+        const a=wallE.len*i/n,b=wallE.len*(i+1)/n,p=wallE.at(a,0),q=wallE.at(b,0);
+        const lo=v=>Math.min(ground(v[0],v[2])-.15,65.2);
+        facadePanel(wallE,"timber",a,b,lo(p),lo(q),roofAt(p[0],p[2]),roofAt(q[0],q[2]),color(j===0?0xb98360:0xb08a62));
+      }
+    }
+    // Log store: sheets held by stones, split logs under them.
+    const store=[[-98.4,65.86,-22.3],[-97.55,66.42,-25.75],[-99.8,66.62,-26.95],[-101.1,66.02,-22.95]];
+    const plane=(x,z)=>65.86-.165*(z+22.3)+.02*(x+98.4);
+    const sheets=store.map(([x,,z])=>[x,z]);
+    polygonSurface(sheets,batches.zinc,color(0xa8b0b2),plane);
+    polygonSurface(sheets,batches.zinc,color(0x7c8486),(x,z)=>plane(x,z)-.03,true);
+    for(const [k,l] of [[0,1],[3,0]]){
+      const front=segment(sheets[k],sheets[l],Math.sign(signedArea(sheets)));
+      const footAt=u=>{const [x,,z]=front.at(u,0,-.1);return ground(x,z);};
+      logWall(front,.12,front.len-.12,footAt,u=>{const [x,,z]=front.at(u,0,-.14);return plane(x,z)-.06;},-.14,170+k);
+      for(const f of [.03,.5,.97])beam("timber",front.at(front.len*f,footAt(front.len*f)-.1,-.06),front.at(front.len*f,plane(...sheets[k])-.02,-.06),.10,0x9c7d5c);
+    }
+    for(const [x,z,r,shade] of [[-98.9,-23.3,.21,0xb7b3a8],[-99.5,-24.0,.24,0xa39d90],[-98.3,-24.4,.27,0xcac7bd],[-99.0,-25.1,.25,0x8f8f88],[-100.1,-24.4,.19,0xa5a196],
+      [-97.9,-25.7,.22,0x9a968b],[-99.4,-26.1,.26,0x93958f],[-98.4,-26.4,.24,0xaaa599],[-99.3,-26.75,.2,0x8d8c84]])
+      rock(x,plane(x,z)+r*.42,z,r,r*.55,r*.78,x*3,shade);
+    // Dry-stone wall between the lane and the yard, boulders left on top.
+    const yard=[[-97.0,-26.2],[-98.4,-27.5],[-100.6,-28.6],[-104.0,-29.6]];
+    rubbleWall(yard,{topAt:(x)=>mix(66.55,66.2,(x+96.7)/-6.9),width:.6,shade:0xa7a194,seed:17});
+    rock(-98.3,66.85,-27.35,.42,.36,.34,.4,0x9da39b);rock(-97.1,66.72,-26.3,.36,.24,.3,1.2,0xb2ac9e);
+    // Logs against the white wall under a strip of roofing.
+    const white=segment([-109.0,-17.7],[-106.4,-22.4],Math.sign(signedArea(_site.ring)));
+    const logs=[white.len*.42,white.len*.98],yardAt=u=>{const [x,,z]=white.at(u,0,.5);return ground(x,z);};
+    logWall(white,...logs,yardAt,()=>yardAt(white.len*.7)+1.35,.48,1702);
+    _h.sheet("zinc",white.at(logs[0]-.1,yardAt(white.len*.7)+1.50,.03),white.at(logs[1]+.1,yardAt(white.len*.7)+1.50,.03),
+      white.at(logs[1]+.1,yardAt(white.len*.7)+1.40,.58),white.at(logs[0]-.1,yardAt(white.len*.7)+1.40,.58),0x9aa1a1,"double");
 
     break;
   }
@@ -939,7 +997,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     const g=segment([63.02,-43.43],[68.40,-42.23],1);
     const rise=u=>{const [x,,z]=g.at(u,0,-.55);return ground(x,z)+.35;};
     const toe=u=>{const [x,,z]=g.at(u,0,.42);return ground(x,z)-.16;};
-    const rock=new T.IcosahedronGeometry(1,0);
     const n=Math.ceil(g.len/.69);
     for(let j=0;j<n;j++){
       const a=g.len*j/n,b=g.len*(j+1)/n,u=(a+b)*.5;
@@ -948,11 +1005,10 @@ export function buildCouventFacade(model, _site, _ctx) {
       for(let k=0;k<rows;k++){
         const [x,,z]=g.at(u+.045*(k%2),0,.16);
         const h=(rise(u)-toe(u))/rows;
-        object(rock,"stone",x,toe(u)+h*(k+.5),z,(b-a)*(.58+.20*noise(k+j*.51)),h*.63,.29,
+        rock(x,toe(u)+h*(k+.5),z,(b-a)*(.58+.20*noise(k+j*.51)),h*.63,.29,
           g.yaw+noise(j+k*.42)*.50,color(0xc0b8a2).multiplyScalar(.84+noise(j+k*.25)*.22));
       }
     }
-    rock.dispose();
     break;
   }
   case 153: {

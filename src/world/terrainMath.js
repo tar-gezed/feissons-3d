@@ -246,6 +246,12 @@ export function surveyGround(x, z) {
 }
 
 export const terrainEdits = [
+  // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
+  // bank starts level with its top (Street View, landmarks/roadside.js).
+  { width: 1.5, feather: 0.5, points: [[-83.4, 236.3, -8.1], [-80.0, 234.9, -7.8], [-76.6, 232.1, -7.05], [-74.6, 231.2, -6.75]] },
+  { width: 1.0, feather: 0.9, points: [[-83.2, 233.7, -6.45], [-81.3, 232.4, -6.2], [-77.8, 229.6, -5.6], [-75.4, 228.7, -5.55]] },
+  // 141: the LiDAR took the shed for ground; the bank only climbs along its east wall (Street View).
+  { width: 4.4, feather: 0.9, points: [[132.9, 7.0, 63.35], [133.6, 3.4, 64.05], [134.6, -1.4, 65.1]] },
   { width: 4.2, feather: 0.3, points: [[-52.3, -55.4, 68.5], [-42.2, -55.9, 68.25]] },
   { width: 1.1, feather: 0.35, points: [[-111.6, -63.95, 71.55], [-111.36, -66.75, 71.55]] },
   { width: 6.4, feather: 0.6, points: [[33.6, 109.4, 32.44], [32.3, 115.6, 32.44]] },

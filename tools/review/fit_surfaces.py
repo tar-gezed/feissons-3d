@@ -21,6 +21,7 @@ from pcrs import CACHE, pcrs_crop
 
 PX = 4  # mask pixels per metre
 TILE = 128  # metres
+SOIL = 0.80  # hue (see features) over which bare ground is brown soil
 
 
 def photo(box):
@@ -126,6 +127,21 @@ def fit(mask, box, buildings):
     small = (stats[:, cv2.CC_STAT_AREA] < 30 * PX * PX) & ~slabs
     small[0] = False
     cover = np.where(small[lab], 0, cover)
+
+    # Eaves reach past the footprints: a grey band along a wall that no trace asked for is roof, not ground.
+    solid_ground = ((cover > .4) & (free > 0)).astype(np.uint8)
+    broad = cv2.dilate(cv2.morphologyEx(solid_ground, cv2.MORPH_OPEN, disc(1.7)), disc(.5)) > 0
+    beside = cv2.dilate(roofs, disc(3.2)) > 0
+    cover = np.where(beside & (free > 0) & (prior < .5) & ~broad, 0, cover)
+    # Brown patches are dug soil, not gravel.
+    dug = ((cover > .4) & (kind == 2) & (prior < .5) & (free > 0)).astype(np.uint8)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(dug, cv2.MORPH_OPEN, disc(.7)), 8)
+    size = np.maximum(np.bincount(lab.ravel(), minlength=n), 1)
+    warm = np.bincount(lab.ravel(), f[..., 1].ravel(), n) / size
+    bright = np.bincount(lab.ravel(), value.ravel(), n) / size
+    soil = (warm > SOIL) & (bright < 172) & (size > 6 * PX * PX)
+    soil[0] = False
+    kind = np.where(cv2.dilate(soil[lab].astype(np.uint8), disc(.9)) > 0, np.where(kind == 2, 3, kind), kind)
 
     out = np.zeros_like(M)
     for k in range(3):

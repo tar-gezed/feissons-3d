@@ -184,6 +184,13 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   // Far blades are few and wide: they shrink and melt into the ground instead of standing out as spikes.
   float melt = smoothstep(${(FULL * 1.2).toFixed(1)}, ${(RADIUS * 0.75).toFixed(1)}, dist);
   height *= 1. - .72 * melt;
+  // Unmown patches: tall straw-coloured stems above the green, as along the lanes in October. None
+  // around the owner's house, whose lawns are cut.
+  vec2 patchP = xz * .19, patchI = floor(patchP), patchF = smoothstep(0., 1., fract(patchP));
+  float wild = mix(mix(gHash(patchI), gHash(patchI + vec2(1., 0.)), patchF.x), mix(gHash(patchI + vec2(0., 1.)), gHash(patchI + 1.), patchF.x), patchF.y);
+  wild = smoothstep(.60, .80, wild) * smoothstep(26., 36., distance(xz, vec2(-62., 197.)));
+  float stem = wild * step(.48, h2);
+  height *= 1. + stem * (1.1 + h1);
   // Width grows with the distance as the density falls, to keep the cover.
   float width = mix(.008, .015, h1) * (1. + dist * .1);
   float facing = h1 * 6.2832;
@@ -208,8 +215,9 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   // Blade colour: the ground's, some drier and paler blades.
   // Living blades are greener and darker than the thatch the ground colour averages in.
   float dry = pow(h2, 6.) * .6;
-  vGrassColor = albedo.rgb * vec3(.52, .77, .47) * (.72 + .34 * h0) * mix(vec3(1.), vec3(1.40, 1.18, .80), dry)
+  vGrassColor = albedo.rgb * vec3(.50, .80, .36) * (.72 + .34 * h0) * mix(vec3(1.), vec3(1.40, 1.18, .80), dry)
     * mix(.62, 1.14, clump.x) * mix(vec3(.74, 1.05, .70), vec3(1.22, 1.04, 1.02), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
+  vGrassColor = mix(vGrassColor, vec3(.300, .235, .125) * (.65 + .6 * h0), stem * .82);
   vGrassColor = mix(vGrassColor, albedo.rgb * vec3(.92, .95, .90), melt);
   vGrassT = mix(t, 1., melt);
 }

@@ -237,6 +237,24 @@
     {"kind": "trail", "note": "Beaten-earth yard around shed 104 where sheets and timber are stored, joined to the track to the east (Savoie PCRS 5 cm, 18 px/m grid crop)",
      "points": [[-213.5, -194.5], [-197.5, -195.0], [-195.0, -191.0], [-197.5, -187.0], [-199.0, -181.5], [-204.0, -179.5], [-212.5, -180.0], [-214.0, -186.0]]},
     {"kind": "concrete", "note": "Pale paved courtyard south of 146 between the house, its outside stair and the road (Savoie PCRS 5 cm, 16 px/m grid crop)",
-     "points": [[-124.0, -119.6], [-115.4, -119.9], [-114.9, -117.2], [-116.8, -115.0], [-124.2, -115.4]]}
+     "points": [[-124.0, -119.6], [-115.4, -119.9], [-114.9, -117.2], [-116.8, -115.0], [-124.2, -115.4]]},
+    {"kind": "grass", "final": true, "note": "170: grass yard around the house, the tiled shelter and the log store (PCRS 5 cm, Street View zhV1Ej/yUX9ug/vZoXp2, Oct. 2024)",
+     "points": [[-117, -31.5], [-104.6, -31], [-104.2, -29], [-100.5, -28.2], [-97.3, -26.2], [-97.5, -21.5], [-106, -20.5], [-109, -16.5], [-118, -20]]},
+    {"kind": "grass", "final": true, "note": "Bank between the lane and the yard of 170 (Street View MMMds5, Oct. 2024)",
+     "points": [[-108, -15.7], [-103, -13], [-97, -10.6], [-94.3, -11.5], [-94.7, -16.5], [-95.5, -19], [-97, -21.5], [-106, -20.5]]},
+    {"kind": "grass", "final": true, "note": "Back of 112: the eaves, not a yard (PCRS 5 cm)",
+     "points": [[-8, -28.5], [9, -28.5], [9, -23.4], [-7, -23.4]]},
+    {"kind": "grass", "final": true, "note": "Bank between wash-house 85 and the two lanes (Street View, PCRS 5 cm)",
+     "points": [[-74.3, 21.5], [-72.2, 18.2], [-69.4, 15.7], [-67.6, 15.6], [-65.4, 16.5], [-64.7, 17.7], [-65.6, 19.1], [-66.9, 19.3], [-69, 17.6], [-73, 21.6], [-71.6, 24.4], [-72.6, 25]]},
+    {"kind": "gravel", "final": true, "note": "Stony strip west of wash-house 85 (PCRS 5 cm)",
+     "points": [[-75.2, 17.2], [-72.8, 16.4], [-70.5, 15.2], [-69.5, 15.7], [-72.2, 18.1], [-74.3, 21.4], [-74.0, 23.4], [-75, 22]]},
+    {"kind": "asphalt", "final": true, "note": "Ruelle de la Chapelle: tarmac up to chapel 79, its sheds and the wall of barn 57 (PCRS 5 cm, Street View)",
+     "points": [[-99.5, 233.2], [-95.6, 233], [-94.9, 237.2], [-92.6, 238.6], [-87, 238.4], [-85.8, 236.8], [-83.2, 235.2], [-80.4, 233.7], [-76.9, 231], [-75.3, 230.4], [-77, 235], [-84, 239.5], [-93, 240.2], [-97.5, 237.6]]},
+    {"kind": "grass", "final": true, "note": "Kitchen garden of 128, above the block wall (PCRS 5 cm)",
+     "points": [[-42.5, 162], [-29, 162], [-29.5, 168], [-37, 168.8], [-42.5, 169.4]]},
+    {"kind": "trail", "final": true, "note": "Dug beds of the kitchen garden of 128 (PCRS 5 cm)",
+     "points": [[-42.4, 157.4], [-36.9, 156.6], [-36.4, 163.8], [-31.4, 162.6], [-31.4, 164.2], [-37, 166.4], [-41.6, 167.6]]},
+    {"kind": "grass", "final": true, "note": "Rough grass against the block wall of 141 (Street View, Oct. 2024)",
+     "points": [[131.4, 0.5], [136.8, 0.5], [137, 5.6], [135.9, 6.9], [132, 5.9]]}
   ]
 }

@@ -10,7 +10,6 @@ import {
   faceToward,
   fixtureBox,
   groundPolygon,
-  object,
   rectEdge,
   segment,
   sign,
@@ -18,6 +17,7 @@ import {
   topTri,
   windowFrame,
 } from "../primitives.js";
+import { rock } from "../stonework.js";
 import { getBuildingContext } from "../context.js";
 
 export function makeCrossFence(points, context = null) {
@@ -661,7 +661,7 @@ export function addCoveredBasins(context = null) {
       // (-47.52, 263.48) to (-41.12, 260.35).
       const cx=tri.reduce((s,p)=>s+p[0],0)/3,cz=tri.reduce((s,p)=>s+p[2],0)/3;
       const rusty=isVillard&&(cx+47.52)*(260.35-263.48)-(cz-263.48)*(-41.12+47.52)>0;
-      const rCol=color(rusty?0x9b6a4c:isVillard?0xb8bbb3:0x9c9e99);
+      const rCol=color(rusty?0x9b6a4c:isVillard?0xb8bbb3:0x566063);
       const rMat=rusty?"rustedZinc":roofMaterial;
       topTri(batches[rMat],...tri,rCol,tri.map(([x,_y,z])=>[x*.42,z*.39]));
       const under=tri.map(([x,y,z])=>[x,y-.075,z]);
@@ -890,18 +890,16 @@ export function basinDuVirage(x, z, context = null) {
   const wall=segment([80.89,-34.01],[86.94,-30.89],-1);
   const level=u=>{const [x,,z]=wall.at(u,0,.19);return ground(x,z);};
   const crest=u=>{const [x,,z]=wall.at(u,0,-.73);return Math.max(ground(x,z)+.02,level(u)+.83);};
-  const rock=new T.IcosahedronGeometry(1,0);
   for(let i=0,n=Math.ceil(wall.len/.51);i<n;i++){
     const a=wall.len*i/n,b=wall.len*(i+1)/n,u=(a+b)*.5,base=level(u),h=crest(u)-base;
     facadePanel(wall,"stone",a,b,level(a)-.20,level(b)-.20,crest(a),crest(b),color(0xa29b88));
     for(let j=0;j<3;j++){
       const [x,,z]=wall.at(u+(noise(j+i*.31)-.5)*.11,0,.096);
-      object(rock,"stone",x,base+h*(j+.5)/3,z,(b-a)*(.53+noise(i+j)*.16),h*.210,.136,
+      rock(x,base+h*(j+.5)/3,z,(b-a)*(.53+noise(i+j)*.16),h*.210,.136,
          wall.yaw+.13*j,color(0xb1ab99).multiplyScalar(.85+noise(i+j*.51)*.21));
     }
     beam("stone",wall.at(a,crest(a)-.04,-.014),wall.at(b,crest(b)-.04,-.014),.114,0xb9b3a2);
   }
-  rock.dispose();
 }
 
 export function basin(x, z, kind, context = null) {

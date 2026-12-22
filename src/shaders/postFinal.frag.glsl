@@ -33,15 +33,23 @@ vec3 agxDefaultContrastApprox(vec3 x) {
 
 vec3 agxLook(vec3 color) {
   // Fitted on the tones of the drone photos of the village: percentiles 1, 25, 50 and 95 of the luminance.
-  const vec3 slope = vec3(1.32);
-  const vec3 offset = vec3(-0.010);
-  const vec3 power = vec3(1.80);
+  const vec3 slope = vec3(1.31);
+  const vec3 offset = vec3(-0.004);
+  const vec3 power = vec3(1.72);
   const float sat = 1.10;
   const vec3 lumaW = vec3(0.2126, 0.7152, 0.0722);
   color = pow(max(color * slope + offset, vec3(0.0)), power);
   float luma = dot(color, lumaW);
   // Colours fade in the deepest shade, as they do in the photos, instead of turning pure.
-  color = max(luma + sat * mix(0.62, 1.0, smoothstep(0.0, 0.16, luma)) * (color - luma), vec3(0.0));
+  // Fitted, like the greens below, on 54 street panoramas and the same views rendered.
+  float keep = sat * mix(0.44, 0.94, smoothstep(0.0, 0.34, luma));
+  // Grass and leaves: a camera renders them far greyer than their albedo suggests.
+  float high = max(max(color.r, color.g), 1e-4);
+  float green = smoothstep(0.90, 1.04, color.g / max(color.r, 1e-4)) * smoothstep(0.02, 0.20, (min(color.r, color.g) - color.b) / high);
+  keep *= 1.0 - 0.22 * green;
+  // Bright plaster, snow and clouds lose the last of the warm cast.
+  keep *= 1.0 - 0.38 * smoothstep(0.45, 0.80, luma);
+  color = max(luma + keep * (color - luma), vec3(0.0));
   // Shoulder: snow, clouds and white plaster roll off instead of clipping.
   vec3 over = max(color - 0.76, 0.0);
   return min(color, 0.76) + 0.24 * (1.0 - exp(-over / 0.24));

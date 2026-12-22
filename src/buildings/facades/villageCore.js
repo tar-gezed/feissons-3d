@@ -1,9 +1,9 @@
-import * as T from "three";
 import { clamp, color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
   archFace, balcony, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, object, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, textSign, topTri, windowFrame,
 } from "../primitives.js";
+import { rock } from "../stonework.js";
 import { createFacadeHelpers } from "./helpers.js";
 
 const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 35, 36, 38, 45, 58, 60, 63, 72, 74, 76, 81, 89, 99, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 151, 157, 169]);
@@ -1294,7 +1294,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       beam("timber",start,end,.073+i%3*.043,[0x7c735f,0x929084,0xa1937c][i%3],i%3===1);
     }
     const wall=[[117.90,1.24],[119.75,1.78],[122.69,2.40],[124.75,3.07],[126.90,3.66]];
-    const rock=new T.IcosahedronGeometry(1,0);
     for(let i=1;i<wall.length;i++){
       const e=segment(wall[i-1],wall[i],-1),n=Math.ceil(e.len/.64);
       const y=(u,d)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
@@ -1308,7 +1307,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         fixtureBox(e,"stone",u,top(u)+.04,-.06,b-a+.02,.1,.42,0xa29e90);
       }
     }
-    rock.dispose();
     const trail=segment([117.57,1.93],[118.72,2.19],-1),u=trail.len*.49,p=trail.at(u,0);
     const height=ground(p[0],p[2]);
     // ANC0ER (Oct. 2024): a timber post carrying separate brown arrow boards (about 0.75 x 0.13 m) and a
@@ -1428,8 +1426,8 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const apronBase=59.78,head=61.82;
     for(const [f1,f2] of [[.17,.452],[.475,.756]]){
       const a=g*f1,b=g*f2,u=(a+b)*.5;
-      facadePanel(garage,"timber",a,b,apronBase,apronBase,head,head,color(0x775b45),.035,true);
-      for(let j=1;j<6;j++)fixtureBox(garage,"timber",u,mix(apronBase,head,j/6),.067,b-a,.022,.036,0x695440);
+      facadePanel(garage,"timber",a,b,apronBase,apronBase,head,head,color(0x4a3a2e),.035,true);
+      for(let j=1;j<6;j++)fixtureBox(garage,"timber",u,mix(apronBase,head,j/6),.067,b-a,.022,.036,0x3a2e25);
       for(const p of [a,b])fixtureBox(garage,"timber",p,(head+apronBase)*.5,.083,.124,head-apronBase,.18,oak);
     }
     fixtureBox(garage,"timber",g*.46,head+.049,.087,g*.605,.163,.21,oak);
@@ -1523,7 +1521,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       }
     }
     const retaining=geo.lavoirRetaining;
-    const rock=new T.IcosahedronGeometry(1,1);
     for(let i=1;i<retaining.length;i++){
       const a=retaining[i-1],b=retaining[i],e=segment(a,b,-1);
       const top=u=>mix(a[2],b[2],u/e.len),low=u=>mix(a[3],b[3],u/e.len)-.12;
@@ -1537,10 +1534,10 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         for(let k=0;k<rows;k++){
           const seed=(i*31+j*19+k*23)*.357;
           const y=mix((lowA+lowB)*.5,(topA+topB)*.5,(k+.5)/rows)+(noise(seed)-.5)*.12;
-          const [x,,z]=e.at(u+(noise(seed+1)-.5)*.20,0,.14);
+          const [x,,z]=e.at(u+(noise(seed+1)-.5)*.34+(k%2-.5)*(b-a)*.5,0,.14);
           // MRh4PN / b4DaA_ (2024): the riprap is pale limestone; the dark "stone" map made it brown.
-          object(rock,"stone",x,y,z,(b-a)*(.72+noise(seed+3)*.21),h/rows*.68,.33+noise(seed)*.12,
-            e.yaw+noise(seed+2)*.42,color(0xd9d5ca).multiplyScalar(.82+noise(seed+4)*.22));
+          rock(x,y,z,(b-a)*(.50+noise(seed+3)*.30),h/rows*(.50+noise(seed+5)*.22),.33+noise(seed)*.12,
+            e.yaw+(noise(seed+2)-.5)*.5,color(0xbcbab3).multiplyScalar(.82+noise(seed+4)*.22));
         }
       }
       const slats=Math.ceil(e.len/.22);
@@ -1550,7 +1547,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       }
       for(const h of [.24,.64])beam("timber",e.at(0,top(0)+h,-.20),e.at(e.len,top(e.len)+h,-.20),.072,0x827e6b);
     }
-    rock.dispose();
 
     break;
   }

@@ -239,6 +239,8 @@ vec2 sS=vec2(cos(sA),sin(sA));
 vec2 sUV=sFlat?vWorld.xz:vec2(dot(vWorld.xz,sS),vWorld.y);
 sAcross=vec3(sT.x,0.,sT.y);sUp=sFlat?vec3(0.,0.,1.):vec3(0.,1.,0.);
 vec4 sTone=texture(uGroundLayers,vec3(sUV*.071+.13,1.)),sDrip=texture(uGroundLayers,vec3(sUV*vec2(.31,.22),5.));`;
+// The zinc roughness map is too glossy for old roofs: whole slopes turned white facing the sun.
+const dullSheet = "roughnessFactor=max(roughnessFactor,.62);";
 const surfaceNormal =
   "normal=normalize(normal-((viewMatrix*vec4(sAcross,0.)).xyz*sSlope.x+(viewMatrix*vec4(sUp,0.)).xyz*sSlope.y));";
 const roofSheet = (period, stops) => `${surfaceUV}
@@ -270,7 +272,7 @@ if(rFlat>.10&&rFlat<.93){
   float rSteel=1.;
   #endif
   float rBar=(1.-smoothstep(.30,.34,abs(rF)))*rSeenV*rSeen*step(.02,sN.y)*rSteel;
-  float rDark=(1.-smoothstep(.030,.052,abs(rV-.060*(dot(rDown,uSun.xz)>0.?-1.:1.))))*rBar,rTop=(1.-smoothstep(.020,.032,abs(rV)))*rBar;
+  float rDark=(1.-smoothstep(.045,.075,abs(rV-.085*(dot(rDown,uSun.xz)>0.?-1.:1.))))*rBar,rTop=(1.-smoothstep(.020,.032,abs(rV)))*rBar;
   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-rDark*.74),diffuseColor.rgb*1.35,rTop);` : ""}
 }`;
 const surfaceKinds = {
@@ -304,7 +306,7 @@ sSlope=(sGrain.gb-.5)*.40;`,
     fragment: `${surfaceUV}
 diffuseColor.rgb*=(.80+.40*sTone.g)*(.88+.24*sDrip.a)*vec3(1.06,1.01,.98);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.38);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2))),.42);`,
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2))),.56);`,
   },
   // Vertical (or horizontal) boards of the façades: the texture coordinates are metres along the wall.
   boards: {
@@ -319,7 +321,7 @@ diffuseColor.rgb=diffuse*textureLod(map,vMapUv,9.).rgb*(.50+1.22*bW.r)*mix(.12,1
 diffuseColor.rgb*=.86+.28*sTone.g;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.30);
 // Dust and sun-bleached fibres: even a dark board is never pure red-brown.
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2))),.30)+vec3(.013,.011,.009);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2))),.42)+vec3(.013,.011,.009);
 // Never painted: the old boards went grey, then black where the rain runs.
 #ifdef USE_COLOR
 float bHigh=max(vColor.r,max(vColor.g,vColor.b)),bGrey=1.-smoothstep(.28,.55,(bHigh-min(vColor.r,min(vColor.g,vColor.b)))/max(bHigh,.01));
@@ -401,13 +403,17 @@ diffuseColor.rgb*=1.-.35*smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r);
     fragment: `${surfaceUV}
 diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.4,.9,sTone.r));`,
   },
-  // Folded steel sheets: raised seams down the slope and, on the dark ones, staggered snow stops.
-  zinc: { fragment: roofSheet(0.3, true), normal: surfaceNormal },
-  slate: { fragment: roofSheet(0.34, true), normal: surfaceNormal },
+  // Folded steel sheets, lacquered or weathered to a dull finish: raised seams down the slope and, on the dark ones, staggered snow stops.
+  zinc: { fragment: roofSheet(0.3, true), normal: surfaceNormal + dullSheet },
+  slate: { fragment: roofSheet(0.34, true), normal: surfaceNormal + dullSheet },
 };
 // Sunlight sent back by the meadows, roads and facing walls: without it the walls in shade only see
 // the blue sky (on the photos of the house they stay a warm grey).
-const surfaceBounce = `
+//
+// Schlick's Fresnel sends rough walls and roofs to white against the light; a rough surface hides its
+// own grazing facets, so the direct glint fades with the roughness.
+const roughGlint = "reflectedLight.directSpecular*=mix(1.,.22,smoothstep(.35,.75,material.roughness));\n";
+const surfaceBounce = roughGlint + `
 #if NUM_DIR_LIGHTS > 0
 vec3 bN=inverseTransformDirection(normal,viewMatrix);
 reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*(groundBounce(vWorld,bN)*(.62-.42*bN.y)+vec3(.070,.069,.066));
@@ -432,7 +438,8 @@ const corrugated = (key) =>
         key: key + " sheet",
         uniforms: { uGroundLayers: groundLayersUniform },
         declarations: glslNoise + surfaceDeclarations,
-        normalMaps: surfaceNormal,
+        normalMaps: surfaceNormal + dullSheet,
+        lightsEnd: roughGlint,
       }
     : { key, declarations: glslNoise };
 

@@ -629,7 +629,10 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(let k=0;k<bedLine.length-1;k++){
       const bedWall=segment(bedLine[k],bedLine[k+1],1),bedBack=segment(bedLine[k+1],bedLine[k],1),blocks=Math.ceil(bedWall.len/1.2);
       const foot=u=>{const [x,,z]=bedWall.at(u,0,.9);return ground(x,z)-.3;};
-      const head=u=>{const [x,,z]=bedWall.at(u,0,-1.4);return Math.max(ground(x,z)+.10,foot(u)+.6);};
+      const rough=u=>{const [x,,z]=bedWall.at(u,0,-1.4);return Math.max(ground(x,z)+.10,foot(u)+.6);};
+      // The courses run straight: the crest follows the bank, not each bump of the terrain.
+      const [h0,h1]=[0,bedWall.len].map(u=>{const [x,,z]=bedWall.at(u,0,-1.4);let s=0;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)s+=ground(x+i*.7,z+j*.7);return s/49+.14;});
+      const head=u=>Math.max(mix(h0,h1,u/bedWall.len),mix(h0,h1,u/bedWall.len)*.5+Math.min(rough(u),mix(h0,h1,u/bedWall.len)+.12)*.5);
       for(let i=0;i<blocks;i++){
         const a=bedWall.len*i/blocks,b=bedWall.len*(i+1)/blocks;
         facadePanel(bedWall,"block",a,b,foot(a),foot(b),head(a),head(b),color(0xe7e5dc),0);

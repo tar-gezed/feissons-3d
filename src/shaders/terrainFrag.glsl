@@ -218,8 +218,8 @@ if(roads){
   surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail+weights.z*gravel+weights.w*concrete;
   stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.z*(1.-fines*.6)+weights.y*.45);
 #else
-  surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail*(1.+grains.r*.9)+
-    weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.r*.40);
+  surface=surface*(1.-roadCover)+(weights.x*asphalt+weights.y*trail*(1.+grains.r*.9)+
+    weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.r*.40))*.74;
 #endif
 }
 float grove=(1.-smoothstep(4.5,11.5,distance(xz,uRockXz)))*(1.-roadCover);

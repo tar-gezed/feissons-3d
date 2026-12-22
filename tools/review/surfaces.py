@@ -12,7 +12,8 @@ The edges are then fitted to the PCRS 5 cm photo (fit_surfaces.py): shifted road
 wheel tracks of the farm tracks with their grass strip.
 
 surfaces.json: {"surfaces": [{"kind": "asphalt|gravel|trail|concrete|grass", "points": [[x, z], ...],
-"note": "..."}]}. "grass" erases. Polygons are antialiased (4x supersampling).
+"note": "..."}]}. "grass" erases; "final": true applies the
+polygon after the fit as well. Polygons are antialiased (4x supersampling).
 
   python tools/review/surfaces.py            rebuild and embed
   python tools/review/surfaces.py --check    verify villageSurfaceBox and report mask size, do not write
@@ -241,6 +242,12 @@ def main():
         from fit_surfaces import fit  # needs OpenCV, the other modes do not
 
         mask = Image.fromarray(fit(np.asarray(mask), BOX, geography()["buildings"]), "RGBA")
+        # Polygons marked "final" also overrule the photo.
+        traced = json.loads((HERE / "surfaces.json").read_text(encoding="utf8"))["surfaces"]
+        for surface in (t for t in traced if t.get("final")):
+            shape = Image.new("L", mask.size, 0)
+            ImageDraw.Draw(shape).polygon([((x - BOX[0]) * PX, (z - BOX[1]) * PX) for x, z in surface["points"]], fill=255)
+            mask.paste(KIND[surface["kind"]], (0, 0), shape)
     buffer = io.BytesIO()
     if mode == "html":
         mask.save(buffer, "PNG", optimize=True)

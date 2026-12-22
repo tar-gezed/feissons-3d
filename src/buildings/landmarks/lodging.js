@@ -240,7 +240,7 @@ export function addLodgingFronts(sites, ctx = null) {
     fixtureBox(e,"paint",w*.89,y+1.08,.195,.64,1.92,.066,0x626762);
     fixtureBox(e,"glass",w*.89,y+1.37,.239,.43,.68,.031,0x3e4848);
     for(const [h,span,depth] of [[y+2.36,.93,.95],[y+4.43,.64,.72]]){
-      fittedBalcony(e,w*.47,h,w*span,depth,0x90948e);
+      fittedBalcony(e,w*.47,h,w*span,depth,0x7f8d97,null,false,"iron");
       if(span>.8)fixtureBox(e,"stone",w*.47,h-.11,depth*.46,w*span+.11,.234,depth+.08,0xb3b7af);
       for(const f of [.32,.58]){
         fixtureBox(e,"timber",w*f,h+.96,.088,1.34,1.73,.101,0x665349);

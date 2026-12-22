@@ -173,6 +173,8 @@ export function createTreeSystem({
   const treeFrustum = new T.Frustum();
   const treeViewProjection = new T.Matrix4();
   let prewarmQueue = [];
+  // Card trees of the light profiles: their leaf photos are dark, which the contrast of the final grade deepens.
+  const foliageGain = "diffuseColor.rgb=pow(diffuseColor.rgb,vec3(.86))*1.62;";
   let foliageMaterials = null;
   let foliageMaterialsLow = null;
   let treeGeometries = null;
@@ -230,7 +232,7 @@ export function createTreeSystem({
             // One hardware shadow fetch per foliage fragment (threeCompat): the soft filter is lost
             // in the leaf cut-outs and costs four times as much over many overdrawn layers.
             declarations: "#define ALPINE_SHADOW_HARD\nuniform float uA2c;",
-            fragment: "diffuseColor.rgb*=1.27;",
+            fragment: foliageGain,
             alphaTestChunk: foliageAlphaTestChunk,
             vertex: "uniform vec2 uTreeFade;\n",
             transform: treeFadeGLSL,
@@ -249,7 +251,7 @@ export function createTreeSystem({
             key: "foliage-lod0 " + type + " " + variant,
             declarations:
               "uniform float uA2c;\nuniform vec3 uFoliageEnv0,uFoliageEnvY,uFoliageEnvS,uFoliageEnvC,uFoliageSpecC,uFoliageSpecS;",
-            fragment: "diffuseColor.rgb*=1.27;",
+            fragment: foliageGain,
             alphaTestChunk: foliageAlphaTestChunk,
             vertex: "uniform vec2 uTreeFade;\n",
             transform: treeFadeGLSL,

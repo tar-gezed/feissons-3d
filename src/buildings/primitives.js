@@ -453,10 +453,10 @@ export function shapedBaluster() {
   return board;
 }
 
-export function fittedBalcony(edge, center, y, span, depth, shade, carved = null, openLeft = false) {
+export function fittedBalcony(edge, center, y, span, depth, shade, carved = null, openLeft = false, rails = "timber") {
   fixtureBox(edge, "timber", center, y - 0.075, depth * 0.49, span, 0.156, depth, shade);
   const railing = depth - 0.06;
-  for (const h of [0.14, 0.87]) fixtureBox(edge, "timber", center, y + h, railing, span, 0.083, 0.084, shade);
+  for (const h of [0.14, 0.87]) fixtureBox(edge, rails, center, y + h, railing, span, 0.083, 0.084, shade);
   const count = Math.max(3, Math.round(span / (carved ? 0.248 : 0.174)));
   for (let i = 0; i < count; i++) {
     const p = center - span / 2 + (span * (i + 0.5)) / count;
@@ -464,14 +464,14 @@ export function fittedBalcony(edge, center, y, span, depth, shade, carved = null
       const [x, , z] = edge.at(p, 0, railing);
       object(carved, "timber", x, y + 0.49, z, (span / count) * 0.97, 0.637, 0.065, edge.yaw, shade);
     } else {
-      fixtureBox(edge, "timber", p, y + 0.49, railing, 0.071, 0.68, 0.059, shade);
+      fixtureBox(edge, rails, p, y + 0.49, railing, 0.071, 0.68, 0.059, shade);
     }
   }
   for (const q of [-0.49, 0.49]) {
-    fixtureBox(edge, "timber", center + q * span, y + 0.45, railing, 0.112, 0.93, 0.11, shade);
+    fixtureBox(edge, rails, center + q * span, y + 0.45, railing, 0.112, 0.93, 0.11, shade);
     if (openLeft && q < 0) continue;
-    fixtureBox(edge, "timber", center + q * span, y + 0.86, depth * 0.47, 0.09, 0.084, depth * 0.95, shade);
-    for (let i = 1; i < 5; i++) fixtureBox(edge, "timber", center + q * span, y + 0.47, (depth * i) / 5, 0.06, 0.7, 0.075, shade);
+    fixtureBox(edge, rails, center + q * span, y + 0.86, depth * 0.47, 0.09, 0.084, depth * 0.95, shade);
+    for (let i = 1; i < 5; i++) fixtureBox(edge, rails, center + q * span, y + 0.47, (depth * i) / 5, 0.06, 0.7, 0.075, shade);
   }
   for (let i = 0; i < Math.floor(span / 1.48); i++) {
     const u = center - span * 0.45 + (span * i) / Math.floor(span / 1.48);

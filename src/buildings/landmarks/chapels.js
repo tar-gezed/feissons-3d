@@ -75,13 +75,13 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
     const q = point(b, near);
     const r = point(b, far);
     const t = point(a, far);
-    const shade = color(0x9da5a5);
-    topTri(batches.zinc, p, q, r, shade, [
+    const shade = color(0xb88b6c);
+    topTri(batches.rustedZinc, p, q, r, shade, [
       [0, 0],
       [1, 0],
       [1, 3],
     ]);
-    topTri(batches.zinc, p, r, t, shade, [
+    topTri(batches.rustedZinc, p, r, t, shade, [
       [0, 0],
       [1, 3],
       [0, 3],
@@ -154,31 +154,31 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
     const qb = e.at(m + b, h(b), back - 0.11);
     const r = e.at(m + b, h(b), front + 0.12);
     const t = e.at(m + a, h(a), front + 0.12);
-    const tint = color(0xaeb6b4);
-    topTri(batches.zinc, p, qb, r, tint, [
+    const tint = color(0xb88b6c);
+    topTri(batches.rustedZinc, p, qb, r, tint, [
       [0, 0],
       [1, 0],
       [1, 1],
     ]);
-    topTri(batches.zinc, p, r, t, tint, [
+    topTri(batches.rustedZinc, p, r, t, tint, [
       [0, 0],
       [1, 1],
       [0, 1],
     ]);
     const drop = ([x, y, z]) => [x, y - 0.05, z];
     const under = tint.clone().multiplyScalar(0.84);
-    bottomTri(batches.zinc, drop(p), drop(qb), drop(r), under, [
+    bottomTri(batches.rustedZinc, drop(p), drop(qb), drop(r), under, [
       [0, 0],
       [1, 0],
       [1, 1],
     ]);
-    bottomTri(batches.zinc, drop(p), drop(r), drop(t), under, [
+    bottomTri(batches.rustedZinc, drop(p), drop(r), drop(t), under, [
       [0, 0],
       [1, 1],
       [0, 1],
     ]);
     for (const [u, v] of [[p, qb], [qb, r], [r, t], [t, p]]) {
-      batches.zinc.quad(v, u, drop(u), drop(v), under);
+      batches.rustedZinc.quad(v, u, drop(u), drop(v), under);
     }
     beam("zinc", t, r, 0.059, 0x9ba29d);
   }

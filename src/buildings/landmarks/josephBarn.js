@@ -149,8 +149,8 @@ export function addJosephBarn(ctx = null) {
               ]
             : mz > 232.8
           ? [
-              [-99, -4.0, "stone", 0xb3ad9f],
-              [-4.0, 99, "timber", 0x7b6957],
+              [-99, -3.6, "plaster", 0xc9c4b8],
+              [-3.6, 99, "stone", 0xb3ad9f],
             ]
           : mx > -87.5
             ? [[-99, 99, "plaster", 0xe6e2d6]]
@@ -246,9 +246,20 @@ export function addJosephBarn(ctx = null) {
       band(split, 0.66, "stone", 0xbab4a6);
       band(0.66, 99, "timber", 0x6c5d4f);
     } else if (k === 3) {
+      // Old lime render to 2.3 m, then rubble on the south front and at the corner, boards elsewhere
+      // (Street View of the ruelle de la Chapelle, Oct. 2024).
       const split = Math.max(y0, y1) + 2.3;
-      band(-99, split, "stone", 0xb3ad9f);
-      band(split, 99, "timber", 0x7b6957);
+      const corner = Math.min(e.len, 1.15);
+      const atEnd = e.at(e.len, 0)[2] > e.at(0, 0)[2];
+      band(-99, split, "plaster", 0xc9c4b8);
+      if (frontal > 0.6 || Math.max(a[1], b[1]) < 231.5) band(split, 99, frontal > 0.6 ? "stone" : "timber", frontal > 0.6 ? 0xb3ad9f : 0x8f6a52);
+      else {
+        const cut = atEnd ? e.len - corner : corner;
+        const eave = (u) => mix(ha, hb, u / e.len);
+        const panel = (u0, u1, mat, shade) => u1 > u0 + 0.01 && facadePanel(e, mat, u0, u1, split, split, eave(u0), eave(u1), color(shade));
+        panel(0, cut, atEnd ? "timber" : "stone", atEnd ? 0x8f6a52 : 0xb3ad9f);
+        panel(cut, e.len, atEnd ? "stone" : "timber", atEnd ? 0xb3ad9f : 0x8f6a52);
+      }
     } else facadePanel(e, material, 0, e.len, y0, y1, ha, hb, color(tint));
     // The grey cement band at the wall foot was a guess and read as a separate beige plinth; the
     // photographs show the rubble down to the ground, with the lime-washed chapel next to it.

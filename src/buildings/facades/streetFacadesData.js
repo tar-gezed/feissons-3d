@@ -49,7 +49,7 @@ export const streetFacades = {
     masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586892:{number:47,wall:0xaea392,stone:0xaba293,wood:0x8a7866,
     split:74.14,masonry:()=>true,plainRoof:true},
-  BATIMENT0000000216586873:{number:170,wall:0xe3dfd1,stone:0xc1bbab,wood:0x9d6e50,
+  BATIMENT0000000216586873:{number:170,wall:0xf8f5ee,stone:0xc1bbab,wood:0x9d6e50,roof:0x6f7a80,
     split:(e,i)=>i===1?66.41:69.94,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586893:{number:17,wall:0xb0a594,stone:0xada290,wood:0x8e7f70,
     split:(e,i)=>i>=5&&i<=8?77.78:i>=9&&i<=12?99.0:i<=4?78.68:77.06,masonry:()=>true,plainRoof:true},

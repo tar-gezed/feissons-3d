@@ -25,7 +25,7 @@ vec3 meadowColor(float dryness,float lush){
   // Measured on DJI_0118: dry banks (179,151,121), mown meadows (150,149,104) in sRGB.
   const vec3 dry=vec3(.325,.246,.132),balance=vec3(.92,.84,1.45);
 #else
-  const vec3 dry=vec3(.262,.212,.100),balance=vec3(.88,.80,1.10);
+  const vec3 dry=vec3(.232,.206,.092),balance=vec3(.68,.76,.74);
 #endif
   c=mix(c,dry,smoothstep(.48,.95,dryness));
   return mix(c,vec3(.082,.146,.030),lush)*balance;

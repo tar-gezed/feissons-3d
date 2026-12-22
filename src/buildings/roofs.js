@@ -48,7 +48,7 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583913: 0xb3b6b2, // 65: tint 626665 (street), PCRS median b3b6b2
   BATIMENT0000000216583914: 0xb5b4ae, // 132: tint 626665 (street), PCRS median b5b4ae
   BATIMENT0000000216583903: 0xd1e0e4, // 40: tint 8a949b (street), PCRS median d1e0e4
-  BATIMENT0000000216586873: 0xa3b3b8, // 170: tint 6d7374 (recon), PCRS median a3b3b8
+  BATIMENT0000000216586873: 0x7d8a92, // 170: tint 6d7374 (recon), PCRS median a3b3b8
   BATIMENT0000000216583920: 0x505963, // 135: tint a37763 (palette), PCRS median 505963
   BATIMENT0000000295082920: 0x565a5e, // 23: tint 9b7c65 (palette), PCRS median 565a5e
   BATIMENT0000000216583878: 0x94a1a7, // 164: tint 4d5a6d (palette), PCRS median 94a1a7
@@ -83,7 +83,7 @@ export const pcrsRoofTint = {
   BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
   BATIMENT0000000216586906: 0xafaca7, // 94: grey sheet (drawn off-white from the BD TOPO colour)
   BATIMENT0000000216586883: 0x9ea8aa, // 93: grey sheet
-  BATIMENT0000002331805688: 0x9fa8ab, // 103: grey sheet
+  BATIMENT0000002331805688: 0x6f777b, // 103: grey sheet
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14

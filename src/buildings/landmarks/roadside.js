@@ -1,5 +1,4 @@
-import * as T from "three";
-import { color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
+import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
 import {
   ball,
   beam,
@@ -7,16 +6,17 @@ import {
   box,
   facadePanel,
   fixtureBox,
-  object,
   segment,
   sign,
   topTri,
 } from "../primitives.js";
+import { copingStones, rock, rubbleWall } from "../stonework.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 import { addChurch } from "./church.js";
 import { addChapels } from "./chapels.js";
 import { addCivicCampus, addVillageHall } from "./civic.js";
 import { addCoveredBasins, basin, crossPlatform, cupuleStones } from "./heritage.js";
+import { addShrubs } from "./planting.js";
 import { addLodgingFronts, addPhotoVerifiedBuildings } from "./lodging.js";
 
 export function addMainRoadEdges(ctx = null) {
@@ -62,7 +62,6 @@ export function addMainRoadEdges(ctx = null) {
     garden:["iron",0x51534e,.043,1.65], wire:["iron",0x727c64,.018,2.1]
   };
   const random=seedRandom(98601);
-  const rockGeometry=new T.IcosahedronGeometry(1,0);
   // Two transverse drains at the thresholds visible in the Salette panoramas.
   const drains=[
     [[-111.65,-75.75],[-109.00,-75.94]],
@@ -110,7 +109,7 @@ export function addMainRoadEdges(ctx = null) {
             const heightOffset=height*mix(-.13,.025,random());
             const y=Math.min(bank+heightOffset,foot(u)+height*(.08+course*.23));
             const shade=color(material[1]).multiplyScalar(mix(.82,1.17,random()));
-            object(rockGeometry,"stone",x,y,z,.38*size,height*.22*size,.35*size,
+            rock(x,y,z,.38*size,height*.22*size,.35*size,
               e.yaw+mix(-.85,.85,random()),shade);
           }
         }
@@ -141,6 +140,8 @@ export function addMainRoadEdges(ctx = null) {
           topTri(batches.plaster,p,r,s,color(cap),[uv[0],uv[2],uv[3]]);
         }
       }
+      // Dry-stone walls end on uneven flat stones, never on a straight edge.
+      if(style==="stone"||style==="mountain")copingStones(e,-.04,e.len+.04,wallTop,-depth*.5-batter*.5,depth+batter*.6,0xaca698,9860+i*7+Math.round(Math.abs(line[0][0])));
       if(!railInfo)continue;
       const [mat,shade,width,spacing]=railInfo;
       const base=(u)=>foot(u)+(material?height:0);
@@ -602,6 +603,10 @@ export function addFixtures(sites, ctx = null) {
   addPhotoVerifiedBuildings(sites, ctx);
   addLodgingFronts(sites, ctx);
   addCoveredBasins(ctx);
+  addShrubs(ctx);
+  // Dry-stone wall holding the bank of barn 57 along the ruelle de la Chapelle.
+  rubbleWall([[-83.1, 234.95], [-80.5, 233.5], [-77.0, 230.75], [-75.2, 230.0], [-74.9, 229.2]], { topAt: (x) => -6.2 + clamp((x + 83.1) / 8.2) * 0.75, width: 0.44, shade: 0xb9b4a8, cap: 0xb3aea2, seed: 57 });
+  for (const [x, z, s] of [[-83.4, 235.5, 0.75], [-82.5, 235.35, 0.5], [-83.9, 235.9, 0.45]]) rock(x, ground(x, z) + s * 0.25, z, s, s * 0.7, s * 0.8, x * 3.1, 0xb9b2a4);
   crossPlatform(ctx);
   cupuleStones(ctx);
   for(const [kind,x,z] of geo.fixtures){

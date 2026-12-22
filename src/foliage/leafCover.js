@@ -35,7 +35,7 @@ function scatter(batch, random, visit) {
       if (s + t > 1) [s, t] = [1 - s, 1 - t];
       visit(ax + ux * s + vx * t, ay + uy * s + vy * t, az + uz * s + vz * t, [nx / double, ny / double, nz / double], o);
     }
-    for (let k = o; k < o + 9; k++) batch.c[k] *= 0.42;
+    for (let k = o; k < o + 9; k++) batch.c[k] *= 0.62;
   }
 }
 
