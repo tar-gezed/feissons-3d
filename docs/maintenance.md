@@ -63,6 +63,26 @@ Remove-Item $tmp.FullName -Recurse -Force
 - **Near vs Context Split (`src/buildings/builder.js`):** `assets/data/buildings.bin.gz` stores `176` `near=1` detailed village buildings before `8,453` `near=0` context buildings (`createContextBuildingSystem`). Context buildings are gated by `quality.contextBuildingsEnabled`, `contextBuildingsDistance`, and `contextBuildingsShadow`.
 - **Sector Facades (`src/buildings/facades/`):** Per-building wall splits, materials, and fixtures live in `streetFacadesData.js`, `couvent.js`, `villageCore.js`, `villard.js`, and shared helpers in `helpers.js` + `primitives.js` (`box`, `ball`, `beam`, `topTri`, `bottomTri`, `facadePanel`, `fixtureBox`, `windowFrame`, `balcony`, `fittedBalcony`).
 
+### Clean Buildings — MANDATORY CHECK
+
+One surface per wall and per slope, nothing laid over a wrong piece to hide it: change the piece itself. When the village has been drawn, these steps run on its geometry, in this order (`src/main.js`):
+
+| Step | What it does |
+|---|---|
+| `setWindowsBack()` (`windowRecess.js`) | Every `windowFrame()`, `openGlazing()` and `setDoor()` finds the wall people see, goes behind its face (11–17 cm in masonry, frame 4.5 cm out of boards) and gets reveals of the same material |
+| `groundWalls()` (`wallFeet.js`) | Carries the feet of the walls down to the ground |
+| `trimAtRoofs()` (`roofTrims.js`) | Cuts timber, boards and wall tops level with the coverings they pierce; sets down chimneys whose foot is in the air |
+| `removeCoveredFaces()`, `cutReplacedWalls()` (`coveredFaces.js`, `wallCuts.js`) | Take out what stands right behind another panel |
+| `bakeArchitectureAO()` (`architectureAO.js`) | Stores the shade; large walls are divided where it ends, or it would look like dirt from top to bottom |
+| `cutOpenings()` (`wallCuts.js`) | Cuts the walls round the windows and doors, after the shade so that their corners do not darken whole panels |
+
+After any change to a building:
+
+1. `python tools/review/check_walls.py` on the built page: stacked walls, walls that end in the air, pieces through a roof, chimneys above theirs, windows behind a wall. The limits are the reviewed present state: lower them, never raise them.
+2. Look at it from at least three directions, one of them from above, and compare with the photographs.
+3. Plaster stays clean: the wear of the materials has a ceiling (`WEAR`, `tests/unit/wear.test.js`). No streaks, no stains, no dark panel beside a light one.
+4. Windows, doors: use the functions above rather than boxes laid on the wall, otherwise they are not set in it.
+
 ### Reconstructed Roofs (`src/buildings/roofs.js`, `assets/data/roofs.bin.gz`)
 
 - `addReconstructedRoof()` emits top roof triangles, `0.12 m` underside soffits, `eaves` fascia boards, optional gable purlins, and `emitOrientedStep()` vertical transition quads (`renderedStepWalls` controls plaster vs timber step walls). `pcrsRoofTint` and `pcrsRoofMaterial` override tints/materials from 5 cm PCRS measurements.
@@ -127,11 +147,11 @@ Edit `qualityProfiles` (`pc-ultra`, `pc-high`, `pc-mid`, `pc-office`, `pc-low`, 
 - **Temporal AA (`src/shaders/taa.frag.glsl`):** jittered frames reprojected by depth, 48 of them accumulated once the camera stops. Set `post.animated` when something moves in the image; `post.settle()` gives the final image at once (captures).
 - **Colour (`src/shaders/postFinal.frag.glsl`, exposure in `postprocessing.js`):** the AgX look is fitted on the drone photos' luminance percentiles. It applies to every profile: check a phone tier too after touching it.
 
-### PBR Materials & Analytic Vertex AO (`src/materials/materials.js`, `src/buildings/batch.js`)
+### PBR Materials & Analytic Vertex AO (`src/materials/materials.js`, `src/buildings/architectureAO.js`)
 
 - All 10 architectural `ALBEDO_TYPES` (`plaster`, `stone`, `block`, `timber`, `freshTimber`, `zinc`, `slate`, `asphalt`, `dirt`, `sandstone`) load `{type}_albedo.webp` (`SRGBColorSpace`), `{type}_normal.webp` (`NoColorSpace`), and `{type}_roughness.webp` (`NoColorSpace`). Adjust `normalScale` and `roughness` in `materials()`.
 - `glass`, `balustradeGlass`, and `homeGlass` use `MeshPhysicalMaterial` (`roughness: 0.06`, `ior: 1.52`) plus `glassFragment` / `glassLightsEnd` Fresnel sunset reflections.
-- `bakeArchitectureAO()` (`src/buildings/batch.js`) pre-bakes ground contact (`0–0.5 m`), under-eave/balcony/loggia (`0–0.7 m`), and re-entrant corner ambient occlusion directly into `Batch` vertex colors.
+- `bakeArchitectureAO()` (`src/buildings/architectureAO.js`) pre-bakes ground contact (`0–0.5 m`), under-eave/balcony/loggia (`0–0.7 m`), and re-entrant corner ambient occlusion directly into `Batch` vertex colors.
 
 ### Environment IBL, Lighting, Sky & Post-Processing
 
