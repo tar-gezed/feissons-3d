@@ -1,5 +1,5 @@
 import { color, mix } from "../../core/utils.js";
-import { beam, bottomTri, box, chimneyHead, faceToward, fixtureBox, topTri, windowFrame } from "../primitives.js";
+import { beam, bottomTri, box, chimneyHead, facadePanel, faceToward, fixtureBox, topTri, windowFrame } from "../primitives.js";
 
 export function face(site, x, z) {
   return faceToward(site, [x, z]);
@@ -28,6 +28,20 @@ export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null
   }
   if (lintel != null) fixtureBox(e, "timber", u, y + h / 2 + 0.08, 0.07, w + 0.35, 0.15, 0.13, lintel);
   if (sill != null) fixtureBox(e, "plaster", u, y - h / 2 - 0.05, 0.08, w + 0.2, 0.09, 0.2, sill);
+}
+
+/** Old barn cladding, plank by plank: grey-brown tones, uneven widths and ends, dark gaps. `low` and `high` take u. */
+export function boardWall(e, from, to, low, high, shade, { width = 0.2, depth = 0.03, seed = 0, spread = 0.5, back = 0x2c251f } = {}) {
+  const n = Math.max(1, Math.round((to - from) / width));
+  const pitch = (to - from) / n;
+  for (let k = 0; k < n; k++) {
+    const u = from + pitch * (k + 0.5), i = k + seed;
+    const a = low(u) - (((i * 7 + 3) % 5) / 4 - 0.5) * 0.05, b = high(u);
+    if (b - a < 0.05) continue;
+    const tone = color(shade).multiplyScalar(1 - spread / 2 + spread * (((i * 11 + 2) % 7) / 6));
+    fixtureBox(e, "timber", u, (a + b) / 2, depth + (i % 3) * 0.008, pitch * (0.86 + 0.1 * (((i * 5) % 4) / 3)), b - a, 0.028, tone);
+  }
+  if (back != null) facadePanel(e, "paint", from, to, low(from), low(to), high(from), high(to), color(back), depth - 0.018);
 }
 
 /** Loose lower ends of the boards that stop over a render: `spans` = [from, to, bottom], a few centimetres of play each. */

@@ -13,7 +13,8 @@ export const SHRUBS = [
   [25.4, -61.9, 1.65, 2.9, EVERGREEN], [27.0, -62.7, 1.2, 2.3, EVERGREEN], [18.2, -61.9, 1.25, 2.8, AUTUMN],
   [16.6, -62.2, 1.1, 2.5, RED], [20.7, -62.9, 0.85, 1.9, GOLD], [22.4, -63.2, 1.0, 1.7, BOXY], [29.6, -62.9, 1.0, 2.2, BOXY],
   // Garden above the lane, left of shed 141.
-  [127.3, 2.1, 1.0, 1.9, AUTUMN], [125.7, 1.5, 1.15, 2.0, BOXY], [123.8, 1.0, 1.1, 1.7, GOLD], [122.0, 0.3, 1.2, 2.2, BOXY], [120.2, -0.8, 1.3, 2.5, BOXY], [128.4, 3.6, 0.5, 1.0, RED],
+  [126.4, 1.8, 1.2, 1.7, AUTUMN], [125, 1.2, 1.2, 1.5, BOXY], [123.4, 0.7, 1.2, 1.4, GOLD], [121.7, 0.1, 1.3, 1.7, BOXY], [119.8, -0.9, 1.4, 1.9, BOXY], [118.2, -1.6, 1.3, 1.6, GOLD],
+  [125.8, 3.1, 0.8, 0.5, BOXY], [124.3, 2.6, 0.9, 0.55, AUTUMN], [122.6, 2.1, 0.9, 0.5, BOXY], [120.8, 1.7, 0.9, 0.5, EVERGREEN], [119, 1.3, 0.8, 0.5, BOXY],
   // Yard of 170: euphorbia and lavender on the wall, elder behind the house.
   [-102.3, -31.4, 0.75, 0.8, BOXY], [-103.7, -31.2, 0.85, 0.95, EVERGREEN], [-100.9, -31.0, 0.6, 0.6, GOLD], [-105.4, -31.4, 0.8, 1.2, GOLD],
   [-95.6, -15.4, 0.55, 0.6, BOXY], [-96.2, -13.6, 0.7, 0.7, GOLD], [-109.4, -16.6, 0.5, 0.8, EVERGREEN],
@@ -44,6 +45,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [137, -5, 0, 0.3, 0.4, 8.5], // tall spruce above garage 141
   [273.4, 13.4, 3, 0.75, 0.5], // ash by the workshop of 119
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
   [217, 29, 1, 0.66, 0.8], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
@@ -67,6 +69,8 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  // Overgrown garden between 78 and garage 141: spindle tree, elder, old apple trees.
+  [126.6, 0.9, 4.6, 4.2, 0.92, 0.4], [122.8, -0.9, 5, 4.6, 0.3, 0.4], [119.6, -2.4, 6.6, 5, 0.6, 0.7], [131.6, -5.6, 6.4, 6, 0.74, 0.8],
   // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.
   [252.3, 9.3, 5.4, 5.8, 0.72, 0.6, 3], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
   [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 3], [181, 35, 6, 7.2, 0.34, 0.6, 3], // old apple trees in the yard of 122
