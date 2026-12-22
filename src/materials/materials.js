@@ -340,7 +340,9 @@ sSlope=(sGrain.gb-.5)*.40;`,
     fragment: `${surfaceUV}
 diffuseColor.rgb*=(.80+.40*sTone.g)*(.88+.24*sDrip.a)*vec3(1.06,1.01,.98);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.38);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.05,1.,.93),.66)*.96;`,
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.05,1.,.93),.66)*.96;
+// Soffits and gallery floors never see the rain or the sun: smoke, dust and old varnish.
+diffuseColor.rgb*=1.-.42*smoothstep(.35,.8,-sN.y);`,
   },
   // Vertical (or horizontal) boards of the façades: the texture coordinates are metres along the wall.
   boards: {

@@ -158,7 +158,8 @@ export async function addBuildings(ctx = null, list = null) {
           // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
           lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:
           lodging==="schoolSoutheast"?base+2.87:Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
-        const plinth=street?.floor??Math.min(roofMin-.24,base+(street?.number===35?.15:isChurch?.80:isVillardChapel?.22:close?.61:.28));
+        const streetFloor=typeof street?.floor==="function"?street.floor(e,i):street?.floor;
+        const plinth=streetFloor??Math.min(roofMin-.24,base+(street?.number===35?.15:isChurch?.80:isVillardChapel?.22:close?.61:.28));
         const concreteBlock=typeof street?.block==="function"?street.block(e):street?.block;
         const masonry=typeof facade?.masonry==="function"?facade.masonry(e):facade?.masonry??(typeof street?.masonry==="function"?street.masonry(e,i):oldWall);
         const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;
@@ -276,7 +277,7 @@ export async function addBuildings(ctx = null, list = null) {
           if(street?.number===27&&e.normal[1]<-.91&&bayX<-104.82)continue;
           if(woodUpper&&close){
             const splitA=clamp(splitY,lowA,ta),splitB=clamp(splitY,lowB,tb);
-            if(!street?.floor)facadePanel(e,lowerMaterial,x0,x1,lowA,lowB,splitA,splitB,lowerColor);
+            if(!streetFloor)facadePanel(e,lowerMaterial,x0,x1,lowA,lowB,splitA,splitB,lowerColor);
             if(street?.number===32){
               const eaves=51.76;
               const h0=clamp(eaves,splitA,ta),h1=clamp(eaves,splitB,tb);
@@ -300,7 +301,7 @@ export async function addBuildings(ctx = null, list = null) {
             const ix0=e.len-x1,ix1=e.len-x0;
             if(woodUpper){
               const splitA=clamp(splitY,lowA,ta),splitB=clamp(splitY,lowB,tb);
-              if(!street?.floor&&splitA>lowA+.01||splitB>lowB+.01){
+              if(!streetFloor&&splitA>lowA+.01||splitB>lowB+.01){
                 facadePanel(inEdge,lowerMaterial,ix0,ix1,lowB,lowA,splitB,splitA,lowerColor,.03);
               }
               if(ta>splitA+.01||tb>splitB+.01){

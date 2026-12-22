@@ -142,6 +142,10 @@ export const groundFloors = [
   { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [3.55, 7.0], d: [-3.15, 0.05], level: -17.35, feather: 0.15 },
   // Bread oven shelter of Le Villard: its floor slab is level; the slope rose 1 m inside it.
   { a: [-47.52, 263.48], along: [0.898, -0.439], u: [0, 7.13], d: [-2.79, 1.37], level: -17.48, feather: 0.3 },
+  // Log store in front of 3: the survey kept its roof as a mound of earth.
+  { a: [-56.8, 290.7], along: [0.906, -0.423], u: [-0.2, 5.9], d: [0, 5.1], level: -24.85, feather: 0.4 },
+  // Drive of the garage 58, dug behind a rendered wall that the survey smoothed into a slope.
+  { a: [-83, 2.6], along: [0.968, -0.251], u: [1.5, 9.4], d: [-0.3, 3], level: 59.62, feather: 0.3 },
 ].map((f) => {
   const n = [f.along[1], -f.along[0]].map((v) => -v);
   const corners = [

@@ -694,15 +694,15 @@ export function buildCouventFacade(model, _site, _ctx) {
       const [x,,z]=north.at(u,0,.18),low=ground(x,z)+.044;
       const top=67.29+(j%4)*.037;
       facadePanel(north,"timber",a+.011,b-.011,low,low,top,top,color(
-        [0x8e8978,0x827d70,0x978d7c,0x797466,0x928a78][j%5]),.031);
+        [0x5d5a4f,0x4d4a42,0x686254,0x45433b,0x625c4f][j%5]),.031);
     }
     for(const h of [66.20,67.31])fixtureBox(north,"timber",north.len*.50,h,.081,
-      north.len,.098,.101,0x6d6251);
+      north.len,.098,.101,0x3f3a31);
     const wing=edges[6];
     for(let j=0;j<8;j++){
       const p=wing.at(wing.len*.52,0,.10),low=ground(p[0],p[2]);
       fixtureBox(wing,"timber",wing.len*.52,low+.21+j*.181,.047,wing.len*.65,.162,.063,
-        [0x847865,0x817765,0x8d816d][j%3]);
+        [0x5b5044,0x544a3f,0x63574a][j%3]);
     }
     const south=edges[0],u=south.len*.54;
     fixtureBox(south,"timber",u,66.10,.05,1.59,2.35,.096,0x736756);

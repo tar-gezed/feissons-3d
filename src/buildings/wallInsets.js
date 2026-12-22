@@ -29,6 +29,46 @@ const MEASURED = {
   },
 };
 
+// Roofs that the photos show shorter than the survey: the side below `from` along the line is cut back there,
+// the sheet staying in its plane.
+const TRIMMED = {
+  // 35, the old bakery by the road (hBUe91, qesK60, 2024): the west eave stops 1.3 m earlier.
+  BATIMENT0000000216583875: { origin: [77.1, -0.5], along: [0.9957, 0.0931], from: 0.95, slope: 0.376 },
+};
+function trimRoof({ origin, along, from, slope }, roof, ring) {
+  const place = (x, z) => (x - origin[0]) * along[0] + (z - origin[1]) * along[1];
+  for (const list of [roof.mesh, roof.eaves]) {
+    for (let i = 0; i < (list?.length ?? 0); i += 3) {
+      const short = from - place(list[i], list[i + 1]);
+      if (short <= 0) continue;
+      list[i] += along[0] * short;
+      list[i + 1] += along[1] * short;
+      list[i + 2] += slope * short;
+    }
+  }
+  for (const p of ring) {
+    const short = from + 0.1 - place(p[0], p[1]);
+    if (short > 0) {
+      p[0] += along[0] * short;
+      p[1] += along[1] * short;
+    }
+  }
+}
+
+// Buildings enlarged since the BD TOPO survey: the ring and roof traced on the Savoie PCRS (2022-2023).
+const REBUILT = {
+  // 4: the garage now runs 4 m further south over an open shelter (tD2nWT, taBQjS, 2024).
+  BATIMENT0000000216583890: {
+    ring: [[-58.5, 48.8], [-56.35, 56.75], [-52.15, 55.75], [-48.25, 54.8], [-50.05, 47.75], [-54.05, 48.2]],
+    mesh: [
+      [-54.2, 47.55, 55.54], [-51.75, 57.35, 55.5], [-59.45, 48.45, 53.31],
+      [-51.75, 57.35, 55.5], [-56.75, 58.45, 53.31], [-59.45, 48.45, 53.31],
+      [-54.2, 47.55, 55.54], [-49.05, 46.8, 53.45], [-51.75, 57.35, 55.5],
+      [-49.05, 46.8, 53.45], [-46.95, 56.15, 53.5], [-51.75, 57.35, 55.5],
+    ],
+  },
+};
+
 const inside = (ring, x, z) => {
   let hit = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -104,7 +144,16 @@ export function insetWalls(geo) {
     const scan = geo.roofScans?.[fid];
     const roof = scan && !scan.streetModel ? (geo.reconstructedRoofs?.[fid] ?? scan) : geo.reconstructedRoofs?.[fid];
     const measured = MEASURED[fid];
+    const rebuilt = REBUILT[fid];
+    if (rebuilt) {
+      ring.splice(0, ring.length, ...rebuilt.ring.map((p, i) => [...p, ...ring[i].slice(2)]));
+      roof.mesh = rebuilt.mesh.flat();
+      roof.eaves = [];
+      refit(ring, ring.map((_, i) => i), roof.mesh, roof.wallJoins?.[0], scan?.wall);
+      continue;
+    }
     if (!roof?.mesh || building[6] || (roof.overhang && !measured)) continue;
+    if (TRIMMED[fid]) trimRoof(TRIMMED[fid], roof, ring);
     const joins = roof === scan ? scan.joins : roof.wallJoins?.[0];
     const wall = scan?.wall;
     const n = ring.length;
