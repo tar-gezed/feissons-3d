@@ -26,7 +26,7 @@ import { carpentryWorkshopId } from "../roofs.js";
 import { basin } from "./heritage.js";
 import { getBuildingContext } from "../context.js";
 import { lodgingIds, lodgingById } from "./ids.js";
-import { boardWall, closedShutters, plankBalcony } from "../facades/helpers.js";
+import { boardWall, closedShutters, plankBalcony, plankGuard } from "../facades/helpers.js";
 
 export { lodgingIds, lodgingById };
 
@@ -328,18 +328,12 @@ export function addLodgingFronts(sites, ctx = null) {
     // South front measured on qFhOdK7N (Oct. 2024): cream render, two concrete balconies with dark plank guards,
     // glazed doors to the garden, small windows in the boards of the gable.
     const south=segment([-50.7,31.4],[-38.1,24.2],-1),frame=0x5f4334,plank=0x6a4b39;
-    const lawn=u=>{const [x,,z]=south.at(u,0,.2);return ground(x,z)+.08;};
+    const xz=p=>[p[0],p[2]],lawn=u=>{const [x,,z]=south.at(u,0,.2);return ground(x,z)+.08;};
     for(const [u0,u1,floor] of [[2.2,13.4,58.7],[3.2,13.2,56.0]]){
       const middle=(u0+u1)/2,span=u1-u0;
       fixtureBox(south,"plaster",middle,floor-.11,.55,span,.22,1.1,0xe9dfca);
-      for(const h of [.2,.86])fixtureBox(south,"timber",middle,floor+h,1.03,span,.07,.05,plank);
-      fixtureBox(south,"timber",middle,floor+1.03,1.05,span+.04,.05,.12,plank);
-      for(let i=0,n=Math.round(span/.165);i<n;i++)fixtureBox(south,"timber",u0+span*(i+.5)/n,floor+.53,1.075,.105,.93,.025,color(plank).multiplyScalar(.82+.3*(i*7%5)/4));
-      for(const u of [u0+.04,u1-.04]){
-        for(const h of [.2,.86])fixtureBox(south,"timber",u,floor+h,.52,.05,.07,1.04,plank);
-        fixtureBox(south,"timber",u,floor+1.03,.53,.1,.05,1.08,plank);
-        for(let i=0;i<6;i++)fixtureBox(south,"timber",u+(u<middle?-.035:.035),floor+.53,.1+i*.165,.025,.93,.105,color(plank).multiplyScalar(.86+.2*(i%3)/2));
-      }
+      plankGuard(south,u0,u1,floor,1.075,plank);
+      for(const u of [u0,u1])plankGuard(segment(xz(south.at(u,0,0)),xz(south.at(u,0,1.08)),u<middle?-1:1),0,1.06,floor,.03,plank,{seed:3});
     }
     for(const [a,b] of [[3.45,4.69],[7.0,8.15],[9.2,10.37],[11.53,12.68]])openGlazing(south,(a+b)/2,57.12,b-a,2.2,frame,true);
     for(const [a,b] of [[3.54,4.49],[6.94,8.18],[11.53,12.57]])openGlazing(south,(a+b)/2,59.85,b-a,2.25,frame,true);

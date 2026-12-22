@@ -1,3 +1,4 @@
+import { carParkEdits } from "./carPark.js";
 import { rockWallEdits } from "./rockWall.js";
 
 export const clamp = (value, lower = 0, upper = 1) => Math.min(upper, Math.max(lower, value));
@@ -238,6 +239,13 @@ export function surveyGround(x, z) {
       for (let i = 0; i < cell.length; i++) {
         const patch = cell[i];
         if (inBox(patch.box, x, z)) {
+          if (patch.fine) {
+            const edge = edgeDist(patch.box, x, z);
+            const fine = sampleGrid(patch, x, z);
+            if (edge >= 1) return fine;
+            const broad = cell.find((p) => !p.fine && inBox(p.box, x, z));
+            return mix(broad ? roadsideGround(broad, x, z) : villageGround(x, z), fine, smooth(0, 1, edge));
+          }
           return edgeSmoothing(patch.box, 2, x, z, (a, b) => roadsideGround(patch, a, b), villageGround);
         }
       }
@@ -268,6 +276,7 @@ export function surveyGround(x, z) {
 
 export const terrainEdits = [
   ...rockWallEdits,
+  ...carParkEdits,
   // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
   // bank starts level with its top (Street View, landmarks/roadside.js).
   { width: 1.5, feather: 0.5, points: [[-83.4, 236.3, -8.1], [-80.0, 234.9, -7.8], [-76.6, 232.1, -7.05], [-74.6, 231.2, -6.75]] },
@@ -332,6 +341,33 @@ export function addDerivedTerrainPatches(geo) {
     }
   }
   resetRoadsideBounds();
+}
+
+/** Finer grids where walls hold steps that the 50 cm survey cannot follow: box on its 50 cm lines, cell. */
+export const finePatches = [
+  ["roadsideCarPark", [-58, 32, -30, 42.5], 0.2],
+  ["roadsideRockWall", [-64.5, 0, -48.5, 14], 0.2],
+];
+
+/** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */
+export function addFineTerrainPatches(geo) {
+  const added = [];
+  for (const [key, box, cell] of finePatches) {
+    if (terrainGrids.has(key)) continue;
+    const w = Math.round((box[2] - box[0]) / cell) + 1;
+    const h = Math.round((box[3] - box[1]) / cell) + 1;
+    const heights = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        heights[j * w + i] = surveyGround(mix(box[0], box[2], i / (w - 1)), mix(box[1], box[3], j / (h - 1)));
+      }
+    }
+    added.push([key, { box, w, h, heights, fine: cell }]);
+  }
+  for (const [key, grid] of added) terrainGrids.set(key, grid);
+  // First in the list: they win over the grid around them.
+  geo.roadsideTerrain = [...added.map(([key]) => key), ...(geo.roadsideTerrain || [])];
+  setGridContext(geo);
 }
 
 export function applyTerrainEdits() {

@@ -105,6 +105,20 @@ describe("terrain job builders", () => {
     ]);
     expect(jobs.slice(2).every((j) => j.kind === "roadsideCluster")).toBe(true);
   });
+
+  it("draws a fine grid once: at its own cell, with a hole in the 50 cm grid around it", () => {
+    const grids = new Map([
+      ["village", makeGrid([-400, -300, 400, 400], 2)],
+      ["fine", { ...makeGrid([4, 4, 8, 8]), fine: 0.2 }],
+      ["rs0", makeGrid([0, 0, 20, 20], 0.5)],
+    ]);
+    const jobs = buildStage2RoadsideJobs({ geo: { roadsideTerrain: ["fine", "rs0"] }, grids });
+    const patches = jobs.filter((j) => j.kind === "roadsideCluster").flatMap((j) => j.patches);
+    expect(patches).toHaveLength(2);
+    expect(patches[0]).toEqual({ box: [4, 4, 8, 8], step: 0.2, holes: [] });
+    expect(patches[1].step).toBe(0.5);
+    expect(patches[1].holes).toEqual([[4, 4, 8, 8]]);
+  });
 });
 
 describe("addRoadsideTerrainStage2 WeakMap single-flight & retry guard", () => {

@@ -1,3 +1,4 @@
+export { addCarPark } from "./carPark.js";
 export { sundial, addChurch } from "./church.js";
 export { finishSaintJoseph, addChapels } from "./chapels.js";
 export { civicParts, addCivicCampus, addVillageHall } from "./civic.js";

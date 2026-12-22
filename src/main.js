@@ -40,7 +40,7 @@ import {
   loadScenePayloads,
   parseBuildingsNear0Async,
 } from "./world/grids.js";
-import { addDerivedTerrainPatches, applyTerrainEdits } from "./world/edits.js";
+import { addDerivedTerrainPatches, addFineTerrainPatches, applyTerrainEdits } from "./world/edits.js";
 import { addTerrain, addRoadsideTerrainStage2 } from "./world/terrain.js";
 import { coverWithLeaves } from "./foliage/leafCover.js";
 import { createGrass } from "./foliage/grass.js";
@@ -240,6 +240,7 @@ async function init() {
 
     await phaseStep("grilles");
     await decodeAllGridsInWorkers(activePool, geo.terrain);
+    addFineTerrainPatches(geo);
     applyTerrainEdits();
     addDerivedTerrainPatches(geo);
     const gridsSyncedPromise = Promise.all([activePool.syncGrids(terrainGrids, geo.roadsideTerrain), treesLoadPromise]);
@@ -428,6 +429,7 @@ async function init() {
     for (const step of [
       () => addTransport({ geo, batches }),
       () => landmarks.addRoadsideWalls(buildingCtx),
+      () => landmarks.addCarPark(buildingCtx),
       () => landmarks.addMainRoadEdges(buildingCtx),
       () => landmarks.addFixtures(sites, buildingCtx),
       () => landmarks.addSurveyHouse(buildingCtx),

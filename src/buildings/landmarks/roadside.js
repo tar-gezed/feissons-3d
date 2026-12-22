@@ -1,3 +1,4 @@
+import { CAR_PARK_WALL } from "../../world/carPark.js";
 import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
 import {
   ball,
@@ -362,9 +363,12 @@ export function addRoadsideWalls(ctx = null) {
     {material:"stone",body:0xb6b1a4,cap:0xaaa597,thickness:.34,
      line:[[-63.4,303.6,-24.75],[-61.4,301.4,-24.75],[-59.4,298.9,-24.85],[-56.8,296.6,-24.95],
        [-54.4,295.6,-24.98],[-51.8,294.3,-25.0],[-49.9,293.4,-25.05]]},
-    {material:"aged",body:0xc0bfb8,cap:0xaeada5,thickness:.31,railFrom:5,
-     line:[[-64.4,41.50,52.20],[-62.9,41.08,52.61],[-59.6,40.20,53.21],[-56.5,39.06,53.42],
-       [-53.4,38.00,53.45],[-49.8,36.73,53.43],[-46.6,35.54,53.29],[-43.8,34.29,53.08]]},
+    // Terrace of 7, landing of the stair, low wall of the car park (8E_SH6, cBqVvC, Oct. 2024).
+    {material:"plaster",body:0xefece2,cap:0xcfcabd,thickness:.3,line:[[-55.65,40.35,53.05],[-51.25,38.2,53.0]]},
+    {material:"aged",body:0xc6c5be,cap:0xb8b7af,thickness:.3,line:[[-51.25,38.2,52.7],[-49.8,37.3,52.65],[-48.4,36.45,52.6]]},
+    {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.38,line:CAR_PARK_WALL},
+    {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-48.85,35.35,52.7],[-43.45,33.85,51.95]]},
+    {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-43.6,34.95,51.95],[-43.45,33.85,51.95]]},
     {material:"stone",body:0x9d978b,cap:0xb9b4a6,thickness:.36,fence:true,
      line:[[51.2,115.6,35.26],[55,117.9,35.27],[59,120.35,35.32],[64,123.12,35.26],
        [69,126.1,35.12],[74.8,129.43,34.81],[77.4,131.12,34.62]]},
@@ -413,6 +417,13 @@ export function addRoadsideWalls(ctx = null) {
       topTri(batches.aged,a,b,c,color(cap),[[0,0],[e.len,0],[e.len,1]]);
       topTri(batches.aged,a,c,d,color(cap),[[0,0],[e.len,1],[0,1]]);
       facadePanel(e,"aged",0,e.len,ha-.11,hb-.11,ha,hb,color(cap),.08);
+      // The wall is closed at its two ends.
+      for(const [open,u,side] of [[i===1,0,1],[i===line.length-1,e.len,-1]]){
+        if(!open)continue;
+        const p=e.at(u,0,.03),q=e.at(u,0,-thickness),end=segment([p[0],p[2]],[q[0],q[2]],side);
+        facadePanel(end,material,0,end.len,bottom(u),bottom(u),top(u),top(u),shade);
+        facadePanel(end,"aged",-.05,end.len+.06,top(u)-.11,top(u)-.11,top(u),top(u),color(cap),.03);
+      }
       if(fence){
         const d=-.16,mesh=0x77776c;
         for(const h of [.12,.94])beam("iron",e.at(0,ha+h,d),e.at(e.len,hb+h,d),.018,mesh);

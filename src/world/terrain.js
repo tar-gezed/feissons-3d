@@ -746,8 +746,8 @@ function ringAreas(outer, inner) {
 function estimateJobCost(job) {
   if (job.kind === "roadsideCluster") {
     let verts = 0;
-    for (const b of job.patches) {
-      verts += (Math.ceil((b[2] - b[0]) / 0.5) + 1) * (Math.ceil((b[3] - b[1]) / 0.5) + 1);
+    for (const { box: b, step } of job.patches) {
+      verts += (Math.ceil((b[2] - b[0]) / step) + 1) * (Math.ceil((b[3] - b[1]) / step) + 1);
     }
     return verts;
   }
@@ -860,6 +860,7 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
   const village = grids.get("village");
   const housePatch = grids.get("home");
   const roadsideBoxes = (geo.roadsideTerrain || []).map((key) => grids.get(key).box);
+  const fineBoxes = (geo.roadsideTerrain || []).filter((key) => grids.get(key).fine).map((key) => grids.get(key).box);
 
   const jobs = [];
   let jobId = 0;
@@ -893,10 +894,11 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
     const patch = grids.get(key);
     const [x0, z0, x1, z1] = patch.box;
     const inHome = housePatch && inBox(housePatch.box, (x0 + x1) / 2, (z0 + z1) / 2);
-    const drawBox = inHome ? cutBox(patch.box, housePatch, 0.25) : village ? cutBox(patch.box, village, 2) : patch.box;
+    const drawBox = patch.fine ? patch.box : inHome ? cutBox(patch.box, housePatch, 0.25) : village ? cutBox(patch.box, village, 2) : patch.box;
     const cell = Math.floor((x0 + x1) / 320) + "," + Math.floor((z0 + z1) / 320);
     if (!clusters.has(cell)) clusters.set(cell, []);
-    clusters.get(cell).push(drawBox);
+    const overlaps = (b) => b[0] < drawBox[2] && b[2] > drawBox[0] && b[1] < drawBox[3] && b[3] > drawBox[1];
+    clusters.get(cell).push({ box: drawBox, step: patch.fine || 0.5, holes: patch.fine ? [] : fineBoxes.filter(overlaps) });
   }
   for (const patches of clusters.values()) {
     jobs.push({ id: nextId(), kind: "roadsideCluster", patches });
