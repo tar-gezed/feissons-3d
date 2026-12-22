@@ -8,7 +8,7 @@ import {
   facadePanel,
   fittedBalcony,
   fixtureBox,
-  groundPolygon,
+  plank,
   gutterEdge,
   openGlazing,
   polygonSurface,
@@ -21,6 +21,7 @@ import {
 } from "../primitives.js";
 import { addReconstructedRoof, emitOrientedStep, planesHeightAt } from "../roofs.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
+import { addVirageYard, whiteGuard } from "./virageYard.js";
 
 export function addFarmAboveVillard(ctx = null) {
   const { geo, batches, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
@@ -121,9 +122,6 @@ export function addRoadsideBasin140(ctx = null) {
   const eave=u=>37.82+.30*u/span,ridge=u=>eave(u)+.43;
   const roofPoint=(u,d,y)=>at(u,y,d);
   // The pale swept concrete apron ends at the darker tarmac of the lane.
-  const apron=[[0,-2.53],[span,-2.53],[span,.91],[0,.91]]
-    .map(([u,d])=>{const [x,,z]=at(u,0,d);return [x,z];});
-  groundPolygon(apron,batches.plaster,color(0xc6c5bb),.053,.43);
   for(const [near,far,low,high] of [[.53,-1.24,eave,ridge],[-1.24,-2.93,ridge,eave]]){
     const a=roofPoint(-.42,near,low(-.42)),b=roofPoint(span+.42,near,low(span+.42));
     const c=roofPoint(span+.42,far,high(span+.42)),d=roofPoint(-.42,far,high(-.42));
@@ -897,7 +895,7 @@ export function addVirageChalet(ctx = null) {
   // WUeMuJ / vAi1NJ (Oct. 2024, close): new pale honey larch boards and bright white render; the
   // timber texture darkens its tint, so the boards are set lighter than they look.
   const plaster=color(0xeeedea),boards=color(0xe6b47c),wood=0xa47b56;
-  const slab=65.72,terrace=62.55;
+  const slab=65.72,terrace=63.08;
   const height=v=>67.58+(v<0?.487:-.425)*v;
   const orient=Math.sign(signedArea(outline));
   for(let i=0;i<outline.length;i++){
@@ -924,6 +922,10 @@ export function addVirageChalet(ctx = null) {
       }else if(i===5){
         facadePanel(e,"plaster",a,b,lowerA,lowerB,terrace,terrace,plaster);
         facadePanel(e,"timber",a,b,terrace,terrace,highA,highB,boards);
+      }else if(i===4){
+        // White render and the door of the lower floor under the walkway (OA9K5Q).
+        facadePanel(e,"plaster",a,b,lowerA,lowerB,terrace-.2,terrace-.2,plaster);
+        facadePanel(e,"timber",a,b,terrace-.2,terrace-.2,highA,highB,boards);
       }else if(i===2&&a<e.len*.49){
         facadePanel(e,"plaster",a,b,lowerA,lowerB,highA,highB,plaster);
       }else facadePanel(e,"timber",a,b,lowerA,lowerB,highA,highB,boards);
@@ -948,31 +950,26 @@ export function addVirageChalet(ctx = null) {
     const e=segment(at(...lowRoof[i]),at(...lowRoof[(i+1)%lowRoof.length]),1);
     facadePanel(e,"zinc",0,e.len,slab-.25,slab-.25,slab,slab,color(0x4c5150),.012);
   }
-  const balcony=[[-.55,4.06],[.05,4.06],[.05,8.61],[13.86,8.61],[14.10,11.93],[-.57,11.93]].map(([u,v])=>at(u,v));
+  const balcony=[[-.55,4.06],[.05,4.06],[.05,8.61],[13.86,8.61],[13.86,4.42],[14.85,4.42],[14.85,11.93],[-.57,11.93]].map(([u,v])=>at(u,v));
   polygonSurface(balcony,batches.plaster,color(0x9a9587),()=>terrace);
   polygonSurface(balcony,batches.plaster,color(0x7c786c),()=>terrace-.22,true);
   const vOrient=Math.sign(signedArea(balcony))||1;
   for(let i=0;i<balcony.length;i++){
     const e=segment(balcony[i],balcony[(i+1)%balcony.length],vOrient);
-    facadePanel(e,"plaster",0,e.len,terrace-.22,terrace-.22,terrace,terrace,color(0x8a8579));
+    facadePanel(e,"paint",0,e.len,terrace-.24,terrace-.24,terrace,terrace,color(0x33383a),.012);
   }
-  for(const [i,j] of [[0,5],[5,4],[4,3]]){
-    const e=segment(balcony[i],balcony[j],1);
-    const R=e.len;
-    fixtureBox(e,"iron",R*.50,terrace-.135,0,R,.27,.086,0x5d635f);
-    const n=Math.ceil(R/1.36);
-    for(let k=0;k<=n;k++){
-      const u=k*R/n;
-      beam("iron",e.at(u,terrace-.025,.018),e.at(u,terrace+.96,.018),.043,0x89918a,true);
-    }
-    for(const h of [.27,.48,.69,.91])beam("iron",e.at(0,terrace+h,.018),e.at(R,terrace+h,.018),h>.9?.034:.019,0x929993,true);
+  // Galvanised posts and white boards all round, from the stair to the court.
+  whiteGuard([[-.5,4.2],[-.5,11.86],[14.78,11.86],[14.78,4.5]].map(([u,v])=>at(u,v)),terrace);
+  for(const [u,v] of [[14.6,8.4],[14.6,11.7]]){
+    const [x,z]=at(u,v),low=ground(x,z)-.08;
+    box("plaster",x,(low+terrace-.22)*.5,z,.2,terrace-.22-low,.2,-.42,0xc4c3b8);
   }
   for(const u of [-.39,6.30,13.73]){
     const [x,z]=at(u,11.83),bottom=ground(x,z)-.08;
     box("plaster",x,(bottom+slab-.23)*.5,z,.226,slab-.23-bottom,.226,-.42,0xb9b8ab);
   }
   const west=segment(at(0,8.64),at(0,-2.96),1);
-  for(const [v,y,w,h] of [[-.65,64.51,.70,.92],[1.86,64.42,1.25,1.00],[6.0,64.24,1.09,.73],[5.82,61.84,.88,.69]]){
+  for(const [v,y,w,h] of [[-.65,64.51,.70,.92],[1.86,64.42,1.25,1.00],[6.0,64.24,1.09,.73],[5.82,61.68,.88,1.12]]){
     const u=8.64-v;
     fixtureBox(west,"timber",u,y,.044,w+.10,h+.103,.092,0xa28b70);
     fixtureBox(west,"timber",u,y,.104,w,h,.064,0x8a6b50);
@@ -1009,15 +1006,12 @@ export function addVirageChalet(ctx = null) {
       const f=(i+.5)/count;
       fixtureBox(stair,"zinc",stair.len*f,mix(start,bottom,f),0,stair.len/count+.034,.072,.78,0x666b65);
     }
-    for(const d of [-.37,.37])beam("iron",stair.at(0,start-.06,d),stair.at(stair.len,bottom-.06,d),.088,0x5b625d);
+    for(const d of [-.37,.37])plank("timber",stair.at(0,start-.06,d),stair.at(stair.len,bottom-.1,d),.05,.17,0x8a8172);
   }
-  const apron=[[13.90,-4.09],[16.10,-4.27],[17.0,-3.77],[17.45,6.23],[16.70,6.72],[13.93,6.61]].map(([u,v])=>at(u,v));
-  groundPolygon(apron,batches.dirt,color(0xb3aea0),.074,.43);
-  const curb=segment(at(14.17,6.72),at(16.70,6.82),1);
-  for(let i=0;i<6;i++){
-    const a=curb.len*i/6,b=curb.len*(i+1)/6;
-    const level=u=>{const [x,,z]=curb.at(u,0,.05);return ground(x,z);};
-    facadePanel(curb,"plaster",a,b,level(a)-.25,level(b)-.25,level(a)+.21,level(b)+.21,color(0xb6b2a5));
-    beam("plaster",curb.at(a,level(a)+.19),curb.at(b,level(b)+.19),.105,0xb8b4a7);
-  }
+  // Door of the lower floor.
+  const lower=segment(at(13.86,4.38),at(13.65,8.64),1),sill=ground(...at(14.4,5.7))+.02;
+  fixtureBox(lower,"timber",1.35,sill+1.04,.035,1.12,2.12,.11,0x8e644a);
+  fixtureBox(lower,"timber",1.35,sill+1.02,.1,.92,2.02,.05,0x9a6440);
+  fixtureBox(lower,"glass",1.35,sill+1.5,.13,.5,.72,.02,0x4a5558);
+  addVirageYard();
 }

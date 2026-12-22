@@ -1,6 +1,7 @@
 // School wing of the town hall and its timber terrace, rebuilt from the panoramas of October 2024: baU4kl, NUKbr1,
 // ivCDTt, 50X9Ev, C3051e, qFhOdK (valley side), UvUQ2P, n21lfl (street side), and the PCRS orthophoto for the plan.
 import { color, mix } from "../../core/utils.js";
+import { paintedWheelchair } from "./hallYard.js";
 import { getBuildingContext } from "../context.js";
 import { BAY_WALL } from "../../world/carPark.js";
 import { pierceWall } from "../openings.js";
@@ -122,19 +123,7 @@ function reservedBay() {
   for (const s of [-1, 1]) beam("paint", sign.at(u - 0.13, y - s * 0.13, 0.166), sign.at(u + 0.13, y + s * 0.13, 0.166), 0.03, 0xb8302c, false, 0.006);
   textSign(sign, u, y - 0.36, 0.15, 0.4, 0.17, "SAUF PMR", "#1c1c1c", "#f0efe9");
   // Wheelchair, painted flat; the driver reads it from the street.
-  const paint = (points) => groundPolygon(points, batches.paint, color(0xc4c3bb), 0.012);
-  const [cx, cz] = [-39.75, 11.55], c = 0.86, s = 0.5;
-  const put = (x, z) => [cx + x * c - z * s, cz + x * s + z * c];
-  const stroke = (x0, z0, x1, z1, w = 0.05) => {
-    const l = Math.hypot(x1 - x0, z1 - z0), nx = (-(z1 - z0) / l) * w, nz = ((x1 - x0) / l) * w;
-    paint([put(x0 + nx, z0 + nz), put(x1 + nx, z1 + nz), put(x1 - nx, z1 - nz), put(x0 - nx, z0 - nz)]);
-  };
-  for (let k = 0; k < 11; k++) {
-    const t = -0.4 + k * 0.42, q = t + 0.44;
-    stroke(0.36 * Math.cos(t), 0.36 * Math.sin(t), 0.36 * Math.cos(q), 0.36 * Math.sin(q));
-  }
-  for (const line of [[-0.05, -0.62, -0.02, -0.1], [-0.02, -0.1, 0.34, -0.1], [0.34, -0.1, 0.5, 0.36], [0.5, 0.36, 0.64, 0.32], [-0.03, -0.38, 0.24, -0.38]]) stroke(...line);
-  paint(Array.from({ length: 9 }, (_, k) => put(-0.05 + 0.1 * Math.cos(k * 0.698), -0.78 + 0.1 * Math.sin(k * 0.698))));
+  paintedWheelchair([-39.75, 11.55], 0.86, 0.5);
   const [gx, gz] = [-37.2, 9.75], g = 0.24;
   groundPolygon([[gx - g, gz - g], [gx + g, gz - g], [gx + g, gz + g], [gx - g, gz + g]], batches.iron, color(0x4c4d4c), 0.012);
 }

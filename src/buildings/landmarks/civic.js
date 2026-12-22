@@ -5,13 +5,13 @@ import {
   bottomTri,
   facadePanel,
   fixtureBox,
-  groundPolygon,
   roofSurface,
   segment,
   signedArea,
 } from "../primitives.js";
 import { getBuildingContext } from "../context.js";
 import { civicParts } from "./ids.js";
+import { addHallYard } from "./hallYard.js";
 import { addSchoolWing } from "./schoolWing.js";
 import { addTownHall } from "./townHall.js";
 
@@ -31,6 +31,7 @@ export function addCivicCampus(ctx = null) {
 
 export function addVillageHall(ctx = null) {
   const { geo, batches, ground } = getBuildingContext(ctx);
+  addHallYard();
   const [ox, oz, a, b, h] = geo.civicSurvey.hallRoof;
   const height = (x, z) => h + a * (x - ox) + b * (z - oz);
   const body = [
@@ -49,7 +50,7 @@ export function addVillageHall(ctx = null) {
   const o = Math.sign(signedArea(body));
   const edges = body.map((p, i) => segment(p, body[(i + 1) % body.length], o));
   const floor = 71.1;
-  roofSurface(roof, rim, "sedum", color(0xc2ab80));
+  roofSurface(roof, rim, "sedum", color(0xe3dfd6));
   roofSurface(roof, (x, z) => rim(x, z) - 0.32, "paint", color(0xd3d4cb), true);
   for (let i = 0; i < roof.length; i++) {
     const p = roof[i];
@@ -157,8 +158,6 @@ export function addVillageHall(ctx = null) {
     }
     beam("timber", e.at(first, floor + 0.06, 0.078), e.at(last, floor + 0.06, 0.078), 0.076, 0xa07855);
     beam("timber", e.at(first, top(first) - 0.079, 0.069), e.at(last, top(last) - 0.079, 0.069), 0.11, 0xa07855);
-    const path = [e.at(0, 0, 0.09), e.at(e.len, 0, 0.09), e.at(e.len + 1.35, 0, 2.65), e.at(-1.1, 0, 2.4)].map(([x, , z]) => [x, z]);
-    groundPolygon(path, batches.stone, color(0xc7bcaa), 0.085, 0.56);
     const p = e.at(e.len - 0.9, 0, 0.55);
     const q = e.at(e.len + 0.27, 0, 3.1);
     const wall = segment([p[0], p[2]], [q[0], q[2]], 1);

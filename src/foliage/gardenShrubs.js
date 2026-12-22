@@ -9,6 +9,8 @@ const RED = 0x6e5641;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Village hall: tall bush at the end of the wing wall (8mpWlK).
+  [97.3, 199.3, 1.35, 2.9, GOLD], [277.4, 49.0, 1.2, 2.9, EVERGREEN], [276.3, 49.4, 0.8, 1.7, BOXY],
   // Maison du Villard: junipers of the bank, lavenders along the steps, bushes of the meadow, bank under the hedge.
   [-51.05, 193.39, 0.7, 0.45, EVERGREEN], [-50.61, 192.71, 0.7, 0.5, BOXY], [-50.19, 191.97, 0.7, 0.45, EVERGREEN], [-49.8, 191.29, 0.65, 0.4, BOXY], [-49.41, 190.62, 0.6, 0.45, EVERGREEN], [-48.95, 189.77, 0.45, 0.5, BOXY],
   [-51.29, 194.04, 0.6, 0.8, EVERGREEN], [-52.56, 194.62, 0.45, 0.5, EVERGREEN], [-53.32, 194.67, 0.35, 0.5, EVERGREEN], [-49.09, 195.03, 0.55, 0.65, BOXY], [-47.95, 193.15, 0.6, 0.7, BOXY], [-47.52, 192.11, 0.5, 0.6, BOXY],
@@ -16,6 +18,7 @@ export const SHRUBS = [
   [-62.89, 206.08, 0.75, 1.3, EVERGREEN], [-75.5, 193.21, 0.55, 0.7, BOXY], [-76.08, 193.97, 0.6, 0.7, EVERGREEN], [-74.24, 192.89, 0.5, 0.6, BOXY], [-76.86, 193.55, 0.5, 0.6, BOXY], [-71.86, 192.57, 0.45, 0.5, BOXY],
   [-70.88, 192.35, 0.4, 0.5, BOXY], [-72.95, 192.71, 0.4, 0.5, BOXY], [-69.58, 192.22, 0.35, 0.4, BOXY], [-68.66, 192.26, 0.4, 0.45, EVERGREEN], [-70.14, 193.08, 0.25, 0.25, BOXY], [-73.53, 193.44, 0.28, 0.28, BOXY],
   [-69.05, 192.92, 0.22, 0.22, BOXY],
+  [-51.9, 214.8, 1.45, 2.3, EVERGREEN],
   // Garden of 153, along the Route du Couvent.
   [25.4, -61.9, 1.65, 2.9, EVERGREEN], [27.0, -62.7, 1.2, 2.3, EVERGREEN], [18.2, -61.9, 1.25, 2.8, AUTUMN],
   [16.6, -62.2, 1.1, 2.5, RED], [20.7, -62.9, 0.85, 1.9, GOLD], [22.4, -63.2, 1.0, 1.7, BOXY], [29.6, -62.9, 1.0, 2.2, BOXY],
@@ -35,10 +38,16 @@ export const SHRUBS = [
   // Kitchen garden of 128: cotoneaster over the wall, dahlias and vegetables behind.
   [-41.2, 168.1, 0.7, 0.75, RED], [-40.0, 167.9, 0.8, 0.7, RED], [-38.7, 167.6, 0.75, 0.8, RED], [-37.4, 167.3, 0.8, 0.7, AUTUMN], [-36.1, 166.9, 0.7, 0.7, RED],
   [-34.6, 165.6, 0.6, 1.0, BOXY], [-33.2, 165.2, 0.65, 1.1, BOXY], [-31.8, 164.6, 0.6, 1.0, EVERGREEN], [-36.4, 164.9, 0.5, 0.8, BOXY],
-  // Garden of 51: beans and dahlias along the wire, roses and lilac before the pales, laurel by the pergola.
-  [-91.4, -118.3, 0.7, 0.8, EVERGREEN], [-89.6, -119.2, 0.8, 0.9, BOXY], [-87.8, -118.4, 0.75, 0.8, EVERGREEN], [-86, -119.4, 0.8, 0.95, BOXY], [-84.4, -118.4, 0.6, 1.1, GOLD],
-  [-82.6, -119, 0.8, 1.5, AUTUMN], [-81.2, -118.6, 0.9, 1.6, GOLD], [-83.6, -122.6, 1.2, 2.1, RED], [-85.4, -122.8, 0.9, 1.5, AUTUMN], [-88.2, -123, 0.6, 2.9, EVERGREEN], [-91.8, -122.9, 0.8, 1.7, BOXY],
-  [-95.6, -122.4, 0.9, 1.6, AUTUMN], [-98.6, -126.4, 1.5, 2.5, EVERGREEN], [-79.6, -120.6, 1.1, 1.5, BOXY],
+  // Garden of 51 (Z48HXH, cNxKTe): dahlias under the court wall, phlox and iris at the fence, ivy behind the lean-to,
+  // climbing roses along the concrete court, spindle trees to the east; laurel by the car port.
+  [-101.2, -114.4, 0.82, 1.14, BOXY], [-100.1, -115.0, 0.82, 1.16, EVERGREEN], [-99.0, -115.4, 0.82, 1.15, BOXY], [-97.9, -116.0, 0.82, 1.16, EVERGREEN], [-96.8, -116.5, 0.82, 1.14, BOXY],
+  [-100.3, -113.7, 0.82, 1.12, BOXY], [-99.0, -114.2, 0.82, 1.14, EVERGREEN], [-97.8, -114.7, 0.82, 1.14, BOXY], [-96.5, -115.2, 0.82, 1.13, EVERGREEN],
+  [-95.4, -114.6, 0.6, 0.7, EVERGREEN], [-101.0, -113.1, 0.6, 0.7, EVERGREEN], [-99.8, -113.1, 0.5, 0.6, BOXY], [-98.4, -113.5, 0.5, 0.6, GOLD], [-95.6, -116.6, 0.6, 0.6, BOXY], [-102.4, -114.1, 0.7, 0.8, BOXY],
+  [-102.6, -112.6, 0.6, 0.9, BOXY], [-101.6, -112.9, 0.5, 0.8, GOLD], [-103.9, -112.0, 1.0, 3.2, GOLD], [-103.3, -112.4, 0.8, 2.4, AUTUMN],
+  [-91.6, -121.4, 0.8, 1.9, EVERGREEN], [-90.4, -121.6, 0.85, 2.0, EVERGREEN], [-89.2, -121.9, 0.8, 1.9, EVERGREEN], [-88.0, -122.1, 0.8, 1.7, BOXY], [-86.8, -122.0, 0.75, 1.5, AUTUMN],
+  [-92.0, -123.4, 0.7, 2.7, EVERGREEN], [-88.6, -120.9, 0.6, 1.2, BOXY], [-86.6, -120.9, 0.6, 1.1, GOLD],
+  [-84.6, -117.2, 0.5, 1.0, GOLD], [-84.7, -118.6, 0.55, 1.2, RED], [-84.4, -120.2, 0.9, 1.9, AUTUMN], [-83.2, -121.6, 1.1, 2.1, RED], [-82.6, -119.6, 0.9, 1.5, AUTUMN],
+  [-93.2, -112.95, 0.45, 0.55, BOXY], [-98.6, -126.4, 1.5, 2.3, EVERGREEN],
   // Planter before the veranda of 119: broom, lavender, sage.
   [262.6, 7.9, 0.6, 1.0, GOLD], [261.6, 7.95, 0.6, 0.8, BOXY], [260.6, 8, 0.65, 1.2, AUTUMN], [259.6, 9.2, 0.7, 1.1, GOLD], [258.3, 9.4, 0.7, 0.9, EVERGREEN], [256.9, 9.5, 0.6, 1.0, AUTUMN],
   // Bank before 2: hazel and spirea over the low wall.
@@ -71,6 +80,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-46.6, 204.6, 3, 0.62, 0.3, 9.6], // old cherry tree below the Maison du Villard, almost bare
   [-104.6, 229.4, -1, 0, 0], // read in the middle of the lane, 79:2
   [-101, 261, -1, 0, 0], // a concrete post that the survey took for a tree, corner of 1
   [-123, 263, 3, 0.95, 0.5], // old cherry tree over the wood heap of 1
@@ -80,7 +90,7 @@ const RECOGNIZED = [
   [217, 29, 1, 0.66, 0.8], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
   [31.4, 56.6, -1, 0, 0], // over the drive of 124, a row of low maples: see GARDEN_TREES
-  [-78.6, -117.4, 0, 0.5, 0.7, 6.4], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
+  [-78.6, -117.4, 0, 0.5, 0.7, 6.4], [-105.4, -111.4, -1, 0, 0], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
   [-167, -75, 3, 0.2, 0.3], // cherry tree beside 70
   [91, 221, 1, 0.72, 0.6], [91, 237, 3, 0.7, 0.6], [75, 211, 1, 0.8, 0.8], [71.2, 209, 1, 0.5, 0.6], // gardens of 84
   [37, 219, 3, 0.6, 0.4], [31, 211, 3, 0.4, 0.4], [53, 195, 3, 0.4, 0.6], [21, 189, 3, 0.45, 0.6], [19, 197, 1, 0.45, 0.6],
@@ -99,6 +109,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-56.4, 206.3, 4.4, 5, 0.6, 0.3, 3], [-46.5, 199.1, 4.6, 5.6, 0.55, 0.4, 3], // fruit trees below the Maison du Villard
   [31.2, 56.9, 3.4, 3.6, 0.92, 0.15], [33.6, 54.2, 2.9, 3.2, 0.7, 0.2], [29.2, 59.8, 3.2, 3.4, 0.85, 0.15], // drive of 124
   // Bank below 88 (88:0, 88:1): hazel at the corner, two sumacs, a rowan and an old bare plum tree.
   [134, 205.8, 4.2, 3.8, 0.42, 0.6], [144.1, 216.4, 3.1, 2.8, 0.99, 0], [147.6, 220, 3.4, 2.8, 0.99, 0], [150.5, 219.1, 5.2, 4.2, 0.6, 0.5, 3],
@@ -117,6 +128,7 @@ export const GARDEN_TREES = [
   // Weeping willow over the fountain: several models in one, for the thickness of its curtains.
   [262, 16.4, 11.4, 10, 0.22, 0.9, 4], [262.1, 16.3, 10.6, 10.6, 0.12, 0.8, 4], [261.9, 16.5, 9.6, 9.4, 0.34, 0.9, 4], [262, 16.6, 11, 8.6, 0.2, 0.7, 4],
   [-179, -79.6, 8, 3.6, 0.55, 0.8], // birch beside 70
+  [-104.9, -112.95, 11.5, 5, 0.2, 0.5, 0], // spruce at the head of the garden of 51
   // Route du Couvent before 154 and 174: birch, ash in several stems, weeping willow; sumac and hazel by the parking.
   [-12.8, -47, 10.4, 6, 0.9, 0.3], [-9.2, -44.3, 9.6, 7, 0.55, 0.5, 3], [-8.6, -44.8, 8.2, 5.2, 0.56, 0.6], [-7.2, -45.4, 7.4, 5, 0.66, 0.5, 3],
   [-10.7, -56.6, 4, 4.3, 0.05, 0.2], [-9, -55.8, 3.3, 3.2, 0.03, 0.12], [-11.8, -58.6, 3.2, 3, 0.06, 0.2], // lilac at the corner of 174

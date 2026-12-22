@@ -78,9 +78,6 @@ export const FENCES = [
   // Kitchen garden of 57, on the wall along the lane (57:5).
   ["mesh", [[119.4, 0.55], [121.2, 1.2], [122.9, 1.75], [125.0, 2.4]], { height: 1.2, post: 0x1a352c, wood: false }], // garden above the lane beside 78
   ["mesh", [[-113.1, 221.9], [-109.3, 225.4], [-104.6, 229.6], [-102.3, 231.3]], { height: 1.05, post: 0x4d4f48, wood: false }],
-  // Garden of 51 along the lane: mesh on rusted angle posts, and the weathered pales before the house (51:1).
-  ["mesh", [[-92.5, -116.9], [-88, -117.1], [-83.5, -117.3], [-79.6, -117.9]], { height: 1.15, post: 0x6b4032, wood: false }],
-  ["pales", [[-96, -123.6], [-90, -123.9], [-83, -124.1]], { height: 1.05, shade: 0xa9a496 }],
   // Tall pointed boards above 59, and the low pales round its small shed (59:0).
   ["pales", [[-78.6, -45.6], [-75.2, -43.9], [-75.4, -41.2]], { pointed: true, height: 1.75, width: 0.17, gap: 0.03, shade: 0xa5623f, post: 0x6b4a35 }],
   ["pales", [[-60.2, -33.4], [-64.5, -33.7], [-69, -33.1]], { height: 0.85, width: 0.05, gap: 0.07, shade: 0x8f8474 }],

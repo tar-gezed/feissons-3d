@@ -1,7 +1,7 @@
 import { clamp, color, mix, noise, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
-  archFace, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, groundPolygon, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, topTri, windowFrame,
+  archFace, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, topTri, windowFrame,
 } from "../primitives.js";
 import { addTerraceHouse } from "../landmarks/terraceHouse.js";
 import { addLogShelters } from "../landmarks/logShelters.js";
@@ -756,7 +756,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     break;
   }
   case 82: {
-    const { batches } = _ctx;
     const { window, door } = _h;
     const field=segment([90.4,179.9],[69.1,166.3],1);
     const road=segment([76.4,148.7],[107.9,170.0],-1),y=32.21;
@@ -777,13 +776,13 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const e of [fascia,trim]){
       const eave=e===trim?29.54:29.36;
       beam("timber",e.at(.12,eave-.13,.07),e.at(e.len-.10,eave-.14,.07),.17,0x84624d);
-      const posts=Math.ceil(e.len/3.65);
-      for(let j=0;j<=posts;j++){
-        if(e===trim&&j===posts)continue;
-        const u=mix(.25,e.len-.29,j/posts), p=e.at(u,0,-.13),foot=ground(p[0],p[2])+.06;
-        fixtureBox(e,"stone",u,foot-.07,-.13,.32,.23,.30,0xa9a291);
+      // c1SbMO: the posts at both ends of the cellar stand on its slab.
+      const spots=e===fascia?[.42,5.65,9.4,13.2]:[0,1,2,3,4].map(j=>mix(.25,e.len-.29,j/5));
+      for(const [j,u] of spots.entries()){
+        const p=e.at(u,0,-.13),foot=e===fascia&&u<6?26.1:ground(p[0],p[2])+.06;
+        if(foot<26.1)fixtureBox(e,"stone",u,foot-.07,-.13,.32,.23,.30,0xa9a291);
         beam("timber",e.at(u,foot,-.13),e.at(u,eave-.11,-.13),.24,0x88604a);
-        if(j<posts)beam("timber",e.at(u,eave-.76,-.13),e.at(u+.65,eave-.18,-.13),.098,0x846449);
+        if(j<spots.length-1||e===trim)beam("timber",e.at(u,eave-.76,-.13),e.at(u+.65,eave-.18,-.13),.098,0x846449);
       }
     }
     const corner=[99.58,191.69], baseY=ground(...corner);
@@ -817,12 +816,6 @@ export function buildVillardFacade(model, _site, _ctx) {
       const [x,,z]=field.at(field.len*.95,0,.17);
       door(field,.95,ground(x,z)+.07,1.1,1.95,0x8a7663);
     }
-    const apron=[[100.0,191.91],[98.7,199.0],[94.6,199.6],[91.7,190.9],[83.6,184.2],
-      [69.3,175.3],[65.8,170.9],[69.15,166.9],[89.8,180.17]];
-    groundPolygon(apron,batches.dirt,color(0xaaa395),.027,.60);
-    const workingFloor=[[88.3,184.2],[91.4,179.52],[105.43,174.3],[108.69,176.6],
-      [99.64,191.26],[95.15,188.29]];
-    groundPolygon(workingFloor,batches.dirt,color(0xb7ae9d),.032,.46);
     const store=segment([103.5,178.1],[101.86,181.19],1);
     const [sx,,sz]=store.at(store.len*.51,0),floor=ground(sx,sz);
     for(let row=0;row<5;row++)for(let j=0;j<14;j++){
@@ -888,7 +881,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     break;
   case 135: {
     const { edges } = _site;
-    const { batches } = _ctx;
     const { door, sheet, rail } = _h;
     const west=segment([153.9,180.6],[149.9,170.9],1),w=west.len;
     const south=edges[0],railHeight=39.15;
@@ -912,9 +904,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     const [x,,z]=south.at(south.len*.46,0);
     const floor=ground(x,z);
     if(railHeight>floor+.20)openGlazing(south,south.len*.46,railHeight+.98,.72,1.82,0x84664d,true);
-    const drive=[[140.4,160.9],[145.1,164.0],[151.0,170.4],[153.6,180.62],[155.1,185.0],
-      [151.8,188.0],[148.0,184.9],[149.16,177.25],[147.4,170.1],[143.17,166.96]];
-    groundPolygon(drive,batches.plaster,color(0xa6a293),.023,.52);
     break;
   }
   case 130: {
@@ -1076,7 +1065,6 @@ export function buildVillardFacade(model, _site, _ctx) {
   }
   case 42: {
     const { edges } = _site;
-    const { batches } = _ctx;
     const { window } = _h;
     const front=segment([-86.2,274.8],[-75.9,272.6],1),w=front.len;
     const h=-13.05;
@@ -1086,8 +1074,6 @@ export function buildVillardFacade(model, _site, _ctx) {
       return ground(x,z);
     };
     facadePanel(inner,"stone",.07,w-.05,-16.18,-16.22,-12.45,-12.37,color(0x7d7568));
-    const slab=[front.at(.30,0,.66),front.at(w-.11,0,.66),inner.at(w-.11,0,-.03),inner.at(.30,0,-.03)];
-    groundPolygon(slab.map(([x,,z])=>[x,z]),batches.plaster,color(0xb0ab9b),.028,.42);
     const u=5.20,pedestal=groundLevel(front,u);
     fixtureBox(front,"stone",u,(h+pedestal)*.5,-.07,.28,h-pedestal,.39,0xa79a84);
     fixtureBox(front,"paint",u,h-.76,.131,.22,.69,.022,0xc4c0a8);
@@ -1109,9 +1095,6 @@ export function buildVillardFacade(model, _site, _ctx) {
         beam("timber",stack.at(u,y,.382),stack.at(u,y,.397),r*.71,0xaf916c,true);
       }
     }
-    const drive=[[-86.37,273.93],[-85.94,271.92],[-82.17,270.0],[-77.34,270.0],
-      [-75.52,271.74],[-75.97,272.75],[-86.18,274.92]];
-    groundPolygon(drive,batches.plaster,color(0xa8a497),.025,.44);
     fixtureBox(front,"stone",5.02,(h+pedestal)*.5,-.03,.19,h-pedestal,.26,0xa3937f);
     const back=edges[10];
     window(back,.52,-12.79,.62,.64,0x87765e,true);

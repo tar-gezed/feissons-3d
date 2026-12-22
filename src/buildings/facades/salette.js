@@ -3,7 +3,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
-  archFace, beam, facadePanel, fixtureBox, groundPolygon, object, openGlazing, polygonSurface, segment, shapedBaluster,
+  archFace, beam, facadePanel, fixtureBox, object, openGlazing, polygonSurface, segment, shapedBaluster,
 } from "../primitives.js";
 
 const OLD_WOOD = 0x8d7358;
@@ -90,9 +90,6 @@ export function buildSaletteHouses(_site, { batches }, { door, sheet, chimney })
   whiteBlock(lane);
   pinkEnd(lane);
   // Tarmac up to the walls, as on the panoramas.
-  const tar = color(0xe2e0d9);
-  groundPolygon([[-104.6, -51.9], [-92, -52], [-91.8, -54], [-103.3, -53.8]], batches.asphaltGround, tar, 0.035, 0.5);
-  groundPolygon([[-104.6, -51.9], [-103.4, -53.9], [-107, -79], [-108.2, -79]], batches.asphaltGround, tar, 0.035, 0.5);
 }
 
 function southHouse(sheet, chimney) {

@@ -1,7 +1,8 @@
 import { color } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
-import { ball, beam, box, fixtureBox, segment } from "../primitives.js";
+import { beam, box, fixtureBox, segment } from "../primitives.js";
 import { rock, rubbleWall } from "../stonework.js";
+import { plasticTunnel, vegetableRow } from "./kitchenGardens.js";
 
 /** Tarpaulin thrown over a heap: a height field with sagging folds, its hem a little above the ground. */
 function drape(x, z, halfLength, halfWidth, height, along, shade) {
@@ -37,42 +38,10 @@ export function addJosephGarden() {
     const x = -113.4 + along[0] * u + inward[0] * v, z = 222.2 + along[1] * u + inward[1] * v;
     return [x, ground(x, z), z];
   };
-  // Leeks: a fan of blue-green blades per plant.
-  for (let row = 0; row < 4; row++) for (let k = 0; k < 19; k++) {
-    const [x, y, z] = spot(1.3 + k * 0.21, 0.95 + row * 0.42), turn = k * 2.4 + row;
-    for (let b = 0; b < 5; b++) {
-      const a = turn + b * 1.256, reach = 0.13 + 0.05 * ((k + b) % 3), h = 0.42 + 0.06 * ((k * 3 + b) % 4);
-      beam("hedge", [x, y, z], [x + Math.cos(a) * reach, y + h, z + Math.sin(a) * reach], 0.036, [0x6d8a72, 0x7d9a80, 0x5f7c69][(k + b) % 3], false, 0.008);
-    }
-  }
-  // Cabbages, chard and beet tops.
-  for (let row = 0; row < 4; row++) for (let k = 0; k < 11; k++) {
-    if ((k * 7 + row * 5) % 6 === 0) continue;
-    const [x, y, z] = spot(5.9 + k * 0.42, 0.9 + row * 0.55), s = 0.13 + 0.05 * ((k * 5 + row) % 3);
-    const shade = [0x5d8246, 0x6f9452, 0x4b6d3f, 0x6b4a4a][(k + row * 2) % 4];
-    for (let b = 0; b < 5; b++) ball("hedge", x + Math.cos(b * 1.256 + k) * s * 0.7, y + s * 0.8, z + Math.sin(b * 1.256 + k) * s * 0.7, s * 0.8, s * 0.75, s * 0.32, b * 1.256 + k, shade);
-    ball("hedge", x, y + s * 0.95, z, s * 0.62, s * 0.62, s * 0.62, k, shade);
-  }
-  // Tunnel of clouded plastic on hoops.
-  {
-    const [cx, cy, cz] = spot(8.4, 4.1), length = 3.6, r = 0.82, film = color(0xb4b7ac);
-    const { batches } = getBuildingContext();
-    const ring = (t, u) => [cx + along[0] * u + inward[0] * Math.cos(t) * r, cy - 0.1 + Math.sin(t) * r * (1.02 + 0.05 * Math.sin(u * 5.2)), cz + along[1] * u + inward[1] * Math.cos(t) * r];
-    for (let i = 0; i < 6; i++) for (let k = 0; k < 10; k++) {
-      const u0 = (i / 6 - 0.5) * length, u1 = ((i + 1) / 6 - 0.5) * length, t0 = (Math.PI * k) / 10, t1 = (Math.PI * (k + 1)) / 10;
-      const q = [ring(t0, u0), ring(t0, u1), ring(t1, u1), ring(t1, u0)];
-      const shade = film.clone().multiplyScalar(0.9 + 0.1 * ((i * 3 + k) % 3));
-      batches.paint.quad(...q, shade);
-      batches.paint.quad(q[1], q[0], q[3], q[2], shade);
-    }
-    for (const u of [-0.5, 0.5]) for (let k = 0; k < 10; k++) {
-      const p = ring((Math.PI * k) / 10, u * length), q = ring((Math.PI * (k + 1)) / 10, u * length), c = ring(Math.PI / 2, u * length);
-      c[1] = cy - 0.1;
-      const flat = [[0, 0], [1, 0], [0.5, 1]];
-      batches.paint.tri(c, p, q, film, flat);
-      batches.paint.tri(c, q, p, film, flat);
-    }
-  }
+  const at = (u, v) => { const [x, , z] = spot(u, v); return [x, z]; };
+  for (let row = 0; row < 4; row++) vegetableRow("leek", at(1.3, 0.95 + row * 0.42), at(5.3, 0.95 + row * 0.42), 60 + row, 0);
+  for (let row = 0; row < 4; row++) vegetableRow(row % 3 ? "cabbage" : "beet", at(5.9, 0.9 + row * 0.55), at(10.4, 0.9 + row * 0.55), 70 + row, 0.16);
+  plasticTunnel(at(8.4, 4.1), along);
   // Wood heap under a brown tarpaulin, stones and planks round it.
   {
     const x = -100.9, z = 230.1;

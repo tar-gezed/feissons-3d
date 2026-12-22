@@ -4,7 +4,7 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import {
-  ball, beam, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, openGlazing, piercedBaluster, segment, topTri, windowFrame,
+  ball, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, piercedBaluster, segment, topTri, windowFrame,
 } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
 import { closedShutters } from "./helpers.js";
@@ -81,7 +81,6 @@ export function chalet2Front() {
   facadePanel(B, "timber", 4.7, 7, 78.62, 78.62, 81.2, 81.2, color(0x7b4b3b), 0.02);
   openGlazing(B, 5.75, 80.0, 1.15, 0.85, BROWN);
   // Flagstones, garden bench and little round table before the white wall, stove pipe pot.
-  groundPolygon([[267.4, 7], [267.6, 8.35], [264.5, 8.7], [260.6, 8.75], [260.4, 7.1]], getBuildingContext().batches.gravelGround, color(0xb9b5a9), 0.05, 0.5);
   bench(B, 2.9, 0.75, 1.35);
   const [tx, , tz] = B.at(1.2, 0, 1.05), t = ground(tx, tz);
   box("timber", tx, t + 0.72, tz, 0.62, 0.035, 0.62, 0.3, 0xb8b2a4);

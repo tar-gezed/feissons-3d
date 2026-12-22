@@ -169,7 +169,11 @@ float rawCover=dot(weights,vec4(1.));
 float edgeWidth=.10+fwidth(rawCover)*.9;
 float crisp=smoothstep(.44-edgeWidth,.44+edgeWidth,rawCover+sward.g*.16);
 weights*=crisp/max(rawCover,1e-4);
-float roadCover=dot(weights,vec4(1.));
+// Tilled earth of the kitchen gardens is coded by the three channels at once.
+float tilled=min(weights.x,min(weights.y,weights.z));
+weights.xyz-=tilled;
+tilled*=3.;
+float roadCover=dot(weights,vec4(1.))+tilled;
 // Soft dusty edges track the footprint; there is no second road mesh to flicker against it.
 float margin=4.*roadCover*(1.-roadCover);
 vec3 roadWear=roadWearAt(xz,dx,dy);
@@ -219,13 +223,15 @@ if(roads){
   float weeds=smoothstep(.60,.90,tones2.r*.55+tones1.g*.45)*smoothstep(.55,.1,g0.a);
   gravel=mix(mix(stone,dirt,fines*.55),grass*.8,weeds*.7);
   trail=mix(mix(stone,dirt,.45+fines*.45),roadSurface,margin*(.18+.35*wear));
+  vec3 soil=mix(vec3(.098,.074,.050),vec3(.205,.158,.108),g1.r*.55+wear*.25+g0.r*.2)*(.50+.62*g0.a)*(.80+.34*patches);
   concrete*=.80+.40*groundLayer(7.,xz*.6,dx*.6,dy*.6).r;
   concrete*=(1.-.4*smoothstep(.3,.9,groundLayer(7.,xz*.12,dx*.12,dy*.12).g))*.86;
-  surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail+weights.z*gravel+weights.w*concrete;
-  stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.z*(1.-fines*.6)+weights.y*.45);
+  surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail+weights.z*gravel+weights.w*concrete+tilled*soil;
+  stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.z*(1.-fines*.6)+weights.y*.45+tilled*1.15);
 #else
   surface=surface*(1.-roadCover)+(weights.x*asphalt+weights.y*trail*(1.+grains.r*.9)+
-    weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.r*.40))*.74;
+    weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.r*.40)+
+    tilled*mix(vec3(.102,.083,.064),vec3(.196,.161,.124),patches*.5+wear*.5)*(1.+grains.b*1.2))*.74;
 #endif
 }
 float grove=(1.-smoothstep(4.5,11.5,distance(xz,uRockXz)))*(1.-roadCover);

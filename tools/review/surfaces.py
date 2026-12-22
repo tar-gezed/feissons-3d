@@ -42,7 +42,9 @@ BOX = (-480, -360, 410, 450)
 PX = 4  # pixels per metre
 SKY_BOX = (-360, -265, 385, 450)  # VILLAGE_REGION (src/world/lighting.js)
 KIND = {"asphalt": (255, 0, 0, 255), "gravel": (0, 255, 0, 255), "trail": (0, 0, 255, 255),
-        "concrete": (0, 0, 0, 255), "grass": (0, 0, 0, 0)}
+        "concrete": (0, 0, 0, 255), "grass": (0, 0, 0, 0),
+        # Tilled earth: the three channels at once, which no border between two other materials gives.
+        "soil": (85, 85, 85, 255)}
 SURFACE_BOX_RE = rb"(?:export\s+)?(?:const|let|var)\s+villageSurfaceBox\s*=\s*\[([-\d.,\s]+)\]"
 GRIDS_JS = ROOT / "src" / "world" / "grids.js"
 ASSETS_DIR = ROOT / "assets"
@@ -288,9 +290,13 @@ def main():
         # Polygons marked "final" also overrule the photo.
         traced = json.loads((HERE / "surfaces.json").read_text(encoding="utf8"))["surfaces"]
         for surface in (t for t in traced if t.get("final")):
-            shape = Image.new("L", mask.size, 0)
-            ImageDraw.Draw(shape).polygon([((x - BOX[0]) * PX, (z - BOX[1]) * PX) for x, z in surface["points"]], fill=255)
-            mask.paste(KIND[surface["kind"]], (0, 0), shape)
+            # Drawn four times larger, then reduced: the edges run smoothly between two pixels of 25 cm.
+            points = [((x - BOX[0]) * PX, (z - BOX[1]) * PX) for x, z in surface["points"]]
+            left, top = (max(0, int(min(q[k] for q in points)) - 2) for k in (0, 1))
+            right, low = (min(mask.size[k], int(max(q[k] for q in points)) + 3) for k in (0, 1))
+            shape = Image.new("L", ((right - left) * 4, (low - top) * 4), 0)
+            ImageDraw.Draw(shape).polygon([((x - left) * 4, (z - top) * 4) for x, z in points], fill=255)
+            mask.paste(KIND[surface["kind"]], (left, top), shape.resize((right - left, low - top), Image.Resampling.BOX))
         mask = Image.fromarray(tidy(np.asarray(mask), traced, geography()["buildings"]), "RGBA")
     buffer = io.BytesIO()
     if mode == "html":

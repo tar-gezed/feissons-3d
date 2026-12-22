@@ -844,8 +844,8 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
         key: "sedum roof",
         declarations: glslNoise,
         fragment: `vec2 p=vWorld.xz;
-        float amount=smoothstep(.28,.70,fbm2(p*.72)+n2(p*14.)*.18);
-        diffuseColor.rgb=mix(vec3(.26,.213,.16),vec3(.29,.31,.115),amount)*(1.+(n2(p*39.)-.5)*.38);`,
+        float amount=smoothstep(.34,.80,fbm2(p*.72)*.75+n2(p*3.1)*.22+n2(p*14.)*.24);
+        diffuseColor.rgb=mix(vec3(.098,.060,.043),vec3(.125,.112,.045),amount)*(1.+(n2(p*39.)-.5)*.38);`,
       }
     ),
     hedge: physical({ roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, hedgeConfig),

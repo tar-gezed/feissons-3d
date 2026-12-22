@@ -1,5 +1,9 @@
 import { carParkEdits } from "./carPark.js";
 import { villardYardEdits } from "./villardYard.js";
+import { virageYardEdits } from "./virageYard.js";
+import { barnYardEdits } from "./barnYard.js";
+import { couventGardenEdits } from "./couventGarden.js";
+import { hallYardEdits } from "./hallYard.js";
 import { terraceHouseEdits } from "./terraceHouseYard.js";
 import { fountainEdits } from "./fountainCorner.js";
 import { logShedEdits } from "./logShedYard.js";
@@ -332,6 +336,12 @@ export const terrainEdits = [
   { width: 1.5, feather: 0.4, points: [[-59.2, 48.9, 48.4], [-58.95, 50.4, 48.35], [-58.7, 52, 48.05]] },
   { width: 5.0, feather: 1.0, points: [[-138.42, 238.43, -14.98], [-137.5, 237.58, -14.76], [-135.68, 235.88, -14.36]] },
   ...villardYardEdits,
+  ...virageYardEdits,
+  ...hallYardEdits,
+  ...barnYardEdits,
+  ...couventGardenEdits,
+  // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
+  { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
 ];
 
 export function addDerivedTerrainPatches(geo) {
@@ -364,6 +374,10 @@ export const finePatches = [
   ["roadsideTerraceHouseWall", [-122, 254, -106, 258], 0.2],
   ["roadsideFountain", [-105, 254, -91, 267], 0.2],
   ["roadsideLogShed", [126, 174, 146, 207], 0.2],
+  ["roadsideVirageYard", [140, 22, 164, 31], 0.2],
+  ["roadsideHallYard", [262, 38, 284, 50.5], 0.2],
+  ["roadsideCouventGarden", [-110.5, -123, -78, -108], 0.2],
+  ["roadsideBarnYard", [86, 180, 104, 201], 0.2],
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */

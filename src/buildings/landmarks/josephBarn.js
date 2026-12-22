@@ -2,6 +2,9 @@ import { color, mix, seedRandom } from "../../core/utils.js";
 import { archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, segment, windowFrame } from "../primitives.js";
 import { planesHeightAt } from "../roofs.js";
 import { addJosephGarden } from "./josephSurroundings.js";
+import { addBarnYard } from "./barnYard.js";
+import { addCouventGarden } from "./couventGarden.js";
+import { addKitchenGardens } from "./kitchenGardens.js";
 import { LEAN_TO_DROP, addJosephRoofs, josephRoofHeights } from "./josephRoofs.js";
 import { boardWall } from "../facades/helpers.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
@@ -272,6 +275,9 @@ export function addJosephBarn(ctx = null) {
     beam("iron", facade.at(u, deck - 0.63, 0.045), facade.at(u, deck - 0.15, depth * 0.79), 0.071, 0x8b877d);
   }
   addJosephGarden();
+  addKitchenGardens();
+  addBarnYard();
+  addCouventGarden();
   addSaintJosephBarnFront(ctx);
 }
 

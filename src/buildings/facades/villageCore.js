@@ -5,7 +5,7 @@ import { clamp, color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { ROCK_WALL, ROCK_WALL_FENCE } from "../../world/rockWall.js";
 import {
-  archFace, balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, groundPolygon, object, openGlazing, piercedBaluster, polygonSurface, segment, shapedBaluster, sign, signedArea, textSign, topTri, windowFrame,
+  archFace, balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, piercedBaluster, polygonSurface, segment, shapedBaluster, sign, signedArea, textSign, topTri, windowFrame,
 } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
 import { curvedEdge, ripRap } from "../stonework.js";
@@ -475,10 +475,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       [69.01,132.54],[66.72,135.92],[65.90,135.57]];
     const gravel=color(0xb8b1a3);
     polygonSurface(paving,batches.gravelGround,gravel,(x,z)=>Math.max(ground(x,z)+.036,cap-.027));
-    const access=[[59.98,131.58],[61.59,128.72],[64.64,128.88],[67.56,130.59],
-      [70.64,131.31],[72.47,132.62],[72.15,134.61],[70.19,134.43],[68.95,132.62],
-      [66.64,135.82],[65.90,135.49]];
-    groundPolygon(access,batches.gravelGround,gravel,.048,.40);
     const edge=segment(paving[5],paving[4],1);
     const floor=u=>{
       const [x,,z]=edge.at(u,0,.072);
@@ -602,8 +598,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       beam("timber",front.at(u,h-.24,-.36),front.at(u,h-.245,.33),.092,0x9d795e);
     }
     for(const f of [.26,.65])window(east,f,23.78,.62,.74,0x987757,true);
-    const approach=[[-20.1,140.18],[-9.2,139.05],[-9.0,144.25],[-16.6,145.25],[-23.6,150.7],[-25,149.83]];
-    groundPolygon(approach,batches.asphaltGround,color(0xece6dd),.026,.46);
     chimney(-12.33,133.36,29.99,0xaba89d);
     break;
   }
@@ -851,8 +845,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         const u=W-.35-j*.2,h=2.5-(j*37%11)*.05;
         fixtureBox(west,"timber",u,foot(u)+h/2,.03+(j%2)*.05,.17,h,.03,[0x5a463a,0x7a6250,0x4d3c32][j%3]);
       }
-      const inner=[[-45.5,63.1],[-44.0,68.8],[-38.4,67.9],[-39.8,61.2]];
-      groundPolygon(inner,batches.plaster,color(0x5c503f),.07,.5);
       beam("timber",frame.at(w*.09,deck-.03,.07),frame.at(w*.69,48.81,.07),.144,oak);
       beam("timber",frame.at(w*.86,deck-.04,.08),frame.at(w*.33,48.56,.08),.131,oak);
     }
@@ -937,8 +929,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       fixtureBox(front,"timber",entrance,(tie+top)/2-.08,deep-.16,.15,top-tie-.2,.15,wood);
       beam("timber",front.at(entrance,top-.16,-.02),front.at(entrance,top-.16,deep),.13,wood);
     }
-    const porch=[front.at(.07,0,.037),front.at(w-.02,0,.037),front.at(w+.05,0,1.40),front.at(.10,0,1.52)];
-    groundPolygon(porch.map(([x,,z])=>[x,z]),batches.stone,color(0xb5ad9a),.024,.34);
     const laneTrim=segment([-41.35,48.87],[-43.36,49.25],-1);
     const a=laneTrim.at(.49,0),b=ground(a[0],a[2])+.025;
     for(const u of [.06,1.01]){
@@ -1018,8 +1008,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     for(const u of [d-.2,d-3.12,d-6.05])fixtureBox(doors,"timber",u,51.75,.06,.26,2.6,.24,dark);
     fixtureBox(doors,"timber",d-3.1,53.03,.05,6.1,.16,.16,dark);
     // Drive in pale concrete, then the garden fence of dark boards on its low wall, and the steel gate.
-    const apron=[[-49.95,47.4],[-49.6,45.6],[-46.73,45.60],[-43.6,45.8],[-43.3,49.4],[-47.3,53.0]];
-    groundPolygon(apron,batches.plaster,color(0xc4c3b8),.025,.32);
     {
       const lane=[[-55.75,57.4],[-54.6,59.9],[-53.4,62.4]];
       for(let k=1;k<lane.length;k++){
@@ -1237,7 +1225,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
   }
   case 141: {
     const { edges } = _site;
-    const { batches } = _ctx;
     const road=edges[0],w=road.len;
     const xz=u=>{const [x,,z]=road.at(u,0,.23);return ground(x,z)+.013;};
     const a=w*.21,b=w*.81,y0=Math.min(xz(a),xz(b))-.02,lintel=65.57;
@@ -1256,8 +1243,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       for(let r=0;r<12;r++)fixtureBox(road,"timber",u,lintel-1.024+r*.054,.163,.247,.024,.024,0x8e7c62);
       fixtureBox(road,"iron",center+d*doorW*.43,lintel-1.28,.141,.127,.047,.041,0x53574c);
     }
-    groundPolygon([[127.43,3.98],[130.24,4.98],[130.18,5.44],[127.26,4.37]],
-      batches.stone,color(0xa49e8b),.021,.34);
     const east=edges[3],h=u=>mix(66.66,65.97,u/east.len);
     const tarpStart=east.len*.13,tarpEnd=east.len*.93,steps=14;
     for(let i=0;i<steps;i++){
@@ -1279,7 +1264,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
   }
   case 60: {
     const { edges } = _site;
-    const { batches } = _ctx;
     const { window } = _h;
     const westWood=0x7a614e;
     const paleDoor=edges[10],w=paleDoor.len;
@@ -1325,13 +1309,10 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const north=edges[5],v=north.len*.75;
     beam("zinc",north.at(v,65.20,.16),north.at(v,59.34,.16),.067,0x7c7c72);
     fixtureBox(north,"plaster",north.len*.49,60.12,.021,.40,.45,.069,0xcec4b6);
-    groundPolygon([[-92.16,6.35],[-85.7,7.42],[-85.26,6.61],[-92.11,5.21]],
-      batches.stone,color(0x999289),.021,.40);
     break;
   }
   case 58: {
     const { edges } = _site;
-    const { batches } = _ctx;
     const { window, door } = _h;
     const front=segment([-66.50,7.90],[-72.30,10.20],1),w=front.len;
     const ridge=w*.37,floor=59.18,cross=61.71,cap=63.56;
@@ -1381,8 +1362,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       for(const p of [a,b])fixtureBox(garage,"timber",p,(head+apronBase)*.5,.083,.124,head-apronBase,.18,oak);
     }
     fixtureBox(garage,"timber",g*.46,head+.049,.087,g*.605,.163,.21,oak);
-    groundPolygon([[-72.40,10.06],[-74.85,1.5],[-82.2,2.75],[-83.6,7.5],[-81.5,10.2],
-      [-76.66,11.50],[-74.12,10.95]],batches.asphalt,color(0x8b8986),.025,.43);
     // High rendered wall that holds the bank left of the yard, with its log rail (LazO7P, 2024).
     const bank=segment([-83,2.6],[-73.9,.24],1),out=bank.normal[1]>0?1:-1,bankBack=segment([-73.9,.24],[-83,2.6],1);
     for(let j=0;j<10;j++){
@@ -1702,7 +1681,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       quad("stone",p(a,0),p(b,0),p(b,.24),p(a,.24),color(0xd6cfbf).multiplyScalar(.88+noise(i)*.2));
     }
     const xz=q=>[q[0],q[2]],inner=segment(xz(front.at(0,0,wall)),xz(front.at(13.09,0,wall)),1);
-    groundPolygon([front.at(from,0,.4),front.at(to,0,.4),front.at(to,0,wall),front.at(from,0,wall)].map(xz),batches.asphalt,color(0x99968f),.03,.4);
     for(const [u,o] of [[from,-1],[m-radius,1],[m+radius,-1],[to,1]]){
       const side=o>0?segment(xz(front.at(u,0,face)),xz(front.at(u,0,wall)),1):segment(xz(front.at(u,0,wall)),xz(front.at(u,0,face)),1);
       facadePanel(side,"stone",0,side.len,base-.2,base-.2,u===from||u===to?top:spring,u===from||u===to?top:spring,shade);
