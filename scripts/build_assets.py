@@ -864,7 +864,6 @@ def build_metadata_json(
         "villardComplex": geo["villardComplex"],
         "josephBarn": geo["josephBarn"],
         "farm101": geo["farm101"],
-        "lavoirRetaining": geo["lavoirRetaining"],
         "surveyedVacantFootprints": geo["surveyedVacantFootprints"],
         "survey": geo["survey"],
         "terrainEdits": geo["terrainEdits"],

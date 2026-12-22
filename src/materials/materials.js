@@ -507,7 +507,7 @@ sSlope=(sGrain.gb-.5)*.35;`,
     fragment: `${surfaceUV}
 vec4 oA=texture(uGroundLayers,vec3(sUV*.55,5.)),oB=texture(uGroundLayers,vec3(sUV*.61+.13,1.)),oC=texture(uGroundLayers,vec3(sUV*vec2(.5,2.6)+.4,1.));
 diffuseColor.rgb=diffuse*vec3(.50,.505,.50)*(.62+.62*oB.g)*(.76+.44*oA.r);
-diffuseColor.rgb*=mix(vec3(1.),vec3(1.22,1.02,.78),smoothstep(.50,.74,oB.r)*.75);
+diffuseColor.rgb*=mix(vec3(1.),vec3(1.16,1.01,.84),smoothstep(.54,.76,oB.r)*.6);
 diffuseColor.rgb*=1.-.38*(1.-smoothstep(.03,.10,abs(oC.g-.5)))*smoothstep(.4,.6,oB.a);
 float oUp=smoothstep(.25,.85,sN.y);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.105,.04)*(.6+.8*oA.r),oUp*smoothstep(.54,.66,oB.b)*.75);

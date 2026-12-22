@@ -179,7 +179,7 @@ export async function addBuildings(ctx = null, list = null) {
         const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;
         const limed=typeof street?.limed==="function"?street.limed(e,i):street?.limed;
         const lowerMaterial=concreteBlock?"block":masonry?"stone":limed?"limed":aged?"aged":"plaster";
-        const lowerColor=street?.number===28&&i===17?color(0x859173):masonry||concreteBlock?stone:typeof facade?.wall==="function"?color(facade.wall(e)):plaster;
+        const lowerColor=street?.number===28&&i===17?color(0x859173):masonry||concreteBlock?stone:typeof facade?.wall==="function"?color(facade.wall(e)):street?.wallOf?color(street.wallOf(e)):plaster;
         const useScanWall=detailedScan&&!reconstructed&&!roofProfile&&j===0;
         const roofA=useScanWall?scan.wall[i]:a[2];
         const roofB=useScanWall?scan.wall[(i+1)%r.length]:b[2];
@@ -249,6 +249,15 @@ export async function addBuildings(ctx = null, list = null) {
             return levels.slice(1).map((t,j)=>[levels[j],t,height(levels[j]),height(t)]);
           });
         }
+        // Boards on a part of the wall only: [from, to, level of their foot], in metres along the edge.
+        const boarded=j===0?street?.boarded?.(e):null;
+        if(boarded){
+          spans=spans.flatMap(([a,b,h0,h1])=>{
+            const levels=[a,...boarded.slice(0,2).map(u=>u/e.len).sort((x,y)=>x-y).filter(t=>t>a+.0001&&t<b-.0001),b];
+            const height=t=>mix(h0,h1,(t-a)/(b-a));
+            return levels.slice(1).map((t,k)=>[levels[k],t,height(levels[k]),height(t)]);
+          });
+        }
         if(close&&street?.floor==null){
           const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===151||street?.number===45||lodging==="yodine";
           const material=plasterFoot?"plaster":concreteBlock?"block":"stone";
@@ -291,7 +300,8 @@ export async function addBuildings(ctx = null, list = null) {
           const bayX=e.at((x0+x1)*.5,0)[0];
           if(street?.number===27&&e.normal[1]<-.91&&bayX<-104.82)continue;
           if(woodUpper&&close){
-            const splitA=clamp(splitY,lowA,ta),splitB=clamp(splitY,lowB,tb);
+            const middle=(x0+x1)/2,foot=!boarded?splitY:middle>boarded[0]&&middle<boarded[1]?boarded[2]:99;
+            const splitA=clamp(foot,lowA,ta),splitB=clamp(foot,lowB,tb);
             if(!streetFloor)facadePanel(e,lowerMaterial,x0,x1,lowA,lowB,splitA,splitB,lowerColor);
             if(street?.number===32){
               const eaves=51.76;

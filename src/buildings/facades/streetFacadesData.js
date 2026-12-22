@@ -120,7 +120,9 @@ export const streetFacades = {
   BATIMENT0000000216586871:{number:91, wall:0xbdab94, wood:0x755a45, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000002331805692:{number:104, wall:0xb9b2a3, wood:0x7a6048, roof:0x8c9ca6, roofType:"zinc"},
   BATIMENT0000000216586900:{number:149, wall:0xf3f2ee, stone:0xbcb6a8, wood:0xc4945e, masonry:()=>false, split:66.1},
-  BATIMENT0000000216583896:{number:129, wall:0xd9b98d, stone:0xb7ab98, wood:0x7d5e49, masonry:()=>false,
+  BATIMENT0000000216583896:{number:129, wall:0xd7b592, stone:0xb7ab98, wood:0x664a3b, masonry:()=>false, plainFoot:true,
+    // The south front is cream; dark boards on the middle of the west wall (l5l04WEE, cBqVvCkF, Oct. 2024).
+    wallOf:e=>e.normal[1]>.59?0xf1ebdd:0xd7b592, boarded:e=>e.normal[0]<-.8?(e.len>7?[1.36,5.36,56.28]:[0,0,99]):null,
     split:e=>e.normal[1]>.59?61.42:e.normal[1]<-.6?66:59.44},
   BATIMENT0000002493159819:{number:157, wall:0xf0ede4, stone:0xb9b4a8, wood:0x8f4b30, overhang:.9, masonry:()=>false,
     split:e=>{const x=(e.a[0]+e.b[0])/2+e.normal[0]*.6,z=(e.a[1]+e.b[1])/2+e.normal[1]*.6;if(x>-90.5&&z>1&&z<6)return 63.0;return ground(x,z)+3.1;}},

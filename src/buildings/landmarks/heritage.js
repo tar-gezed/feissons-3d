@@ -693,8 +693,8 @@ function addCouventWashhouse(context) {
   const roofAt=(f,d,lift=.02)=>at(w*f,roofY(f)+lift,d),lip=.36,tail=back-.92;
   for(const [a,b] of [[-.04,.50],[.50,1.04]]){
     const top=[roofAt(a,lip),roofAt(b,lip),roofAt(b,tail),roofAt(a,tail)],sheetUv=([x,y,z])=>[(x+z)*.22,y*.69];
-    topTri(batches.zinc,top[0],top[1],top[2],color(0x5b6468),top.slice(0,3).map(sheetUv));
-    topTri(batches.zinc,top[0],top[2],top[3],color(0x5b6468),[top[0],top[2],top[3]].map(sheetUv));
+    topTri(batches.slate,top[0],top[1],top[2],color(0x4f5558),top.slice(0,3).map(sheetUv));
+    topTri(batches.slate,top[0],top[2],top[3],color(0x4f5558),[top[0],top[2],top[3]].map(sheetUv));
     const under=top.map(([x,y,z])=>[x,y-.06,z]);
     bottomTri(batches.timber,under[0],under[1],under[2],color(0xa77b55),under.slice(0,3).map(([x,,z])=>[x*.53,z*.37]));
     bottomTri(batches.timber,under[0],under[2],under[3],color(0xa77b55),[under[0],under[2],under[3]].map(([x,,z])=>[x*.53,z*.37]));

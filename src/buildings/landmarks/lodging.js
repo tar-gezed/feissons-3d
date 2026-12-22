@@ -17,6 +17,7 @@ import {
   piercedBaluster,
   segment,
   sphereGeometry,
+  setDoor,
   textSign,
   topTri,
   windowFrame,
@@ -324,18 +325,30 @@ export function addLodgingFronts(sites, ctx = null) {
   }
   const west=sites.get("schoolWest");
   if(west){
-    const e=faceToward(west,[.45,.89]),w=e.len;
-    const p=e.at(w*.5,0,.20),low=ground(p[0],p[2]);
-    for(const [h,span] of [[low+2.43,.88],[low+4.76,.86]]){
-      fittedBalcony(e,w*.50,h,w*span,1.04,0xa58764);
-      fixtureBox(e,"plaster",w*.50,h-.164,.52,w*span+.10,.19,1.14,0xe3dac7);
-      for(const f of [.18,.40,.61,.82]){
-        openGlazing(e,w*f,h+.86,.94,1.59,0x8d735c,true);
+    // South front measured on qFhOdK7N (Oct. 2024): cream render, two concrete balconies with dark plank guards,
+    // glazed doors to the garden, small windows in the boards of the gable.
+    const south=segment([-50.7,31.4],[-38.1,24.2],-1),frame=0x5f4334,plank=0x6a4b39;
+    const lawn=u=>{const [x,,z]=south.at(u,0,.2);return ground(x,z)+.08;};
+    for(const [u0,u1,floor] of [[2.2,13.4,58.7],[3.2,13.2,56.0]]){
+      const middle=(u0+u1)/2,span=u1-u0;
+      fixtureBox(south,"plaster",middle,floor-.11,.55,span,.22,1.1,0xe9dfca);
+      for(const h of [.2,.86])fixtureBox(south,"timber",middle,floor+h,1.03,span,.07,.05,plank);
+      fixtureBox(south,"timber",middle,floor+1.03,1.05,span+.04,.05,.12,plank);
+      for(let i=0,n=Math.round(span/.165);i<n;i++)fixtureBox(south,"timber",u0+span*(i+.5)/n,floor+.53,1.075,.105,.93,.025,color(plank).multiplyScalar(.82+.3*(i*7%5)/4));
+      for(const u of [u0+.04,u1-.04]){
+        for(const h of [.2,.86])fixtureBox(south,"timber",u,floor+h,.52,.05,.07,1.04,plank);
+        fixtureBox(south,"timber",u,floor+1.03,.53,.1,.05,1.08,plank);
+        for(let i=0;i<6;i++)fixtureBox(south,"timber",u+(u<middle?-.035:.035),floor+.53,.1+i*.165,.025,.93,.105,color(plank).multiplyScalar(.86+.2*(i%3)/2));
       }
     }
-    for(const f of [.18,.81])openGlazing(e,w*f,low+1.0,.84,1.81,0x8b735e,true);
-    windowFrame(e,w*.51,low+1.29,.37,.53,color(0x806b55),false);
-    for(const [f,h,ww] of [[.28,62.57,.44],[.52,62.90,.61],[.76,62.57,.46]])windowFrame(e,w*f,h,ww,.47,color(0x9a7758),false);
+    for(const [a,b] of [[3.45,4.69],[7.0,8.15],[9.2,10.37],[11.53,12.68]])openGlazing(south,(a+b)/2,57.12,b-a,2.2,frame,true);
+    for(const [a,b] of [[3.54,4.49],[6.94,8.18],[11.53,12.57]])openGlazing(south,(a+b)/2,59.85,b-a,2.25,frame,true);
+    openGlazing(south,3.14,lawn(3.14)+1.08,1.7,2.12,frame,true);
+    openGlazing(south,12.05,lawn(12.05)+1.08,1.03,2.12,frame,true);
+    for(const [u,y,ww,hh] of [[8.35,54.68,.55,.75],[2.0,57.88,.62,.74],[2.7,60.85,.5,.6],[7.56,63.15,.95,1.0],[10.82,63.0,.62,.95]])windowFrame(south,u,y,ww,hh,color(frame),false);
+    closedShutters(south,4.22,63.2,.8,1.05,0x74503c,{leaves:1});
+    for(let i=0;i<6;i++)fixtureBox(south,"timber",7.34,64.5+i*.09,.09,.4,.05,.03,0x8f8073);
+    fixtureBox(south,"timber",1.47,56.55,.04,.82,.28,.05,0x7b4a35);
     // Lane (north) wall and east entrance, from Street View MRh4PN and UvUQ2P (2024) with image columns
     // projected on the footprint (tools/review/project.py), altitudes referenced to the wall foot.
     const north=segment([-57.4,20.6],[-44.9,11.6],1),eave=u=>62.44-.475*Math.max(0,u-7.8);
@@ -346,6 +359,17 @@ export function addLodgingFronts(sites, ctx = null) {
     for(const u of [6.7,4.5])windowFrame(north,u,57.95,.8,.65,color(0x6a4a34),false);
     windowFrame(north,6.65,59.45,.62,.8,color(0x7a5a44),false);
     fixtureBox(north,"timber",10.9,56.95,.06,.42,.36,.03,0x9a6a40);
+    // West wall (l5l04WEE, MKbOq9u8): door of the municipal garage in the lean-to, dark boards with two zinc strips
+    // and small windows, low door and window of the cellar.
+    const lane=segment([-57.4,20.6],[-50.7,31.4],-1),dark=0x4f382c,yard=u=>{const [x,,z]=lane.at(u,0,.3);return ground(x,z);};
+    const sill1=yard(1.7);
+    setDoor(lane,1.7,sill1,2.46,2.85,color(dark));
+    for(const y of [58.6,61.0])fixtureBox(lane,"zinc",5.4,y,.02,4,.035,.05,0xb9bfc2);
+    windowFrame(lane,5.65,57.82,.6,.88,color(0x6a4630),false);
+    windowFrame(lane,5.4,60.18,.56,.82,color(0x6a4630),false);
+    windowFrame(lane,9.15,57.88,.52,.74,color(0x6a4630),false);
+    windowFrame(lane,7.1,55.3,.38,.62,color(0x4a3a30),false);
+    setDoor(lane,6.1,yard(6.1),.8,1.85,color(0x5b5147));
     const east=segment([-42.8,15.2],[-39.98,20.59],1),sill=55.05,du=.55;
     fixtureBox(east,"timber",du,sill+1.0,.06,.92,2.0,.10,0x5a3d2a);
     fixtureBox(east,"glass",du,sill+1.45,.12,.5,.7,.02,0x3d4446);

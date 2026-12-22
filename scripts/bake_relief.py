@@ -201,13 +201,27 @@ def asphalt(n):
     wx, wy = spectral(n, 2.0, 4, 70, 74), spectral(n, 2.0, 4, 70, 75)
     net = warp((e[..., 1] - e[..., 0]).astype(np.float32), wx * 5, wy * 5)
     tired = np.clip((spectral(n, 2.2, 1, 9, 76) - 0.35) * 1.5, 0, 1)
-    alligator = np.clip(1 - net / 0.055, 0, 1) * tired
+    alligator = np.clip(1 - net / 0.045, 0, 1) * tired * 0.9
+    # Each long crack is a broken line that keeps its general direction, with a few short branches.
     lines = np.zeros((n, n), np.float32)
-    for seed, keep in ((77, 0.25), (78, 0.55), (79, 0.8)):
-        a = spectral(n, 2.6, 1, 26, seed)
-        gx, gy = gradient(a)
-        along = np.clip(1 - np.abs(a) / (np.hypot(gx, gy) * 1.35 + 1e-4), 0, 1)
-        lines = np.maximum(lines, along * np.clip((spectral(n, 2.0, 1, 8, seed + 20) - keep) * 3, 0, 1))
+
+    def crack(x, y, heading, length, width):
+        turn = heading
+        while length > 0:
+            step = rng.uniform(5, 17)
+            turn = heading + 0.55 * (turn - heading) + rng.normal(0, 0.42)
+            nx, ny = x + step * math.cos(turn), y + step * math.sin(turn)
+            for ox in (-n, 0, n):
+                for oy in (-n, 0, n):
+                    ends = [(int((v[0] % n + ox) * 16), int((v[1] % n + oy) * 16)) for v in ((x, y),)]
+                    ends.append((ends[0][0] + int((nx - x) * 16), ends[0][1] + int((ny - y) * 16)))
+                    cv2.line(lines, ends[0], ends[1], float(width * rng.uniform(0.55, 1)), 2, cv2.LINE_8, 4)
+            x, y, length = nx, ny, length - step
+            if rng.random() < 0.05 and length > 60:
+                crack(x, y, heading + rng.choice((-1, 1)) * rng.uniform(0.6, 1.2), rng.uniform(25, 80), width * 0.7)
+
+    for heading in (0.12, 1.62, 1.50, 0.35):
+        crack(*(rng.random(2) * n), heading, rng.uniform(380, 820), rng.uniform(0.6, 0.95))
     cracks = np.clip(np.maximum(alligator, lines), 0, 1)
     # Only thin lines: the triangles where three cells meet would read as holes.
     cracks = np.clip(cracks - cv2.dilate(cv2.erode(cracks, np.ones((5, 5))), np.ones((9, 9))), 0, 1).astype(np.float32)

@@ -35,7 +35,7 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
   vec3 c=mix(vec3(.112,.115,.117),vec3(.190,.191,.190),broad.b*.8+patches*.2);
   c*=.62+.80*stones;
   c=mix(c,vec3(.205,.188,.158)*(.6+.8*stones),dust*.30);
-  c*=1.-.72*smoothstep(.12,.7,cracks);
+  c*=1.-.62*smoothstep(.05,.6,cracks);
   c*=1.-.32*smoothstep(.075,.56,roadWear.r)-.24*roadWear.g;
   return mix(c,verge,roadWear.b*.50);
 }

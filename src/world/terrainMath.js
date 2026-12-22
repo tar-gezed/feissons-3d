@@ -1,3 +1,5 @@
+import { rockWallEdits } from "./rockWall.js";
+
 export const clamp = (value, lower = 0, upper = 1) => Math.min(upper, Math.max(lower, value));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => {
@@ -265,6 +267,7 @@ export function surveyGround(x, z) {
 }
 
 export const terrainEdits = [
+  ...rockWallEdits,
   // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
   // bank starts level with its top (Street View, landmarks/roadside.js).
   { width: 1.5, feather: 0.5, points: [[-83.4, 236.3, -8.1], [-80.0, 234.9, -7.8], [-76.6, 232.1, -7.05], [-74.6, 231.2, -6.75]] },

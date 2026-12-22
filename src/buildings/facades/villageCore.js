@@ -1,10 +1,11 @@
 import { clamp, color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
+import { ROCK_WALL, ROCK_WALL_FENCE } from "../../world/rockWall.js";
 import {
   archFace, balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, groundPolygon, object, openGlazing, piercedBaluster, polygonSurface, segment, shapedBaluster, sign, signedArea, textSign, topTri, windowFrame,
 } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
-import { ripRap } from "../stonework.js";
+import { curvedEdge, ripRap } from "../stonework.js";
 import { boardWall, closedShutters, createFacadeHelpers } from "./helpers.js";
 
 const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 35, 36, 38, 45, 58, 60, 63, 72, 74, 76, 81, 89, 99, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 151, 157, 169]);
@@ -1560,7 +1561,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
   }
   case 29: {
     const { edges } = _site;
-    const { batches, geo } = _ctx;
+    const { batches } = _ctx;
     const { window } = _h;
     const front=edges[29],u=front.len*.49;
     const wood=0x9c7960,trim=0x87624a;
@@ -1621,18 +1622,26 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         beam("timber",e.at(u,y-.14,-.04),e.at(u,y-.22,.42),.105,trim);
       }
     }
-    const retaining=geo.lavoirRetaining;
-    for(let i=1;i<retaining.length;i++){
-      const a=retaining[i-1],b=retaining[i],e=segment(a,b,-1);
-      const top=u=>mix(a[2],b[2],u/e.len),low=u=>mix(a[3],b[3],u/e.len)-.12;
-      // MRh4PN / b4DaA_ (2024): grey boulders, a few ochre ones, small stones in the gaps.
-      ripRap(e,low,top,{shade:0xb3b7b9,seed:2900+i});
-      const slats=Math.ceil(e.len/.22);
-      for(let j=0;j<slats;j++){
-        const u=e.len*(j+.5)/slats, h=.85+noise(i*13+j)*.16;
-        fixtureBox(e,"timber",u,top(u)+h*.5-.045,-.14,.143,h,.076,j%4===2?0x9a9a94:0xb5b3ab);
-      }
-      for(const h of [.24,.64])beam("timber",e.at(0,top(0)+h,-.20),e.at(e.len,top(e.len)+h,-.20),.072,0x827e6b);
+    // Boulder wall that holds the garden over the crossroads (MRh4PN, b4DaA_, UvUQ2P, Oct. 2024), its foot at the
+    // edge of the asphalt as on the PCRS orthophoto; the ground on both sides is set in terrainEdits.
+    const wall=curvedEdge(ROCK_WALL,-1);
+    const top=u=>wall.value(ROCK_WALL.map(p=>p[2]),u);
+    const low=u=>{const [x,,z]=wall.at(u,0,.35);return ground(x,z)-.12;};
+    ripRap(wall,low,top,{shade:0xdadbd6,seed:2901,largest:.54,batter:.13});
+    const plate=segment([-55.2,9.85],[-53.4,8.75],-1);
+    textSign(plate,plate.len/2,57.95,-.02,.62,.34,"Rue de l'Ancien Four","#f0e6d2","#7a4a33");
+    // Grey pickets of uneven heights along its top, down to the corner of the log house.
+    const fence=curvedEdge(ROCK_WALL_FENCE,-1);
+    const foot=u=>{const [x,,z]=fence.at(u,0);return ground(x,z);};
+    const slats=Math.ceil(fence.len/.19);
+    for(let j=0;j<slats;j++){
+      const u=fence.len*(j+.5)/slats,h=.95+noise(j*1.7+3)*.3,[x,y,z]=fence.at(u,foot(u)+h/2-.06,.04),q=fence.at(u+.05,0,.04);
+      box("timber",x,y,z,.135,h,.03,-Math.atan2(q[2]-z,q[0]-x),noise(j*3.1)>.75?0x8c9094:0xa6abb0);
+    }
+    for(let u=0;u<fence.len;u+=1.6)beam("timber",fence.at(u,foot(u)-.3,-.05),fence.at(u,foot(u)+1,-.05),.09,0x7f8386);
+    for(const h of [.25,.72])for(let j=0,n=Math.ceil(fence.len/1.6);j<n;j++){
+      const [a,b]=[j,j+1].map(k=>fence.len*k/n);
+      beam("timber",fence.at(a,foot(a)+h,-.005),fence.at(b,foot(b)+h,-.005),.05,0x7f8386);
     }
 
     break;
