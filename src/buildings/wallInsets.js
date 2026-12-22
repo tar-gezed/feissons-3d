@@ -16,6 +16,20 @@ const MEASURED = {
     inward: [0.66, -0.751],
     corners: { 5: [0, 1.35], 6: [1.6, 1.35], 7: [3.05, 1.35], 8: [4.8, 1.35], 9: [6.6, 1.35], 10: [8.55, 1.35], 11: [8.6, 1.05], 12: [9.6, 1.05], 13: [14, 1], 14: [18.4, 0.98], 15: [22.9, 0.95] },
   },
+  // 173: the covered passage beside 78 runs 4.3 m in from the road; the footprint closed it at 1 m.
+  BATIMENT0000000216586910: {
+    origin: [0, 0],
+    along: [1, 0],
+    inward: [0, 1],
+    corners: { 0: [92.2, -22.6], 1: [96.3, -18.4], 2: [98.55, -22.0], 3: [99.92, -21.32], 4: [100.7, -22.6], 5: [94.8, -26.5], 6: [92.6, -23.6] },
+  },
+  // 150: same walls, carried up to the roof it shares with 78.
+  BATIMENT0000000216586908: {
+    origin: [0, 0],
+    along: [1, 0],
+    inward: [0, 1],
+    corners: { 0: [100.7, -22.6], 1: [102.8, -26.1], 2: [105.9, -24.2], 3: [103.7, -20.9] },
+  },
   // 99: the footprint is the roof edge; the front wall stands 2.1 m behind it, a loggia over the arch
   // (views 99:0 and 99:1 crossed).
   BATIMENT0000000334738925: {

@@ -222,7 +222,7 @@ async function init() {
       const scan = geo.roofScans[id];
       scan.fill = (scan.fill ?? []).concat(triangles);
     }
-    repairRoofScans(geo.roofScans);
+    repairRoofScans(geo.roofScans, geo.reconstructedRoofs);
     extendRoofEaves(geo.reconstructedRoofs, geo.roofScans);
     insetWalls(geo);
 

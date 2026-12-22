@@ -3,12 +3,16 @@
 // window looks for the surface people see, its joinery goes behind it, the reveals join the two and the wall is cut
 // round the opening (wallCuts.js). Nothing is laid over a wall and no wall hides a window.
 
+import { color } from "../core/utils.js";
+import { LEVEL } from "./wallCuts.js";
+
 // Where the visible wall may be, from the line of the façade; beyond REACH only when there is no wall nearer.
 const NEAR = -0.6, REACH = 0.135, FAR = 0.52;
 const REVEAL = { plaster: 0.11, homePlaster: 0.11, aged: 0.13, limed: 0.13, stone: 0.15, masonry: 0.17, block: 0.11 };
 const CLADDING = new Set(["boards", "timber", "homeTimber"]);
 const PROUD = 0.045; // how far a frame stands out of the boards around it
 const CLADDING_AREA = 0.2; // square metres: smaller pieces of timber are not a wall
+const BRUSH = 0.004;
 const CELL = 3;
 const cellKey = (x, z) => (Math.floor(x / CELL) + 4096) * 8192 + Math.floor(z / CELL) + 4096;
 
@@ -96,6 +100,17 @@ function drawReveals(batch, { edge, u, y, w, h }, front, back, shade) {
   });
 }
 
+/** Painted surround: four pieces level with the wall (a brush stroke proud), which is cut along their outline. */
+function drawBand(batch, { edge, u, y, w, h, band }, depth) {
+  const x = w / 2, z = h / 2, { side } = band, d = depth + BRUSH;
+  const turned = edge.along[1] * edge.normal[0] - edge.along[0] * edge.normal[1] > 0;
+  for (const [x0, x1, y0, y1] of [[-x - side, -x, -z - side, z + side], [x, x + side, -z - side, z + side], [-x, x, z, z + side], [-x, x, -z - side, -z]]) {
+    const ring = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([a, b]) => [u + a, y + b]);
+    if (turned) ring.reverse();
+    batch.quad(...ring.map(([s, t]) => edge.at(s, t, d)), color(band.shade), ring.map(([s, t]) => [s * 0.44, t * 0.39]));
+  }
+}
+
 /**
  * Sets the windows in their walls; returns the openings to cut (wallCuts.js) and the windows without a wall.
  * `windows` and `fixtures` come from primitives.js.
@@ -129,7 +144,10 @@ export function setWindowsBack(batches, windows, fixtures) {
       move(sill, edge, (d) => from + ((d - sill.d0) / (sill.d1 - sill.d0)) * (to - from));
     }
     if (!clad) drawReveals(batches[seen.mat], window, depth, depth - reveal - 0.02, shaded(seen.shade));
-    openings.push({ edge, u, y, w, h, front: depth, back: depth - reveal - 0.14 });
+    const band = !clad && window.band;
+    if (band) drawBand(batches[seen.mat], window, depth);
+    const grow = band ? 2 * band.side : 0;
+    openings.push({ edge, u, y, w: w + grow, h: h + grow, front: band ? depth + BRUSH / 2 - LEVEL : depth, back: depth - reveal - 0.14 });
   }
   return { openings, alone };
 }

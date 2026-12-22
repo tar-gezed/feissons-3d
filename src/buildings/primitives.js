@@ -182,7 +182,7 @@ function frameRing(edge, w, y, ww, hh, thick, front, wood) {
 }
 
 /** Remembers a window: joinery that goes into the wall, sill, pieces that stay on its face. */
-function setWindow(edge, u, y, ww, hh, thick, front, [joinery, sillShade, outside]) {
+function setWindow(edge, u, y, ww, hh, thick, front, [joinery, sillShade, outside], band = null) {
   const { batches } = assertBound(), own = fixtures.get(edge)?.length ?? 0;
   const at = { timber: batches.timber.n, glass: batches.glass.n, iron: batches.iron.n }, order = at.timber;
   const range = () => Object.keys(at).map((mat) => {
@@ -191,7 +191,7 @@ function setWindow(edge, u, y, ww, hh, thick, front, [joinery, sillShade, outsid
     return part;
   });
   joinery();
-  const window = { edge, u, y, w: ww + 2 * thick, h: hh + 2 * thick, front, order, joinery: range(), outside: [], sill: null };
+  const window = { edge, u, y, w: ww + 2 * thick, h: hh + 2 * thick, front, order, joinery: range(), outside: [], sill: null, band };
   if (sillShade != null) {
     const d = 0.124, depth = 0.26;
     window.sill = { ...drawn("stone", () => fixtureBox(edge, "stone", u, y - hh * 0.5 - 0.065, d, ww + 0.23, 0.09, depth, sillShade)), d0: d - depth / 2, d1: d + depth / 2 };
@@ -243,7 +243,8 @@ export function panelDoor(edge, u, b, w, h, wood) {
   }, null]);
 }
 
-export function windowFrame(edge, w, y, ww, hh, wood, shutters = false) {
+/** `band`: { side, shade } of a painted surround, level with the wall, which is cut round it (windowRecess.js). */
+export function windowFrame(edge, w, y, ww, hh, wood, shutters = false, band = null) {
   setWindow(edge, w, y, ww, hh, 0.075, 0.13, [
     () => {
       frameRing(edge, w, y, ww, hh, 0.075, 0.13, wood);
@@ -260,7 +261,7 @@ export function windowFrame(edge, w, y, ww, hh, wood, shutters = false) {
         }
       }
     }),
-  ]);
+  ], band);
 }
 
 export function balcony(edge, w, y, span, shade) {

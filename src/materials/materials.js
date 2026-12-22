@@ -631,6 +631,12 @@ reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
 #endif
 #if NUM_DIR_LIGHTS > 0
 vec3 bN=inverseTransformDirection(normal,viewMatrix);
+// The environment is captured over a sunlit meadow: under the balconies and the eaves its lower half is far too
+// yellow, and the baked bounce below already holds that light. Faces turned down keep a share of it, nearly grey.
+float bDown=smoothstep(.3,-.6,bN.y);
+vec3 bSky=reflectedLight.indirectDiffuse/max(material.diffuseColor,vec3(1e-3));
+bSky=mix(bSky,vec3(dot(bSky,vec3(.2126,.7152,.0722)))*vec3(1.05,1.,.94)*.6,bDown);
+reflectedLight.indirectDiffuse=bSky*material.diffuseColor;
 // The meadows are green and gold, the light they send back much less so.
 vec3 bBounce=groundBounce(vWorld,bN);bBounce=mix(bBounce,vec3(dot(bBounce,vec3(.33,.45,.22))),.68);
 reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*(bBounce*(.80-.60*bN.y)+vec3(.128,.130,.132)*(1.-.45*abs(bN.y)));

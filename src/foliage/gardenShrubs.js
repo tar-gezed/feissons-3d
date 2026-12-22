@@ -37,6 +37,8 @@ export const SHRUBS = [
   [-105.2, 220.6, 0.8, 1.1, BOXY], [-103.4, 230.2, 0.7, 0.9, BOXY], [-105.7, 228.4, 0.6, 0.8, GOLD],
   // Weeds inside the mesh of 16.
   [-115.6, -132.2, 0.7, 0.9, GOLD], [-117.4, -133.6, 0.8, 1.2, AUTUMN], [-119.6, -133.8, 0.8, 1.0, BOXY], [-116.4, -130.6, 0.6, 0.8, EVERGREEN],
+  // Rust-leaved bush before house 172, brambles at the foot of shed 173.
+  [97.3, -30.9, 1.3, 2.3, GOLD], [98.3, -30.4, 1.0, 1.7, AUTUMN], [92.6, -25.3, 0.5, 0.5, EVERGREEN], [93.4, -26.4, 0.55, 0.55, EVERGREEN],
   // Around garage 174: hedge behind the parking, shrubs of the bank up to 153.
   [-8.1, -55.6, 0.9, 1.5, EVERGREEN], [-11.4, -55.7, 1.0, 1.6, EVERGREEN], [-10.1, -55.2, 0.9, 1.4, EVERGREEN], [-12.4, -57.4, 1.0, 1.7, EVERGREEN],
   [-1.2, -62.6, 1.2, 1.9, EVERGREEN], [0.9, -62.4, 1.3, 2.0, BOXY], [3.0, -62.2, 1.3, 1.9, EVERGREEN], [5.1, -61.9, 1.3, 2.0, BOXY], [7.2, -61.5, 1.2, 1.8, EVERGREEN], [9.2, -61.2, 1.2, 1.8, BOXY],

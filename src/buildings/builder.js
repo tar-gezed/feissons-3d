@@ -38,6 +38,7 @@ import {
   roofWallSpans,
 } from "./roofs.js";
 import { eaveCarpentry, roofNeighbours } from "./roofEaves.js";
+import { drawStretches } from "./wallRenders.js";
 import { addStreetFacade, bindFacades, preloadFacades, streetFacades, villardBarnArches } from "./facades/index.js";
 import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./landmarks/ids.js";
 
@@ -258,6 +259,8 @@ export async function addBuildings(ctx = null, list = null) {
             return levels.slice(1).map((t,k)=>[levels[k],t,height(levels[k]),height(t)]);
           });
         }
+        const stretches=j===0?street?.stretches?.(e,i):null;
+        if(stretches){drawStretches(e,spans,stretches,groundA,groundB);continue;}
         if(close&&street?.floor==null){
           const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===151||street?.number===45||lodging==="yodine";
           const material=plasterFoot?"plaster":concreteBlock?"block":"stone";
@@ -477,9 +480,9 @@ export async function addBuildings(ctx = null, list = null) {
       reconstructed.pcrsTint=pcrsRoofTint[fid]!=null;
       // Purlin ends under the verges are off: where a verge has little or no overhang they stood on
       // the wall or in the air ("crochets dans le vide", owner's review, 22 Nov 2026).
-      addReconstructedRoof(reconstructed, roofType, roofColor, fascia, timber, roofUv, false,
+      if(!reconstructed.drawnWith)addReconstructedRoof(reconstructed, roofType, roofColor, fascia, timber, roofUv, false,
         renderedStepWalls.has(fid) ? ["plaster", plaster] : null, resolved, fid);
-      if(close)eaveCarpentry(batches,reconstructed.mesh,meshOutline(reconstructed.mesh),timber,!isBarn,reconstructed.overhang,(...edge)=>carriesOn(fid,...edge));
+      if(close&&!reconstructed.drawnWith)eaveCarpentry(batches,reconstructed.mesh,meshOutline(reconstructed.mesh),timber,!isBarn,reconstructed.overhang,(...edge)=>carriesOn(fid,...edge));
       for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
         const yaw=-Math.atan2(axis[1],axis[0]);
         if(mat==="plaster"){

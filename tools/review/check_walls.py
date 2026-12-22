@@ -2,6 +2,7 @@
 the air, nothing that comes out of a roof, no chimney above its roof, no window behind its wall.
 
     python tools/review/check_walls.py        exits with 1 and lists the places when a limit is passed
+    python tools/review/check_walls.py x,z,r  also lists every place less than r metres from x,z
 
 The limits are what remains today (thick free-standing walls, jetties, laps round the panels). Lower them when a
 building is redrawn; never raise them to let a stacked piece through.
@@ -19,9 +20,9 @@ CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 WALLS = {"plaster", "aged", "limed", "masonry", "block", "boards", "stone", "cleanPlaster"}
 VILLAGE = 420
 LIMITS = {
-    "touching (under 9 cm)": 98, "plates (9 to 45 cm)": 252, "hanging edges": 7,
+    "touching (under 9 cm)": 97, "plates (9 to 45 cm)": 252, "hanging edges": 7,
     # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
-    "pieces through a roof": 248, "stacks above their roof": 12, "windows behind a wall": 15,
+    "pieces through a roof": 240, "stacks above their roof": 12, "windows behind a wall": 15,
 }
 
 
@@ -55,12 +56,18 @@ def main() -> int:
     for name, _count, gap, x, y, z, *_ in blind:
         if name in WALLS:
             found["windows behind a wall"].append((1, f"{name}, {gap:.2f} m, at {x:.0f},{y:.0f},{z:.0f}"))
+    near = [float(v) for v in sys.argv[1].split(",")] if len(sys.argv) > 1 else None
     failed = False
     for name, items in found.items():
         total = sum(size for size, _ in items)
         failed |= total > LIMITS[name]
         print(f"{'FAILED' if total > LIMITS[name] else 'ok':6s} {name}: {total:.0f} (limit {LIMITS[name]})")
-        if total > LIMITS[name]:
+        if near:
+            for size, text in sorted(items, reverse=True):
+                px, _, pz = map(float, text.rsplit("at ", 1)[1].split(","))
+                if abs(px - near[0]) < near[2] and abs(pz - near[1]) < near[2]:
+                    print(f"         {size:6.1f}  {text}")
+        elif total > LIMITS[name]:
             for size, text in sorted(items, reverse=True)[:12]:
                 print(f"         {size:6.1f}  {text}")
     return int(failed)

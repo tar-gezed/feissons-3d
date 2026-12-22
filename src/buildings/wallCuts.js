@@ -9,6 +9,8 @@ const LAP = 0.03;
 const COVER_AREA = 0.15, CUT_AREA = 0.08; // square metres
 const OPENING_AREA = 0.02;
 const CELL = 2;
+/** A wall this far in front of the depth given for an opening is still cut. */
+export const LEVEL = 0.03;
 const walls = new Set(["plaster", "aged", "limed", "stone", "masonry", "block", "boards", "homePlaster"]);
 const covers = new Set([...walls, "timber", "paint", "zinc", "rustedZinc"]);
 
@@ -132,7 +134,7 @@ export function cutOpenings(entries, openings) {
       if (Math.abs(facing) < 0.985) return;
       // Depth of the wall in the middle of the opening: it may not be quite parallel to the line of the façade.
       const depth = ((pos[o] - x) * n[0] + (pos[o + 1] - y) * n[1] + (pos[o + 2] - z) * n[2]) / facing;
-      if (depth < front + 0.03 && depth > back) set.add(opening);
+      if (depth < front + LEVEL && depth > back) set.add(opening);
     }));
     let pieces = [outline];
     for (const { edge, u, y, w, h } of set) {

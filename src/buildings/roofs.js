@@ -792,7 +792,34 @@ function rebuildTwinGables(scan) {
   });
 }
 
-export function repairRoofScans(scans) {
+/**
+ * 173: its sheets run up to the wall of 78, under the eave of the big roof (C7anFV, PCRS). The survey stopped them
+ * at that eave, closed the gap with boards in the void and gave the shed a strip of the upper roof.
+ */
+function carryShedRoof(scan) {
+  const plane = (x, z) => [x, z, 70.4051 + 0.3018 * (x - 96) + 0.1809 * (z + 22)];
+  const north = plane(101.0, -22.93), street = plane(97.7, -17.15), low = plane(92.21, -23.82), corner = plane(94.7, -27.09), end = plane(91.69, -22.5);
+  scan.mesh = [low, north, corner, street, low, end, low, street, north].flat();
+  scan.steps = [];
+}
+
+/**
+ * 78 and 150 share one plane and one row of sheets on the PCRS, with a single eave over the shed 173, 0.9 m beyond
+ * the survey. The new pieces share the vertices of the old edge; 150 keeps them for the height of its walls.
+ */
+function carryRoofOver150(scan, annexRoof) {
+  const street = [95.6, -17.1, 72.4], eave = [99.46, -23.95, 72.46], back = [101.63, -27.8, 72.5];
+  const [a, b, c, d, e] = [[96.38, -16.87, 72.72], [100.49, -23.45, 72.84], [103.49, -21.74, 74.16], [104.1, -22.71, 74.18], [105.83, -25.44, 74.24]];
+  const annex = [back, eave, b, back, b, c, back, c, d, back, d, e].flat();
+  scan.mesh = [...scan.mesh, ...street, ...a, ...b, ...street, ...b, ...eave, ...annex];
+  Object.assign(annexRoof, { mesh: annex, eaves: [], drawnWith: "BATIMENT0000000216586907" });
+}
+
+export function repairRoofScans(scans, roofs) {
+  if (scans?.BATIMENT0000000216586910) carryShedRoof(scans.BATIMENT0000000216586910);
+  if (scans?.BATIMENT0000000216586907 && roofs?.BATIMENT0000000216586908) {
+    carryRoofOver150(scans.BATIMENT0000000216586907, roofs.BATIMENT0000000216586908);
+  }
   if (scans?.BATIMENT0000002331805702) rebuildTwinGables(scans.BATIMENT0000002331805702);
   const scan = scans?.BATIMENT0000000216583866;
   if (!scan) return;
