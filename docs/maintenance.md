@@ -147,6 +147,7 @@ The sun never moves (`sunDirection` in [`src/world/grids.js`](../src/world/grids
 | Precomputed data | When / where | Computed from | How it is regenerated |
 |---|---|---|---|
 | `alpine_{core,mid,far}.webp` (terrain self-shadow horizon + valley AO, 8–90 m texels) | Offline, `scripts/build_assets.py` | `far`/`mid`/`core` terrain grids + `SUN_DIRECTION` | **By hand:** `python scripts/build_assets.py --bake-alpine`, then commit the maps, `scripts/alpine-bake-stamp.json` and `assets/data/metadata.json`, and run `npm run build` |
+| Ground bounce map (`src/world/bounceBake.js`, profiles with `groundLayers`): terrain colour × baked sun, read by the walls | At load, right after the ground sun atlas and again whenever `invalidateShadows()` runs |
 | `relief_{far,mid}.webp` (fine relief of the mountains and its sun visibility) and `ground_layer_*.webp` | Offline, `scripts/bake_relief.py` (about 5 min; `--layers` for the tiling layers only) | Terrain grids + `SUN_DIRECTION` | **By hand,** with the alpine maps |
 | `sky_clouds*.webp` (ray-marched clouds) | Offline, `scripts/bake_sky.py` (headless Chrome) | `SUN_DIRECTION` | **By hand** when the sun changes |
 | `tree_impostor_*.webp`, `tree_card_*.webp`, `tree-models.bin.gz` (path-traced trees) | Offline, Blender: `tools/foliage/bake_trees.py`, then `pack_trees.py` | Tree models + `SUN_DIRECTION` | **By hand** when the sun or `tools/foliage/tree_models.py` changes |

@@ -375,6 +375,7 @@ export function makeLighting({
       }
     }
     baker.end(layout);
+    bakeSource.onBaked?.(receivers);
     setDetailMapSize(profileSize);
     for (const level of clipLevels) level.forced = true;
     if (typeof window !== "undefined" && window.location?.search?.includes("debug")) {

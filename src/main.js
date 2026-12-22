@@ -45,6 +45,7 @@ import { addTerrain, addRoadsideTerrainStage2 } from "./world/terrain.js";
 import { coverWithLeaves } from "./foliage/leafCover.js";
 import { createGrass } from "./foliage/grass.js";
 import { sunBakePages } from "./world/sunBake.js";
+import { createBounceBaker } from "./world/bounceBake.js";
 import { makeSky } from "./world/sky.js";
 import {
   makeLighting,
@@ -359,6 +360,9 @@ async function init() {
         });
         return meshes;
       },
+      onBaked: quality.groundLayers
+        ? createBounceBaker({ renderer, region: VILLAGE_REGION, makeAlbedoMaterial: grassGround.makeAlbedoMaterial })
+        : null,
     });
     captureEnvironment({ renderer, scene, sky, lighting, stageGroup });
 

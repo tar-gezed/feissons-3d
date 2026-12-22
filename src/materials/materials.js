@@ -8,6 +8,7 @@ import { assetUrl, sunDirection } from "../world/grids.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
+import { bounceGLSL, bounceUniforms } from "../world/bounceBake.js";
 import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
 
@@ -261,14 +262,16 @@ diffuseColor.rgb*=(.90+.20*sTone.g)*mix(vec3(1.),vec3(.90,.87,.80),smoothstep(.5
 // Sunlight sent back by the meadows, roads and facing walls: without it the walls in shade only see
 // the blue sky (on the photos of the house they stay a warm grey).
 const surfaceBounce = `
-float bUp=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);
-reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*vec3(.17,.135,.13)*mix(1.,.25,saturate(bUp));`;
+#if NUM_DIR_LIGHTS > 0
+vec3 bN=inverseTransformDirection(normal,viewMatrix);
+reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*groundBounce(vWorld,bN)*(.62-.42*bN.y);
+#endif`;
 function surfaceDetail(kind) {
   if (!quality.groundLayers) return {};
   return {
     key: `surface detail ${kind}`,
-    uniforms: { uGroundLayers: groundLayersUniform },
-    declarations: surfaceDeclarations,
+    uniforms: { uGroundLayers: groundLayersUniform, ...bounceUniforms },
+    declarations: surfaceDeclarations + bounceGLSL,
     fragment: surfaceKinds[kind].fragment,
     normalMaps: surfaceKinds[kind].normal ?? "",
     lightsEnd: surfaceBounce,
