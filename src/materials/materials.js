@@ -285,7 +285,8 @@ if(rFlat>.10&&rFlat<.93){
   float rSeenV=1.-smoothstep(.02,.06,fwidth(rUV.y));
   // Not on the rusted sheds.
   #ifdef USE_COLOR
-  float rSteel=1.-smoothstep(.06,.14,vColor.r-vColor.b);
+  // Nor on the pale galvanised sheets, smooth on the orthophoto.
+  float rSteel=(1.-smoothstep(.06,.14,vColor.r-vColor.b))*(1.-smoothstep(.42,.52,vColor.g));
   #else
   float rSteel=1.;
   #endif

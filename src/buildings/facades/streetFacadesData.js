@@ -159,8 +159,8 @@ export const streetFacades = {
   BATIMENT0000000216586925:{number:175,wall:0xd5cdb8,stone:0xa6a08e,wood:0x827764,
     split:(e,i)=>i===0?71.25:70.97,masonry:(e,i)=>i===0||i===3,roofType:"zinc",roof:0x8f9392,plainRoof:true},
   // lALM4H / jFlrzw (2024): the road wall is grey lime render worn to "pierre vue" over rubble.
-  BATIMENT0000000216586926:{number:22,wall:0xe5e0d0,stone:0xc9c6bc,wood:0x8f7663,
-    split:(e,i)=>i===4?70.42:i===7||i===8?74.65:i===9?71.01:70.93,
+  BATIMENT0000000216586926:{number:22,wall:0xf1eee6,stone:0xb29d80,wood:0x8f7663,
+    split:(e,i)=>i===4?70.42:i===7?72.15:i===8?72.98:i===9?71.01:70.93,
     masonry:(e,i)=>i===0||i===7||i===8||i===9,roofType:"zinc",roof:0x8f9693,plainRoof:true},
   // cxYDtN / 2NwsE4 (2024): a recent chalet clad in fresh orange larch from the ground to the eaves.
   BATIMENT0000000334738780:{number:73,wall:0xc6b8a0,stone:0xa49a84,wood:0xcca486,

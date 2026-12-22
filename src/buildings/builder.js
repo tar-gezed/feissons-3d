@@ -465,7 +465,7 @@ export async function addBuildings(ctx = null, list = null) {
       // Purlin ends under the verges are off: where a verge has little or no overhang they stood on
       // the wall or in the air ("crochets dans le vide", owner's review, 22 Nov 2026).
       addReconstructedRoof(reconstructed, roofType, roofColor, fascia, timber, roofUv, false,
-        renderedStepWalls.has(fid) ? ["plaster", plaster] : null, resolved);
+        renderedStepWalls.has(fid) ? ["plaster", plaster] : null, resolved, fid);
       if(close)eaveCarpentry(batches,reconstructed.mesh,meshOutline(reconstructed.mesh),timber,!isBarn,reconstructed.overhang);
       for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
         const yaw=-Math.atan2(axis[1],axis[0]);

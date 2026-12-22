@@ -446,6 +446,15 @@ export class Batch {
     this.p = new Float32Array(9 * 256);
     this.u = new Float32Array(6 * 256);
     this.c = new Float32Array(9 * 256);
+    this.facing = [];
+  }
+  /** Normal of the triangle just added, when it is not its own (roof slopes surveyed as several planes). */
+  faceLast(normal) {
+    this.facing.push([this.n - 3, normal]);
+  }
+  applyFacing(g) {
+    const nor = g.attributes.normal.array;
+    for (const [first, normal] of this.facing) for (let v = first; v < first + 3; v++) nor.set(normal, v * 3);
   }
   ensureCapacity(extraVerts) {
     const needed = this.n + extraVerts;
@@ -618,6 +627,7 @@ export class Batch {
     g.setAttribute("uv", new T.BufferAttribute(this.u.slice(0, 2 * n), 2));
     g.setAttribute("color", new T.BufferAttribute(this.c.slice(0, 3 * n), 3));
     g.computeVertexNormals();
+    this.applyFacing(g);
     const indexed = indexedGeometry(g);
     this.reset();
     return indexed;
@@ -631,6 +641,7 @@ export class Batch {
     g.setAttribute("color", new T.BufferAttribute(this.c.slice(0, 3 * n), 3));
     if (slice) await slice();
     g.computeVertexNormals();
+    this.applyFacing(g);
     if (slice) await slice();
     const indexed = await indexedGeometryAsync(g, slice);
     this.reset();

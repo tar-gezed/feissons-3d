@@ -101,6 +101,8 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
   BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
   BATIMENT0000000216586919: 0xccd9dd, // 151: tint a6aeb0 (palette), PCRS ccd9dd, dv +0.18
+  BATIMENT0000000216586926: 0xbcc2ca, // 22: east slope of new pale sheets, PCRS b9bfcb
+  BATIMENT0000000216586925: 0xbcc2ca, // 175: same slope as 22
   BATIMENT0000000216583833: 0x97a1a3, // 159: tint 6c7780 (palette), PCRS 97a1a3, dv +0.14
 };
 
@@ -124,6 +126,52 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216583930: "rustedZinc",
 };
 
+// Slopes covered otherwise than the rest of their roof: horizontal direction they face, material, tint (PCRS).
+const slopeCover = {
+  BATIMENT0000000216586926: [[-0.81, -0.59], "rustedZinc", 0x8d8480], // 22: old sheets towards the north-west
+};
+
+/** Material and tint of a roof triangle (x, y, z corners), or null when it has those of the whole roof. */
+function coverOf(fid, a, b, c) {
+  const cover = slopeCover[fid];
+  if (!cover) return null;
+  let x = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
+  let z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0) { x = -x; z = -z; }
+  const [facing, material, tint] = cover;
+  return x * facing[0] + z * facing[1] > 0.7 * Math.hypot(x, z) ? [material, color(tint)] : null;
+}
+
+/**
+ * One upward normal per slope: the surveyed triangles of a slope differ by a few degrees, and the seams of the
+ * sheets, drawn along the slope, broke at each of their edges.
+ */
+function slopeNormals(mesh) {
+  const faces = [];
+  for (let i = 0; i < mesh.length; i += 9) {
+    const ux = mesh[i + 3] - mesh[i], uz = mesh[i + 4] - mesh[i + 1], uy = mesh[i + 5] - mesh[i + 2];
+    const vx = mesh[i + 6] - mesh[i], vz = mesh[i + 7] - mesh[i + 1], vy = mesh[i + 8] - mesh[i + 2];
+    let n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    if (n[1] < 0) n = n.map((v) => -v);
+    faces.push({ n, area: Math.hypot(...n), slope: null });
+  }
+  const slopes = [];
+  for (const face of [...faces].sort((a, b) => b.area - a.area)) {
+    if (face.area < 1e-6) continue;
+    face.slope = slopes.find((s) => {
+      const dot = s[0] * face.n[0] + s[1] * face.n[1] + s[2] * face.n[2];
+      return dot > 0.993 * Math.hypot(...s) * face.area;
+    });
+    if (face.slope) for (let k = 0; k < 3; k++) face.slope[k] += face.n[k];
+    else slopes.push((face.slope = [...face.n]));
+  }
+  for (const s of slopes) {
+    const length = Math.hypot(...s);
+    for (let k = 0; k < 3; k++) s[k] /= length;
+  }
+  return faces.map((face) => face.slope);
+}
+
 /** Edges used by a single triangle of a roof mesh (x, z, height triples), as [x, height, z] pairs. */
 export function meshOutline(mesh) {
   const toWorld = (points, index) => [points[index], points[index + 2], points[index + 1]];
@@ -146,7 +194,7 @@ export function meshOutline(mesh) {
   return [...meshEdges.values()];
 }
 
-export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, purlins = false, stepWall = null, ctx = null) {
+export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, purlins = false, stepWall = null, ctx = null, fid = null) {
   const { batches } = getBuildingContext(ctx);
   const toWorld = (points, index) => [points[index], points[index + 2], points[index + 1]];
   const down = ([x, y, z]) => [x, y - 0.12, z];
@@ -154,6 +202,7 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
   const runs = roof.materialRuns ?? [];
   let runIndex = 0;
   const soffit = timber.clone().multiplyScalar(0.92);
+  const normals = slopeNormals(roof.mesh);
   for (let i = 0; i < roof.mesh.length; i += 9) {
     if (runs[runIndex]?.[0] === i / 9) runIndex++;
     const run = runs[runIndex];
@@ -170,7 +219,10 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
         const col = color(run[2]);
         return col.r <= Math.max(col.g, col.b) + 0.01;
       })();
-    topTri(batch, a, b, c, run && !(roof.pcrsTint && grey) ? color(run[2]) : shade, [uv(a), uv(b), uv(c)]);
+    const cover = coverOf(fid, a, b, c);
+    const sheet = cover ? batches[cover[0]] : batch, before = sheet.n;
+    topTri(sheet, a, b, c, cover ? cover[1] : run && !(roof.pcrsTint && grey) ? color(run[2]) : shade, [uv(a), uv(b), uv(c)]);
+    if (sheet.n === before + 3 && normals[i / 9]) sheet.faceLast(normals[i / 9]);
     // Keep the projecting roof visible from below at ground level.
     const underside = [down(a), down(b), down(c)];
     const cross = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
