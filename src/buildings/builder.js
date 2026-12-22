@@ -575,7 +575,8 @@ export function addSolarArray(ctx = null) {
     patch(u+.035,v+.028,u+1.045,v+.714,color(0x343d57).multiplyScalar(.84+.25*noise(i*5+j)),batches.paint,.109);
     for(const a of [.25,.50,.75])beam("iron",at(u+a,v+.05,.114),at(u+a,v+.70,.114),.008,0xabb3b9);
   }
-  for(const [x,z,h] of [[193.18,99.63,60.12],[196.82,100.81,59.82]]){
+  // Both stacks where the PCRS and the LiDAR have them, on the ridge side of each slope.
+  for(const [x,z,h] of [[191.4,99.55,60.12],[195.35,100.8,59.95]]){
     box("plaster",x,h-.32,z,.39,.68,.36,.45,0xc6c4b9);
     box("zinc",x,h+.022,z,.47,.086,.43,.45,0x626769);
   }

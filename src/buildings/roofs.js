@@ -797,7 +797,7 @@ export function repairRoofScans(scans) {
   const scan = scans?.BATIMENT0000000216583866;
   if (!scan) return;
   // The LiDAR mesh mixed both roofs at their common corner and raised a wing above the garage. Outlines
-  // from the Savoie PCRS 5 cm, planes from the LiDAR.
+  // from the Savoie PCRS 5 cm, planes from the LiDAR; the ridges are where the two planes meet.
   const gable = (planes, corners) => {
     const [nw, rn, ne, se, rs, sw] = corners.map(([x, z]) => [x, z, Math.min(...planes.map(([h, a, b]) => h + a * (x - 170) + b * (z - 40)))]);
     return [nw, rn, rs, nw, rs, sw, rn, ne, se, rn, se, rs].flat();
@@ -806,7 +806,7 @@ export function repairRoofScans(scans) {
     ...gable([[70.2216, 0.4137, 0.178], [70.5621, -0.4162, -0.1809]],
       [[165.55, 34.6], [171.6, 37.2], [178.05, 39.95], [174.05, 49.2], [167.6, 46.45], [161.55, 43.85]]),
     ...gable([[67.9677, 0.4487, 0.1836], [66.4593, -0.4296, -0.2166]],
-      [[166.4, 32.0], [170.8, 33.9], [175.2, 35.75], [173.65, 39.35], [169.25, 37.5], [164.85, 35.6]]),
+      [[166.4, 32.0], [171.029, 33.972], [175.2, 35.75], [173.65, 39.35], [169.403, 37.54], [164.85, 35.6]]),
   ];
   scan.fill = [];
   scan.overhang = true;

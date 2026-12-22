@@ -67,9 +67,11 @@ import {
 } from "./buildings/batch.js";
 import { removeCoveredFaces } from "./buildings/coveredFaces.js";
 import { bakeArchitectureAO } from "./buildings/architectureAO.js";
-import { cutReplacedWalls } from "./buildings/wallCuts.js";
+import { cutOpenings, cutReplacedWalls } from "./buildings/wallCuts.js";
+import { trimAtRoofs } from "./buildings/roofTrims.js";
 import { groundWalls } from "./buildings/wallFeet.js";
-import { bindPrimitives } from "./buildings/primitives.js";
+import { bindPrimitives, takeWindows } from "./buildings/primitives.js";
+import { setWindowsBack } from "./buildings/windowRecess.js";
 import { bindBuildings } from "./buildings/context.js";
 import { addBuildings, createContextBuildingSystem, loadLandmarks } from "./buildings/builder.js";
 import { extendRoofEaves } from "./buildings/roofEaves.js";
@@ -438,6 +440,8 @@ async function init() {
     }
 
     await phaseStep("assemblage");
+    const { windows, fixtures } = takeWindows();
+    const { openings, alone } = setWindowsBack(batches, windows, fixtures);
     if (batches.leafCards) coverWithLeaves(batches.hedge, batches.leafCards);
     const builtEntries = [];
     for (const [k, batch] of Object.entries(batches)) {
@@ -449,13 +453,17 @@ async function init() {
     await slice();
     const started = performance.now();
     const grounded = groundWalls(builtEntries, ground);
+    await slice();
+    const trimmed = trimAtRoofs(builtEntries);
+    await slice();
     const replaced = removeCoveredFaces(builtEntries);
     const cut = cutReplacedWalls(builtEntries);
     if (new URLSearchParams(location.search).has("debug")) {
-      console.info(`[walls] ${Math.round(grounded.length)} m carried down to the ground, ${Math.round(replaced.area)} m2 of covered faces removed, ` +
-        `${Math.round(cut.area)} m2 cut out behind panels, ${Math.round(performance.now() - started)} ms`);
+      console.info(`[walls] ${Math.round(grounded.length)} m carried down to the ground, ${trimmed.count} faces cut level with the roofs, ${trimmed.stacks} stacks set down, ${Math.round(replaced.area)} m2 of covered faces removed, ` +
+        `${Math.round(cut.area)} m2 cut out behind panels, ${openings.length} of ${windows.length} windows set in masonry, ${alone} without a wall, ${Math.round(performance.now() - started)} ms`);
     }
     bakeArchitectureAO(builtEntries, ground);
+    cutOpenings(builtEntries, openings);
     for (const { key, batch, geometry } of builtEntries) {
       await slice();
       const shadow = !["water", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass", "leafCards"].includes(key);

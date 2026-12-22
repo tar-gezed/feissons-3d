@@ -1724,7 +1724,11 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       const ret=segment(xz(G.at(u0,0,0)),xz(G.at(u0,0,D)),-1);
       facadePanel(ret,"plaster",0,ret.len,floor-.3,floor-.3,deck,deck,color(white));
       facadePanel(ret,"timber",0,ret.len,deck,deck,up(ret,0)-.05,up(ret,ret.len)-.05,color(ash));
-      for(const f of [.3,.72])openGlazing(back,back.len*f,deck+1.02,.86,1.95,0x7a5233,true);
+      for(const f of [.3,.72]){
+        // Under the slope of the roof, which comes down to one side.
+        const h=Math.min(1.95,up(back,back.len*f-.45)-deck-.3,up(back,back.len*f+.45)-deck-.3);
+        openGlazing(back,back.len*f,deck+.045+h/2,.86,h,0x7a5233,true);
+      }
       const post=G.at(W-.1,0,-.1),top=roofAt(post[0],post[2])-.2;
       box("timber",post[0],(floor+top)/2,post[2],.19,top-floor,.19,G.yaw,ash);
       beam("timber",G.at(u0,up(G,u0)-.55,.02),G.at(W-.1,up(G,W-.1)-.42,.02),.17,ash);
@@ -2064,7 +2068,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     openGlazing(annex,annex.len*.36,deck+.90,.82,1.72,wood,true);
     window(annex,.24,50.98,.64,.73,wood);
     door(annex,.30,44.63,.82,1.90,0x866751);
-    for(const f of [.21,.73])window(edges[14],f,48.18,.67,.85,wood);
+    window(edges[14],.73,48.18,.67,.85,wood); // the lean-to 165 covers the rest of this wall
     box("stone",-82.75,60.44,47.19,.42,1.19,.46,.06,0xa8a598);
     box("zinc",-82.75,61.09,47.19,.56,.11,.58,.06,0x737b76);
     break;

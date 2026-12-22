@@ -16,6 +16,21 @@ export function bindPrimitives({ batches, architecture, ground, anisotropy, phys
   _ctx = { batches, architecture, ground, anisotropy, physical };
 }
 
+// Windows drawn so far and the small pieces fixed on each façade line, for windowRecess.js.
+let windows = [], fixtures = new Map();
+export function takeWindows() {
+  const taken = { windows, fixtures };
+  windows = [];
+  fixtures = new Map();
+  return taken;
+}
+/** The vertices that `draw` adds to a batch. */
+function drawn(mat, draw) {
+  const batch = _ctx.batches[mat], from = batch.n;
+  draw();
+  return { batch, from, to: batch.n };
+}
+
 function assertBound() {
   if (!_ctx) throw new Error("buildings/primitives.js: call bindPrimitives(...) before using building primitives.");
   return _ctx;
@@ -147,7 +162,13 @@ export function facadePanel(edge, mat, x0, x1, y0a, y0b, y1a, y1b, shade, shift 
 
 export function fixtureBox(edge, mat, w, y, d, sx, sy, sz, shade) {
   const [x, , z] = edge.at(w, y, d);
-  box(mat, x, y, z, sx, sy, sz, edge.yaw, shade);
+  if (sx > 1.8 || sy > 2.4 || d + sz / 2 > 0.3 || (mat !== "timber" && mat !== "paint" && mat !== "glass")) {
+    box(mat, x, y, z, sx, sy, sz, edge.yaw, shade);
+    return;
+  }
+  const part = drawn(mat, () => box(mat, x, y, z, sx, sy, sz, edge.yaw, shade));
+  if (fixtures.has(edge)) fixtures.get(edge).push({ ...part, u: w, y, w: sx, h: sy, d: d + sz / 2 });
+  else fixtures.set(edge, [{ ...part, u: w, y, w: sx, h: sy, d: d + sz / 2 }]);
 }
 
 // Jambs, head and sill of an opening: the panes sit some 8 cm behind them and take their shadow.
@@ -160,20 +181,66 @@ function frameRing(edge, w, y, ww, hh, thick, front, wood) {
   }
 }
 
-export function windowFrame(edge, w, y, ww, hh, wood, shutters = false) {
-  frameRing(edge, w, y, ww, hh, 0.075, 0.13, wood);
-  fixtureBox(edge, "glass", w, y, 0.03, ww, hh, 0.034, 0x343e48);
-  fixtureBox(edge, "timber", w, y, 0.052, 0.047, hh, 0.04, wood);
-  fixtureBox(edge, "timber", w, y, 0.054, ww, 0.046, 0.04, wood);
-  fixtureBox(edge, "stone", w, y - hh * 0.5 - 0.065, 0.124, ww + 0.23, 0.09, 0.26, 0xaaa094);
-  if (shutters) {
-    for (const side of [-1, 1]) {
-      fixtureBox(edge, "timber", w + side * (ww * 0.73 + 0.06), y, 0.067, ww * 0.44, hh + 0.03, 0.082, wood);
-      for (const t of [-0.34, 0.31]) {
-        fixtureBox(edge, "timber", w + side * (ww * 0.73 + 0.06), y + hh * t, 0.13, ww * 0.44, 0.053, 0.026, wood);
-      }
-    }
+/** Remembers a window: joinery that goes into the wall, sill, pieces that stay on its face. */
+function setWindow(edge, u, y, ww, hh, thick, front, [joinery, sillShade, outside]) {
+  const { batches } = assertBound(), own = fixtures.get(edge)?.length ?? 0;
+  const at = { timber: batches.timber.n, glass: batches.glass.n, iron: batches.iron.n }, order = at.timber;
+  const range = () => Object.keys(at).map((mat) => {
+    const part = { batch: batches[mat], from: at[mat], to: batches[mat].n };
+    at[mat] = part.to;
+    return part;
+  });
+  joinery();
+  const window = { edge, u, y, w: ww + 2 * thick, h: hh + 2 * thick, front, order, joinery: range(), outside: [], sill: null };
+  if (sillShade != null) {
+    const d = 0.124, depth = 0.26;
+    window.sill = { ...drawn("stone", () => fixtureBox(edge, "stone", u, y - hh * 0.5 - 0.065, d, ww + 0.23, 0.09, depth, sillShade)), d0: d - depth / 2, d1: d + depth / 2 };
   }
+  if (outside) outside();
+  window.outside = range();
+  if (fixtures.has(edge)) fixtures.get(edge).length = own;
+  windows.push(window);
+}
+
+/** Plank door in its frame, `w` by `h` overall, its foot at `b`; two leaves when it is wide. */
+export function setDoor(edge, u, b, w, h, wood, depth = 0.06) {
+  const jamb = Math.min(0.07, w * 0.08), front = depth + 0.07, leaves = w > 1.35 ? 2 : 1;
+  setWindow(edge, u, b + h / 2, w, h, 0, front, [() => {
+    for (const s of [-1, 1]) fixtureBox(edge, "timber", u + (s * (w - jamb)) / 2, b + h / 2, front - 0.07, jamb, h, 0.14, wood);
+    fixtureBox(edge, "timber", u, b + h - jamb / 2, front - 0.07, w - 2 * jamb, jamb, 0.14, wood);
+    const inner = w - 2 * jamb, high = h - jamb, dark = color(wood).multiplyScalar(0.45);
+    fixtureBox(edge, "timber", u, b + high / 2, front - 0.075, inner, high, 0.05, dark);
+    for (let k = 0; k < leaves; k++) {
+      const leaf = inner / leaves, from = u - inner / 2 + leaf * k, n = Math.max(3, Math.round(leaf / 0.135));
+      for (let i = 0; i < n; i++) {
+        const tone = color(wood).multiplyScalar(0.93 + 0.14 * (((i * 7 + k * 3) % 5) / 4));
+        fixtureBox(edge, "timber", from + (leaf * (i + 0.5)) / n, b + high / 2 + 0.006, front - 0.045, leaf / n - 0.007, high - 0.012, 0.05, tone);
+      }
+      // Handle on the side of the closing stile.
+      const side = leaves === 1 || k === 0 ? 1 : -1;
+      fixtureBox(edge, "iron", from + leaf / 2 + side * (leaf / 2 - 0.09), b + Math.min(1.02, h * 0.5), front - 0.005, 0.045, 0.16, 0.03, 0x625951);
+    }
+  }, null]);
+}
+
+export function windowFrame(edge, w, y, ww, hh, wood, shutters = false) {
+  setWindow(edge, w, y, ww, hh, 0.075, 0.13, [
+    () => {
+      frameRing(edge, w, y, ww, hh, 0.075, 0.13, wood);
+      fixtureBox(edge, "glass", w, y, 0.03, ww, hh, 0.034, 0x343e48);
+      fixtureBox(edge, "timber", w, y, 0.052, 0.047, hh, 0.04, wood);
+      fixtureBox(edge, "timber", w, y, 0.054, ww, 0.046, 0.04, wood);
+    },
+    0xaaa094,
+    shutters && (() => {
+      for (const side of [-1, 1]) {
+        fixtureBox(edge, "timber", w + side * (ww * 0.73 + 0.06), y, 0.067, ww * 0.44, hh + 0.03, 0.082, wood);
+        for (const t of [-0.34, 0.31]) {
+          fixtureBox(edge, "timber", w + side * (ww * 0.73 + 0.06), y + hh * t, 0.13, ww * 0.44, 0.053, 0.026, wood);
+        }
+      }
+    }),
+  ]);
 }
 
 export function balcony(edge, w, y, span, shade) {
@@ -600,8 +667,12 @@ export function logWall(e, left, right, baseAt, topAt, front, seed, shade = 0xa8
 }
 
 export function openGlazing(e, w, y, ww, hh, shade, door = false) {
-  frameRing(e, w, y, ww, hh, 0.063, 0.15, shade);
-  fixtureBox(e, "glass", w, y, 0.045, ww, hh, 0.046, door ? 0x5f676b : 0x768c92);
-  fixtureBox(e, "timber", w, y, 0.074, 0.061, hh, 0.05, shade);
-  if (!door) fixtureBox(e, "stone", w, y - hh / 2 - 0.065, 0.14, ww + 0.23, 0.092, 0.23, 0xbeb3a0);
+  setWindow(e, w, y, ww, hh, 0.063, 0.15, [
+    () => {
+      frameRing(e, w, y, ww, hh, 0.063, 0.15, shade);
+      fixtureBox(e, "glass", w, y, 0.045, ww, hh, 0.046, door ? 0x5f676b : 0x768c92);
+      fixtureBox(e, "timber", w, y, 0.074, 0.061, hh, 0.05, shade);
+    },
+    door ? null : 0xbeb3a0,
+  ]);
 }

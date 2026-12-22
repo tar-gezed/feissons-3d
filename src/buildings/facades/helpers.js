@@ -1,5 +1,5 @@
 import { color, mix } from "../../core/utils.js";
-import { beam, bottomTri, box, chimneyHead, facadePanel, faceToward, fixtureBox, topTri, windowFrame } from "../primitives.js";
+import { beam, bottomTri, box, chimneyHead, facadePanel, faceToward, fixtureBox, setDoor, topTri, windowFrame } from "../primitives.js";
 
 export function face(site, x, z) {
   return faceToward(site, [x, z]);
@@ -97,8 +97,7 @@ export function boardSkirt(e, spans, shade, { drop = 0.45, width = 0.17, depth =
 }
 
 export function door(e, f, b, w, h, wood = 0x755744, depth = 0.06) {
-  fixtureBox(e, "timber", e.len * f, b + h / 2, depth, w, h, 0.14, wood);
-  fixtureBox(e, "iron", e.len * f + w * 0.32, b + h * 0.49, depth + 0.085, 0.06, 0.11, 0.04, 0x625951);
+  setDoor(e, e.len * f, b, w, h, wood, depth);
 }
 
 export function chimney(x, z, y, shade) {

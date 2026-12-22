@@ -1,4 +1,5 @@
-"""Checks the walls of the whole village in the built page (dist/): no wall behind another one, none that ends in the air.
+"""Checks the buildings of the whole village in the built page (dist/): no wall behind another one, none that ends in
+the air, nothing that comes out of a roof, no chimney above its roof, no window behind its wall.
 
     python tools/review/check_walls.py        exits with 1 and lists the places when a limit is passed
 
@@ -17,7 +18,11 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 WALLS = {"plaster", "aged", "limed", "masonry", "block", "boards", "stone", "cleanPlaster"}
 VILLAGE = 420
-LIMITS = {"touching (under 9 cm)": 106, "plates (9 to 45 cm)": 256, "hanging edges": 8}
+LIMITS = {
+    "touching (under 9 cm)": 102, "plates (9 to 45 cm)": 254, "hanging edges": 8,
+    # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
+    "pieces through a roof": 292, "stacks above their roof": 20, "windows behind a wall": 15,
+}
 
 
 def main() -> int:
@@ -31,6 +36,7 @@ def main() -> int:
         page.wait_for_function("window.alpine?.ready && window.alpine?.stage2Ready", timeout=180000)
         places = json.loads(page.evaluate(stacked))["places"]
         edges = json.loads(page.evaluate(hanging))
+        pierced, lifted, blind = [json.loads(page.evaluate((here / f"{name}.js").read_text(encoding="utf8"))) for name in ("through_roofs", "floating_stacks", "blind_windows")]
         browser.close()
     found = {name: [] for name in LIMITS}
     for name, area, gap, y, x, z, *_ in places:
@@ -40,6 +46,15 @@ def main() -> int:
             found["touching (under 9 cm)" if gap < 0.09 else "plates (9 to 45 cm)"].append((area, f"{' < '.join(pair)}, {gap * 100:.0f} cm, at {x:.0f},{y:.0f},{z:.0f}"))
     for name, length, x, y, z, *_, gap in edges:
         found["hanging edges"].append((length, f"{name.split(',')[2]}, {gap:.2f} m above the ground, at {x:.0f},{y:.0f},{z:.0f}"))
+    for name, _count, out, x, y, z in pierced:
+        if "hedge" not in name:
+            found["pieces through a roof"].append((1, f"{name}, {out:.2f} m out, at {x:.0f},{y:.0f},{z:.0f}"))
+    for name, _count, gap, x, y, z in lifted:
+        if name != "alpine-fog":
+            found["stacks above their roof"].append((1, f"{name}, {gap:.2f} m, at {x:.0f},{y:.0f},{z:.0f}"))
+    for name, _count, gap, x, y, z, *_ in blind:
+        if name in WALLS:
+            found["windows behind a wall"].append((1, f"{name}, {gap:.2f} m, at {x:.0f},{y:.0f},{z:.0f}"))
     failed = False
     for name, items in found.items():
         total = sum(size for size, _ in items)

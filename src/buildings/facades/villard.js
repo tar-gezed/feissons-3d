@@ -1640,8 +1640,8 @@ export function buildVillardFacade(model, _site, _ctx) {
     fx(1.5,"timber",-11.55,.06,2.9,.12,.12,0xcf7468);
     fx(5.05,"plaster",-11.55,.03,.75,.85,.05,0xf4f2ec);
     win(5.05,-11.55,.5,.62,0x6b4a36);
-    fx(5.45,"timber",-9.35,.06,.86,.95,.06,0x6e4a33);
-    for(let r=0;r<8;r++)fx(5.45,"timber",-9.74+r*.11,.095,.74,.05,.02,0x8a6044);
+    fx(5.45,"timber",-10.0,.06,.86,.95,.06,0x6e4a33);
+    for(let r=0;r<8;r++)fx(5.45,"timber",-10.39+r*.11,.095,.74,.05,.02,0x8a6044);
     // Upper balcony: door with its fan light, honey window.
     const deck=-12.2;
     fx(7.62,"timber",deck+.98,.06,.95,1.96,.12,0xa5613f);
