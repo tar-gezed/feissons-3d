@@ -247,11 +247,13 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
       const bakedTrees = [];
       surveyedTileCounts.clear();
 
+      // At the end of October one garden tree in six has shed nearly all its leaves.
+      const late = (x, z, type) => (type === 1 && Math.hypot(x + 36, z - 35) < 700 && noise(x * 0.613 + z * 2.137) < 0.16 ? 3 : type);
       const place = (x, z, h, rawType, major, minor, bearing) => {
         if (baked) {
           const known = recognizedTree(x, z);
           if (known?.type < 0) return;
-          const tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known ? known.type : bakedTreeType(x, z, rawType), major, minor);
+          const tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known ? known.type : late(x, z, bakedTreeType(x, z, rawType)), known?.crown ?? major, known?.crown ?? minor);
           bakedTrees.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
           return;
         }
@@ -312,8 +314,8 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
         for (const [x, z, radius, h, shade] of SHRUBS) {
           bakedTrees.push(describeShrub(x, z, ground(x, z) - 0.06, radius, h, shrubTone(shade)));
         }
-        for (const [x, z, h, crown, hue, bright] of GARDEN_TREES) {
-          bakedTrees.push({ ...describeTree(x, z, ground(x, z) - 0.12, h, 1, crown, crown), hue, bright });
+        for (const [x, z, h, crown, hue, bright, type = 1] of GARDEN_TREES) {
+          bakedTrees.push({ ...describeTree(x, z, ground(x, z) - 0.12, h, type, crown, crown), hue, bright });
         }
         workerCanopy = createCanopyMap();
         for (const tree of bakedTrees) workerCanopy.add(tree);

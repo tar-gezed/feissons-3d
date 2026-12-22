@@ -29,20 +29,36 @@ export const SHRUBS = [
 export const shrubTone = (shade) =>
   ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12] })[shade];
 
-// Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, -1 none), hue, brightness.
+// Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
+// 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [273.4, 13.4, 3, 0.75, 0.5], // ash by the workshop of 119
+  [248.6, 10.6, 0, 0.2, 0.55, 8], // blue spruce below 119
+  [217, 29, 1, 0.66, 0.8], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
+  [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
+  [31.4, 56.6, 1, 1, 0.45, 4.2], // maple over the drive of 124
+  [-78.6, -117.4, 0, 0.5, 0.7, 6.4], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
+  [-167, -75, 3, 0.2, 0.3], // cherry tree beside 70
+  [91, 221, 1, 0.72, 0.6], [91, 237, 3, 0.7, 0.6], [75, 211, 1, 0.8, 0.8], [71.2, 209, 1, 0.5, 0.6], // gardens of 84
+  [37, 219, 3, 0.6, 0.4], [31, 211, 3, 0.4, 0.4], [53, 195, 3, 0.4, 0.6], [21, 189, 3, 0.45, 0.6], [19, 197, 1, 0.45, 0.6],
+  [-77, -45, 1, 0.84, 0.8], [-57, -33, 0, 0.3, 0.4], // above 59
+  [199, 57, 1, 0.78, 0.55], // birches behind 83
+  [-215, -117, 3, 0.3, 0.6], [-193, -117, 3, 0.3, 0.4], [-225.4, -128.6, 3, 0.8, 0.8], // hill of 109
   [-190.6, -142.6, 1, 0.62, 1], [-192.6, -152.6, 1, 0.64, 0.95], // golden ash of 109
-  [199.4, 56.6, 1, 0.7, 0.9], // tall yellow birch behind 83
-  [248.6, 10.6, 1, 0.5, 1], // willow of 71
   [73.8, 179.8, -1, 0, 0], // nothing in front of 82
   [180.6, 34.6, -1, 0, 0], // the apple tree of 122, 4 m off: see GARDEN_TREES
 ];
 export function recognizedTree(x, z) {
-  const found = RECOGNIZED.find((t) => Math.hypot(t[0] - x, t[1] - z) < 1);
-  return found && { type: found[2], hue: found[3], bright: found[4] };
+  const found = RECOGNIZED.find((t) => Math.hypot(t[0] - x, t[1] - z) < 1.2);
+  return found && { type: found[2], hue: found[3], bright: found[4], crown: found[5] };
 }
 
-// Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness.
+// Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
-  [176.5, 32.5, 5.6, 6.2, 0.34, 0.7], // apple tree in the yard of 122
+  [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 3], [181, 35, 6, 7.2, 0.34, 0.6, 3], // old apple trees in the yard of 122
+  [187.7, 35.9, 6.5, 5.6, 0.8, 0.7], // apple tree in front of shed 45
+  // Weeping willow over the fountain: several models in one, for the thickness of its curtains.
+  [262, 16.4, 8.6, 8.8, 0.22, 0.9, 4], [262.1, 16.3, 8.1, 9.4, 0.12, 0.8, 4], [261.9, 16.5, 7.4, 8.2, 0.34, 0.9, 4], [262, 16.6, 8.4, 7.6, 0.2, 0.7, 4],
+  [-179, -79.6, 8, 3.6, 0.55, 0.8], // birch beside 70
+  [91.4, -42.8, 5.4, 4.2, 0.2, 0.3, 3], // cherry tree at the corner of 92
 ];

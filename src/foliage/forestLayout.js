@@ -16,16 +16,20 @@ export const TREE_SPECIES = [
   { kind: "larch", width: 0.44 },
   { kind: "larch", width: 0.5 },
   { kind: "broad", width: 1.02 }, // bush
+  { kind: "broad", width: 0.8 }, // almost leafless
+  { kind: "broad", width: 0.92 }, // weeping willow
 ];
 const BY_TYPE = [
   [0, 1, 2], // spruce, fir
   [3, 4, 5, 6], // broadleaf
   [7, 8], // larch
+  [10], // almost leafless
+  [11], // weeping willow
 ];
 const BUSH = 9;
 // Bytes 0-7 of an instance: species, width ratio, yaw, brightness, hue, sun height, crowding, mirror.
 export const INSTANCE_BYTES = 8;
-export const SPECIES_STEP = 28;
+export const SPECIES_STEP = 23;
 export const WIDTH_RANGE = 2.55;
 
 const hash = (x, z, k) => {
@@ -109,8 +113,8 @@ export function describeTree(x, z, y, h, type, major, minor) {
     species,
     ratio,
     crown: TREE_SPECIES[species].width * ratio * h,
-    pointed: type !== 1,
-    kind: type,
+    pointed: type === 0 || type === 2,
+    kind: type === 2 ? 2 : type ? 1 : 0,
   };
 }
 

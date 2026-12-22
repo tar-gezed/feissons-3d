@@ -30,7 +30,7 @@ vec2 frameUv(vec3 d, vec3 eye, vec3 p) {
 }
 
 void main() {
-  int species = int(aTraitA.x * 255. / 28. + .5);
+  int species = int(aTraitA.x * 255. / 23. + .5);
   vTreeSpecies = species;
   float h = aPlace.w, w = h * aTraitA.y * 2.55;
   vec3 base = (modelMatrix * vec4(aPlace.xyz, 1.)).xyz;

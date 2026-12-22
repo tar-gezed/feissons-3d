@@ -151,10 +151,26 @@ def leaf_shapes(c, axis, n, length, width, fold):
 
 
 def make_broad(sp):
+    if sp.get("form") == "willow":
+        seg, strands, rng = tm.willow_skeleton(sp)
+        V, _, F = tm.tubes(*(np.array([s[k] for s in seg]) for k in range(4)), 7)
+        mesh_object("wood", V, F, "bark", smooth=True)
+        a, b = strands[:, :-1].reshape(-1, 3), strands[:, 1:].reshape(-1, 3)
+        V, _, F = tm.tubes(a, b, np.full(len(a), 0.0006), np.full(len(a), 0.0005), 3)
+        mesh_object("shoots", V, F, "bark")
+        c, ax, n, s = tm.willow_leaves(strands, rng, sp["leaves"], sp["leaf"])
+        V, F = leaf_quads(c, ax, n, s * 1.5, s * 0.36, 0.2)
+        k = np.clip(rng.normal(1.05, 0.18, len(c)), 0.6, 1.6)[:, None]
+        mesh_object("leaves", V, F, "broad", np.repeat(k * (1 + rng.normal(0, 0.08, (len(c), 1)) * np.array([[1.3, 0.4, 0.0]])), 4, 0))
+        return
     P, par, rad, depth, rng = tm.broad_skeleton(sp)
     i = np.arange(1, len(P))
     V, _, F = tm.tubes(P[par[i]], P[i], rad[par[i]], rad[i], 6)
     mesh_object("wood", V, F, "bark", smooth=True)
+    if sp.get("twigs"):
+        a, b = tm.fine_twigs(P, depth, rng, sp["twigs"])
+        V, _, F = tm.tubes(a, b, np.full(len(a), 0.00060), np.full(len(a), 0.00025), 3)
+        mesh_object("shoots", V, F, "bark")
     cyc = sp["base"] + (1 - sp["base"]) * 0.52
     c, n, s = tm.broad_leaves(P, depth, rng, sp["width"], cyc, sp.get("leaves", 38000), sp.get("leaf", 0.0096))
     V, F = leaf_quads(c, rng.normal(size=c.shape), n, s * 1.25, s, 0.35)

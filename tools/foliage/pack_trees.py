@@ -117,6 +117,18 @@ def cards():
         print(p.name, p.stat().st_size // 1024, q.stat().st_size // 1024, "KB")
 
 
+def opaque_spots(count=24):
+    """Places of the broadleaf atlas (uv) in the middle of a well-lit leaf, for the leaves drawn one by one."""
+    im = np.asarray(Image.open(TEX / "tree_card_broad.webp").convert("RGBA")).astype(np.float32) / 255
+    solid = cv2.erode(im[..., 3], np.ones((13, 13))) > 0.97
+    solid[: SIZE // 16 + 8] = False
+    y, x = np.nonzero(solid)
+    lum = cv2.blur(im[..., 1], (9, 9))[y, x]
+    keep = np.flatnonzero((lum > np.percentile(lum, 70)) & (lum < np.percentile(lum, 97)))
+    keep = np.random.default_rng(4).choice(keep, count)
+    return np.stack([(x[keep] + 0.5) / SIZE, (y[keep] + 0.5) / SIZE], 1)
+
+
 def meshes():
     head, blob = [], b""
 
@@ -127,12 +139,13 @@ def meshes():
         blob += a.tobytes()
         return at
 
+    spots = opaque_spots()
     for sp in tm.SPECIES:
         entry = dict(name=sp["name"], kind={"conifer": "conifer", "broad": "broad", "larch": "larch"}[sp["kind"]], width=sp["width"])
         if sp["kind"] == "broad":
-            lods = dict(near=tm.realtime_broad(sp, 2500, 0.62, 5, 0.0013), mid=tm.realtime_broad(sp, 1000, 0.90, 3, 0.0026), cast=tm.realtime_broad(sp, 210, 1.55, 3, 0.0040))
+            lods = dict(near=tm.realtime_broad(sp, 4400, 0.50, 5, 0.0013, spots), mid=tm.realtime_broad(sp, 1700, 0.74, 3, 0.0026, spots), cast=tm.realtime_broad(sp, 210, 1.55, 3, 0.0040, spots))
         else:
-            lods = dict(near=tm.realtime_conifer(sp, 1, 1.0, 6), mid=tm.realtime_conifer(sp, 2, 1.12, 4), cast=tm.realtime_conifer(sp, 3, 1.2, 3))
+            lods = dict(near=tm.realtime_conifer(sp, 1, 1.0, 6, dense=True), mid=tm.realtime_conifer(sp, 2, 1.12, 4), cast=tm.realtime_conifer(sp, 3, 1.2, 3))
         for lod, m in lods.items():
             nv = len(m["p"])
             entry[lod] = dict(
@@ -155,8 +168,8 @@ def meshes():
 
 if "--skip-impostors" not in sys.argv:
     impostors()
-meshes()
 cards()
+meshes()
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_assets as ba  # noqa: E402

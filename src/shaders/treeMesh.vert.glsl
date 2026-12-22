@@ -1,5 +1,5 @@
 // Real-time tree (foliage/bakedTrees.js): replaces <begin_vertex>'s position and normal.
-int species = int(aTraitA.x * 255. / 28. + .5);
+int species = int(aTraitA.x * 255. / 23. + .5);
 vTreeSpecies = species;
 float tH = aPlace.w, tW = tH * aTraitA.y * 2.55;
 vec3 tBase = (modelMatrix * vec4(aPlace.xyz, 1.)).xyz;

@@ -18,6 +18,9 @@ SPECIES = [
     dict(name="larch_b", kind="larch", seed=67, width=0.50, base=0.05),
     # Garden shrubs (lilac, hazel, cotoneaster): several stems from the ground, leaves down to the grass.
     dict(name="bush", kind="broad", seed=71, width=1.02, base=0.0, top=0.42, leaves=52000, leaf=0.0165),
+    # Late October in the orchards: old fruit trees and ashes with a few leaves left on fine twigs.
+    dict(name="bare", kind="broad", seed=83, width=0.80, base=0.14, top=0.52, leaves=2600, leaf=0.0085, twigs=3),
+    dict(name="willow", kind="broad", form="willow", seed=97, width=0.92, base=0.16, leaves=78000, leaf=0.0130),
 ]
 
 
@@ -26,6 +29,59 @@ def norm(v):
 
 
 # ---------------------------------------------------------------- broadleaf skeleton
+def fine_twigs(P, depth, rng, per_tip):
+    """Last shoots of a leafless crown: a few thin segments fanning out of every tip."""
+    tips = np.where(depth <= 2)[0]
+    tips = np.repeat(tips[P[tips, 1] > 0.12], per_tip)
+    out = norm(P[tips] - np.array([0, 0.35, 0]))
+    d = norm(out * 0.7 + np.array([0, 0.45, 0]) + rng.normal(size=(len(tips), 3)) * 0.6)
+    return P[tips], P[tips] + d * rng.uniform(0.018, 0.050, (len(tips), 1))
+
+
+def willow_skeleton(sp):
+    """Weeping willow: a short trunk, arching limbs, and curtains of hanging shoots (one polyline each)."""
+    rng = np.random.default_rng(sp["seed"])
+    w = sp["width"] / 2
+    seg = []
+    strands = []
+    trunk = [np.array([0.006 * np.sin(k), y, 0.008 * np.cos(k * 1.7)]) for k, y in enumerate(np.linspace(0, 0.34, 8))]
+    for a, b, k in zip(trunk[:-1], trunk[1:], range(7)):
+        seg.append((a, b, 0.028 - 0.0018 * k, 0.026 - 0.0018 * k))
+    for i in range(26):
+        az = i * 2.39996 + rng.normal() * 0.2
+        o = trunk[3 + i % 5]
+        reach = w * rng.uniform(0.35, 1.0)
+        rise = rng.uniform(0.40, 0.64) * (1.08 - 0.42 * reach / w)
+        d = np.array([np.cos(az), 0, np.sin(az)])
+        t = np.linspace(0, 1, 10)
+        sway = np.array([-d[2], 0, d[0]]) * rng.normal() * 0.05
+        q = o + d * (reach * t ** 0.9)[:, None] + np.array([0, 1, 0]) * (rise * np.sin(t * np.pi * 0.66) / np.sin(np.pi * 0.5))[:, None] + sway * np.sin(t * 5)[:, None]
+        for k in range(9):
+            r = 0.0095 * (1 - t[k]) ** 0.9 + 0.0010
+            seg.append((q[k], q[k + 1], r, r * 0.86))
+        for _ in range(46):
+            k = rng.uniform(0.05, 1) ** 0.6 * 8.99
+            a = q[int(k)] + (q[int(k) + 1] - q[int(k)]) * (k % 1)
+            out = norm(d + rng.normal(size=3) * 0.7) * np.array([1, 0.2, 1])
+            low = rng.uniform(0.03, 0.22) + (0.14 if rng.random() < 0.25 else 0)
+            fall = max(0.10, a[1] - low) * rng.uniform(0.75, 1.0)
+            s = np.linspace(0, 1, 9)
+            strands.append(a + out * (0.075 * (1 - np.exp(-s * 4)))[:, None] + np.array([0, 1, 0]) * (0.055 * np.sin(np.minimum(1, s * 3.2) * np.pi))[:, None] - np.array([0, 1, 0]) * (fall * s ** 1.25)[:, None] + rng.normal(size=3) * 0.012 * s[:, None])
+    return seg, np.array(strands), rng
+
+
+def willow_leaves(strands, rng, count, size):
+    """Narrow leaves along the shoots: centres, axes, normals, lengths."""
+    long = np.linalg.norm(strands[:, -1] - strands[:, 0], axis=1) ** 1.3
+    i = rng.choice(len(strands), count, p=long / long.sum())
+    s = rng.uniform(0.02, 1, count) * 7.99
+    k = s.astype(int)
+    a, b = strands[i, k], strands[i, k + 1]
+    c = a + (b - a) * (s % 1)[:, None] + rng.normal(size=(count, 3)) * 0.0045
+    ax = norm(norm(b - a) * 0.8 + rng.normal(size=(count, 3)) * 0.24)
+    return c, ax, norm(rng.normal(size=(count, 3)) + np.array([0, 0.3, 0])), size * rng.uniform(0.7, 1.25, count)
+
+
 def broad_skeleton(sp):
     rng = np.random.default_rng(sp["seed"])
     w = sp["width"] / 2
@@ -295,15 +351,48 @@ def bark(out, P0, P1, r0, r1, sides, vis):
     out.add(V, N, np.stack([u, v], 1), C, F)
 
 
-def realtime_broad(sp, cards, scale, sides, min_radius):
-    P, par, rad, depth, rng = broad_skeleton(sp)
+def leaf_mesh(out, c, ax, n, size, slender, uvs, vis, cyc, rng):
+    """Leaves one by one, for the crowns where each of them shows: a rhombus on an opaque spot of the atlas."""
+    bx = np.cross(n, ax)
+    s = np.broadcast_to(size, len(c))[:, None] * 0.5
+    V = np.stack([c - ax * s, c + bx * s * slender - ax * s * 0.15, c + ax * s, c - bx * s * slender - ax * s * 0.15], 1)
+    UV = np.repeat(uvs[rng.integers(len(uvs), size=len(c))], 4, 0)
+    N = norm(n[:, None] * 0.55 + norm(V - np.array([0, cyc - 0.16, 0])) * 0.65)
+    C = np.stack([np.repeat(vis, 4), np.full(len(c) * 4, 0.8), np.repeat(rng.uniform(0.05, 0.45, len(c)), 4)], 1)
+    F = np.arange(len(c))[:, None] * 4 + np.array([[0, 1, 2, 0, 2, 3]])
+    out.add(V.reshape(-1, 3), N.reshape(-1, 3), UV, C, F.reshape(-1, 3))
+    return out.done()
+
+
+def realtime_broad(sp, cards, scale, sides, min_radius, leaf_uv=np.array([[0.25, 0.3]])):
     cyc = sp["base"] + (1 - sp["base"]) * 0.52
-    leaves, _, _ = broad_leaves(P, depth, rng, sp["width"], cyc, count=30000)
     out = MeshOut()
-    i = np.arange(1, len(P))
-    i = i[rad[i] > min_radius]
-    # Every other node is enough for the eye: chain long limbs two by two.
-    bark(out, P[par[i]], P[i], rad[par[i]], rad[i], sides, visibility(P[i], leaves) * 0.8 + 0.1)
+    if sp.get("form") == "willow":
+        seg, strands, rng = willow_skeleton(sp)
+        leaves = willow_leaves(strands, rng, 30000, 0.01)[0]
+        a, b = np.array([s[0] for s in seg]), np.array([s[1] for s in seg])
+        bark(out, a, b, np.array([s[2] for s in seg]), np.array([s[3] for s in seg]), sides + 1, visibility(b, leaves) * 0.8 + 0.1)
+        count, k = {0: (15000, 1.6), 1: (5600, 2.5), 2: (1500, 4.2)}[0 if scale < 0.6 else 1 if scale < 1 else 2]
+        c, ax, n, s = willow_leaves(strands, rng, count, sp["leaf"])
+        return leaf_mesh(out, c, ax, n, s * k, 0.21, leaf_uv, 0.35 + 0.65 * visibility(c, leaves), cyc, rng)
+    else:
+        P, par, rad, depth, rng = broad_skeleton(sp)
+        leaves, _, _ = broad_leaves(P, depth, rng, sp["width"], cyc, count=30000)
+        i = np.arange(1, len(P))
+        few = sp.get("twigs", 0)
+        i = i[rad[i] > (min_radius * 0.6 if few else min_radius)]
+        bark(out, P[par[i]], P[i], rad[par[i]], rad[i], sides, visibility(P[i], leaves) * (0.3 if few else 0.8) + (0.6 if few else 0.1))
+        if few:
+            # Leafless crown: its shoots are drawn one by one, a handful of leaf clumps stay.
+            if scale < 1:
+                a, b = fine_twigs(P, depth, rng, few if scale < 0.6 else 1)
+                r = np.full(len(a), 0.00052 if scale < 0.6 else 0.0010)
+                bark(out, a, b, r, r * 0.5, 3, np.full(len(a), 0.85))
+            count, k = {0: (4800, 1.2), 1: (1700, 2.2), 2: (260, 4.0)}[0 if scale < 0.6 else 1 if scale < 1 else 2]
+            c, ax, n = broad_leaves(P, depth, rng, sp["width"], cyc, count=count, size=sp["leaf"])
+            ax = norm(np.cross(rng.normal(size=c.shape), rng.normal(size=c.shape)))
+            n = norm(np.cross(ax, rng.normal(size=c.shape)))
+            return leaf_mesh(out, c, ax, n, sp["leaf"] * k * rng.uniform(0.7, 1.2, len(c)), 0.6, leaf_uv, visibility(c, leaves), cyc, rng)
     # Evenly spread clump centres (farthest-point sampling on the leaf cloud).
     pool = leaves[rng.integers(len(leaves), size=12000)]
     pick = [0]
@@ -314,7 +403,8 @@ def realtime_broad(sp, cards, scale, sides, min_radius):
         d = np.minimum(d, np.linalg.norm(pool - pool[k], axis=1))
     c = pool[pick]
     outw = norm(c - np.array([0, cyc - 0.10, 0]))
-    n = norm(outw * 0.75 + np.array([0, 0.45, 0]) + rng.normal(size=c.shape) * 0.50)
+    # Clumps face every way, a little more outwards: level cards seen from below read as fronds.
+    n = norm(outw * 0.40 + rng.normal(size=c.shape) * 0.62)
     ax = norm(np.cross(n, rng.normal(size=c.shape)))
     bx = np.cross(n, ax)
     s = CARD_R * scale * rng.uniform(0.85, 1.2, len(c))[:, None]
@@ -331,7 +421,7 @@ def realtime_broad(sp, cards, scale, sides, min_radius):
     return out.done()
 
 
-def realtime_conifer(sp, every, scale, sides):
+def realtime_conifer(sp, every, scale, sides, dense=False):
     larch = sp["kind"] == "larch"
     rng = np.random.default_rng(sp["seed"] + 5)
     ys = np.linspace(0, 1, 12)
@@ -344,7 +434,12 @@ def realtime_conifer(sp, every, scale, sides):
     br = conifer_branches(sp)
     pts = np.concatenate([[np.array([0, y, 0]) + branch_frame(az, pi)[:, 0] * L * t for t in (0.3, 0.55, 0.8, 0.95)] for y, az, pi, L, _ in br])
     ts = np.array([FROND[0], 0.36, 0.72, FROND[1]])
-    for y, az, pitch, L, proto in br[::every]:
+    rows_of = list(br[::every])
+    if dense:
+        # Close up, a second set of shorter boughs fills the gaps between the whorls.
+        rows_of += [(max(0.02, y - rng.uniform(0.004, 0.016)), az + rng.uniform(0.5, 1.6), pi + rng.normal() * 0.10, L * rng.uniform(0.55, 0.85), int(rng.integers(6))) for y, az, pi, L, _ in br]
+    for y, az, pitch, L, proto in rows_of:
+        proto = int(proto)
         L = L * scale
         M = branch_frame(az, pitch) * L
         o = np.array([np.interp(y, ys, ax[:, 0]), y, np.interp(y, ys, ax[:, 2])])

@@ -234,10 +234,14 @@ export function createBakedTreeSystem({
           "vec2 tTexel=fwidth(vTreeUv)*2048.;",
           "float tMip=max(0.,log2(max(tTexel.x,tTexel.y)));",
           "if(tBark)tCard.a=1.;else tCard.a*=1.+tMip*tMipCover;",
+          // A card seen from its edge smears into a long blade: it fades out before that.
+          kind === "broad"
+            ? "if(!tBark)tCard.a*=smoothstep(.10,.34,abs(dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normalize(vViewPosition))));"
+            : "",
           // Once the gaps between the leaves are smaller than a pixel, their share is drawn at random:
           // a fixed threshold would close them and turn each card into one giant leaf.
           "float tLoose=tBark?0.:smoothstep(.6,2.2,tMip);",
-          "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):vTreeTint.rgb*tNearTone*mix(.93,1.13,vTreeCard.z*2.)),tCard.a);",
+          "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):vTreeTint.rgb*tNearTone*mix(vec3(1.08,.93,.88),vec3(.98,1.17,1.10),vTreeCard.z*2.)),tCard.a);",
         ].join("\n"),
         alphaTestChunk: [
           "if(uA2c>.5){diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);diffuseColor.a=mix(diffuseColor.a,saturate(tCard.a),tLoose);if(diffuseColor.a<=0.)discard;}",
