@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mix, smooth, seedRandom } from "../core/utils.js";
 import { quality } from "../core/quality.js";
+import { foliageCard } from "../foliage/foliageCards.js";
 import { groundLayersUniform } from "../core/textureArray.js";
 import { patchShaderSource } from "../core/threeCompat.js";
 import { assetUrl, sunDirection } from "../world/grids.js";
@@ -160,6 +161,24 @@ const glassFragment = [
   "diffuseColor.rgb *= mix(vec3(0.18, 0.22, 0.27), vec3(0.85), smoothstep(0.45, 0.90, glassLuma));",
 ].join("\n");
 
+// What the panes mirror (desktops with `groundLayers`): the sky, its clouds and the mountains, sharp.
+export const mirrorUniform = { value: null };
+const mirrorLightsEnd = [
+  // Old panes are never quite flat.
+  "vec3 gWave=sin(vWorld.yzx*vec3(2.1,1.7,1.9)+vWorld.zxy*3.3)*.006;",
+  "vec3 gReflectW=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix)+gWave;",
+  "float gFresnel=.20+.80*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);",
+  "reflectedLight.indirectSpecular=min(textureCube(uMirror,gReflectW).rgb,vec3(4.))*gFresnel*1.25;",
+  "reflectedLight.indirectDiffuse*=.55;",
+].join("\n");
+const mirror = (key) => ({
+  key: key + " mirror",
+  uniforms: { uMirror: mirrorUniform },
+  declarations: "uniform samplerCube uMirror;",
+  colorFragment: glassFragment,
+  lightsEnd: mirrorLightsEnd,
+});
+
 const glassLightsEnd = [
   "float gFresnel = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);",
   "vec3 gReflectW = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);",
@@ -208,6 +227,21 @@ sSlope=(sGrain.gb-.5)*.40;`,
 diffuseColor.rgb*=(.80+.40*sTone.g)*(.88+.24*sDrip.a)*vec3(1.18,1.04,1.0);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.38);`,
   },
+  // Vertical (or horizontal) boards of the façades: the texture coordinates are metres along the wall.
+  boards: {
+    fragment: `${surfaceUV}
+vec2 bP=vMapUv/vec2(.44,.39),bX=dFdx(bP),bY=dFdy(bP);
+float bDet=bX.x*bY.y-bX.y*bY.x;
+sAcross=normalize((dFdx(vWorld)*bY.y-dFdy(vWorld)*bX.y)*(bDet<0.?-1.:1.)+1e-6);
+vec2 bT=bP*.5;
+bT.y+=fract(sin(floor(bT.x)*12.9898+floor(vWorld.x*.05)*4.1)*43758.5453);
+vec4 bW=textureGrad(uGroundLayers,vec3(bT,6.),bX*.5,bY*.5);
+diffuseColor.rgb=diffuse*textureLod(map,vMapUv,9.).rgb*(.62+1.40*bW.r)*mix(.22,1.,bW.b)*mix(vec3(1.),vec3(.50,.40,.34),bW.a);
+diffuseColor.rgb*=.86+.28*sTone.g;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.30);
+sSlope=vec2((bW.g-.5)*2.4,0.);`,
+    normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
+  },
   mineral: {
     fragment: `${surfaceUV}
 diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.4,.9,sTone.r));`,
@@ -233,6 +267,21 @@ function surfaceDetail(kind) {
     lightsEnd: surfaceBounce,
   };
 }
+
+// Leaf clumps of the hedges and bushes (foliage/leafCover.js): the vertex colour gives the hue, the
+// card its light and dark leaves.
+const leafMaterial = ({ albedo, normal }) =>
+  physical(
+    { map: albedo, normalMap: normal, roughness: 0.78, alphaTest: 0.42, vertexColors: true, side: T.DoubleSide },
+    {
+      key: "leaf cover",
+      fragment: `vec2 lTexel=fwidth(vMapUv)*2048.;
+float lLight=dot(sampledDiffuseColor.rgb,vec3(.33));
+diffuseColor=vec4(diffuse*(.12+lLight*8.5),sampledDiffuseColor.a*(1.+max(0.,log2(max(lTexel.x,lTexel.y)))*.20));`,
+      lightsEnd: `float lThrough=pow(saturate(dot(-geometryViewDir,directionalLights[0].direction)),2.);
+reflectedLight.directDiffuse+=directionalLights[0].color*alpineSunShadow*diffuseColor.rgb*vec3(1.1,1.,.4)*lThrough*.18;`,
+    }
+  );
 
 export async function materials({ anisotropy, groundDetail, roadDetailUniforms, renderer = null }) {
   const maps = Object.fromEntries(
@@ -309,11 +358,14 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     diffuseColor.rgb*=mix(vec3(.64,.73,.61),vec3(1.29,1.26,1.04),smoothstep(.26,.76,canopy*.64+foliage*.36));
   `,
   };
+  const leaves = quality.bakedTrees && quality.groundLayers ? await foliageCard("broad", anisotropy, renderer) : null;
   return {
+    ...(leaves && { leafCards: leafMaterial(leaves) }),
     plaster: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "plaster"),
     stone: mapped("stone", 0xffffff, 1.0, 1.0),
     block: mapped("block", 0xffffff, 1.0, 1.0),
     timber: mapped("timber", 0xffffff, 1.0, 1.0, 0, "timber"),
+    ...(quality.groundLayers && { boards: mapped("timber", 0xffffff, 1.0, 1.0, 0, "boards") }),
     freshTimber: mapped("freshTimber", 0xffffff, 1.0, 1.0, 0, "timber"),
     zinc: mapped("zinc", 0xffffff, 1.0, 1.0, 0.1, "roof"),
     slate: mapped("slate", 0xffffff, 1.0, 1.0, 0.06, "roof"),
@@ -334,7 +386,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
         side: T.DoubleSide,
         shadowSide: T.DoubleSide,
       },
-      { key: "architectural glass", colorFragment: glassFragment, lightsEnd: glassLightsEnd }
+      quality.groundLayers ? mirror("architectural glass") : { key: "architectural glass", colorFragment: glassFragment, lightsEnd: glassLightsEnd }
     ),
     balustradeGlass: alpineMaterial(
       T.MeshPhysicalMaterial,
@@ -456,8 +508,8 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
     shadowSide: T.DoubleSide,
     vertexColors: true,
     // Stained boards, redder and lighter than the weathered barns (drone photos).
-    color: quality.groundLayers ? 0xc49a90 : 0xb9a08c,
-  }, surfaceDetail("timber"));
+    color: quality.groundLayers ? 0xd8a296 : 0xb9a08c,
+  }, surfaceDetail("boards"));
   mats.homePlaster = physical({
     map: mats.plaster.map,
     normalMap: mats.plaster.normalMap,
@@ -505,7 +557,7 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
       shadowSide: T.DoubleSide,
       vertexColors: true,
     },
-    { key: "procedural house glazing", colorFragment: glassFragment, lightsEnd: glassLightsEnd }
+    quality.groundLayers ? mirror("procedural house glazing") : { key: "procedural house glazing", colorFragment: glassFragment, lightsEnd: glassLightsEnd }
   );
   for (const m of ["homeTimber", "homePlaster", "homeGlass", "logEnd"]) {
     batches[m] = new Batch(mats[m], architecture);

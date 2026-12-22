@@ -99,7 +99,7 @@ def material(name, diffuse, trans=None, trans_mix=0.0, rough=0.5, spec=0.25, var
 MATS = dict(
     bark=material("bark", (0.115, 0.092, 0.070), rough=0.95, spec=0.1),
     barkSpruce=material("barkSpruce", (0.120, 0.082, 0.060), rough=0.95, spec=0.1),
-    broad=material("broad", (0.066, 0.088, 0.024), (0.150, 0.180, 0.028), 0.32, 0.62, 0.10, vary=1),
+    broad=material("broad", (0.064, 0.074, 0.021), (0.150, 0.162, 0.026), 0.32, 0.62, 0.10, vary=1),
     conifer=material("conifer", (0.030, 0.050, 0.022), (0.045, 0.072, 0.020), 0.16, 0.62, 0.08, vary=1),
     larch=material("larch", (0.270, 0.155, 0.030), (0.350, 0.200, 0.032), 0.30, 0.65, 0.06, vary=1),
 )

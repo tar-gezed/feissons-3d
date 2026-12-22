@@ -605,7 +605,7 @@ export function addSurveyHouse(ctx = null) {
       const blade=.022+random()*.038;
       const stem=position(s.hu+s.nu*side*(s.w+.045),s.hv+s.nv*side*(s.w+.045),y+.014);
       const hue=hedgetint.clone().multiplyScalar(.74+random()*.62);
-      batches.hedgeLeaves.tri([x-ax*blade,y-.025,z-az*blade],stem,[x+ax*blade,y+.035,z+az*blade],hue,[[0,0],[.5,1],[1,0]]);
+      if(!batches.leafCards)batches.hedgeLeaves.tri([x-ax*blade,y-.025,z-az*blade],stem,[x+ax*blade,y+.035,z+az*blade],hue,[[0,0],[.5,1],[1,0]]);
     }
   }
   for(const [idx,S] of [[0,hedgeSamples[0]],[1,hedgeSamples[hedgeSegments]]]){

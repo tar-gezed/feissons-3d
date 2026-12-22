@@ -1,10 +1,12 @@
 import * as T from "three";
+import { quality } from "../core/quality.js";
+import { mirrorUniform } from "../materials/materials.js";
 import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.js";
 
 export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup }) {
   const halfFloat = renderer.extensions.has("EXT_color_buffer_float");
   const reversed = isReversedDepth(renderer);
-  const cubeRT = new T.WebGLCubeRenderTarget(256, {
+  const cubeRT = new T.WebGLCubeRenderTarget(quality.groundLayers ? 512 : 256, {
     type: halfFloat ? T.HalfFloatType : T.UnsignedByteType,
     format: T.RGBAFormat,
     colorSpace: T.LinearSRGBColorSpace,
@@ -68,7 +70,9 @@ export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup 
     pmrem = new T.PMREMGenerator(renderer);
     envRT = pmrem.fromCubemap(cubeRT.texture);
   } finally {
-    cubeRT.dispose();
+    // The window panes mirror the sharp capture itself.
+    if (quality.groundLayers) mirrorUniform.value = cubeRT.texture;
+    else cubeRT.dispose();
     pmrem?.dispose();
     for (const [obj, wasVisible] of hidden) {
       obj.visible = wasVisible;

@@ -6,10 +6,11 @@
 assets/textures/relief_{far,mid}.webp   4096 x 4096 over the far (88 km) and mid (11 km) grids. The far grid
     has one height every 90 m: gullies and ribs that follow the slope are added to it, then R, G = relief
     gradient missing from the mesh (x, z; 0.5 = none, slope 1 = 0.5), B = sun visibility.
-assets/textures/ground_layer_{0..5}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
+assets/textures/ground_layer_{0..6}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
     0 micro relief (gradient x, z, occlusion, tussocks)   1 large-scale tones (four independent noises)
     2 rock (tone, gradient u, v, occlusion)               3 forest canopy from above (tone, gradient x, z, height)
     4 sward, 2 m wide (tone, gradient x, z, share of dead straw)   5 roughcast wall (tone, gradient u, v, drips)
+    6 board cladding, 2 m wide (tone, gradient u, 1 - gaps, knots)
 
 Re-run it whenever `build_assets.py --bake-alpine` must be: relief or sun change.
 """
@@ -133,6 +134,7 @@ def layers():
 
 
     sward(n)
+    boards(n)
     # 5: roughcast: thrown grains of two sizes, then what the rain left under the eaves (v = height).
     h = np.zeros((n, n), np.float32)
     for count, seed, w in ((16000, 41, 1.0), (4200, 42, 1.35)):
@@ -143,6 +145,41 @@ def layers():
     s = 0.40 / np.percentile(np.abs(gx), 99)
     drip = norm01(spectral(n, 1.15, 3, 420, 44, stretch=(1, 14)) + 0.45 * spectral(n, 1.6, 2, 60, 45), 3, 97)
     save("ground_layer_5.webp", [norm01(h, 2, 98), 0.5 + gx * s, 0.5 + gz * s, drip], 84)
+
+
+def boards(n):
+    """Rough-sawn boards, 2 m x 2 m: every other one stands proud of its neighbours, as on the barns."""
+    rng = np.random.default_rng(61)
+    w = rng.uniform(0.75, 1.25, 10)
+    edge = np.concatenate([[0], np.cumsum(w) / w.sum()]) * n
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) + 0.5
+    k = np.clip(np.searchsorted(edge, x[0], side="right") - 1, 0, 9)
+    tone, height, gap, knots = (np.zeros((n, n), np.float32) for _ in range(4))
+    wander = spectral(n, 1.8, 2, 40, 62)
+    fine = spectral(n, 0.7, 20, 500, 63, stretch=(1, 0.035))
+    streak = spectral(n, 1.2, 4, 200, 64, stretch=(1, 0.05))
+    for b in range(10):
+        c = k == b
+        u, v = x[:, c], y[:, c]
+        # Growth rings cut lengthwise, bent around the knots.
+        ring = (u - (edge[b] + edge[b + 1]) / 2 + rng.uniform(-40, 40)) + 9 * np.roll(wander, b * 97, 0)[:, c]
+        spot = np.zeros_like(u)
+        for _ in range(rng.integers(2, 6)):
+            ku, kv, kr = rng.uniform(edge[b] + 12, edge[b + 1] - 12), rng.uniform(0, n), rng.uniform(4, 10)
+            dv = (v - kv + n / 2) % n - n / 2
+            r = np.hypot((u - ku) / kr, dv / (kr * 1.35))
+            spot = np.maximum(spot, np.clip(1.35 - r, 0, 1))
+            ring = ring + np.sign(u - ku) * kr * 2.2 * np.exp(-(((u - ku) / (kr * 3)) ** 2) - (dv / (kr * 5)) ** 2)
+        grain = np.sin(ring * rng.uniform(0.35, 0.6)) * 0.5 + np.sin(ring * 1.35 + b) * 0.28
+        tone[:, c] = rng.normal(0, 0.62) + grain * 0.36 + np.roll(fine, b * 131, 0)[:, c] * 0.26 + np.roll(streak, b * 57, 0)[:, c] * 0.42
+        knots[:, c] = spot
+        proud = b % 2
+        near = np.minimum(u - edge[b], edge[b + 1] - u)
+        height[:, c] = proud * np.clip(near / 2.5, 0, 1) * 5 + grain * 0.10
+        # The lower boards are in the shade of the edges of the upper ones.
+        gap[:, c] = 1 - (0 if proud else 1) * np.exp(-near / 3.2) * 0.85 - (np.exp(-near / 1.2) * 0.35 if proud else 0)
+    gx, _ = gradient(cv2.GaussianBlur(height, (0, 0), 0.8))
+    save("ground_layer_6.webp", [norm01(tone, 1, 99), np.clip(0.5 + gx * 0.28, 0, 1), np.clip(gap, 0, 1), knots], 86)
 
 
 def sward(n):

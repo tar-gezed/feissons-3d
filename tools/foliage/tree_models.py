@@ -30,17 +30,20 @@ def broad_skeleton(sp):
     base = sp["base"]
     cy = base + (1 - base) * 0.52
     ry = (1 - base) * 0.47
-    # Crown: an egg plus boughs, each a lobe of its own: that is what gives the light-and-shade relief.
-    lobes = [(np.array([0, cy, 0]), np.array([w * 0.70, ry * 0.86, w * 0.70]))]
-    n = 19
+    # Crown: a small core and separate boughs, uneven around the trunk and in height, with real gaps
+    # between them: the outline is ragged and the hollows are dark, as on the drone photos.
+    lobes = [(np.array([0, cy * 0.96, 0]), np.array([w * 0.60, ry * 0.80, w * 0.60]))]
+    n = 18
+    heavy = rng.uniform(0, 2 * np.pi)
     for i in range(n):
         t = (i + 0.5) / n
-        a = i * 2.39996 + rng.uniform(-0.4, 0.4)
-        h = base + 0.08 + (0.80 - base) * t ** 0.95
+        a = i * 2.39996 + rng.uniform(-0.55, 0.55)
+        h = base + 0.07 + (0.86 - base) * t ** 0.92 + rng.uniform(-0.035, 0.035)
         k = np.sqrt(max(0.05, 1 - ((h - cy + 0.04) / (ry * 1.06)) ** 2))
-        r = w * k * rng.uniform(0.60, 0.84)
-        s = w * rng.uniform(0.32, 0.50)
-        lobes.append((np.array([np.cos(a) * r, h, np.sin(a) * r]), np.array([s, s * rng.uniform(0.62, 0.85), s])))
+        reach = (0.80 + 0.20 * np.cos(a - heavy)) * rng.uniform(0.82, 1.12)
+        r = w * k * reach * 0.80
+        s = w * rng.uniform(0.30, 0.52) * (0.70 + 0.30 * k)
+        lobes.append((np.array([np.cos(a) * r, h, np.sin(a) * r]), np.array([s, s * rng.uniform(0.66, 0.92), s])))
     pts = []
     while len(pts) < 3600:
         c, r = lobes[rng.integers(len(lobes))]

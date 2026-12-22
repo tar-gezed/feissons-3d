@@ -1,5 +1,6 @@
 import * as T from "three";
-import { loadBitmap, loadTextureArray } from "../core/textureArray.js";
+import { foliageCard } from "./foliageCards.js";
+import { loadTextureArray } from "../core/textureArray.js";
 import { lambert } from "../materials/materials.js";
 import { assetUrl, fetchArrayBuffer, sunDirection, terrainGrids } from "../world/grids.js";
 import { INSTANCE_BYTES, SPECIES_STEP, TREE_SPECIES, TREE_TILE } from "./forestLayout.js";
@@ -26,16 +27,6 @@ import treeMeshGLSL from "../shaders/treeMesh.vert.glsl?raw";
 
 const LEVELS = ["near", "mid", "cast"];
 const KINDS = ["conifer", "broad", "larch"];
-
-async function loadCard(path, colorSpace, anisotropy) {
-  const texture = new T.Texture(await loadBitmap(path));
-  texture.flipY = false;
-  texture.colorSpace = colorSpace;
-  texture.wrapS = texture.wrapT = T.ClampToEdgeWrapping;
-  texture.anisotropy = anisotropy;
-  texture.needsUpdate = true;
-  return texture;
-}
 
 // tree-models.bin: a JSON header (offsets, counts) and the vertex data of every model and level.
 function readModels(buffer) {
@@ -298,15 +289,7 @@ export function createBakedTreeSystem({
           size: 1024,
         }),
         fetchArrayBuffer(assetUrl("assets/data/tree-models.bin.gz")),
-        ...KINDS.map(async (kind) => {
-          const [albedo, normal] = await Promise.all([
-            loadCard(`assets/textures/tree_card_${kind}.webp`, T.SRGBColorSpace, anisotropy(4)),
-            loadCard(`assets/textures/tree_card_${kind}_normal.webp`, T.NoColorSpace, anisotropy(2)),
-          ]);
-          renderer.initTexture(albedo);
-          renderer.initTexture(normal);
-          return { albedo, normal };
-        }),
+        ...KINDS.map((kind) => foliageCard(kind, anisotropy, renderer)),
       ]);
       uniforms.uImpostor.value = impostor;
       uniforms.uImpostorSky.value = sky;

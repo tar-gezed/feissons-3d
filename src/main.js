@@ -42,6 +42,7 @@ import {
 } from "./world/grids.js";
 import { addDerivedTerrainPatches, applyTerrainEdits } from "./world/edits.js";
 import { addTerrain, addRoadsideTerrainStage2 } from "./world/terrain.js";
+import { coverWithLeaves } from "./foliage/leafCover.js";
 import { createGrass } from "./foliage/grass.js";
 import { sunBakePages } from "./world/sunBake.js";
 import { makeSky } from "./world/sky.js";
@@ -425,6 +426,7 @@ async function init() {
     }
 
     await phaseStep("assemblage");
+    if (batches.leafCards) coverWithLeaves(batches.hedge, batches.leafCards);
     const builtEntries = [];
     for (const [k, batch] of Object.entries(batches)) {
       await slice();
@@ -435,7 +437,7 @@ async function init() {
     bakeArchitectureAO(builtEntries, ground);
     for (const { key, batch, geometry } of builtEntries) {
       await slice();
-      const shadow = !["water", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass"].includes(key);
+      const shadow = !["water", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass", "leafCards"].includes(key);
       batch.commitGeometry(geometry, shadow, true);
     }
     for (const group of [architecture, groundCover]) splitIntoTiles(group);
