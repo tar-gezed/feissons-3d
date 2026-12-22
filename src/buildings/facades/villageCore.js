@@ -1672,10 +1672,9 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
   }
   case 122: {
     const { edges } = _site;
-    const { window, door, chimney, eaves } = _h;
+    const { window, door, chimney } = _h;
     const front=edges[3],w=front.len,oak=0x8f694a,floor=62.93;
     const lowRoof=(x,z)=>Math.min(67.9677+.4487*(x-170)+.1836*(z-40),66.4593-.4296*(x-170)-.2166*(z-40));
-    const mainRoof=(x,z)=>Math.min(70.2216+.4137*(x-170)+.178*(z-40),70.5621-.4162*(x-170)-.1809*(z-40));
     const back=segment([171.00,38.45],[165.83,36.18],-1);
     facadePanel(back,"plaster",.22,back.len-.40,floor-.16,floor-.16,66.45,66.45,color(0xb7a489));
     door(back,.38,floor,.79,1.81,0x695340);
@@ -1688,9 +1687,14 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       beam("timber",front.at(u,floor-.21,-.02),front.at(u,h,-.02),.158,oak);
       if(u!==last)beam("timber",front.at(u,lintel-.51,-.02),front.at(u+.49,lintel+.05,-.02),.115,oak);
     }
+    // The carport runs on past the wall: its last post carries the eave of the lower roof.
+    {
+      const u=-1.95,[x,,z]=front.at(u,floor,-.02);
+      beam("timber",front.at(u,ground(x,z)-.1,-.02),front.at(u,lowRoof(x,z)-.18,-.02),.17,oak);
+      beam("timber",front.at(u-.3,64.78,-.02),front.at(first,64.78,-.02),.18,oak);
+      for(const s of [-1,1])beam("timber",front.at(u,64.2,-.02),front.at(u+s*.5,64.75,-.02),.11,oak);
+    }
     const west=edges[4],long=edges[5],east=edges[10];
-    eaves([front],lowRoof,.47);
-    eaves([long,edges[6],edges[9]],mainRoof,.50);
     window(east,.39,65.92,.65,.84,oak,true);
     window(west,.70,65.44,.71,.87,oak,true);
     for(const f of [.21,.53,.82])window(long,f,65.87,.67,.86,oak,true);
@@ -1702,10 +1706,11 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const { batches } = _ctx;
     const { window, door, sheet, rail } = _h;
     const front=edges[8],west=edges[0],east=edges[7],shed=edges[5],oak=0x947050;
+    const carved=piercedBaluster();
     // The porch arch is a wide segmental arch over two doors set in white render (OA9K5Q).
     const m=2.34,radius=1.88,rise=.88,from=.07,to=4.61,base=63.00,spring=64.62,top=66.28,d=1.66;
     // OA9K5Q / rr82UI (2024): pale grey gneiss with white lime joints, not brown rubble.
-    const shade=color(0xdad8d0);
+    const shade=color(0xb9b5aa);
     for(const [a,b] of [[from,m-radius],[m+radius,to]])facadePanel(front,"stone",a,b,base,base,top,top,shade,d);
     const frontFlip=front.along[1]*front.normal[0]-front.along[0]*front.normal[1]>0;
     for(let i=0;i<16;i++){
@@ -1730,14 +1735,40 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     door(front,(m-.62)/front.len,base+.14,.86,1.96,0x9a6a42,.14);
     door(front,(m+.78)/front.len,base+.14,.92,1.96,0x9a6a42,.14);
     fixtureBox(front,"glass",m+.78,base+1.62,.22,.42,.42,.02,0x404649);
-    window(front,.49,67.55,.78,1.01,0x94745b);
+    // Picture window of the first floor and, at its foot, the plank garage under a lean-to of split shakes
+    // (OA9K5Q, 74tMXR); behind the long balcony, white render and two wide bays with roller blinds.
+    openGlazing(front,5.72,67.68,1.35,1.22,0x9b6b43);
+    facadePanel(front,"plaster",.03,4.62,top,top,68.98,68.98,color(0xf2f0ea),.03);
+    for(const u of [1.25,3.35]){
+      fixtureBox(front,"glass",u,67.35,.05,1.75,1.85,.05,0x4b5357);
+      fixtureBox(front,"paint",u,67.95,.09,1.75,.66,.04,0xe6e3da);
+      for(const s of [-.9,0,.9])fixtureBox(front,"timber",u+s,67.35,.09,.07,1.9,.07,0xe9e6df);
+    }
+    {
+      const u0=4.72,u1=front.len+1.1,deep=1.35,plank=0x8d5f3c,head=65.75;
+      for(const [w,a,b] of [[u0+.12,.22,.24],[u1-.14,.26,.24]])fixtureBox(front,"timber",w,(base+head)/2,deep-.06,a,head-base,b,plank);
+      fixtureBox(front,"timber",(u0+u1)/2,head-.16,deep-.06,u1-u0,.34,.2,plank);
+      facadePanel(front,"timber",u0+.2,u1-.25,base,base,head-.3,head-.3,color(0x9a6a43),deep-.12);
+      fixtureBox(front,"glass",(u0+u1)/2,64.95,deep-.09,1.15,.3,.04,0x596062);
+      fixtureBox(front,"timber",(u0+u1)/2,64.95,deep-.1,1.27,.42,.04,0x6e4a2c);
+      const end=segment([front.at(u1,0,0)[0],front.at(u1,0,0)[2]],[front.at(u1,0,deep)[0],front.at(u1,0,deep)[2]],1);
+      for(const o of [1,-1]){
+        const s=o>0?end:segment(end.b,end.a,1);
+        facadePanel(s,"timber",0,s.len,base-.2,base-.2,head,head,color(plank));
+      }
+      sheet("slate",front.at(u0-.12,66.42,.02),front.at(u1+.3,66.42,.02),front.at(u1+.3,65.72,deep+.4),front.at(u0-.12,65.72,deep+.4),0x857d72,"double");
+      for(let i=0;i<9;i++)beam("timber",front.at(mix(u0,u1+.2,i/8),66.3,.05),front.at(mix(u0,u1+.2,i/8),65.62,deep+.34),.08,0x7a5638);
+    }
     box("block",178.08,73.77,14.39,.49,1.47,.50,.14,0x979487);
     box("zinc",178.08,74.52,14.39,.62,.11,.63,.14,0x737a77);
     const balcony=69.04;
-    fittedBalcony(front,front.len*.61,balcony,front.len*.75,1.18,oak);
-    openGlazing(front,front.len*.64,balcony+.87,.94,1.59,oak,true);
+    fittedBalcony(front,2.32,balcony,4.6,1.05,0x7d5439,carved);
+    fixtureBox(front,"plaster",2.32,balcony-.12,.52,4.62,.2,1.02,0xe9e6de);
+    openGlazing(front,1.3,balcony+.95,1.3,1.75,oak,true);
+    openGlazing(front,3.3,balcony+.95,1.3,1.75,oak,true);
+    beam("timber",front.at(.1,balcony-.1,1),front.at(.1,70.2,1),.2,0x7d5439);
     const truss=segment([184.60,24.0],[172.5,19.0],1),g=truss.len;
-    const beamAt=(u,y)=>truss.at(u,y,.15);
+    const beamAt=(u,y)=>truss.at(u,y,.34);
     beam("timber",beamAt(g*.23,70.41),beamAt(g*.74,70.41),.17,0x80614a);
     beam("timber",beamAt(g*.49,70.45),beamAt(g*.49,73.38),.21,0x83654f);
     for(const f of [.25,.74])beam("timber",beamAt(g*f,70.46),beamAt(g*.49,72.64),.16,0x83654f);
@@ -1794,6 +1825,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       const u=shed.len*f,[x,,z]=shed.at(u,0,.08),floor=ground(x,z)-.10;
       beam("timber",[x,floor,z],shed.at(u,70.78-.1087*(x-182)+.2606*(z-15)-.10,.08),.21,oak);
     }
+    carved.dispose();
     break;
   }
   case 126: {

@@ -82,7 +82,7 @@ export const pcrsRoofTint = {
   BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
   BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
   BATIMENT0000000216586906: 0xafaca7, // 94: grey sheet (drawn off-white from the BD TOPO colour)
-  BATIMENT0000000216586883: 0x9ea8aa, // 93: grey sheet
+  BATIMENT0000000216586883: 0x5d686d, // 93: dark grey sheet, Street View (the ortho catches its glint)
   BATIMENT0000002331805688: 0x6f777b, // 103: grey sheet
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
@@ -121,6 +121,28 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216583930: "rustedZinc",
 };
 
+/** Edges used by a single triangle of a roof mesh (x, z, height triples), as [x, height, z] pairs. */
+export function meshOutline(mesh) {
+  const toWorld = (points, index) => [points[index], points[index + 2], points[index + 1]];
+  const meshEdges = new Map();
+  const edgeKey = (p, q) => {
+    const ka = p.map((v) => v.toFixed(3)).join(",");
+    const kb = q.map((v) => v.toFixed(3)).join(",");
+    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+  };
+  for (let i = 0; i < mesh.length; i += 9) {
+    const a = toWorld(mesh, i);
+    const b = toWorld(mesh, i + 3);
+    const c = toWorld(mesh, i + 6);
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+      const k = edgeKey(p, q);
+      if (meshEdges.has(k)) meshEdges.delete(k);
+      else meshEdges.set(k, [p, q]);
+    }
+  }
+  return [...meshEdges.values()];
+}
+
 export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, purlins = false, stepWall = null, ctx = null) {
   const { batches } = getBuildingContext(ctx);
   const toWorld = (points, index) => [points[index], points[index + 2], points[index + 1]];
@@ -128,6 +150,7 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
   const undersideBatch = batches[material];
   const runs = roof.materialRuns ?? [];
   let runIndex = 0;
+  const soffit = timber.clone().multiplyScalar(0.92);
   for (let i = 0; i < roof.mesh.length; i += 9) {
     if (runs[runIndex]?.[0] === i / 9) runIndex++;
     const run = runs[runIndex];
@@ -149,24 +172,9 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
     const underside = [down(a), down(b), down(c)];
     const cross = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
     if (cross > 0) underside.reverse();
-    undersideBatch.tri(...underside, fascia, underside.map(uv));
+    batches.timber.tri(...underside, soffit, underside.map(uv));
   }
-  const meshEdges = new Map();
-  const edgeKey = (p, q) => {
-    const ka = p.map((v) => v.toFixed(3)).join(",");
-    const kb = q.map((v) => v.toFixed(3)).join(",");
-    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-  };
-  for (let i = 0; i < roof.mesh.length; i += 9) {
-    const a = toWorld(roof.mesh, i);
-    const b = toWorld(roof.mesh, i + 3);
-    const c = toWorld(roof.mesh, i + 6);
-    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
-      const k = edgeKey(p, q);
-      if (meshEdges.has(k)) meshEdges.delete(k);
-      else meshEdges.set(k, [p, q]);
-    }
-  }
+  const meshEdges = meshOutline(roof.mesh);
   const eaves = roof.eaves ?? [];
   const eaveMids = [];
   const emitFascia = (a, b) => {
@@ -215,7 +223,7 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
     eaveMids.push([(a[0] + b[0]) * 0.5, (a[2] + b[2]) * 0.5]);
     emitFascia(a, b);
   }
-  for (const [a, b] of meshEdges.values()) {
+  for (const [a, b] of meshEdges) {
     const mx = (a[0] + b[0]) * 0.5;
     const mz = (a[2] + b[2]) * 0.5;
     if (eaveMids.some(([ex, ez]) => Math.hypot(ex - mx, ez - mz) < 0.06)) continue;
@@ -627,6 +635,30 @@ export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, sp
     return true;
   }
   return false;
+}
+
+/** Roof of 122: two plain gables, the main one well over the front wall, the lower one over garage and carport. */
+export function repairRoofScans(scans) {
+  const scan = scans?.BATIMENT0000000216583866;
+  if (!scan) return;
+  // The LiDAR mesh mixed both roofs at their common corner and raised a wing above the garage. Outlines
+  // from the Savoie PCRS 5 cm, planes from the LiDAR.
+  const gable = (planes, corners) => {
+    const [nw, rn, ne, se, rs, sw] = corners.map(([x, z]) => [x, z, Math.min(...planes.map(([h, a, b]) => h + a * (x - 170) + b * (z - 40)))]);
+    return [nw, rn, rs, nw, rs, sw, rn, ne, se, rn, se, rs].flat();
+  };
+  scan.mesh = [
+    ...gable([[70.2216, 0.4137, 0.178], [70.5621, -0.4162, -0.1809]],
+      [[165.55, 34.6], [171.6, 37.2], [178.05, 39.95], [174.05, 49.2], [167.6, 46.45], [161.55, 43.85]]),
+    ...gable([[67.9677, 0.4487, 0.1836], [66.4593, -0.4296, -0.2166]],
+      [[166.4, 32.0], [170.8, 33.9], [175.2, 35.75], [173.65, 39.35], [169.25, 37.5], [164.85, 35.6]]),
+  ];
+  scan.fill = [];
+  scan.overhang = true;
+  scan.steps = [
+    [[165.8, 35.98, 67.72], [169.4, 37.55, 69.54], [169.4, 37.55, 67.24], [165.8, 35.98, 65.3]],
+    [[169.4, 37.55, 69.54], [171.14, 38.31, 70.39], [171.14, 38.31, 66.33], [169.4, 37.55, 67.24]],
+  ];
 }
 
 export function repairReconstructedRoofs(roofs) {

@@ -69,7 +69,8 @@ import {
 import { bindPrimitives } from "./buildings/primitives.js";
 import { bindBuildings } from "./buildings/context.js";
 import { addBuildings, createContextBuildingSystem, loadLandmarks } from "./buildings/builder.js";
-import { carpentryWorkshopId, carpentryWorkshopRoof, repairReconstructedRoofs } from "./buildings/roofs.js";
+import { extendRoofEaves } from "./buildings/roofEaves.js";
+import { carpentryWorkshopId, carpentryWorkshopRoof, repairReconstructedRoofs, repairRoofScans } from "./buildings/roofs.js";
 import { bindFacades, preloadFacades } from "./buildings/facades/index.js";
 import { preloadFoliageImages, freezeMatrices, createTreeSystem } from "./foliage/trees.js";
 import { createBakedTreeSystem } from "./foliage/bakedTrees.js";
@@ -215,6 +216,8 @@ async function init() {
       const scan = geo.roofScans[id];
       scan.fill = (scan.fill ?? []).concat(triangles);
     }
+    repairRoofScans(geo.roofScans);
+    extendRoofEaves(geo.reconstructedRoofs, geo.roofScans);
 
     // Transfer trees.bin & tree-canopy.bin zero-copy to forestWorker while grids decode.
     const treesLoadPromise = activePool.runForest(

@@ -26,6 +26,7 @@ import {
   addReconstructedRoof,
   emitOrientedStep,
   lowestRoofAlong,
+  meshOutline,
   pcrsRoofMaterial,
   pcrsRoofTint,
   reconstructedFacades,
@@ -34,6 +35,7 @@ import {
   roofHeightAt,
   roofWallSpans,
 } from "./roofs.js";
+import { eaveCarpentry } from "./roofEaves.js";
 import { addStreetFacade, bindFacades, preloadFacades, streetFacades, villardBarnArches } from "./facades/index.js";
 import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./landmarks/ids.js";
 
@@ -455,6 +457,7 @@ export async function addBuildings(ctx = null, list = null) {
       // the wall or in the air ("crochets dans le vide", owner's review, 22 Nov 2026).
       addReconstructedRoof(reconstructed, roofType, roofColor, fascia, timber, roofUv, false,
         renderedStepWalls.has(fid) ? ["plaster", plaster] : null, resolved);
+      if(close)eaveCarpentry(batches,reconstructed.mesh,meshOutline(reconstructed.mesh),timber,!isBarn,reconstructed.overhang);
       for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
         const yaw=-Math.atan2(axis[1],axis[0]);
         box(mat,x,(foot+top)*.5,z,width,top-foot,width,yaw,shade);
@@ -483,8 +486,9 @@ export async function addBuildings(ctx = null, list = null) {
           batches[roofType].tri(p,q,r,roofColor,[roofUv(p),roofUv(q),roofUv(r)]);
           addEdge(p,q);addEdge(q,r);addEdge(r,p);
         }
-        bottomTri(batches[roofType],down(p),down(q),down(r),underShade,[roofUv(p),roofUv(q),roofUv(r)]);
+        bottomTri(batches[close?"timber":roofType],down(p),down(q),down(r),close?timber:underShade,[roofUv(p),roofUv(q),roofUv(r)]);
       }
+      if(close)eaveCarpentry(batches,mesh,[...boundary.values()],timber,!isBarn,scan.overhang);
       for(const [p,q] of boundary.values()){
         const a=[p[0],p[1]-.18,p[2]],b=[q[0],q[1]-.18,q[2]];
         batches.zinc.quad(q,p,a,b,fascia);
