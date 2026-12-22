@@ -40,7 +40,7 @@ vec3 treeTint(int species) {
   // The models were painted light, for clean bounces; these are the tones of the drone photos.
   vec3 t;
   if (species < 3) t = mix(vec3(.29, .32, .34), vec3(.42, .36, .31), hue);
-  else if (species < 7) t = mix(mix(vec3(.33, .37, .30), vec3(.55, .47, .31), smoothstep(0., .6, hue)), vec3(.95, .52, .24), smoothstep(.78, 1., hue));
+  else if (species < 7) t = mix(mix(vec3(.33, .37, .30), vec3(.49, .47, .32), smoothstep(0., .6, hue)), vec3(.95, .52, .24), smoothstep(.78, 1., hue));
   else t = mix(vec3(.42, .50, .46), vec3(.60, .43, .36), hue);
   return t * light;
 }

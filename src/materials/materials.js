@@ -28,8 +28,10 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
     alphaTestChunk = "",
     lightsEnd = "",
     uniforms = {},
+    defines = null,
     key = "",
   } = customization;
+  if (defines) mat.defines = { ...mat.defines, ...defines };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uSun: { value: sunDirection } }, uniforms);
     shader.vertexShader = "varying vec3 vWorld;\n" + vertex + shader.vertexShader;
@@ -173,15 +175,41 @@ const mirrorLightsEnd = [
   // Old panes are never quite flat.
   "vec3 gWave=sin(vWorld.yzx*vec3(2.1,1.7,1.9)+vWorld.zxy*3.3)*.006;",
   "vec3 gReflectW=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix)+gWave;",
-  "float gFresnel=.20+.80*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);",
-  "reflectedLight.indirectSpecular=min(textureCube(uMirror,gReflectW).rgb,vec3(4.))*gFresnel*1.25;",
-  "reflectedLight.indirectDiffuse*=.55;",
+  "float gFresnel=.095+.905*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);",
+  "vec3 gSky=min(textureCube(uMirror,gReflectW).rgb,vec3(4.));",
+  "reflectedLight.indirectSpecular=mix(gSky,vec3(dot(gSky,vec3(.33))),.30)*gFresnel*1.25;",
+  "reflectedLight.indirectDiffuse*=.80;",
 ].join("\n");
+// Behind the pane: a dark room and, in most windows, net curtains. The boxes that make the windows carry
+// texture coordinates from 0 to 1, so the centre of the window, hence its draw, is known everywhere on it.
+const roomFragment = `
+vec2 gU=vUv,gX=dFdx(vUv),gY=dFdy(vUv);
+float gDet=gX.x*gY.y-gX.y*gY.x;
+vec3 gHue=vColor.rgb;
+if(abs(gDet)>1e-12&&max(gHue.r,max(gHue.g,gHue.b))-min(gHue.r,min(gHue.g,gHue.b))<.14&&all(greaterThanEqual(gU,vec2(-.001)))&&all(lessThanEqual(gU,vec2(1.001)))){
+  vec3 gA=(dFdx(vWorld)*gY.y-dFdy(vWorld)*gX.y)/gDet,gB=(dFdy(vWorld)*gX.x-dFdx(vWorld)*gY.x)/gDet;
+  float gW=length(gA),gH=length(gB);
+  vec3 gC=floor((vWorld+gA*(.5-gU.x)+gB*(.5-gU.y))*2.+.5);
+  float gR=fract(sin(dot(gC,vec3(12.9898,78.233,37.719)))*43758.5453),gQ=fract(gR*57.31);
+  if(gW>.35&&gH>.35){
+    float gSide=abs(gU.x-.5)*2.;
+    // Drawn aside, half open or closed; a short valance in the kitchens.
+    float gOpen=gR<.22?1.1:gR<.42?.0:mix(.35,.80,gQ);
+    float gFold=.5+.5*sin(gU.x*gW*62.+sin(gU.x*gW*17.+gR*20.)*1.7);
+    float gNet=smoothstep(gOpen-.03,gOpen+.03,gSide+gFold*.03);
+    if(gR>.86)gNet=max(gNet,smoothstep(.70,.72,gU.y+.03*sin(gU.x*gW*24.)));
+    float gFine=1.-smoothstep(.004,.03,fwidth(gU.x)*gW);
+    vec3 gRoom=mix(vec3(.022,.020,.018),vec3(.060,.052,.044),smoothstep(.9,.1,gU.y)*gQ);
+    diffuseColor.rgb=mix(gRoom,vec3(.46,.45,.42)*mix(.82,.66+.40*gFold,gFine),gNet*.88)/max(vColor.rgb,vec3(.02));
+  }
+}`;
 const mirror = (key) => ({
   key: key + " mirror",
   uniforms: { uMirror: mirrorUniform },
   declarations: "uniform samplerCube uMirror;",
-  colorFragment: glassFragment,
+  defines: { USE_UV: "" },
+  fragment: roomFragment,
+  colorFragment: glassFragment.replace("diffuseColor.rgb *=", "diffuseColor.rgb *= max(vColor.r,max(vColor.g,vColor.b))-min(vColor.r,min(vColor.g,vColor.b))<.14?vec3(1.):"),
   lightsEnd: mirrorLightsEnd,
 });
 
@@ -208,6 +236,35 @@ sAcross=vec3(sT.x,0.,sT.y);sUp=sFlat?vec3(0.,0.,1.):vec3(0.,1.,0.);
 vec4 sTone=texture(uGroundLayers,vec3(sUV*.071+.13,1.)),sDrip=texture(uGroundLayers,vec3(sUV*vec2(.31,.22),5.));`;
 const surfaceNormal =
   "normal=normalize(normal-((viewMatrix*vec4(sAcross,0.)).xyz*sSlope.x+(viewMatrix*vec4(sUp,0.)).xyz*sSlope.y));";
+const roofSheet = (period, stops) => `${surfaceUV}
+diffuseColor.rgb*=(.86+.24*sTone.g)*mix(vec3(1.),vec3(.88,.84,.77),smoothstep(.50,.92,sTone.a)*.35);
+float rFlat=length(sN.xz);
+if(rFlat>.10&&rFlat<.93){
+  vec3 rN=sN.y<0.?-sN:sN;
+  vec2 rDown=rN.xz/rFlat,rSide=vec2(-rDown.y,rDown.x);
+  vec2 rUV=vec2(dot(vWorld.xz,rSide),dot(vWorld.xz,rDown)/rN.y);
+  float rX=rUV.x/${period.toFixed(2)},rId=floor(rX),rF=fract(rX)-.5;
+  float rWidth=max(fwidth(rX),1e-4),rSeen=1.-smoothstep(.18,.60,rWidth);
+  // The seam: 4 cm wide, its flank away from the sun is in shade and throws a thin shadow.
+  float rEdge=.085+rWidth*.5,rSeam=1.-smoothstep(rEdge-rWidth*.7,rEdge+rWidth*.7,abs(rF));
+  float rSun=dot(rSide,uSun.xz)>0.?1.:-1.;
+  float rShade=smoothstep(.0,.02,-rF*rSun)*(1.-smoothstep(.10,.17+rWidth,-rF*rSun));
+  diffuseColor.rgb*=1.+rSeen*(rSeam*.16-rShade*.42);
+  sAcross=vec3(rSide.x,0.,rSide.y);
+  sSlope.x=-rSeam*sign(rF)*.55*rSeen;
+  ${stops ? `// Snow stops, one folded bracket every other sheet.
+  float rRow=rUV.y/.78+.5*mod(rId,2.),rV=(fract(rRow)-.5)*.78;
+  float rSeenV=1.-smoothstep(.02,.06,fwidth(rUV.y));
+  // Not on the rusted sheds.
+  #ifdef USE_COLOR
+  float rSteel=1.-smoothstep(.06,.14,vColor.r-vColor.b);
+  #else
+  float rSteel=1.;
+  #endif
+  float rBar=(1.-smoothstep(.30,.34,abs(rF)))*rSeenV*rSeen*step(.02,sN.y)*rSteel;
+  float rDark=(1.-smoothstep(.030,.052,abs(rV-.060*(dot(rDown,uSun.xz)>0.?-1.:1.))))*rBar,rTop=(1.-smoothstep(.020,.032,abs(rV)))*rBar;
+  diffuseColor.rgb=mix(diffuseColor.rgb*(1.-rDark*.74),diffuseColor.rgb*1.35,rTop);` : ""}
+}`;
 const surfaceKinds = {
   // The plaster tile shows its period: only its mean is kept. The renders of the village are clean
   // (Street View); a few keep a faint trace of rain.
@@ -247,6 +304,11 @@ diffuseColor.rgb*=.86+.28*sTone.g;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.30);
 // Dust and sun-bleached fibres: even a dark board is never pure red-brown.
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2))),.16)+vec3(.013,.011,.009);
+// Never painted: the old boards went grey, then black where the rain runs.
+#ifdef USE_COLOR
+float bHigh=max(vColor.r,max(vColor.g,vColor.b)),bGrey=1.-smoothstep(.28,.55,(bHigh-min(vColor.r,min(vColor.g,vColor.b)))/max(bHigh,.01));
+diffuseColor.rgb*=mix(1.,mix(.34,.78,smoothstep(.25,.85,sDrip.a*.55+bW.r*.45)),bGrey*smoothstep(.10,.30,bHigh));
+#endif
 sSlope=vec2((bW.g-.5)*2.4,0.);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
@@ -280,30 +342,33 @@ sSlope=(sGrain.gb-.5)*.35;`,
     fragment: `${surfaceUV}
 vec2 mUV=sUV/2.4+(sFlat?vec2(0.):vec2(dot(floor(sN.xz*3.+.5),vec2(.37,.61)),0.));
 vec4 mS=texture(uGroundLayers,vec3(mUV,9.));
-// Grey schist, brown weathered faces, pale quartzite.
-vec3 mStone=mix(mix(vec3(.17,.155,.135),vec3(.42,.345,.255),smoothstep(.12,.5,mS.r)),vec3(.66,.585,.47),smoothstep(.5,.95,mS.r));
-mStone=mix(mStone,vec3(dot(mStone,vec3(.33)))*vec3(1.,1.,.98),smoothstep(.35,.75,sTone.b)*.55);
-float mPointed=smoothstep(.40,.70,sTone.a);
-vec3 mJoint=mix(vec3(.075,.062,.048),vec3(.36,.32,.26),mPointed);
-diffuseColor.rgb=diffuse*mix(mJoint,mStone,smoothstep(.10,.62,mS.a))*mix(.62,1.,mS.a)*(.95+.32*sTone.g);
-sSlope=(mS.gb-.5)*vec2(3.4,-3.4)*mix(1.,.55,mPointed*(1.-mS.a));`,
+// Grey schist, brown weathered faces, pale quartzite. The vertex colours are those of a pale stone.
+vec3 mStone=mix(mix(vec3(.30,.295,.285),vec3(.60,.555,.475),smoothstep(.12,.52,mS.r)),vec3(.98,.93,.82),smoothstep(.52,.95,mS.r));
+mStone=mix(mStone,mStone*vec3(1.12,.92,.68),smoothstep(.055,.02,abs(mS.r-.46))*.8);
+mStone=mix(mStone,vec3(dot(mStone,vec3(.33)))*vec3(.96,1.,1.03),smoothstep(.30,.70,sTone.b)*.65);
+float mPointed=smoothstep(.22,.55,sTone.a);
+vec3 mJoint=mix(vec3(.17,.158,.142),vec3(.50,.46,.40),mPointed);
+diffuseColor.rgb=diffuse*mix(mJoint,mStone,smoothstep(.10,.62,mS.a))*mix(.52,1.,mS.a)*(.92+.30*sTone.g);
+// Remains of the lime render that once covered the wall.
+float mRender=smoothstep(.66,.77,sTone.r+(.75-mS.a)*.16+(mS.r-.5)*.05)*(sFlat?0.:.9);
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.86,.80,.71)*(.70+.45*sDrip.r),mRender);
+sSlope=(mS.gb-.5)*vec2(3.4,-3.4)*mix(1.,.55,mPointed*(1.-mS.a))*(1.-mRender*.75);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   mineral: {
     fragment: `${surfaceUV}
 diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.4,.9,sTone.r));`,
   },
-  roof: {
-    fragment: `${surfaceUV}
-diffuseColor.rgb*=(.90+.20*sTone.g)*mix(vec3(1.),vec3(.90,.87,.80),smoothstep(.55,.95,sTone.a)*.25);`,
-  },
+  // Folded steel sheets: raised seams down the slope and, on the dark ones, staggered snow stops.
+  zinc: { fragment: roofSheet(0.3, true), normal: surfaceNormal },
+  slate: { fragment: roofSheet(0.34, true), normal: surfaceNormal },
 };
 // Sunlight sent back by the meadows, roads and facing walls: without it the walls in shade only see
 // the blue sky (on the photos of the house they stay a warm grey).
 const surfaceBounce = `
 #if NUM_DIR_LIGHTS > 0
 vec3 bN=inverseTransformDirection(normal,viewMatrix);
-reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*groundBounce(vWorld,bN)*(.62-.42*bN.y);
+reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*(groundBounce(vWorld,bN)*(.62-.42*bN.y)+vec3(.034,.033,.032));
 #endif`;
 function surfaceDetail(kind) {
   if (!quality.groundLayers) return {};
@@ -316,6 +381,18 @@ function surfaceDetail(kind) {
     lightsEnd: surfaceBounce,
   };
 }
+
+// Old corrugated iron: same folds, closer together, under the rust of each material.
+const corrugatedSheet = quality.groundLayers ? roofSheet(0.21, false) + "\n" : "";
+const corrugated = (key) =>
+  quality.groundLayers
+    ? {
+        key: key + " sheet",
+        uniforms: { uGroundLayers: groundLayersUniform },
+        declarations: glslNoise + surfaceDeclarations,
+        normalMaps: surfaceNormal,
+      }
+    : { key, declarations: glslNoise };
 
 // Leaf clumps of the hedges and bushes (foliage/leafCover.js): the vertex colour gives the hue, the
 // card its light and dark leaves.
@@ -421,8 +498,8 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     timber: mapped("timber", 0xffffff, 1.0, 1.0, 0, "timber"),
     ...(quality.groundLayers && { boards: mapped("timber", 0xffffff, 1.0, 1.0, 0, "boards") }),
     freshTimber: mapped("freshTimber", 0xffffff, 1.0, 1.0, 0, "timber"),
-    zinc: mapped("zinc", 0xffffff, 1.0, 1.0, 0.1, "roof"),
-    slate: mapped("slate", 0xffffff, 1.0, 1.0, 0.06, "roof"),
+    zinc: mapped("zinc", 0xffffff, 1.0, 1.0, 0.1, quality.groundLayers ? "zinc" : "mineral"),
+    slate: mapped("slate", 0xffffff, 1.0, 1.0, 0.06, quality.groundLayers ? "slate" : "mineral"),
     asphalt: mapped("asphalt", 0xffffff, 0.9, 1.0),
     dirt: mapped("dirt", 0xffffff, 1.0, 1.0),
     sandstone: mapped("sandstone", 0xffffff, 0.35, 1.0),
@@ -507,9 +584,8 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
         shadowSide: T.DoubleSide,
       },
       {
-        key: "oxidized corrugated sheet",
-        declarations: glslNoise,
-        fragment: `float wide=fbm2(vWorld.xz*.31);
+        ...corrugated("oxidized corrugated sheet"),
+        fragment: corrugatedSheet + `float wide=fbm2(vWorld.xz*.31);
       float run=n2(vMapUv*vec2(44.,3.2))*.55+n2(vMapUv*vec2(90.,9.))*.2;
       float oxidation=smoothstep(.42,.70,wide*.55+run*.6);
       vec3 grey=vec3(dot(diffuseColor.rgb,vec3(.3333)));
@@ -530,9 +606,8 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
         shadowSide: T.DoubleSide,
       },
       {
-        key: "streaked galvanized roof",
-        declarations: glslNoise,
-        fragment: `vec2 sheet=vMapUv;
+        ...corrugated("streaked galvanized roof"),
+        fragment: corrugatedSheet + `vec2 sheet=vMapUv;
         float run=n2(sheet*vec2(53.,4.));
         float small=n2(sheet*vec2(78.,13.));
         float oxidation=smoothstep(.53,.71,run*.75+small*.25);

@@ -378,27 +378,33 @@ if MODE == "cards":
         clear()
         rng = np.random.default_rng(300 + cell)
         R = tm.CARD_R
-        n, twigs = 760, 30
-        # Limbs from the centre, twigs along them, leaves in rows on the twigs.
-        a = rng.uniform(0, 2 * np.pi, 9)
-        limbs = np.stack([np.cos(a), rng.uniform(-0.1, 0.25, 9), np.sin(a)], 1) * R * rng.uniform(0.45, 0.8, (9, 1))
-        o = limbs[rng.integers(9, size=twigs)] * rng.uniform(0.2, 1.0, (twigs, 1))
+        n, twigs = 300, 26
+        # Fine twigs in every direction, leaves scattered over the whole disc and thinning out at its rim:
+        # a star-shaped cluster would read as one giant leaf.
+        a, q = rng.uniform(0, 2 * np.pi, twigs), np.sqrt(rng.uniform(0, 1, twigs)) * R * 0.72
+        o = np.stack([np.cos(a) * q, rng.uniform(-0.2, 0.2, twigs) * R, np.sin(a) * q], 1)
         b = rng.uniform(0, 2 * np.pi, twigs)
         tips = o + np.stack([np.cos(b), rng.uniform(-0.3, 0.5, twigs), np.sin(b)], 1) * R * rng.uniform(0.25, 0.5, (twigs, 1))
-        V, _, F = tm.tubes(np.concatenate([np.zeros((9, 3)), o]), np.concatenate([limbs, tips]), np.concatenate([np.full(9, 0.0006), np.full(twigs, 0.0003)]), np.concatenate([np.full(9, 0.0003), np.full(twigs, 0.0001)]), 4)
+        V, _, F = tm.tubes(o, tips, np.full(twigs, 0.00028), np.full(twigs, 0.0001), 4)
         mesh_object("tw", V, F, "bark")
         k = rng.integers(twigs, size=n)
-        c = o[k] + (tips[k] - o[k]) * rng.uniform(0.0, 1.05, (n, 1)) + rng.normal(size=(n, 3)) * R * 0.055
-        s = 0.0047 * rng.uniform(0.65, 1.25, n)
+        a, q = rng.uniform(0, 2 * np.pi, n), rng.uniform(0, 1, n) ** 0.62 * R
+        # An uneven outline: deep bays between a few lobes.
+        ph = rng.uniform(0, 2 * np.pi, 3)
+        q *= 0.70 + 0.16 * np.sin(2 * a + ph[0]) + 0.14 * np.sin(3 * a + ph[1]) + 0.10 * np.sin(5 * a + ph[2])
+        spread = np.stack([np.cos(a) * q, rng.uniform(-0.25, 0.25, n) * R, np.sin(a) * q], 1)
+        twig = o[k] + (tips[k] - o[k]) * rng.uniform(0.0, 1.05, (n, 1)) + rng.normal(size=(n, 3)) * R * 0.05
+        c = np.where(rng.random((n, 1)) < 0.6, spread, twig)
+        s = 0.0052 * rng.uniform(0.65, 1.3, n)
         r_ = np.hypot(c[:, 0], c[:, 2])
         c[:, [0, 2]] *= np.minimum(1, (R - s * 1.2) / np.maximum(r_, 1e-6))[:, None]
-        nn = tm.norm(np.array([0, 1.0, 0]) + rng.normal(size=(n, 3)) * 0.5)
+        nn = tm.norm(np.array([0, 1.0, 0]) + rng.normal(size=(n, 3)) * 0.62)
         V, F = leaf_shapes(c, c - o[k] + rng.normal(size=c.shape) * 0.004, nn, s * 1.35, s * 0.9, 0.30)
-        k = np.clip(rng.normal(1, 0.22, n), 0.45, 1.7)[:, None]
+        k = np.clip(rng.normal(1, 0.30, n), 0.35, 1.9)[:, None]
         mesh_object("lv", V, F, "broad", np.repeat(k * (1 + rng.normal(0, 0.10, (n, 1)) * np.array([[1.4, 0.4, 0.0]])), 8, 0))
         w = SIZE // 2
         shot(f"broad_{cell}", w, w * 15 // 16, 0, 0, 2 * R)
-    for larch in (False, True):
+    for larch in (False, True) if not opt("broadonly", 0) else ():
         for proto in range(6):
             clear()
             for me in proto_mesh(proto, larch):

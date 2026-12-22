@@ -105,7 +105,11 @@ const RECEIVER_SETUP = `vec3 alpineWorld = ( vec4( geometryPosition - viewMatrix
 		#else
 		vec3 alpineNormal = normalize( vNormal );
 		#endif
-		alpineNormal = ( vec4( alpineNormal, 0.0 ) * viewMatrix ).xyz;`;
+		alpineNormal = ( vec4( alpineNormal, 0.0 ) * viewMatrix ).xyz;
+		#ifdef ALPINE_SHADOW_SCATTER
+		// Foliage: the shadow of one card on the next has no sharp edge in a real crown.
+		alpineWorld += ALPINE_SHADOW_SCATTER;
+		#endif`;
 function cascadeCover(i, band) {
   return `vec3 alpineC${i} = ( directionalShadowMatrix[ ${i} ] * vec4( alpineWorld + alpineNormal * directionalLightShadows[ ${i} ].shadowNormalBias, 1.0 ) ).xyz;
 		vec2 alpineE${i} = min( alpineC${i}.xy, 1.0 - alpineC${i}.xy );

@@ -209,14 +209,16 @@ export function createBakedTreeSystem({
         transform: treeMeshGLSL,
         declarations: [
           "#define ALPINE_SHADOW_HARD",
+          ...(kind === "broad" ? ["#define ALPINE_SHADOW_SCATTER treeScatter(gl_FragCoord.xy)"] : []),
           "uniform sampler2D uTreeCard;",
           "uniform float uA2c, uDither;",
-          `const float tMipCover=${kind === "broad" ? ".20" : ".09"};`,
+          `const float tMipCover=${kind === "broad" ? ".10" : ".09"};`,
           // Close to the tone of the impostors that take over further away.
           `const vec3 tNearTone=${kind === "broad" ? "vec3(.74,.78,.72)" : kind === "conifer" ? "vec3(.72,.76,.60)" : "vec3(.86,.72,.42)"};`,
           "varying vec2 vTreeUv, vTreeLod;",
           "varying vec3 vTreeCard;",
           "varying vec4 vTreeTint, vTreeLight;",
+          "vec3 treeScatter(vec2 p){vec3 r=fract(52.9829189*fract(vec3(dot(p,vec2(.06711056,.00583715)),dot(p,vec2(.00583715,.06711056)),dot(p,vec2(.0431,.0717)))+uDither*vec3(.618,.755,.570)));return (r-.5)*.9+normalize(uSun)*.45;}",
           "float treeDither(vec2 p){return fract(52.9829189*fract(dot(p+uDither*5.588238,vec2(.06711056,.00583715))));}",
         ].join("\n"),
         fragment: [
@@ -229,17 +231,21 @@ export function createBakedTreeSystem({
           "bool tBark=vTreeCard.z>.9;",
           // Mip levels average the leaves with the gaps: keep the cover of the card.
           "vec2 tTexel=fwidth(vTreeUv)*2048.;",
-          "if(tBark)tCard.a=1.;else tCard.a*=1.+max(0.,log2(max(tTexel.x,tTexel.y)))*tMipCover;",
-          "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):vTreeTint.rgb*tNearTone*mix(.86,1.22,vTreeCard.z*2.)),tCard.a);",
+          "float tMip=max(0.,log2(max(tTexel.x,tTexel.y)));",
+          "if(tBark)tCard.a=1.;else tCard.a*=1.+tMip*tMipCover;",
+          // Once the gaps between the leaves are smaller than a pixel, their share is drawn at random:
+          // a fixed threshold would close them and turn each card into one giant leaf.
+          "float tLoose=tBark?0.:smoothstep(.6,2.2,tMip);",
+          "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):vTreeTint.rgb*tNearTone*mix(.93,1.13,vTreeCard.z*2.)),tCard.a);",
         ].join("\n"),
         alphaTestChunk: [
-          "if(uA2c>.5){diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);if(diffuseColor.a<=0.)discard;}",
-          "else if(diffuseColor.a<alphaTest)discard;",
+          "if(uA2c>.5){diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);diffuseColor.a=mix(diffuseColor.a,saturate(tCard.a),tLoose);if(diffuseColor.a<=0.)discard;}",
+          "else if(diffuseColor.a<mix(alphaTest,.06+.88*fract(tNoise*7.31+.37),tLoose))discard;",
         ].join("\n"),
         // The leaf's own relief over the roundness of the crown. The lights chunk then gets the sun's
         // direction as normal, so that every leaf looks its shadow up, those seen from behind too.
         normalMaps: [
-          "vec3 tLeaf=normalize(vNormal+(tbn[0]*mapN.x+tbn[1]*mapN.y)*.75);",
+          "vec3 tLeaf=normalize(vNormal+(tbn[0]*mapN.x+tbn[1]*mapN.y)*1.15);",
           "normal=directionalLights[0].direction;",
         ].join("\n"),
         lightsEnd: [
@@ -251,7 +257,7 @@ export function createBakedTreeSystem({
           "vec3 tAlb=diffuseColor.rgb;",
           // Light reflected by the lit side, light seen through the leaf from the other.
           "float tThrough=tBark?0.:.30*saturate(.35-tNl*.65)+.55*pow(saturate(dot(-geometryViewDir,tSunDir)),3.)*(1.-abs(tNl)*.4);",
-          "vec3 tDirect=tAlb*saturate((tNl+.22)/1.22)+tAlb*vec3(1.22,1.12,.42)*tThrough;",
+          "vec3 tDirect=tAlb*saturate((tNl+.22)/1.22)+tAlb*vec3(1.15,1.14,.52)*tThrough;",
           "vec3 tHalf=normalize(tSunDir+geometryViewDir);",
           "tDirect+=(tBark?0.:.045)*pow(saturate(dot(tLeaf,tHalf)),14.)*vec3(1.);",
           "reflectedLight.directDiffuse=directionalLights[0].color*RECIPROCAL_PI*tDirect*tSun;",

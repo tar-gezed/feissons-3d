@@ -128,7 +128,7 @@ def meshes():
     for sp in tm.SPECIES:
         entry = dict(name=sp["name"], kind={"conifer": "conifer", "broad": "broad", "larch": "larch"}[sp["kind"]], width=sp["width"])
         if sp["kind"] == "broad":
-            lods = dict(near=tm.realtime_broad(sp, 1100, 0.95, 5, 0.0021), mid=tm.realtime_broad(sp, 420, 1.42, 3, 0.0042), cast=tm.realtime_broad(sp, 260, 1.65, 3, 0.0045))
+            lods = dict(near=tm.realtime_broad(sp, 4200, 0.62, 5, 0.0017), mid=tm.realtime_broad(sp, 1500, 0.92, 3, 0.0036), cast=tm.realtime_broad(sp, 260, 1.65, 3, 0.0045))
         else:
             lods = dict(near=tm.realtime_conifer(sp, 1, 1.0, 6), mid=tm.realtime_conifer(sp, 2, 1.12, 4), cast=tm.realtime_conifer(sp, 3, 1.2, 3))
         for lod, m in lods.items():

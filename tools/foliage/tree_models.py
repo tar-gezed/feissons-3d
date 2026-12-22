@@ -10,10 +10,10 @@ SPECIES = [
     dict(name="spruce_a", kind="conifer", seed=11, width=0.48, base=0.04),
     dict(name="spruce_b", kind="conifer", seed=23, width=0.41, base=0.07),
     dict(name="spruce_c", kind="conifer", seed=37, width=0.56, base=0.02),
-    dict(name="broad_a", kind="broad", seed=5, width=0.66, base=0.05),
-    dict(name="broad_b", kind="broad", seed=17, width=0.54, base=0.08),
-    dict(name="broad_c", kind="broad", seed=29, width=0.80, base=0.03),
-    dict(name="broad_d", kind="broad", seed=43, width=0.62, base=0.06),
+    dict(name="broad_a", kind="broad", seed=5, width=0.68, base=0.17),
+    dict(name="broad_b", kind="broad", seed=17, width=0.58, base=0.24),
+    dict(name="broad_c", kind="broad", seed=29, width=0.80, base=0.07),
+    dict(name="broad_d", kind="broad", seed=43, width=0.70, base=0.21),
     dict(name="larch_a", kind="larch", seed=53, width=0.44, base=0.08),
     dict(name="larch_b", kind="larch", seed=67, width=0.50, base=0.05),
 ]
@@ -102,7 +102,7 @@ def broad_skeleton(sp):
     return P, parent, radius, depth, rng
 
 
-def broad_leaves(P, depth, rng, w, cy, count=95000, size=0.0092):
+def broad_leaves(P, depth, rng, w, cy, count=76000, size=0.0088):
     tips = np.where(depth <= 3)[0]
     tips = tips[P[tips, 1] > 0.10]
     pick = tips[rng.integers(len(tips), size=count)]
@@ -306,7 +306,7 @@ def realtime_broad(sp, cards, scale, sides, min_radius):
     # Every other node is enough for the eye: chain long limbs two by two.
     bark(out, P[par[i]], P[i], rad[par[i]], rad[i], sides, visibility(P[i], leaves) * 0.8 + 0.1)
     # Evenly spread clump centres (farthest-point sampling on the leaf cloud).
-    pool = leaves[rng.integers(len(leaves), size=6000)]
+    pool = leaves[rng.integers(len(leaves), size=12000)]
     pick = [0]
     d = np.linalg.norm(pool - pool[0], axis=1)
     for _ in range(cards - 1):
@@ -324,8 +324,8 @@ def realtime_broad(sp, cards, scale, sides, min_radius):
     u0, v0 = (cell % 2) * 0.5, (cell // 2) * 0.46875 + 0.0625
     UV = np.stack([np.stack([u0 + a * 0.5, v0 + b * 0.46875], 1) for a, b in ((0.01, 0.01), (0.99, 0.01), (0.99, 0.99), (0.01, 0.99))], 1)
     vis = visibility(c, leaves)
-    tint = rng.uniform(0.0, 0.8, len(c))
-    N = norm(n[:, None] * 0.35 + norm(V - np.array([0, cyc - 0.16, 0])) * 0.9)
+    tint = rng.uniform(0.2, 0.62, len(c))
+    N = norm(n[:, None] * 0.14 + norm(V - np.array([0, cyc - 0.16, 0])) * 0.9)
     C = np.stack([np.repeat(vis, 4), np.repeat(0.4 + 0.6 * np.clip(np.linalg.norm(c - [0, cyc, 0], axis=1) / 0.4, 0, 1), 4), np.repeat(tint * 0.5, 4)], 1)
     F = np.arange(len(c))[:, None] * 4 + np.array([[0, 1, 2, 0, 2, 3]])
     out.add(V.reshape(-1, 3), N.reshape(-1, 3), UV.reshape(-1, 2), C, F.reshape(-1, 3))
