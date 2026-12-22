@@ -418,31 +418,33 @@ sSlope=(oA.gb-.5)*.95;`,
   // Rubble of the barns and terraces: flat schist, gneiss and cobbles (baked layer 9, 2.4 m).
   masonry: {
     fragment: `${surfaceUV}
-vec2 mUV=sUV/vec2(3.3,2.7)+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
+// Pale walls are recent work: large squared stones, joints filled flush with a light mortar.
+float mNew=step(.70,dot(diffuse,vec3(.33)));
+vec2 mUV=sUV/mix(vec2(4.3,3.9),vec2(4.6,4.6),mNew)+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
 vec4 mS=texture(uGroundLayers,vec3(mUV,9.));
 // Each stone has its own tone: blue-grey and green schist, rust, brown weathered faces, pale quartzite.
 // The vertex colours are those of a pale stone.
 float mT=mS.r;
-vec3 mStone=mix(vec3(.335,.345,.335),vec3(.45,.455,.415),smoothstep(.16,.30,mT));
-mStone=mix(mStone,vec3(.545,.49,.405),smoothstep(.34,.48,mT));
-mStone=mix(mStone,vec3(.51,.50,.455),smoothstep(.50,.56,mT));
-mStone=mix(mStone,vec3(.665,.585,.465),smoothstep(.60,.68,mT));
+vec3 mStone=mix(vec3(.30,.315,.31),vec3(.42,.43,.40),smoothstep(.16,.30,mT));
+mStone=mix(mStone,vec3(.56,.485,.385),smoothstep(.34,.42,mT));
+mStone=mix(mStone,vec3(.47,.465,.43),smoothstep(.49,.53,mT));
+mStone=mix(mStone,vec3(.68,.60,.485),smoothstep(.58,.63,mT));
 mStone=mix(mStone,vec3(.76,.715,.63),smoothstep(.76,.88,mT));
 vec4 mFine=texture(uGroundLayers,vec3(sUV*1.9,5.));
 mStone=mix(mStone,mStone*vec3(1.24,.93,.68),smoothstep(.60,.78,texture(uGroundLayers,vec3(sUV*.83,1.)).r)*.38);
-mStone=max(mix(vec3(.46,.45,.42),mStone,1.22),.05)*vec3(.86,.915,.975);
+mStone=max(mix(vec3(.46,.45,.42),mStone,1.22),.05)*vec3(.90,.945,1.0);
 mStone*=(.56+.80*mFine.r);
 // The mortar is poured up to a level that changes along the wall: flush here, washed out of the joints there.
-float mPointed=smoothstep(.22,.72,sTone.a),mLevel=mix(.10,.56,mPointed)+(mFine.r-.5)*.20;
+float mPointed=mix(smoothstep(.32,.88,sTone.a),.9,mNew),mLevel=mix(.13,.53,mPointed)+(mFine.r-.5)*.20;
 float mEdge=max(.05,fwidth(mS.a)),mBare=smoothstep(mLevel-mEdge,mLevel+mEdge,mS.a);
-vec3 mJoint=mix(vec3(.15,.142,.125),vec3(.53,.485,.40),smoothstep(.10,.42,mLevel))*(.74+.50*mFine.r);
+vec3 mJoint=mix(vec3(.16,.152,.137),vec3(.53,.50,.445),smoothstep(.08,.36,mLevel))*(.74+.50*mFine.r);
 diffuseColor.rgb=diffuse*mix(mJoint,mStone,mBare)*(.92+.34*sTone.g);
 // The light of the sky comes from above: each stone shades the joint below it.
-diffuseColor.rgb*=clamp(1.+(mS.b-.5)*2.3,.22,1.14);
+diffuseColor.rgb*=clamp(1.+(mS.b-.5)*mix(2.6,1.1,mNew),.22,1.14);
 // Remains of the lime render that once covered the wall.
 float mRender=smoothstep(.74,.86,sTone.r+(.65-mS.a)*.16+(mS.r-.5)*.05)*(sFlat?0.:.9);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.68,.645,.585)*(.70+.45*sDrip.r),mRender);
-sSlope=((mS.gb-.5)*3.6*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.gb-.5)*.6)*vec2(1.,-1.)*(1.-mRender*.75);`,
+sSlope=((mS.gb-.5)*mix(3.6,1.7,mNew)*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.gb-.5)*.6)*vec2(1.,-1.)*(1.-mRender*.75);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Rubble under a lime render rubbed back to the faces of the stones ("pierres vues"). The whiter the
