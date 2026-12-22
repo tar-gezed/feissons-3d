@@ -1,11 +1,13 @@
 import { color, mix, noise, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
-  archFace, ball, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, windowFrame,
+  archFace, ball, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, piercedBaluster, polygonSurface, segment, signedArea, windowFrame,
 } from "../primitives.js";
 import { addLaneChalet } from "../landmarks/laneChalet.js";
 import { addTerraceHouse } from "../landmarks/terraceHouse.js";
 import { TERRACE_WALL } from "../../world/garageTerrace.js";
+import { addCartShed, addCornerHouse, addRowEnd } from "../landmarks/villardCorner.js";
+import { addBarnGable, addToolShed } from "../landmarks/toolShed.js";
 import { addGreenHouse } from "../landmarks/greenHouse.js";
 import { addVillardRow } from "../landmarks/villardRow.js";
 import { addLogShelters } from "../landmarks/logShelters.js";
@@ -160,6 +162,7 @@ export function buildVillardFacade(model, _site, _ctx) {
   case 41: {
     const { window } = _h;
     addVillardRow();
+    addRowEnd();
     const south=segment([-75.8,326],[-83.91,329.13],1);
     for(const f of [.3,.72])window(south,f,-22.34,.61,.75,0x997755);
     break;
@@ -167,6 +170,7 @@ export function buildVillardFacade(model, _site, _ctx) {
   case 28: {
     const { window } = _h;
     addGreenHouse();
+    addBarnGable();
     const rear=segment([-125.1,306.7],[-115.4,296.3],1);
     for(const [f,y] of [[.23,-18.2],[.66,-17.39]])window(rear,f,y,.50,.63,0x7b7163);
     break;
@@ -643,38 +647,10 @@ export function buildVillardFacade(model, _site, _ctx) {
   case 42: {
     const { edges } = _site;
     const { window } = _h;
-    const front=segment([-86.2,274.8],[-75.9,272.6],1),w=front.len;
-    const h=-13.05;
-    const inner=segment([-85.61,277.51],[-75.30,275.31],1);
-    const groundLevel=(e,u,d=0)=>{
-      const [x,,z]=e.at(u,0,d);
-      return ground(x,z);
-    };
-    facadePanel(inner,"stone",.07,w-.05,-16.18,-16.22,-12.45,-12.37,color(0x7d7568));
-    const u=5.20,pedestal=groundLevel(front,u);
-    fixtureBox(front,"stone",u,(h+pedestal)*.5,-.07,.28,h-pedestal,.39,0xa79a84);
-    fixtureBox(front,"paint",u,h-.76,.131,.22,.69,.022,0xc4c0a8);
-    for(const [y,shade] of [[-.55,0x5c737d],[-.69,0x917354],[-.91,0x65685d]]){
-      fixtureBox(front,"paint",u,h+y,.147,.17,.076,.012,shade);
-    }
-    for(const [x0,x1] of [[3.2,5.04],[5.37,9.35]]){
-      beam("timber",front.at(x0,h+.026,-.09),front.at(x1,h+.026,-.09),.112,0x635746);
-    }
+    addCartShed();
     const east=segment([-74.5,278.3],[-71.7,283.5],1);
-    facadePanel(east,"timber",0,east.len*.73,-13.60,-13.60,-10.93,-11.03,color(0x735a49),.045);
     window(east,.29,-12.10,.73,.61,0x9d866a);
-    const stack=segment([-75.90,272.60],[-74.96,277.16],1),random=seedRandom(4271);
-    for(let row=0;row<7;row++){
-      for(let j=0;j<9;j++){
-        const u=.24+(j+.36+row%2*.22)*.251,r=.103+random()*.135;
-        const y=groundLevel(stack,u,.23)+.15+row*.156+(random()-.5)*.078;
-        beam("timber",stack.at(u,y,.05),stack.at(u,y,.39),r,random()<.35?0x795a43:0x977554,true);
-        beam("timber",stack.at(u,y,.382),stack.at(u,y,.397),r*.71,0xaf916c,true);
-      }
-    }
-    fixtureBox(front,"stone",5.02,(h+pedestal)*.5,-.03,.19,h-pedestal,.26,0xa3937f);
-    const back=edges[10];
-    window(back,.52,-12.79,.62,.64,0x87765e,true);
+    window(edges[10],.52,-12.79,.62,.64,0x87765e,true);
     break;
   }
   case 139: {
@@ -1291,18 +1267,16 @@ export function buildVillardFacade(model, _site, _ctx) {
     door(north,.74,-26.05,3.55,3.37,0x996952,.12);
     fixtureBox(north,"block",north.len*.74,-22.68,.095,3.74,.19,.17,0xb7ae9e);
     for(const f of [-.49,.49])fixtureBox(north,"block",north.len*.74+3.71*f,-24.37,.13,.17,3.37,.18,0xa9a498);
-    face(-1,-.07);const floor=-26.14;
-    const deck=[[-108.64,325.15],[-105.05,325.72],[-105.31,330.51],[-108.99,329.76]];
+    const floor=-26.14;
+    const deck=[[-108.5,325.4],[-105.05,325.95],[-104.9,330.42],[-108.75,329.66]];
     polygonSurface(deck,batches.block,color(0xb1aa9b),()=>floor);
-    for(let i=0;i<deck.length;i++){
-      const a=deck[i],b=deck[(i+1)%deck.length],e=segment(a,b,1);
-      facadePanel(e,"stone",0,e.len,Math.min(floor-.17,ground(...a)-.25),
-        Math.min(floor-.17,ground(...b)-.25),floor,floor,color(0xa89d8b));
-    }
+    const step=segment(deck[1],deck[0],-1);
+    facadePanel(step,"stone",0,step.len,ground(...deck[1])-.3,ground(...deck[0])-.3,floor,floor,color(0xa89d8b));
     for(const [x,z,top] of [[-108.41,325.49,-24.56],[-105.15,325.98,-23.67]]){
       box("timber",x,(floor+top)/2,z,.15,top-floor,.17,.12,0x796957);
     }
     beam("timber",[-108.46,-24.59,325.47],[-105.08,-23.71,326.00],.16,0x7c6a56);
+    addToolShed();
     // 2024 Street View WOFY45/HPncx6/OsHs3A: the road elevation is a block storey with two
     // two-light windows under a red-brown board storey with two small windows, the west one barred.
     const sw=south.len,frame=0x7d5a40;
@@ -1362,9 +1336,8 @@ export function buildVillardFacade(model, _site, _ctx) {
     break;
   }
   case 40: {
-    const { face, window, door } = _h;
-    // Street View Wg7TZo / DcE6HI / iWeUCX (Oct. 2024). The face named `south` is the east front.
-    const west=face(-1,0),south=face(.99,-.13);
+    const { face, window } = _h;
+    const west=face(-1,0);
     const wood=0x9c795b;
     for(const f of [.29,.72])window(west,f,-11.4,.59,1.0,wood,true);
     // Lane front: two white windows under a flat arch, each with its single plank shutter (6ZpM35).
@@ -1376,48 +1349,10 @@ export function buildVillardFacade(model, _site, _ctx) {
       for(let q=0;q<6;q++)fixtureBox(west,"timber",leaf+(q-2.5)*w/6,y+.02,.05,w/6-.008,h+.06-.012*(q-2.5)**2,.035,color(0xb07a4e).multiplyScalar(.86+.05*(q*3%5)));
       for(const v of [-.38,.38])fixtureBox(west,"timber",leaf,y+h*v,.08,w,.07,.025,0x9a6a45);
     }
-    // North wall on the lane: one low, wide shuttered window a third of the way from the east
-    // corner, a round no-parking disc on its east shutter and a white house plaque above.
-    const north=segment([-98.1,274.9],[-91.4,274.3],1);
-    windowFrame(north,4.2,-13.68,1.05,.57,color(wood),true);
-    sign(north,5.03,-13.66,.175,.30,.30,(ctx,W,H)=>{
-      ctx.fillStyle="#8a6a4c";ctx.fillRect(0,0,W,H);
-      const r=H*.46;ctx.fillStyle="#c8232c";ctx.beginPath();ctx.arc(W/2,H/2,r,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#1f4ea3";ctx.beginPath();ctx.arc(W/2,H/2,r*.78,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle="#c8232c";ctx.lineWidth=r*.24;ctx.beginPath();
-      ctx.moveTo(W/2-r*.55,H/2-r*.55);ctx.lineTo(W/2+r*.55,H/2+r*.55);ctx.stroke();
-    });
-    fixtureBox(north,"paint",6.05,-12.25,.03,.52,.34,.02,0xf1efe8);
-    // East front: a low terrace with a board railing across the front at the entrance door, a
-    // single balcony at the second floor with a plank door, a ladder from it to a loft hatch under
-    // the eaves, and two raking struts under the deep east overhang.
-    const ash=0x6f5440,w=south.len,g=-17.0;
-    fittedBalcony(south,w*.5,-16.47,w*.96,1.55,ash);
-    for(const q of [-.48,.48])fixtureBox(south,"timber",w*(.5+q),(g+.1-16.55)/2,1.5,.11,-16.55-g+.1,.11,ash);
-    door(south,.30,-16.47,.92,2.02,0xcfc9ba);
-    fixtureBox(south,"glass",w*.30,-15.0,.135,.46,.52,.03,0x4c5458);
-    window(south,.70,-15.25,.42,.52,wood);
-    window(south,.09,-12.45,.40,.95,wood,true);
-    fittedBalcony(south,w*.52,-13.05,2.3,1.0,ash);
-    door(south,.52,-13.05,.82,1.92,0xd8d3c6);
-    fixtureBox(south,"glass",w*.52,-11.75,.135,.46,.48,.03,0x4c5458);
-    for(const s of [-.21,.21]){
-      const foot=south.at(w*.64+s,-12.08,.42),top=south.at(w*.67+s,-9.62,.09);
-      beam("timber",foot,top,.055,0x9a8466);
-    }
-    for(let k=1;k<9;k++){
-      const t=k/9;
-      beam("timber",south.at(w*.64-.21+w*.03*t,mix(-12.08,-9.62,t),mix(.42,.09,t)),south.at(w*.64+.21+w*.03*t,mix(-12.08,-9.62,t),mix(.42,.09,t)),.035,0x9a8466);
-    }
-    fixtureBox(south,"paint",w*.67,-9.75,.025,.72,.62,.03,0x2f2a25);
-    for(const u of [.18,w-.18]){
-      // Under the rebuilt roof (roofs/40.json): the north hip brings the eave down to about -9.7 m, so
-      // the struts stop 0.2 m under it and reach 0.9 m out under the east overhang.
-      beam("timber",south.at(u,-11.2,.04),south.at(u,-9.95,.9),.13,0x5f4836);
-    }
-    const x=-93.46,z=279.39,foot=-7.48,cap=-5.36;
-    box("block",x,(cap+foot)/2,z,.68,cap-foot,.61,.12,0xb1aa99);
-    box("zinc",x,cap+.03,z,.81,.12,.72,.12,0x827d72);
+    addCornerHouse();
+    const x=-93.95,z=278.45,foot=-7.9,cap=-5.5;
+    box("block",x,(cap+foot)/2,z,.95,cap-foot,.9,.12,0xb1a596);
+    box("plaster",x,cap+.04,z,1.1,.1,1.05,.12,0x8d877b);
     break;
   }
   }

@@ -36,6 +36,9 @@ export function greenHouseWalls(e, i) {
   if (i >= 15) return [{ to: 99, bands: [plaster(-12.05, GREEN), wood] }];
   if (i === 3) return [{ to: 99, bands: [plaster(-19.7, BEIGE), [99, "block", 0xa59f8f]] }];
   if (i >= 2 && i < 7) return [{ to: 99, bands: [plaster(99, BEIGE)] }];
+  // Barn above the kitchen garden: blocks raised on an older render, the joint follows the roof.
+  if (i === 7) return [{ to: 99, bands: [plaster([-21.6, -19.75], 0x9d9486), [99, "block", 0x92928d]] }];
+  if (i === 8) return [{ to: 99, bands: [plaster([-19.75, -19.9], 0x9d9486), [99, "block", 0x92928d]] }];
   if (i > 1) return null;
   const [za, zb] = [e.a[1], e.b[1]], ends = [...BAYS.map(([end]) => end).filter((z) => z > za + 0.01 && z < zb - 0.01), zb];
   let from = za;

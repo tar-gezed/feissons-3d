@@ -222,7 +222,6 @@ export async function addBuildings(ctx = null, list = null) {
         // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
         const garage114=j===0&&street?.number===114&&(i===4||i===5);
         const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5||street?.number===68&&(i===2||i===3))||terrace120;
-        const roadBays=j===0&&street?.number===42&&i<2;
         const barnLoft=j===0&&(street?.number===9&&i>=4||street?.number===136&&(i===2||i===3));
         const annexPorch=j===0&&street?.number===34&&i===6;
         const logShed=j===0&&street?.number===155&&(i===4||i===5);
@@ -237,7 +236,7 @@ export async function addBuildings(ctx = null, list = null) {
         const archCuts=arches.flatMap(([center,radius])=>Array.from({length:15},(_,k)=>
           (center+radius*Math.cos(k*Math.PI/14))/e.len));
         const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
-          [(center-radius)/e.len,(center+radius)/e.len]):roadBays?(i===0?[[.65,.99]]:[[.05,.82]]):openGarage?[[100.51,102.58],[106.24,109.18]].map(
+          [(center-radius)/e.len,(center+radius)/e.len]):openGarage?[[100.51,102.58],[106.24,109.18]].map(
           interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===68?(i===2?[[.377,.995]]:[[.03,.97]]):street?.number===38?[[.214,.925]]:terrace120?[[0,1]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?(i===5?[[.5696,1]]:[[0,1]]):[];
         const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
         const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
@@ -264,7 +263,7 @@ export async function addBuildings(ctx = null, list = null) {
           const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===151||street?.number===45||lodging==="yodine";
           const material=plasterFoot?"plaster":concreteBlock?"block":"stone";
           const shade=street?.plainFoot?lowerColor:plasterFoot?color(street?.number===151?0xc9c5b5:0xd9d2bf):stone;
-          if(openGarage||shedOpening||carport||roadBays||stoneArch||logShed||annexPorch){
+          if(openGarage||shedOpening||carport||stoneArch||logShed||annexPorch){
             for(const [a,b] of spans)if(!isOpen((a+b)*.5)){
               facadePanel(e,material,e.len*a,e.len*b,mix(groundA,groundB,a),mix(groundA,groundB,b),plinth,plinth,shade);
             }
@@ -288,7 +287,7 @@ export async function addBuildings(ctx = null, list = null) {
             facadePanel(e,"timber",x0,x1,headA,headB,ha,hb,timber);
             continue;
           }
-          const lintel=annexPorch?50.64:logShed?Math.max(ha,hb):roadBays?Math.min(ha,hb)-.19:openGarage?40.81:shedOpening?Math.min(ha,hb)-.18:carport?Math.min(ha,hb)-.16:72.80;
+          const lintel=annexPorch?50.64:logShed?Math.max(ha,hb):openGarage?40.81:shedOpening?Math.min(ha,hb)-.18:carport?Math.min(ha,hb)-.16:72.80;
           const lowA=opening?(stoneArch?archRoof(x0,(x0+x1)*.5):Math.max(plinth,Math.min(ha,lintel))):close?plinth:mix(groundA,groundB,start);
           const lowB=opening?(stoneArch?archRoof(x1,(x0+x1)*.5):Math.max(plinth,Math.min(hb,lintel))):close?plinth:mix(groundA,groundB,end);
           const ta=Math.max(lowA+.025,ha),tb=Math.max(lowB+.025,hb);

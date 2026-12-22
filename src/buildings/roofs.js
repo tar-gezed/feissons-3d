@@ -277,6 +277,12 @@ export function meshOutline(mesh) {
   return [...meshEdges.values()];
 }
 
+/** Boards under an eave: never as dark as weathered cladding, or they turn black in the shade (they stay brown on the photos). */
+function soffitShade(timber) {
+  const light = timber.r * 0.2126 + timber.g * 0.7152 + timber.b * 0.0722, lift = Math.max(0.92, Math.min(5, 0.17 / light));
+  return timber.clone().multiplyScalar(lift);
+}
+
 export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, purlins = false, stepWall = null, ctx = null, fid = null) {
   const { batches } = getBuildingContext(ctx);
   const toWorld = (points, index) => [points[index], points[index + 2], points[index + 1]];
@@ -284,7 +290,7 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
   const undersideBatch = batches[material];
   const runs = roof.materialRuns ?? [];
   let runIndex = 0;
-  const soffit = timber.clone().multiplyScalar(0.92);
+  const soffit = soffitShade(timber);
   for (let i = 0; i < roof.mesh.length; i += 9) {
     if (runs[runIndex]?.[0] === i / 9) runIndex++;
     // Tiles were stored as slate: a roof known to be tiled takes its measured tint everywhere.
@@ -676,8 +682,8 @@ export const reconstructedRoofFixtures = {
   ],
   BATIMENT0000000216586889: [[-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0x9b9993]],
   BATIMENT0000000216583911: [
-    [-81.5, 282.6, -11.42, -9.08, 0.46, "zinc", 0x8b9396],
-    [-75.94, 277.22, -10.58, -8.86, 0.56, "zinc", 0x8b9396],
+    [-81.5, 282.6, -11.42, -9.08, 0.46, "plaster", 0xb0a595],
+    [-75.94, 277.22, -10.58, -8.86, 0.56, "plaster", 0xb0a595],
   ],
 };
 

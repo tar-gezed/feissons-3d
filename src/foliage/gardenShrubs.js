@@ -9,6 +9,9 @@ const RED = 0x6e5641;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Kitchen garden above the road at the bottom of Le Villard: elder, vine and tall weeds on its edge (OsHs3A, WOFY45).
+  [-104.7, 334.1, 1.1, 2.5, EVERGREEN], [-106.0, 333.3, 1.25, 2.9, BOXY], [-107.6, 333.9, 1.0, 2.1, GOLD], [-108.9, 333.2, 1.3, 2.7, BOXY], [-110.5, 333.7, 0.9, 1.6, EVERGREEN], [-111.7, 333.1, 1.15, 2.4, GOLD],
+  [-113.4, 333.3, 0.8, 1.3, BOXY], [-104.9, 332.3, 0.9, 1.8, BOXY], [-115.2, 332.9, 0.7, 1.1, AUTUMN], [-117.5, 322.4, 1.1, 1.9, BOXY], [-115.9, 321.9, 0.9, 1.5, EVERGREEN], [-120.6, 320.8, 1.0, 1.6, BOXY],
   // Village hall: tall bush at the end of the wing wall (8mpWlK).
   [97.3, 199.3, 1.35, 2.9, GOLD], [277.4, 49.0, 1.2, 2.9, EVERGREEN], [276.3, 49.4, 0.8, 1.7, BOXY],
   // Maison du Villard: junipers of the bank, lavenders along the steps, bushes of the meadow, bank under the hedge.

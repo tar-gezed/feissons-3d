@@ -1,4 +1,6 @@
 import { greenHouseWalls } from "../landmarks/greenHouse.js";
+import { toolShedWalls } from "../landmarks/toolShed.js";
+import { cartShedWalls, cornerHouseWalls, rowEndWalls } from "../landmarks/villardCorner.js";
 import { laneChaletWalls } from "../landmarks/laneChalet.js";
 import { terraceHouseWalls } from "../landmarks/terraceHouse.js";
 import { villardRowWalls } from "../landmarks/villardRow.js";
@@ -30,10 +32,10 @@ export const streetFacades = {
   // JEnTYS / m0DXS1 (2024): grey rubble walls, the upper part of the road front boarded in grey
   // weathered planks (no concrete block).
   BATIMENT0000000216583834:{number:26, masonry:()=>true, block:e=>e.normal[1]<-.5, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.5?0:-12.2, roof:0xa8adae, overhang:.61},
-  BATIMENT0000000216583836:{number:27, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
+  BATIMENT0000000216583836:{number:27, stretches:toolShedWalls, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
   BATIMENT0000000216583879:{number:37, wood:0xb58254, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, stretches:roadBarnWalls, masonry:true, stone:0xa89e8c, wood:0xb3ad9f, split:52.2, plainRoof:true},
-  BATIMENT0000000216583903:{number:40, wall:0xd6cabc, roof:0x8a949b},
+  BATIMENT0000000216583903:{number:40, stretches:cornerHouseWalls, wall:0xc8beb0, roof:0x8a949b},
   BATIMENT0000000216586882:{number:46, masonry:true, stone:0xa9afb6, wood:0x9d9388, split:73.1, overhang:.60},
   BATIMENT0000000216586918:{number:51, wall:0xdcc48c, wood:0x92735c, split:e=>e.normal[0]<-.85?91.60:96.45, roof:0x9a7f69, overhang:.61},
   BATIMENT0000000216586929:{number:54, wall:0xc2ad97, wood:0xa26a4a, split:73.19, roof:0x8a8882, overhang:.93, horizontal:true},
@@ -224,7 +226,7 @@ export const streetFacades = {
     split:(e,i)=>i===1||i===4?20.81:i===2||i===3?19.72:i>=6?19.48:19.80,
     masonry:()=>false,plainRoof:true},
   BATIMENT0000000216583897:{number:39,wall:0xc3bcb0,plainRoof:true},
-  BATIMENT0000000216583905:{number:41, stretches:villardRowWalls, wall:0xcbc6bc, stone:0xa39d91, wood:0x74533f,
+  BATIMENT0000000216583905:{number:41, stretches:(e)=>villardRowWalls(e)??rowEndWalls(e), wall:0xcbc6bc, stone:0xa39d91, wood:0x74533f,
     masonry:(e,i)=>i===25||i===26||e.normal[0]>.58, split:(e,i)=>i===26?-19.66:-19.8,
     plainRoof:true},
   BATIMENT0000000216583840:{number:28, stretches:greenHouseWalls, wall:0xd6d1c6, stone:0xaaa595, wood:0x7d5644,
@@ -236,8 +238,8 @@ export const streetFacades = {
     masonry:(e,i)=>i===4||i===8||i===9, plainRoof:true},
   BATIMENT0000000216583898:{number:166,wall:0xd0c9b5,stone:0xafa394,wood:0x877056,
     split:(e,i)=>i===4||i===5?-5.20:-4.60,masonry:()=>true,plainRoof:true},
-  BATIMENT0000000216583911:{number:42,wall:0xd2c2a7,stone:0xa59a87,wood:0x6b5142,
-    split:(e,i)=>i<4||i>=17?-11.81:i>=8&&i<=12?-11.76:-13.45,
+  BATIMENT0000000216583911:{number:42,stretches:cartShedWalls,wall:0xd2c2a7,stone:0xa59a87,wood:0x6b5142,
+    split:(e,i)=>i<4||i>=17?-11.81:i>=13?9:i>=8&&i<=12?-11.76:-13.45,
     masonry:(e,i)=>i<4||i>=17,plainRoof:true},
   BATIMENT0000000216583932:{number:139, wall:0xbfc0b6, stone:0xbbbcb3, wood:0x54453a,
     masonry:false, block:e=>e.normal[0]>-.52, split:e=>e.normal[0]<-.53?-18.0:-12.0, plainRoof:true},
