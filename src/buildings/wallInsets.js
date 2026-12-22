@@ -75,6 +75,28 @@ const REBUILT = {
       [-49.05, 46.8, 53.45], [-46.95, 56.15, 53.5], [-51.75, 57.35, 55.5],
     ],
   },
+  // 69: four houses under one number. South house on the road with its turret, its annex, and the white
+  // house behind (69:6, 69:7 and 69:11 crossed, roofs from the Savoie PCRS); the north keeps its survey.
+  BATIMENT0000000216586879: {
+    ring: [
+      [-106.3, -86.5], [-105.4, -79.4], [-107.1, -79.17], [-103.47, -53.95], [-98, -54.05], [-97.6, -54.05],
+      [-97.2, -54.05], [-96.85, -54.05], [-95.35, -54.05], [-95.35, -57.8], [-90.75, -57.8], [-91.7, -71.9],
+      [-95.69, -71.88], [-98.69, -87.72], [-102.69, -87.08],
+    ],
+    keep: [10, 11, ...Array.from({ length: 20 }, (_, i) => 15 + i)],
+    mesh: [
+      [-99.4, -52.7, 81.1], [-105.5, -60.4, 78.9], [-99, -61.2, 81.1],
+      [-99.4, -52.7, 81.1], [-104.6, -52.95, 79], [-105.5, -60.4, 78.9],
+      [-99.4, -52.7, 81.1], [-94.5, -57.4, 79.45], [-94.5, -52.75, 79.45],
+      [-99.4, -52.7, 81.1], [-95.5, -57.4, 79.78], [-94.5, -57.4, 79.45],
+      [-99.4, -52.7, 81.1], [-95.5, -61.2, 79.86], [-95.5, -57.4, 79.78],
+      [-99.4, -52.7, 81.1], [-99, -61.2, 81.1], [-95.5, -61.2, 79.86],
+      [-95.6, -57.1, 81.6], [-90, -61.1, 79.35], [-90, -57.1, 79.35],
+      [-95.6, -57.1, 81.6], [-95.6, -61.1, 81.62], [-90, -61.1, 79.35],
+      [-100.5, -61.1, 83.6], [-90.9, -72.3, 79.75], [-90, -61.1, 79.35],
+      [-100.5, -61.1, 83.6], [-101.5, -70.6, 83.8], [-90.9, -72.3, 79.75],
+    ],
+  },
   // 96 with 21, one house in two BD TOPO pieces: hipped tiles on the street, gable at the back. Walls from
   // 21:0, 21:1 and 110:3 crossed (within 10 cm), roof from the Savoie PCRS.
   BATIMENT0000000216586915: {
@@ -177,7 +199,8 @@ export function insetWalls(geo) {
     const rebuilt = REBUILT[fid];
     if (rebuilt) {
       ring.splice(0, ring.length, ...rebuilt.ring.map((p, i) => [...p, ...ring[i].slice(2)]));
-      roof.mesh = rebuilt.mesh.flat();
+      const kept = (rebuilt.keep ?? []).flatMap((i) => Array.from(roof.mesh.slice(i * 9, i * 9 + 9)));
+      roof.mesh = [...rebuilt.mesh.flat(), ...kept];
       roof.eaves = [];
       refit(ring, ring.map((_, i) => i), roof.mesh, roof.wallJoins?.[0], scan?.wall);
       continue;

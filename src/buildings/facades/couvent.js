@@ -5,6 +5,7 @@ import {
 } from "../primitives.js";
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
 import { createFacadeHelpers } from "./helpers.js";
+import { buildSaletteHouses } from "./salette.js";
 
 const HANDLED = new Set([13, 16, 17, 18, 22, 46, 47, 49, 51, 52, 53, 54, 59, 68, 69, 70, 73, 78, 90, 92, 93, 96, 98, 102, 110, 113, 142, 143, 144, 146, 147, 150, 153, 154, 170, 172, 173, 174, 175]);
 
@@ -1249,8 +1250,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     break;
   }
   case 69: {
-    const { ring, edges } = _site;
-    const { window, door } = _h;
+    const { ring } = _site;
     const gable=segment([-98.2,-87.8],[-106.3,-86.5],Math.sign(signedArea(ring))),w=gable.len;
     const ridge=w*.55;
     const [gx,,gz]=gable.at(w*.18,0,.10),floor=ground(gx,gz);
@@ -1260,65 +1260,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     box("plaster",x,84.84,z,.58,1.72,.53,.16,0xb3ab9a);
     for(const v of [-.176,.176])box("iron",x+v,85.58,z,.050,.25,.32,0,0x666960);
     box("zinc",x,85.76,z,.73,.091,.65,.16,0x81847d);
-    const south=segment([-103.9,-53.4],[-92.8,-54.0],-1),s=south.len;
-    const u=s*.32;
-    for(const y of [73.52,76.01]){
-      fittedBalcony(south,u,y,2.89,.95,0x9b7f64);
-      openGlazing(south,u,y+.92,.73,1.54,0x866c52,true);
-    }
-    const lane=edges[2],l=lane.len;
-    // avnBmJ / DYYMb4 (2024): the northern 17.5 m of the lane wall is white render (house with the carved
-    // stair), the southern end keeps the weathered "pierre vue" render (lighter stone tint above).
-    {
-      const g=u=>{const [x,,z]=lane.at(u,0,.4);return ground(x,z)-.15;};
-      for(let k=0;k<7;k++){
-        const a=.1+k*2.5,b=Math.min(17.5,a+2.5);
-        facadePanel(lane,"plaster",a,b,g(a),g(b),80.35,80.35,color(0xf2f0ea),.02);
-      }
-      // White block of the hamlet lane (avnBmJ, 69:4): stones left bare in the white coat, wide window
-      // under an oak lintel, panelled door up three steps, turned-baluster balcony.
-      facadePanel(lane,"limed",2.7,8.2,g(2.7),g(8.2),80.3,80.3,color(0xf6f4ef),.045);
-      openGlazing(lane,6.45,77.55,1.28,.95,0x7a4a30,true);
-      fixtureBox(lane,"timber",6.45,78.15,.09,1.62,.2,.14,0x553623);
-      fixtureBox(lane,"timber",4.32,77.28,.05,.92,1.96,.07,0x7b4a2e);
-      fixtureBox(lane,"glass",4.32,77.62,.1,.5,.95,.02,0x3a4650);
-      fixtureBox(lane,"timber",4.32,78.4,.09,1.3,.17,.14,0x553623);
-      for(let k=0;k<5;k++){const y=76.3-k*.17,u=4.32;if(y>g(u)+.1)fixtureBox(lane,"stone",u+.1*k,(y+g(u))/2,.22+.1*k,1.1+.12*k,y-g(u),.45+.2*k,0xb3b0a8);}
-      const turned=shapedBaluster();
-      fittedBalcony(lane,5.1,79.35,4.6,.95,0x8a5638,turned);turned.dispose();
-      fixtureBox(lane,"plaster",17.55,77.0,.03,.08,6.5,.05,0xc8c3b8);
-      // avnBmJ / oBJWwz (2024), columns projected on the wall: an outside concrete stair against the
-      // lane wall climbs north from the lane (u = 16.5 m, DYYMb4) to a landing at 75.4 m (u = 8.5-12.5 m),
-      // both closed by a red-brown balustrade of carved (pierced) boards on a timber rail.
-      const deck=75.4,d=1.05,carved=shapedBaluster(),red=0xa0552e,s0=16.5,s1=12.5,e1=8.5;
-      fixtureBox(lane,"plaster",(s1+e1)/2,deck-.11,d/2,e1-s1,.22,d,0xd9d6ce);
-      for(const u of [s1+.1,e1-.1]){const y=g(u)+.15;fixtureBox(lane,"plaster",u,(y+deck-.2)/2,d-.12,.22,deck-.2-y,.22,0xd2cfc6);}
-      const n=Math.max(2,Math.round((deck-g(s0)-.15)/.185)),run=(s1-s0)/n;
-      for(let i=0;i<n;i++){
-        const u0=s0+i*run,top=g(s0)+.15+(i+1)*(deck-g(s0)-.15)/n,low=g(u0+run/2)+.15;
-        fixtureBox(lane,"plaster",u0+run/2,top-.08,d/2,Math.abs(run)+.02,.16,d,0xdedbd3);
-        fixtureBox(lane,"plaster",u0+run/2,(top-.16+low)/2,d-.07,Math.abs(run)+.01,Math.max(.05,top-.16-low),.12,0xcfccc3);
-      }
-      const post=(u,y)=>fixtureBox(lane,"timber",u,y+.5,d-.04,.12,1.0,.12,red);
-      const along=(u0,u1,y0,y1)=>{
-        beam("timber",lane.at(u0,y0+.98,d-.04),lane.at(u1,y1+.98,d-.04),.07,red);
-        beam("timber",lane.at(u0,y0+.1,d-.04),lane.at(u1,y1+.1,d-.04),.06,red);
-        const k=Math.max(2,Math.round(Math.hypot(u1-u0,y1-y0)/.24));
-        for(let j=0;j<k;j++){
-          const t=(j+.5)/k,[x,,z]=lane.at(mix(u0,u1,t),0,d-.04);
-          object(carved,"timber",x,mix(y0,y1,t)+.54,z,.2,.8,.045,lane.yaw,color(red).multiplyScalar(.92+.16*((j*7)%3)/2));
-        }
-      };
-      along(s0,s1,g(s0)+.15,deck);along(s1,e1,deck,deck);
-      for(const [u,y] of [[s0,g(s0)+.15],[s1,deck],[e1,deck]])post(u,y);
-      fixtureBox(lane,"timber",9.6,deck+1.0,.06,.95,2.0,.10,0x8a5a3a);
-      // under the landing: the plank cellar door with its small gabled hood (DYYMb4)
-      fixtureBox(lane,"timber",13.6,g(13.6)+1.0,.06,.9,1.95,.10,0x3d2c22);
-      carved.dispose();
-    }
-    for(const f of [.58,.77])window(lane,f,mix(78.19,73.83,f),.70,.89,0x8b725d,true);
-    const threshold=lane.at(l*.71,0,.20);
-    door(lane,.71,ground(threshold[0],threshold[2])+.056,.79,1.97,0x986853);
+    buildSaletteHouses(_site,_ctx,_h);
     break;
   }
   case 143: {
@@ -1712,7 +1654,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     for(const [u,w] of [[.87,.14],[2.1,.07],[3.33,.14]])fixtureBox(G,"timber",u,(g+high)/2,.09,w,high-g,.05,0x6e4731);
     fixtureBox(G,"timber",2.1,high+.03,.09,2.6,.14,.06,0x6e4731);
     // The tarmac of the square runs up to the walls.
-    groundPolygon([[-73.2,-57.12],[-73.5,-54.5],[-61.4,-54],[-61.72,-56.42],[-65.2,-57.12]],batches.asphaltGround,color(0x7f7f7d),.035,.5);
+    groundPolygon([[-73.2,-57.12],[-73.5,-54.5],[-61.4,-54],[-61.72,-56.42],[-65.2,-57.12]],batches.asphaltGround,color(0xe2e0d9),.035,.5);
     openGlazing(east,2.6,deck+1.02,.95,2.0,wood,true);openGlazing(east,5.8,deck+1.02,.95,2.0,wood,true);
     // Brick stack near the ridge, steel flue on the west slope.
     chimney(-67.9,-62.1,78.75,0xb08a74);
