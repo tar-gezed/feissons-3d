@@ -1,4 +1,4 @@
-import { streetFacades, villardBarnArches } from "./streetFacadesData.js";
+import { streetFacades } from "./streetFacadesData.js";
 import { getBuildingContext } from "../context.js";
 import { followMovedWalls } from "../primitives.js";
 import { movedWalls } from "../wallInsets.js";
@@ -49,4 +49,4 @@ export function addStreetFacade(model, site, ctx = null) {
   }
 }
 
-export { streetFacades, villardBarnArches };
+export { streetFacades };

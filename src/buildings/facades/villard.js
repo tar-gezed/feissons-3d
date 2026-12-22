@@ -1,15 +1,17 @@
-import { clamp, color, mix, noise, seedRandom } from "../../core/utils.js";
+import { color, mix, noise, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
-  archFace, ball, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, topTri, windowFrame,
+  archFace, ball, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, windowFrame,
 } from "../primitives.js";
 import { addLaneChalet } from "../landmarks/laneChalet.js";
 import { addTerraceHouse } from "../landmarks/terraceHouse.js";
+import { TERRACE_WALL } from "../../world/garageTerrace.js";
+import { addGreenHouse } from "../landmarks/greenHouse.js";
+import { addVillardRow } from "../landmarks/villardRow.js";
 import { addLogShelters } from "../landmarks/logShelters.js";
 import { logPile } from "../logPile.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, trampoline } from "./helpers.js";
-import { villardBarnArches } from "./streetFacadesData.js";
 
 const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 40, 41, 42, 65, 82, 84, 88, 103, 105, 111, 117, 128, 130, 132, 135, 139, 155, 159, 160, 166]);
 
@@ -156,240 +158,15 @@ export function buildVillardFacade(model, _site, _ctx) {
     break;
   }
   case 41: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window, door, sheet } = _h;
-    const west=segment([-95.50,310.40],[-95.58,304.41],1),w=west.len;
-    const arch=w*.494,r=.86,spring=-19.72;
-    const [gx,,gz]=west.at(arch,0,.20);
-    const floor=ground(gx,gz)+.045;
-    const stone=0xa6afa9;
-    const inner=-1.03;
-    const uv=[[0,0],[.4,0],[.4,.4],[0,.4]];
-    const westFlip=west.along[1]*west.normal[0]-west.along[0]*west.normal[1]>0;
-    const stoneQuad=(rev,a,b,c,d,shade)=>rev
-      ? batches.stone.quad(d,c,b,a,shade,uv)
-      : batches.stone.quad(a,b,c,d,shade,uv);
-    const p=(theta,rx,ry,d)=>west.at(arch+rx*Math.cos(theta),spring+ry*Math.sin(theta),d);
-    for(let j=0;j<14;j++){
-      const t=j*Math.PI/14,q=(j+1)*Math.PI/14, s=color(stone).multiplyScalar(.86+noise(j*.21)*.23);
-      stoneQuad(!westFlip,p(t,r,.64,.02),p(q,r,.64,.02),p(q,r+.18,.82,.035),p(t,r+.18,.82,.035),s);
-      stoneQuad(westFlip,p(t,r,.64,.016),p(q,r,.64,.016),p(q,r,.64,inner),p(t,r,.64,inner),color(0x9d9380));
-      facadePanel(west,"timber",arch+r*Math.cos(q),arch+r*Math.cos(t),spring-.075,spring-.075,
-        spring+.64*Math.sin(q),spring+.64*Math.sin(t),color(0x8c6a50),-.37,true);
-    }
-    for(const u of [arch-r,arch+r]){
-      stoneQuad(westFlip?u<arch:u>arch,west.at(u,floor,.017),west.at(u,floor,inner),west.at(u,spring,inner),west.at(u,spring,.017),color(stone));
-    }
-    facadePanel(west,"stone",arch-r,arch+r,floor-.13,floor-.13,spring,spring,color(0x776f60),inner);
-    const inside=segment([-94.47,310.4],[-94.55,304.41],1);
-    door(inside,.522,floor,.65,Math.max(.56,spring-floor-.10),0x685040);
-    for(const h of [.08,.24,.42])fixtureBox(west,"timber",arch,spring+h,-.364,
-      2*r*Math.sqrt(1-(h/.64)**2),.027,.034,0x7b5941);
-    const gate=w*.862,gateWidth=1.14;
-    const [dx,,dz]=west.at(gate,0,.42),gateFloor=ground(dx,dz);
-    const sill=gateFloor+.43,head=sill+2.29;
-    for(const u of [gate-gateWidth*.53,gate+gateWidth*.53]){
-      fixtureBox(west,"stone",u,(head+sill)*.5,.087,.13,head-sill,.123,0xbeb29c);
-    }
-    fixtureBox(west,"plaster",gate,head+.065,.087,gateWidth+.29,.166,.16,0xc7bba6);
-    for(const off of [-.25,.25])fixtureBox(west,"timber",gate+off*gateWidth,(head+sill)*.5,.067,gateWidth*.49,head-sill,.11,off<0?0x8e7358:0x816650);
-    for(const h of [.18,1.25])fixtureBox(west,"timber",gate,sill+h,.139,gateWidth,.067,.067,0x9a7c5e);
-    fixtureBox(west,"paint",gate+.23,sill+1.12,.144,.10,.085,.018,0xab9d83);
-    for(let j=0;j<3;j++){
-      const height=.15*(j+1);
-      const depth=.74-j*.20;
-      fixtureBox(west,"stone",gate,gateFloor+height*.5,depth*.5,gateWidth+.22,height,depth,0xbdb29f);
-    }
-    fixtureBox(west,"paint",w*.523,-18.48,.042,.17,.24,.049,0x443b31);
-    fixtureBox(west,"paint",w*.68,-20.63,.042,.14,.20,.049,0x55483a);
-    const grille=w*.86;
-    fixtureBox(west,"paint",grille,-16.92,.036,.98,1.22,.045,0x41362d);
-    for(let j=0;j<10;j++)fixtureBox(west,"timber",grille+(j-4.5)*.094,-16.92,.086,.059,1.28,.068,0x7b5742);
-    fixtureBox(west,"timber",grille,-17.55,.092,1.11,.10,.13,0x9b795a);
-    const left=segment([-95.58,304.41],[-95.60,302.5],1);
-    window(left,.26,-19.16,.53,.52,0x865c47);
-    window(left,.53,-17.61,.98,.85,0x987058);
-    const [lx,,lz]=left.at(left.len*.74,0,.13);
-    door(left,.74,ground(lx,lz)+.09,.82,1.91,0x84664e);
-    beam("zinc",left.at(.09,-14.82,.12),left.at(.09,ground(lx,lz)+.08,.12),.038,0x959a93,true);
+    const { window } = _h;
+    addVillardRow();
     const south=segment([-75.8,326],[-83.91,329.13],1);
     for(const f of [.3,.72])window(south,f,-22.34,.61,.75,0x997755);
-    const lower=edges[27];
-    const lowerFlip=lower.along[1]*lower.normal[0]-lower.along[0]*lower.normal[1]>0;
-    for(const [index,[u,r,spring,rise]] of villardBarnArches.entries()){
-      const [x,,z]=lower.at(u,0,.15);
-      const floor=ground(x,z)-.10;
-      const inset=index===0?-.80:-.24;
-      const archPoint=(a,extra,d)=>lower.at(u+(r+extra)*Math.cos(a),spring+(rise+extra)*Math.sin(a),d);
-      for(let j=0;j<14;j++){
-        const a=j*Math.PI/14,b=(j+1)*Math.PI/14;
-        stoneQuad(!lowerFlip,archPoint(a,0,.035),archPoint(b,0,.035),archPoint(b,.145,.049),archPoint(a,.145,.049),
-          color(0xaab0a8).multiplyScalar(.90+noise(j*1.61)*.18));
-        stoneQuad(lowerFlip,archPoint(a,0,.029),archPoint(b,0,.029),archPoint(b,0,inset),archPoint(a,0,inset),color(0x999c92));
-      }
-      for(const sign of [-1,1]){
-        const v=u+sign*r;
-        stoneQuad(lowerFlip?sign<0:sign>0,lower.at(v,floor,.024),lower.at(v,floor,inset),
-          lower.at(v,spring,inset),lower.at(v,spring,.024),color(0xa0a398));
-      }
-      if(index===0){
-        facadePanel(lower,"paint",u-r,u+r,floor,floor,spring+rise,spring+rise,color(0x312d25),inset);
-        fixtureBox(lower,"timber",u,floor+.38,.02,r*2-.045,.73,.095,0x91816a);
-        for(let row=1;row<4;row++)fixtureBox(lower,"timber",u,floor+.18*row,.075,r*2-.06,.018,.035,0x655b4e);
-        beam("timber",lower.at(u-r,spring-.13,-.12),lower.at(u+r,spring-.13,-.12),.13,0x8f7a5e);
-      }else{
-        facadePanel(lower,"paint",u-r,u+r,floor,floor,spring+rise,spring+rise,color(0x302a22),inset-.055);
-        const n=13;
-        for(let j=0;j<n;j++){
-          const l=-r+2*r*j/n,h=-r+2*r*(j+1)/n;
-          const top=v=>spring+rise*Math.sqrt(Math.max(0,1-(v/r)**2))-.065;
-          facadePanel(lower,"timber",u+l+.012,u+h-.012,floor,floor,top(l),top(h),
-            color([0x8d7259,0x897060,0x9b8166,0x785f4d][j%4]),inset);
-        }
-        fixtureBox(lower,"paint",u-.18,spring-.27,inset+.02,.39,.53,.04,0x34342d);
-        fixtureBox(lower,"timber",u-.18,spring-.55,inset+.05,.50,.085,.12,0x857057);
-      }
-    }
-    const pipe=lower.len-.15;
-    const [px,,pz]=lower.at(pipe,0,.12);
-    beam("zinc",lower.at(pipe,-17.88,.12),[px,ground(px,pz)+.09,pz],.043,0x8d9593,true);
-
-    const house=segment([-96.6,298.3],[-96.6,291.8],1);
-    const deck=-18.20,bayStart=1.23,bayEnd=4.34,out=.76;
-    fixtureBox(house,"plaster",(bayStart+bayEnd)*.5,deck-.10,out*.5,bayEnd-bayStart,.20,out,0xc8c4b4);
-    const [sx,,sz]=house.at(bayStart+.18,0,out-.08);
-    const support=ground(sx,sz)-.06;
-    beam("plaster",[sx,support,sz],[sx,deck-.13,sz],.113,0xcfcbb9,true);
-    const postColour=0x604e40;
-    for(const h of [.12,.91])fixtureBox(house,"timber",(bayStart+bayEnd)*.5,deck+h,out,bayEnd-bayStart,.055,.084,postColour);
-    for(let i=0;i<=20;i++){
-      const u=mix(bayStart,bayEnd,i/20);
-      if(i%10===0){
-        fixtureBox(house,"timber",u,deck+.44,out,.078,1.02,.084,postColour);
-        continue;
-      }
-      const widths=[.070,.085,.053,.079,.062];
-      const houseFlip=house.along[1]*house.normal[0]-house.along[0]*house.normal[1]>0;
-      const bUv=[[0,0],[1,0],[1,1],[0,1]];
-      for(let j=0;j<widths.length-1;j++){
-        const a=deck+.135+j*.182,b=a+.182;
-        const p0=house.at(u-widths[j]*.5,a,out+.034),p1=house.at(u+widths[j]*.5,a,out+.034),
-          p2=house.at(u+widths[j+1]*.5,b,out+.034),p3=house.at(u-widths[j+1]*.5,b,out+.034);
-        if(houseFlip)batches.timber.quad(p1,p0,p3,p2,color(postColour),bUv);
-        else batches.timber.quad(p0,p1,p2,p3,color(postColour),bUv);
-        const q0=house.at(u-widths[j]*.5,a,out+.014),q1=house.at(u+widths[j]*.5,a,out+.014),
-          q2=house.at(u+widths[j+1]*.5,b,out+.014),q3=house.at(u-widths[j+1]*.5,b,out+.014);
-        if(houseFlip)batches.timber.quad(q0,q1,q2,q3,color(postColour),bUv);
-        else batches.timber.quad(q1,q0,q3,q2,color(postColour),bUv);
-      }
-    }
-    const access=bayEnd+1.0;
-    const [ax,,az]=house.at(access,0,.42);
-    const streetLevel=ground(ax,az)+.025;
-    const risers=Math.max(2,Math.ceil((deck-streetLevel)/.174));
-    for(let i=0;i<risers;i++){
-      const u=mix(access,bayEnd,(i+.5)/risers);
-      const y=mix(streetLevel,deck,(i+1)/risers);
-      const [x,,z]=house.at(u,0,.42);
-      const base=Math.min(ground(x,z)-.08,y-.115);
-      fixtureBox(house,"stone",u,(base+y)*.5,.42,1.0/risers+.019,y-base,.79,0xb5b0a1);
-      fixtureBox(house,"plaster",u,y-.023,.42,1.0/risers+.026,.053,.82,0xc6c2b4);
-    }
-    for(const u of [2.87,4.01])fixtureBox(house,"plaster",u,deck+1.03,.018,u>3?.50:.68,u>3?.78:2.04,.061,0xcfc9b8);
-    door(house,2.87/house.len,deck+.02,.70,1.99,0x967052,.065);
-    window(house,1.65/house.len,deck+1.23,.79,1.03,0xa27a56,true);
-    window(house,4.01/house.len,deck+1.12,.40,.58,0x8f7257);
-    const hoodL=2.27,hoodR=4.45;
-    sheet("zinc",house.at(hoodL,-15.67,.03),house.at(hoodR,-15.67,.03),
-      house.at(hoodR,-16.04,.97),house.at(hoodL,-16.04,.97),0x546065,"double");
-    for(const u of [hoodL+.12,hoodR-.11]){
-      beam("timber",house.at(u,-17.15,.12),house.at(u,-16.10,.90),.086,0x705743);
-      beam("timber",house.at(u,-15.77,.04),house.at(u,-16.10,.98),.105,0x785b45);
-    }
-    const upper=segment([-96.60,291.80],[-97.39,284.43],1);
-    for(const f of [.31,.59])window(upper,f,-15.58,.72,1.06,0x886b50,true);
-    const service=upper.len*.47;
-    const [ux,,uz]=upper.at(service,0,.12);
-    archFace(upper,service,ground(ux,uz)+.04,.84,1.72,"timber",0xb6ad96,.075);
-    const garage=edges[31],garageAt=garage.len*.55;
-    const [bx,,bz]=garage.at(garageAt,0,.30);
-    const garageFloor=ground(bx,bz)+.18;
-    const boards=14,doorWidth=2.35;
-    for(let i=0;i<boards;i++){
-      const u=garageAt+doorWidth*((i+.5)/boards-.5);
-      fixtureBox(garage,"timber",u,garageFloor+1.08,.086,doorWidth/boards-.014,2.15,.121,
-        [0x826c58,0x8f7760,0x987d62,0x735d4c][i%4]);
-    }
-    for(const y of [.18,1.89])fixtureBox(garage,"timber",garageAt,garageFloor+y,.158,doorWidth,.06,.062,0x75614e);
-    window(garage,.51,-16.58,1.71,.79,0x967653);
-    const rampWidth=doorWidth+.13;
-    for(let i=0;i<8;i++){
-      const a=garageAt-rampWidth*.5+rampWidth*i/8,b=a+rampWidth/8;
-      const lip=u=>{const [x,,z]=garage.at(u,0,.72);return [x,ground(x,z)+.016,z];};
-      const p=lip(a),q=lip(b);
-      sheet("plaster",p,q,garage.at(b,garageFloor+.043,.03),garage.at(a,garageFloor+.043,.03),0xb9b6a7);
-    }
     break;
   }
   case 28: {
-    const { window, door, sheet } = _h;
-    const north=segment([-112.66,281.85],[-103.8,285.7],1);
-    for(const [f,y,width,height] of [[.095,-10.05,.65,.56],[.412,-9.62,.67,.79],[.746,-10.04,.58,.72]]){
-      window(north,f,y,width,height,0x9e8267);
-    }
-    for(const f of [.102,.397])window(north,f,-12.75,.74,.88,0xada08c);
-    // Lane elevation, read bay by bay from the 2024 panoramas X1r5UQ, 7H6943, LQu1 and 7Z4tWt
-    // aimed square at the wall (tools/review/pairs.py --along): sage render on the north bays with an
-    // arched loggia, white roughcast in the middle under a stepped board storey, a long gallery with
-    // pierced balusters reached by a short stair, and a tall plank barn door on the south bays.
-    const east=segment([-103.8,285.7],[-102.5,301.9],1),el=east.len;
-    const foot=u=>{const [x,,z]=east.at(u,0,.3);return ground(x,z)-.12;};
-    const sage=color(0x98a283);
-    facadePanel(east,"plaster",.03,6.0,foot(.03),foot(6.0),-12.35,-12.35,sage,.025);
-    facadePanel(east,"plaster",6.0,9.8,foot(6.0),foot(9.8),-13.5,-13.5,sage,.025);
-    facadePanel(east,"plaster",9.8,11.8,-14.02,-14.02,-13.5,-13.5,color(0xe4e0d6),.025);
-    fixtureBox(east,"timber",11.8,-13.75,.045,.05,.5,.06,0x6f452e);
-    fixtureBox(east,"plaster",3.3,-14.9,.03,1.42,1.5,.05,0xf1efe8);
-    window(east,3.3/el,-14.9,1.05,1.12,0x9a6a45);
-    fixtureBox(east,"timber",3.3,-14.9,.15,.05,1.12,.05,0x9a6a45);
-    window(east,3.1/el,-12.95,.62,.55,0x9a6a45);
-    // arched loggia on the sage bays
-    const deck=-15.72,loggia=7.65;
-    const arc=t=>east.at(loggia+Math.cos(t)*1.22,deck+2.02+Math.sin(t)*1.05,.05);
-    for(let i=0;i<14;i++)beam("plaster",arc(Math.PI*i/14),arc(Math.PI*(i+1)/14),.075,0xeeece4);
-    for(const s of [-1,1])beam("plaster",east.at(loggia+s*1.22,deck+.05,.05),east.at(loggia+s*1.22,deck+2.02,.05),.075,0xeeece4);
-    fittedBalcony(east,loggia,deck,2.62,.78,0x9a6440);
-    openGlazing(east,loggia,deck+1.0,.80,1.95,0x8f5f40,true);
-    // gallery with pierced balusters, entrance porch and its stair down to the lane
-    const gallery=-18.18,g0=9.0,g1=16.05,carved=piercedBaluster();
-    fittedBalcony(east,(g0+g1)/2,gallery,g1-g0,1.02,0x9a5f3c,carved,true);
-    door(east,10.45/el,gallery+.02,.88,1.98,0x6b4a33);
-    fixtureBox(east,"glass",10.45,gallery+1.35,.13,.42,.55,.03,0x4f5a5c);
-    const porch=10.45,ph=gallery+2.32;
-    for(const s of [-1,1])sheet("timber",east.at(porch+s*.02,ph+.42,.06),east.at(porch+s*.02,ph+.42,1.0),
-      east.at(porch+s*.86,ph,1.0),east.at(porch+s*.86,ph,.06),0x5e4230,"double");
-    for(const s of [-1,1])beam("timber",east.at(porch+s*.70,ph-.62,.02),east.at(porch+s*.70,ph-.04,.86),.08,0x7a5238);
-    beam("timber",east.at(porch-.9,ph-.03,.98),east.at(porch+.9,ph-.03,.98),.07,0x7a5238);
-    for(const u of [12.3,15.3]){window(east,u/el,gallery+1.12,.92,1.05,0x8a5b3b);fixtureBox(east,"timber",u,gallery+1.12,.15,.05,1.05,.05,0x8a5b3b);}
-    for(const u of [12.05,14.8])window(east,u/el,-14.45,.62,.84,0x7b5034,true);
-    const [sx,,sz]=east.at(g0,0,.55),stepsDown=Math.max(2,Math.round((gallery-ground(sx,sz))/.19)),run=.27;
-    for(let i=1;i<=stepsDown;i++){
-      const u=g0-.12-i*run,top=gallery-(gallery-foot(g0-stepsDown*run)-.12)*i/stepsDown;
-      fixtureBox(east,"stone",u,top-.09,.55,run+.02,.18,.92,0xb9b3a6);
-      fixtureBox(east,"stone",u,(top+foot(u))/2-.05,.55,run,Math.max(.05,top-foot(u)-.1),.88,0xa9a395);
-    }
-    beam("timber",east.at(g0,gallery+.92,1.0),east.at(g0-stepsDown*run,foot(g0-stepsDown*run)+1.02,1.0),.045,0x7a5238);
-    door(east,13.6/el,foot(13.6)+.1,.86,1.88,0x7a5a42);
-    for(let i=0;i<6;i++)fixtureBox(east,"iron",13.6,foot(13.6)+1.3+i*.07,.13,.42,.02,.02,0x3e3a35);
-    // tall plank barn door on the south bays (LQu1): two leaves, a glazed upper panel and a wicket light
-    const east1=segment([-102.5,301.9],[-101.8,314.9],1),bd=3.05,bf=(()=>{const [x,,z]=east1.at(bd,0,.3);return ground(x,z)-.05;})();
-    fixtureBox(east1,"timber",bd,bf+2.15,.06,2.55,4.30,.12,0x8d6446);
-    for(let i=1;i<12;i++)fixtureBox(east1,"timber",bd-1.27+i*.212,bf+2.15,.125,.016,4.26,.02,0x5c4232);
-    fixtureBox(east1,"timber",bd+.05,bf+2.15,.13,.06,4.26,.03,0x4c3628);
-    fixtureBox(east1,"glass",bd+.62,bf+3.35,.13,.82,1.35,.03,0x5d6c72);
-    fixtureBox(east1,"glass",bd+.45,bf+1.45,.13,.55,.40,.03,0x5d6c72);
-    beam("zinc",east1.at(3.5,-12.95,.12),east1.at(3.5,bf+.1,.12),.05,0xa4aaa6,true);
+    const { window } = _h;
+    addGreenHouse();
     const rear=segment([-125.1,306.7],[-115.4,296.3],1);
     for(const [f,y] of [[.23,-18.2],[.66,-17.39]])window(rear,f,y,.50,.63,0x7b7163);
     break;
@@ -1173,7 +950,6 @@ export function buildVillardFacade(model, _site, _ctx) {
   }
   case 1: {
     const { center, roofTop } = _site;
-    const { batches } = _ctx;
     const { face, window, door, chimney, sheet } = _h;
     const e=face(.49,-.87);
     // Window of glass blocks under an old beam (1:0).
@@ -1227,20 +1003,10 @@ export function buildVillardFacade(model, _site, _ctx) {
     // door on the road terrace, white render under honey boards, upper balcony with its stair, lower gallery
     // of pierced planks over a rubble base. The wall bends by 0.37 m at the second vertex.
     const g0=segment([-106.7,269.2],[-109.5,273.9],1),g1=segment([-109.5,273.9],[-115.4,281.8],1),k=g0.len;
-    const on=u=>u<k?[g0,u]:[g1,u-k],white=color(0xf1ede5),honey=color(0xc98a56),far=k+g1.len;
+    const on=u=>u<k?[g0,u]:[g1,u-k];
     const gfoot=u=>{const [e,v]=on(u),[x,,z]=e.at(v,0,.35);return ground(x,z)-.12;};
     const win=(u,y,w,h,wood,sh)=>{const [e,v]=on(u);windowFrame(e,v,y,w,h,wood,sh);};
     const fx=(u,...rest)=>{const [e,v]=on(u);fixtureBox(e,rest[0],v,...rest.slice(1));};
-    const panel=(kind,from,to,low,high,tint)=>{
-      for(const [e,a,b] of [[g0,Math.max(0,from),Math.min(k,to)],[g1,Math.max(0,from-k),Math.min(g1.len,to-k)]]){
-        if(b-a<.05)continue;
-        const s=e===g1?k:0;
-        facadePanel(e,kind,a,b,low??gfoot(a+s),low??gfoot(b+s),high,high,tint,.02);
-      }
-    };
-    panel("plaster",0,7.2,null,-11.15,white);
-    panel("plaster",7.2,far,null,-12.3,white);
-    panel("timber",7.2,far,-12.7,-11.1,honey);
     // Garage door, small window, loft vent.
     const road=gfoot(1.5)+.12;
     fx(1.5,"timber",(road-11.6)/2,.05,2.7,-11.6-road,.08,0xcf7468);
@@ -1258,7 +1024,8 @@ export function buildVillardFacade(model, _site, _ctx) {
     fx(9.8,"timber",-11.15,.05,1.2,1.3,.1,0xc08552);
     win(9.8,-11.15,.86,1.0,0xb87a48);
     fittedBalcony(g1,7.45-k,deck,3.8,1.15,0xc08b5c,null,true);
-    const landing=gfoot(3)+.12,riser=Math.max(2,Math.round((deck-landing)/.18));
+    // The stair lands on the terrace of the garage, clear of the bank.
+    const landing=-14.4,riser=Math.max(2,Math.round((deck-landing)/.18));
     for(let i=1;i<=riser;i++){
       const f=i/riser,[e,v]=on(mix(5.55,2.95,f)),y=mix(deck,landing,f);
       fixtureBox(e,"timber",v,y-.03,.6,.3,.05,.95,0xb98657);
@@ -1290,29 +1057,25 @@ export function buildVillardFacade(model, _site, _ctx) {
     fx(5.35,"timber",gfoot(5.35)+1.05,.06,.85,1.9,.1,0x8b5a3c);
     fx(5.6,"iron",gfoot(5.35)+1.05,.13,.06,.11,.04,0x625951);
     // Road terrace held by a curved rubble wall under a paling of brown planks (PCRS, 161:3, 161:4).
-    const bank=[[-108.35,271.75],[-107.2,271.95],[-106.2,272.15],[-105.2,272.7],[-104.2,273.3],[-102.9,273.5]];
-    const terrace=(x,z)=>Math.max(ground(x,z)+.012,mix(ground(x,270.2)+.01,x<-105?-14.72:mix(-14.72,-15.15,(x+105)/2.2),clamp((z-270.2)/1.8,0,1)));
-    for(let q=1;q<bank.length;q++)for(let r=0;r<4;r++){
-      const at=(i,f)=>{const [bx,bz]=bank[i],hx=Math.max(bx,-107.3+(f<.5?0:-1.1*(f-.5)*2)),x=mix(hx,bx,f),z=mix(270.1,bz-.05,f);return [x,terrace(x,z),z];};
-      const [a,b,c,d]=[at(q-1,r/4),at(q,r/4),at(q,(r+1)/4),at(q-1,(r+1)/4)],uv=v=>[v[0]*.38,v[2]*.38];
-      topTri(batches.asphalt,a,d,c,color(0x8f8e8b),[uv(a),uv(d),uv(c)]);
-      topTri(batches.asphalt,a,c,b,color(0x8f8e8b),[uv(a),uv(c),uv(b)]);
-    }
+    // Its ground is modelled in world/garageTerrace.js.
+    const bank=TERRACE_WALL,terrace=(q,f)=>mix(bank[q-1][2],bank[q][2],f);
     const pales=[];
     for(let q=1;q<bank.length;q++){
       const e=segment(bank[q-1],bank[q],1),out=e.normal[1]>0?1:-1,parts=Math.max(2,Math.round(e.len/.5));
       for(let r=0;r<parts;r++){
-        const u=e.len*(r+.5)/parts,[x,,z]=e.at(u,0,out*.4),[ix,,iz]=e.at(u,0,-out*.1),top=terrace(ix,iz)+.1,foot=ground(x,z)-.35;
+        const u=e.len*(r+.5)/parts,[x,,z]=e.at(u,0,out*.45),top=terrace(q,u/e.len)+.1,foot=ground(x,z)-.35;
         fixtureBox(e,"stone",u,(top+foot)/2,out*.12,e.len/parts+.02,top-foot,.36,0xc3bcae);
         fixtureBox(e,"aged",u,top+.04,out*.12,e.len/parts+.02,.08,.42,0xc9c5ba);
       }
+      // The paling starts beyond the foot of the stair.
+      if(q===1)continue;
       for(let u=pales.length?.05:.1;u<e.len;u+=.19){
-        const [ix,,iz]=e.at(u,0,-out*.1),y=terrace(ix,iz)+.2,n=pales.push(u);
+        const y=terrace(q,u/e.len)+.2,n=pales.push(u);
         fixtureBox(e,"timber",u,y+.56,out*.2,.15,1.08+.02*(n%3),.028,n%2?0x8f6a50:0x7d5c46);
         if(n%10===1)fixtureBox(e,"timber",u,y+.52,out*.12,.1,1.2,.1,0x5e4534);
       }
       for(const h of [.4,.95]){
-        const end=v=>{const [ix,,iz]=e.at(v,0,-out*.1);return e.at(v,terrace(ix,iz)+h,out*.15);};
+        const end=v=>e.at(v,terrace(q,v/e.len)+h,out*.15);
         beam("timber",end(0),end(e.len),.07,0x5e4534);
       }
     }
@@ -1321,11 +1084,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(let n=0;n<44;n++){
       const f=(n%11)/10,row=Math.floor(n/11),x=mix(-108.6,-103.4,f)+.28*Math.sin(n*5.1)+row*.1,z=mix(273.9,278.7,f)+(row-1.5)*.62+.2*Math.cos(n*3.3);
       box("stone",x,ground(x,z)+.02,z,.5+.16*Math.sin(n*2.3),.05,.42+.12*Math.cos(n*1.3),.6+.6*Math.sin(n*3.1),[0xb5b1a6,0xa39f95,0xc3beb1][n%3]);
-    }
-    for(const [u,lift] of [[8.7,.5],[9.6,.5]]){
-      const [x,,z]=g1.at(u-k,0,1.62),y=ground(x,z);
-      beam("paint",g1.at(u-k-.42,y+lift,1.42),g1.at(u-k+.42,y+lift,1.42),.05,0xd9dcdc);
-      fixtureBox(g1,"paint",u-k,y+lift,1.38,.88,1.0,.05,0xd3d7d8);
     }
     carved.dispose();
     // Trampoline in its net, stacked logs along the kerb (161:7).
@@ -1608,7 +1366,16 @@ export function buildVillardFacade(model, _site, _ctx) {
     // Street View Wg7TZo / DcE6HI / iWeUCX (Oct. 2024). The face named `south` is the east front.
     const west=face(-1,0),south=face(.99,-.13);
     const wood=0x9c795b;
-    for(const y of [-14.31,-11.61])for(const f of [.29,.72])window(west,f,y,.59,1.08,wood,true);
+    for(const f of [.29,.72])window(west,f,-11.4,.59,1.0,wood,true);
+    // Lane front: two white windows under a flat arch, each with its single plank shutter (6ZpM35).
+    for(const [f,y,w,h,side] of [[.44,-13.8,.72,1.2,1],[.63,-13.9,.66,.92,-1]]){
+      const u=west.len*(west.a[1]<west.b[1]?f:1-f),dir=west.a[1]<west.b[1]?-side:side;
+      openGlazing(west,u,y,w,h,0xc9c4b8);
+      for(const v of [-.17,.17])fixtureBox(west,"timber",u,y+h*v,.076,w,.035,.045,0xc9c4b8);
+      const leaf=u+dir*(w+.1);
+      for(let q=0;q<6;q++)fixtureBox(west,"timber",leaf+(q-2.5)*w/6,y+.02,.05,w/6-.008,h+.06-.012*(q-2.5)**2,.035,color(0xb07a4e).multiplyScalar(.86+.05*(q*3%5)));
+      for(const v of [-.38,.38])fixtureBox(west,"timber",leaf,y+h*v,.08,w,.07,.025,0x9a6a45);
+    }
     // North wall on the lane: one low, wide shuttered window a third of the way from the east
     // corner, a round no-parking disc on its east shutter and a white house plaque above.
     const north=segment([-98.1,274.9],[-91.4,274.3],1);

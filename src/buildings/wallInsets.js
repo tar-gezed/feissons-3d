@@ -2,7 +2,9 @@
 // flush with the eaves; the panoramas show 0.5 to 1.5 m of overhang everywhere. The roofs that the Savoie
 // PCRS found wider than the footprint are extended instead (roofEaves.js).
 import { mix } from "../core/utils.js";
+import { GREEN_HOUSE } from "./landmarks/greenHouse.js";
 import { LANE_CHALET } from "./landmarks/laneChalet.js";
+import { VILLARD_ROW } from "./landmarks/villardRow.js";
 import { TERRACE_HOUSE } from "./landmarks/terraceHouse.js";
 import { roofHeightAt } from "./roofs.js";
 
@@ -11,6 +13,8 @@ const INSET = 0.5;
 // Fronts measured on the panoramas: a line [x, z], its direction along the wall and inwards, then for each
 // corner of the ring its place along the line and its distance behind it.
 const MEASURED = {
+  BATIMENT0000000216583840: GREEN_HOUSE,
+  BATIMENT0000000216583905: VILLARD_ROW,
   // 78, gable end on the Route du Couvent (view 78:4 crossed with the ends of the balconies).
   BATIMENT0000000216586907: {
     origin: [114.5, -1.8],

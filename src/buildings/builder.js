@@ -39,7 +39,7 @@ import {
 } from "./roofs.js";
 import { eaveCarpentry, roofNeighbours } from "./roofEaves.js";
 import { drawStretches } from "./wallRenders.js";
-import { addStreetFacade, bindFacades, preloadFacades, streetFacades, villardBarnArches } from "./facades/index.js";
+import { addStreetFacade, bindFacades, preloadFacades, streetFacades } from "./facades/index.js";
 import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./landmarks/ids.js";
 
 // 171: its porch front (edge 10) is drawn by sharedPorch.js; edges 11 and 12 are inside the house it forms with 46.
@@ -181,7 +181,7 @@ export async function addBuildings(ctx = null, list = null) {
         const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;
         const limed=typeof street?.limed==="function"?street.limed(e,i):street?.limed;
         const lowerMaterial=concreteBlock?"block":masonry?"stone":limed?"limed":aged?"aged":"plaster";
-        const lowerColor=street?.number===28&&i===17?color(0x859173):masonry||concreteBlock?stone:typeof facade?.wall==="function"?color(facade.wall(e)):street?.wallOf?color(street.wallOf(e)):plaster;
+        const lowerColor=masonry||concreteBlock?stone:typeof facade?.wall==="function"?color(facade.wall(e)):street?.wallOf?color(street.wallOf(e)):plaster;
         const useScanWall=detailedScan&&!reconstructed&&!roofProfile&&j===0;
         const roofA=useScanWall?scan.wall[i]:a[2];
         const roofB=useScanWall?scan.wall[(i+1)%r.length]:b[2];
@@ -228,9 +228,7 @@ export async function addBuildings(ctx = null, list = null) {
         const logShed=j===0&&street?.number===155&&(i===4||i===5);
         const openBayBuilding=j===0&&street&&[9,34,42,47,68,98,99,114,122,136,142,155].includes(street.number);
         const terraceArch=street?.number===29&&i===28;
-        const arches=j!==0?[]:terraceArch?[[e.len*.57,.71,60.27,.65]]:
-          street?.number===41&&i===29?[[e.len*.494,.86,-19.72,.64]]:
-          street?.number===41&&i===27?villardBarnArches:[];
+        const arches=j!==0?[]:terraceArch?[[e.len*.57,.71,60.27,.65]]:[];
         const stoneArch=arches.length>0;
         const archRoof=(u,spanCenter)=>{
           const [center,radius,spring,rise]=arches.find(([center,radius])=>Math.abs(spanCenter-center)<=radius+e.len*.0001);

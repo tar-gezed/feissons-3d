@@ -424,6 +424,10 @@
     {"kind": "grass", "final": true, "note": "Wood yard below the D89B: the mask had a tongue of asphalt there (PCRS)", "points": [[31, 177.3], [34, 179.15], [38, 181.15], [42, 182.85], [48, 185.15], [50, 186.2], [47, 192], [33, 191], [31, 184]]},
     {"kind": "grass", "final": true, "note": "55: grass up to the walls of the annex, the glazed terrace and the garden", "points": [[-27.57, 178.56], [-30.29, 179.24], [-25.8, 197.18], [-4.46, 191.85], [-8.54, 175.55], [-13.19, 177.95], [-19.74, 184.33]]},
     {"kind": "concrete", "final": true, "note": "55: floor of the porch", "points": [[-13.36, 178.1], [-11.52, 177.64], [-10.69, 180.94], [-12.54, 181.4]]},
-    {"kind": "asphalt", "final": true, "note": "55: forecourt up to the garage doors and the retaining wall", "points": [[-24.37, 175.7], [-23.55, 178.99], [-13.65, 176.52], [-10.65, 175.77], [-11.35, 171.31], [-18.53, 172.69]]}
+    {"kind": "asphalt", "final": true, "note": "55: forecourt up to the garage doors and the retaining wall", "points": [[-24.37, 175.7], [-23.55, 178.99], [-13.65, 176.52], [-10.65, 175.77], [-11.35, 171.31], [-18.53, 172.69]]},
+    {"kind": "grass", "final": true, "note": "Garden of house 1 below the garage terrace", "points": [[-108.35, 271.75], [-107.2, 271.95], [-106.2, 272.15], [-105.2, 272.7], [-104.2, 273.3], [-102.9, 273.5], [-102.8, 276.5], [-104, 280], [-107, 280], [-110.5, 276.5], [-109.6, 273.9]]},
+    {"kind": "asphalt", "final": true, "note": "Garage terrace of house 1, up to its retaining wall", "points": [[-106.4, 268.8], [-108.35, 271.8], [-107.2, 271.95], [-106.2, 272.15], [-105.2, 272.7], [-104.2, 273.3], [-102.9, 273.5], [-102, 273.5], [-101.5, 268.5]]},
+    {"kind": "gravel", "final": true, "note": "Yard south of the barn of 28, up to the cellar and the shed", "points": [[-108.4, 313.1], [-107.9, 311.5], [-106.6, 312.2], [-104.2, 313.9], [-102.4, 315], [-101.2, 316.4], [-102.6, 317.4], [-104.9, 316.6], [-108.6, 315.4]]},
+    {"kind": "grass", "final": true, "note": "Weeds along the south gable of the barn of 28", "points": [[-107.9, 311.0], [-107.6, 311.9], [-105.2, 313.4], [-102.5, 315.2], [-101.9, 314.9], [-102.2, 314.6]]}
   ]
 }

@@ -4,6 +4,7 @@ import { virageYardEdits } from "./virageYard.js";
 import { barnYardEdits } from "./barnYard.js";
 import { bendCornerEdits } from "./bendCorner.js";
 import { stepChaletEdits } from "./stepChalet.js";
+import { garageTerraceEdits } from "./garageTerrace.js";
 import { couventGardenEdits } from "./couventGarden.js";
 import { hallYardEdits } from "./hallYard.js";
 import { terraceHouseEdits } from "./terraceHouseYard.js";
@@ -344,6 +345,7 @@ export const terrainEdits = [
   ...couventGardenEdits,
   ...bendCornerEdits,
   ...stepChaletEdits,
+  ...garageTerraceEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
   { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
 ];
@@ -382,6 +384,7 @@ export const finePatches = [
   ["roadsideHallYard", [262, 38, 284, 50.5], 0.2],
   ["roadsideCouventGarden", [-110.5, -123, -78, -108], 0.2],
   ["roadsideBendCorner", [0, 160, 26, 180], 0.2],
+  ["roadsideGarageTerrace", [-112, 264, -98, 278], 0.2],
   ["roadsideStepChalet", [-32, 168, -4, 190], 0.2],
   ["roadsideBarnYard", [86, 180, 104, 201], 0.2],
 ];
