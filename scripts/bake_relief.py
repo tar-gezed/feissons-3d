@@ -263,84 +263,90 @@ def crushed_stone(n):
 
 
 def masonry(n):
-    """Rubble walls of the old houses, 2.4 m x 2.4 m: angular schist and gneiss of every size in sandy mortar."""
+    """Rubble walls of the old houses, 2.4 m x 2.4 m: schist, gneiss and a few cobbles, without their mortar.
+
+    The alpha channel is the height of the stones above the bottom of the joints. The shader pours the
+    mortar up to a level of its own, so that one wall is flush, the next one is dry, and low stones drown.
+    """
     rng = np.random.default_rng(101)
     cm = n / 240
-    best = np.full((n, n), 9.0, np.float32)
+    height = np.zeros((n, n), np.float32)
     owner = np.full((n, n), -1, np.int32)
     taken = np.zeros((n, n), bool)
-    stones = []
+    rough = spectral(n, 1.15, 8, 500, 109)
+    wx, wy = spectral(n, 1.6, 6, 200, 102) * 1.5, spectral(n, 1.6, 6, 200, 103) * 1.4
+    count = 0
 
-    def gauge(stone, reach):
-        """Distance to a convex polygon in units of its own size (1 on its outline), over a wrapped window."""
-        cx, cy, a, b, turn, angles, radii = stone
-        w, h = int(a * reach) + 2, int(max(b, a * abs(np.sin(turn))) * reach) + 2
+    def face(a, b, kind):
+        """Height of one stone over its window: the lowest of its sides, its front and its chipped corners."""
+        w, h = int(a * 1.25) + 3, int(b * 1.35 + a * 0.12) + 3
         ys, xs = np.mgrid[-h:h + 1, -w:w + 1].astype(np.float32)
-        u = (xs * np.cos(turn) + ys * np.sin(turn)) / a
-        v = (-xs * np.sin(turn) + ys * np.cos(turn)) / b
-        d = np.max([(u * np.cos(t) + v * np.sin(t)) / r for t, r in zip(angles, radii)], axis=0)
-        # Corners worn round.
-        d = 0.87 * d + 0.13 * np.hypot(u, v)
-        return d, (np.arange(-h, h + 1) + int(cy)) % n, (np.arange(-w, w + 1) + int(cx)) % n
+        turn = rng.normal(0, 0.075 if a > 1.7 * b else 0.26)
+        u, v = xs * np.cos(turn) + ys * np.sin(turn), -xs * np.sin(turn) + ys * np.cos(turn)
+        proud = rng.uniform(0.42, 1.0)
+        if kind == "cobble":
+            t = np.arctan2(v / b, u / a)
+            lobes = sum(rng.normal(0, 0.075) * np.cos(k * t + rng.uniform(0, 6.28)) for k in (2, 3, 4, 5))
+            r = np.hypot(u / a, v / b) * (1.06 + lobes)
+            return proud * np.sqrt(np.clip(1 - r ** 2.6, 0, 1)), r < 1
+        # Top and bottom beds nearly level, two to four slanting ends.
+        sides = [(np.pi / 2 + rng.normal(0, 0.10), b * rng.uniform(0.86, 1)), (-np.pi / 2 + rng.normal(0, 0.10), b * rng.uniform(0.86, 1))]
+        for s in (0, np.pi):
+            sides.append((s + rng.normal(0, 0.34), a * rng.uniform(0.84, 1)))
+            if rng.random() < 0.65:
+                q = rng.choice([-1, 1]) * rng.uniform(0.55, 1.05)
+                sides.append((s + q, (a * abs(np.cos(q)) + b * abs(np.sin(q))) * rng.uniform(0.62, 0.86)))
+        inside = np.min([r - (u * np.cos(t) + v * np.sin(t)) for t, r in sides], axis=0)
+        steep = rng.uniform(0.14, 0.30)
+        front = proud + u / a * rng.normal(0, 0.09) + v / b * rng.normal(0, 0.10)
+        out = np.minimum(inside * steep + 0.10, front)
+        for _ in range(rng.integers(1, 4)):
+            t = rng.uniform(0, 2 * np.pi)
+            reach = a * abs(np.cos(t)) + b * abs(np.sin(t))
+            out = np.minimum(out, proud + 0.02 - (u * np.cos(t) + v * np.sin(t) - reach * rng.uniform(0.25, 0.7)) * rng.uniform(0.010, 0.035))
+        return out, inside > 0
 
-    def try_stone(a, b):
-        room = cv2.distanceTransform((~np.tile(taken, (3, 3))).astype(np.uint8), cv2.DIST_L2, 3)[n:2 * n, n:2 * n] if len(stones) % 6 == 0 or try_stone.room is None else try_stone.room
-        try_stone.room = room
-        spots = np.argwhere(room > 0.62 * b)
-        if not len(spots):
-            return False
-        for _ in range(26):
-            cy, cx = spots[rng.integers(len(spots))]
-            faces = rng.integers(5, 9)
-            angles = np.sort((np.arange(faces) + rng.uniform(-0.32, 0.32, faces)) / faces * 2 * np.pi + rng.uniform(0, 6.28))
-            stone = (cx, cy, a, b, rng.normal(0, 0.07 if a > 1.5 * b else 0.35), angles, rng.uniform(0.80, 1.0, faces))
-            d, ys, xs = gauge(stone, 1.35)
-            grid = np.ix_(ys, xs)
-            inside = d < 1
-            if (taken[grid] & inside).sum() > 0.05 * inside.sum():
-                continue
-            k = len(stones)
-            stones.append(stone)
-            old, own = best[grid], owner[grid]
-            closer = d < old
-            best[grid] = np.where(closer, d, old)
-            owner[grid] = np.where(closer, k, own)
-            taken[grid] |= inside
-            return True
-        return False
-
-    try_stone.room = None
-    for count, long, high in [(9, (15, 21), (10, 14)), (34, (10, 16), (6, 9)), (90, (9, 16), (2.6, 4.6)), (150, (5, 8), (3.4, 5.4)),
-                              (300, (4.5, 9), (1.7, 3.0)), (900, (2.0, 3.8), (1.4, 2.4))]:
-        for _ in range(count):
-            try_stone(rng.uniform(*long) * cm, rng.uniform(*high) * cm)
-    count = len(stones)
-    wx, wy = spectral(n, 1.4, 8, 200, 102) * 1.5, spectral(n, 1.4, 8, 200, 103) * 1.3
+    tone = np.full((n, n), 0.5, np.float32)
+    room = None
+    sizes = [(10, (16, 23), (8, 12), 0), (44, (10, 17), (5, 8.5), 0.04), (60, (9, 16), (2.6, 4.6), 0), (190, (5, 8.5), (3.4, 5.6), 0.10),
+             (300, (3.6, 7), (1.6, 3.0), 0), (900, (1.8, 3.6), (1.2, 2.2), 0.15)]
+    for number, long, high, cobbles in sizes:
+        for k in range(number):
+            a, b = rng.uniform(*long) * cm, rng.uniform(*high) * cm
+            if k % 5 == 0:
+                room = cv2.distanceTransform((~np.tile(taken, (3, 3))).astype(np.uint8), cv2.DIST_L2, 3)[n:2 * n, n:2 * n]
+            spots = np.argwhere(room > 0.72 * b)
+            if not len(spots):
+                break
+            for _ in range(24):
+                cy, cx = spots[rng.integers(len(spots))]
+                h, inside = face(a, b, "cobble" if rng.random() < cobbles else "slab")
+                hh, hw = h.shape[0] // 2, h.shape[1] // 2
+                ys, xs = (np.arange(-hh, hh + 1) + cy) % n, (np.arange(-hw, hw + 1) + cx) % n
+                grid = np.ix_(ys, xs)
+                if (taken[grid] & inside).sum() > 0.035 * inside.sum():
+                    continue
+                on = inside & (h > height[grid])
+                height[grid] = np.where(on, h, height[grid])
+                owner[grid] = np.where(on, count, owner[grid])
+                taken[grid] |= inside
+                count += 1
+                break
+    # Broken outlines.
     y, x = np.mgrid[0:n, 0:n]
-    ix, iy = np.round(x + wx).astype(int) % n, np.round(y + wy).astype(int) % n
-    best, i = best[iy, ix], np.maximum(owner[iy, ix], 0)
-    # Distance in pixels to the edge of the stone: its own outline, or the line where it meets its neighbour.
-    stone = (best < 1.12) & (i == np.roll(i, 1, 0)) & (i == np.roll(i, 1, 1))
-    edge = cv2.distanceTransform(np.tile(stone, (3, 3)).astype(np.uint8), cv2.DIST_L2, 5)[n:2 * n, n:2 * n]
-    edge = cv2.GaussianBlur(edge.astype(np.float32), (0, 0), 0.8)
-    joint = 0.4 + 3.6 * norm01(spectral(n, 1.6, 3, 70, 104)) ** 1.5
-    body = np.clip((edge - joint) / 4.2, 0, 1)
-    body = body * body * (3 - 2 * body)
-    # The schist splits in sheets: fine level ridges across each face, and a face is never quite plumb.
+    iy, ix = np.round(y + wy).astype(int) % n, np.round(x + wx).astype(int) % n
+    height, i = height[iy, ix], owner[iy, ix]
+    solid = i >= 0
+    # The schist splits in sheets: fine level ridges across the faces.
     sheets = np.stack([spectral(n, 1.1, 4, 420, 105 + k, stretch=(5, 1)) for k in range(3)])
-    sheet = np.take_along_axis(sheets, (i % 3)[None], 0)[0]
-    rough = spectral(n, 1.2, 10, 500, 109)
-    cx, cy = np.array([st[0] for st in stones])[i], np.array([st[1] for st in stones])[i]
-    u, v = (x - cx + n / 2) % n - n / 2, (y - cy + n / 2) % n - n / 2
-    lean = u * rng.normal(0, 0.05, count)[i] + v * rng.normal(0, 0.09, count)[i]
-    proud = rng.uniform(3, 11, count)[i]
-    mortar = 1.1 * spectral(n, 0.9, 20, 500, 110) + 1.6 * spectral(n, 1.8, 3, 60, 111)
-    height = body * (proud + lean + 0.9 * sheet + 0.8 * rough) + (1 - body) * mortar
-    gx, gz = gradient(cv2.GaussianBlur(height.astype(np.float32), (0, 0), 0.8))
-    s = 0.30 / np.percentile(np.hypot(gx, gz), 94)
-    tone = rng.beta(1.5, 1.5, count)[i] * 0.74 + 0.13 + 0.06 * sheet + 0.05 * rough
-    depth = np.clip(body * 0.8 + 0.2 * np.clip(edge / 14, 0, 1), 0, 1)
-    save("ground_layer_9.webp", [np.clip(tone, 0, 1), np.clip(0.5 + gx * s, 0, 1), np.clip(0.5 + gz * s, 0, 1), depth], 88)
+    sheet = np.take_along_axis(sheets, (np.maximum(i, 0) % 3)[None], 0)[0]
+    height = np.where(solid, height + 0.030 * sheet + 0.028 * rough, 0.03 * rough)
+    height = np.clip(cv2.GaussianBlur(height.astype(np.float32), (0, 0), 0.7), 0, 1)
+    shade = np.append(rng.beta(1.5, 1.5, count) * 0.8 + 0.10, 0.5)
+    tone = shade[i] + (0.06 * sheet + 0.05 * rough) * solid
+    gx, gz = gradient(height)
+    s = 0.30 / np.percentile(np.hypot(gx, gz), 92)
+    save("ground_layer_9.webp", [np.clip(tone, 0, 1), np.clip(0.5 + gx * s, 0, 1), np.clip(0.5 + gz * s, 0, 1), height], 88)
     return count
 
 

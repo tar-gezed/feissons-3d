@@ -415,7 +415,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.41,.36),smoothstep(.62,.70,oC.r*
 sSlope=(oA.gb-.5)*.95;`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
-  // Rubble of the barns and terraces: long flat schist, tightly laid (baked layer 9, 2.4 m).
+  // Rubble of the barns and terraces: flat schist, gneiss and cobbles (baked layer 9, 2.4 m).
   masonry: {
     fragment: `${surfaceUV}
 vec2 mUV=sUV/vec2(3.3,2.7)+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
@@ -423,23 +423,26 @@ vec4 mS=texture(uGroundLayers,vec3(mUV,9.));
 // Each stone has its own tone: blue-grey and green schist, rust, brown weathered faces, pale quartzite.
 // The vertex colours are those of a pale stone.
 float mT=mS.r;
-vec3 mStone=mix(vec3(.27,.295,.30),vec3(.44,.46,.42),smoothstep(.16,.30,mT));
-mStone=mix(mStone,vec3(.60,.545,.455),smoothstep(.36,.52,mT));
-mStone=mix(mStone,vec3(.72,.645,.52),smoothstep(.58,.68,mT));
-mStone=mix(mStone,vec3(.80,.755,.665),smoothstep(.72,.86,mT));
+vec3 mStone=mix(vec3(.335,.345,.335),vec3(.45,.455,.415),smoothstep(.16,.30,mT));
+mStone=mix(mStone,vec3(.545,.49,.405),smoothstep(.34,.48,mT));
+mStone=mix(mStone,vec3(.51,.50,.455),smoothstep(.50,.56,mT));
+mStone=mix(mStone,vec3(.665,.585,.465),smoothstep(.60,.68,mT));
+mStone=mix(mStone,vec3(.76,.715,.63),smoothstep(.76,.88,mT));
 vec4 mFine=texture(uGroundLayers,vec3(sUV*1.9,5.));
 mStone=mix(mStone,mStone*vec3(1.24,.93,.68),smoothstep(.60,.78,texture(uGroundLayers,vec3(sUV*.83,1.)).r)*.38);
 mStone=max(mix(vec3(.46,.45,.42),mStone,1.22),.05)*vec3(.86,.915,.975);
-mStone*=(.62+.76*mFine.r);
-float mPointed=smoothstep(.30,.80,sTone.a);
-vec3 mJoint=mix(vec3(.20,.195,.18),vec3(.44,.42,.375),mPointed)*(.66+.68*mFine.r);
-diffuseColor.rgb=diffuse*mix(mJoint,mStone,smoothstep(.10,.62,mS.a))*mix(mix(.70,.94,mPointed),1.,mS.a)*(.92+.34*sTone.g);
+mStone*=(.56+.80*mFine.r);
+// The mortar is poured up to a level that changes along the wall: flush here, washed out of the joints there.
+float mPointed=smoothstep(.22,.72,sTone.a),mLevel=mix(.10,.56,mPointed)+(mFine.r-.5)*.20;
+float mEdge=max(.05,fwidth(mS.a)),mBare=smoothstep(mLevel-mEdge,mLevel+mEdge,mS.a);
+vec3 mJoint=mix(vec3(.15,.142,.125),vec3(.53,.485,.40),smoothstep(.10,.42,mLevel))*(.74+.50*mFine.r);
+diffuseColor.rgb=diffuse*mix(mJoint,mStone,mBare)*(.92+.34*sTone.g);
 // The light of the sky comes from above: each stone shades the joint below it.
 diffuseColor.rgb*=clamp(1.+(mS.b-.5)*2.3,.22,1.14);
 // Remains of the lime render that once covered the wall.
-float mRender=smoothstep(.74,.86,sTone.r+(.75-mS.a)*.16+(mS.r-.5)*.05)*(sFlat?0.:.9);
+float mRender=smoothstep(.74,.86,sTone.r+(.65-mS.a)*.16+(mS.r-.5)*.05)*(sFlat?0.:.9);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.68,.645,.585)*(.70+.45*sDrip.r),mRender);
-sSlope=((mS.gb-.5)*3.0+(mFine.gb-.5)*.5)*vec2(1.,-1.)*mix(1.,.55,mPointed*(1.-mS.a))*(1.-mRender*.75);`,
+sSlope=((mS.gb-.5)*3.6*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.gb-.5)*.6)*vec2(1.,-1.)*(1.-mRender*.75);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Rubble under a lime render rubbed back to the faces of the stones ("pierres vues"). The whiter the
@@ -450,7 +453,7 @@ float lWhite=smoothstep(.62,.86,dot(diffuse,vec3(.33)));
 vec2 lUV=sUV/(vec2(3.3,2.7)*mix(1.,1.7,step(.5,lWhite)))+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
 vec4 lS=texture(uGroundLayers,vec3(lUV,9.)),lG=texture(uGroundLayers,vec3(sUV*.62,5.)),lF=texture(uGroundLayers,vec3(sUV*1.9,5.)),lB=texture(uGroundLayers,vec3(sUV*.31+.2,1.));
 float lPick=lB.r*.44+sTone.a*.22+abs(fract(lS.r*2.7)-.5)*.68;
-float lBare=smoothstep(.30,.62,lS.a+(lF.r-.5)*.3-lWhite*.12)*smoothstep(0.,.05,lPick-mix(.46,.69,lWhite))*(sFlat?0.:1.);
+float lBare=smoothstep(.40,.64,lS.a+(lF.r-.5)*.3-lWhite*.12)*smoothstep(0.,.05,lPick-mix(.46,.69,lWhite))*(sFlat?0.:1.);
 vec3 lStone=mix(mix(vec3(.27,.28,.275),vec3(.50,.47,.41),smoothstep(.2,.5,lS.r)),vec3(.70,.62,.50),smoothstep(.55,.85,lS.r))*(.50+.45*lF.r)*clamp(1.+(lS.b-.5)*1.6,.45,1.12);
 vec3 lCoat=diffuse*.632*(.86+.26*lG.r)*mix(1.,.80+.36*lB.g,1.-lWhite*.8);
 lCoat*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r)*mix(.20,.07,lWhite);
@@ -586,6 +589,10 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       float wear=n2(xz*1.15);
       vec4 grains=groundGrains(xz,wide,patches);
       diffuseColor.rgb=asphaltColor(patches,wear,grains,roadWearAt(xz,dFdx(xz),dFdy(xz)),0.,roadVerge(wear,grains.b),xz,dFdx(xz),dFdy(xz));`,
+      // Lit as the roads of the terrain, which have no gloss and get the light of the slopes.
+      lightsEnd: quality.groundLayers
+        ? "reflectedLight.indirectDiffuse*=vec3(1.20,1.02,.80);reflectedLight.indirectSpecular=vec3(0.);reflectedLight.directSpecular=vec3(0.);"
+        : "",
     }
   );
   const gravelGround = physical(

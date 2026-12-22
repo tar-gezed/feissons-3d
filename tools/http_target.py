@@ -41,6 +41,8 @@ DEFAULT_EXTENSIONS_MAP = {
 
 class _QuietHTTPServer(http.server.ThreadingHTTPServer):
     daemon_threads = True
+    # The page asks for dozens of files at once; the default backlog of 5 refuses some of them.
+    request_queue_size = 128
 
     def handle_error(self, request, client_address):
         import sys
