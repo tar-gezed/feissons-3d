@@ -281,6 +281,10 @@
     {"kind": "concrete", "final": true, "note": "Terrace of 7 under its deck (PCRS)", "points": [[-59.2, 37.4], [-55.7, 40.2], [-51.3, 38.1], [-52.7, 35], [-54.2, 35]]},
     {"kind": "asphalt", "final": true, "note": "Reserved bay and forecourt of the school (PCRS, UvUQ2P, Oct. 2024)", "points": [[-44, 5.5], [-27, 1.5], [-26.4, 7.6], [-35.9, 10.2], [-35.3, 14.2], [-36.2, 14.6], [-38.95, 16], [-42.2, 10.4], [-44, 11]]},
     {"kind": "asphalt", "final": true, "note": "Lane up to the wall of 129 (MRh4PN, b4DaA_LM, Oct. 2024)", "points": [[-60, 24.6], [-55.3, 24.6], [-56.9, 21], [-44.7, 12.1], [-44.2, 11.9], [-42.6, 10.9], [-43.5, 8.5], [-47, 8.8], [-60, 17.5]]},
-    {"kind": "grass", "final": true, "note": "Bank between 129 and the school, below the bay (PCRS)", "points": [[-42.6, 10.9], [-39, 16.3], [-36.1, 14.8], [-34.2, 23.7], [-36.6, 26], [-40.5, 20]]}
+    {"kind": "grass", "final": true, "note": "Bank between 129 and the school, below the bay (PCRS)", "points": [[-42.6, 10.9], [-39, 16.3], [-36.1, 14.8], [-34.2, 23.7], [-36.6, 26], [-40.5, 20]]},
+    {"kind": "asphalt", "final": true, "note": "Route du Couvent from 154 to 153, both edges (PCRS)", "points": [[-48, -53.4], [-31, -54.1], [-21.9, -54.1], [-12.3, -54.3], [2, -54.5], [12.7, -54.9], [23.4, -54.5], [33, -53.6], [40, -52.6], [40, -47.4], [27.7, -49.1], [16.3, -49.5], [1.3, -49.3], [-6, -48.9], [-17, -49.3], [-34, -48.6], [-48, -48.8]]},
+    {"kind": "gravel", "final": true, "note": "Parking beside garage 174 (PCRS, cGrPws)", "points": [[-3.9, -61], [2.4, -60.4], [3.2, -58.5], [2.3, -54.4], [-2.8, -54.2], [-3.9, -56.4]]},
+    {"kind": "grass", "final": true, "note": "Bank west of garage 174 (PCRS)", "points": [[-21.4, -54.2], [-19, -60], [-18, -66], [-10, -66], [-9.8, -56.6], [-4, -56.7], [-3.2, -54.5]]},
+    {"kind": "grass", "final": true, "note": "Verge under the plank shelter, south of the Route du Couvent (MzJ4vl, lVZCnm)", "points": [[-17.8, -49.1], [-9.2, -49.0], [-8.6, -46.2], [-17.8, -46.2]]}
   ]
 }

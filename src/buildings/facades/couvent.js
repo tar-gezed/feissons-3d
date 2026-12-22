@@ -6,6 +6,7 @@ import {
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
 import { boardSkirt, boardWall, closedShutters, createFacadeHelpers, plankBalcony } from "./helpers.js";
 import { buildSaletteHouses } from "./salette.js";
+import { addCouventGarage } from "../landmarks/couventGarage.js";
 import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 
 const footAt=(e,u,d=.25)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
@@ -1206,40 +1207,9 @@ export function buildCouventFacade(model, _site, _ctx) {
     beam("zinc",outer(E),outer(F),.07,0x9e9d92,true);
     break;
   }
-  case 174: {
-    const { ring, edges } = _site;
-    const { batches } = _ctx;
-    const { sheet } = _h;
-    const e=edges[3],w=e.len,u=w*.34;
-    for(const offset of [-.30,.30]){
-      fixtureBox(e,"timber",u+offset,69.79,.039,.55,.41,.08,0xa48d71);
-      fixtureBox(e,"glass",u+offset,69.79,.088,.45,.31,.025,0x7b8077);
-    }
-    fixtureBox(e,"timber",u,69.54,.099,1.21,.074,.155,0x9e856b);
-    const gate=segment([-3.8,-56.8],[-4.0,-60.9],Math.sign(signedArea(ring))),g=gate.len;
-    const entrance=g*.49,[x,,z]=gate.at(entrance,0,.14),floor=ground(x,z)+.039,head=70.04;
-    fixtureBox(gate,"plaster",entrance,(floor+head)*.5,.051,2.43,head-floor+.094,.099,0xc7b9a8);
-    fixtureBox(gate,"timber",entrance,(floor+head)*.5,.123,2.22,head-floor,.073,0x936859);
-    for(let i=0;i<18;i++)fixtureBox(gate,"timber",entrance+2.20*((i+.5)/18-.5),(floor+head)*.5,.168,
-      .021,head-floor-.035,.022,0x7d5749);
-    fixtureBox(gate,"iron",entrance+.87,floor+1.18,.183,.072,.107,.042,0x5b5044);
-    const peak=[-3.642,71.439,-58.912];
-    for(const q of [[-3.527,70.419,-56.549],[-3.753,70.45,-61.173]]){
-      const far=[q[0]+.70,q[1]-.028,q[2]+.034],end=[peak[0]+.70,peak[1]-.023,peak[2]+.034];
-      sheet("zinc",q,peak,end,far,0x9a9c9d,"double");
-      beam("timber",far,end,.097,0x8d6c55);
-      for(const f of [.21,.54,.80]){
-        const a=q.map((v,j)=>mix(v,peak[j],f)),b=a.map((v,j)=>j===0?v+.69:j===1?v-.138:v);
-        a[1]-=.117;beam("timber",a,b,.083,0x876248);
-      }
-    }
-    const access=[[-3.62,-57.11],[-3.83,-60.51],[-1.0,-60.25],[-.91,-53.64],[-3.95,-54.35]];
-    groundPolygon(access,batches.dirt,color(0xb2ac9f),.038,.44);
-    const [mx,mz]=[-7.02,-55.21],gnd=ground(mx,mz);
-    box("timber",mx,gnd+.26,mz,.056,.52,.061,0,0x86806b);
-    box("paint",mx,gnd+.60,mz,.295,.32,.23,-.01,0x497448);
+  case 174:
+    addCouventGarage(_site,_ctx);
     break;
-  }
   case 154: {
     const { edges } = _site;
     const { sheet } = _h;

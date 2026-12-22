@@ -4,7 +4,7 @@ import {
   archFace, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, groundPolygon, logWall, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, topTri, windowFrame,
 } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
-import { boardWall, closedShutters, createFacadeHelpers } from "./helpers.js";
+import { boardWall, closedShutters, createFacadeHelpers, trampoline } from "./helpers.js";
 import { villardBarnArches } from "./streetFacadesData.js";
 
 const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 40, 41, 42, 55, 65, 82, 84, 88, 103, 105, 111, 117, 128, 130, 132, 135, 139, 155, 159, 160, 166]);
@@ -1721,15 +1721,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     }
     carved.dispose();
     // Trampoline in its net, stacked logs along the kerb (161:7).
-    const [tx,tz]=[-106.6,280.6],bed=ground(tx,tz)+.85,round=(q,r,y)=>[tx+r*Math.cos(q*Math.PI/6),y,tz+r*Math.sin(q*Math.PI/6)];
-    for(let q=0;q<12;q++){
-      beam("paint",round(q,1.75,bed),round(q+1,1.75,bed),.09,0x2c3a4a);
-      beam("paint",round(q,1.7,bed+1.75),round(q+1,1.7,bed+1.75),.04,0x23262a);
-      topTri(batches.paint,[tx,bed-.04,tz],round(q+1,1.7,bed),round(q,1.7,bed),color(0x1c1e22));
-      if(q%2===0){const [px,,pz]=round(q,1.78,0);beam("paint",[px,ground(px,pz)-.05,pz],round(q,1.72,bed+1.78),.05,0x3a3d42,true);}
-      for(let r=1;r<9;r++)beam("paint",round(q,1.71,bed+r*.195),round(q+1,1.71,bed+r*.195),.007,0x3a3e43);
-      for(let r=0;r<5;r++)beam("paint",round(q+r/5,1.71,bed),round(q+r/5,1.71,bed+1.75),.007,0x3a3e43);
-    }
+    trampoline(-106.6,280.6,1.75);
     for(let r=0;r<3;r++)beam("timber",[-103.4,ground(-103.4,278.2)+.14+r*.2,278.2],[-103.9,ground(-103.9,282)+.14+r*.2,282],.2,[0xa58a68,0x957b5c,0xb0946f][r],true);
     // Lean-tos of old planks along the north-west wall and the wood heap under the cherry tree (161:0, PCRS).
     const nw=segment([-120.5,267.8],[-124.7,273.45],1),out=nw.normal[0]<0?1:-1;
