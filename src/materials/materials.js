@@ -19,6 +19,12 @@ import asphaltGLSL from "../shaders/asphalt.glsl?raw";
 // the sunlit ground (light bounces between the slopes and the walls, which the sky map does not hold).
 const shadeBalance = quality.groundLayers ? "vec3(1.80,1.54,1.18)" : "vec3(1.24,1.02,.74)";
 
+// The sky seen past the eaves and the houses around: diffuse light by its share, reflections a little more.
+const skyShare = `#ifdef USE_COLOR_ALPHA
+reflectedLight.indirectDiffuse*=vColor.a;reflectedLight.indirectSpecular*=vColor.a*vColor.a;
+#endif
+`;
+
 function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = "alpine-fog") {
   const mat = new MaterialCtor(options);
   const {
@@ -69,14 +75,13 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
         "alpineMaterial:map_fragment"
       );
     }
-    if (colorFragment) {
-      shader.fragmentShader = patchShaderSource(
-        shader.fragmentShader,
-        "#include <color_fragment>",
-        "#include <color_fragment>\n" + colorFragment,
-        "alpineMaterial:color_fragment"
-      );
-    }
+    // Buildings with a traced sky (buildings/shadeStore.js) keep its share beside their colour: no transparency.
+    shader.fragmentShader = patchShaderSource(
+      shader.fragmentShader,
+      "#include <color_fragment>",
+      "#ifdef USE_COLOR_ALPHA\ndiffuseColor.rgb*=vColor.rgb;\n#else\n#include <color_fragment>\n#endif\n" + colorFragment,
+      "alpineMaterial:color_fragment"
+    );
     if (alphaTestChunk) {
       shader.fragmentShader = patchShaderSource(
         shader.fragmentShader,
@@ -90,7 +95,7 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
     shader.fragmentShader = patchShaderSource(
       shader.fragmentShader,
       "#include <lights_fragment_end>",
-      `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=${shadeBalance};\n` + lightsEnd,
+      `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=${shadeBalance};\n${skyShare}` + lightsEnd,
       "alpineMaterial:lights_fragment_end"
     );
     shader.fragmentShader = patchShaderSource(
@@ -640,6 +645,9 @@ bSky=mix(bSky,vec3(dot(bSky,vec3(.2126,.7152,.0722)))*vec3(1.05,1.,.94)*.6,bDown
 reflectedLight.indirectDiffuse=bSky*material.diffuseColor;
 // The meadows are green and gold, the light they send back much less so.
 vec3 bBounce=groundBounce(vWorld,bN);bBounce=mix(bBounce,vec3(dot(bBounce,vec3(.33,.45,.22))),.68);
+#ifdef USE_COLOR_ALPHA
+bBounce*=.45+.55*vColor.a;
+#endif
 reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*(bBounce*(.80-.60*bN.y)+vec3(.128,.130,.132)*(1.-.45*abs(bN.y)));
 #endif`;
 function surfaceDetail(kind) {

@@ -472,7 +472,10 @@ async function init() {
     }
     await slice();
     const stored = await storedShade, shadeStarted = performance.now(), upToDate = applyShade(stored, builtEntries, ground);
-    if (!upToDate && shadeMode !== "none") wallShade = bakeArchitectureAO(builtEntries, ground, shadeMode === "live");
+    if (!upToDate && shadeMode !== "none") {
+      const traced = shadeMode === "live" && quality.groundLayers;
+      wallShade = traced ? await (await import("./bake/recordShade.js")).recordShade(builtEntries, ground) : bakeArchitectureAO(builtEntries, ground, shadeMode === "live");
+    }
     if (debug) console.info(`[wall shade] ${upToDate ? "stored" : "computed (scripts/bake_wall_shade.py stores it)"}, ${Math.round(performance.now() - shadeStarted)} ms`);
     cutOpenings(builtEntries, openings);
     for (const { key, batch, geometry } of builtEntries) {

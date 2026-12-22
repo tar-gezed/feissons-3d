@@ -3,12 +3,13 @@
 //
 // The file says what buildings and what ground it was made from. When they no longer match, it is left aside and
 // everything is computed on the spot (architectureAO.js), a few seconds longer: never a stale shade.
+import { BufferAttribute } from "three";
 import { frameOf, normalOf, rebuild, surfaceOf } from "./wallPanels.js";
 
 const VERSION = 1, BLOCK = 8192, GROUND_STEP = 64, TOLERANCE = 0.05, PLACES = 4096, LEVELS = 127, FIELDS = 7;
 
 /** Share of the light, 0 to 1, as stored. */
-export const shadeByte = (share) => Math.round(share * LEVELS);
+export const skyByte = (share) => Math.round(Math.min(1, Math.max(0, share)) * LEVELS);
 
 export const shadeFile = (rich) => `assets/data/wall-shade-${rich ? "rich" : "light"}.bin.gz`;
 
@@ -55,8 +56,20 @@ function fromPlanes(bytes, stride, size) {
   return values;
 }
 
+/** Keeps the share of the sky light beside the colour of each vertex: the materials apply it to that light alone. */
+export function setSky(geometry, shade) {
+  const { color } = geometry.attributes, from = color.array, array = new Float32Array(shade.length * 4);
+  for (let v = 0; v < shade.length; v++) {
+    array[v * 4] = from[v * 3];
+    array[v * 4 + 1] = from[v * 3 + 1];
+    array[v * 4 + 2] = from[v * 3 + 2];
+    array[v * 4 + 3] = shade[v] / LEVELS;
+  }
+  geometry.setAttribute("color", new BufferAttribute(array, 4));
+}
+
 /** File content for a signature, the divided walls of each entry (`rebuild` edits) and the shade of its vertices. */
-export function packShade(signature, editsOf, shadeOf) {
+export function packShade(signature, editsOf, shadeOf, options = {}) {
   const walls = [], points = [], triangles = [], shades = [];
   const entries = signature.map((entry, i) => {
     const edits = editsOf[i] ?? [], shade = shadeOf[i];
@@ -68,7 +81,7 @@ export function packShade(signature, editsOf, shadeOf) {
     if (shade) shades.push(shade);
     return { ...entry, edits: edits.length, shade: shade?.length ?? 0 };
   });
-  const head = new TextEncoder().encode(JSON.stringify({ version: VERSION, entries, walls: walls.length, points: points.length, triangles: triangles.length }));
+  const head = new TextEncoder().encode(JSON.stringify({ version: VERSION, ...options, entries, walls: walls.length, points: points.length, triangles: triangles.length }));
   const parts = [toPlanes(walls, FIELDS, 4), toPlanes(points, 0, 4), toPlanes(triangles, 1, 2), ...shades];
   const file = new Uint8Array(4 + head.length + parts.reduce((sum, part) => sum + part.length, 0));
   new DataView(file.buffer).setUint32(0, head.length, true);
@@ -107,6 +120,10 @@ export function applyShade(buffer, entries, ground) {
     if (edits.length) rebuild(geometry, edits);
     if (!entry.shade) return;
     const shade = take(entry.shade), color = geometry.attributes.color.array;
+    if (head.sky) {
+      setSky(geometry, shade);
+      return;
+    }
     for (let v = 0; v < shade.length; v++) {
       if (shade[v] === LEVELS) continue;
       const share = shade[v] / LEVELS;

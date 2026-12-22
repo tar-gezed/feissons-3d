@@ -1,5 +1,5 @@
 // Run in the page (?debug): upright cuts of a wall where its baked shade jumps from one piece to the next: a pale or
-// dark column under a window, a diagonal across a panel. Same material and same tint on both sides, other brightness.
+// dark column under a window, a diagonal across a panel. Same material and same tint on both sides, other brightness; slivers under 5 cm do not count.
 // Returns [material, length of the edge, jump, x, y, z], the longest first.
 (() => {
   const walls = /^(plaster|aged|limed|masonry|block|boards|stone|cleanPlaster)/, faces = [], cells = new Map(), v = new alpine.THREE.Vector3();
@@ -21,8 +21,12 @@
       const face = {
         name, nx, nz, d: q[0][0] * nx + q[0][2] * nz, along, q,
         flat: q.map((s) => [s[0] * along[0] + s[2] * along[1], s[1]]),
-        shade: [0, 1, 2].map((k) => [c.getX(ix.getX(i + k)), c.getY(ix.getX(i + k)), c.getZ(ix.getX(i + k))]),
+        shade: [0, 1, 2].map((k) => {
+          const at = ix.getX(i + k), sky = c.itemSize === 4 ? c.getW(at) : 1;
+          return [c.getX(at) * sky, c.getY(at) * sky, c.getZ(at) * sky];
+        }),
       };
+      face.width = l / Math.max(...[0, 1, 2].map((k) => Math.hypot(...[0, 1, 2].map((m) => q[k][m] - q[(k + 1) % 3][m]))));
       faces.push(face);
       const xs = q.map((s) => s[0]), zs = q.map((s) => s[2]);
       for (let x = Math.floor(Math.min(...xs) - 0.05); x <= Math.max(...xs) + 0.05; x++) for (let z = Math.floor(Math.min(...zs) - 0.05); z <= Math.max(...zs) + 0.05; z++) {
@@ -41,7 +45,7 @@
   for (const face of faces) {
     for (let e = 0; e < 3; e++) {
       const a = face.flat[e], b = face.flat[(e + 1) % 3], c = face.flat[(e + 2) % 3], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
-      if (l < 0.6 || Math.abs(dy) < 0.5 * l) continue;
+      if (l < 0.6 || Math.abs(dy) < 0.5 * l || face.width < 0.05) continue;
       let px = -dy / l, py = dx / l;
       if ((c[0] - a[0]) * px + (c[1] - a[1]) * py > 0) [px, py] = [-px, -py];
       let worst = 0;
@@ -50,7 +54,7 @@
         if (ground(w[0], w[1]) > y - 0.02) continue;
         const own = sample(face, x - px * 0.004, y - py * 0.004, 1e9);
         for (const other of cells.get(`${Math.floor(w[0])},${Math.floor(w[1])}`) ?? []) {
-          if (other === face || other.name !== face.name || other.nx * face.nx + other.nz * face.nz < 0.9995 || Math.abs(other.d - face.d) > 0.006) continue;
+          if (other === face || other.width < 0.05 || other.name !== face.name || other.nx * face.nx + other.nz * face.nz < 0.9995 || Math.abs(other.d - face.d) > 0.006) continue;
           const s = sample(other, x + px * 0.004, y + py * 0.004, 0);
           if (!s) continue;
           const r = s.map((m, k) => m / Math.max(own[k], 1e-4));

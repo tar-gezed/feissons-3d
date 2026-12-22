@@ -3,9 +3,10 @@
 import { clamp, smooth } from "../core/utils.js";
 import { groundCoverBatches } from "./batch.js";
 import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "./wallPanels.js";
-import { packShade, shadeByte, signatureOf } from "./shadeStore.js";
+import { packShade, signatureOf, skyByte } from "./shadeStore.js";
 
 const SKIP_AO_KEYS = new Set([...groundCoverBatches, "water", "balustradeGlass"]);
+export const SHADED = (key) => !SKIP_AO_KEYS.has(key);
 
 function growFloatBuffer(buf, needed) {
   if (needed <= buf.length) return buf;
@@ -184,6 +185,12 @@ function rememberGround(ground) {
   };
 }
 
+/** Shade at the foot of a wall, `h` metres above the ground. */
+export function contactShade(h) {
+  const t = clamp(h / 0.5, 0, 1);
+  return 0.66 + 0.34 * (t * t * (3 - 2 * t));
+}
+
 /** Share of the sky light that reaches the point (x, y, z) of an upright face of normal (nx, nz). */
 function aoAt(ctx, groundFn, x, y, z, nx, nz) {
   const hLen = Math.hypot(nx, nz);
@@ -196,11 +203,7 @@ function aoAt(ctx, groundFn, x, y, z, nx, nz) {
   if (groundFn) {
     const gy = groundFn(x, z);
     if (Number.isFinite(gy)) {
-      const h = y - gy;
-      if (h < 0.50) {
-        const t = clamp(h / 0.50, 0, 1);
-        aoGround = 0.66 + 0.34 * (t * t * (3 - 2 * t));
-      }
+      aoGround = contactShade(y - gy);
     }
   }
 
@@ -288,7 +291,7 @@ function applyAoVertex(ctx, groundFn, pos, nor, col, v) {
   return ao;
 }
 
-const SPLIT_KEYS = new Set(["plaster", "aged", "limed", "stone", "masonry", "block", "boards", "homePlaster"]);
+export const SPLIT_KEYS = new Set(["plaster", "aged", "limed", "stone", "masonry", "block", "boards", "homePlaster"]);
 const SPLIT_AREA = 0.004, SPLIT_REACH = 0.8, SPLIT_STEP = 0.1;
 // Largest error of the shade along a side of a triangle, shortest side cut for it, halvings at most.
 const SHADE_RICH = { error: 0.03, cell: 0.3, depth: 7 }, SHADE_LIGHT = { error: 0.05, cell: 0.5, depth: 6 };
@@ -297,7 +300,7 @@ const SHADE_RICH = { error: 0.03, cell: 0.3, depth: 7 }, SHADE_LIGHT = { error: 
  * Triangles small enough for their shade to follow the real one along every side. A side is halved, or not, by itself:
  * the two pieces it separates agree on it, whatever their sizes, and no seam shows between them.
  */
-function refine(pieces, shade, finest) {
+export function refine(pieces, shade, finest) {
   const done = [], known = new Map();
   const at = (p) => {
     const key = Math.round(p[0] * 500) * 4194304 + Math.round(p[1] * 500);
@@ -343,7 +346,7 @@ function refine(pieces, shade, finest) {
 }
 
 /** Straight line just above the ground along a panel, [x0, y0, x1, y1] on its plane, or null where it stays clear of it. */
-function groundLine(frame, outline, ground) {
+export function groundLine(frame, outline, ground) {
   const xs = outline.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), low = Math.min(...outline.map((p) => p[1]));
   if (x1 - x0 < 0.02) return null;
   const count = Math.max(2, Math.ceil((x1 - x0) / 0.7)), foot = frame.place(0, 0)[1];
@@ -444,7 +447,7 @@ export function bakeArchitectureAO(entries, groundFn, record = false) {
     const vCount = geometry.attributes.position.count, shade = new Uint8Array(record ? vCount : 0);
     for (let v = 0; v < vCount; v++) {
       const ao = applyAoVertex(ctx, groundAt, pos, nor, col, v);
-      if (record) shade[v] = shadeByte(ao);
+      if (record) shade[v] = skyByte(ao);
     }
     return shade;
   });

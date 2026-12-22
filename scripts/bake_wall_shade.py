@@ -1,11 +1,12 @@
-"""Stores the shade of the buildings on themselves (contact with the ground, eaves, corners) for the two sets of
-materials of the profiles: assets/data/wall-shade-rich.bin.gz and wall-shade-light.bin.gz (src/buildings/shadeStore.js).
+"""Stores the shade of the buildings for the two sets of materials of the profiles, assets/data/wall-shade-rich.bin.gz
+and wall-shade-light.bin.gz (src/buildings/shadeStore.js). Desktops: the share of the sky seen from each vertex, traced
+with rays (src/bake/recordShade.js, 2 to 3 minutes). Phones and pc-low: contact with the ground, eaves and corners.
 
     npm run build && python scripts/bake_wall_shade.py && npm run build
 
 Run it after any change to the buildings or to the ground near them. The page checks the files against its geometry:
 one that is out of date is left aside and the shade is computed at load, seconds longer (`[wall shade]` with ?debug).
-`--check` only says whether both files are up to date in dist/.
+`--check` only says whether both files are up to date in dist/. `rich` or `light`: that file only.
 """
 import base64
 import gzip
@@ -32,11 +33,13 @@ def main() -> int:
     with open_target_url(str(ROOT / "dist")) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         for name, profile in FILES.items():
+            if any(only in FILES and name not in sys.argv for only in sys.argv):
+                continue
             page = browser.new_page(viewport={"width": 640, "height": 400})
             lines = []
             page.on("console", lambda message: lines.append(message.text) if message.text.startswith("[wall shade]") else None)
             page.goto(with_query_params(base, quality=profile, debug="1", **({} if check else {"shade": "live"})), timeout=120000)
-            page.wait_for_function("window.alpine?.ready", timeout=180000)
+            page.wait_for_function("window.alpine?.ready", timeout=900000)
             if check:
                 print(name, *lines)
                 late += not any("stored" in line and "computed" not in line for line in lines)
