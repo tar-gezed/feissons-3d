@@ -1,3 +1,4 @@
+import { loadImage } from "../world/fetchBinary.js";
 import { foliageDither } from "../foliage/dither.js";
 import * as T from "three";
 import { mix, smooth, seedRandom } from "../core/utils.js";
@@ -124,10 +125,7 @@ const ALBEDO_TYPES = [
 ];
 
 async function loadDecodedTexture(url) {
-  const img = new Image();
-  img.decoding = "async";
-  img.src = url;
-  await img.decode();
+  const img = await loadImage(url);
   const tex = new T.Texture(img);
   tex.needsUpdate = true;
   return tex;

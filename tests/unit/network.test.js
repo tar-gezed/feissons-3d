@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchWithRetry } from "../../src/world/fetchBinary.js";
+import { fetchWithRetry, loadImage } from "../../src/world/fetchBinary.js";
 import { assetUrl, setAssetHashes } from "../../src/world/grids.js";
 
 describe("fetchWithRetry", () => {
@@ -79,5 +79,24 @@ describe("assetUrl & setAssetHashes", () => {
     expect(assetUrl("assets/data/buildings.bin.gz")).toBe("/assets/data/buildings.bin.gz?v=abc1234567");
     expect(assetUrl("/assets/textures/forestFar.webp")).toBe("/assets/textures/forestFar.webp?v=def8901234");
     expect(assetUrl("https://cdn.example.com/a.webp")).toBe("https://cdn.example.com/a.webp");
+  });
+});
+
+describe("loadImage", () => {
+  const images = (failures) => {
+    let made = 0;
+    return { made: () => made, createImage: () => ({ decode: () => (++made <= failures ? Promise.reject(new Error("refused")) : Promise.resolve()) }) };
+  };
+
+  it("asks again for an image whose connection was lost", async () => {
+    const { made, createImage } = images(2);
+    const img = await loadImage("https://example.test/a.webp", { retries: 2, baseDelayMs: 1, createImage });
+    expect(img.src).toBe("https://example.test/a.webp");
+    expect(made()).toBe(3);
+  });
+
+  it("gives up with the address of the image after the last attempt", async () => {
+    const { createImage } = images(9);
+    await expect(loadImage("https://example.test/b.webp", { retries: 1, baseDelayMs: 1, createImage })).rejects.toThrow("b.webp");
   });
 });

@@ -1,3 +1,4 @@
+import { loadImage } from "../world/fetchBinary.js";
 import * as T from "three";
 import { clamp, smooth, seedRandom, vector } from "../core/utils.js";
 import { indexedGeometry } from "../buildings/batch.js";
@@ -120,13 +121,7 @@ export function preloadFoliageImages() {
     for (let variant = 0; variant < 2; variant++) {
       const url = assetUrl(`assets/textures/foliage_${type}_${variant}.webp`);
       promises.push(
-        (async () => {
-          const img = new Image();
-          img.decoding = "async";
-          img.src = url;
-          await img.decode();
-          return { type, variant, img };
-        })()
+        loadImage(url).then((img) => ({ type, variant, img }))
       );
     }
   }

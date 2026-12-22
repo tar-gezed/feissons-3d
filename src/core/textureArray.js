@@ -1,4 +1,5 @@
 import * as T from "three";
+import { fetchWithRetry } from "../world/fetchBinary.js";
 import { assetUrl } from "../world/grids.js";
 
 /** The tiling ground and wall layers (scripts/bake_relief.py), shared by the terrain and the façades; null without them. */
@@ -6,9 +7,8 @@ export const groundLayersUniform = { value: null };
 
 /** Decodes an image off the main thread, colours untouched under transparent pixels. */
 export async function loadBitmap(path) {
-  const response = await fetch(assetUrl(path));
-  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
-  return createImageBitmap(await response.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  const blob = await fetchWithRetry(assetUrl(path), { parse: (response) => response.blob() });
+  return createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
 }
 
 /** One image per layer of a mipmapped sampler2DArray, uploaded without a detour through the CPU. */

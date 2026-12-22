@@ -215,6 +215,10 @@ function buildMegasFromTiles(tiles, surveyed) {
 if (typeof self !== "undefined") self.onmessage = async (event) => {
   const { id, type, payload } = event.data;
   try {
+    if (type === "ping") {
+      self.postMessage({ id, ok: true });
+      return;
+    }
     if (type === "loadTrees") {
       workerTrees = decodeTreesAndCanopy(
         payload.treesBuf,

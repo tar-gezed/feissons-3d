@@ -18,14 +18,12 @@ import {
   detailAreas,
   villageSurfaceBox,
 } from "./grids.js";
+import { loadImage } from "./fetchBinary.js";
 import { cutBox } from "./terrainMath.js";
 import { sunBakeGLSL, sunBakeUniforms } from "./sunBake.js";
 
 async function loadDecodedTexture(url) {
-  const img = new Image();
-  img.decoding = "async";
-  img.src = url;
-  await img.decode();
+  const img = await loadImage(url);
   const tex = new T.Texture(img);
   tex.needsUpdate = true;
   return tex;
@@ -50,10 +48,7 @@ export async function loadLandCover(url, anisotropy, renderer = null) {
 // Top-down meadow sward luminance baked offline (scripts/build_assets.py --bake-grass-blades): one
 // 2.38 m tile, the same period as groundGrains() in asphalt.glsl. Returns its grey levels.
 export async function loadGrassBlades(url = "assets/textures/grass_blades.webp") {
-  const img = new Image();
-  img.decoding = "async";
-  img.src = assetUrl(url);
-  await img.decode();
+  const img = await loadImage(assetUrl(url));
   const canvas = document.createElement("canvas");
   canvas.width = img.width;
   canvas.height = img.height;

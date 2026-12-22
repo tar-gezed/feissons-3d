@@ -12,6 +12,10 @@ import { fetchArrayBuffer } from "../world/fetchBinary.js";
 self.onmessage = async (event) => {
   const { id, type, payload } = event.data;
   try {
+    if (type === "ping") {
+      self.postMessage({ id, ok: true });
+      return;
+    }
     if (type === "decodeStandalone") {
       const results = await Promise.all(
         payload.jobs.map(async ({ key, url, entry }) => {
