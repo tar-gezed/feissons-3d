@@ -1,5 +1,5 @@
 import { color, mix } from "../../core/utils.js";
-import { beam, bottomTri, box, faceToward, fixtureBox, topTri, windowFrame } from "../primitives.js";
+import { beam, bottomTri, box, chimneyHead, faceToward, fixtureBox, topTri, windowFrame } from "../primitives.js";
 
 export function face(site, x, z) {
   return faceToward(site, [x, z]);
@@ -30,14 +30,26 @@ export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null
   if (sill != null) fixtureBox(e, "plaster", u, y - h / 2 - 0.05, 0.08, w + 0.2, 0.09, 0.2, sill);
 }
 
+/** Loose lower ends of the boards that stop over a render: `spans` = [from, to, bottom], a few centimetres of play each. */
+export function boardSkirt(e, spans, shade, { drop = 0.45, width = 0.17, depth = 0.05 } = {}) {
+  for (const [from, to, bottom] of spans) {
+    const n = Math.max(1, Math.round((to - from) / width));
+    for (let k = 0; k < n; k++) {
+      const low = bottom + (((k * 7 + 3) % 5) / 4 - 0.5) * 0.09 - (k % 2) * 0.05;
+      const tone = color(shade).multiplyScalar(0.84 + 0.3 * (((k * 11 + 2) % 7) / 6));
+      fixtureBox(e, "timber", from + ((to - from) * (k + 0.5)) / n, (low + bottom + drop) / 2, depth + (k % 2) * 0.014, (to - from) / n - 0.006, bottom + drop - low, 0.03, tone);
+    }
+  }
+}
+
 export function door(e, f, b, w, h, wood = 0x755744, depth = 0.06) {
   fixtureBox(e, "timber", e.len * f, b + h / 2, depth, w, h, 0.14, wood);
   fixtureBox(e, "iron", e.len * f + w * 0.32, b + h * 0.49, depth + 0.085, 0.06, 0.11, 0.04, 0x625951);
 }
 
 export function chimney(x, z, y, shade) {
-  box("plaster", x, y + 0.32, z, 0.46, 0.8, 0.43, 0, shade);
-  box("zinc", x, y + 0.76, z, 0.58, 0.105, 0.57, 0, 0x6f7169);
+  box("plaster", x, y + 0.22, z, 0.46, 0.6, 0.46, 0, shade);
+  chimneyHead(x, y + 0.82, z, 0.46, 0, shade);
 }
 
 export function sheet(batches, material, a, b, c, d, shade, mode = "top") {

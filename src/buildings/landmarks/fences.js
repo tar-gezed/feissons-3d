@@ -1,0 +1,93 @@
+// Garden fences read on the street panoramas of October 2024: polylines on the ground, one style each.
+import { color, seedRandom } from "../../core/utils.js";
+import { getBuildingContext } from "../context.js";
+import * as T from "three";
+import { beam, box, object, segment } from "../primitives.js";
+
+const WIRE = 0x7c837e;
+
+/** Regular stations along a polyline: [x, ground, z, yaw], and the length walked. */
+function stations(line, step, ground) {
+  const out = [];
+  for (let k = 1; k < line.length; k++) {
+    const e = segment(line[k - 1], line[k], 1);
+    const n = Math.max(1, Math.round(e.len / step));
+    for (let i = k === 1 ? 0 : 1; i <= n; i++) {
+      const [x, , z] = e.at((e.len * i) / n, 0);
+      out.push([x, ground(x, z), z, e.yaw]);
+    }
+  }
+  return out;
+}
+
+let pointedPale = null;
+function makePointedPale() {
+  const s = new T.Shape([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.44], [0, 0.5], [-0.5, 0.44]].map(([x, y]) => new T.Vector2(x, y)));
+  const board = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
+  board.translate(0, 0, -0.5);
+  return board;
+}
+
+const STYLES = {
+  // Posts, five horizontal wires and one upright out of three: what is left of a mesh at a few metres.
+  mesh(line, { height = 1.2, post = 0x6b5444, wood = true, step = 2.4 }, ground, random) {
+    const posts = stations(line, step, ground);
+    for (const [x, y, z] of posts) {
+      const lean = (random() - 0.5) * 0.12;
+      beam(wood ? "timber" : "iron", [x, y - 0.2, z], [x + lean, y + height + random() * 0.12, z - lean], wood ? 0.085 : 0.045, post, true);
+    }
+    for (let i = 1; i < posts.length; i++) {
+      const [ax, ay, az] = posts[i - 1], [bx, by, bz] = posts[i];
+      const at = (t, h) => [ax + (bx - ax) * t, ay + (by - ay) * t + h - Math.sin(t * Math.PI) * 0.04, az + (bz - az) * t];
+      for (let k = 0; k <= 5; k++) beam("iron", at(0, 0.06 + (k * (height - 0.12)) / 5), at(1, 0.06 + (k * (height - 0.12)) / 5), 0.008, WIRE, true);
+      for (let k = 1; k < 9; k++) beam("iron", at(k / 9, 0.06), at(k / 9, height - 0.06), 0.006, WIRE, true);
+    }
+  },
+  // Pointed or flat pales on two rails.
+  pales(line, { pointed = false, height = 1, width = 0.09, gap = 0.06, shade = 0x9a927f, post = shade }, ground, random) {
+    for (const [x, y, z, yaw] of stations(line, width + gap, ground)) {
+      const h = height * (0.95 + random() * 0.08);
+      if (pointed) object((pointedPale ??= makePointedPale()), "timber", x, y + h / 2 + 0.03, z, width, h, 0.028, yaw, color(shade).multiplyScalar(0.82 + random() * 0.36));
+      else box("timber", x, y + h / 2 + 0.03, z, width, h, 0.025, yaw, color(shade).multiplyScalar(0.82 + random() * 0.36));
+    }
+    const rails = stations(line, 1.9, ground);
+    rails.forEach(([x, y, z, yaw], i) => {
+      box("timber", x, y + height * 0.45, z, 0.1, height * 1.05, 0.09, yaw, post);
+      if (!i) return;
+      const [px, py, pz] = rails[i - 1];
+      for (const h of [0.24, 0.78]) beam("timber", [px, py + height * h, pz], [x, y + height * h, z], 0.05, post);
+    });
+  },
+  // Posts and two or three horizontal rails or boards.
+  rails(line, { height = 1, count = 2, thick = 0.09, shade = 0x8f806c, step = 2.2 }, ground, random) {
+    const posts = stations(line, step, ground);
+    posts.forEach(([x, y, z, yaw], i) => {
+      box("timber", x, y + height / 2 - 0.1, z, 0.11, height + 0.2, 0.11, yaw, color(shade).multiplyScalar(0.85 + random() * 0.25));
+      if (!i) return;
+      const [px, py, pz] = posts[i - 1];
+      for (let k = 0; k < count; k++) {
+        const h = height * (1 - (k * 0.75) / count) - 0.07;
+        beam("timber", [px, py + h, pz], [x, y + h, z], thick, color(shade).multiplyScalar(0.9 + random() * 0.2));
+      }
+    });
+  },
+};
+
+// [style, polyline (x, z), options]
+export const FENCES = [
+  // Garden of 51 along the lane: mesh on rusted angle posts, and the weathered pales before the house (51:1).
+  ["mesh", [[-92.5, -116.9], [-88, -117.1], [-83.5, -117.3], [-79.6, -117.9]], { height: 1.15, post: 0x6b4032, wood: false }],
+  ["pales", [[-96, -123.6], [-90, -123.9], [-83, -124.1]], { height: 1.05, shade: 0xa9a496 }],
+  // Tall pointed boards above 59, and the low pales round its small shed (59:0).
+  ["pales", [[-78.6, -45.6], [-75.2, -43.9], [-75.4, -41.2]], { pointed: true, height: 1.75, width: 0.17, gap: 0.03, shade: 0xa5623f, post: 0x6b4a35 }],
+  ["pales", [[-60.2, -33.4], [-64.5, -33.7], [-69, -33.1]], { height: 0.85, width: 0.05, gap: 0.07, shade: 0x8f8474 }],
+  // Mesh behind the balustrade of 16, green posts (145:0, 145:1).
+  ["mesh", [[-113.7, -129.6], [-114.3, -131.6], [-115.6, -134.4], [-119.6, -135.2], [-124.2, -135.6]], { height: 1.25, post: 0x5d7062, wood: false }],
+  // Kitchen garden of 128 (134:0): white stakes and a wire.
+  ["mesh", [[-29.8, 163.4], [-33.6, 160.6], [-41.5, 158.8]], { height: 1.1, post: 0xc9c9c2, wood: false, step: 3 }],
+];
+
+export function addGardenFences(ctx = null) {
+  const { ground } = getBuildingContext(ctx);
+  FENCES.forEach(([style, line, options = {}], i) => STYLES[style](line, options, ground, seedRandom(7100 + i * 37)));
+}

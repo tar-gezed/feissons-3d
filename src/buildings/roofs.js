@@ -522,17 +522,17 @@ export const reconstructedFacades = {
   BATIMENT0000000216583854: { stone: 0xbdb09a, wall: 0xd6d2c8, wood: 0x5e4532, masonry: false, split: 78.3 },
   BATIMENT0000000216583933: { stone: 0x9b9282, wood: 0x847461, masonry: true, split: -15.76 },
   // 145 (NyFLvc, fjIb4o): render up to the eaves, boards only above the top-floor windows.
-  BATIMENT0000000216586889: { wall: 0xe7d7bc, wood: 0x825841, masonry: false, split: 89.0 },
+  BATIMENT0000000216586889: { wall: 0xe7d7bc, wood: 0x90503a, masonry: false, split: 89.0 },
 };
 
 // Chimneys and vents identified in the panoramas and classified LiDAR.
 export const reconstructedRoofFixtures = {
   [carpentryWorkshopId]: [[13.8, 29.7, 51.44, 52.02, 0.33, "zinc", 0x8c9089]],
   BATIMENT0000000216586890: [
-    [-117.38, -124.17, 90.86, 92.43, 0.62, "plaster", 0xc2b6a1],
-    [-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0xb9afa0],
+    [-117.38, -124.17, 90.86, 92.43, 0.62, "plaster", 0xa3a19a],
+    [-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0x9b9993],
   ],
-  BATIMENT0000000216586889: [[-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0xb9afa0]],
+  BATIMENT0000000216586889: [[-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0x9b9993]],
   BATIMENT0000000216583911: [
     [-81.5, 282.6, -11.42, -9.08, 0.46, "zinc", 0x8b9396],
     [-75.94, 277.22, -10.58, -8.86, 0.56, "zinc", 0x8b9396],

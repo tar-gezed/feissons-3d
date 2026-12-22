@@ -9,6 +9,7 @@ import {
   bottomTri,
   bindPrimitives,
   box,
+  chimneyHead,
   facadeColors,
   facadePanel,
   faceToward,
@@ -237,9 +238,9 @@ export async function addBuildings(ctx = null, list = null) {
           });
         }
         if(close&&street?.floor==null){
-          const plasterFoot=isVillardChapel||street?.number===151||street?.number===45||lodging==="yodine";
+          const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===151||street?.number===45||lodging==="yodine";
           const material=plasterFoot?"plaster":concreteBlock?"block":"stone";
-          const shade=plasterFoot?color(street?.number===151?0xc9c5b5:0xd9d2bf):stone;
+          const shade=street?.plainFoot?lowerColor:plasterFoot?color(street?.number===151?0xc9c5b5:0xd9d2bf):stone;
           if(openGarage||shedOpening||carport||roadBays||stoneArch||logShed||annexPorch){
             for(const [a,b] of spans)if(!isOpen((a+b)*.5)){
               facadePanel(e,material,e.len*a,e.len*b,mix(groundA,groundB,a),mix(groundA,groundB,b),plinth,plinth,shade);
@@ -464,6 +465,11 @@ export async function addBuildings(ctx = null, list = null) {
       if(close)eaveCarpentry(batches,reconstructed.mesh,meshOutline(reconstructed.mesh),timber,!isBarn,reconstructed.overhang);
       for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
         const yaw=-Math.atan2(axis[1],axis[0]);
+        if(mat==="plaster"){
+          box(mat,x,(foot+top-.3)*.5,z,width,top-foot-.3,width,yaw,shade);
+          chimneyHead(x,top,z,width,yaw,shade);
+          continue;
+        }
         box(mat,x,(foot+top)*.5,z,width,top-foot,width,yaw,shade);
         box("zinc",x,top,z,width+.11,.09,width+.11,yaw,0x7e8180);
       }

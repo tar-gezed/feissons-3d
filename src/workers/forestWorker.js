@@ -312,7 +312,14 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
 
       if (baked) {
         for (const [x, z, radius, h, shade] of SHRUBS) {
-          bakedTrees.push(describeShrub(x, z, ground(x, z) - 0.06, radius, h, shrubTone(shade)));
+          const tone = shrubTone(shade);
+          bakedTrees.push(describeShrub(x, z, ground(x, z) - 0.06, radius, h, tone));
+          // Two or three lower shoots around the main one: a single model reads as a clipped ball.
+          for (let k = 0; radius >= 0.55 && k < 3; k++) {
+            const turn = noise(x * 3.1 + z + k) * 2 + k * 2.1, reach = radius * (0.55 + 0.35 * noise(z * 2.3 + k));
+            const sx = x + Math.cos(turn) * reach, sz = z + Math.sin(turn) * reach, size = 0.42 + 0.3 * noise(x + z * 1.7 + k * 5);
+            bakedTrees.push(describeShrub(sx, sz, ground(sx, sz) - 0.08, radius * (size + 0.08), h * size, [clamp(tone[0] + noise(k + x) * 0.24 - 0.12), clamp(tone[1] + noise(k + z) * 0.4 - 0.2)]));
+          }
         }
         for (const [x, z, h, crown, hue, bright, type = 1] of GARDEN_TREES) {
           bakedTrees.push({ ...describeTree(x, z, ground(x, z) - 0.12, h, type, crown, crown), hue, bright });

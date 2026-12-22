@@ -2137,6 +2137,33 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     window(N,8.1/N.len,g(8.1)+1.3,.45,.55,0x5a5047);
     fixtureBox(N,"plaster",5.2,g(5.2)+.08,.6,1.2,.16,1.0,0xb8b2a6);
     beam("zinc",N.at(13.8,g(13.8)+5.6,.12),N.at(13.8,g(13.8)+.05,.12),.05,0xb7bcb9,true);
+    // East end (157:0, 157:2): terrace on a timber floor level with the road, over the garage; the roof
+    // stands on weathered posts, the pales are grey-brown planks under a flat handrail.
+    const E=segment([-89.2,6.9],[-86.9,2.0],1),R=segment([-86.9,2.0],[-88.22,.56],1),level=60.5,post=0x7d6b58;
+    const wall=_site.edges[6];
+    const outline=[[-89.2,6.9],[-86.9,2.0],[-88.22,.56],[-91.1,6.62]];
+    polygonSurface(outline,_ctx.batches.timber,color(0x9c8a72),()=>level);
+    polygonSurface(outline,_ctx.batches.timber,color(0x6e5a48),()=>level-.2,true);
+    fixtureBox(E,"timber",E.len/2,level-.1,-.02,E.len,.22,.1,0x8c7a66);
+    fixtureBox(R,"timber",R.len/2,level-.1,-.02,R.len,.22,.1,0x8c7a66);
+    const pales=(e,from,to)=>{
+      const n=Math.round((to-from)/.2);
+      for(let k=0;k<n;k++)fixtureBox(e,"timber",from+(to-from)*(k+.5)/n,level+.5,-.02,.125,.92,.03,color(0xa08a6c).multiplyScalar(.78+.4*((k*7%6)/5)));
+      for(const h of [.25,.85])fixtureBox(e,"timber",(from+to)/2,level+h,-.06,to-from,.09,.04,0x8f7b62);
+      fixtureBox(e,"timber",(from+to)/2,level+1.02,-.02,to-from,.05,.17,0xaca08c);
+    };
+    pales(E,.1,E.len-.1);pales(R,.1,R.len);
+    for(const [x,z] of [[-89.12,6.72],[-86.98,2.05]]){
+      beam("timber",[x,ground(x,z)-.1,z],[x,64.2,z],.2,post);
+      beam("timber",[x-.09,63.1,z+.05],[x-.95,64.0,z+.5],.13,post);
+    }
+    beam("timber",[-89.2,64.15,6.9],[-86.9,64.15,2.0],.2,post);
+    openGlazing(wall,3.1,level+1.05,1.5,2.0,0x7a3f28,true);
+    for(const s of [-1,1])closedShutters(wall,3.1+s*1.2,level+1.05,.8,2.05,0x5a3c30,{leaves:1});
+    // Garage under the terrace, its white door towards the lower lane, and the rendered ramp wall.
+    facadePanel(E,"aged",0,E.len,58.0,58.0,level-.2,level-.2,color(0x8f8a80),-.35);
+    fixtureBox(E,"paint",2.0,59.35,-.3,2.5,1.95,.06,0xe4e4de);
+    for(let k=1;k<12;k++)fixtureBox(E,"paint",.75+k*2.5/12,59.35,-.265,.012,1.9,.01,0xb9b9b2);
     break;
   }
   case 72: {

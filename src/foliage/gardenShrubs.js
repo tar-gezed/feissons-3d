@@ -22,6 +22,14 @@ export const SHRUBS = [
   // Kitchen garden of 128: cotoneaster over the wall, dahlias and vegetables behind.
   [-41.2, 168.1, 0.7, 0.75, RED], [-40.0, 167.9, 0.8, 0.7, RED], [-38.7, 167.6, 0.75, 0.8, RED], [-37.4, 167.3, 0.8, 0.7, AUTUMN], [-36.1, 166.9, 0.7, 0.7, RED],
   [-34.6, 165.6, 0.6, 1.0, BOXY], [-33.2, 165.2, 0.65, 1.1, BOXY], [-31.8, 164.6, 0.6, 1.0, EVERGREEN], [-36.4, 164.9, 0.5, 0.8, BOXY],
+  // Garden of 51: beans and dahlias along the wire, roses and lilac before the pales, laurel by the pergola.
+  [-91.4, -118.3, 0.7, 0.8, EVERGREEN], [-89.6, -119.2, 0.8, 0.9, BOXY], [-87.8, -118.4, 0.75, 0.8, EVERGREEN], [-86, -119.4, 0.8, 0.95, BOXY], [-84.4, -118.4, 0.6, 1.1, GOLD],
+  [-82.6, -119, 0.8, 1.5, AUTUMN], [-81.2, -118.6, 0.9, 1.6, GOLD], [-83.6, -122.6, 1.2, 2.1, RED], [-85.4, -122.8, 0.9, 1.5, AUTUMN], [-88.2, -123, 0.6, 2.9, EVERGREEN], [-91.8, -122.9, 0.8, 1.7, BOXY],
+  [-95.6, -122.4, 0.9, 1.6, AUTUMN], [-98.6, -126.4, 1.5, 2.5, EVERGREEN], [-79.6, -120.6, 1.1, 1.5, BOXY],
+  // Before 59: spruce sapling, lilac and tufts on the bank.
+  [-61.2, -35.4, 0.9, 1.3, GOLD], [-59.4, -36.4, 0.8, 0.9, BOXY], [-62.6, -31.4, 1.1, 2.3, AUTUMN], [-72.6, -40.2, 0.7, 0.8, BOXY], [-73.6, -42, 0.6, 0.8, EVERGREEN], [-75.9, -40.4, 1.4, 3.4, GOLD],
+  // Weeds inside the mesh of 16.
+  [-115.6, -132.2, 0.7, 0.9, GOLD], [-117.4, -133.6, 0.8, 1.2, AUTUMN], [-119.6, -133.8, 0.8, 1.0, BOXY], [-116.4, -130.6, 0.6, 0.8, EVERGREEN],
   [-39.2, 165.2, 0.45, 0.55, BOXY], [-40.4, 165.6, 0.45, 0.5, EVERGREEN], [-38.0, 164.6, 0.45, 0.55, BOXY],
 ];
 
@@ -58,7 +66,7 @@ export const GARDEN_TREES = [
   [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 3], [181, 35, 6, 7.2, 0.34, 0.6, 3], // old apple trees in the yard of 122
   [187.7, 35.9, 6.5, 5.6, 0.8, 0.7], // apple tree in front of shed 45
   // Weeping willow over the fountain: several models in one, for the thickness of its curtains.
-  [262, 16.4, 8.6, 8.8, 0.22, 0.9, 4], [262.1, 16.3, 8.1, 9.4, 0.12, 0.8, 4], [261.9, 16.5, 7.4, 8.2, 0.34, 0.9, 4], [262, 16.6, 8.4, 7.6, 0.2, 0.7, 4],
+  [262, 16.4, 11.4, 10, 0.22, 0.9, 4], [262.1, 16.3, 10.6, 10.6, 0.12, 0.8, 4], [261.9, 16.5, 9.6, 9.4, 0.34, 0.9, 4], [262, 16.6, 11, 8.6, 0.2, 0.7, 4],
   [-179, -79.6, 8, 3.6, 0.55, 0.8], // birch beside 70
   [91.4, -42.8, 5.4, 4.2, 0.2, 0.3, 3], // cherry tree at the corner of 92
 ];

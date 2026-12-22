@@ -463,6 +463,17 @@ export function piercedBaluster() {
 
 // Savoyard "balustre chantourne": a flat board sawn to a double-bellied outline, so that the gaps
 // between neighbouring boards draw the classic pattern (houses 69 and 68, Street View avnBmJ / g8488f).
+/** Concrete head of a masonry chimney stack: collar, four short legs and the slab over the smoke gap. */
+export function chimneyHead(x, y, z, width, yaw, shade) {
+  const tone = color(shade);
+  box("plaster", x, y - 0.3, z, width + 0.1, 0.07, width + 0.1, yaw, tone);
+  box("paint", x, y - 0.16, z, width * 0.66, 0.2, width * 0.66, yaw, 0x2b2927);
+  const c = Math.cos(yaw), s = Math.sin(yaw), r = width / 2 - 0.05;
+  for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box("plaster", x + (i * c + j * s) * r, y - 0.16, z + (j * c - i * s) * r, 0.1, 0.22, 0.1, yaw, tone);
+  box("plaster", x, y - 0.02, z, width + 0.16, 0.07, width + 0.16, yaw, tone);
+  box("plaster", x, y + 0.045, z, width - 0.06, 0.06, width - 0.06, yaw, tone);
+}
+
 export function shapedBaluster() {
   const s = new T.Shape();
   s.moveTo(-0.3, -0.5);

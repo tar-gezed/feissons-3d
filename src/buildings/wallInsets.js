@@ -24,6 +24,13 @@ const MEASURED = {
     inward: [0.382, -0.924],
     corners: { 0: [11.9, 2.1], 1: [12.4, 12.1], 7: [0.9, 9.66], 8: [1, 2.1], 9: [6.69, 2.1] },
   },
+  // 157: covered terrace at the east end, 2.4 m deep under the roof (157:0, 157:2).
+  BATIMENT0000002493159819: {
+    origin: [0, 0],
+    along: [1, 0],
+    inward: [0, 1],
+    corners: { 6: [-91.1, 6.62], 7: [-88.22, 0.56] },
+  },
   // 105: footprint and LiDAR roof reach 1 m further than the wall of view 105:0.
   BATIMENT0000002331805702: {
     origin: [-146.4, 188.0],

@@ -17,6 +17,7 @@ import { addChurch } from "./church.js";
 import { addChapels } from "./chapels.js";
 import { addCivicCampus, addVillageHall } from "./civic.js";
 import { addCoveredBasins, basin, crossPlatform, cupuleStones } from "./heritage.js";
+import { addGardenFences } from "./fences.js";
 import { addShrubs } from "./planting.js";
 import { addLodgingFronts, addPhotoVerifiedBuildings } from "./lodging.js";
 
@@ -367,6 +368,9 @@ export function addRoadsideWalls(ctx = null) {
     {material:"stone",body:0x9d978b,cap:0xb9b4a6,thickness:.36,fence:true,
      line:[[51.2,115.6,35.26],[55,117.9,35.27],[59,120.35,35.32],[64,123.12,35.26],
        [69,126.1,35.12],[74.8,129.43,34.81],[77.4,131.12,34.62]]},
+    // Garden of 51 on the lane (51:1): stained concrete wall under the wire mesh.
+    {material:"aged",body:0xaeaba2,cap:0x9d9b92,thickness:.28,
+     line:[[-92.5,-116.6,82.9],[-88,-116.8,82.9],[-83.5,-117,82.85],[-79.6,-117.6,82.65]]},
     {material:"aged",body:0x9f9e98,cap:0x97968f,thickness:.30,
      line:[[-151.36,187.35,-7.65],[-150.61,189.62,-7.55],[-149.36,191.67,-7.45],
        [-147.93,193.7,-7.38],[-145.55,196.13,-7.46],[-143.4,198.1,-7.61]]}
@@ -601,6 +605,7 @@ export function addFixtures(sites, ctx = null) {
   addLodgingFronts(sites, ctx);
   addCoveredBasins(ctx);
   addShrubs(ctx);
+  addGardenFences(ctx);
   // Dry-stone wall holding the bank of barn 57 along the ruelle de la Chapelle.
   rubbleWall([[-83.1, 234.95], [-80.5, 233.5], [-77.0, 230.75], [-75.2, 230.0], [-74.9, 229.2]], { topAt: (x) => -6.2 + clamp((x + 83.1) / 8.2) * 0.75, width: 0.44, shade: 0xb9b4a8, cap: 0xb3aea2, seed: 57 });
   for (const [x, z, s] of [[-83.4, 235.5, 0.75], [-82.5, 235.35, 0.5], [-83.9, 235.9, 0.45]]) rock(x, ground(x, z) + s * 0.25, z, s, s * 0.7, s * 0.8, x * 3.1, 0xb9b2a4);
