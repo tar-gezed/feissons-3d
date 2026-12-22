@@ -161,7 +161,8 @@ export async function addBuildings(ctx = null, list = null) {
         const plinth=street?.floor??Math.min(roofMin-.24,base+(street?.number===35?.15:isChurch?.80:isVillardChapel?.22:close?.61:.28));
         const concreteBlock=typeof street?.block==="function"?street.block(e):street?.block;
         const masonry=typeof facade?.masonry==="function"?facade.masonry(e):facade?.masonry??(typeof street?.masonry==="function"?street.masonry(e,i):oldWall);
-        const lowerMaterial=concreteBlock?"block":masonry?"stone":"plaster";
+        const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;
+        const lowerMaterial=concreteBlock?"block":masonry?"stone":aged?"aged":"plaster";
         const lowerColor=street?.number===28&&i===17?color(0x859173):masonry||concreteBlock?stone:typeof facade?.wall==="function"?color(facade.wall(e)):plaster;
         const useScanWall=detailedScan&&!reconstructed&&!roofProfile&&j===0;
         const roofA=useScanWall?scan.wall[i]:a[2];
@@ -533,7 +534,7 @@ export async function addBuildings(ctx = null, list = null) {
       box("stone",x,roofTop+.21,z,.58,1.07,.61,-Math.atan2(axis[1],axis[0]),0xa18b7d);
       box("iron",x,roofTop+.80,z,.71,.12,.75,-Math.atan2(axis[1],axis[0]),0x504945);
     }
-    if(street)addStreetFacade(street, { edges, center, roofTop, ring }, resolved);
+    if(street)addStreetFacade(street, { edges, center, roofTop, ring, fid }, resolved);
     if(solar)addSolarArray(resolved);
     if(landmark||isVillardChapel||presbytery||modernHall||lodging)accent.set(lodging||landmark||(presbytery?"presbytery":modernHall?"modernHall":"villardChapel"),{edges,roofTop,base,axis,center,ring});
   }

@@ -3,7 +3,7 @@ import { ground } from "../../world/grids.js";
 import {
   archFace, balcony, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, object, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, textSign, topTri, windowFrame,
 } from "../primitives.js";
-import { rock } from "../stonework.js";
+import { ripRap } from "../stonework.js";
 import { createFacadeHelpers } from "./helpers.js";
 
 const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 35, 36, 38, 45, 58, 60, 63, 72, 74, 76, 81, 89, 99, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 151, 157, 169]);
@@ -74,8 +74,8 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         const surface=u=>{const [x,,z]=edge.at(u,0);return ground(x,z);};
         const y=surface(a),h=surface(b);
         const edgeBack=segment(curb[i+1],curb[i],1);
-        facadePanel(edge,"plaster",a,b,y-.12,h-.12,y+.24,h+.24,color(0xdbd4c6),.068);
-        facadePanel(edgeBack,"plaster",edge.len-b,edge.len-a,h-.12,y-.12,h+.24,y+.24,color(0xcac6b7),.095);
+        facadePanel(edge,"aged",a,b,y-.12,h-.12,y+.24,h+.24,color(0xdbd4c6),.068);
+        facadePanel(edgeBack,"aged",edge.len-b,edge.len-a,h-.12,y-.12,h+.24,y+.24,color(0xcac6b7),.095);
         beam("plaster",edge.at(a,y+.245,-.015),edge.at(b,h+.245,-.015),.165,0xd8d5cb,false,.071);
       }
     }
@@ -473,7 +473,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       const [x,,z]=edge.at(u,0,.072);
       return Math.min(ground(x,z)-.08,cap-.095);
     };
-    facadePanel(edge,"plaster",0,edge.len,floor(0),floor(edge.len),cap,cap,color(0xc0bbac),.039);
+    facadePanel(edge,"aged",0,edge.len,floor(0),floor(edge.len),cap,cap,color(0xc0bbac),.039);
     const [px,,pz]=west.at(west.len*.92,0,.13),p=ground(px,pz);
     beam("zinc",[px,p-.03,pz],[px,35.47,pz],.066,0xa2a196,true);
     break;
@@ -1045,7 +1045,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const height=u=>{const [x,,z]=edge.at(u,0);return ground(x,z);};
     for(let j=0;j<15;j++){
       const l=edge.len*j/15,r=edge.len*(j+1)/15,a=height(l),b=height(r);
-      facadePanel(edge,"plaster",l,r,a-.14,b-.14,a+.225,b+.225,color(0xb8b5a7),.019);
+      facadePanel(edge,"aged",l,r,a-.14,b-.14,a+.225,b+.225,color(0xb8b5a7),.019);
       beam("plaster",edge.at(l,a+.18,.03),edge.at(r,b+.18,.03),.105,0xbdb8a9);
     }
     const start=edge.len*.56;
@@ -1438,7 +1438,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       const a=uphill.len*j/8,b=uphill.len*(j+1)/8;
       const toe=u=>{const [x,,z]=uphill.at(u,0,.34);return ground(x,z);};
       const lip=u=>{const [x,,z]=uphill.at(u,0,-.40);return Math.max(ground(x,z)+.18,toe(u)+.36);};
-      facadePanel(uphill,"plaster",a,b,toe(a)-.07,toe(b)-.07,lip(a),lip(b),color(0xb7b6aa),.025);
+      facadePanel(uphill,"aged",a,b,toe(a)-.07,toe(b)-.07,lip(a),lip(b),color(0xb7b6aa),.025);
       beam("plaster",uphill.at(a,lip(a),.006),uphill.at(b,lip(b),.006),.078,0xb9b9ae);
     }
     const ledge=[[-76.66,11.50],[-74.12,10.95],[-72.27,10.29],[-66.40,8.03]];
@@ -1524,26 +1524,12 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     for(let i=1;i<retaining.length;i++){
       const a=retaining[i-1],b=retaining[i],e=segment(a,b,-1);
       const top=u=>mix(a[2],b[2],u/e.len),low=u=>mix(a[3],b[3],u/e.len)-.12;
-      const n=Math.ceil(e.len/.76);
-      for(let j=0;j<n;j++){
-        const a=e.len*j/n,b=e.len*(j+1)/n,u=(a+b)*.5;
-        const topA=top(a),topB=top(b),lowA=low(a),lowB=low(b);
-        facadePanel(e,"stone",a,b,lowA,lowB,topA,topB,color(0x9f998a),-.01);
-        const h=(topA+topB-lowA-lowB)*.5;
-        const rows=Math.max(1,Math.round(h/.62));
-        for(let k=0;k<rows;k++){
-          const seed=(i*31+j*19+k*23)*.357;
-          const y=mix((lowA+lowB)*.5,(topA+topB)*.5,(k+.5)/rows)+(noise(seed)-.5)*.12;
-          const [x,,z]=e.at(u+(noise(seed+1)-.5)*.34+(k%2-.5)*(b-a)*.5,0,.14);
-          // MRh4PN / b4DaA_ (2024): the riprap is pale limestone; the dark "stone" map made it brown.
-          rock(x,y,z,(b-a)*(.50+noise(seed+3)*.30),h/rows*(.50+noise(seed+5)*.22),.33+noise(seed)*.12,
-            e.yaw+(noise(seed+2)-.5)*.5,color(0xbcbab3).multiplyScalar(.82+noise(seed+4)*.22));
-        }
-      }
+      // MRh4PN / b4DaA_ (2024): grey boulders, a few ochre ones, small stones in the gaps.
+      ripRap(e,low,top,{shade:0xb3b7b9,seed:2900+i});
       const slats=Math.ceil(e.len/.22);
       for(let j=0;j<slats;j++){
         const u=e.len*(j+.5)/slats, h=.85+noise(i*13+j)*.16;
-        fixtureBox(e,"timber",u,top(u)+h*.5-.045,-.14,.143,h,.076,j%4===2?0x8c8b7c:0xa49e8c);
+        fixtureBox(e,"timber",u,top(u)+h*.5-.045,-.14,.143,h,.076,j%4===2?0x9a9a94:0xb5b3ab);
       }
       for(const h of [.24,.64])beam("timber",e.at(0,top(0)+h,-.20),e.at(e.len,top(e.len)+h,-.20),.072,0x827e6b);
     }
@@ -1894,7 +1880,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const deck=47.67,run=3.49,steps=14,depth=1.18,low=.42,high=low+run;
     const [x,,z]=front.at(low,.0,.62),foot=ground(x,z)+.01;
     fixtureBox(front,"stone",high+.49,deck-.13,depth*.49,.99,.25,depth,0xbfb7a7);
-    facadePanel(front,"plaster",low,high,foot-.29,foot-.29,foot,deck-.04,color(0xbab3a5),depth-.045);
+    facadePanel(front,"aged",low,high,foot-.29,foot-.29,foot,deck-.04,color(0xbab3a5),depth-.045);
     for(let i=0;i<steps;i++){
       const v=(i+1)/steps,u=low+run*(i+.50)/steps;
       const h=mix(foot,deck,v);

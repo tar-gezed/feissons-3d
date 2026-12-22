@@ -188,9 +188,9 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   // around the owner's house, whose lawns are cut.
   vec2 patchP = xz * .19, patchI = floor(patchP), patchF = smoothstep(0., 1., fract(patchP));
   float wild = mix(mix(gHash(patchI), gHash(patchI + vec2(1., 0.)), patchF.x), mix(gHash(patchI + vec2(0., 1.)), gHash(patchI + 1.), patchF.x), patchF.y);
-  wild = smoothstep(.60, .80, wild) * smoothstep(26., 36., distance(xz, vec2(-62., 197.)));
+  wild = smoothstep(.80, .95, wild) * smoothstep(26., 36., distance(xz, vec2(-62., 197.)));
   float stem = wild * step(.48, h2);
-  height *= 1. + stem * (1.1 + h1);
+  height *= 1. + stem * (.8 + h1);
   // Width grows with the distance as the density falls, to keep the cover.
   float width = mix(.008, .015, h1) * (1. + dist * .1);
   float facing = h1 * 6.2832;
@@ -214,10 +214,10 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   vNormal = normalize(normalMatrix * normalize(terrainN + bladeN * aVert.x * .35 + vec3(bend.x, 0., bend.y) * .3));
   // Blade colour: the ground's, some drier and paler blades.
   // Living blades are greener and darker than the thatch the ground colour averages in.
-  float dry = smoothstep(.72 - .30 * clump.y, 1., h2) * .7;
-  vGrassColor = albedo.rgb * vec3(.92, 1.10, .55) * (.76 + .40 * h0) * mix(vec3(1.), vec3(1.65, 1.22, 1.05), dry)
-    * mix(.62, 1.14, clump.x) * mix(vec3(.74, 1.05, .70), vec3(1.22, 1.04, 1.02), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
-  vGrassColor = mix(vGrassColor, vec3(.300, .235, .125) * (.65 + .6 * h0), stem * .82);
+  float dry = smoothstep(.72 - .30 * clump.y, 1., h2) * .45;
+  vGrassColor = albedo.rgb * vec3(.70, .97, .44) * (.76 + .40 * h0) * mix(vec3(1.), vec3(1.65, 1.22, 1.05), dry)
+    * mix(.62, 1.14, clump.x) * mix(vec3(.74, 1.05, .70), vec3(1.08, 1.04, .96), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
+  vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * .75);
   vGrassColor = mix(vGrassColor, albedo.rgb * vec3(.92, .95, .90), melt);
   vGrassT = mix(t, 1., melt);
 }
@@ -322,7 +322,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
         // Sunlight through the blades, seen against the sun.
         "#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )",
         "float gBack=pow(saturate(dot(-geometryViewDir,directionalLights[0].direction)),4.);",
-        "reflectedLight.directDiffuse+=directionalLights[0].color*alpineSunShadow*tSunVis*diffuseColor.rgb*vec3(.85,1.,.45)*gBack*vGrassT*.5;",
+        "reflectedLight.directDiffuse+=directionalLights[0].color*alpineSunShadow*tSunVis*diffuseColor.rgb*vec3(.85,1.,.45)*gBack*vGrassT*.32;",
         "#endif",
       ].join("\n"),
     }

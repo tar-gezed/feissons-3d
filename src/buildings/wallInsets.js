@@ -1,0 +1,148 @@
+// Walls set back under their roofs. BD TOPO draws most footprints along the roof edge, so the walls stood
+// flush with the eaves; the panoramas show 0.5 to 1.5 m of overhang everywhere. The roofs that the Savoie
+// PCRS found wider than the footprint are extended instead (roofEaves.js).
+import { mix } from "../core/utils.js";
+import { roofHeightAt } from "./roofs.js";
+
+const INSET = 0.5;
+
+// Fronts measured on the panoramas: a line [x, z], its direction along the wall and inwards, then for each
+// corner of the ring its place along the line and its distance behind it.
+const MEASURED = {
+  // 78, gable end on the Route du Couvent (view 78:4 crossed with the ends of the balconies).
+  BATIMENT0000000216586907: {
+    origin: [114.5, -1.8],
+    along: [-0.751, -0.66],
+    inward: [0.66, -0.751],
+    corners: { 5: [0, 1.35], 6: [1.6, 1.35], 7: [3.05, 1.35], 8: [4.8, 1.35], 9: [6.6, 1.35], 10: [8.55, 1.35], 11: [8.6, 1.05], 12: [9.6, 1.05], 13: [14, 1], 14: [18.4, 0.98], 15: [22.9, 0.95] },
+  },
+  // 105: footprint and LiDAR roof reach 1 m further than the wall of view 105:0.
+  BATIMENT0000002331805702: {
+    origin: [-146.4, 188.0],
+    along: [0.669, 0.743],
+    inward: [0.743, -0.669],
+    corners: { 1: [0.1, 4.15], 2: [0.15, 1.05], 3: [5.66, 1.05], 4: [6.5, 1.05], 5: [6.5, 4.15], 6: [11.1, 4.15] },
+    length: 6.7,
+    depth: 1.05,
+    // The front walls stop under the small gable, the first four triangles of the mesh.
+    low: { edges: [1, 2, 3, 4], size: 36 },
+  },
+};
+
+const inside = (ring, x, z) => {
+  let hit = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[j];
+    if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) hit = !hit;
+  }
+  return hit;
+};
+
+/** Old wall line -> new one, for the façade details given in absolute coordinates (primitives.js `segment`). */
+export const movedWalls = new Map();
+
+/** New places of the corners of a ring whose free sides step back by `depth`, or null if the shape would break. */
+function stepBack(ring, free, depth) {
+  const n = ring.length;
+  const area = ring.reduce((s, p, i) => s + p[0] * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * p[1], 0);
+  const sense = Math.sign(area);
+  const lines = ring.map((p, i) => {
+    const q = ring[(i + 1) % n];
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const u = [(q[0] - p[0]) / len, (q[1] - p[1]) / len];
+    return { p, len, u, n: [-u[1] * sense, u[0] * sense], d: free[i] ? depth : 0 };
+  });
+  const moved = ring.map((p, i) => {
+    const a = lines[(i + n - 1) % n], b = lines[i];
+    if (!a.d && !b.d) return [p[0], p[1]];
+    const det = a.u[0] * b.u[1] - a.u[1] * b.u[0];
+    if (Math.abs(det) < 0.2) {
+      const d = Math.max(a.d, b.d), m = a.d > b.d ? a.n : b.n;
+      return [p[0] + m[0] * d, p[1] + m[1] * d];
+    }
+    // Where the two shifted lines meet.
+    const ax = p[0] + a.n[0] * a.d, az = p[1] + a.n[1] * a.d, bx = p[0] + b.n[0] * b.d, bz = p[1] + b.n[1] * b.d;
+    const t = ((bx - ax) * b.u[1] - (bz - az) * b.u[0]) / det;
+    return [ax + a.u[0] * t, az + a.u[1] * t];
+  });
+  for (let i = 0; i < n; i++) {
+    const p = moved[i], q = moved[(i + 1) % n], { u, len } = lines[i];
+    const along = (q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1];
+    if (along < Math.min(0.08, len * 0.5) || Math.hypot(p[0] - ring[i][0], p[1] - ring[i][1]) > depth * 2.6) return null;
+  }
+  return { moved, lines };
+}
+
+/** The walls climb to the roof mesh again: heights of the corners and of the pieces of each moved side. */
+function refit(ring, touched, mesh, joins, wall, low = null) {
+  const n = ring.length;
+  const height = (i) => wall?.[i] ?? ring[i][2];
+  for (const i of touched) {
+    const h = roofHeightAt(mesh, ring[i][0], ring[i][1]);
+    if (h === null) continue;
+    if (wall) wall[i] = h;
+    if (ring[i].length > 2) ring[i][2] = h;
+  }
+  if (!joins) return;
+  for (const i of new Set(touched.flatMap((k) => [k, (k + n - 1) % n]))) {
+    const a = ring[i], b = ring[(i + 1) % n];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.6));
+    const under = low?.edges.includes(i) ? mesh.slice(0, low.size) : mesh;
+    const at = (t) => roofHeightAt(under, mix(a[0], b[0], t), mix(a[1], b[1], t)) ?? mix(height(i), height((i + 1) % n), t);
+    joins[i] = Array.from({ length: steps }, (_, k) => [k / steps, (k + 1) / steps, at(k / steps), at((k + 1) / steps)]);
+  }
+}
+
+export function insetWalls(geo) {
+  // The walls follow the ring of a rebuilt roof where it has its own.
+  const wallRing = (building) => geo.reconstructedRoofs?.[building[8]]?.rings?.[0] ?? building[0][0];
+  const near = geo.buildings.filter((b) => b[5] && b[0]?.[0]);
+  const original = near.map((b) => ({ fid: b[8], ring: wallRing(b).map((p) => [p[0], p[1]]) }));
+  for (const building of near) {
+    const fid = building[8];
+    const ring = wallRing(building);
+    const scan = geo.roofScans?.[fid];
+    const roof = scan && !scan.streetModel ? (geo.reconstructedRoofs?.[fid] ?? scan) : geo.reconstructedRoofs?.[fid];
+    const measured = MEASURED[fid];
+    if (!roof?.mesh || building[6] || (roof.overhang && !measured)) continue;
+    const joins = roof === scan ? scan.joins : roof.wallJoins?.[0];
+    const wall = scan?.wall;
+    const n = ring.length;
+    if (measured) {
+      const { origin, along, inward, corners, length, depth, low } = measured;
+      for (const [i, [u, back]] of Object.entries(corners)) {
+        ring[i][0] = origin[0] + along[0] * u + inward[0] * back;
+        ring[i][1] = origin[1] + along[1] * u + inward[1] * back;
+      }
+      refit(ring, Object.keys(corners).map(Number), roof.mesh, joins, wall, low);
+      if (depth) movedWalls.set(fid, [{ p: origin, len: length, u: along, n: inward, d: depth }]);
+      continue;
+    }
+    const others = original.filter((o) => o.fid !== fid);
+    const free = ring.map((p, i) => {
+      const q = ring[(i + 1) % n];
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      const m = [(q[1] - p[1]) / len, -(q[0] - p[0]) / len];
+      const out = inside(ring, mid[0] + m[0] * 0.1, mid[1] + m[1] * 0.1) ? -1 : 1;
+      return [0.25, 0.5, 0.75].every((t) => {
+        const x = mix(p[0], q[0], t), z = mix(p[1], q[1], t);
+        const at = (d) => [x + m[0] * out * d, z + m[1] * out * d];
+        // The roof ends here, and no neighbour leans on this side.
+        return roofHeightAt(roof.mesh, ...at(0.55)) === null && !others.some((o) => inside(o.ring, ...at(0.7)));
+      });
+    });
+    if (!free.includes(true)) continue;
+    const step = stepBack(ring, free, INSET);
+    if (!step) continue;
+    const touched = [];
+    step.moved.forEach(([x, z], i) => {
+      if (Math.hypot(x - ring[i][0], z - ring[i][1]) < 0.01) return;
+      ring[i][0] = x;
+      ring[i][1] = z;
+      touched.push(i);
+    });
+    refit(ring, touched, roof.mesh, joins, wall);
+    movedWalls.set(fid, step.lines.filter((l) => l.d).map((l) => ({ ...l, p: [...l.p] })));
+  }
+}

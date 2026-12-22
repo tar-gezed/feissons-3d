@@ -34,6 +34,7 @@ const RECOGNIZED = [
   [-190.6, -142.6, 1, 0.62, 1], [-192.6, -152.6, 1, 0.64, 0.95], // golden ash of 109
   [199.4, 56.6, 1, 0.7, 0.9], // tall yellow birch behind 83
   [248.6, 10.6, 1, 0.5, 1], // willow of 71
+  [73.8, 179.8, -1, 0, 0], // nothing in front of 82
   [180.6, 34.6, -1, 0, 0], // the apple tree of 122, 4 m off: see GARDEN_TREES
 ];
 export function recognizedTree(x, z) {

@@ -935,5 +935,9 @@ export async function bakeArchitectureAOAsync(entries, groundFn, slice = null) {
 export function createArchitectureState(mats, architecture) {
   const batches = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, new Batch(m, architecture)]));
   if (batches.masonry) batches.stone.wall = batches.masonry;
+  // The light profiles have neither weathered render nor rough rock: both go to the plain materials (not
+  // enumerable, each batch is built once).
+  if (!batches.aged) Object.defineProperty(batches, "aged", { value: batches.plaster });
+  if (!batches.rock) Object.defineProperty(batches, "rock", { value: batches.stone });
   return batches;
 }

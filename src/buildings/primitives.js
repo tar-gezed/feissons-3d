@@ -64,7 +64,35 @@ export function bottomTri(batch, a, b, c, shade, uv = [[0, 0], [1, 0], [1, 1]]) 
   else if (upDir < -1e-8) batch.tri(a, b, c, shade, uv);
 }
 
+// Sides that wallInsets.js set back, while the façade of their building is being drawn.
+let movedLines = null;
+export function followMovedWalls(lines) {
+  movedLines = lines ?? null;
+}
+/** A façade line given in absolute coordinates follows its wall when it was set back. */
+function followWall(a, b) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const off = (l, q) => (q[0] - l.p[0]) * l.n[0] + (q[1] - l.p[1]) * l.n[1];
+  // Lines derived from the corners of the ring have moved already: only surveyed points, written to the
+  // millimetre in the façade sources, still refer to the old wall.
+  const written = (q) => [q[0], q[1]].every((v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6);
+  if (!written(a) || !written(b)) return [a, b];
+  const near = (l, q) => Math.abs(off(l, q)) < 0.5;
+  const line = movedLines.find((l) => {
+    const along = ((a[0] + b[0]) / 2 - l.p[0]) * l.u[0] + ((a[1] + b[1]) / 2 - l.p[1]) * l.u[1];
+    const cross = ((b[0] - a[0]) * l.u[1] - (b[1] - a[1]) * l.u[0]) / len;
+    return Math.abs(cross) < 0.12 && along > -0.3 && along < l.len + 0.3 && near(l, a) && near(l, b);
+  });
+  if (!line) return [a, b];
+  const shift = (q) => [q[0] + line.n[0] * line.d, q[1] + line.n[1] * line.d];
+  return [shift(a), shift(b)];
+}
+
 export function segment(a, b, orientation) {
+  return movedLines ? edgeBetween(...followWall(a, b), orientation) : edgeBetween(a, b, orientation);
+}
+
+function edgeBetween(a, b, orientation) {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
   const len = Math.hypot(dx, dz);
@@ -207,11 +235,11 @@ export function mergedEdges(edges) {
     Math.hypot(a.b[0] - b.a[0], a.b[1] - b.a[1]) < 0.025 && a.along[0] * b.along[0] + a.along[1] * b.along[1] > 0.9985;
   for (const edge of edges) {
     const previous = result.at(-1);
-    if (previous && join(previous, edge)) result[result.length - 1] = segment(previous.a, edge.b, direction(previous));
+    if (previous && join(previous, edge)) result[result.length - 1] = edgeBetween(previous.a, edge.b, direction(previous));
     else result.push(edge);
   }
   if (result.length > 1 && join(result.at(-1), result[0])) {
-    result[0] = segment(result.at(-1).a, result[0].b, direction(result[0]));
+    result[0] = edgeBetween(result.at(-1).a, result[0].b, direction(result[0]));
     result.pop();
   }
   return result;
@@ -453,11 +481,11 @@ export function shapedBaluster() {
   return board;
 }
 
-export function fittedBalcony(edge, center, y, span, depth, shade, carved = null, openLeft = false, rails = "timber") {
+export function fittedBalcony(edge, center, y, span, depth, shade, carved = null, openLeft = false, rails = "timber", struts = true) {
   fixtureBox(edge, "timber", center, y - 0.075, depth * 0.49, span, 0.156, depth, shade);
   const railing = depth - 0.06;
   for (const h of [0.14, 0.87]) fixtureBox(edge, rails, center, y + h, railing, span, 0.083, 0.084, shade);
-  const count = Math.max(3, Math.round(span / (carved ? 0.248 : 0.174)));
+  const count = Math.max(3, Math.round(span / (carved ? 0.215 : 0.174)));
   for (let i = 0; i < count; i++) {
     const p = center - span / 2 + (span * (i + 0.5)) / count;
     if (carved) {
@@ -473,7 +501,7 @@ export function fittedBalcony(edge, center, y, span, depth, shade, carved = null
     fixtureBox(edge, rails, center + q * span, y + 0.86, depth * 0.47, 0.09, 0.084, depth * 0.95, shade);
     for (let i = 1; i < 5; i++) fixtureBox(edge, rails, center + q * span, y + 0.47, (depth * i) / 5, 0.06, 0.7, 0.075, shade);
   }
-  for (let i = 0; i < Math.floor(span / 1.48); i++) {
+  for (let i = 0; struts && i < Math.floor(span / 1.48); i++) {
     const u = center - span * 0.45 + (span * i) / Math.floor(span / 1.48);
     beam("timber", edge.at(u, y - 0.58, 0.1), edge.at(u, y - 0.13, depth * 0.77), 0.094, shade);
   }

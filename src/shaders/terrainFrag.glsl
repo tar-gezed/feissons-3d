@@ -86,10 +86,10 @@ vec2 swardSlope=vec2(0.);
   float near=1.-smoothstep(40.,260.,distance(cameraPosition,vWorld));
   if(near>0.){
     vec2 clump=swardClump(xz);
-    grass*=mix(vec3(1.),vec3(.88,.94,.62),near);
+    grass*=mix(vec3(1.),vec3(.70,.83,.49),near);
     // Close by, the green foot of the blades hides most of the thatch.
     float foot=1.-smoothstep(12.,70.,distance(cameraPosition,vWorld));
-    grass=mix(grass,mix(vec3(.088,.118,.030),vec3(.210,.178,.082),smoothstep(.35,.85,clump.y))*(.45+1.1*s0.r),foot*.70);
+    grass=mix(grass,mix(vec3(.066,.112,.024),vec3(.165,.160,.066),smoothstep(.40,.95,clump.y))*(.45+1.1*s0.r),foot*.70);
     grass*=mix(vec3(1.),mix(.66,1.14,clump.x)*mix(vec3(.88,1.04,.84),vec3(1.10,1.,1.02),clump.y),near);
   }
 #endif
@@ -103,7 +103,7 @@ float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
 // The 3D grass bake (foliage/grass.js) wants the blades' colour, seen from the side.
 topDown=0.;
 #endif
-grass=mix(grass*vec3(.90,1.02,.86),grass*vec3(1.08,1.,1.02)+vec3(.006,.004,.004),topDown);
+grass=mix(grass*vec3(.74,1.02,.66),grass*vec3(1.08,1.,1.02)+vec3(.006,.004,.004),topDown);
 float forest=smoothstep(.12,.64,mask.r);
 // Forest floor. The IGN forest polygons also take in clearings, edges and open larch woods, where
 // the photos show grass between the trees (the canopy and its baked shadows darken the rest): a

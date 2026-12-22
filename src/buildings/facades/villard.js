@@ -487,7 +487,7 @@ export function buildVillardFacade(model, _site, _ctx) {
       const [a,b]=[deck[k-1],deck[k]],e=segment(a,b,1);
       const out=Math.sign(e.normal[0]*((a[0]+b[0])/2+98.6)+e.normal[1]*((a[1]+b[1])/2-249))||1;
       const E=segment(a,b,out);
-      facadePanel(E,"plaster",0,E.len,slab-.45,slab-.45,slabTop,slabTop,grey,.0);
+      facadePanel(E,"aged",0,E.len,slab-.45,slab-.45,slabTop,slabTop,grey,.0);
       const s=[E.at(0,slab-.45,0),E.at(E.len,slab-.45,0),E.at(E.len,slab-.45,-.6),E.at(0,slab-.45,-.6)];
       bottomTri(batches.plaster,s[0],s[1],s[2],grey);
       bottomTri(batches.plaster,s[0],s[2],s[3],grey);
@@ -495,7 +495,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const i of [2,3,4,5]){
       const e=edges[i],g=u=>{const [x,,z]=e.at(u,0,.4);return ground(x,z);};
       const n=Math.ceil(e.len/1.5);
-      for(let k=0;k<n;k++){const a=e.len*k/n,b=e.len*(k+1)/n;facadePanel(e,"plaster",a,b,g(a)-.2,g(b)-.2,slab,slab,grey,.025);}
+      for(let k=0;k<n;k++){const a=e.len*k/n,b=e.len*(k+1)/n;facadePanel(e,"aged",a,b,g(a)-.2,g(b)-.2,slab,slab,grey,.025);}
     }
     break;
   }
@@ -620,7 +620,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(let i=0;i<10;i++){
       const a=wall.at(wall.len*i/10,0),b=wall.at(wall.len*(i+1)/10,0);
       const h=ground(a[0],a[2])-.07,H=ground(b[0],b[2])-.07;
-      facadePanel(wall,"plaster",wall.len*i/10,wall.len*(i+1)/10,h-.48,H-.48,h+.38,H+.38,color(0xc5c0b3),.01);
+      facadePanel(wall,"aged",wall.len*i/10,wall.len*(i+1)/10,h-.48,H-.48,h+.38,H+.38,color(0xc5c0b3),.01);
     }
     chimney(-53.54,163.73,roofAt(-53.54,163.73)-.05,0x9d9587);
     // White concrete-block wall retaining the flower bed along the north side of the drive, and the
@@ -896,7 +896,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     }
     // pnulw5 / spsYL- (2024): the white panel runs down to the concrete base, which carries a row of
     // small stable windows; one door at the west end.
-    facadePanel(field,"plaster",field.len*.22,field.len*.39,27.35,27.35,33.68,33.68,color(0xe8e5dc),.036);
+    facadePanel(field,"plaster",field.len*.22,field.len*.39,28.15,28.15,33.68,33.68,color(0xd9d8d3),.036);
     for(let k=0;k<11;k++){
       const f=.07+k*.083,[x,,z]=field.at(field.len*f,0,.17);
       window(field,f,Math.max(ground(x,z)+.75,26.75),.62,.48,0x6d6a62);
@@ -1010,7 +1010,7 @@ export function buildVillardFacade(model, _site, _ctx) {
       const l=lower.len*j/22,r=lower.len*(j+1)/22;
       const [x,,z]=lower.at(l,0),[X,,Z]=lower.at(r,0);
       const b=ground(x,z),B=ground(X,Z);
-      facadePanel(lower,"plaster",l,r,b-.24,B-.24,b+.46,B+.46,color(0xaaa99d));
+      facadePanel(lower,"aged",l,r,b-.24,B-.24,b+.46,B+.46,color(0xaaa99d));
       beam("stone",lower.at(l,b+.46,.035),lower.at(r,B+.46,.035),.11,0xa39f90);
     }
     break;

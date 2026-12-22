@@ -1,6 +1,7 @@
-import { mix } from "../../core/utils.js";
-import { archFace, ball, beam, box, faceToward, fixtureBox, profile, rectEdge, segment, sign } from "../primitives.js";
+import { color, mix } from "../../core/utils.js";
+import { archFace, ball, beam, box, facadePanel, faceToward, fixtureBox, profile, rectEdge, segment, sign } from "../primitives.js";
 import { getBuildingContext } from "../context.js";
+import { copingStones } from "../stonework.js";
 
 export function sundial(edge, w, y, side) {
   sign(edge, w, y, 0.13, side, side, (ctx, W, H) => {
@@ -202,56 +203,51 @@ export function addChurch(site, ctx = null) {
   {
     const cx = border.reduce((s, p) => s + p[0], 0) / 4;
     const cz = border.reduce((s, p) => s + p[1], 0) / 4;
-    const corners = [-Infinity, -Infinity, -Infinity, -Infinity];
-    for (let s = 0; s < 4; s++) {
+    // Level of the coping at a point of side s. Lane side (west, s = 3): near 70.9 m as projected from
+    // 8mpWlK0O; the road side (north) shows about 1.6 m of wall in BGK_W6; never less than 0.6 m above
+    // the graves. The coping follows the slope without a step, corners included.
+    const lineAt = (s, t) => {
       const a = border[s];
       const b = border[(s + 1) % 4];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const ux = (b[0] - a[0]) / len;
-      const uz = (b[1] - a[1]) / len;
-      let ox = uz;
-      let oz = -ux;
-      if (((a[0] + b[0]) / 2) * ox + ((a[1] + b[1]) / 2) * oz < cx * ox + cz * oz) {
+      let ox = (b[1] - a[1]) / len;
+      let oz = -(b[0] - a[0]) / len;
+      if (((a[0] + b[0]) / 2 - cx) * ox + ((a[1] + b[1]) / 2 - cz) * oz < 0) {
         ox = -ox;
         oz = -oz;
       }
-      const out = (x, z) => ground(x + ox * 1.1, z + oz * 1.1);
-      const n = Math.max(2, Math.round(len / 2.5));
-      for (let i = 0; i < n; i++) {
-        const x0 = mix(a[0], b[0], i / n);
-        const z0 = mix(a[1], b[1], i / n);
-        const x1 = mix(a[0], b[0], (i + 1) / n);
-        const z1 = mix(a[1], b[1], (i + 1) / n);
-        const g0 = out(x0, z0);
-        const g1 = out(x1, z1);
-        const lo = Math.min(g0, g1, ground(x0, z0), ground(x1, z1)) - 0.12;
-        // Lane side (west, s=3): coping level near 70.9 m as projected from 8mpWlK0O; the road side
-        // (north) shows about 1.6 m of wall in BGK_W6el; never less than 0.6 m above the graves.
-        const inner = Math.max(ground(x0 - ox * 1.2, z0 - oz * 1.2), ground(x1 - ox * 1.2, z1 - oz * 1.2));
-        let hi = Math.max(s === 3 ? Math.max(70.9, Math.max(g0, g1) + 1.9) : Math.max(g0, g1) + 1.6, inner + 0.6);
-        // The north wall starts at the lane corner at the lane wall's coping and steps down over its
-        // first piece only, so the two copings meet at the corner (a 0.5 m step stood there).
-        if (s === 0 && i === 0) hi = Math.max(hi, 70.9);
-        // box(), not beam(): a beam's cross-section rolls with its direction and lays walls flat.
-        const yawS = -Math.atan2(z1 - z0, x1 - x0);
-        if (i === 0) corners[s] = Math.max(corners[s], hi);
-        if (i === n - 1) corners[(s + 1) % 4] = Math.max(corners[(s + 1) % 4], hi);
-        const mx = (x0 + x1) / 2;
-        const mz = (z0 + z1) / 2;
-        const l = Math.hypot(x1 - x0, z1 - z0) + 0.2;
-        box("plaster", mx, (lo + hi) / 2, mz, l, hi - lo, 0.42, yawS, 0x9b9a94);
-        box("plaster", mx, hi + 0.05, mz, l, 0.14, 0.56, yawS, 0xb2b1a9);
-      }
-    }
-    // A square pier closes each corner: the two thicknesses of wall left a notch there.
+      const x = mix(a[0], b[0], t);
+      const z = mix(a[1], b[1], t);
+      const outside = ground(x + ox * 1.1, z + oz * 1.1);
+      const inside = ground(x - ox * 1.2, z - oz * 1.2);
+      return { x, z, len, low: Math.min(outside, ground(x, z), inside) - 0.2, high: Math.max(s === 3 ? Math.max(70.9, outside + 1.9) : outside + 1.6, inside + 0.6) };
+    };
+    // Straight copings from corner to corner, as in the photos: each corner takes the mean level of both
+    // sides next to it.
+    const corner = border.map((_, s) => [0.02, 0.12, 0.25].reduce((sum, t) => sum + lineAt(s, t).high + lineAt((s + 3) % 4, 1 - t).high, 0) / 6);
+    const lime = color(0xbcbdb6);
     for (let s = 0; s < 4; s++) {
-      const [x, z] = border[s];
-      const q = border[(s + 1) % 4];
-      const g = Math.min(...[[-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.8]].map(([dx, dz]) => ground(x + dx, z + dz)));
-      const hi = corners[s];
-      const yaw = -Math.atan2(q[1] - z, q[0] - x);
-      box("plaster", x, (g - 0.2 + hi) / 2, z, 0.44, hi - g + 0.2, 0.44, yaw, 0x9b9a94);
-      box("plaster", x, hi + 0.051, z, 0.58, 0.145, 0.58, yaw, 0xb2b1a9);
+      const a = border[s];
+      const b = border[(s + 1) % 4];
+      const e = segment(a, b, 1);
+      const n = Math.max(4, Math.round(e.len / 1.2));
+      const points = Array.from({ length: n + 1 }, (_, i) => lineAt(s, i / n));
+      const top = points.map((_, i) => mix(corner[s], corner[(s + 1) % 4], i / n));
+      for (let i = 0; i < n; i++) {
+        for (const side of [-0.21, 0.21]) {
+          // The outer faces meet at the corners; the inner ones stop short of the next wall.
+          const middle = e.at(e.len / 2, 0, side);
+          const spare = Math.hypot(middle[0] - cx, middle[2] - cz) > Math.hypot((a[0] + b[0]) / 2 - cx, (a[1] + b[1]) / 2 - cz) ? 0.21 : -0.21;
+          const u0 = i === 0 ? -spare : (e.len * i) / n;
+          const u1 = i === n - 1 ? e.len + spare : (e.len * (i + 1)) / n;
+          facadePanel(e, "aged", u0, u1, points[i].low, points[i + 1].low, top[i], top[i + 1], lime, side);
+        }
+      }
+      const level = (u) => {
+        const k = Math.max(0, Math.min(n - 1e-6, (u / e.len) * n));
+        return mix(top[Math.floor(k)], top[Math.floor(k) + 1], k % 1);
+      };
+      copingStones(e, -0.26, e.len + 0.2, level, 0, 0.52, 0x7f817b, 811 + s * 7);
     }
     // 8mpWlK0O: at the end of the lane wall two rendered pillars carry a black iron gate across the
     // lane down to the church door (pillar shadows on the PCRS at (251.7, 70.0) and (248.2, 71.5)).

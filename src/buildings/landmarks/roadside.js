@@ -53,7 +53,7 @@ export function addMainRoadEdges(ctx = null) {
      line:[[-108.1,-79.7],[-108.3,-82.0],[-108.5,-84.1]]}
   ];
   const palette={
-    concrete:["plaster",0xbeb5a1,0xc9c1ad],
+    concrete:["aged",0xaeada6,0xb6b5ad],
     stone:["stone",0xa9a391,0xb0a793], mountain:["stone",0x9d9d91,0x97968b],
     riprap:["stone",0xc2c1b7,0xb0ada0]
   };
@@ -136,8 +136,8 @@ export function addMainRoadEdges(ctx = null) {
             else batches[mat].quad(bottom,backBot,back,top,shade);
           }
           const uv=[[a*.65,0],[b*.65,0],[b*.65,.25],[a*.65,.25]];
-          topTri(batches.plaster,p,q,r,color(cap),uv.slice(0,3));
-          topTri(batches.plaster,p,r,s,color(cap),[uv[0],uv[2],uv[3]]);
+          topTri(batches.aged,p,q,r,color(cap),uv.slice(0,3));
+          topTri(batches.aged,p,r,s,color(cap),[uv[0],uv[2],uv[3]]);
         }
       }
       // Dry-stone walls end on uneven flat stones, never on a straight edge.
@@ -220,28 +220,28 @@ export function addVillardBendWall(ctx = null) {
     const gy=ground(ox,oz);
     wallBot.push(Math.min(gy-.45,ry-(1.75*(1-smooth(.48,1,t))+.55)));
   }
-  const capCol=color(0xcac4b8),faceCol=color(0xbdb7ab),inCol=color(0xb2aca0),underCol=color(0x9b9589),stoneCol=color(0xbab4a6);
+  const capCol=color(0xbab9b2),faceCol=color(0xaeada6),inCol=color(0xa6a59e),underCol=color(0x9b9589),stoneCol=color(0xbab4a6);
   for(let i=0;i<n-1;i++){
     const s0=cumS[i],s1=cumS[i+1];
     // Smooth concrete parapet + narrow 0.38m concrete gutter strip along inner road base
-    batches.plaster.quad(pt(i,.065,parBot[i]),pt(i+1,.065,parBot[i+1]),pt(i+1,.065,parTop[i+1]),pt(i,.065,parTop[i]),faceCol,[[s0*.4,0],[s1*.4,0],[s1*.4,.3],[s0*.4,.3]]);
-    batches.plaster.quad(pt(i+1,-.35,wallBot[i+1]),pt(i,-.35,wallBot[i]),pt(i,-.35,parTop[i]),pt(i+1,-.35,parTop[i+1]),inCol,[[s1*.4,0],[s0*.4,0],[s0*.4,.3],[s1*.4,.3]]);
-    batches.plaster.quad(pt(i,.065,parTop[i]),pt(i+1,.065,parTop[i+1]),pt(i+1,-.35,parTop[i+1]),pt(i,-.35,parTop[i]),capCol,[[s0*.4,0],[s1*.4,0],[s1*.4,.25],[s0*.4,.25]]);
-    batches.plaster.quad(pt(i,.04,parBot[i]),pt(i+1,.04,parBot[i+1]),pt(i+1,.065,parBot[i+1]),pt(i,.065,parBot[i]),underCol);
-    topTri(batches.plaster,pt(i,-.34,rY[i]+.012),pt(i,-.72,rY[i]+.004),pt(i+1,-.72,rY[i+1]+.004),color(0x9a9892),[[0,0],[0,1],[1,1]]);
-    topTri(batches.plaster,pt(i,-.34,rY[i]+.012),pt(i+1,-.72,rY[i+1]+.004),pt(i+1,-.34,rY[i+1]+.012),color(0x9a9892),[[0,0],[1,1],[1,0]]);
+    batches.aged.quad(pt(i,.065,parBot[i]),pt(i+1,.065,parBot[i+1]),pt(i+1,.065,parTop[i+1]),pt(i,.065,parTop[i]),faceCol,[[s0*.4,0],[s1*.4,0],[s1*.4,.3],[s0*.4,.3]]);
+    batches.aged.quad(pt(i+1,-.35,wallBot[i+1]),pt(i,-.35,wallBot[i]),pt(i,-.35,parTop[i]),pt(i+1,-.35,parTop[i+1]),inCol,[[s1*.4,0],[s0*.4,0],[s0*.4,.3],[s1*.4,.3]]);
+    batches.aged.quad(pt(i,.065,parTop[i]),pt(i+1,.065,parTop[i+1]),pt(i+1,-.35,parTop[i+1]),pt(i,-.35,parTop[i]),capCol,[[s0*.4,0],[s1*.4,0],[s1*.4,.25],[s0*.4,.25]]);
+    batches.aged.quad(pt(i,.04,parBot[i]),pt(i+1,.04,parBot[i+1]),pt(i+1,.065,parBot[i+1]),pt(i,.065,parBot[i]),underCol);
+    topTri(batches.aged,pt(i,-.34,rY[i]+.012),pt(i,-.72,rY[i]+.004),pt(i+1,-.72,rY[i+1]+.004),color(0x9a9892),[[0,0],[0,1],[1,1]]);
+    topTri(batches.aged,pt(i,-.34,rY[i]+.012),pt(i+1,-.72,rY[i+1]+.004),pt(i+1,-.34,rY[i+1]+.012),color(0x9a9892),[[0,0],[1,1],[1,0]]);
     // Clean continuous battered Savoyard stone masonry body below parapet
     batches.stone.quad(pt(i,.28,wallBot[i]),pt(i+1,.28,wallBot[i+1]),pt(i+1,.04,parBot[i+1]+.02),pt(i,.04,parBot[i]+.02),stoneCol,[[s0*.52,wallBot[i]*.58],[s1*.52,wallBot[i+1]*.58],[s1*.52,(parBot[i+1]+.02)*.58],[s0*.52,(parBot[i]+.02)*.58]]);
   }
   // Exposed square concrete + stone head at start [8.85, 161.25] and clean end closure at [34.60, 178.15]
-  batches.plaster.quad(pt(0,-.35,parBot[0]),pt(0,.065,parBot[0]),pt(0,.065,parTop[0]),pt(0,-.35,parTop[0]),capCol);
+  batches.aged.quad(pt(0,-.35,parBot[0]),pt(0,.065,parBot[0]),pt(0,.065,parTop[0]),pt(0,-.35,parTop[0]),capCol);
   batches.stone.quad(pt(0,-.35,wallBot[0]),pt(0,.28,wallBot[0]),pt(0,.04,parBot[0]+.02),pt(0,-.35,parBot[0]+.02),stoneCol);
-  batches.plaster.quad(pt(n-1,.065,parBot[n-1]),pt(n-1,-.35,parBot[n-1]),pt(n-1,-.35,parTop[n-1]),pt(n-1,.065,parTop[n-1]),capCol);
+  batches.aged.quad(pt(n-1,.065,parBot[n-1]),pt(n-1,-.35,parBot[n-1]),pt(n-1,-.35,parTop[n-1]),pt(n-1,.065,parTop[n-1]),capCol);
   batches.stone.quad(pt(n-1,.28,wallBot[n-1]),pt(n-1,-.35,wallBot[n-1]),pt(n-1,-.35,parBot[n-1]+.02),pt(n-1,.04,parBot[n-1]+.02),stoneCol);
   // Flush roadside drainage grate set into ground beside parapet start ([8.35, 161.35] -> [6.45, 162.15])
   const ge=segment([8.35,161.35],[6.45,162.15],1);
   const gP=(u,d)=>{const [gx,,gz]=ge.at(u,0,d);return [gx,ground(gx,gz)+.014,gz];};
-  batches.plaster.quad(gP(-.08,-.16),gP(ge.len+.08,-.16),gP(ge.len+.08,.16),gP(-.08,.16),color(0xb8b2a6));
+  batches.aged.quad(gP(-.08,-.16),gP(ge.len+.08,-.16),gP(ge.len+.08,.16),gP(-.08,.16),color(0xb8b2a6));
   const gN=Math.ceil(ge.len/.14);
   for(let i=0;i<gN;i++){
     const u0=i*ge.len/gN,u1=(i+1)*ge.len/gN,gCol=color(i%2?0x555752:0x6e706a);
@@ -273,18 +273,18 @@ export function addCouventBendRail(ctx = null) {
       const ta=side(e,a,.45)+.26,tb=side(e,b,.45)+.26;
       const ba=Math.min(side(e,a,-.45),ta-.3)-.25,bb=Math.min(side(e,b,-.45),tb-.3)-.25;
       const shade=face.clone().multiplyScalar(mix(.94,1.05,noise(i*31+j)));
-      facadePanel(e,"plaster",a,b,ba,bb,ta,tb,shade,.13);
+      facadePanel(e,"aged",a,b,ba,bb,ta,tb,shade,.13);
       // Outer face: concrete band under the kerb, rubble retaining wall below (CWw02z).
       const ma=Math.max(ba,ta-.55),mb=Math.max(bb,tb-.55);
-      facadePanel(eOut,"plaster",e.len-b,e.len-a,mb,ma,tb-.02,ta-.02,shade,.13);
+      facadePanel(eOut,"aged",e.len-b,e.len-a,mb,ma,tb-.02,ta-.02,shade,.13);
       if(ma>ba+.05||mb>bb+.05)facadePanel(eOut,"stone",e.len-b,e.len-a,bb,ba,mb,ma,color(0xa39d8f),.16);
-      batches.plaster.quad(e.at(a,ta-.02,-.13),e.at(b,tb-.02,-.13),e.at(b,tb,.13),e.at(a,ta,.13),top,
+      batches.aged.quad(e.at(a,ta-.02,-.13),e.at(b,tb-.02,-.13),e.at(b,tb,.13),e.at(a,ta,.13),top,
         [[a*.44,.1],[b*.44,.1],[b*.44,0],[a*.44,0]]);
     }
     if(i===1||i===line.length-1){
       const u=i===1?0:e.len,t=side(e,u,.45)+.26,bo=Math.min(side(e,u,-.45),t-.3)-.25;
-      if(i===1)batches.plaster.quad(e.at(u,bo,.13),e.at(u,bo,-.13),e.at(u,t-.02,-.13),e.at(u,t,.13),face);
-      else batches.plaster.quad(e.at(u,t,.13),e.at(u,t-.02,-.13),e.at(u,bo,-.13),e.at(u,bo,.13),face);
+      if(i===1)batches.aged.quad(e.at(u,bo,.13),e.at(u,bo,-.13),e.at(u,t-.02,-.13),e.at(u,t,.13),face);
+      else batches.aged.quad(e.at(u,t,.13),e.at(u,t-.02,-.13),e.at(u,bo,-.13),e.at(u,bo,.13),face);
     }
     // Galvanised posts about every 2.2 m, carried along the whole line.
     for(let s=carry;s<=e.len;s+=2.2){
@@ -359,7 +359,7 @@ export function addRoadsideWalls(ctx = null) {
     {material:"stone",body:0xb6b1a4,cap:0xaaa597,thickness:.34,
      line:[[-63.4,303.6,-24.12],[-61.4,301.4,-24.12],[-59.4,298.9,-24.06],[-56.8,296.4,-24.02],
        [-54.4,294.7,-23.99],[-51.8,293.3,-23.98],[-49.1,291.7,-24.03]]},
-    {material:"plaster",body:0xcec7b6,cap:0xbeb6a5,thickness:.31,railFrom:5,
+    {material:"aged",body:0xc0bfb8,cap:0xaeada5,thickness:.31,railFrom:5,
      line:[[-64.4,41.50,52.20],[-62.9,41.08,52.61],[-59.6,40.20,53.21],[-56.5,39.06,53.42],
        [-53.4,38.00,53.45],[-49.8,36.73,53.43],[-46.6,35.54,53.29],[-43.8,34.29,53.08]]},
     {material:"stone",body:0x9d978b,cap:0xb9b4a6,thickness:.36,fence:true,
@@ -370,7 +370,7 @@ export function addRoadsideWalls(ctx = null) {
      line:[[-85.4,-55.86,71.55],[-83,-55.65,71.47],[-80,-55.45,71.47],
        [-77.23,-55.48,71.47],[-77.09,-56.4,71.48],[-77.05,-58.8,71.41],
        [-76.83,-60.6,71.20],[-76.25,-62.52,71.30]]},
-    {material:"plaster",body:0xa69e92,cap:0xa19a8c,thickness:.30,
+    {material:"aged",body:0x9f9e98,cap:0x97968f,thickness:.30,
      line:[[-151.36,187.35,-7.65],[-150.61,189.62,-7.55],[-149.36,191.67,-7.45],
        [-147.93,193.7,-7.38],[-145.55,196.13,-7.46],[-143.4,198.1,-7.61]]}
   ];
@@ -409,9 +409,9 @@ export function addRoadsideWalls(ctx = null) {
       }
       const a=e.at(-.03,ha,.08),b=e.at(e.len+.03,hb,.08);
       const c=e.at(e.len+.03,hb,-thickness-.06),d=e.at(-.03,ha,-thickness-.06);
-      topTri(batches.plaster,a,b,c,color(cap),[[0,0],[e.len,0],[e.len,1]]);
-      topTri(batches.plaster,a,c,d,color(cap),[[0,0],[e.len,1],[0,1]]);
-      facadePanel(e,"plaster",0,e.len,ha-.11,hb-.11,ha,hb,color(cap),.08);
+      topTri(batches.aged,a,b,c,color(cap),[[0,0],[e.len,0],[e.len,1]]);
+      topTri(batches.aged,a,c,d,color(cap),[[0,0],[e.len,1],[0,1]]);
+      facadePanel(e,"aged",0,e.len,ha-.11,hb-.11,ha,hb,color(cap),.08);
       if(fence){
         const d=-.16,mesh=0x77776c;
         for(const h of [.12,.94])beam("iron",e.at(0,ha+h,d),e.at(e.len,hb+h,d),.018,mesh);
@@ -575,20 +575,20 @@ export function addVillardBendFixtures(ctx = null) {
     const vi1=-rIn*Math.cos(t1),yi1=yhBase+rIn*1.12*Math.sin(t1);
     batches.zinc.quad(hutPt(-lenH*.5,yi1,vi1),hutPt(lenH*.5,yi1,vi1),hutPt(lenH*.5,yi0,vi0),hutPt(-lenH*.5,yi0,vi0),metalCol,[[0,(i+1)/segs],[4,(i+1)/segs],[4,i/segs],[0,i/segs]]);
     // Arch-profile end walls so no square corners protrude past the barrel curve
-    batches.plaster.quad(hutPt(-lenH*.5+.04,ybHut,v0),hutPt(-lenH*.5+.04,ybHut,v1),hutPt(-lenH*.5+.04,y1,v1),hutPt(-lenH*.5+.04,y0,v0),endCol);
-    batches.plaster.quad(hutPt(lenH*.5-.04,ybHut,v1),hutPt(lenH*.5-.04,ybHut,v0),hutPt(lenH*.5-.04,y0,v0),hutPt(lenH*.5-.04,y1,v1),endCol);
+    batches.aged.quad(hutPt(-lenH*.5+.04,ybHut,v0),hutPt(-lenH*.5+.04,ybHut,v1),hutPt(-lenH*.5+.04,y1,v1),hutPt(-lenH*.5+.04,y0,v0),endCol);
+    batches.aged.quad(hutPt(lenH*.5-.04,ybHut,v1),hutPt(lenH*.5-.04,ybHut,v0),hutPt(lenH*.5-.04,y0,v0),hutPt(lenH*.5-.04,y1,v1),endCol);
     // Front & rear arch trim flanges (offset front/back faces so zero coplanar z-fighting)
-    batches.plaster.quad(hutPt(-lenH*.5-.02,y0+.04,v0*1.02),hutPt(-lenH*.5-.02,y0,v0*.97),hutPt(-lenH*.5-.02,y1,v1*.97),hutPt(-lenH*.5-.02,y1+.04,v1*1.02),trimCol);
-    batches.plaster.quad(hutPt(-lenH*.5+.02,y1+.04,v1*1.02),hutPt(-lenH*.5+.02,y1,v1*.97),hutPt(-lenH*.5+.02,y0,v0*.97),hutPt(-lenH*.5+.02,y0+.04,v0*1.02),trimCol);
-    batches.plaster.quad(hutPt(lenH*.5+.02,y1+.04,v1*1.02),hutPt(lenH*.5+.02,y1,v1*.97),hutPt(lenH*.5+.02,y0,v0*.97),hutPt(lenH*.5+.02,y0+.04,v0*1.02),trimCol);
-    batches.plaster.quad(hutPt(lenH*.5-.02,y0+.04,v0*1.02),hutPt(lenH*.5-.02,y0,v0*.97),hutPt(lenH*.5-.02,y1,v1*.97),hutPt(lenH*.5-.02,y1+.04,v1*1.02),trimCol);
+    batches.aged.quad(hutPt(-lenH*.5-.02,y0+.04,v0*1.02),hutPt(-lenH*.5-.02,y0,v0*.97),hutPt(-lenH*.5-.02,y1,v1*.97),hutPt(-lenH*.5-.02,y1+.04,v1*1.02),trimCol);
+    batches.aged.quad(hutPt(-lenH*.5+.02,y1+.04,v1*1.02),hutPt(-lenH*.5+.02,y1,v1*.97),hutPt(-lenH*.5+.02,y0,v0*.97),hutPt(-lenH*.5+.02,y0+.04,v0*1.02),trimCol);
+    batches.aged.quad(hutPt(lenH*.5+.02,y1+.04,v1*1.02),hutPt(lenH*.5+.02,y1,v1*.97),hutPt(lenH*.5+.02,y0,v0*.97),hutPt(lenH*.5+.02,y0+.04,v0*1.02),trimCol);
+    batches.aged.quad(hutPt(lenH*.5-.02,y0+.04,v0*1.02),hutPt(lenH*.5-.02,y0,v0*.97),hutPt(lenH*.5-.02,y1,v1*.97),hutPt(lenH*.5-.02,y1+.04,v1*1.02),trimCol);
     if(i===0)batches.zinc.quad(hutPt(-lenH*.5,y0,v0),hutPt(lenH*.5,y0,v0),hutPt(lenH*.5,ySkirt,v0),hutPt(-lenH*.5,ySkirt,v0),trimCol);
     if(i===segs-1)batches.zinc.quad(hutPt(lenH*.5,y1,v1),hutPt(-lenH*.5,y1,v1),hutPt(-lenH*.5,ySkirt,v1),hutPt(lenH*.5,ySkirt,v1),trimCol);
   }
   // Light grey-green double front doors with pale frame, crossbars, central seam, and sticker
-  batches.plaster.quad(hutPt(-lenH*.5+.02,ybHut,-.98),hutPt(-lenH*.5+.02,ybHut,.98),hutPt(-lenH*.5+.02,yhBase+1.78,.98),hutPt(-lenH*.5+.02,yhBase+1.78,-.98),trimCol);
-  batches.plaster.quad(hutPt(-lenH*.5+.01,ybHut,-.90),hutPt(-lenH*.5+.01,ybHut,-.02),hutPt(-lenH*.5+.01,yhBase+1.72,-.02),hutPt(-lenH*.5+.01,yhBase+1.72,-.90),doorCol);
-  batches.plaster.quad(hutPt(-lenH*.5+.01,ybHut,.02),hutPt(-lenH*.5+.01,ybHut,.90),hutPt(-lenH*.5+.01,yhBase+1.72,.90),hutPt(-lenH*.5+.01,yhBase+1.72,.02),doorCol);
+  batches.aged.quad(hutPt(-lenH*.5+.02,ybHut,-.98),hutPt(-lenH*.5+.02,ybHut,.98),hutPt(-lenH*.5+.02,yhBase+1.78,.98),hutPt(-lenH*.5+.02,yhBase+1.78,-.98),trimCol);
+  batches.aged.quad(hutPt(-lenH*.5+.01,ybHut,-.90),hutPt(-lenH*.5+.01,ybHut,-.02),hutPt(-lenH*.5+.01,yhBase+1.72,-.02),hutPt(-lenH*.5+.01,yhBase+1.72,-.90),doorCol);
+  batches.aged.quad(hutPt(-lenH*.5+.01,ybHut,.02),hutPt(-lenH*.5+.01,ybHut,.90),hutPt(-lenH*.5+.01,yhBase+1.72,.90),hutPt(-lenH*.5+.01,yhBase+1.72,.02),doorCol);
   batches.iron.quad(hutPt(-lenH*.5,ybHut,-.02),hutPt(-lenH*.5,ybHut,.02),hutPt(-lenH*.5,yhBase+1.72,.02),hutPt(-lenH*.5,yhBase+1.72,-.02),seamCol);
   batches.iron.quad(hutPt(-lenH*.5,yhBase+.84,-.90),hutPt(-lenH*.5,yhBase+.84,.90),hutPt(-lenH*.5,yhBase+.88,.90),hutPt(-lenH*.5,yhBase+.88,-.90),seamCol);
   batches.paint.quad(hutPt(-lenH*.5-.005,yhBase+1.25,.18),hutPt(-lenH*.5-.005,yhBase+1.25,.35),hutPt(-lenH*.5-.005,yhBase+1.42,.35),hutPt(-lenH*.5-.005,yhBase+1.42,.18),color(0xeceee8));

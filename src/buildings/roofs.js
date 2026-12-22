@@ -638,7 +638,32 @@ export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, sp
 }
 
 /** Roof of 122: two plain gables, the main one well over the front wall, the lower one over garage and carport. */
+/** 105: the LiDAR mesh cut the big gable askew where the small front gable passes under it. */
+function rebuildTwinGables(scan) {
+  // Planes of both roofs fitted on the LiDAR; t along the front, w inwards from its south-west corner.
+  const at = (t, w) => [-146.4 + 0.6716 * t + 0.7409 * w, 188 + 0.7409 * t - 0.6716 * w];
+  const front = (x, z) => Math.min(0.4741 + 0.3212 * (x + 138) + 0.3479 * (z - 187), -0.9997 - 0.3226 * (x + 138) - 0.3376 * (z - 187));
+  const main = (x, z) => Math.min(2.3258 + 0.3075 * (x + 138) + 0.3381 * (z - 187), 3.0616 - 0.3093 * (x + 138) - 0.3427 * (z - 187));
+  const gable = (height, t0, ridge, t1, w0, w1) => {
+    const p = (t, w) => {
+      const [x, z] = at(t, w);
+      return [x, z, height(x, z)];
+    };
+    const [a, b, c, d, e, f] = [p(t0, w0), p(ridge, w0), p(t1, w0), p(t1, w1), p(ridge, w1), p(t0, w1)];
+    return [a, b, e, a, e, f, b, c, d, b, d, e].flat();
+  };
+  scan.mesh = [...gable(front, -0.7, 3.42, 7.4, -0.7, 4.17), ...gable(main, -0.9, 5.66, 12, 2.45, 13.2)];
+  scan.fill = [];
+  scan.overhang = true;
+  // Gable end of the big roof above the small one.
+  scan.steps = [[0.1, 3.42], [3.42, 5.66], [5.66, 6.5]].map(([t0, t1]) => {
+    const [a, b] = [at(t0, 4.15), at(t1, 4.15)];
+    return [[...a, main(...a)], [...b, main(...b)], [...b, front(...b)], [...a, front(...a)]];
+  });
+}
+
 export function repairRoofScans(scans) {
+  if (scans?.BATIMENT0000002331805702) rebuildTwinGables(scans.BATIMENT0000002331805702);
   const scan = scans?.BATIMENT0000000216583866;
   if (!scan) return;
   // The LiDAR mesh mixed both roofs at their common corner and raised a wing above the garage. Outlines

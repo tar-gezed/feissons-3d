@@ -1,5 +1,7 @@
 import { streetFacades, villardBarnArches } from "./streetFacadesData.js";
 import { getBuildingContext } from "../context.js";
+import { followMovedWalls } from "../primitives.js";
+import { movedWalls } from "../wallInsets.js";
 
 let _ctx = null;
 let builders = null;
@@ -39,10 +41,12 @@ export function addStreetFacade(model, site, ctx = null) {
     throw new Error("Facade chunks not preloaded; await preloadFacades() before addStreetFacade().");
   }
   const resolved = resolveContext(ctx);
-  for (const build of builders) {
-    if (build(model, site, resolved)) return true;
+  followMovedWalls(movedWalls.get(site.fid));
+  try {
+    return builders.some((build) => build(model, site, resolved));
+  } finally {
+    followMovedWalls(null);
   }
-  return false;
 }
 
 export { streetFacades, villardBarnArches };
