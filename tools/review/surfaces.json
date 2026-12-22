@@ -255,6 +255,8 @@
     {"kind": "trail", "final": true, "note": "Dug beds of the kitchen garden of 128 (PCRS 5 cm)",
      "points": [[-42.4, 157.4], [-36.9, 156.6], [-36.4, 163.8], [-31.4, 162.6], [-31.4, 164.2], [-37, 166.4], [-41.6, 167.6]]},
     {"kind": "grass", "final": true, "note": "Rough grass against the block wall of 141 (Street View, Oct. 2024)",
-     "points": [[131.4, 0.5], [136.8, 0.5], [137, 5.6], [135.9, 6.9], [132, 5.9]]}
+     "points": [[131.4, 0.5], [136.8, 0.5], [137, 5.6], [135.9, 6.9], [132, 5.9]]},
+    {"kind": "grass", "final": true, "note": "Garden of 1 under the curved wall (PCRS 5 cm, Street View 161:3, Oct. 2024)",
+     "points": [[-109.6, 272.4], [-107.2, 272.3], [-106.2, 272.5], [-105.2, 273], [-104.2, 273.6], [-102.8, 273.8], [-102.8, 278], [-103.1, 283], [-104.6, 284.2], [-116.5, 283]]}
   ]
 }

@@ -148,6 +148,9 @@ export const groundFloors = [
   { a: [184.6, 24], along: [-0.924, -0.382], u: [0.2, 7.7], d: [0.6, 3], level: 63.0, feather: 0.4 },
   // Terrace under the open lean-to of 2 (119:2).
   { a: [273.4, 6.75], along: [-0.9977, 0.0676], u: [-0.1, 6], d: [-0.1, 2.4], level: 77.2, feather: 0.6 },
+  // Garden of 1, under the curved wall that holds the road terrace (161:3).
+  { a: [-108.35, 271.85], along: [0.951, 0.309], u: [-0.6, 3.6], d: [0.1, 2.3], level: -16.6, feather: 0.45 },
+  { a: [-108.35, 271.85], along: [0.951, 0.309], u: [3.6, 5.2], d: [0.15, 1.6], level: -16.0, feather: 0.45 },
   // Garage 141: the survey kept its roof as a bump in front of its door (141:0, 141:1).
   { a: [131, 5.1], along: [-0.939, -0.344], u: [-0.2, 4.6], d: [-1.7, 5.6], level: 63.3, feather: 0.5 },
   // Log store in front of 3: the survey kept its roof as a mound of earth.

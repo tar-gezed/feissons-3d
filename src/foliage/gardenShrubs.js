@@ -45,6 +45,8 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-101, 261, -1, 0, 0], // a concrete post that the survey took for a tree, corner of 1
+  [-123, 263, 3, 0.95, 0.5], // old cherry tree over the wood heap of 1
   [137, -5, 0, 0.3, 0.4, 8.5], // tall spruce above garage 141
   [273.4, 13.4, 3, 0.75, 0.5], // ash by the workshop of 119
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
@@ -69,6 +71,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-122.7, 256.8, 7.2, 5, 0.12, 0.5, 0], [-124.8, 254.6, 6.6, 4.4, 0.36, 0.6], // thuja and ash by the rail before 1
   // Overgrown garden between 78 and garage 141: spindle tree, elder, old apple trees.
   [126.6, 0.9, 4.6, 4.2, 0.92, 0.4], [122.8, -0.9, 5, 4.6, 0.3, 0.4], [119.6, -2.4, 6.6, 5, 0.6, 0.7], [131.6, -5.6, 6.4, 6, 0.74, 0.8],
   // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.

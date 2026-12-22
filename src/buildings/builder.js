@@ -40,6 +40,10 @@ import { eaveCarpentry } from "./roofEaves.js";
 import { addStreetFacade, bindFacades, preloadFacades, streetFacades, villardBarnArches } from "./facades/index.js";
 import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./landmarks/ids.js";
 
+/** Footprints of the cadastre that hold no building of their own: nothing on the photographs, or 161, a piece of 1. */
+const unbuiltFootprints = (geo) =>
+  new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930", "BATIMENT0000000216583838"]);
+
 let landmarksCache = null;
 let landmarksPromise = null;
 
@@ -75,7 +79,7 @@ export async function addBuildings(ctx = null, list = null) {
   // 176 (BATIMENT0000000216586930): a 5 m-high BD TOPO block west of the sheds below the parking; the
   // Savoie PCRS 5 cm shows only tree cover there and Street View sDH9N / Z48HXH (13 m, Oct. 2024) show
   // the hedge and nothing above it. It stood as a lone stone tower: left out.
-  const vacantFootprints=resolved.vacantFootprints??new Set([...(geo.surveyedVacantFootprints??[]),"BATIMENT0000000216586930"]);
+  const vacantFootprints=resolved.vacantFootprints??unbuiltFootprints(geo);
   const items = list ?? geo.buildings;
   const needsDetailed = items.some((b) => b[5] || b[8]);
   let landmarks = landmarksCache;
@@ -678,7 +682,7 @@ export function createContextBuildingSystem({ quality, architecture, onBuilt = n
       const sharedExtensions = new Set(
         Object.values(geo.roofScans).flatMap((scan) => scan.joinedFootprints ?? (scan.joinedFootprint ? [scan.joinedFootprint] : []))
       );
-      const vacantFootprints = new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930"]);
+      const vacantFootprints = unbuiltFootprints(geo);
       const slice = args.slice ?? timeSlicer(4);
 
       const addedCells = [];

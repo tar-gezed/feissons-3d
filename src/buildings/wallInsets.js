@@ -86,6 +86,25 @@ function trimRoof({ origin, along, from, slope }, roof, ring) {
 
 // Buildings enlarged since the BD TOPO survey: the ring and roof traced on the Savoie PCRS (2022-2023).
 const REBUILT = {
+  // 1: its roof covers the plot that the cadastre numbers 161. Walls carried to the real west corner, plain
+  // roof with a small hip on the garden (Savoie PCRS, 161:0).
+  BATIMENT0000000216583839: {
+    ring: [
+      [-106.7, 269.2], [-109.5, 273.9], [-115.4, 281.8], [-120.27, 277.44], [-124.7, 273.45], [-123.3, 271.57],
+      [-121.9, 269.68], [-120.5, 267.8], [-115.3, 264.3], [-111.9, 266.23],
+    ],
+    mesh: [
+      [-111.3, 265.42, -6.04], [-115.3, 263.15, -8.2], [-121.17, 267.1, -9.31],
+      [-111.3, 265.42, -6.04], [-121.17, 267.1, -9.31], [-119.67, 276.64, -6.04],
+      [-119.67, 276.64, -6.04], [-121.17, 267.1, -9.31], [-125.62, 273.1, -9.3],
+      [-119.67, 276.64, -6.04], [-125.62, 273.1, -9.3], [-122.71, 275.7, -7.46],
+      [-119.67, 276.64, -6.04], [-122.71, 275.7, -7.46], [-118.25, 279.7, -7.45],
+      [-119.67, 276.64, -6.04], [-118.25, 279.7, -7.45], [-114.94, 282.68, -9.55],
+      [-119.67, 276.64, -6.04], [-114.94, 282.68, -9.55], [-108.75, 274.4, -9.55],
+      [-119.67, 276.64, -6.04], [-108.75, 274.4, -9.55], [-111.3, 265.42, -6.04],
+      [-111.3, 265.42, -6.04], [-108.75, 274.4, -9.55], [-105.41, 268.79, -9.23],
+    ],
+  },
   // 4: the garage now runs 4 m further south over an open shelter (tD2nWT, taBQjS, 2024).
   BATIMENT0000000216583890: {
     ring: [[-58.5, 48.8], [-56.35, 56.75], [-52.15, 55.75], [-48.25, 54.8], [-50.05, 47.75], [-54.05, 48.2]],
@@ -193,7 +212,16 @@ function refit(ring, touched, mesh, joins, wall, low = null) {
     const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.6));
     const under = low?.edges.includes(i) ? mesh.slice(0, low.size) : mesh;
     const at = (t) => roofHeightAt(under, mix(a[0], b[0], t), mix(a[1], b[1], t)) ?? mix(height(i), height((i + 1) % n), t);
-    joins[i] = Array.from({ length: steps }, (_, k) => [k / steps, (k + 1) / steps, at(k / steps), at((k + 1) / steps)]);
+    // One piece as long as the roof line runs straight: narrow strips of wall would show the baked shade of a
+    // window sill as a band down to the ground.
+    const pieces = [];
+    for (let k = 0; k < steps; k++) {
+      const piece = [k / steps, (k + 1) / steps, at(k / steps), at((k + 1) / steps)], last = pieces.at(-1);
+      const slope = last && (last[3] - last[2]) / (last[1] - last[0]);
+      if (last && Math.abs(last[3] - piece[2]) < 0.01 && Math.abs(last[3] + slope / steps - piece[3]) < 0.012) [last[1], last[3]] = [piece[1], piece[3]];
+      else pieces.push(piece);
+    }
+    joins[i] = pieces;
   }
 }
 
