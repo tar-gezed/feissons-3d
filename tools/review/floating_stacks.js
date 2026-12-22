@@ -60,6 +60,7 @@
   };
   const found = [];
   for (const b of boxes) {
+    if (/dressed|stone/i.test(b.name) && b.hi[1] - b.lo[1] < 0.12) continue; // sill of a window in an upper wall
     const feet = b.q.filter((c) => c[1] < b.lo[1] + 0.05), gaps = feet.map((c) => under(...c));
     const on = gaps.filter((g) => g !== null);
     if (!on.length || (Math.max(...on) < 0.02 && on.length === gaps.length)) continue;

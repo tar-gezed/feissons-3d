@@ -909,9 +909,9 @@ export function buildVillardFacade(model, _site, _ctx) {
     }
     const corner=[99.58,191.69], baseY=ground(...corner);
     const bend=[99.42,28.82,191.77],wall=[99.19,28.59,191.63];
-    beam("zinc",[99.66,29.40,191.80],bend,.102,0x798987,true);
-    beam("zinc",bend,wall,.102,0x798987,true);
-    beam("zinc",wall,[wall[0],baseY+.13,wall[2]],.097,0x778780,true);
+    beam("zinc",[99.66,29.40,191.80],bend,.055,0x798987,true);
+    beam("zinc",bend,wall,.055,0x798987,true);
+    beam("zinc",wall,[wall[0],baseY+.13,wall[2]],.055,0x778780,true);
     // Under the east canopy (c1SbMO, 2024): white render with a row of stable windows, two doors and
     // a white end wall; boards only above the canopy.
     const back=segment([106.0,173.60],[92.0,181.45],1);

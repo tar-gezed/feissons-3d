@@ -471,7 +471,7 @@ export async function addBuildings(ctx = null, list = null) {
           }
         }
       }
-      for(const u of [-2.70,2.82])beam("zinc",chapelAt(u,-.14,chapelHeight(u,-.14)-.09),chapelAt(u,6.49,chapelHeight(u,6.49)-.09),.091,0x9ba09c,true);
+      for(const u of [-2.70,2.82])beam("zinc",chapelAt(u,-.14,chapelHeight(u,-.14)-.09),chapelAt(u,6.49,chapelHeight(u,6.49)-.09),.07,0x9ba09c,true);
     }else if(reconstructed){
       const fascia=street?.fascia?color(street.fascia):roofColor;
       reconstructed.pcrsTint=pcrsRoofTint[fid]!=null;

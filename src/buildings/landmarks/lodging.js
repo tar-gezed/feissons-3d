@@ -17,16 +17,16 @@ import {
   piercedBaluster,
   segment,
   sphereGeometry,
-  setDoor,
   textSign,
   topTri,
   windowFrame,
 } from "../primitives.js";
 import { carpentryWorkshopId } from "../roofs.js";
 import { basin } from "./heritage.js";
+import { addMunicipalHouse } from "./municipalHouse.js";
 import { getBuildingContext } from "../context.js";
 import { lodgingIds, lodgingById } from "./ids.js";
-import { boardWall, closedShutters, plankBalcony, plankGuard } from "../facades/helpers.js";
+import { closedShutters, plankBalcony } from "../facades/helpers.js";
 
 export { lodgingIds, lodgingById };
 
@@ -323,58 +323,7 @@ export function addLodgingFronts(sites, ctx = null) {
     fixtureBox(side,"stone",side.len*.51,base+.98,.17,.41,2.05,.35,stone);
     carving.dispose();
   }
-  const west=sites.get("schoolWest");
-  if(west){
-    // South front measured on qFhOdK7N (Oct. 2024): cream render, two concrete balconies with dark plank guards,
-    // glazed doors to the garden, small windows in the boards of the gable.
-    const south=segment([-50.7,31.4],[-38.1,24.2],-1),frame=0x5f4334,plank=0x6a4b39;
-    const xz=p=>[p[0],p[2]],lawn=u=>{const [x,,z]=south.at(u,0,.2);return ground(x,z)+.08;};
-    for(const [u0,u1,floor] of [[2.2,13.4,58.7],[3.2,13.2,56.0]]){
-      const middle=(u0+u1)/2,span=u1-u0;
-      fixtureBox(south,"plaster",middle,floor-.11,.55,span,.22,1.1,0xe9dfca);
-      plankGuard(south,u0,u1,floor,1.075,plank);
-      for(const u of [u0,u1])plankGuard(segment(xz(south.at(u,0,0)),xz(south.at(u,0,1.08)),u<middle?-1:1),0,1.06,floor,.03,plank,{seed:3});
-    }
-    for(const [a,b] of [[3.45,4.69],[7.0,8.15],[9.2,10.37],[11.53,12.68]])openGlazing(south,(a+b)/2,57.12,b-a,2.2,frame,true);
-    for(const [a,b] of [[3.54,4.49],[6.94,8.18],[11.53,12.57]])openGlazing(south,(a+b)/2,59.85,b-a,2.25,frame,true);
-    openGlazing(south,3.14,lawn(3.14)+1.08,1.7,2.12,frame,true);
-    openGlazing(south,12.05,lawn(12.05)+1.08,1.03,2.12,frame,true);
-    for(const [u,y,ww,hh] of [[8.35,54.68,.55,.75],[2.0,57.88,.62,.74],[2.7,60.85,.5,.6],[7.56,63.15,.95,1.0],[10.82,63.0,.62,.95]])windowFrame(south,u,y,ww,hh,color(frame),false);
-    closedShutters(south,4.22,63.2,.8,1.05,0x74503c,{leaves:1});
-    for(let i=0;i<6;i++)fixtureBox(south,"timber",7.34,64.5+i*.09,.09,.4,.05,.03,0x8f8073);
-    fixtureBox(south,"timber",1.47,56.55,.04,.82,.28,.05,0x7b4a35);
-    // Lane (north) wall and east entrance, from Street View MRh4PN and UvUQ2P (2024) with image columns
-    // projected on the footprint (tools/review/project.py), altitudes referenced to the wall foot.
-    const north=segment([-57.4,20.6],[-44.9,11.6],1),eave=u=>62.44-.475*Math.max(0,u-7.8);
-    boardWall(north,7.85,13.5,()=>57.4,u=>eave(u)+.07,0x7a4d38,{width:.15,depth:.045,seed:4,spread:.55});
-    beam("timber",north.at(7.9,59.75,.09),north.at(13.4,59.75,.09),.05,0x8f8478);
-    windowFrame(north,8.8,59.95,.6,.7,color(0x5a4030),false);
-    for(let r=0;r<5;r++)fixtureBox(north,"timber",9.9,58.2+r*.07,.1,.3,.04,.03,0x9a8b78);
-    for(const u of [6.7,4.5])windowFrame(north,u,57.95,.8,.65,color(0x6a4a34),false);
-    windowFrame(north,6.65,59.45,.62,.8,color(0x7a5a44),false);
-    fixtureBox(north,"timber",10.9,56.95,.06,.42,.36,.03,0x9a6a40);
-    // West wall (l5l04WEE, MKbOq9u8): door of the municipal garage in the lean-to, dark boards with two zinc strips
-    // and small windows, low door and window of the cellar.
-    const lane=segment([-57.4,20.6],[-50.7,31.4],-1),dark=0x4f382c,yard=u=>{const [x,,z]=lane.at(u,0,.3);return ground(x,z);};
-    const sill1=yard(1.7);
-    setDoor(lane,1.7,sill1,2.46,2.85,color(dark));
-    for(const y of [58.6,61.0])fixtureBox(lane,"zinc",5.4,y,.02,4,.035,.05,0xb9bfc2);
-    windowFrame(lane,5.65,57.82,.6,.88,color(0x6a4630),false);
-    windowFrame(lane,5.4,60.18,.56,.82,color(0x6a4630),false);
-    windowFrame(lane,9.15,57.88,.52,.74,color(0x6a4630),false);
-    windowFrame(lane,7.1,55.3,.38,.62,color(0x4a3a30),false);
-    setDoor(lane,6.1,yard(6.1),.8,1.85,color(0x5b5147));
-    const east=segment([-42.8,15.2],[-39.98,20.59],1),sill=55.05,du=.55;
-    fixtureBox(east,"timber",du,sill+1.0,.06,.92,2.0,.10,0x5a3d2a);
-    fixtureBox(east,"glass",du,sill+1.45,.12,.5,.7,.02,0x3d4446);
-    windowFrame(segment([-44.9,11.6],[-43.86,13.38],1),.95,57.9,.5,.6,color(0x6a4a34),false);
-    const riser=Math.max(2,Math.round((sill-54.4)/.17));
-    for(let i=0;i<riser;i++){
-      const y=sill-(i+1)*(sill-54.4)/riser;
-      fixtureBox(east,"iron",du,y+.04,.25+i*.30,1.15,.05,.30,0x3b3d3c);
-      fixtureBox(east,"stone",du,(y+54.2)/2,.25+i*.30,1.15,Math.max(.05,y-54.2),.30,0x9d988d);
-    }
-  }
+  if(sites.has("schoolWest"))addMunicipalHouse();
   const nw=sites.get("schoolNorthwest");
   if(nw){
     const e=faceToward(nw,[.2,.99]),w=e.len;
@@ -467,7 +416,7 @@ export function addLodgingFronts(sites, ctx = null) {
         }
       }
       for(const [a,b] of gutters){
-        beam("zinc",[a[0],a[1]-.096,a[2]],[b[0],b[1]-.096,b[2]],.105,0x9fa6a0,true);
+        beam("zinc",[a[0],a[1]-.096,a[2]],[b[0],b[1]-.096,b[2]],.07,0x9fa6a0,true);
       }
     }
     const frontage=mergedEdges(workshop.edges).filter(e=>e.normal[1]>.38&&e.len>4);

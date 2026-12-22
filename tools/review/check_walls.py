@@ -19,9 +19,9 @@ CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 WALLS = {"plaster", "aged", "limed", "masonry", "block", "boards", "stone", "cleanPlaster"}
 VILLAGE = 420
 LIMITS = {
-    "touching (under 9 cm)": 102, "plates (9 to 45 cm)": 254, "hanging edges": 8,
+    "touching (under 9 cm)": 98, "plates (9 to 45 cm)": 252, "hanging edges": 7,
     # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
-    "pieces through a roof": 292, "stacks above their roof": 20, "windows behind a wall": 15,
+    "pieces through a roof": 250, "stacks above their roof": 12, "windows behind a wall": 15,
 }
 
 

@@ -16,7 +16,7 @@ export const streetFacades = {
     split:(e,i)=>i===11||i===10?38.62:42.01,masonry:(e,i)=>i===11,plainRoof:true},
   BATIMENT0000000216583839:{number:1, wall:0xe3cdba, wood:0xb27449, split:e=>e.normal[0]>.7&&e.normal[1]>.4?-11.92:-10.23, overhang:.94},
   BATIMENT0000000216583874:{number:3, wall:0xfbfaf6, wood:0x7c4c37, split:-16.68, overhang:.76},
-  BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xf1f0eb:0xc3c1ba, wood:0xc29463, split:60.41, overhang:.83},
+  BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xefe9d8:0xc3c1ba, wood:0xc29463, split:60.41, overhang:.83},
   BATIMENT0000000216586876:{number:13, wall:0xb8b0a1, stone:0xcdc8bc, wood:0xb0ab9c, split:81.43, overhang:.41},
   BATIMENT0000000216583863:{number:32, wall:0xf7f5ee, wood:0xf2bc87, split:49.56, overhang:.80},
   BATIMENT0000000216583875:{number:35, wall:0xfbfaf6, roof:0xbec3c1, overhang:.60, rust:true},
@@ -121,9 +121,10 @@ export const streetFacades = {
   BATIMENT0000002331805692:{number:104, wall:0xb9b2a3, wood:0x7a6048, roof:0x8c9ca6, roofType:"zinc"},
   BATIMENT0000000216586900:{number:149, wall:0xf3f2ee, stone:0xbcb6a8, wood:0xc4945e, masonry:()=>false, split:66.1},
   BATIMENT0000000216583896:{number:129, wall:0xd7b592, stone:0xb7ab98, wood:0x664a3b, masonry:()=>false, plainFoot:true,
-    // The south front is cream; dark boards on the middle of the west wall (l5l04WEE, cBqVvCkF, Oct. 2024).
-    wallOf:e=>e.normal[1]>.59?0xf1ebdd:0xd7b592, boarded:e=>e.normal[0]<-.8?(e.len>7?[1.36,5.36,56.28]:[0,0,99]):null,
-    split:e=>e.normal[1]>.59?61.42:e.normal[1]<-.6?66:59.44},
+    // One ochre render all round: the south front only looks cream on the photos taken into the
+    // sun (tD2nWTwU shows its shaded strips). Dark boards on the west wall (l5l04WEE, cBqVvCkF, Oct. 2024) and on the school side, above the porch (n21lfl, LqfyHsav).
+    boarded:e=>e.normal[0]<-.8?(e.len>7?[1.36,5.36,56.28]:[0,0,99]):e.normal[0]>.8?(e.len>6?[0,5.55,57.04]:[0,0,99]):null,
+    split:e=>e.normal[1]>.59?61.42:66},
   BATIMENT0000002493159819:{number:157, wall:0xf0ede4, stone:0xb9b4a8, wood:0x8f4b30, overhang:.9, masonry:()=>false,
     split:e=>{const x=(e.a[0]+e.b[0])/2+e.normal[0]*.6,z=(e.a[1]+e.b[1])/2+e.normal[1]*.6;if(x>-90.5&&z>1&&z<6)return 63.0;return ground(x,z)+3.1;}},
   BATIMENT0000000334738770:{number:72, wall:0xeeede8, stone:0xb9b4a8, wood:0xb27c4b, split:54.9, roof:0x4d5358, overhang:.8, plainRoof:true},

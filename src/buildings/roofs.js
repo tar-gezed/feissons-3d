@@ -816,7 +816,38 @@ export function repairRoofScans(scans) {
   ];
 }
 
+/**
+ * 129: the slope over the lane goes on over the entrance, 1.5 m further and flatter (UvUQ2P, n21lfl, PCRS). The
+ * new piece shares the vertices of the old eave.
+ */
+function carryPorchRoof(roof) {
+  const corner = (x, z, top) => {
+    for (let i = 0; i < roof.mesh.length; i += 3) {
+      if (Math.hypot(roof.mesh[i] - x, roof.mesh[i + 1] - z) < 0.05 && roof.mesh[i + 2] < top) return roof.mesh.slice(i, i + 3);
+    }
+    return null;
+  };
+  const south = corner(-42.215, 15.616, 60), north = corner(-45.03, 10.71, 60);
+  if (!south || !north) return;
+  const out = ([x, z, y]) => [x + 1.302, z - 0.746, y - 0.42];
+  roof.mesh = [...roof.mesh, ...south, ...out(south), ...out(north), ...south, ...out(north), ...north];
+  // Rafters show over the entrance only; under the verges, the ends of the purlins.
+  const [x] = out(south);
+  roof.overhang = (a, b, level) => !level || Math.max(a[0], b[0]) > x - 0.05 && Math.min(a[1], b[1]) < 58.6;
+}
+
 export function repairReconstructedRoofs(roofs) {
+  // Outline segments that climb from one roof piece to the next at the same corner: a fascia in the void.
+  for (const roof of Object.values(roofs ?? {})) {
+    if (!roof?.eaves) continue;
+    const kept = [];
+    for (let i = 0; i < roof.eaves.length; i += 6) {
+      const [ax, az, ay, bx, bz, by] = roof.eaves.slice(i, i + 6);
+      if (Math.abs(by - ay) < Math.max(0.6, 2.2 * Math.hypot(bx - ax, bz - az))) kept.push(ax, az, ay, bx, bz, by);
+    }
+    roof.eaves = kept;
+  }
+  if (roofs?.BATIMENT0000000216583896?.mesh) carryPorchRoof(roofs.BATIMENT0000000216583896);
   const r29 = roofs?.BATIMENT0000000216583852;
   if (r29) {
     if (r29.mesh?.length === 52 * 9) {

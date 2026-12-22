@@ -223,6 +223,26 @@ export function setDoor(edge, u, b, w, h, wood, depth = 0.06) {
   }, null]);
 }
 
+/** Panelled entrance door in two leaves: glass above, moulded panels below; its foot at `b`. */
+export function panelDoor(edge, u, b, w, h, wood) {
+  const jamb = 0.07, front = 0.13, leaf = w / 2 - jamb, glassFoot = h * 0.42, dark = color(wood).multiplyScalar(0.6);
+  setWindow(edge, u, b + h / 2, w, h, 0, front, [() => {
+    for (const s of [-1, 1]) fixtureBox(edge, "timber", u + (s * (w - jamb)) / 2, b + h / 2, front - 0.07, jamb, h, 0.14, wood);
+    fixtureBox(edge, "timber", u, b + h - jamb / 2, front - 0.07, w - 2 * jamb, jamb, 0.14, wood);
+    for (const s of [-1, 1]) {
+      const middle = u + (s * leaf) / 2, bar = (y, tall) => fixtureBox(edge, "timber", middle, b + y, front - 0.055, leaf - 0.2, tall, 0.055, wood);
+      for (const side of [-1, 1]) fixtureBox(edge, "timber", middle + side * (leaf / 2 - 0.052), b + (h - jamb) / 2, front - 0.055, 0.1, h - jamb - 0.01, 0.055, wood);
+      bar(0.09, 0.16);
+      bar(glassFoot, 0.13);
+      bar(h - jamb - 0.06, 0.1);
+      fixtureBox(edge, "timber", middle, b + glassFoot / 2 + 0.05, front - 0.08, leaf - 0.19, glassFoot - 0.2, 0.03, dark);
+      fixtureBox(edge, "timber", middle, b + glassFoot / 2 + 0.05, front - 0.065, leaf - 0.29, glassFoot - 0.3, 0.03, wood);
+      fixtureBox(edge, "glass", middle, b + (glassFoot + h - jamb) / 2, front - 0.08, leaf - 0.19, h - jamb - glassFoot - 0.12, 0.02, 0x4a5256);
+    }
+    fixtureBox(edge, "iron", u + 0.06, b + 1.0, front - 0.01, 0.04, 0.2, 0.04, 0x8d7a4e);
+  }, null]);
+}
+
 export function windowFrame(edge, w, y, ww, hh, wood, shutters = false) {
   setWindow(edge, w, y, ww, hh, 0.075, 0.13, [
     () => {
@@ -313,8 +333,8 @@ export function addProfileRoof(prof, mat, shade) {
       beam("timber", point(a, v, h(a, v) - 0.154), point(b, v, h(b, v) - 0.154), 0.108, 0x876b54);
     }
   }
-  for (const u of [u0, u1]) beam("zinc", point(u, v0, h(u, v0) - 0.068), point(u, v1, h(u, v1) - 0.068), 0.096, 0x979e9c, true);
-  beam("zinc", point(ridgeU, v0, h(ridgeU, v0) + 0.018), point(ridgeU, v1, h(ridgeU, v1) + 0.018), 0.114, 0x9da3a1, true);
+  for (const u of [u0, u1]) beam("zinc", point(u, v0, h(u, v0) - 0.068), point(u, v1, h(u, v1) - 0.068), 0.07, 0x979e9c, true);
+  beam("zinc", point(ridgeU, v0, h(ridgeU, v0) + 0.018), point(ridgeU, v1, h(ridgeU, v1) + 0.018), 0.09, 0x9da3a1, true);
 }
 
 export function mergedEdges(edges) {
@@ -348,7 +368,8 @@ export function rectEdge(x, z, width, yaw) {
   return segment([x - (tangent[0] * width) / 2, z - (tangent[1] * width) / 2, 0], [x + (tangent[0] * width) / 2, z + (tangent[1] * width) / 2, 0], -1);
 }
 
-export function sign(edge, w, y, depth, ww, hh, draw) {
+/** Painted board; `lettering` alone when only the letters are painted, straight on the wall or the door. */
+export function sign(edge, w, y, depth, ww, hh, draw, lettering = false) {
   const { architecture, anisotropy, physical } = assertBound();
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -357,7 +378,7 @@ export function sign(edge, w, y, depth, ww, hh, draw) {
   const tex = new T.CanvasTexture(canvas);
   tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = anisotropy(4);
-  const mat = physical({ map: tex, side: T.FrontSide, roughness: 0.84 });
+  const mat = physical({ map: tex, side: T.FrontSide, roughness: 0.84, ...(lettering && { alphaTest: 0.4 }) });
   const mesh = new T.Mesh(new T.PlaneGeometry(ww, hh), mat);
   const reversed = -edge.along[1] * edge.normal[0] + edge.along[0] * edge.normal[1] < 0;
   mesh.position.set(...edge.at(w, y, depth));

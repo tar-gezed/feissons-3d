@@ -171,8 +171,8 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     fixtureBox(side,"timber",side.len*.57,44.78,.087,.82,.50,.14,0x675746);
     const from=front.at(.10,46.23,.22),knee=front.at(.12,45.70,.07);
     const [x,,z]=front.at(.12,0,.07);
-    beam("zinc",from,knee,.10,0x63726d,true);
-    beam("zinc",knee,[x,ground(x,z)+.14,z],.094,0x63726d,true);
+    beam("zinc",from,knee,.055,0x63726d,true);
+    beam("zinc",knee,[x,ground(x,z)+.14,z],.055,0x63726d,true);
     break;
   }
   case 89: {
@@ -358,7 +358,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     // The parallel rear lean-to is visible in DJI_0144 and the PCRS. Keep its hidden openings plain.
     const rear=segment([-113.36,112.16],[-100.22,122.91],1);
     const a=rear.at(0,23.72,.16),b=rear.at(rear.len,24.08,.16);
-    beam("zinc",a,b,.085,0x848f8b,true);
+    beam("zinc",a,b,.07,0x848f8b,true);
     for(const u of [.23,rear.len-.28]){
       const [x,,z]=rear.at(u,0,.17);
       const y=ground(x,z);
@@ -1025,7 +1025,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         beam("zinc",at(s,-.02,deep+.03,.015),at(s,1.005,deep+.03,.015),.05,0x6f797d);
         beam("timber",at(s,0,deep,-.08),at(s,1,deep,-.08),.035,edge,false,.14);
         for(let k=0;k<17;k++)fixtureBox(front,"timber",entrance+s*half*(1-(k+.5)/17),mix(low,top,(k+.5)/17)-.17-(k%2)*.03,deep,half/17-.012,.12,.035,edge);
-        beam("zinc",at(s,-.02,-.03,-.02),at(s,-.02,deep+.05,-.02),.1,0x5f686b,true);
+        beam("zinc",at(s,-.02,-.03,-.02),at(s,-.02,deep+.05,-.02),.07,0x5f686b,true);
         for(const d of [.35,.8,1.2])beam("timber",at(s,.02,d,-.12),at(s,.98,d,-.12),.07,wood);
         const u=entrance+s*1.38,y=mix(low,top,1-1.38/half)-.38;
         fixtureBox(front,"timber",u,y,deep*.46,.16,.17,deep*.92,wood);
@@ -1212,7 +1212,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     fixtureBox(west,"timber",west.len*.73,58.0,.028,.48,.36,.088,0x6c5645);
     fixtureBox(west,"glass",west.len*.73,58.0,.081,.34,.24,.025,0x4b4d45);
     window(edges[4],.45,55.91,.82,1.01,0x795c46,true);
-    beam("zinc",[25.195,58.57,21.351],[25.645,58.57,14.82],.103,0x808783,true);
+    beam("zinc",[25.195,58.57,21.351],[25.645,58.57,14.82],.07,0x808783,true);
     beam("zinc",[25.21,58.58,21.36],[25.46,58.12,21.02],.077,0x8f948b,true);
     beam("zinc",[25.46,58.12,21.02],[25.46,52.31,21.02],.065,0x8f948b,true);
     const east=edges[7],span=east.len*.77,center=east.len*.44,y=54.10,dep=1.10;
@@ -1343,7 +1343,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         const f=.058+k*.063+(p===.58?.018:0),q=interpolate(ridge(f),interpolate(a,b,f),p);
         beam("iron",[q[0],q[1]+.027,q[2]-.045],[q[0],q[1]+.052,q[2]+.045],.048,0x8b9290);
       }
-      beam("zinc",[a[0],a[1]-.046,a[2]],[b[0],b[1]-.046,b[2]],.128,0xafb5b1,true);
+      beam("zinc",[a[0],a[1]-.046,a[2]],[b[0],b[1]-.046,b[2]],.08,0xafb5b1,true);
       const p=j===0?[62.03,60.86,-2.24]:[51.9,61.30,-3.55];
       const at=ground(p[0],p[2]);
       beam("zinc",a,p,.077,0xa1a9a5,true);
@@ -2048,7 +2048,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       beam("timber",N.at(v,level(v,.95),.12),N.at(v,level(v,.12),d-.06),.09,wood);
     }
     // Gutter along the canopy, red letterbox on the post, boarded bay with its two honey windows above it.
-    beam("zinc",N.at(a-.05,level(a,.03),d+.07),N.at(b+.05,level(b,.03),d+.07),.12,0x9ba09c,true);
+    beam("zinc",N.at(a-.05,level(a,.03),d+.07),N.at(b+.05,level(b,.03),d+.07),.07,0x9ba09c,true);
     fixtureBox(N,"paint",4.0,53.35,.36,.42,.4,.3,0x7c2f2f);
     {
       const y0=porch(4.3,0)[1]+.02,y1=y0+1.62,oak=0xb4794a;

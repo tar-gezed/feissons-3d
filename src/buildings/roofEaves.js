@@ -9,6 +9,8 @@ import { roofHeightAt } from "./roofs.js";
  * Opposite edges are averaged: the photograph shifts a whole roof sideways with its height.
  */
 const measuredEaves = {
+  // 129: gable over the south balconies (PCRS, qFhOdK)
+  BATIMENT0000000216583896: [[-37.15, 24.46, -51.02, 32.41, -53.45, 28.47, -56.39, 23.74, -49.09, 19.56, -42.22, 15.62], [0.5, 0, 0, 0, 0, 0]],
   // 99: gable over the balconies, Street View
   BATIMENT0000000334738925: [[179.93, 6.99, 180.62, 5.23, 193.66, 10.03, 191.06, 16.81, 188.93, 16.0, 184.87, 24.92, 171.63, 19.44, 175.99, 7.42, 179.58, 8.56], [0, 0, 0, 0, 0.4, 0.7, 0.4, 0, 0]],
   // 8
@@ -162,7 +164,7 @@ export function extendRoofEaves(reconstructedRoofs, roofScans) {
     if (roof.fill) roof.fill = extend(Array.from(roof.fill), ring, out);
     // The fascia follows the mesh outline: the stored eave segments are those of the shorter roof.
     if (roof.eaves) roof.eaves = [];
-    roof.overhang = true;
+    roof.overhang ??= true;
   }
 }
 
@@ -195,7 +197,7 @@ export function roofNeighbours(geo) {
 /**
  * Carpentry under a deep overhang: rafter tails under the level eaves, purlin ends under the verges and a
  * gutter along the eaves. Only the gutter where the roof barely leaves the wall (`deep` false): beam ends
- * there read as hooks stuck in the wall. `edges` are the outline segments of the finished roof mesh.
+ * there read as hooks stuck in the wall. `deep` may also tell it edge by edge. `edges` are the outline segments of the finished roof mesh.
  */
 export function eaveCarpentry(batches, mesh, edges, timber, gutters, deep, carriesOn) {
   const wood = timber.clone().multiplyScalar(0.8);
@@ -212,10 +214,11 @@ export function eaveCarpentry(batches, mesh, edges, timber, gutters, deep, carri
     const side = inner ? 1 : -1;
     if (carriesOn(a, b, uz * side, -ux * side)) continue;
     const level = Math.abs(b[1] - a[1]) < 0.06 * run;
+    const shown = typeof deep === "function" ? deep(a, b, level) : deep;
     const spacing = level ? 0.85 : 1.9;
     const count = Math.max(1, Math.round((run - 0.3) / spacing));
     const [width, depth, reach] = level ? [0.09, 0.13, 1.15] : [0.15, 0.2, 1.25];
-    for (let k = 0; deep && k <= count; k++) {
+    for (let k = 0; shown && k <= count; k++) {
       const t = 0.15 + ((run - 0.3) * k) / count;
       const edge = probe(side, t, 0.07);
       const back = probe(side, t, reach);
@@ -226,8 +229,8 @@ export function eaveCarpentry(batches, mesh, edges, timber, gutters, deep, carri
     if (level && gutters) {
       const nx = uz * side;
       const nz = -ux * side;
-      const lip = (p) => [p[0] + nx * 0.055, p[1] - 0.075, p[2] + nz * 0.055];
-      beam("zinc", lip(a), lip(b), 0.12, zinc, true);
+      const lip = (p) => [p[0] + nx * 0.06, p[1] - 0.07, p[2] + nz * 0.06];
+      beam("zinc", lip(a), lip(b), 0.07, zinc, true);
     }
   }
 }

@@ -706,7 +706,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     for(const side of [east,west]){
       const [p,q,r,s]=[ridge[0],ridge[1],side[1],side[0]].map(under);
       _h.sheet("timber",p,q,r,s,0x9a7450,"bottom");
-      beam("zinc",[side[0][0],side[0][1]-.05,side[0][2]],[side[1][0],side[1][1]-.05,side[1][2]],.11,0x5e625f,true);
+      beam("zinc",[side[0][0],side[0][1]-.05,side[0][2]],[side[1][0],side[1][1]-.05,side[1][2]],.07,0x5e625f,true);
       for(const k of [0,1])beam("timber",under(ridge[k]),under(side[k]),.12,0x94714f);
     }
     beam("timber",[ridge[0][0],ridge[0][1]-.14,ridge[0][2]],[ridge[1][0],ridge[1][1]-.14,ridge[1][2]],.16,0x8a6848);
@@ -1203,7 +1203,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     const E=[28.03,78.29,-77.00],F=[26.39,78.43,-69.05];
     const outer=p=>[p[0]+1.49,p[1]-.71,p[2]+.30];
     sheet("zinc",E,F,outer(F),outer(E),0x8e9392,"double");
-    beam("zinc",outer(E),outer(F),.092,0x9e9d92,true);
+    beam("zinc",outer(E),outer(F),.07,0x9e9d92,true);
     break;
   }
   case 174: {
@@ -1835,8 +1835,8 @@ export function buildCouventFacade(model, _site, _ctx) {
     fixtureBox(front,"plaster",5.3,72.4,.08,.95,.09,.2,0xd8d2c4);
     // Blue water pipe at the west corner, gutter pipe at the east one.
     beam("paint",front.at(.06,floorAt(front,.06),.07),front.at(.06,floorAt(front,.06)+1.1,.07),.07,0x2f6cb0,true);
-    beam("zinc",front.at(front.len-.08,floorAt(front,7.2)+.1,.09),front.at(front.len-.08,76.3,.09),.08,0xb9bcbb,true);
-    beam("zinc",front.at(front.len-.08,76.3,.09),front.at(front.len+.55,76.9,.85),.08,0xb9bcbb,true);
+    beam("zinc",front.at(front.len-.08,floorAt(front,7.2)+.1,.09),front.at(front.len-.08,76.3,.09),.05,0xb9bcbb,true);
+    beam("zinc",front.at(front.len-.08,76.3,.09),front.at(front.len+.55,76.9,.85),.05,0xb9bcbb,true);
     // Garage under the east terrace: chevron plank doors, white slab and railing.
     const terrace=[[-65.32,-63.1],[-61.7,-63.1],[-61.7,-56.4],[-65.32,-56.4]],deck=71.6,white=color(0xeae6dc);
     roofSurface(terrace,()=>deck,"plaster",color(0xc9c5ba));

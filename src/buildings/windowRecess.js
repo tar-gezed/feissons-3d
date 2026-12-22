@@ -80,6 +80,9 @@ function move({ batch, from, to }, edge, place) {
   }
 }
 
+/** The sides of an opening get less sky than the wall around it. */
+const shaded = ({ r, g, b }) => ({ r: r * 0.5, g: g * 0.53, b: b * 0.58 });
+
 function drawReveals(batch, { edge, u, y, w, h }, front, back, shade) {
   const x0 = u - w / 2, x1 = u + w / 2, y0 = y - h / 2, y1 = y + h / 2;
   const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -125,7 +128,7 @@ export function setWindowsBack(batches, windows, fixtures) {
       const from = clad ? depth : depth - reveal, to = depth + (clad ? 0.1 : 0.055);
       move(sill, edge, (d) => from + ((d - sill.d0) / (sill.d1 - sill.d0)) * (to - from));
     }
-    if (!clad) drawReveals(batches[seen.mat], window, depth, depth - reveal - 0.02, seen.shade);
+    if (!clad) drawReveals(batches[seen.mat], window, depth, depth - reveal - 0.02, shaded(seen.shade));
     openings.push({ edge, u, y, w, h, front: depth, back: depth - reveal - 0.14 });
   }
   return { openings, alone };
