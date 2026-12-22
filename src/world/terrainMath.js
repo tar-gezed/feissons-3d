@@ -1,4 +1,6 @@
 import { carParkEdits } from "./carPark.js";
+import { terraceHouseEdits } from "./terraceHouseYard.js";
+import { fountainEdits } from "./fountainCorner.js";
 import { logShedEdits } from "./logShedYard.js";
 import { rockWallEdits } from "./rockWall.js";
 
@@ -281,6 +283,8 @@ export const terrainEdits = [
   ...rockWallEdits,
   ...carParkEdits,
   ...logShedEdits,
+  ...fountainEdits,
+  ...terraceHouseEdits,
   // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
   // bank starts level with its top (Street View, landmarks/roadside.js).
   { width: 1.5, feather: 0.5, points: [[-83.4, 236.3, -8.1], [-80.0, 234.9, -7.8], [-76.6, 232.1, -7.05], [-74.6, 231.2, -6.75]] },
@@ -369,6 +373,9 @@ export const finePatches = [
   ["roadsideRockWall", [-64.5, 0, -48.5, 14], 0.2],
   ["roadsideGardenWall", [113.5, -11, 129, 6], 0.2],
   ["roadsideCouventBend", [-76, 35.5, -50.4, 50.7], 0.2],
+  ["roadsideTerraceHouse", [-122, 244, -90, 254], 0.2],
+  ["roadsideTerraceHouseWall", [-122, 254, -106, 258], 0.2],
+  ["roadsideFountain", [-105, 254, -91, 267], 0.2],
   ["roadsideLogShed", [126, 174, 146, 207], 0.2],
 ];
 
@@ -439,6 +446,13 @@ export function applyTerrainEdits() {
 export function cutBox(b, grid, s) {
   const lo = (v, o) => o + s * Math.ceil((v - o - s / 2) / s);
   const hi = (v, o) => o + s + s * Math.floor((v - o - s / 2) / s);
+  return [lo(b[0], grid.box[0]), lo(b[1], grid.box[1]), hi(b[2], grid.box[0]), hi(b[3], grid.box[1])];
+}
+
+/** Cells of `grid` (step s) that the box b touches: a finer mesh drawn there leaves neither gap nor overlap. */
+export function coverBox(b, grid, s) {
+  const lo = (v, o) => o + s * Math.floor((v - o) / s + 1e-6);
+  const hi = (v, o) => o + s * Math.ceil((v - o) / s - 1e-6);
   return [lo(b[0], grid.box[0]), lo(b[1], grid.box[1]), hi(b[2], grid.box[0]), hi(b[3], grid.box[1])];
 }
 

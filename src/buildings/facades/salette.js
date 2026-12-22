@@ -320,8 +320,10 @@ function whiteBlock(lane) {
   openGlazing(lane, 5.92, 77.98, 1.05, 0.95, 0x7a4a30, true);
   fixtureBox(lane, "timber", 5.92, 78.62, 0.09, 1.5, 0.2, 0.14, oak);
   for (let k = 0; k < 3; k++) {
-    const y = 76.72 - k * 0.2, low = footOf(lane, 3.75, 0.6);
-    if (y > low + 0.1) fixtureBox(lane, "stone", 3.9 + 0.15 * k, (y + low) / 2, 0.3 + 0.2 * k, 1.9 + 0.3 * k, y - low, 0.6 + 0.4 * k, 0xb3b0a8);
+    const y = 76.72 - k * 0.2, u = 3.9 + 0.15 * k, half = 0.95 + 0.15 * k, depth = 0.6 + 0.4 * k;
+    // Down to the lowest ground under the step: the lane falls along the wall.
+    const low = Math.min(...[-half, half].flatMap((s) => [0.05, depth].map((d) => footOf(lane, u + s, d)))) - 0.05;
+    if (y > footOf(lane, 3.75, 0.6) + 0.1) fixtureBox(lane, "stone", u, (y + low) / 2, depth / 2, 2 * half, y - low, depth, 0xb3b0a8);
   }
   const foot = footOf(lane, 6.9) + 0.17;
   fixtureBox(lane, "timber", 6.9, (foot + 76.25) / 2, 0.05, 0.55, 76.25 - foot, 0.05, 0x5e4030);

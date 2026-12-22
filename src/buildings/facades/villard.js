@@ -3,6 +3,7 @@ import { ground } from "../../world/grids.js";
 import {
   archFace, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, groundPolygon, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, topTri, windowFrame,
 } from "../primitives.js";
+import { addTerraceHouse } from "../landmarks/terraceHouse.js";
 import { addLogShelters } from "../landmarks/logShelters.js";
 import { logPile } from "../logPile.js";
 import { roofHeightAt } from "../roofs.js";
@@ -392,133 +393,9 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const [f,y] of [[.23,-18.2],[.66,-17.39]])window(rear,f,y,.50,.63,0x7b7163);
     break;
   }
-  case 159: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window, door } = _h;
-    const north=segment([-111.1,237.9],[-103.2,244.6],1);
-    const end=segment([-103.2,244.6],[-101.6,242.4],1);
-    const northwest=segment([-116.8,245.3],[-111.1,237.9],1);
-    const wood=0x907254;
-    for(const f of [.34,.59])window(north,f,-5.37,.57,.67,wood);
-    window(northwest,.74,-6.31,.64,.79,0x957458,true);
-    window(northwest,.23,-9.08,.63,.76,0x876b51,true);
-    window(northwest,.51,-8.86,.57,.71,0x8c7053,true);
-    const returnWall=segment([-106.0,248.3],[-103.2,244.6],1);
-    const approach=segment([-101.6,242.4],[-96.5,246.0],1);
-    const apron=[[-106.32,248.64],[-102.75,244.95],[-96.14,246.69],[-95.96,248.02],[-101.27,251.10],[-106.21,250.51]];
-    groundPolygon(apron,batches.plaster,color(0x999282),.026,.42);
-    const sill=-11.79;
-    door(end,.24,sill,.72,1.93,0x9e6c46);
-    const approachDoor=north.len*.906,landing=-10.47;
-
-    door(north,.904,landing+.06,.75,1.98,0xa0714e);
-    window(north,.773,-9.26,.57,.71,0xa07852,true);
-    fixtureBox(north,"plaster",approachDoor,landing-.044,.27,1.22,.12,.56,0xbcb4a4);
-    window(approach,.094,-10.78,.61,.76,0xa27a55,true);
-    window(returnWall,.69,-10.53,.57,.75,0xa27a55,true);
-    fixtureBox(returnWall,"plaster",returnWall.len*.70,-11.99,.12,2.39,.24,.49,0xc8beb0);
-    box("plaster",-110.8,-2.44,245.2,.49,1.51,.48,.27,0xa49e91);
-    box("zinc",-110.8,-1.70,245.2,.57,.11,.59,.27,0x6c6c64);
-    box("iron",-110.44,-2.03,242.1,.18,1.36,.18,.27,0x727570);
-    // 2024 Street View OqPqJJ, eUdkw1 and L4sGqd: rubble-stone ground floor, white-rendered first
-    // floor and board storey on the house; a long balcony across the south-west gable and the
-    // south-east wall, a shorter one under the gable; plain concrete garage annex with roller doors.
-    const render=color(0xefeee9);
-    for(const i of [0,1,6,7,8,9,10,11]){
-      // Edge 1 runs on along the garage annex, whose flat roof is at -10.31: only its first third
-      // (wallJoins t < 0.324) belongs to the house; the full-length panel stood 2.9 m above the slab.
-      const e=edges[i],end=i===1?e.len*.3242:e.len;
-      facadePanel(e,"plaster",0,end,-10.3,-10.3,-7.42,-7.42,render,.02);
-    }
-    const sw=segment([-108.9,252.0],[-116.8,245.3],1),se=segment([-106.0,248.3],[-108.9,252.0],1);
-    const ax=segment([-98.7,254.2],[-106.0,248.3],1),rail=0x857563;
-    const foot=(e,u)=>{const [x,,z]=e.at(u,0,.4);return ground(x,z);};
-    fittedBalcony(sw,5.17,-10.25,10.6,1.45,rail);
-    fittedBalcony(sw,7.6,-7.35,4.0,1.0,rail);
-    fittedBalcony(se,2.35,-10.25,4.9,1.45,rail,null,true);
-    openGlazing(sw,2.4,-9.22,.82,1.98,0x8c5c3a,true);
-    for(const u of [5.0,8.2])window(sw,u/sw.len,-8.95,.88,1.08,0x8c5c3a,true);
-    for(const u of [6.6,8.8])window(sw,u/sw.len,-6.35,.70,.88,0x8c5c3a,true);
-    window(sw,8.6/sw.len,-11.65,.78,.80,0x7c5a40);
-    door(sw,1.5/sw.len,foot(sw,1.5),.90,2.0,0x7a5236);
-    closedShutters(se,1.7,-8.95,.95,1.0,0xa5653a,{lintel:0x6b4c38,sill:0xb9b7b0});
-    door(se,3.5/se.len,-10.22,.86,2.0,0x8c5c3a);
-    window(se,2.4/se.len,-6.35,.70,.88,0x8c5c3a,true);
-    for(const [e,u,w,h,shade] of [[se,1.55,2.35,2.1,0x7d5a3e],[ax,3.0,3.2,2.2,0x4f5153]]){
-      const b=foot(e,u);
-      fixtureBox(e,"paint",u,b+h/2,.05,w,h,.06,shade);
-      for(let k=1;k<Math.round(h/.12);k++)fixtureBox(e,"iron",u,b+k*.12,.085,w-.04,.012,.012,0x3c3b39);
-      fixtureBox(e,"plaster",u,b+h+.12,.07,w+.3,.24,.12,0xc9c6be);
-    }
-    door(ax,7.3/ax.len,foot(ax,7.3),.86,2.0,0x7a5236);
-    window(ax,6.0/ax.len,foot(ax,6.0)+1.55,.95,1.0,0x7c5a40);
-    // Garage annex roof (okPx8e, RhUU0z, eUdkw1): a flat concrete slab used as a terrace, dark
-    // membrane over the reconstructed flat roof (-10.31 m), a white concrete upstand on the open
-    // edges and a 1 m concrete parapet along the road on the north-east edge.
-    const slab=-10.31,slabTop=slab+.035;
-    // House front over the terrace (step face of the reconstructed roof, -10.31 to -5.9): white
-    // render on the ground storey with a glazed door between two shuttered windows, boards above
-    // with two small shuttered windows (okPx8e).
-    const terrace=segment([-104.49,250.01],[-99.73,243.26],-1),tl=terrace.len;
-    // 159:2: the unrendered block wall rises to -7.3 over the balcony side, the boards come down to the
-    // door lintel on the other; closed plank shutters under timber lintels.
-    const step=tl*.385,honey=0xa5653a;
-    facadePanel(terrace,"aged",.05,step,slab,slab,-7.3,-7.3,render,.03);
-    facadePanel(terrace,"aged",step,tl-.05,slab,slab,-8.3,-8.3,render,.03);
-    facadePanel(terrace,"timber",step,tl-.05,-8.32,-8.32,-7.2,-7.2,color(0x7a5d45),.06);
-    fixtureBox(terrace,"timber",.55,-9.0,.05,.75,1.25,.03,0x2b2724);
-    openGlazing(terrace,tl*.55,slabTop+1.04,1.0,2.08,0xb06f3f,true);
-    for(const u of [2.3,6.8])closedShutters(terrace,u,-8.92,.95,.95,honey,{lintel:0x6b4c38,sill:0xb9b7b0});
-    window(terrace,5.65/tl,-6.86,.72,.78,0x9c663c,true);
-    fixtureBox(terrace,"timber",3.5,-9.0,.12,.26,.3,.2,honey);
-    fixtureBox(terrace,"timber",3.5,-8.82,.13,.36,.05,.28,0x6b4c38);
-    // The old grape press set on the terrace (159:1, 159:2): slatted basket, two iron hoops, screw and wheel.
-    {
-      const x=-98.2,z=244.9,y=slabTop;
-      for(const [i,j] of [[-1,-1],[-1,1],[1,-1],[1,1]])box("timber",x+i*.5,y+.2,z+j*.4,.12,.4,.12,.6,0x6f4c36);
-      box("timber",x,y+.44,z,1.35,.12,1.1,.6,0x9a6a48);
-      for(let k=0;k<22;k++){
-        const a=k*Math.PI/11;
-        box("timber",x+Math.cos(a)*.46,y+.86,z+Math.sin(a)*.46,.11,.72,.035,Math.PI/2-a,k%3?0x54403a:0x6a5146);
-        for(const h of [.62,1.1])box("iron",x+Math.cos(a)*.485,y+h,z+Math.sin(a)*.485,.14,.045,.012,Math.PI/2-a,0x4a3a35);
-      }
-      beam("iron",[x,y+.5,z],[x,y+1.75,z],.06,0x5f5a55,true);
-      box("timber",x,y+1.28,z,.8,.1,.16,.6,0x6f4c36);
-      box("iron",x,y+1.45,z,.3,.16,.3,.6,0x8e3f34);
-      beam("iron",[x-.35,y+1.52,z-.2],[x+.35,y+1.52,z+.2],.04,0x8e3f34,true);
-    }
-    const deck=[[-99.73,243.26],[-96.27,245.7],[-92.68,248.53],[-95.22,252.07],[-98.71,254.68],[-104.49,250.01]];
-    polygonSurface(deck,batches.plaster,color(0x6f6e69),()=>slabTop);
-    // Weathered grey concrete like the walls below (eUdkw1, okPx8e), not fresh white.
-    const concrete=0xadaca6;
-    for(let k=1;k<deck.length;k++){
-      const e=segment(deck[k-1],deck[k],1);
-      const parapet=k<3;
-      const h=parapet?1.0:.17,t=parapet?.20:.24;
-      fixtureBox(e,"plaster",e.len/2,slab+h/2-.02,-t/2*Math.sign(e.normal[0]*(-98.6-deck[k][0])+e.normal[1]*(249-deck[k][1])||1)*-1,e.len+t,h+.04,t,concrete);
-    }
-    // eUdkw1: the garage is bare grey concrete and its slab ends in a thick concrete edge flush with the
-    // walls; the reconstructed flat roof runs 0.5 m past the walls as a thin sheet. A 0.45 m concrete
-    // edge band closes that overhang on every open side (outer face and soffit), and the annex walls
-    // (footprint edges 2-5) are dressed in the same grey concrete from the ground to the slab.
-    const grey=color(0xa9a8a2);
-    for(let k=1;k<deck.length;k++){
-      const [a,b]=[deck[k-1],deck[k]],e=segment(a,b,1);
-      const out=Math.sign(e.normal[0]*((a[0]+b[0])/2+98.6)+e.normal[1]*((a[1]+b[1])/2-249))||1;
-      const E=segment(a,b,out);
-      facadePanel(E,"aged",0,E.len,slab-.45,slab-.45,slabTop,slabTop,grey,.0);
-      const s=[E.at(0,slab-.45,0),E.at(E.len,slab-.45,0),E.at(E.len,slab-.45,-.6),E.at(0,slab-.45,-.6)];
-      bottomTri(batches.plaster,s[0],s[1],s[2],grey);
-      bottomTri(batches.plaster,s[0],s[2],s[3],grey);
-    }
-    for(const i of [2,3,4,5]){
-      const e=edges[i],g=u=>{const [x,,z]=e.at(u,0,.4);return ground(x,z);};
-      const n=Math.ceil(e.len/1.5);
-      for(let k=0;k<n;k++){const a=e.len*k/n,b=e.len*(k+1)/n;facadePanel(e,"aged",a,b,g(a)-.2,g(b)-.2,slab,slab,grey,.025);}
-    }
+  case 159:
+    addTerraceHouse();
     break;
-  }
   case 160: {
     const { edges } = _site;
     const { window, door } = _h;

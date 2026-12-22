@@ -119,6 +119,16 @@ describe("terrain job builders", () => {
     expect(patches[1].step).toBe(0.5);
     expect(patches[1].holes).toEqual([[4.5, 4.5, 7.5, 7.5]]);
   });
+
+  it("draws a fine grid over whole cells of the village mesh, whatever its own edges: no hole along them", () => {
+    const grids = new Map([
+      ["village", makeGrid([-400, -300, 400, 400], 2)],
+      ["fine", { ...makeGrid([-105, 254, -91, 267]), fine: 0.2 }],
+    ]);
+    const jobs = buildStage2RoadsideJobs({ geo: { roadsideTerrain: ["fine"] }, grids });
+    expect(jobs[0].holes).toEqual([[-106, 254, -90, 268]]);
+    expect(jobs.find((j) => j.kind === "roadsideCluster").patches[0].box).toEqual([-106, 254, -90, 268]);
+  });
 });
 
 describe("addRoadsideTerrainStage2 WeakMap single-flight & retry guard", () => {

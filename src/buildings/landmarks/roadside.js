@@ -1,3 +1,4 @@
+import { addFountainCorner } from "./fountainCorner.js";
 import { addCouventKerb } from "./couventKerb.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
@@ -279,6 +280,7 @@ export function addRoadsideWalls(ctx = null) {
   addMaterialStacks(ctx);
   addCellarRuin(ctx);
   addCouventKerb();
+  addFountainCorner();
   // Cross-drain at the north end of the old Villard street.
   const drain=segment([-103.25,285.62],[-97.46,284.43],1);
   // Use the same vertex heights and diagonal as the 2 m village terrain mesh.
@@ -544,9 +546,11 @@ export function addFixtures(sites, ctx = null) {
   for (const [x, z, s] of [[-83.4, 235.5, 0.75], [-82.5, 235.35, 0.5], [-83.9, 235.9, 0.45]]) rock(x, ground(x, z) + s * 0.25, z, s, s * 0.7, s * 0.8, x * 3.1, 0xb9b2a4);
   crossPlatform(ctx);
   cupuleStones(ctx);
+  // Basins of the survey that another function draws from photos: covered basins and the trunk of Le Villard.
+  const drawnBasins=[[-70.44,20.45,.45],[-42.14,262.06,.45],[-96.95,261.5,2]];
   for(const [kind,x,z] of geo.fixtures){
     const y=ground(x,z);
-    if(kind==="water"&&Math.hypot(x+70.44,z-20.45)>.45&&Math.hypot(x+42.14,z-262.06)>.45)basin(x, z, kind, ctx);
+    if(kind==="water"&&!drawnBasins.some(([px,pz,r])=>Math.hypot(x-px,z-pz)<=r))basin(x, z, kind, ctx);
     if(kind==="bench")benchAt(x,z,.34,y);
     if(kind==="guide"){
       box("timber",x,y+.90,z,.123,1.90,.126,.3,0x785c38);

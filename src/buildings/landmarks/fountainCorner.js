@@ -1,0 +1,149 @@
+// Corner of the fountain at Le Villard: trough hollowed out of a trunk on its slab, boulders along the road, meter
+// boxes, notice board of the car park, fence above the bank and drain across the lane. From the panoramas iWeUCX,
+// eUdkw1, OqPqJJ, DcE6HI and okPx8e (October 2024); positions from the Savoie PCRS.
+import { color, mix, noise } from "../../core/utils.js";
+import { ground } from "../../world/grids.js";
+import { BOULDER_LINE } from "../../world/fountainCorner.js";
+import { getBuildingContext } from "../context.js";
+import { ball, beam, box, fixtureBox, groundPolygon, segment } from "../primitives.js";
+import { ripRap, rock } from "../stonework.js";
+
+const OLD_WOOD = 0x857a6a, GREY_WOOD = 0x9a9282;
+
+/** Quad turned so that it is seen from the side of `out`. */
+function facing(batch, p, out, tint, uv) {
+  const a = [0, 1, 2].map((k) => p[1][k] - p[0][k]), b = [0, 1, 2].map((k) => p[2][k] - p[0][k]);
+  const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0) batch.quad(p[0], p[1], p[2], p[3], tint, uv);
+  else batch.quad(p[3], p[2], p[1], p[0], tint, [uv[3], uv[2], uv[1], uv[0]]);
+}
+
+/** Trunk of 2.75 m lying north-south, open on top between its two solid ends. */
+function trough(x, z) {
+  const { batches } = getBuildingContext(), foot = ground(x, z) + 0.03, LONG = 2.75, R = 0.37, HOLLOW = 0.27, y = foot + 0.17 + R;
+  const SIDES = 20, lip = 0.62; // half angle of the opening, from the top
+  const at = (s, angle, r) => {
+    const knot = r === R ? 1 + 0.035 * Math.sin(angle * 3 + s * 1.7) + 0.02 * Math.sin(angle * 7 - s * 4) + 0.05 * Math.max(0, 1 - s * 2.5) : 1;
+    return [x + Math.sin(angle) * r * knot, y + Math.cos(angle) * r * knot, z - LONG / 2 + s];
+  };
+  const stations = [0, 0.25, 0.5, 0.9, 1.4, 1.9, 2.35, 2.55, LONG], bark = color(OLD_WOOD), inside = color(0x4a443a);
+  for (let i = 1; i < stations.length; i++) {
+    const s = stations[i - 1], t = stations[i], open = s >= 0.5 && t <= 2.4, from = open ? lip : 0, to = Math.PI * 2 - from;
+    for (let k = 0; k < SIDES; k++) {
+      const a = mix(from, to, k / SIDES), b = mix(from, to, (k + 1) / SIDES), m = (a + b) / 2, out = [Math.sin(m), Math.cos(m), 0];
+      // The grain runs along the trunk.
+      const uv = (r) => [[a * r, s], [a * r, t], [b * r, t], [b * r, s]];
+      facing(batches.timber, [at(s, a, R), at(t, a, R), at(t, b, R), at(s, b, R)], out, bark.clone().multiplyScalar(0.82 + 0.3 * noise(k * 2.3 + i)), uv(R));
+      if (open) facing(batches.timber, [at(s, a, HOLLOW), at(t, a, HOLLOW), at(t, b, HOLLOW), at(s, b, HOLLOW)], out.map((v) => -v), inside, uv(HOLLOW));
+    }
+    if (open) for (const a of [lip, Math.PI * 2 - lip]) facing(batches.timber, [at(s, a, R), at(t, a, R), at(t, a, HOLLOW), at(s, a, HOLLOW)], [0, 1, 0], color(0x6d6455), [[0, s], [0, t], [0.1, t], [0.1, s]]);
+  }
+  for (const s of [0.5, 2.35]) for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2, b = ((k + 1) / 10) * Math.PI * 2, c = [x, y, z - LONG / 2 + s];
+    facing(batches.timber, [c, at(s, a, HOLLOW), at(s, b, HOLLOW), c], [0, 0, s < 1 ? 1 : -1], inside, [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]]);
+  }
+  for (const [s, side, tint] of [[0, -1, 0x877c70], [LONG, 1, 0x666260]]) for (let k = 0; k < SIDES; k++) {
+    const a = (k / SIDES) * Math.PI * 2, b = ((k + 1) / SIDES) * Math.PI * 2, uv = (g) => [0.5 + Math.sin(g) * 0.47, 0.5 + Math.cos(g) * 0.47];
+    const c = [x, y, z - LONG / 2 + s], tri = side > 0 ? [c, at(s, b, R), at(s, a, R)] : [c, at(s, a, R), at(s, b, R)];
+    batches.logEnd.tri(...tri, color(tint), side > 0 ? [[0.5, 0.5], uv(b), uv(a)] : [[0.5, 0.5], uv(a), uv(b)]);
+  }
+  box("water", x, y + 0.13, z + 0.05, 0.46, 0.02, 1.84, 0, 0x5f7f78);
+  for (const s of [-0.85, 0.8]) rock(x, foot + 0.08, z + s, 0.62, 0.24, 0.3, 0.1, 0x8f897d);
+  // Bent branch that carries the spout, on its pale stone.
+  const head = z - LONG / 2 + 0.3, bend = [[0, 0.3], [0.02, 0.62], [0.1, 0.84], [0.3, 0.95]];
+  box("stone", x, y + 0.36, head, 0.3, 0.14, 0.24, 0.1, 0xb9b3a5);
+  for (let i = 1; i < bend.length; i++) {
+    beam("timber", [x, y + bend[i - 1][1], head + bend[i - 1][0]], [x, y + bend[i][1], head + bend[i][0]], 0.095 - i * 0.008, 0x8d7d68, true);
+    ball("timber", x, y + bend[i][1], head + bend[i][0], 0.092 - i * 0.008, 0.092 - i * 0.008, 0.092 - i * 0.008, 0, 0x8d7d68);
+  }
+  beam("water", [x, y + 0.93, head + 0.36], [x, y + 0.14, head + 0.38], 0.008, 0xbccbc6, true);
+  box("paint", x - 0.345, y + 0.16, head + 0.02, 0.012, 0.07, 0.13, 0, 0x2f5fa0);
+}
+
+function boulders() {
+  for (let i = 1; i < BOULDER_LINE.length; i++) {
+    const [ax, az, al, ah] = BOULDER_LINE[i - 1], [bx, bz, bl, bh] = BOULDER_LINE[i];
+    let e = segment([ax, az], [bx, bz], 1), turned = false;
+    if (e.normal[1] < 0) { e = segment([bx, bz], [ax, az], 1); turned = true; }
+    if (e.normal[1] < 0) { e = segment([ax, az], [bx, bz], -1); turned = false; }
+    const share = (u) => (turned ? 1 - u / e.len : u / e.len);
+    ripRap(e, (u) => mix(al, bl, share(u)) - 0.12, (u) => mix(ah, bh, share(u)), { shade: 0xb3ab9b, seed: 4100 + i, largest: 0.4, batter: 0.3 });
+  }
+  // Rock showing in the bank above the car park.
+  for (const [x, z, s] of [[-92.3, 259.1, 0.7], [-91.0, 258.6, 1.0], [-89.4, 259.0, 0.6], [-88.2, 258.3, 0.9], [-86.6, 258.9, 0.8], [-84.9, 258.4, 0.6], [-93.9, 264.3, 0.6], [-103.2, 261.0, 0.6]])
+    rock(x, ground(x, z) - s * 0.1, z, s * 0.8, s * 0.5, s * 0.6, x * 2.7, 0xaaa393);
+  // Old kerb, half in the ground.
+  for (let k = 0; k < 6; k++) { const px = -98.6 + k * 0.82, pz = 264.62 + k * 0.1; box("plaster", px, ground(px, pz) + 0.05, pz, 0.8, 0.16, 0.13, -0.12, 0x8f8b80); }
+}
+
+/** Two meter boxes of moulded concrete; the hose of the fountain hangs in the open one. */
+function meterBoxes() {
+  const e = segment([-102.35, 262.75], [-101.05, 263.62], 1), S = e.normal[1] > 0 ? e : segment([-101.05, 263.62], [-102.35, 262.75], 1), open = e === S ? 0 : 1;
+  const [mx, , mz] = S.at(0.78, 0), foot = ground(mx + S.normal[0] * 0.4, mz + S.normal[1] * 0.4), C = 0xb2ada3, H = 1.12;
+  for (let k = 0; k < 2; k++) {
+    const u = 0.4 + k * 0.74, hollow = k === open;
+    for (const s of [-1, 1]) fixtureBox(S, "plaster", u + s * 0.33, foot + H / 2 - 0.1, 0.12, 0.05, H + 0.2, 0.42, C);
+    fixtureBox(S, "plaster", u, foot + H + 0.03, 0.12, 0.735, 0.06, 0.47, C);
+    fixtureBox(S, "plaster", u, foot + H / 2 - 0.05, hollow ? -0.06 : 0.29, 0.62, H + 0.08, 0.04, hollow ? 0x9d988e : 0xb8ac93);
+    if (hollow) {
+      fixtureBox(S, "plaster", u, foot + 0.04, 0.12, 0.62, 0.08, 0.38, C);
+      fixtureBox(S, "timber", u, foot + 0.98, 0.0, 0.6, 0.12, 0.04, 0xa5663f);
+      for (let q = 0; q < 12; q++) {
+        const p = (i) => S.at(u + Math.cos((i / 12) * 6.283) * 0.2, foot + 0.62 + Math.sin((i / 12) * 6.283) * 0.34, 0.06);
+        beam("iron", p(q), p(q + 1), 0.012, 0x23262a, true);
+      }
+    } else for (const y of [0.33, 0.72]) fixtureBox(S, "plaster", u, foot + y, 0.312, 0.6, 0.012, 0.006, 0x7e776a);
+  }
+}
+
+/** Notice board under its little roof and the red box beside it, facing the car park. */
+function noticeBoard() {
+  const T = segment([-94.05, 263.0], [-94.05, 260.95], 1), N = T.normal[0] > 0 ? T : segment([-94.05, 260.95], [-94.05, 263.0], 1), w = N.len, foot = ground(-93.7, 262);
+  const flipU = N === T ? (u) => u : (u) => w - u; // u from the south end
+  for (const u of [0.03, w / 2, w - 0.03]) fixtureBox(N, "paint", u, foot + 1.02, 0, 0.06, 2.24, 0.1, 0x77766e);
+  fixtureBox(N, "timber", w / 2, foot + 1.45, -0.03, w - 0.06, 1.24, 0.03, 0x2f4238);
+  const SOUTH = flipU(w * 0.25), NORTH = flipU(w * 0.75);
+  fixtureBox(N, "paint", SOUTH, foot + 1.45, 0.0, w / 2 - 0.08, 1.22, 0.02, 0x9a4f24);
+  fixtureBox(N, "paint", NORTH, foot + 1.45, 0.0, w / 2 - 0.08, 1.22, 0.02, 0x2d4a40);
+  for (let k = 0; k < 11; k++) {
+    const u = (k < 6 ? SOUTH : NORTH) + ((k % 3) - 1) * 0.29 + 0.03 * noise(k * 3), y = foot + 1.78 - Math.floor((k % 6) / 3) * 0.42 - 0.08 * noise(k * 5);
+    fixtureBox(N, "paint", u, y, 0.013, 0.2, 0.28, 0.004, [0xd9d8d2, 0xcfcdb9, 0xc4d0d6][k % 3]);
+  }
+  for (const s of [-1, 1]) {
+    beam("slate", N.at(w / 2 + s * (w / 2 + 0.18), foot + 2.13, 0.02), N.at(w / 2, foot + 2.42, 0.02), 0.62, 0x5a5f62, false, 0.035);
+    beam("freshTimber", N.at(w / 2 + s * (w / 2 + 0.18), foot + 2.1, 0.345), N.at(w / 2, foot + 2.39, 0.345), 0.02, 0xa9602f, false, 0.12);
+  }
+  // Red box on two galvanised posts.
+  const B = 263.75;
+  for (const s of [-0.46, 0.46]) box("zinc", -94.0, foot + 0.75, B + s, 0.06, 1.7, 0.05, 0, 0xaab0b0);
+  box("paint", -93.86, foot + 1.2, B, 0.34, 0.8, 1.02, 0, 0x843238);
+  box("paint", -93.685, foot + 1.2, B, 0.012, 0.72, 0.92, 0, 0x8c393f);
+  box("paint", -93.67, foot + 1.25, B + 0.36, 0.03, 0.16, 0.09, 0, 0x7c2a30);
+}
+
+/** Weathered fence with upright bars above the bank, and the cast drain across the lane. */
+function fenceAndDrain() {
+  const { batches } = getBuildingContext(), line = [[-94.3, 257.5], [-92.7, 256.35], [-90.6, 255.35], [-88.4, 254.95], [-86.2, 254.75], [-84, 254.6], [-81.8, 254.35], [-79.6, 254.05], [-77.4, 253.8], [-75.6, 253.6]];
+  for (let i = 1; i < line.length; i++) {
+    const e = segment(line[i - 1], line[i], 1), g = (u) => { const [x, , z] = e.at(u, 0); return ground(x, z); }, a = g(0), b = g(e.len), y = (u) => mix(a, b, u / e.len);
+    for (const u of i === 1 ? [0, e.len] : [e.len]) beam("timber", e.at(u, y(u) - 0.3, 0), e.at(u, y(u) + 1.14, 0), 0.12, GREY_WOOD);
+    for (const h of [0.2, 0.98]) beam("timber", e.at(0.05, y(0) + h, 0), e.at(e.len - 0.05, y(e.len) + h, 0), 0.05, GREY_WOOD, false, 0.09);
+    const n = Math.floor((e.len - 0.12) / 0.16);
+    for (let k = 1; k < n; k++) { const u = (e.len * k) / n; beam("timber", e.at(u, y(u) + 0.21, 0), e.at(u, y(u) + 0.97, 0), 0.042, color(GREY_WOOD).multiplyScalar(0.85 + 0.3 * noise(k * 3.3 + i)), false, 0.032); }
+  }
+  const d = [[-96.25, 251.85], [-93.35, 255.2]], l = Math.hypot(2.9, 3.35), n = [3.35 / l, -2.9 / l];
+  const strip = (from, to, half, tint, lift) => {
+    const p = (s, k) => [mix(d[0][0], d[1][0], s) + n[0] * half * k, mix(d[0][1], d[1][1], s) + n[1] * half * k];
+    groundPolygon([p(from, -1), p(to, -1), p(to, 1), p(from, 1)], batches.iron, color(tint), lift, 0.5);
+  };
+  strip(0, 1, 0.17, 0x24272a, 0.012);
+  for (let k = 0; k < 44; k++) strip((k + 0.2) / 44, (k + 0.75) / 44, 0.14, 0x70757a, 0.02);
+}
+
+export function addFountainCorner() {
+  trough(-96.95, 261.5);
+  boulders();
+  meterBoxes();
+  noticeBoard();
+  fenceAndDrain();
+}

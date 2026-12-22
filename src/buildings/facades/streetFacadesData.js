@@ -1,3 +1,4 @@
+import { terraceHouseWalls } from "../landmarks/terraceHouse.js";
 import { roadBarnWalls } from "../landmarks/roadBarn.js";
 import { ground } from "../../world/grids.js";
 import { balconyHouseWalls } from "../landmarks/balconyHouse.js";
@@ -233,8 +234,7 @@ export const streetFacades = {
   BATIMENT0000000216583840:{number:28,wall:0xe4e0d6,stone:0xaaa595,wood:0x946449,
     split:(e,i)=>i===17?-11.18:i===0?-14.0:i===1?-16.95:-15.25,
     masonry:(e,i)=>i>=7&&i<=13,plainRoof:true},
-  BATIMENT0000000216583833:{number:159,wall:0xd5d3cc,stone:0xa39d90,wood:0x7a5d45,
-    split:(e,i)=>i>=2&&i<=5?-3.0:-7.4,masonry:(e,i)=>!(i>=2&&i<=5),plainRoof:true},
+  BATIMENT0000000216583833:{number:159, stretches:terraceHouseWalls, wall:0xc6c4bc, stone:0xa7a196, wood:0x9a8367, split:-7.8, plainRoof:true},
   BATIMENT0000000216583899:{number:130, wall:0xcfc4ae, stone:0xaea698, wood:0x8c6b50,
     split:(e,i)=>i===7?-3.22:i===9?-3.16:i===4?-1.82:i===3?-3.48:i===8?-5.85:-2.45,
     masonry:(e,i)=>i===4||i===8||i===9, plainRoof:true},

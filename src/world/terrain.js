@@ -19,7 +19,7 @@ import {
   villageSurfaceBox,
 } from "./grids.js";
 import { loadImage } from "./fetchBinary.js";
-import { cutBox } from "./terrainMath.js";
+import { coverBox, cutBox } from "./terrainMath.js";
 import { sunBakeGLSL, sunBakeUniforms } from "./sunBake.js";
 
 async function loadDecodedTexture(url) {
@@ -870,11 +870,18 @@ export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAre
 export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
   const village = grids.get("village");
   const housePatch = grids.get("home");
-  const roadsideBoxes = (geo.roadsideTerrain || []).map((key) => grids.get(key).box);
+  const isHome = ([x0, z0, x1, z1]) => housePatch && inBox(housePatch.box, (x0 + x1) / 2, (z0 + z1) / 2);
+  // A finer grid is drawn over whole cells of the mesh around it: cut anywhere else, it left holes along its edges.
+  const boxOf = (key) => {
+    const { box, fine } = grids.get(key);
+    if (!fine) return box;
+    return isHome(box) ? coverBox(box, housePatch, 0.25) : village ? coverBox(box, village, 2) : box;
+  };
+  const roadsideBoxes = (geo.roadsideTerrain || []).map(boxOf);
   // The 50 cm grids go on for one cell under the finer ones: two of them may overlap there, at different levels.
   const fineBoxes = (geo.roadsideTerrain || [])
     .filter((key) => grids.get(key).fine)
-    .map((key) => grids.get(key).box)
+    .map(boxOf)
     .map(([x0, z0, x1, z1]) => [x0 + 0.5, z0 + 0.5, x1 - 0.5, z1 - 0.5]);
 
   const jobs = [];
@@ -908,8 +915,7 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
   for (const key of geo.roadsideTerrain || []) {
     const patch = grids.get(key);
     const [x0, z0, x1, z1] = patch.box;
-    const inHome = housePatch && inBox(housePatch.box, (x0 + x1) / 2, (z0 + z1) / 2);
-    const drawBox = patch.fine ? patch.box : inHome ? cutBox(patch.box, housePatch, 0.25) : village ? cutBox(patch.box, village, 2) : patch.box;
+    const drawBox = patch.fine ? boxOf(key) : isHome(patch.box) ? cutBox(patch.box, housePatch, 0.25) : village ? cutBox(patch.box, village, 2) : patch.box;
     const cell = Math.floor((x0 + x1) / 320) + "," + Math.floor((z0 + z1) / 320);
     if (!clusters.has(cell)) clusters.set(cell, []);
     const overlaps = (b) => b[0] < drawBox[2] && b[2] > drawBox[0] && b[1] < drawBox[3] && b[3] > drawBox[1];
