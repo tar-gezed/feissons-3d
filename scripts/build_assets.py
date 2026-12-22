@@ -1099,9 +1099,11 @@ SUN_DIRECTION = (-0.77, 0.60, 0.50)
 # Records what alpine_{core,mid,far}.webp were baked from; tests/unit/sunBake.test.js fails when the
 # terrain grids or the sun change without `python scripts/build_assets.py --bake-alpine`.
 ALPINE_BAKE_STAMP = ROOT / "scripts" / "alpine-bake-stamp.json"
+# The same, for the other light baked offline (relief shade, clouds, tree impostors): see stamp_light_bake.
+LIGHT_BAKE_STAMP = ROOT / "scripts" / "light-bake-stamp.json"
 M4A_HTTP_BUDGET_BYTES = 10 * 1024 * 1024  # Historical M4a Brotli ceiling (before .bin.gz on GH Pages)
-M5E_WIRE_BUDGET_BYTES = 14 * 1024 * 1024  # 14.000 MB GH Pages wire ceiling (gzip text + .bin.gz + WebP)
-M5E_DISK_BUDGET_BYTES = 15 * 1024 * 1024  # 15.000 MB lean dist/ disk ceiling (no .br/.gz sidecar bloat)
+M5E_WIRE_BUDGET_BYTES = 40 * 1024 * 1024  # 40.000 MB GH Pages wire ceiling (gzip text + .bin.gz + WebP)
+M5E_DISK_BUDGET_BYTES = 41 * 1024 * 1024  # 41.000 MB lean dist/ disk ceiling (no .br/.gz sidecar bloat)
 ASSET_HASH_LEN = 10
 
 
@@ -1411,6 +1413,22 @@ def write_alpine_bake_stamp(meta_terrain: dict, out_paths: list[Path]) -> None:
     }
     ALPINE_BAKE_STAMP.write_text(json.dumps(stamp, indent=2) + "\n", encoding="utf-8")
     print(f"  {ALPINE_BAKE_STAMP.relative_to(ROOT)} written")
+
+
+def stamp_light_bake(name: str, outputs: list[Path], redo: str, terrain: tuple[str, ...] = ()) -> None:
+    """Records the sun, terrain grids and output files of one offline light bake (checked by sunBake.test.js)."""
+    meta_terrain = json.loads((DATA_DIR / "metadata.json").read_text(encoding="utf-8"))["terrain"]
+    stamps = json.loads(LIGHT_BAKE_STAMP.read_text(encoding="utf-8")) if LIGHT_BAKE_STAMP.exists() else {}
+    stamps[name] = {
+        "redo": redo,
+        "sun": list(SUN_DIRECTION),
+        "terrain": {
+            key: hashlib.sha256(read_bin_or_gz(TERRAIN_DIR / meta_terrain[key]["file"])).hexdigest() for key in terrain
+        },
+        "maps": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(outputs)},
+    }
+    LIGHT_BAKE_STAMP.write_text(json.dumps(stamps, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"  {LIGHT_BAKE_STAMP.relative_to(ROOT)}: {name}")
 
 
 def bake_textures_webp() -> None:

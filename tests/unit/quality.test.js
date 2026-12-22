@@ -101,19 +101,11 @@ describe("detectQuality", () => {
     }
   });
 
-  it("gives pc-ultra GPUs the pc-high profile while pc-ultra is a copy of it", () => {
+  it("gives each GPU class its own profile, pc-ultra included", () => {
     const rtx = "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti (0x00002805) Direct3D11 vs_5_0 ps_5_0, D3D11)";
     expect(tierOf(rtx)).toBe("pc-ultra");
-    expect(desktop(rtx)).toBe("pc-high");
+    expect(desktop(rtx)).toBe("pc-ultra");
     expect(classifyDesktop({ renderer: "NVIDIA GeForce RTX 3060" })).toMatchObject({ tier: "pc-high", profile: "pc-high" });
-    const ultra = qualityProfiles["pc-ultra"];
-    try {
-      ultra.planarReflections = true;
-      expect(desktop(rtx)).toBe("pc-ultra");
-    } finally {
-      delete ultra.planarReflections;
-    }
-    expect(desktop(rtx)).toBe("pc-high");
   });
 
   it("lowers the tier on screens with many more pixels, raises it on small ones", () => {
@@ -209,7 +201,7 @@ describe("phone-ultra and masked GPUs", () => {
     expect(phone("Apple GPU", null, 2.6, iphone)).toBe("phone-ultra");
     // On a computer a masked GPU gets its measured score instead of the unknown-GPU default.
     expect(classifyDesktop({ renderer: "Brave", pixels: FHD, measuredScore: 1.2 })).toMatchObject({ profile: "pc-office", score: 1.2 });
-    expect(classifyDesktop({ renderer: "Brave", pixels: FHD, measuredScore: 13 })).toMatchObject({ profile: "pc-high", tier: "pc-ultra" });
+    expect(classifyDesktop({ renderer: "Brave", pixels: FHD, measuredScore: 13 })).toMatchObject({ profile: "pc-ultra", tier: "pc-ultra" });
   });
 
   it("turns a probe result into a score on the gpuTier scale", () => {
@@ -259,10 +251,15 @@ describe("phone-ultra and masked GPUs", () => {
 
 
 describe("quality profiles", () => {
-  it("keeps pc-high as the reference and pc-ultra identical to it for now", () => {
-    const { name: _u, ...ultra } = qualityProfiles["pc-ultra"];
-    const { name: _h, ...high } = qualityProfiles["pc-high"];
-    expect(ultra).toEqual(high);
+  it("keeps pc-high as the reference; pc-ultra only adds geometry to it", () => {
+    const { name: _u, bakedTrees: trees, grassBlades: grass, ...ultra } = qualityProfiles["pc-ultra"];
+    const high = qualityProfiles["pc-high"];
+    const { name: _h, bakedTrees: highTrees, grassBlades: highGrass, ...rest } = high;
+    expect(ultra).toEqual(rest);
+    expect(trees.near).toBeGreaterThan(highTrees.near);
+    expect(trees.mid).toBeGreaterThan(highTrees.mid);
+    expect(trees.forestStep).toBeLessThan(highTrees.forestStep);
+    expect(grass.density).toBeGreaterThan(highGrass.density);
     expect(high).toMatchObject({
       pixelRatio: 1.65,
       shadowMapSize: 4096,
@@ -270,11 +267,32 @@ describe("quality profiles", () => {
       midShadowMapSize: 4096,
       fineShadowMapSize: 2048,
       detailShadowFollow: "continuous",
-      grassBlades: true,
+      groundLayers: true,
       treeLiteDistance: Infinity,
       contextBuildingsDistance: Infinity,
-      aaMode: "msaa4",
+      aaMode: "taa",
+      motionAaMode: "taa",
       gtaoEnabled: true,
+    });
+  });
+
+  it("keeps the desktop-only options off the phones and the light computers", () => {
+    for (const name of [...QUALITY_LADDERS.mobile, "pc-office", "pc-low"]) {
+      const profile = qualityProfiles[name];
+      expect([name, profile.bakedTrees, profile.groundLayers]).toEqual([name, undefined, undefined]);
+      expect([profile.aaMode, profile.motionAaMode]).not.toContain("taa");
+    }
+    // phone-ultra has a budget of its own: changes to pc-high must not reach it.
+    expect(qualityProfiles["phone-ultra"]).toMatchObject({
+      pixelRatio: 1.65,
+      detailShadowMapSize: 4096,
+      terrainShaderMode: "full",
+      grassBlades: true,
+      treeFar: 10000,
+      aaMode: "msaa4",
+      motionAaMode: "smaa",
+      gtaoEnabled: true,
+      releaseCpuCopies: true,
     });
   });
 
@@ -379,12 +397,11 @@ describe("createQualityGovernor", () => {
     expect(onTierChange).toHaveBeenNthCalledWith(2, qualityProfiles["phone-low"]);
   });
 
-  it("walks the whole desktop ladder, skipping a tier identical to the current one", () => {
+  it("walks the whole desktop ladder", () => {
     const onTierChange = vi.fn();
     const gov = createQualityGovernor({ initialProfile: "pc-ultra", locked: false, onTierChange, warmupFrames: 0, cooldownFrames: 5 });
     for (let i = 0; i < 400; i++) gov.recordFrame({ intervalMs: 80, renderCpuMs: 20, isContinuous: true });
-    // pc-ultra renders like pc-high: the first step goes straight to pc-mid.
-    expect(onTierChange.mock.calls.map(([p]) => p.name)).toEqual(["pc-mid", "pc-office", "pc-low"]);
+    expect(onTierChange.mock.calls.map(([p]) => p.name)).toEqual(["pc-high", "pc-mid", "pc-office", "pc-low"]);
     expect(gov.getStatus().activeQuality).toBe("pc-low");
   });
 

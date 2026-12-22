@@ -1,0 +1,216 @@
+// Placement of the baked trees (foliage/bakedTrees.js), computed in the forest worker: which model
+// stands where, and how much its neighbours hide the sun and the sky from it. The impostors were lit
+// alone in a meadow (tools/foliage/bake_trees.py); these two numbers put them back inside a forest.
+
+export const TREE_TILE = 230;
+export const TREE_MEGA = 4;
+// Order of tools/foliage/tree_models.py SPECIES. `width`: crown diameter over height.
+export const TREE_SPECIES = [
+  { kind: "conifer", width: 0.48 },
+  { kind: "conifer", width: 0.41 },
+  { kind: "conifer", width: 0.56 },
+  { kind: "broad", width: 0.66 },
+  { kind: "broad", width: 0.54 },
+  { kind: "broad", width: 0.8 },
+  { kind: "broad", width: 0.62 },
+  { kind: "larch", width: 0.44 },
+  { kind: "larch", width: 0.5 },
+];
+const BY_TYPE = [
+  [0, 1, 2], // spruce, fir
+  [3, 4, 5, 6], // broadleaf
+  [7, 8], // larch
+];
+// Bytes 0-7 of an instance: species, width ratio, yaw, brightness, hue, sun height, crowding, mirror.
+export const INSTANCE_BYTES = 8;
+export const SPECIES_STEP = 28;
+export const WIDTH_RANGE = 2.55;
+
+const hash = (x, z, k) => {
+  const n = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+const byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+
+// Height of the top of the canopy on a 3 m grid, in sparse square chunks.
+const CELL = 3;
+const CHUNK = 64;
+export function createCanopyMap() {
+  const chunks = new Map();
+  let lastKey = NaN;
+  let last = null;
+  const chunkAt = (i, j, create) => {
+    const key = (Math.floor(i / CHUNK) + 4096) * 8192 + Math.floor(j / CHUNK) + 4096;
+    if (key === lastKey) return last;
+    let chunk = chunks.get(key);
+    if (!chunk) {
+      if (!create) return null;
+      chunk = new Float32Array(CHUNK * CHUNK).fill(-1e6);
+      chunks.set(key, chunk);
+    }
+    lastKey = key;
+    last = chunk;
+    return chunk;
+  };
+  const at = (i, j) => (((j % CHUNK) + CHUNK) % CHUNK) * CHUNK + (((i % CHUNK) + CHUNK) % CHUNK);
+  return {
+    add({ x, z, y, h, crown, pointed }) {
+      const r = crown / 2;
+      const i0 = Math.floor((x - r) / CELL);
+      const i1 = Math.floor((x + r) / CELL);
+      const j0 = Math.floor((z - r) / CELL);
+      const j1 = Math.floor((z + r) / CELL);
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const d = Math.hypot((i + 0.5) * CELL - x, (j + 0.5) * CELL - z) / Math.max(r, CELL * 0.7);
+          if (d > 1.05) continue;
+          const top = y + h * (pointed ? 1 - 0.85 * d : 1 - 0.45 * d * d);
+          const chunk = chunkAt(i, j, true);
+          const k = at(i, j);
+          if (chunk[k] < top) chunk[k] = top;
+        }
+      }
+    },
+    top(x, z) {
+      const i = Math.floor(x / CELL);
+      const j = Math.floor(z / CELL);
+      const chunk = chunkAt(i, j, false);
+      return chunk ? chunk[at(i, j)] : -1e6;
+    },
+  };
+}
+
+/** The model, size and tint of a tree. `major`, `minor`: surveyed crown diameters, 0 if unknown. */
+export function describeTree(x, z, y, h, type, major, minor) {
+  const crownSurvey = major ? (major + (minor || major)) / 2 : 0;
+  const list = BY_TYPE[type];
+  let species = list[Math.floor(hash(x, z, 1) * list.length) % list.length];
+  let ratio = 0.86 + hash(x, z, 2) * 0.3;
+  if (crownSurvey) {
+    // The model whose proportions are closest to the surveyed crown, then stretched to fit it.
+    const wanted = crownSurvey / h;
+    let best = Infinity;
+    for (const s of list) {
+      const score = Math.abs(Math.log(wanted / TREE_SPECIES[s].width)) + hash(x, z, 3 + s) * 0.35;
+      if (score < best) {
+        best = score;
+        species = s;
+      }
+    }
+    ratio = Math.max(0.6, Math.min(1.75, wanted / TREE_SPECIES[species].width));
+  }
+  return {
+    x,
+    z,
+    y,
+    h,
+    species,
+    ratio,
+    crown: TREE_SPECIES[species].width * ratio * h,
+    pointed: type !== 1,
+    kind: type,
+  };
+}
+
+/**
+ * Packs trees into 920 m "mega" tiles of 230 m tiles. Returns transferable buffers: `place` (x and z
+ * relative to the mega's centre, y, height) and `traits` (INSTANCE_BYTES per tree).
+ */
+export function packForest(trees, canopy, sun) {
+  const flat = Math.hypot(sun[0], sun[2]);
+  const sx = sun[0] / flat;
+  const sz = sun[2] / flat;
+  const climb = sun[1] / flat;
+  const RING = Array.from({ length: 6 }, (_, k) => [Math.cos((k * Math.PI) / 3), Math.sin((k * Math.PI) / 3)]);
+
+  const tiles = new Map();
+  for (const tree of trees) {
+    const tx = Math.floor(tree.x / TREE_TILE);
+    const tz = Math.floor(tree.z / TREE_TILE);
+    const key = (tx + 2048) * 4096 + tz + 2048;
+    let tile = tiles.get(key);
+    if (!tile) tiles.set(key, (tile = { tx, tz, trees: [] }));
+    tile.trees.push(tree);
+  }
+  const megas = new Map();
+  for (const tile of tiles.values()) {
+    const mx = Math.floor(tile.tx / TREE_MEGA);
+    const mz = Math.floor(tile.tz / TREE_MEGA);
+    const key = (mx + 2048) * 4096 + mz + 2048;
+    let mega = megas.get(key);
+    if (!mega) megas.set(key, (mega = { mx, mz, tiles: [], count: 0 }));
+    mega.tiles.push(tile);
+    mega.count += tile.trees.length;
+  }
+
+  const out = [];
+  const transfer = [];
+  for (const mega of megas.values()) {
+    const cx = (mega.mx + 0.5) * TREE_MEGA * TREE_TILE;
+    const cz = (mega.mz + 0.5) * TREE_MEGA * TREE_TILE;
+    const place = new Float32Array(mega.count * 4);
+    const traits = new Uint8Array(mega.count * INSTANCE_BYTES);
+    let o = 0;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    const tileList = [];
+    for (const tile of mega.tiles) {
+      const start = o;
+      let y0 = Infinity;
+      let y1 = -Infinity;
+      for (const t of tile.trees) {
+        const { x, z, y, h, crown, species, kind } = t;
+        // Height (share of the tree) under which the neighbours towards the sun hide it.
+        let hidden = 0;
+        for (const side of [-0.3, 0, 0.3]) {
+          const ox = x - sz * side * crown;
+          const oz = z + sx * side * crown;
+          let top = 0;
+          for (let s = crown * 0.5 + 2; s < 62; s += 3.2) {
+            const v = (canopy.top(ox + sx * s, oz + sz * s) - s * climb - y) / h;
+            if (v > top) top = v;
+          }
+          hidden += Math.min(1.15, top) / 3;
+        }
+        // Mean height of the surrounding crowns.
+        let crowd = 0;
+        for (const [dx, dz] of RING) {
+          const r = crown * 0.5 + 3;
+          const v = Math.max(canopy.top(x + dx * r, z + dz * r), canopy.top(x + dx * (r + 5), z + dz * (r + 5)) - 2.5);
+          crowd += Math.max(0, Math.min(1.1, (v - y) / h)) / 6;
+        }
+        place[o * 4] = x - cx;
+        place[o * 4 + 1] = y;
+        place[o * 4 + 2] = z - cz;
+        place[o * 4 + 3] = h;
+        const b = o * INSTANCE_BYTES;
+        traits[b] = species * SPECIES_STEP;
+        traits[b + 1] = byte(t.ratio / WIDTH_RANGE);
+        traits[b + 2] = byte(hash(x, z, 11));
+        // Stands share a tone: half of the variation is a slow one.
+        const stand = 0.5 + 0.5 * Math.sin(x * 0.021 + Math.sin(z * 0.017) * 2.1) * Math.cos(z * 0.024 + x * 0.006);
+        traits[b + 3] = byte(0.55 * hash(x, z, 12) + 0.45 * stand);
+        traits[b + 4] = byte(kind === 1 ? hash(x, z, 13) ** 1.6 * 0.75 + (1 - stand) * 0.25 : hash(x, z, 13));
+        traits[b + 5] = byte(hidden / 1.2);
+        traits[b + 6] = byte(crowd / 1.2);
+        traits[b + 7] = byte(hash(x, z, 14));
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y + h);
+        o++;
+      }
+      minY = Math.min(minY, y0);
+      maxY = Math.max(maxY, y1);
+      tileList.push({
+        cx: (tile.tx + 0.5) * TREE_TILE,
+        cz: (tile.tz + 0.5) * TREE_TILE,
+        minY: y0,
+        maxY: y1,
+        start,
+        count: o - start,
+      });
+    }
+    out.push({ x: cx, z: cz, minY, maxY, count: o, place, traits, tiles: tileList });
+    transfer.push(place.buffer, traits.buffer);
+  }
+  return { megas: out, transfer };
+}

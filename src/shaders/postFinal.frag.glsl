@@ -1,7 +1,7 @@
 varying vec2 vUv;
 uniform sampler2D inputTex, glowTex, aoTex;
 uniform vec2 resolution, uvScale, uvMax;
-uniform float exposure, dof, uAoMix, uApplyGrain;
+uniform float exposure, uAoMix, uApplyGrain, uSharpen;
 
 vec4 scene(vec2 uv) {
   return texture2D(inputTex, min(uv, uvMax));
@@ -32,14 +32,18 @@ vec3 agxDefaultContrastApprox(vec3 x) {
 }
 
 vec3 agxLook(vec3 color) {
-  const vec3 slope = vec3(1.15);
-  const vec3 offset = vec3(-0.023);
-  const vec3 power = vec3(1.24);
-  const float sat = 1.26;
+  // Fitted on the tones of the drone photos of the village: percentiles 1, 25, 50 and 95 of the luminance.
+  const vec3 slope = vec3(1.32);
+  const vec3 offset = vec3(-0.020);
+  const vec3 power = vec3(1.80);
+  const float sat = 1.10;
   const vec3 lumaW = vec3(0.2126, 0.7152, 0.0722);
   color = pow(max(color * slope + offset, vec3(0.0)), power);
   float luma = dot(color, lumaW);
-  return max(luma + sat * (color - luma), vec3(0.0));
+  color = max(luma + sat * (color - luma), vec3(0.0));
+  // Shoulder: snow, clouds and white plaster roll off instead of clipping.
+  vec3 over = max(color - 0.76, 0.0);
+  return min(color, 0.76) + 0.24 * (1.0 - exp(-over / 0.24));
 }
 
 vec3 AgXToneMapping(vec3 color) {
@@ -56,7 +60,8 @@ vec3 AgXToneMapping(vec3 color) {
   const float AgxMinEv = -12.47393;
   const float AgxMaxEv = 4.026069;
 
-  color *= exposure * 1.14;
+  // White balance of a camera set to daylight: the shade keeps a trace of the blue sky, no more.
+  color *= exposure * 1.14 * vec3(1.065, 1.0, 0.885);
   color = LINEAR_SRGB_TO_LINEAR_REC2020 * color;
   color = AgXInsetMatrix * color;
   color = max(color, 1e-10);
@@ -76,20 +81,19 @@ vec3 linearToDisplay(vec3 c) {
 }
 
 void main() {
-  vec2 pixel = 1.0 / resolution;
   vec2 centered = vUv - 0.5;
   vec2 aberration = centered * dot(centered, centered) * 0.0017 * uvScale;
   vec2 base = vUv * uvScale;
   vec3 c = scene(base).rgb;
   c.r = scene(base + aberration).r;
   c.b = scene(base - aberration).b;
-  float blur = smoothstep(0.29, 0.53, abs(vUv.y - 0.49)) * dof;
-  if (blur > 0.0) {
-    vec3 soft = scene(base + pixel * vec2(1.7, 0.8)).rgb;
-    soft += scene(base - pixel * vec2(1.7, 0.8)).rgb;
-    soft += scene(base + pixel * vec2(-0.8, 1.7)).rgb;
-    soft += scene(base - pixel * vec2(-0.8, 1.7)).rgb;
-    c = mix(c, soft * 0.25, blur);
+  if (uSharpen > 0.0) {
+    // Undoes the softness of the temporal filter; never past the neighbours, so no halo.
+    vec2 px = 1.0 / resolution;
+    vec3 n = scene(base + vec2(0.0, px.y)).rgb, s = scene(base - vec2(0.0, px.y)).rgb;
+    vec3 e = scene(base + vec2(px.x, 0.0)).rgb, w = scene(base - vec2(px.x, 0.0)).rgb;
+    vec3 low = min(c, min(min(n, s), min(e, w))), high = max(c, max(max(n, s), max(e, w)));
+    c = clamp(c + (c - (n + s + e + w) * 0.25) * uSharpen, low * 0.8, high * 1.15);
   }
   if (uAoMix > 0.0) {
     vec2 aoSample = texture2D(aoTex, vUv).rg;
@@ -100,10 +104,9 @@ void main() {
     c *= mix(1.0, aoAtt * csAtt, uAoMix);
   }
   c += texture2D(glowTex, vUv).rgb * 0.105;
-  c *= vec3(1.035, 1.0, 0.969);
   c = AgXToneMapping(c);
   c = linearToDisplay(c);
-  float vignette = 1.0 - 0.23 * pow(clamp(dot(centered, centered) * 1.83, 0.0, 1.0), 1.1);
+  float vignette = 1.0 - 0.12 * pow(clamp(dot(centered, centered) * 1.83, 0.0, 1.0), 1.1);
   float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.009 * uApplyGrain;
   c = clamp(c * vignette + grain, 0.0, 1.0);
   gl_FragColor = vec4(c, 1.0);

@@ -49,4 +49,6 @@ The sun never moves, so its shadows are computed once rather than every frame ([
 
 All of this is only valid for the geometry it was computed from: see the mandatory checklist in [Maintenance → Precomputed Lighting & Shadows](maintenance.md#precomputed-lighting--shadows--mandatory-check).
 
+- **Offline fine relief, clouds and trees** (`scripts/bake_relief.py`, `scripts/bake_sky.py`, `tools/foliage/`): light too costly for a frame (ray-marched clouds, path-traced trees) is baked for the fixed sun; `scripts/light-bake-stamp.json` records what each bake was made from.
+
 For authoring and workflow commands, see [Maintenance & Tooling](maintenance.md) and [User Guide](user-guide.md).

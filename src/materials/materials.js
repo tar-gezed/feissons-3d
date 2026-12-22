@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mix, smooth, seedRandom } from "../core/utils.js";
 import { quality } from "../core/quality.js";
+import { groundLayersUniform } from "../core/textureArray.js";
 import { patchShaderSource } from "../core/threeCompat.js";
 import { assetUrl, sunDirection } from "../world/grids.js";
 import glslNoise from "../shaders/noise.glsl?raw";
@@ -72,14 +73,14 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
         "alpineMaterial:alphatest_fragment"
       );
     }
-    if (lightsEnd) {
-      shader.fragmentShader = patchShaderSource(
-        shader.fragmentShader,
-        "#include <lights_fragment_end>",
-        "#include <lights_fragment_end>\n" + lightsEnd,
-        "alpineMaterial:lights_fragment_end"
-      );
-    }
+    // The sky's blue is balanced by the light of the sunlit slopes all around: on the photos, shade is
+    // a cool grey, not blue.
+    shader.fragmentShader = patchShaderSource(
+      shader.fragmentShader,
+      "#include <lights_fragment_end>",
+      "#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=vec3(1.24,1.02,.74);\n" + lightsEnd,
+      "alpineMaterial:lights_fragment_end"
+    );
     shader.fragmentShader = patchShaderSource(
       shader.fragmentShader,
       "#include <opaque_fragment>",
@@ -167,11 +168,77 @@ const glassLightsEnd = [
   "reflectedLight.indirectSpecular += vec3(1.10, 0.50, 0.22) * (gSunGlint * mix(0.18, 0.85, gFresnel));",
 ].join("\n");
 
+// Close-up detail and weathering of the walls and roofs (profiles with `groundLayers`), in world space
+// so that no texture period shows: roughcast grain, broad tones, drips under the eaves.
+const surfaceDeclarations = `#define SURFACE_DETAIL
+precision highp sampler2DArray;
+uniform sampler2DArray uGroundLayers;
+vec3 sAcross,sUp;vec2 sSlope=vec2(0.);`;
+const surfaceUV = `
+vec3 sN=inverseTransformDirection(normalize(vNormal),viewMatrix);
+bool sFlat=abs(sN.y)>.35;
+vec2 sT=sFlat?vec2(1.,0.):normalize(vec2(-sN.z,sN.x)+1e-5);
+vec2 sUV=sFlat?vWorld.xz:vec2(dot(vWorld.xz,sT),vWorld.y);
+sAcross=vec3(sT.x,0.,sT.y);sUp=sFlat?vec3(0.,0.,1.):vec3(0.,1.,0.);
+vec4 sTone=texture(uGroundLayers,vec3(sUV*.071+.13,1.)),sDrip=texture(uGroundLayers,vec3(sUV*vec2(.31,.22),5.));`;
+const surfaceNormal =
+  "normal=normalize(normal-((viewMatrix*vec4(sAcross,0.)).xyz*sSlope.x+(viewMatrix*vec4(sUp,0.)).xyz*sSlope.y));";
+const surfaceKinds = {
+  // The plaster tile shows its period: only its mean is kept. The renders of the village are clean
+  // (Street View); a few keep a faint trace of rain.
+  plaster: {
+    fragment: `${surfaceUV}
+vec4 sGrain=texture(uGroundLayers,vec3(sUV*.62,5.));
+diffuseColor.rgb=diffuse*.632*(.94+.12*sGrain.r)*(.96+.08*sTone.g);
+float sWet=smoothstep(.62,1.,sDrip.a)*smoothstep(.45,.85,sTone.r)*(sFlat?0.:1.);
+diffuseColor.rgb*=1.-sWet*.07;
+sSlope=(sGrain.gb-.5)*.40;`,
+    normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
+  },
+  // The house of the drone photos: an even cream roughcast, no stain at all.
+  cleanPlaster: {
+    fragment: `${surfaceUV}
+vec4 sGrain=texture(uGroundLayers,vec3(sUV*.62,5.));
+diffuseColor.rgb=diffuse*vec3(.665,.68,.725)*(.955+.09*sGrain.r)*(.985+.03*sTone.g);
+sSlope=(sGrain.gb-.5)*.40;`,
+    normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
+  },
+  timber: {
+    fragment: `${surfaceUV}
+diffuseColor.rgb*=(.80+.40*sTone.g)*(.88+.24*sDrip.a)*vec3(1.18,1.04,1.0);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.38);`,
+  },
+  mineral: {
+    fragment: `${surfaceUV}
+diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.4,.9,sTone.r));`,
+  },
+  roof: {
+    fragment: `${surfaceUV}
+diffuseColor.rgb*=(.90+.20*sTone.g)*mix(vec3(1.),vec3(.90,.87,.80),smoothstep(.55,.95,sTone.a)*.25);`,
+  },
+};
+// Sunlight sent back by the meadows, roads and facing walls: without it the walls in shade only see
+// the blue sky (on the photos of the house they stay a warm grey).
+const surfaceBounce = `
+float bUp=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);
+reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*vec3(.17,.135,.13)*mix(1.,.25,saturate(bUp));`;
+function surfaceDetail(kind) {
+  if (!quality.groundLayers) return {};
+  return {
+    key: `surface detail ${kind}`,
+    uniforms: { uGroundLayers: groundLayersUniform },
+    declarations: surfaceDeclarations,
+    fragment: surfaceKinds[kind].fragment,
+    normalMaps: surfaceKinds[kind].normal ?? "",
+    lightsEnd: surfaceBounce,
+  };
+}
+
 export async function materials({ anisotropy, groundDetail, roadDetailUniforms, renderer = null }) {
   const maps = Object.fromEntries(
     await Promise.all(ALBEDO_TYPES.map((n) => loadMaterialTextures(n, anisotropy, renderer)))
   );
-  const mapped = (key, base = 0xffffff, nScale = 0.85, roughness = 1.0, metalness = 0) =>
+  const mapped = (key, base = 0xffffff, nScale = 0.85, roughness = 1.0, metalness = 0, kind = "mineral") =>
     physical({
       color: base,
       map: maps[key].albedo,
@@ -183,7 +250,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       vertexColors: true,
       side: T.DoubleSide,
       shadowSide: T.DoubleSide,
-    });
+    }, surfaceDetail(kind));
   const solid = (base, roughness = 0.8, metalness = 0) =>
     physical({ color: base, roughness, metalness, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide });
   const detailUniform = { uGroundDetail: { value: groundDetail } };
@@ -217,10 +284,22 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       uniforms: detailUniform,
       declarations: detailSampler,
       fragment: `float aggregate=texture2D(uGroundDetail,vWorld.xz*.42).b-.5;
-      diffuseColor.rgb*=.47*(1.+aggregate*1.28);`,
+      diffuseColor.rgb*=.37*(1.+aggregate*1.28);`,
     }
   );
-  const hedgeConfig = {
+  const hedgeConfig = quality.groundLayers
+    ? {
+        key: "clipped hedge foliage layers",
+        uniforms: { uGroundLayers: groundLayersUniform },
+        declarations: surfaceDeclarations,
+        fragment: `${surfaceUV}
+vec2 hUV=vWorld.xz*.45+vWorld.y*vec2(.31,.38)+sUV*.35;
+vec4 hLeaf=texture(uGroundLayers,vec3(hUV*1.35,3.)),hTuft=texture(uGroundLayers,vec3(hUV*.37,0.));
+diffuseColor.rgb*=mix(.28,1.42,hLeaf.a)*mix(.66,1.18,hTuft.b)*mix(vec3(.80,.94,.72),vec3(1.16,1.05,.86),hLeaf.r*.6+sTone.g*.4);
+sSlope=(hLeaf.gb-.5)*1.7;`,
+        normalMaps: surfaceNormal,
+      }
+    : {
     key: "clipped hedge foliage",
     declarations: glslNoise,
     fragment: `
@@ -231,13 +310,13 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
   `,
   };
   return {
-    plaster: mapped("plaster", 0xffffff, 0.85, 1.0),
+    plaster: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "plaster"),
     stone: mapped("stone", 0xffffff, 1.0, 1.0),
     block: mapped("block", 0xffffff, 1.0, 1.0),
-    timber: mapped("timber", 0xffffff, 1.0, 1.0),
-    freshTimber: mapped("freshTimber", 0xffffff, 1.0, 1.0),
-    zinc: mapped("zinc", 0xffffff, 1.0, 1.0, 0.1),
-    slate: mapped("slate", 0xffffff, 1.0, 1.0, 0.06),
+    timber: mapped("timber", 0xffffff, 1.0, 1.0, 0, "timber"),
+    freshTimber: mapped("freshTimber", 0xffffff, 1.0, 1.0, 0, "timber"),
+    zinc: mapped("zinc", 0xffffff, 1.0, 1.0, 0.1, "roof"),
+    slate: mapped("slate", 0xffffff, 1.0, 1.0, 0.06, "roof"),
     asphalt: mapped("asphalt", 0xffffff, 0.9, 1.0),
     dirt: mapped("dirt", 0xffffff, 1.0, 1.0),
     sandstone: mapped("sandstone", 0xffffff, 0.35, 1.0),
@@ -376,18 +455,19 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
     side: T.DoubleSide,
     shadowSide: T.DoubleSide,
     vertexColors: true,
-    color: 0xb9a08c,
-  });
+    // Stained boards, redder and lighter than the weathered barns (drone photos).
+    color: quality.groundLayers ? 0xc49a90 : 0xb9a08c,
+  }, surfaceDetail("timber"));
   mats.homePlaster = physical({
     map: mats.plaster.map,
     normalMap: mats.plaster.normalMap,
-    normalScale: new T.Vector2(0.45, 0.45),
+    normalScale: new T.Vector2(0.22, 0.22),
     roughnessMap: mats.plaster.roughnessMap,
     roughness: 1.0,
     side: T.DoubleSide,
     shadowSide: T.DoubleSide,
     vertexColors: true,
-  });
+  }, surfaceDetail("cleanPlaster"));
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const ctx = canvas.getContext("2d");

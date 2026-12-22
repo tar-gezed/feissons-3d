@@ -84,6 +84,6 @@ export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup 
   }
 
   scene.environment = envRT ? envRT.texture : prevEnv;
-  scene.environmentIntensity = 0.38;
+  scene.environmentIntensity = 0.86;
   return envRT;
 }

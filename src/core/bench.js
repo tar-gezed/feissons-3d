@@ -7,7 +7,7 @@
 // without ?quality (with the runtime governor active). The results stay in sessionStorage across
 // the reloads; the last page shows a table and the raw JSON to copy.
 //
-//   ?bench                    auto, then pc-high, pc-mid, pc-office, pc-low (computers) or
+//   ?bench                    auto, then pc-ultra, pc-high, pc-mid, pc-office, pc-low (computers) or
 //                             phone-ultra, phone-high, phone-mid, phone-low (phones and tablets)
 //   ?bench=pc-office,pc-low   only these
 //
@@ -23,7 +23,7 @@ import { probeGpu, probeScore } from "./gpuProbe.js";
 const STORE = "feissons-bench";
 const DEFAULT_PROFILES = mobileDevice
   ? ["auto", "phone-ultra", "phone-high", "phone-mid", "phone-low"]
-  : ["auto", "pc-high", "pc-mid", "pc-office", "pc-low"];
+  : ["auto", "pc-ultra", "pc-high", "pc-mid", "pc-office", "pc-low"];
 const ROUTE = ["house", "church", "cross", "stone", "chapel", "mairie", "hall", "vanoise", "panorama"];
 
 function readState() {

@@ -1,0 +1,272 @@
+"""Bakes the ground textures of the full terrain shader (desktop profiles with terrainShaderMode "full").
+
+  python scripts/bake_relief.py            # everything (about five minutes)
+  python scripts/bake_relief.py --layers   # only the tiling layers
+
+assets/textures/relief_{far,mid}.webp   4096 x 4096 over the far (88 km) and mid (11 km) grids. The far grid
+    has one height every 90 m: gullies and ribs that follow the slope are added to it, then R, G = relief
+    gradient missing from the mesh (x, z; 0.5 = none, slope 1 = 0.5), B = sun visibility.
+assets/textures/ground_layer_{0..5}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
+    0 micro relief (gradient x, z, occlusion, tussocks)   1 large-scale tones (four independent noises)
+    2 rock (tone, gradient u, v, occlusion)               3 forest canopy from above (tone, gradient x, z, height)
+    4 sward, 2 m wide (tone, gradient x, z, share of dead straw)   5 roughcast wall (tone, gradient u, v, drips)
+
+Re-run it whenever `build_assets.py --bake-alpine` must be: relief or sun change.
+"""
+import math
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_assets as ba  # noqa: E402
+
+ba._ensure_heavy_deps()
+
+TEX = ba.TEX_DIR
+
+
+def u8(a):
+    return np.clip(np.rint(np.asarray(a) * 255), 0, 255).astype(np.uint8)
+
+
+def save(name, channels, quality):
+    img = np.dstack([u8(c) for c in channels])
+    p = TEX / name
+    Image.fromarray(img, "RGBA" if img.shape[2] == 4 else "RGB").save(p, "WEBP", quality=quality, method=6, exact=True, alpha_quality=90)
+    print(f"  {name}: {p.stat().st_size / 1024:.0f} KB", flush=True)
+
+
+# ---------------------------------------------------------------- tiling layers
+def spectral(n, beta, lo, hi, seed, stretch=(1, 1)):
+    """Periodic noise with a 1/f^beta spectrum between `lo` and `hi` cycles per tile, unit variance."""
+    rng = np.random.default_rng(seed)
+    f = np.fft.fft2(rng.normal(size=(n, n)))
+    ky, kx = np.meshgrid(np.fft.fftfreq(n) * n * stretch[1], np.fft.fftfreq(n) * n * stretch[0], indexing="ij")
+    k = np.hypot(kx, ky)
+    k[0, 0] = 1
+    band = k ** (-beta) * (1 / (1 + (lo / k) ** 6)) * np.exp(-((k / hi) ** 2))
+    band[0, 0] = 0
+    out = np.fft.ifft2(f * band).real
+    return (out / out.std()).astype(np.float32)
+
+
+def warp(a, dx, dy):
+    n = a.shape[0]
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    return cv2.remap(np.tile(a, (1, 1)), (x + dx) % n, (y + dy) % n, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+
+
+def cells(n, count, seed, k=2):
+    """Distances to the nearest seeds of a periodic jittered set, in units of the mean spacing."""
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(seed)
+    p = rng.random((count, 2)) * n
+    tree = cKDTree(p, boxsize=n)
+    y, x = np.mgrid[0:n, 0:n] + 0.5
+    d, i = tree.query(np.stack([x.ravel() % n, y.ravel() % n], 1), k=k, workers=-1)
+    s = n / math.sqrt(count)
+    return (d / s).reshape(n, n, k).astype(np.float32), i.reshape(n, n, k), rng
+
+
+def gradient(h):
+    return (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2
+
+
+def norm01(a, lo=1, hi=99):
+    a0, a1 = np.percentile(a, [lo, hi])
+    return np.clip((a - a0) / (a1 - a0), 0, 1)
+
+
+def layers():
+    n = 1024
+    # 0: clods, tussocks and trampled ground.
+    d, i, rng = cells(n, 2600, 5)
+    tuft = np.clip(1 - d[..., 0] * 1.35, 0, 1) ** 0.8 * rng.uniform(0.3, 1, 2600)[i[..., 0]]
+    tuft = cv2.GaussianBlur(np.tile(tuft.astype(np.float32), (1, 1)), (0, 0), 1.2)
+    h = 0.9 * spectral(n, 1.5, 3, 200, 1) + 3.2 * tuft + 0.35 * spectral(n, 0.7, 30, 420, 2)
+    gx, gz = gradient(h)
+    s = 0.42 / np.percentile(np.abs(gx), 99.5)
+    occ = norm01(h - cv2.blur(h, (41, 41), borderType=cv2.BORDER_REFLECT))
+    save("ground_layer_0.webp", [0.5 + gx * s, 0.5 + gz * s, occ, norm01(tuft * 2 + 0.5 * spectral(n, 1.0, 8, 300, 3))], 84)
+    # 1: tones. Soft clouds, warped patches, streaks along one axis (mowing), wrinkled ridges.
+    a, b = spectral(n, 1.9, 2, 300, 11), spectral(n, 1.9, 2, 300, 12)
+    r = norm01(spectral(n, 1.45, 2, 500, 13))
+    g = norm01(warp(spectral(n, 1.6, 4, 400, 14), a * 26, b * 26))
+    streak = norm01(spectral(n, 1.0, 6, 400, 15, stretch=(1, 0.06)))
+    ridge = norm01(-np.abs(warp(spectral(n, 1.7, 5, 300, 16), b * 18, a * 18)))
+    save("ground_layer_1.webp", [r, g, streak, ridge], 84)
+    # 2: rock. Tilted beds, fractured into blocks, with chipped faces.
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) / n
+    wob = spectral(n, 1.9, 2, 80, 21)
+    bed = np.zeros((n, n), np.float32)
+    for f, w in ((9, 1.0), (23, 0.55), (54, 0.3)):
+        ph = (y * f + np.round(f * 0.2) * x + wob * 0.16 * f / 9)
+        saw = ph % 1
+        bed += w * (np.minimum(saw / 0.82, (1 - saw) / 0.18))
+    d, i, rng = cells(n, 420, 22)
+    crack = np.clip((d[..., 1] - d[..., 0]) * 5, 0, 1)
+    face = rng.normal(size=420)[i[..., 0]]
+    h = bed * 2.0 + crack * 1.0 + face * 0.45 + 0.75 * spectral(n, 1.35, 6, 400, 23)
+    h = cv2.GaussianBlur(h.astype(np.float32), (0, 0), 0.8)
+    gx, gz = gradient(h)
+    s = 0.40 / np.percentile(np.abs(np.stack([gx, gz])), 99)
+    occ = norm01(h - cv2.blur(h, (61, 61), borderType=cv2.BORDER_REFLECT))
+    tone = norm01(0.6 * face + 0.9 * spectral(n, 1.3, 3, 300, 24) + 0.5 * np.sin(y * 2 * np.pi * 9 + wob))
+    save("ground_layer_2.webp", [tone, 0.5 + gx * s, 0.5 + gz * s, occ * 0.8 + 0.2 * crack], 84)
+    # 3: canopy: about 46 crowns across, conifer spikes among rounder heads.
+    count = 2100
+    d, i, rng = cells(n, count, 31, 3)
+    big = rng.uniform(0.75, 1.3, count)
+    tall = rng.uniform(0.35, 1, count)
+    h = np.zeros((n, n), np.float32)
+    for k in range(3):
+        c = np.clip(1 - d[..., k] / (1.02 * big[i[..., k]]), 0, 1) * tall[i[..., k]]
+        h = np.maximum(h, c)
+    h = h + 0.035 * spectral(n, 0.8, 60, 500, 32) * (h > 0.02)
+    gx, gz = gradient(h)
+    s = 0.42 / np.percentile(np.abs(gx), 98)
+    save("ground_layer_3.webp", [rng.random(count)[i[..., 0]], 0.5 + gx * s, 0.5 + gz * s, norm01(h, 2, 98)], 84)
+
+
+    sward(n)
+    # 5: roughcast: thrown grains of two sizes, then what the rain left under the eaves (v = height).
+    h = np.zeros((n, n), np.float32)
+    for count, seed, w in ((16000, 41, 1.0), (4200, 42, 1.35)):
+        d, i, rng = cells(n, count, seed)
+        h += w * np.sqrt(np.clip(1 - (d[..., 0] * 1.55) ** 2, 0, 1)) * rng.uniform(0.2, 1, count)[i[..., 0]]
+    h = cv2.GaussianBlur(h + 0.22 * spectral(n, 0.6, 40, 480, 43), (0, 0), 0.9)
+    gx, gz = gradient(h)
+    s = 0.40 / np.percentile(np.abs(gx), 99)
+    drip = norm01(spectral(n, 1.15, 3, 420, 44, stretch=(1, 14)) + 0.45 * spectral(n, 1.6, 2, 60, 45), 3, 97)
+    save("ground_layer_5.webp", [norm01(h, 2, 98), 0.5 + gx * s, 0.5 + gz * s, drip], 84)
+
+
+def sward(n):
+    """A meadow seen from above: some 40 000 blades painted back to front, with their relief."""
+    k = 2
+    m = n * k
+    rng = np.random.default_rng(51)
+    tone = np.full((m, m), 0.10, np.float32)
+    dead = np.full((m, m), 0.55, np.float32)
+    high = np.zeros((m, m), np.float32)
+    clump = norm01(spectral(m // 4, 1.6, 3, 60, 52))
+    count = 46000
+    order = np.sort(rng.random(count))
+    for q in range(count):
+        z = order[q]
+        x, y = rng.random(2) * m
+        c = clump[int(y) // 4 % (m // 4), int(x) // 4 % (m // 4)]
+        straw = rng.random() < 0.52 - 0.42 * c - 0.18 * z
+        length = rng.uniform(60, 190) * (0.65 + 0.6 * c) * (1.15 if straw else 1)
+        a = rng.normal(0.9, 1.5)
+        bend = rng.normal(0, 0.55)
+        width = rng.uniform(1.6, 4.6) * (0.75 if straw else 1)
+        t = np.linspace(0, 1, 7)
+        ang = a + bend * t
+        px = x + np.concatenate([[0], np.cumsum(np.cos(ang[:-1]) * length / 6)])
+        py = y + np.concatenate([[0], np.cumsum(np.sin(ang[:-1]) * length / 6)])
+        light = 0.22 + 0.62 * z + rng.normal(0, 0.10)
+        nx, ny = -np.sin(ang), np.cos(ang)
+        w = width * (1 - t * 0.85) / 2 + 0.35
+        poly = np.concatenate([np.stack([px + nx * w, py + ny * w], 1), np.stack([px - nx * w, py - ny * w], 1)[::-1]])
+        lo, hi = poly.min(0), poly.max(0)
+        for ox in ([0] + ([m] if lo[0] < 0 else []) + ([-m] if hi[0] >= m else [])):
+            for oy in ([0] + ([m] if lo[1] < 0 else []) + ([-m] if hi[1] >= m else [])):
+                p = np.round((poly + [ox, oy]) * 16).astype(np.int32)
+                cv2.fillPoly(tone, [p], float(np.clip(light, 0.02, 1)), cv2.LINE_8, 4)
+                cv2.fillPoly(dead, [p], 0.92 if straw else 0.08 + 0.2 * rng.random(), cv2.LINE_8, 4)
+                cv2.fillPoly(high, [p], float(z), cv2.LINE_8, 4)
+    down = lambda a: cv2.resize(a, (n, n), interpolation=cv2.INTER_AREA)
+    tone, dead, high = down(tone), down(dead), down(high)
+    gx, gz = gradient(cv2.GaussianBlur(high, (0, 0), 1.0))
+    s = 0.40 / np.percentile(np.abs(gx), 98)
+    tone = norm01(tone, 1, 99)
+    save("ground_layer_4.webp", [np.clip(tone + 0.5 - tone.mean(), 0, 1), 0.5 + gx * s, 0.5 + gz * s, np.clip(dead + 0.5 - dead.mean(), 0, 1)], 82)
+
+
+# ---------------------------------------------------------------- relief of the mountains
+def bicubic(grid, res):
+    """The grid's heights on a res x res raster of its box, pixel centres."""
+    h, w = grid["h"], grid["w"]
+    q = (np.arange(res, dtype=np.float32) + 0.5) / res
+    mx, mz = np.meshgrid(q * (w - 1), q * (h - 1))
+    return cv2.remap(grid["heights"].astype(np.float32), mx, mz, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+
+def gullies(H, cell, wavelengths, strength, seed):
+    """Erosion look: every octave carves stripes that run down the slope of the ground carved so far."""
+    res = H.shape[0]
+    yy, xx = np.mgrid[0:res, 0:res].astype(np.float32)
+    add = np.zeros_like(H)
+    for o, wl in enumerate(wavelengths):
+        base = cv2.GaussianBlur(H + add, (0, 0), max(0.8, wl / cell * 0.55))
+        gz, gx = np.gradient(base, cell)
+        slope = np.hypot(gx, gz)
+        # Across-slope direction: the stripes' phase advances along it.
+        ax, az = -gz / np.maximum(slope, 1e-4), gx / np.maximum(slope, 1e-4)
+        size = wl / cell * 1.5  # cell of the noise, pixels
+        gu, gv = xx / size, yy / size
+        iu, iv = np.floor(gu).astype(np.int32), np.floor(gv).astype(np.int32)
+        acc, wsum = np.zeros_like(H), np.zeros_like(H)
+        for dv in (-1, 0, 1):
+            for du in (-1, 0, 1):
+                cu, cv_ = iu + du, iv + dv
+                q = (cu * 73856093) ^ (cv_ * 19349663) ^ (seed + o * 83492791)
+                q = (q.astype(np.int64) * 2654435761) & 0xFFFFFFFF
+                r1, r2, r3 = (q & 1023) / 1023.0, ((q >> 10) & 1023) / 1023.0, ((q >> 20) & 1023) / 1023.0
+                px, pz = (gu - cu - r1.astype(np.float32)), (gv - cv_ - r2.astype(np.float32))
+                w = np.exp(-(px * px + pz * pz) * 2.2)
+                acc += w * np.cos(((px * ax + pz * az) * 1.5 + r3.astype(np.float32)) * 2 * np.pi)
+                wsum += w
+        stripe = acc / np.maximum(wsum, 1e-4)
+        # Sharp ribs, round gullies. Only slopes erode; the deepest carving sits on the steep ones.
+        rib = 1 - np.abs(stripe) * 1.6
+        amount = np.clip((slope - 0.16) / 0.55, 0, 1)
+        add += (0.55 * stripe + 0.45 * rib) * amount * wl * strength
+        print(f"    gullies {wl:.0f} m", flush=True)
+    return add
+
+
+def relief():
+    meta = ba.json.loads((ba.DATA_DIR / "metadata.json").read_text(encoding="utf-8"))["terrain"]
+    sun = np.array(ba.SUN_DIRECTION, dtype=np.float64)
+    sun /= np.linalg.norm(sun)
+    flat = math.hypot(sun[0], sun[2])
+    sx, sz, climb = sun[0] / flat, sun[2] / flat, sun[1] / flat
+    for name, res, waves, strength, quality in (
+        ("far", 4096, (620, 330, 170, 90, 52), 0.105, 82),
+        ("mid", 4096, (95, 48, 24, 12), 0.06, 80),
+    ):
+        grid = ba._load_terrain_grid(meta, name)
+        x0, z0, x1, z1 = grid["box"]
+        cell = (x1 - x0) / res
+        # The grid's own steps would print a weave on the lighting.
+        H = cv2.GaussianBlur(bicubic(grid, res), (0, 0), (90 if name == "far" else 10) / cell * 0.6)
+        D = gullies(H, cell, waves, strength, 9)
+        # Low frequencies are the mesh's: keep only what it cannot show.
+        T = H + D
+        gz, gx = np.gradient(T, cell)
+        mesh = cv2.GaussianBlur(H, (0, 0), (90 if name == "far" else 12) / cell * 0.45)
+        mz, mx = np.gradient(mesh, cell)
+        # Sun: march the carved relief itself, one bilinear lookup per step.
+        yy, xx = np.mgrid[0:res, 0:res].astype(np.float32)
+        top = np.full_like(H, -10)
+        d = cell * 1.3
+        while d < (26000 if name == "far" else 4500):
+            s = cv2.remap(T, xx + np.float32(sx * d / cell), yy + np.float32(sz * d / cell), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            top = np.maximum(top, (s - T) / d)
+            d = d * 1.10 + cell * 0.35
+        vis = np.clip((climb - top + 0.02) / 0.05, 0, 1)
+        save(f"relief_{name}.webp", [0.5 + (gx - mx) * 0.5, 0.5 + (gz - mz) * 0.5, vis], quality)
+
+
+if __name__ == "__main__":
+    layers()
+    if "--layers" not in sys.argv:
+        relief()
+        ba.stamp_light_bake("relief", [TEX / f"relief_{k}.webp" for k in ("far", "mid")], "python scripts/bake_relief.py", ("far", "mid"))
+    ba.refresh_metadata_hashes()

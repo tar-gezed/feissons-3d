@@ -70,6 +70,7 @@ import { addBuildings, createContextBuildingSystem, loadLandmarks } from "./buil
 import { carpentryWorkshopId, carpentryWorkshopRoof, repairReconstructedRoofs } from "./buildings/roofs.js";
 import { bindFacades, preloadFacades } from "./buildings/facades/index.js";
 import { preloadFoliageImages, freezeMatrices, createTreeSystem } from "./foliage/trees.js";
+import { createBakedTreeSystem } from "./foliage/bakedTrees.js";
 import { getWorkerPool } from "./workers/workerPool.js";
 import { chargement } from "./ui/loading.js";
 import { showViewDetails, showViewText, viewLightingParams } from "./ui/chrome.js";
@@ -111,6 +112,10 @@ function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, 
         foliageGroup.add(im);
       }
     }
+  }
+  for (const mesh of treeSystem.warmupMeshes?.() ?? []) {
+    mesh.frustumCulled = false;
+    foliageGroup.add(mesh);
   }
   warmupGroup.add(foliageGroup);
   renderer.setRenderTarget(post.imageMsaa ?? post.image);
@@ -187,8 +192,6 @@ async function init() {
     const metadataPromise = loadMetadata();
     const payloadsPromise = loadScenePayloads();
     const archChunksPromise = Promise.all([preloadFacades(), loadLandmarks()]);
-    const foliageImagesPromise = metadataPromise.then(() => preloadFoliageImages());
-
     await phaseStep("decompression", true);
     const {
       geo,
@@ -228,17 +231,21 @@ async function init() {
     applyTerrainEdits();
     addDerivedTerrainPatches(geo);
     const gridsSyncedPromise = Promise.all([activePool.syncGrids(terrainGrids, geo.roadsideTerrain), treesLoadPromise]);
+    await phaseStep("moteur");
+    const renderer = createSceneRenderer();
+    resolveAutoQuality(renderer.getContext());
+    // Baked trees (profiles with `bakedTrees`) or the leaf-card trees of the lighter ones.
+    const bakedForest = () =>
+      quality.bakedTrees ? { sun: sunDirection.toArray(), forestStep: quality.bakedTrees.forestStep } : null;
+    const foliageImagesPromise = quality.bakedTrees ? null : metadataPromise.then(() => preloadFoliageImages());
     // Kick off forestWorker surveyed tree generation immediately so it overlaps Stage 1 CPU work.
     const surveyedPromise = gridsSyncedPromise.then(() =>
       activePool.runForest("buildSurveyed", {
         lowCanopy: geo.lowCanopy,
         cupules: geo.landmarks.cupules,
+        baked: bakedForest(),
       })
     );
-
-    await phaseStep("moteur");
-    const renderer = createSceneRenderer();
-    resolveAutoQuality(renderer.getContext());
     // WebGL drawn on the CPU (hardware acceleration off, blocklisted driver, VM): no profile makes the
     // scene usable there, so say how to fix it, on the loading screen and then in a dismissible note.
     const softwareRendering = isSoftwareRenderer(qualityDetection().renderer);
@@ -251,6 +258,7 @@ async function init() {
       activePool.runForest("buildMaskedForest", {
         forestFarUrl: absAssetUrl(forestFarPath),
         forestRadius: quality.forestRadius,
+        baked: bakedForest(),
       })
     );
     // Prevent an early Stage 2 worker failure from emitting an unhandledrejection before Stage 2 awaits it.
@@ -272,7 +280,7 @@ async function init() {
       enableCameraReversedDepth(camera, true);
     }
     const cameraState = createCameraState(camera);
-    const sky = makeSky({ scene, renderer, sunDirection, terrainGrids });
+    const sky = await makeSky({ scene, renderer, sunDirection, terrainGrids });
     lighting = makeLighting({
       scene,
       renderer,
@@ -289,6 +297,7 @@ async function init() {
       sky,
       quality,
       onMsaaChange: (useMsaa) => treeSystem?.setAlphaToCoverage(useMsaa),
+      onTemporalFrame: (index) => treeSystem?.setDither?.(index),
     });
     const postWarmupPromise = post.warmup();
 
@@ -353,7 +362,8 @@ async function init() {
     captureEnvironment({ renderer, scene, sky, lighting, stageGroup });
 
     await phaseStep("batiments");
-    treeSystem = createTreeSystem({
+    treeSystem = (quality.bakedTrees ? createBakedTreeSystem : createTreeSystem)({
+      terrainUniforms: grassGround.uniforms,
       quality,
       anisotropy,
       foliage,
@@ -440,9 +450,18 @@ async function init() {
     await treeSystem.addTrees();
     treeSystem.ensureShadowCasters(WIDE_REGION, "coarse", SHADOW_CASTER_LAYERS.coarse);
     lighting.addShadowCasterRoot(treeSystem.shadowCasters);
-    lighting.setDetailHook((region) =>
-      treeSystem.ensureShadowCasters(region, "detailed", SHADOW_CASTER_LAYERS.detailed)
-    );
+    const { coarse, detailed } = SHADOW_CASTER_LAYERS;
+    if (treeSystem.bakedCasters) {
+      lighting.setDetailHook(
+        (region, pass) =>
+          pass === "near"
+            ? treeSystem.ensureShadowCasters(region, "detailed", detailed)
+            : treeSystem.ensureShadowCasters(region, "coarse", coarse),
+        { bake: coarse, mid: coarse }
+      );
+    } else {
+      lighting.setDetailHook((region) => treeSystem.ensureShadowCasters(region, "detailed", detailed));
+    }
     freezeMatrices(foliage);
     const restoreStageBindings = () => {
       bindPrimitives({ batches, architecture, ground, anisotropy, physical });
@@ -494,6 +513,7 @@ async function init() {
       viewpoints,
       governor,
       beforeRender: (moving) => {
+        post.animated = grass.active;
         grass.update(camera);
         lighting.updateShadows(camera, cameraState.viewTarget, { moving });
       },
@@ -661,6 +681,7 @@ async function init() {
               await activePool.runForest("buildSurveyed", {
                 lowCanopy: geo.lowCanopy,
                 cupules: geo.landmarks.cupules,
+                baked: bakedForest(),
               });
               treesLoadedInPool = true;
             }
@@ -710,6 +731,7 @@ async function init() {
               activePool.runForest("buildMaskedForest", {
                 forestFarUrl: absAssetUrl(forestFarPath),
                 forestRadius: quality.forestRadius,
+                baked: bakedForest(),
               });
             await treeSystem.addMaskedForestStage2(overridePromise, stage2Slice);
           };
@@ -737,6 +759,10 @@ async function init() {
           stageGroup.updateMatrixWorld(true);
           lighting.invalidateShadows();
           grass.invalidate();
+          grass
+            .prewarm()
+            .then(() => loop.invalidate())
+            .catch(() => {});
           treeSystem.updateTreeLevels(camera);
           contextBuildings.updateContextBuildings(camera);
           activePool?.terminate();
@@ -788,8 +814,7 @@ async function init() {
         lighting.updateShadows(camera, cameraState.viewTarget);
         post.moving = false;
         post.scale = 1;
-        post.aoImmediate = true;
-        post.render();
+        post.settle();
         return renderer.domElement.toDataURL("image/png");
       },
       pose: (position, target, fov = 50, cameraUp = [0, 1, 0]) => {

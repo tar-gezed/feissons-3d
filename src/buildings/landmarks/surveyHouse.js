@@ -142,7 +142,8 @@ export function addSurveyHouse(ctx = null) {
     }
   }
   const f=facades[0],fval=u=>u-wLeft;
-  const woodFrame=0xb3865d,shutterWood=0x9c6545;
+  // Drone photo DJI_0134: varnished orange frames, shutters stained like the cladding.
+  const woodFrame=0xd08a54,shutterWood=0x8a5038;
   function glazed(e,center,h0,h1,width,pairs=1){
     const y=(h0+h1)/2,ht=h1-h0;
     fixtureBox(e,"timber",center,y,.044,width+.135,ht+.12,.135,woodFrame);
@@ -151,7 +152,7 @@ export function addSurveyHouse(ctx = null) {
     for(let j=1;j<pairs;j++)fixtureBox(e,"timber",center-width/2+width*j/pairs,y,.15,.054,ht,.061,woodFrame);
   }
   function shutter(e,center,y,ww,hh,side){
-    fixtureBox(e,"timber",center,y,.15,ww,hh,.108,0xba875f);
+    fixtureBox(e,"timber",center,y,.15,ww,hh,.108,0x9c6248);
     for(const q of [-.26,-.08,.11,.29])fixtureBox(e,"timber",center+ww*q,y,.21,.019,hh*.97,.019,0x846047);
     for(const t of [-.36,.34])fixtureBox(e,"timber",center,y+t*hh,.191,ww,.081,.065,shutterWood);
     beam("timber",e.at(center-ww*.43,y-hh*side*.38,.193),e.at(center+ww*.43,y+hh*side*.38,.193),.069,shutterWood,false,.049);
@@ -170,6 +171,21 @@ export function addSurveyHouse(ctx = null) {
     glazed(f,fval(center),h0,h1,w,panels);
     if(name==="terraceWindow")for(const side of [-1,1])shutter(f,fval(center+side*(w*.5+.34)),(h1+h0)/2,.63,h1-h0+.10,side);
     if(name==="terraceDoor")fixtureBox(f,"paint",fval(center),h1+.104,.20,w+.17,.13,.16,0xd8d4bf);
+  }
+  // Boulders left showing in the roughcast of the ground floor: width along the façade, height, size.
+  for(const [w,y,rw,rh,shade] of [[.53,7.47,.18,.09,0x8d8468],[1.38,7.00,.19,.13,0x6f6a5f],[4.77,7.51,.15,.12,0x8a8050],[6.31,7.27,.19,.14,0x787646],[8.89,7.05,.21,.13,0x6a6350]]){
+    const rim=Array.from({length:9},(_,k)=>{
+      const a=k/9*Math.PI*2,r=.84+.16*Math.sin(k*2.7+w*5);
+      return [w+Math.cos(a)*rw*r,y+Math.sin(a)*rh*r];
+    });
+    const tint=color(shade),center=f.at(w+rw*.1,y+rh*.12,.036);
+    const inner=rim.map(([x,h])=>f.at(w+(x-w)*.72,y+(h-y)*.72,.03));
+    const outer=rim.map(([x,h])=>f.at(x,h,-.01));
+    for(let k=0;k<9;k++){
+      const n=(k+1)%9;
+      batches.paint.tri(center,inner[k],inner[n],tint,[[0,0],[1,0],[1,1]]);
+      batches.paint.quad(inner[k],outer[k],outer[n],inner[n],tint,[[0,0],[1,0],[1,1],[0,1]]);
+    }
   }
   // Wooden bench/chest below the terrace window on the South facade
   localBox("timber",3.82,-.24,8.16,1.52,.44,.52,0x765038);

@@ -18,14 +18,22 @@ if(nearCover>0.)mask=mix(mask,groundMask(uLand2,xz,uBox2,dx,dy).rgb,nearCover);
 // Use the smoothed mesh normal so grass banks do not inherit triangle-shaped rock patches.
 vec3 vertical=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
 float slope=1.-abs(dot(normalize(vNormal),vertical));
-#ifdef USE_WIDE_PATCHES_TEX
+#ifdef GROUND_LAYERS
+// Three scales of the tone layer, turned against each other: no visible period.
+mat2 turn=mat2(.829,.559,-.559,.829);
+vec2 dxT=turn*dx,dyT=turn*dy;
+vec4 tones0=groundLayer(1.,xz*.0019,dx*.0019,dy*.0019);
+vec4 tones1=groundLayer(1.,turn*xz*.0131+.37,dxT*.0131,dyT*.0131);
+vec4 tones2=groundLayer(1.,xz*.083+.71,dx*.083,dy*.083);
+float wide=tones0.r*.62+tones1.a*.38,patches=tones1.g*.55+tones2.r*.45;
+#elif defined(USE_WIDE_PATCHES_TEX)
 float wide=texture2D(uWidePatches,xz*0.0005625).r;
 float patches=texture2D(uWidePatches,xz*0.00666667).g;
 #else
 float wide=fbm2(xz*.018), patches=fbm2(xz*.16);
 #endif
+float forest0=mask.r;
 float detail=1.-smoothstep(80.,440.,distance(cameraPosition,vWorld));
-vec3 grass=mix(vec3(.088,.158,.038),vec3(.178,.240,.070),smoothstep(.23,.77,wide*.65+patches*.35));
 float grassCover=smoothstep(.24,.88,mask.g);
 float toneEdge=smoothstep(0.,24.,edge(xz,uMeadowBox))*grassCover;
 // DataTexture rows run north to south, the same direction as scene z.
@@ -35,17 +43,47 @@ vec2 fieldTone=vec2(.5);
 if(toneEdge>0.){
   fieldTone=mix(fieldTone,textureGrad(uMeadowTone,fieldUV,dx/fieldSize,dy/fieldSize).rg,toneEdge);
 }
-float meadowWet=smoothstep(.22,.77,wide*.59+patches*.41);
-vec3 meadow=mix(vec3(.080,.164,.036),vec3(.160,.230,.060),meadowWet);
-meadow=mix(meadow,vec3(.226,.226,.082),smoothstep(.38,.86,fieldTone.g)*.35);
-meadow*=1.+(fieldTone.r-.5)*.45;
-grass=mix(grass,meadow,grassCover*.96);
+// Dryness: slow tones, the sun's side of the slopes, the photographed tone of the village meadows.
+float sunny=dot(inverseTransformDirection(normalize(vNormal),viewMatrix),uSun);
+float dryness=wide*.50+patches*.34+(sunny-.6)*.35+.06;
+float lush=0.;
+#ifdef GROUND_LAYERS
+if(grassCover>0.){
+  vec3 parcel=meadowParcels(xz,(tones1.rg-.5)*.16+(tones0.gr-.5)*.5)*mix(vec3(1.),vec3(.45,1.,.4),toneEdge);
+  dryness+=(parcel.x-.5)*.46*grassCover;
+  lush=smoothstep(.70,.95,1.-parcel.x)*.55*grassCover*(1.-toneEdge*.7);
+  // Windrows left by the mower, softened far away.
+  dryness+=parcel.y*.055*grassCover*(1.-smoothstep(150.,900.,distance(cameraPosition,vWorld)));
+  dryness+=parcel.z*.10*grassCover;
+}
+dryness+=(tones2.b-.5)*.16;
+#endif
+dryness=mix(dryness,.18+fieldTone.g*.72+(patches-.5)*.30,toneEdge*.7);
+vec3 grass=meadowColor(dryness,lush);
+grass*=1.+(fieldTone.r-.5)*.55*toneEdge;
+grass=mix(grass,alpineTurf(patches),smoothstep(1650.,2050.,altitude+(wide-.5)*300.));
 // Sward detail (groundGrains, 2.38 m tile): tussocks from the same blades sampled 9x coarser,
 // then dead blades. Mipmapping fades both to the mean colour with distance.
 vec4 sward=texture2D(uGroundDetail,xz*.047+vec2(patches,wide)*.61)-.5;
 float deadBlades=smoothstep(.05,.45,sward.a*.7+(fieldTone.g-.5)*.4+(patches-.5)*.3);
 grass=mix(grass,grass*vec3(1.30,1.06,1.05)+vec3(.012,.008,.004),deadBlades*.4);
 grass*=1.+sward.g*.34;
+#ifdef GROUND_LAYERS
+// The sward itself, blade by blade, over a second reading turned and three times larger.
+vec2 swardSlope=vec2(0.);
+if(grassCover+forest0>0.){
+  vec4 s0=groundLayer(4.,xz*.47,dx*.47,dy*.47);
+  vec2 xr=turn*xz*.151+.23;
+  vec4 s1=groundLayer(4.,xr,dxT*.151,dyT*.151);
+  float straw=(s0.a-.5)*.62+(s1.a-.5)*.45;
+#ifndef TERRAIN_ALBEDO_BAKE
+  grass=mix(grass,vec3(.330,.262,.130),clamp(straw*1.15*smoothstep(.10,.55,dryness),0.,.55));
+  grass=mix(grass,grass*vec3(.72,1.02,.62),clamp(-straw*.95,0.,.5));
+  grass*=(1.+(s0.r-.5)*1.25)*(1.+(s1.r-.5)*.72);
+#endif
+  swardSlope=(s0.gb-.5)*.95+((s1.gb-.5)*.55)*turn;
+}
+#endif
 // Seen from above, the thatch and soil between the blades show: the sward looks olive and paler
 // (drone photos). At grazing angles only the blade sides do: deep green (Street View).
 float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
@@ -53,7 +91,7 @@ float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
 // The 3D grass bake (foliage/grass.js) wants the blades' colour, seen from the side.
 topDown=0.;
 #endif
-grass=mix(grass,mix(vec3(dot(grass,vec3(.30,.59,.11))),grass,.5)*vec3(1.10,1.,.95)+vec3(.010,.008,.010),topDown*.75);
+grass=mix(grass*vec3(.90,1.02,.86),grass*vec3(1.08,1.,1.02)+vec3(.006,.004,.004),topDown);
 float forest=smoothstep(.12,.64,mask.r);
 // Forest floor. The IGN forest polygons also take in clearings, edges and open larch woods, where
 // the photos show grass between the trees (the canopy and its baked shadows darken the rest): a
@@ -62,19 +100,35 @@ float forest=smoothstep(.12,.64,mask.r);
 // of the drone photos (terrainFar.glsl takes the far end).
 float needles=smoothstep(.40,.90,patches)*.5;
 float woodsAway=smoothstep(120.,900.,distance(cameraPosition,vWorld));
-vec3 forestFloor=mix(grass*mix(vec3(.84,.90,.78),vec3(.50,.58,.44),woodsAway),vec3(.118,.104,.058),needles*(1.-woodsAway*.6));
+vec3 forestFloor=mix(grass*mix(vec3(.66,.74,.56),vec3(.34,.40,.28),woodsAway),mix(vec3(.128,.092,.050),vec3(.045,.042,.022),woodsAway),needles);
 vec3 surface=mix(grass,forestFloor,forest*.92);
 float strata=sin(vWorld.y*.61+xz.x*.072+xz.y*.034+(wide-.5)*7.)*.5+.5;
-vec3 rock=mix(vec3(.172,.161,.142),vec3(.319,.301,.266),patches*.54+strata*.28);
+vec3 rock=rockColor(patches*.54+strata*.28);
 float villageBanks=1.-smoothstep(0.,300.,-edge(xz,uRoadVillageBox));
 float rockThreshold=mix(.165,.34,villageBanks);
 float cliffs=smoothstep(rockThreshold,rockThreshold+.345,slope+patches*.105)
   *(1.-forest*.61)*(1.-villageBanks*.46);
+float alpine=smoothstep(2150.,2700.,altitude+(patches-.5)*500.);
+#ifdef GROUND_LAYERS
+// Fractured beds on the steep faces, mapped along the two vertical planes.
+vec3 rockSlope=vec3(0.);
+if(cliffs+alpine>.01){
+  vec3 wn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));
+  float side=smoothstep(.35,.65,wn.x/(wn.x+wn.z+1e-4));
+  vec2 ru=mix(xz.xy,xz.yx,step(.5,side));
+  vec2 rp=vec2(ru.x,vWorld.y*1.15+ru.y*.35)*.055;
+  vec4 r0=groundLayer(2.,rp,dFdx(rp),dFdy(rp));
+  vec4 r1=groundLayer(2.,rp*.173+.31,dFdx(rp)*.173,dFdy(rp)*.173);
+  rock=rockColor(r0.r*.42+r1.r*.38+strata*.12)*mix(.52,1.12,r0.a)*mix(.74,1.08,r1.a);
+  // Lichen and turf hold on to the ledges.
+  rock=mix(rock,grass*.72,smoothstep(.52,.85,tones1.g+r0.a*.18)*.45*(1.-alpine*.6));
+  rockSlope=vec3((r0.gb-.5)*1.3+(r1.gb-.5)*1.1,1.);
+}
+#endif
 surface=mix(surface,rock,cliffs);
-float alpine=smoothstep(1810.,2760.,altitude)*smoothstep(.27,.69,wide);
 surface=mix(surface,rock,alpine*.83);
-float snow=smoothstep(2550.,3060.,altitude)*(1.-smoothstep(.27,.62,slope))*smoothstep(.22,.72,wide);
-surface=mix(surface,vec3(.71,.75,.75),snow*.78);
+float snow=snowCover(altitude,slope,-inverseTransformDirection(normalize(vNormal),viewMatrix).z,wide*.5+patches*.5);
+surface=mix(surface,vec3(.80,.83,.87),snow);
 // BD TOPO carriageway widths at landscape scale; photo-traced margins near the village.
 // Alpha stores total coverage. Subtract the three visible channels for concrete.
 float coreRoadCover=smoothstep(0.,24.,edge(xz,uRoadCoreBox));
@@ -132,8 +186,8 @@ if(roads){
   vec3 asphalt=asphaltColor(patches,wear,grains,roadWear,margin,verge);
   vec3 trail=mix(vec3(.205,.168,.118),vec3(.330,.290,.222),patches*.65+wear*.35);
   trail=mix(trail,roadSurface,margin*(.18+.35*wear));
-  vec3 gravel=mix(vec3(.262,.246,.210),vec3(.400,.380,.330),patches*.65+wear*.35);
-  vec3 concrete=mix(vec3(.244,.242,.221),vec3(.333,.324,.296),patches*.65+wear*.35);
+  vec3 gravel=mix(vec3(.205,.190,.160),vec3(.310,.292,.250),patches*.65+wear*.35);
+  vec3 concrete=mix(vec3(.195,.193,.178),vec3(.268,.261,.238),patches*.65+wear*.35);
   surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail*(1.+grains.r*.9)+
     weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.r*.40);
 }

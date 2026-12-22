@@ -31,17 +31,16 @@ import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.
 const TILE = 4;
 const SECTOR = 3; // tiles per sector side (12 m)
 const FULL = 4;
-const RADIUS = 40;
-const DENSITY = 420; // blades per m2 near the camera
 const MAX_HEIGHT_ABOVE_GROUND = 32; // camera height above which the blades are hidden
-// The bake holds the blade disc wherever the camera is between two bakes (12.5 cm texels).
-const BAKE_SPAN = 120;
-const BAKE_SIZE = 960;
+const BAKE_TEXEL = 0.125;
 const BAKE_SNAP = 4;
 const BAKE_MOVE = 12;
 const BLOCK_HEIGHT = 1.2; // anything whose underside is lower than this above the ground blocks blades
 
-function buildGeometry() {
+// Quality option `grassBlades`: disc radius (m), blades per m2 near the camera, tallest blade (m).
+export const GRASS_DEFAULTS = { radius: 40, density: 420, height: 0.26 };
+
+function buildGeometry({ radius: RADIUS, density: DENSITY }) {
   const reach = Math.ceil((RADIUS + TILE) / TILE);
   const perTile = Math.round(DENSITY * TILE * TILE);
   // One random pattern of blades in a tile, sorted by rank.
@@ -150,7 +149,7 @@ varying float vGrassT;
 float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 `;
 
-const grassTransform = (alpineShadeAt) => /* glsl */ `
+const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /* glsl */ `
 {
   const float TILE = ${TILE.toFixed(1)};
   vec2 tileId = floor(uGrassOrigin / TILE) + aTile;
@@ -178,7 +177,7 @@ const grassTransform = (alpineShadeAt) => /* glsl */ `
   // at the road edges, none on roads, rock or snow.
   float amount = albedo.a;
   float cover = step(gHash(xz * 3.71 + 1.3), amount) * smoothstep(.12, .3, amount) * step(.99, surface.a) * free * inside;
-  float height = mix(.07, .26, h0 * h0) * (.8 + .4 * h2) * mix(.75, 1., amount) * cover * keep * radial;
+  float height = mix(${(HEIGHT * 0.27).toFixed(3)}, ${HEIGHT.toFixed(3)}, h0 * h0) * (.8 + .4 * h2) * mix(.75, 1., amount) * cover * keep * radial;
   // Width grows with the distance as the density falls, to keep the cover.
   float width = mix(.007, .012, h1) * (1. + dist * .1);
   float facing = h1 * 6.2832;
@@ -212,9 +211,13 @@ ${alpineShadeAt("transformed.xz")}
 export function createGrass({ renderer, quality, grassGround, landscape, terrainMaterial, blockers, parent }) {
   const supported = renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float");
   if (!supported) {
-    return { update: () => false, invalidate() {}, get active() { return false; } };
+    return { update: () => false, prewarm: () => Promise.resolve(), invalidate() {}, get active() { return false; } };
   }
   const reversed = isReversedDepth(renderer);
+  const options = { ...GRASS_DEFAULTS, ...(typeof quality.grassBlades === "object" ? quality.grassBlades : {}) };
+  // The bake holds the blade disc wherever the camera is between two bakes.
+  const BAKE_SPAN = 2 * (options.radius + BAKE_MOVE + BAKE_SNAP * 2);
+  const BAKE_SIZE = BAKE_SPAN / BAKE_TEXEL;
   const rtOptions = {
     type: T.HalfFloatType,
     format: T.RGBAFormat,
@@ -271,7 +274,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
   blockScene.matrixWorldAutoUpdate = false;
   blockScene.overrideMaterial = blockMaterial;
 
-  const { geometry, blades, sectors } = buildGeometry();
+  const { geometry, blades, sectors } = buildGeometry(options);
   const uniforms = {
     ...grassGround.uniforms,
     uGrassOrigin: { value: new T.Vector2() },
@@ -287,7 +290,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
       key: "grass blades",
       uniforms,
       vertex: grassGround.alpineVertex + grassVertex,
-      transform: grassTransform(grassGround.alpineShadeAt),
+      transform: grassTransform(grassGround.alpineShadeAt, options),
       declarations: grassGround.sunBakeDeclarations + "varying vec3 vGrassColor;\nvarying float vGrassT;\nvarying vec2 vAlpineShade;\n",
       colorFragment: "diffuseColor.rgb=vGrassColor*mix(.50,1.,smoothstep(0.,.75,vGrassT));",
       // Both faces take the blade's normal: three.js flips it on back faces.
@@ -352,16 +355,15 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
     renderer.render(scene, bakeCamera);
   }
 
-  function rebake(cx, cz) {
-    const baseY = ground(cx, cz);
+  // Proxies of the near terrain meshes on view, sharing their geometry.
+  function terrainProxies() {
     const albedoMaterial = grassGround.makeAlbedoMaterial();
-    // Proxies of the near terrain meshes on view, sharing their geometry.
     bakeScene.clear();
     const terrain = [];
     landscape.traverse((m) => {
       if (m.isMesh && m.visible && m.material === terrainMaterial) terrain.push(m);
     });
-    const proxies = terrain.map((m) => {
+    return terrain.map((m) => {
       const p = new T.Mesh(m.geometry, albedoMaterial);
       p.matrixAutoUpdate = false;
       p.matrixWorldAutoUpdate = false;
@@ -370,6 +372,34 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
       bakeScene.add(p);
       return p;
     });
+  }
+
+  // Compiles the bake's shaders in the background, then draws the blades in one frame while the
+  // loading message is still up: the first descent to the ground used to stop for about 300 ms while
+  // the driver built the shaders and received the buffers.
+  function prewarm() {
+    if (!quality.grassBlades || !renderer.compileAsync) return Promise.resolve();
+    const target = renderer.getRenderTarget();
+    const pending = [];
+    try {
+      const proxies = terrainProxies();
+      renderer.setRenderTarget(albedoRT);
+      pending.push(renderer.compileAsync(bakeScene, bakeCamera));
+      for (const p of proxies) p.material = heightMaterial;
+      renderer.setRenderTarget(heightRT);
+      pending.push(renderer.compileAsync(bakeScene, bakeCamera));
+    } finally {
+      bakeScene.clear();
+      renderer.setRenderTarget(target);
+    }
+    return Promise.all(pending).then(() => {
+      warming = true;
+    });
+  }
+
+  function rebake(cx, cz) {
+    const baseY = ground(cx, cz);
+    const proxies = terrainProxies();
     saved.target = renderer.getRenderTarget();
     renderer.getClearColor(saved.color);
     saved.alpha = renderer.getClearAlpha();
@@ -404,19 +434,23 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
   }
 
   let active = false;
+  let warming = false;
   // Called before each frame. Returns whether the blades are drawn (and so animated).
   function update(camera, now = performance.now()) {
     const p = camera.position;
     active = Boolean(quality.grassBlades) && p.y - ground(p.x, p.z) < MAX_HEIGHT_ABOVE_GROUND;
-    mesh.visible = active;
-    if (!active) return false;
+    const warm = warming && !active;
+    warming = false;
+    mesh.visible = active || warm;
+    if (!mesh.visible) return false;
     const cx = Math.round(p.x / BAKE_SNAP) * BAKE_SNAP;
     const cz = Math.round(p.z / BAKE_SNAP) * BAKE_SNAP;
     if (bake.dirty || Math.hypot(p.x - bake.x, p.z - bake.z) > BAKE_MOVE) rebake(cx, cz);
     uniforms.uGrassOrigin.value.set(Math.floor(p.x / TILE) * TILE + TILE / 2, Math.floor(p.z / TILE) * TILE + TILE / 2);
     uniforms.uGrassTime.value = (now / 1000) % 3600;
     cullSectors(camera);
-    return true;
+    if (warm) for (const m of sectorMeshes) m.visible = true;
+    return active;
   }
 
   // Draws only the sectors whose box (bent blades included) is in the camera's field of view.
@@ -447,6 +481,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
     mesh,
     blades,
     update,
+    prewarm,
     // The terrain or the buildings changed (Stage 2, context buildings): bake again.
     invalidate() {
       bake.dirty = true;

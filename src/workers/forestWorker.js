@@ -1,5 +1,6 @@
 import { clamp, smooth, terrainGrids, setGridContext, ground } from "../world/terrainMath.js";
 import { fetchWithRetry } from "../world/fetchBinary.js";
+import { createCanopyMap, describeTree, packForest } from "../foliage/forestLayout.js";
 
 const TREE_TILE = 230;
 const TREE_MEGA = 4;
@@ -20,6 +21,21 @@ const noise = (x) => {
 const srgbToLinear = (c) =>
   c <= 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4);
 
+// Records of unknown kind (2) are a mix of larch, spruce and broadleaf.
+const treeType = (x, z, rawType) => {
+  if (rawType !== 2) return rawType;
+  const mixVal = noise(x * 0.753 + z * 1.261);
+  return mixVal < 0.35 ? 2 : mixVal < 0.68 ? 0 : 1;
+};
+
+// The baked trees show what stands on the slope: larch is rare below 1300 m, common near the treeline.
+const bakedTreeType = (x, z, rawType) => {
+  const type = treeType(x, z, rawType);
+  const altitude = ground(x, z) + 1200;
+  if (type !== 2 || noise(x * 1.31 - z * 0.87) < 0.12 + 0.8 * smooth(1300, 1800, altitude)) return type;
+  return noise(x * 0.31 + z * 0.47) < 0.3 + 0.5 * smooth(900, 1400, altitude) ? 0 : 1;
+};
+
 const hexLinear = (hex) => [
   srgbToLinear(((hex >> 16) & 255) / 255),
   srgbToLinear(((hex >> 8) & 255) / 255),
@@ -32,6 +48,8 @@ const TINT_DECID = hexLinear(0xe8e3ba);
 const TINT_SPRUCE = hexLinear(0xdae8cf);
 
 let workerTrees = null;
+// Canopy of the surveyed trees, kept for the masked forest that surrounds them (baked trees only).
+let workerCanopy = null;
 const surveyedTileCounts = new Map();
 
 export function decodeTreesAndCanopy(treesBuf, treesHeader, canopyBuf, treeCanopyHeader) {
@@ -219,11 +237,16 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
 
     if (type === "buildSurveyed") {
       if (!workerTrees) throw new Error("Trees not loaded in forestWorker");
-      const { lowCanopy, cupules } = payload;
+      const { lowCanopy, cupules, baked } = payload;
       const tiles = new Map();
+      const bakedTrees = [];
       surveyedTileCounts.clear();
 
       const place = (x, z, h, rawType, major, minor, bearing) => {
+        if (baked) {
+          bakedTrees.push(describeTree(x, z, ground(x, z) - 0.12, h * 1.035, bakedTreeType(x, z, rawType), major, minor));
+          return;
+        }
         const tx = Math.floor(x / TREE_TILE);
         const tz = Math.floor(z / TREE_TILE);
         const tileKey = tx + "," + tz;
@@ -240,8 +263,7 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
           };
           tiles.set(tileKey, tile);
         }
-        const mixVal = noise(x * 0.753 + z * 1.261);
-        const t = rawType === 2 ? (mixVal < 0.35 ? 2 : mixVal < 0.68 ? 0 : 1) : rawType;
+        const t = treeType(x, z, rawType);
         tile.items.push([x, z, h, t, major, minor, bearing]);
       };
 
@@ -255,11 +277,19 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
         const shrub = i >= treesLen;
         if (Math.hypot(x - rockX, z - rockZ) < 2.3 || Math.hypot(x + 487.6, z + 677.5) < 8.6) continue;
         const near = Math.hypot(x + 36, z - 35) < 1000;
-        const cell = shrub ? 2.8 : near ? (major ? 4 : 6) : 10.5;
+        const cell = shrub ? 2.8 : baked ? (near ? 3.6 : 4.6) : near ? (major ? 4 : 6) : 10.5;
         const key = cell + ":" + Math.floor(x / cell) + "," + Math.floor(z / cell);
         if (crownOccupancy.has(key)) continue;
         crownOccupancy.add(key);
         place(x, z, h, rawType, major, minor, bearing);
+      }
+
+      if (baked) {
+        workerCanopy = createCanopyMap();
+        for (const tree of bakedTrees) workerCanopy.add(tree);
+        const { megas, transfer } = packForest(bakedTrees, workerCanopy, baked.sun);
+        self.postMessage({ id, ok: true, result: { megas } }, transfer);
+        return;
       }
 
       for (const [tileKey, tile] of tiles) {
@@ -273,7 +303,7 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
 
     if (type === "buildMaskedForest") {
       if (!workerTrees) throw new Error("Trees not loaded in forestWorker");
-      const { forestFarUrl, forestRadius } = payload;
+      const { forestFarUrl, forestRadius, baked } = payload;
       if (!forestFarUrl || !forestRadius) {
         self.postMessage({ id, ok: true, result: { megas: [] } });
         return;
@@ -316,11 +346,23 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
 
       const [bx0, bz0, bx1, bz1] = terrainGrids.get("far").box;
       const R = forestRadius;
-      const step = 24;
+      const step = baked?.forestStep ?? 24;
       const random = seedRandom(5150);
       const tiles = new Map();
+      const bakedTrees = [];
 
       const place = (x, z, h, rawType) => {
+        if (baked) {
+          // Broadleaf in the valley, conifers higher up, in stands; trees shrink towards the treeline.
+          const y = ground(x, z);
+          const altitude = y + 1200;
+          const stand = Math.sin(x * 0.0061 + Math.sin(z * 0.0047) * 1.7) * Math.cos(z * 0.0072 - x * 0.0023);
+          const conifer = clamp((altitude - 760) / 620 + stand * 0.35 + (rawType === 1 ? -0.12 : 0.12));
+          const pick = noise(x * 0.753 + z * 1.261);
+          const type = pick < conifer ? (noise(x * 1.7 + z * 0.61) < 0.02 + 0.3 * smooth(1300, 1900, altitude) ? 2 : 0) : 1;
+          bakedTrees.push(describeTree(x, z, y - 0.15, h * 1.035 * (1 - 0.45 * smooth(1650, 2150, altitude)), type, 0, 0));
+          return;
+        }
         const tx = Math.floor(x / TREE_TILE);
         const tz = Math.floor(z / TREE_TILE);
         const tileKey = tx + "," + tz;
@@ -337,8 +379,7 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
           };
           tiles.set(tileKey, tile);
         }
-        const mixVal = noise(x * 0.753 + z * 1.261);
-        const t = rawType === 2 ? (mixVal < 0.35 ? 2 : mixVal < 0.68 ? 0 : 1) : rawType;
+        const t = treeType(x, z, rawType);
         tile.items.push([x, z, h, t, 0, 0, 0]);
       };
 
@@ -364,9 +405,13 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
         }
       }
 
-      const { megas, transfer } = buildMegasFromTiles(tiles, false);
+      if (baked) for (const tree of bakedTrees) workerCanopy.add(tree);
+      const { megas, transfer } = baked
+        ? packForest(bakedTrees, workerCanopy, baked.sun)
+        : buildMegasFromTiles(tiles, false);
       // Free cached trees & grids in forestWorker now that Stage 2 forest is built.
       workerTrees = null;
+      workerCanopy = null;
       terrainGrids.clear();
       setGridContext(null);
       self.postMessage({ id, ok: true, result: { megas } }, transfer);

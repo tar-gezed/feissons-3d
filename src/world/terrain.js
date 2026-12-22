@@ -6,6 +6,8 @@ import { releaseOnUpload, splitIntoTilesAsync } from "../buildings/batch.js";
 import { physical } from "../materials/materials.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
+import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
+import { groundLayersUniform, loadTextureArray } from "../core/textureArray.js";
 import terrainDeclGLSL from "../shaders/terrainDecl.glsl?raw";
 import terrainFragGLSL from "../shaders/terrainFrag.glsl?raw";
 import terrainFarGLSL from "../shaders/terrainFar.glsl?raw";
@@ -221,12 +223,16 @@ export function terrainFarMaterial({
   alpineMid,
   alpineFar,
   microRelief,
+  groundLayers = null,
+  relief = null,
   terrainShaderMode = quality.terrainShaderMode,
 }) {
   const isFast = terrainShaderMode === "fast";
   const farDeclarations = [
     isFast ? "#define USE_WIDE_PATCHES_TEX" : "",
     glslNoise,
+    groundLayers ? "#define GROUND_LAYERS\nuniform sampler2D uReliefFar,uReliefMid;" : "",
+    groundTonesGLSL,
     "uniform sampler2D uLand0,uLandFar,uWidePatches,uAlpineMid,uAlpineFar,uMicroRelief;",
     "uniform vec4 uBox0,uBoxFar;",
     "float edge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}",
@@ -242,7 +248,13 @@ export function terrainFarMaterial({
     .join("\n");
   const farNormalMaps = isFast
     ? ""
-    : [
+    : groundLayers
+      ? [
+        "vec3 fx=(viewMatrix*vec4(1.,0.,0.,0.)).xyz,fz=(viewMatrix*vec4(0.,0.,1.,0.)).xyz;",
+        "vec2 fSlope=carve+crownSlope*forest*canopyShown;",
+        "normal=normalize(normal-(fx*fSlope.x+fz*fSlope.y)*max(dot(normal,vertical),.3)*(1.-snow*.35));",
+      ].join("\n")
+      : [
         "vec3 mrFar=texture2D(uMicroRelief,vWorld.xz*0.025).rgb;",
         "vec2 dHF=-((mrFar.rg-0.5)*2.0);",
         "vec3 wxFar=(viewMatrix*vec4(1.,0.,0.,0.)).xyz;",
@@ -254,7 +266,7 @@ export function terrainFarMaterial({
   return physical(
     { color: 0xffffff, roughness: 0.98 },
     {
-      key: isFast ? "terrain far fast" : "terrain far",
+      key: (isFast ? "terrain far fast" : "terrain far") + (groundLayers ? " layers" : ""),
       uniforms: {
         uLand0: { value: landMid },
         uBox0: { value: new T.Vector4(...geo.texturesBox.landMid) },
@@ -264,6 +276,9 @@ export function terrainFarMaterial({
         uAlpineMid: { value: alpineMid },
         uAlpineFar: { value: alpineFar },
         uMicroRelief: { value: microRelief },
+        uGroundLayers: groundLayersUniform,
+        uReliefFar: { value: relief?.[0] ?? null },
+        uReliefMid: { value: relief?.[1] ?? null },
       },
       declarations: farDeclarations,
       fragment: terrainFarGLSL,
@@ -287,6 +302,8 @@ export async function terrainMaterial({
   terrainShaderMode = quality.terrainShaderMode,
   renderer = null,
 }) {
+  // Desktops with the full shader: tiling ground layers in one texture array, carved mountain relief.
+  const layered = quality.groundLayers && terrainShaderMode !== "fast" && Boolean(renderer);
   const [
     wearAtlas,
     wearIndex,
@@ -301,6 +318,8 @@ export async function terrainMaterial({
     alpineFar,
     microRelief,
     grassBlades,
+    groundLayers,
+    relief,
   ] = await Promise.all([
     loadDecodedTexture(assetUrl(roadDetail.atlas)),
     loadDecodedTexture(assetUrl(roadDetail.index)),
@@ -315,6 +334,13 @@ export async function terrainMaterial({
     loadAlpineTexture("assets/textures/alpine_far.webp", anisotropy, renderer),
     loadMicroReliefTexture(anisotropy, renderer),
     loadGrassBlades(),
+    layered ? loadTextureArray(renderer, [0, 1, 2, 3, 4, 5].map((i) => `assets/textures/ground_layer_${i}.webp`), {
+          colorSpace: T.NoColorSpace,
+          size: 1024,
+          wrap: T.RepeatWrapping,
+          anisotropy: anisotropy(8),
+        }) : null,
+    layered ? Promise.all(["far", "mid"].map((k) => loadAlpineTexture(`assets/textures/relief_${k}.webp`, anisotropy, renderer))) : null,
   ]);
   wearAtlas.flipY = true;
   wearAtlas.colorSpace = T.NoColorSpace;
@@ -336,6 +362,7 @@ export async function terrainMaterial({
 
   const names = ["landMid", "landCore", "landVillage"];
   const forestFarTexture = forestFar;
+  groundLayersUniform.value = groundLayers;
   const groundDetail = groundDetailTexture(anisotropy, grassBlades);
   renderer?.initTexture(groundDetail);
   const roadDetailUniforms = {
@@ -359,6 +386,7 @@ export async function terrainMaterial({
     uAlpineMid: { value: alpineMid },
     uAlpineFar: { value: alpineFar },
     uMicroRelief: { value: microRelief },
+    uGroundLayers: groundLayersUniform,
     ...sunBakeUniforms,
   };
   for (let i = 0; i < names.length; i++) {
@@ -373,7 +401,13 @@ export async function terrainMaterial({
   const sunBakeDeclarations =
     sunBakeGLSL + (quality.detailShadowFollow === "continuous" ? "#define ALPINE_SUN_BAKE_DETAIL\n" : "");
   const declarations =
-    (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") + sunBakeDeclarations + glslNoise + asphaltGLSL + terrainDeclGLSL;
+    (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") +
+    (groundLayers ? "#define GROUND_LAYERS\n" : "") +
+    sunBakeDeclarations +
+    glslNoise +
+    groundTonesGLSL +
+    asphaltGLSL +
+    terrainDeclGLSL;
   const normalMaps = isFast
     ? [
         "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.18).rgb;",
@@ -386,17 +420,34 @@ export async function terrainMaterial({
         "normal=normalize(normal-tgT*tMicroStrength);",
       ].join("\n")
     : [
-        "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.14).rgb;",
-        "vec3 mr1=texture2D(uMicroRelief,vWorld.xz*0.55).rgb;",
+        ...(groundLayers
+          ? [
+              "vec3 mr0=groundLayer(0.,xz*0.047,dx*0.047,dy*0.047).rgb;",
+              "vec3 mr1=groundLayer(0.,xz*0.31,dx*0.31,dy*0.31).rgb;",
+            ]
+          : [
+              "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.14).rgb;",
+              "vec3 mr1=texture2D(uMicroRelief,vWorld.xz*0.55).rgb;",
+            ]),
         "vec2 dH=-((mr0.rg-0.5)*1.3+(mr1.rg-0.5)*0.9*tMicroDetail);",
-        "float mrAo=smoothstep(0.66,0.86,mr0.b*0.7+mr1.b*0.3);",
-        "tMicroAO=mix(0.92,1.0,mix(mrAo,1.0,tMicroRoad*0.85));",
+        groundLayers ? "float mrAo=smoothstep(0.10,0.75,mr0.b*0.6+mr1.b*0.4);" : "float mrAo=smoothstep(0.66,0.86,mr0.b*0.7+mr1.b*0.3);",
+        `tMicroAO=mix(${groundLayers ? "0.74" : "0.92"},1.0,mix(mrAo,1.0,tMicroRoad*0.85));`,
         "float tMicroStrength=(0.20+0.20*tMicroCliff)*(1.0-tMicroRoad*0.85);",
         "vec3 wxT=(viewMatrix*vec4(1.,0.,0.,0.)).xyz;",
         "vec3 wzT=(viewMatrix*vec4(0.,0.,1.,0.)).xyz;",
         "vec3 gT=wxT*dH.x+wzT*dH.y;",
         "vec3 tgT=gT-normal*dot(gT,normal);",
         "normal=normalize(normal-tgT*tMicroStrength);",
+        ...(groundLayers
+          ? [
+              "normal=normalize(normal-((viewMatrix*vec4(1.,0.,0.,0.)).xyz*swardSlope.x+(viewMatrix*vec4(0.,0.,1.,0.)).xyz*swardSlope.y)*(1.-roadCover)*(1.-cliffs)*(1.-snow)*.7);",
+              // Rock faces: relief along the face, across and up.
+              "if(rockSlope.z>0.){",
+              "  vec3 rUp=normalize(vertical-normal*dot(vertical,normal)),rAcross=cross(rUp,normal);",
+              "  normal=normalize(normal-(rAcross*rockSlope.x+rUp*rockSlope.y)*max(cliffs,alpine*.7)*(1.-snow)*(1.-roadCover));",
+              "}",
+            ]
+          : []),
       ].join("\n");
   // The 8 m baked terrain shade is sampled per vertex: it keeps the fragment shader within 16
   // texture units with the three sun shadow maps (world/lighting.js).
@@ -418,7 +469,7 @@ export async function terrainMaterial({
   const material = physical(
     { color: 0xffffff, roughness: 0.98 },
     {
-      key: isFast ? "procedural geographical terrain fast" : "procedural geographical terrain",
+      key: (isFast ? "procedural geographical terrain fast" : "procedural geographical terrain") + (groundLayers ? " layers" : ""),
       uniforms,
       declarations,
       fragment: terrainFragGLSL,
@@ -460,6 +511,8 @@ export async function terrainMaterial({
     alpineMid,
     alpineFar,
     microRelief,
+    groundLayers,
+    relief,
     terrainShaderMode,
   });
   return {

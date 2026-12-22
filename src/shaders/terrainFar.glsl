@@ -7,35 +7,74 @@ if(farCover>0.)mask=groundMask(uLand0,xz,uBox0,dx,dy).rgb*farCover;
 if(farCover<1.)mask.r+=groundMask(uLandFar,xz,uBoxFar,dx,dy).r*(1.-farCover);
 vec3 vertical=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
 float slope=1.-abs(dot(normalize(vNormal),vertical));
-#ifdef USE_WIDE_PATCHES_TEX
+float away=distance(cameraPosition,vWorld);
+vec3 worldN=inverseTransformDirection(normalize(vNormal),viewMatrix);
+#ifdef GROUND_LAYERS
+// Gullies and ribs the 14 m and 90 m meshes cannot hold (scripts/bake_relief.py), with their shade.
+vec3 carved=vec3(.5,.5,1.);
+vec2 farUV=(xz-uBoxFar.xy)/(uBoxFar.zw-uBoxFar.xy),midUV=(xz-uBox0.xy)/(uBox0.zw-uBox0.xy);
+vec2 farSize=uBoxFar.zw-uBoxFar.xy,midSize=uBox0.zw-uBox0.xy;
+if(farCover<1.)carved=textureGrad(uReliefFar,farUV,dx/farSize,dy/farSize).rgb;
+if(farCover>0.)carved=mix(carved,textureGrad(uReliefMid,midUV,dx/midSize,dy/midSize).rgb,farCover);
+vec2 carve=(carved.rg-.5)*2.;
+worldN=normalize(worldN-vec3(carve.x,0.,carve.y)*max(worldN.y,.3));
+slope=1.-worldN.y;
+mat2 turn=mat2(.829,.559,-.559,.829);
+vec2 dxT=turn*dx,dyT=turn*dy;
+vec4 tones0=groundLayer(1.,xz*.00061,dx*.00061,dy*.00061);
+vec4 tones1=groundLayer(1.,turn*xz*.0043+.37,dxT*.0043,dyT*.0043);
+vec4 tones2=groundLayer(1.,xz*.0310+.71,dx*.0310,dy*.0310);
+float wide=tones0.r*.62+tones1.a*.38,patches=tones1.g*.55+tones2.r*.45;
+#elif defined(USE_WIDE_PATCHES_TEX)
 float wide=texture2D(uWidePatches,xz*0.0005625).r;
 float patches=texture2D(uWidePatches,xz*0.00666667).g;
 #else
 float wide=fbm2(xz*.018), patches=fbm2(xz*.16);
 #endif
-vec3 grass=mix(vec3(.088,.158,.038),vec3(.178,.240,.070),smoothstep(.23,.77,wide*.65+patches*.35));
 float grassCover=smoothstep(.24,.88,mask.g);
-float meadowWet=smoothstep(.22,.77,wide*.59+patches*.41);
-vec3 meadow=mix(vec3(.080,.164,.036),vec3(.160,.230,.060),meadowWet);
-meadow=mix(meadow,vec3(.226,.226,.082),0.055);
-grass=mix(grass,meadow,grassCover*.96);
-// Same view-angle tint as the near terrain (terrainFrag.glsl).
-float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
-grass=mix(grass,mix(vec3(dot(grass,vec3(.30,.59,.11))),grass,.5)*vec3(1.10,1.,.95)+vec3(.010,.008,.010),topDown*.75);
+float dryness=wide*.50+patches*.34+(dot(worldN,uSun)-.6)*.35+.06;
+float lush=0.;
+#ifdef GROUND_LAYERS
+if(grassCover>0.&&away<6000.){
+  vec3 parcel=meadowParcels(xz,(tones1.rg-.5)*.5);
+  dryness+=(parcel.x-.5)*.46*grassCover;
+  lush=smoothstep(.70,.95,1.-parcel.x)*.55*grassCover;
+}
+#endif
+vec3 grass=meadowColor(dryness,lush);
 float forest=smoothstep(.12,.64,mask.r);
-// Forest floor: the far end of the near terrain's (terrainFrag.glsl), the floor between the trees
-// mostly hidden by their trunks and crowns.
-float needles=smoothstep(.40,.90,patches)*.2;
-vec3 forestFloor=mix(grass*vec3(.50,.58,.44),vec3(.118,.104,.058),needles);
-vec3 surface=mix(grass,forestFloor,forest*.92);
+// The mask reaches higher than the trees do.
+forest*=1.-smoothstep(1950.,2250.,altitude+(patches-.5)*260.);
+grass=mix(grass,alpineTurf(patches),smoothstep(1650.,2050.,altitude+(wide-.5)*300.));
+// Forest floor between the trees; further than the trees are drawn, their canopy seen from above.
+vec3 forestFloor=mix(grass*vec3(.34,.40,.28),vec3(.045,.042,.022),smoothstep(.40,.90,patches)*.5);
+float conifers=smoothstep(.25,.75,(altitude-760.)/620.+(wide-.5)*.9);
+vec3 canopy=mix(mix(vec3(.088,.102,.034),vec3(.170,.116,.036),smoothstep(.45,.8,patches)*.7),mix(vec3(.034,.048,.023),vec3(.052,.062,.027),patches),conifers);
+#ifdef GROUND_LAYERS
+vec2 crownSlope=vec2(0.);
+if(forest>0.){
+  vec4 crowns=groundLayer(3.,xz*.0031,dx*.0031,dy*.0031);
+  canopy*=mix(.55,1.45,crowns.a)*mix(.78,1.24,crowns.r);
+  crownSlope=(crowns.gb-.5)*1.5;
+}
+#endif
+float canopyShown=smoothstep(350.,1700.,away);
+vec3 surface=mix(grass,mix(forestFloor,canopy,canopyShown),forest*.95);
 float strata=sin(vWorld.y*.61+xz.x*.072+xz.y*.034+(wide-.5)*7.)*.5+.5;
-vec3 rock=mix(vec3(.172,.161,.142),vec3(.319,.301,.266),patches*.54+strata*.28);
-float cliffs=smoothstep(.165,.510,slope+patches*.105)*(1.-forest*.61);
+vec3 rock=rockColor(patches*.62+strata*.24*(1.-smoothstep(2000.,9000.,away)));
+#ifdef GROUND_LAYERS
+{
+  vec2 rp=vec2(xz.x*.7+xz.y*.7,vWorld.y*1.15)*.0085;
+  vec4 r1=groundLayer(2.,rp,dFdx(rp),dFdy(rp));
+  rock*=mix(.62,1.14,r1.a);
+}
+#endif
+float cliffs=smoothstep(.27,.46,slope+(patches-.5)*.16)*(1.-forest*.72);
 surface=mix(surface,rock,cliffs);
-float alpine=smoothstep(1810.,2760.,altitude)*smoothstep(.27,.69,wide);
+float alpine=smoothstep(2150.,2700.,altitude+(patches-.5)*500.);
 surface=mix(surface,rock,alpine*.83);
-float snow=smoothstep(2550.,3060.,altitude)*(1.-smoothstep(.27,.62,slope))*smoothstep(.22,.72,wide);
-surface=mix(surface,vec3(.71,.75,.75),snow*.78);
+float snow=snowCover(altitude,slope,-worldN.z,wide*.5+patches*.5);
+surface=mix(surface,vec3(.80,.83,.87),snow);
 float remoteRoad=smoothstep(.12,.39,mask.b);
 if(remoteRoad>0.){
   float remotePaved=smoothstep(.51,.79,mask.b);
@@ -53,3 +92,6 @@ if(remoteRoad>0.){
 diffuseColor.rgb=surface;
 vec2 tAlpineShade=farCover>0.?mix(sampleAlpine(uAlpineFar,xz,uBoxFar),sampleAlpine(uAlpineMid,xz,uBox0),farCover):sampleAlpine(uAlpineFar,xz,uBoxFar);
 float tAlpineFarSlope=max(cliffs,alpine);
+#ifdef GROUND_LAYERS
+tAlpineShade.r=mix(tAlpineShade.r,carved.b,smoothstep(600.,1500.,away));
+#endif

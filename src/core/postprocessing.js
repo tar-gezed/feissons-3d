@@ -14,9 +14,22 @@ import thresholdFragment from "../shaders/postThreshold.frag.glsl?raw";
 import blurFragment from "../shaders/postBlur.frag.glsl?raw";
 import finalFragment from "../shaders/postFinal.frag.glsl?raw";
 import gtaoFragment from "../shaders/gtao.frag.glsl?raw";
+import taaFragment from "../shaders/taa.frag.glsl?raw";
 import aoBlurFragment from "../shaders/aoBlur.frag.glsl?raw";
 
-export function makePostProcessing({ renderer, scene, camera, sky, quality = null, onMsaaChange = null }) {
+// Temporal anti-aliasing (aaMode "taa"): frames accumulated once the camera rests, those of them that
+// still trust the moving history less than the new frame, and the weight of a new frame in motion.
+const TAA_STILL_FRAMES = 48;
+const TAA_LEAD_FRAMES = 8;
+const TAA_MOTION_ALPHA = 0.11;
+const halton = (i, b) => {
+  let f = 1;
+  let r = 0;
+  for (; i > 0; i = Math.floor(i / b)) r += (f /= b) * (i % b);
+  return r;
+};
+
+export function makePostProcessing({ renderer, scene, camera, sky, quality = null, onMsaaChange = null, onTemporalFrame = null }) {
   const halfFloat = renderer.extensions.has("EXT_color_buffer_float");
   const opts = {
     type: halfFloat ? T.HalfFloatType : T.UnsignedByteType,
@@ -34,9 +47,15 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
   let hasAo = hasGtao || hasCs;
   let stillAa = quality?.aaMode === "msaa4" && maxSamples < 2 ? "smaa" : (quality?.aaMode || "none");
   let motionAa = quality?.motionAaMode || "none";
+  const canTaa = halfFloat && !logDepth;
+  if (!canTaa) {
+    if (stillAa === "taa") stillAa = maxSamples >= 2 ? "msaa4" : "smaa";
+    if (motionAa === "taa") motionAa = "smaa";
+  }
+  const usesTaa = stillAa === "taa" || motionAa === "taa";
 
   const smaaLookup =
-    stillAa === "smaa" || motionAa === "smaa" || stillAa === "msaa4"
+    stillAa === "smaa" || motionAa === "smaa" || stillAa === "msaa4" || usesTaa
       ? getSmaaLookupUrls(SMAAPass)
       : null;
   const usesSmaa = Boolean(smaaLookup);
@@ -53,7 +72,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
   const image = new T.WebGLRenderTarget(
     1,
     1,
-    reversedDepth || hasAo ? { ...opts, depthTexture: new T.DepthTexture(1, 1, depthType) } : opts
+    reversedDepth || hasAo || usesTaa ? { ...opts, depthTexture: new T.DepthTexture(1, 1, depthType) } : opts
   );
   const imageMsaa =
     stillAa === "msaa4"
@@ -74,6 +93,10 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       })
     : null;
 
+  // Two histories, read and written in turn. Without depth: the reprojection uses the frame's.
+  const historyRT = usesTaa
+    ? [0, 1].map(() => new T.WebGLRenderTarget(1, 1, { ...opts, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }))
+    : null;
   const gl = renderer.getContext();
   const depthAttachment = [gl.DEPTH_ATTACHMENT];
   const glowA = new T.WebGLRenderTarget(1, 1, { ...opts, depthBuffer: false });
@@ -116,16 +139,48 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       glowTex: { value: glowA.texture },
       aoTex: { value: dummyWhiteTex },
       resolution: { value: new T.Vector2(1, 1) },
-      exposure: { value: 1.03 },
-      dof: { value: 0.17 },
+      exposure: { value: 1.98 },
       uAoMix: { value: 0.0 },
       uApplyGrain: { value: 1.0 },
+      uSharpen: { value: 0.0 },
       uvScale,
       uvMax,
     },
     vertexShader: vertex,
     fragmentShader: finalFragment,
   });
+  const taaMat = usesTaa
+    ? new T.ShaderMaterial({
+        defines: reversedDepth ? { REVERSED_DEPTH: 1 } : {},
+        uniforms: {
+          inputTex: { value: image.texture },
+          tDepth: { value: image.depthTexture },
+          tHistory: { value: null },
+          aoTex: { value: dummyWhiteTex },
+          uReproject: { value: new T.Matrix4() },
+          uJitterUv: { value: new T.Vector2() },
+          uvScale: { value: new T.Vector2(1, 1) },
+          uvMax: { value: new T.Vector2(1, 1) },
+          uInputSize: { value: new T.Vector2(1, 1) },
+          uHistorySize: { value: new T.Vector2(1, 1) },
+          uAlpha: { value: 1 },
+          uClip: { value: 1 },
+          uAoMix: { value: 0 },
+        },
+        vertexShader: vertex,
+        fragmentShader: taaFragment,
+      })
+    : null;
+  const taa = {
+    index: 0, // position in the jitter sequence
+    still: 0, // frames accumulated since the camera rests
+    write: 0, // history written next
+    valid: false,
+    viewProjection: new T.Matrix4(),
+    previous: new T.Matrix4(),
+    projection: new T.Matrix4(),
+    projectionInverse: new T.Matrix4(),
+  };
 
   const gtaoMat = hasAo
     ? new T.ShaderMaterial({
@@ -262,6 +317,10 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
   let aoLastTime = 0;
 
   function resolveAaMode(wanted) {
+    if (wanted === "taa") {
+      if (taaMat) return "taa";
+      wanted = "smaa";
+    }
     if (wanted === "msaa4") {
       if (imageMsaa && maxSamples >= 2) return "msaa4";
       return smaaBlendMat ? "smaa" : fxaaMat ? "fxaa" : "none";
@@ -300,6 +359,18 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     renderer.render(world, cam);
   }
 
+  // The bright parts of `texture`, blurred, in glowA.
+  function glow(texture) {
+    threshold.uniforms.inputTex.value = texture;
+    pass(threshold, glowA);
+    blur.uniforms.inputTex.value = glowA.texture;
+    blur.uniforms.stepUV.value.set(1 / glowA.width, 0);
+    pass(blur, glowB);
+    blur.uniforms.inputTex.value = glowB.texture;
+    blur.uniforms.stepUV.value.set(0, 1 / glowA.height);
+    pass(blur, glowA);
+  }
+
   return {
     image,
     imageMsaa,
@@ -310,7 +381,18 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     aoImmediate: false,
     onMsaaChange,
     syncQuality,
+    // True while the scene itself moves (wind in the grass): the history is then never trusted alone.
+    animated: false,
+    // Renders as many frames as a resting camera accumulates: the finished image, for captures.
+    settle(renderCamera = camera, target = null) {
+      const frames = stillAa === "taa" ? TAA_STILL_FRAMES : 1;
+      for (let i = 0; i < frames; i++) {
+        this.aoImmediate = true;
+        this.render(renderCamera, target);
+      }
+    },
     isSettling() {
+      if (stillAa === "taa") return !this.moving && taa.still < TAA_STILL_FRAMES;
       return hasAo && !this.moving && this.scale === 1 && aoFade < 1.0;
     },
     async warmup() {
@@ -327,6 +409,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
         [blur, glowB],
         [final, ldrRT ?? null],
       ];
+      if (taaMat) passes.push([taaMat, historyRT[0]], [final, null]);
       if (gtaoMat) {
         passes.push([gtaoMat, aoRawRT], [aoBlurMat, aoBlurRT]);
       }
@@ -350,6 +433,9 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       w = Math.max(1, w);
       h = Math.max(1, h);
       image.setSize(w, h);
+      for (const rt of historyRT ?? []) rt.setSize(w, h);
+      taa.valid = false;
+      taa.still = 0;
       imageMsaa?.setSize(w, h);
       ldrRT?.setSize(w, h);
       smaaEdgesRT?.setSize(w, h);
@@ -374,6 +460,85 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       }
       final.uniforms.resolution.value.set(w, h);
     },
+    // One frame of the temporal mode: jittered scene, occlusion, resolve, glow, final grade.
+    renderTemporal(renderCamera, target) {
+      const w = image.width;
+      const h = image.height;
+      const rw = Math.max(1, Math.min(w, Math.round(w * this.scale)));
+      const rh = Math.max(1, Math.min(h, Math.round(h * this.scale)));
+      image.viewport.set(0, 0, rw, rh);
+      image.scissor.set(0, 0, rw, rh);
+      image.scissorTest = rw < w || rh < h;
+
+      renderCamera.updateMatrixWorld();
+      taa.projection.copy(renderCamera.projectionMatrix);
+      taa.projectionInverse.copy(renderCamera.projectionMatrixInverse);
+      taa.viewProjection.multiplyMatrices(taa.projection, renderCamera.matrixWorldInverse);
+      const u = taaMat.uniforms;
+      // Where this frame's pixels were in the last one (computed in double precision).
+      u.uReproject.value.copy(taa.viewProjection).invert().premultiply(taa.previous);
+      const unchanged = taa.valid && taa.previous.equals(taa.viewProjection);
+      const resting = !this.moving && this.scale === 1 && unchanged;
+      taa.still = resting ? Math.min(taa.still + 1, TAA_STILL_FRAMES) : 0;
+      taa.index = (taa.index + 1) % (resting ? TAA_STILL_FRAMES : 16);
+      const jx = halton(taa.index + 1, 2) - 0.5;
+      const jy = halton(taa.index + 1, 3) - 0.5;
+      // Clip-space offset; the third column multiplies z, and w = -z.
+      renderCamera.projectionMatrix.elements[8] -= (2 * jx) / rw;
+      renderCamera.projectionMatrix.elements[9] -= (2 * jy) / rh;
+      renderCamera.projectionMatrixInverse.copy(renderCamera.projectionMatrix).invert();
+      this.onTemporalFrame?.(taa.index);
+      try {
+        renderer.setRenderTarget(image);
+        renderer.render(scene, renderCamera);
+        if (hasAo) {
+          uvScale.value.set(rw / w, rh / h);
+          gtaoMat.uniforms.tDepth.value = image.depthTexture;
+          gtaoMat.uniforms.uProj.value.copy(renderCamera.projectionMatrix);
+          gtaoMat.uniforms.uNear.value = renderCamera.near;
+          gtaoMat.uniforms.uFar.value = renderCamera.far;
+          sunViewVec.copy(sunDirection).transformDirection(renderCamera.matrixWorldInverse);
+          gtaoMat.uniforms.uSunView.value.copy(sunViewVec);
+          // The occlusion reads the depth over the whole texture: only at full scale.
+          if (this.scale === 1) {
+            pass(gtaoMat, aoRawRT);
+            pass(aoBlurMat, aoBlurRT);
+          }
+        }
+      } finally {
+        renderCamera.projectionMatrix.copy(taa.projection);
+        renderCamera.projectionMatrixInverse.copy(taa.projectionInverse);
+      }
+
+      const accumulate = resting && !this.animated && taa.still > TAA_LEAD_FRAMES;
+      u.uvScale.value.set(rw / w, rh / h);
+      u.uvMax.value.set((rw - 0.5) / w, (rh - 0.5) / h);
+      u.uJitterUv.value.set(jx / rw, jy / rh);
+      u.uInputSize.value.set(w, h);
+      u.uHistorySize.value.set(w, h);
+      u.tHistory.value = historyRT[1 - taa.write].texture;
+      u.uAlpha.value = !taa.valid ? 1 : accumulate ? 1 / taa.still : TAA_MOTION_ALPHA;
+      u.uClip.value = accumulate ? 0 : 1;
+      u.aoTex.value = hasAo && this.scale === 1 ? aoBlurRT.texture : dummyWhiteTex;
+      u.uAoMix.value = hasAo && this.scale === 1 ? 1 : 0;
+      const resolved = historyRT[taa.write];
+      pass(taaMat, resolved);
+      taa.write = 1 - taa.write;
+      taa.previous.copy(taa.viewProjection);
+      taa.valid = true;
+
+      uvScale.value.set(1, 1);
+      uvMax.value.set((w - 0.5) / w, (h - 0.5) / h);
+      glow(resolved.texture);
+      final.uniforms.inputTex.value = resolved.texture;
+      final.uniforms.aoTex.value = dummyWhiteTex;
+      final.uniforms.uAoMix.value = 0;
+      final.uniforms.uApplyGrain.value = 1;
+      final.uniforms.uSharpen.value = 0.55;
+      pass(final, target);
+      final.uniforms.uSharpen.value = 0;
+    },
+    onTemporalFrame,
     render(renderCamera = camera, target = null) {
       sky.position.copy(renderCamera.position);
       const late = sky.userData.late(renderCamera.position);
@@ -384,6 +549,11 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       const activeAa = isStill ? stillAa : motionAa;
       const useMsaa = activeAa === "msaa4" && Boolean(imageMsaa);
       this.onMsaaChange?.(useMsaa);
+      if (activeAa === "taa") {
+        this.renderTemporal(renderCamera, target);
+        return;
+      }
+      taa.valid = false;
       const activeRT = useMsaa ? imageMsaa : image;
       const runAo = isStill && hasAo;
 
@@ -406,14 +576,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
         gl.invalidateFramebuffer(gl.FRAMEBUFFER, depthAttachment);
       }
 
-      threshold.uniforms.inputTex.value = activeRT.texture;
-      pass(threshold, glowA);
-      blur.uniforms.inputTex.value = glowA.texture;
-      blur.uniforms.stepUV.value.set(1 / glowA.width, 0);
-      pass(blur, glowB);
-      blur.uniforms.inputTex.value = glowB.texture;
-      blur.uniforms.stepUV.value.set(0, 1 / glowA.height);
-      pass(blur, glowA);
+      glow(activeRT.texture);
 
       if (runAo) {
         gtaoMat.uniforms.tDepth.value = activeRT.depthTexture;

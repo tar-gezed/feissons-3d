@@ -36,8 +36,14 @@ const PC_HIGH = {
   // Ground sun-visibility atlas (world/sunBake.js), single channel.
   sunBakeSize: [8192, 4096],
   terrainShaderMode: "full",
+  skyDetail: "high",
   // 3D grass blades around a camera near the ground (foliage/grass.js).
-  grassBlades: true,
+  grassBlades: { radius: 60, density: 560, height: 0.34 },
+  // Tiling ground and wall layers, carved mountain relief (scripts/bake_relief.py).
+  groundLayers: true,
+  // Path-traced trees (foliage/bakedTrees.js): full mesh up to `near` metres, light mesh up to `mid`,
+  // impostors beyond; `forestStep`: spacing of the forest around the surveyed area.
+  bakedTrees: { near: 55, mid: 190, forestStep: 12.5 },
   treeNear: 370,
   treeFade: [6300, 9300],
   treeFar: 10000,
@@ -48,17 +54,23 @@ const PC_HIGH = {
   contextBuildingsDistance: Infinity,
   contextBuildingsShadow: true,
   releaseCpuCopies: false,
-  aaMode: "msaa4",
-  motionAaMode: "smaa",
+  aaMode: "taa",
+  motionAaMode: "taa",
   gtaoEnabled: true,
   contactShadowsEnabled: true,
 };
 
 export const qualityProfiles = {
-  "pc-ultra": { ...PC_HIGH, name: "pc-ultra" },
+  // RTX 4060 Ti class and up: full tree models twice as far, a denser forest, more grass.
+  "pc-ultra": {
+    ...PC_HIGH,
+    name: "pc-ultra",
+    grassBlades: { radius: 80, density: 800, height: 0.36 },
+    bakedTrees: { near: 90, mid: 300, forestStep: 11.5 },
+  },
   "pc-high": PC_HIGH,
   // GTX 1650 / RTX 3050 Laptop / Radeon 780M class: pc-high without GTAO, the fine clipmap level
-  // and the grass blades, 2048 clipmap levels, SMAA, and the distant tree geometry from 4 km.
+  // and the grass blades, 2048 clipmap levels, and the full tree models closer to the camera.
   "pc-mid": {
     name: "pc-mid",
     pixelRatio: 1.5,
@@ -74,6 +86,9 @@ export const qualityProfiles = {
     detailShadowFollow: "continuous",
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "full",
+    skyDetail: "high",
+    bakedTrees: { near: 35, mid: 130, forestStep: 14 },
+    groundLayers: true,
     treeNear: 340,
     treeFade: [6000, 8800],
     treeFar: 9500,
@@ -84,8 +99,8 @@ export const qualityProfiles = {
     contextBuildingsDistance: 8000,
     contextBuildingsShadow: false,
     releaseCpuCopies: false,
-    aaMode: "smaa",
-    motionAaMode: "fxaa",
+    aaMode: "taa",
+    motionAaMode: "taa",
     gtaoEnabled: false,
     contactShadowsEnabled: true,
   },
@@ -106,6 +121,7 @@ export const qualityProfiles = {
     detailShadowFollow: "still",
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "fast",
+    skyDetail: "low",
     treeNear: 300,
     treeFade: [5000, 7000],
     treeFar: 7500,
@@ -137,6 +153,7 @@ export const qualityProfiles = {
     detailShadowFollow: "still",
     sunBakeSize: [4096, 4096],
     terrainShaderMode: "fast",
+    skyDetail: "low",
     treeNear: 240,
     treeFade: [4000, 5600],
     treeFar: 6000,
@@ -152,9 +169,43 @@ export const qualityProfiles = {
     gtaoEnabled: false,
     contactShadowsEnabled: false,
   },
-  // Flagship phones (Snapdragon 8 Elite, Dimensity 9400 and up): the pc-high rendering. Only the
-  // CPU copies of the geometry are dropped once uploaded (memory; a lost context then reloads).
-  "phone-ultra": { ...PC_HIGH, name: "phone-ultra", releaseCpuCopies: true },
+  // Flagship phones (Snapdragon 8 Elite, Dimensity 9400 and up): close to the desktop rendering, on a
+  // budget of its own. No baked trees, ground layers or temporal anti-aliasing (texture memory and
+  // bandwidth); the CPU copies of the geometry are dropped once uploaded (a lost context then reloads).
+  "phone-ultra": {
+    name: "phone-ultra",
+    pixelRatio: 1.65,
+    motionScale: [1, 0.7, 1],
+    motionFloor: 0.9,
+    anisotropy: 16,
+    shadowMapSize: 4096,
+    detailShadowMapSize: 4096,
+    nearShadowHalf: 40,
+    midShadowMapSize: 4096,
+    midShadowHalf: 160,
+    fineShadowMapSize: 2048,
+    fineShadowHalf: 12,
+    wideShadowMapSize: 2048,
+    detailShadowFollow: "continuous",
+    sunBakeSize: [8192, 4096],
+    terrainShaderMode: "full",
+    skyDetail: "high",
+    treeNear: 370,
+    treeFade: [6300, 9300],
+    treeFar: 10000,
+    coarseTreeFar: true,
+    forestRadius: 10000,
+    treeLiteDistance: Infinity,
+    contextBuildingsEnabled: true,
+    contextBuildingsDistance: Infinity,
+    contextBuildingsShadow: true,
+    gtaoEnabled: true,
+    contactShadowsEnabled: true,
+    grassBlades: true,
+    aaMode: "msaa4",
+    motionAaMode: "smaa",
+    releaseCpuCopies: true,
+  },
   "phone-high": {
     name: "phone-high",
     pixelRatio: 2.0,
@@ -171,6 +222,7 @@ export const qualityProfiles = {
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "fast",
+    skyDetail: "low",
     treeNear: 310,
     treeFade: [5200, 7400],
     treeFar: 8000,
@@ -201,6 +253,7 @@ export const qualityProfiles = {
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
     sunBakeSize: [4096, 4096],
     terrainShaderMode: "fast",
+    skyDetail: "low",
     treeNear: 260,
     treeFade: [4200, 5800],
     treeFar: 6500,
@@ -231,6 +284,7 @@ export const qualityProfiles = {
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
     sunBakeSize: [4096, 4096],
     terrainShaderMode: "fast",
+    skyDetail: "low",
     treeNear: 200,
     treeFade: [3200, 4600],
     treeFar: 5000,
@@ -348,10 +402,7 @@ export function classifyDesktop({ renderer = "", pixels = REFERENCE_PIXELS, meas
   }
   const effectiveScore = +(score / pixelFactor).toFixed(2);
   const tier = DESKTOP_TIER_SCORES.find(([, min]) => effectiveScore >= min)[0];
-  // pc-ultra is a copy of pc-high until it gets features of its own: until then its GPUs keep the
-  // pc-high profile (same name, same governor ladder as before the tiers existed).
-  const profile = tier === "pc-ultra" && sameSettings(qualityProfiles["pc-ultra"], qualityProfiles["pc-high"]) ? "pc-high" : tier;
-  return { profile, tier, score, pixelFactor, effectiveScore };
+  return { profile: tier, tier, score, pixelFactor, effectiveScore };
 }
 
 // Phones by GPU score (core/gpuTier.js): phone-ultra from the Snapdragon 8 Elite / Dimensity 9400
@@ -633,7 +684,7 @@ const GOVERNOR_BUDGETS = {
   "phone-mid": { budgetMs: 35, badStreakNeeded: 14, stillCpuMinMs: 30 },
 };
 
-// Two profiles that differ only by name render the same frame (pc-ultra and pc-high for now).
+// Two profiles that differ only by name render the same frame: stepping between them would gain nothing.
 function sameSettings(a, b) {
   const strip = ({ name: _name, ...rest }) => JSON.stringify(rest);
   return strip(a) === strip(b);
@@ -657,7 +708,7 @@ export function createQualityGovernor({
   let warmupRemaining = warmupFrames;
   let cooldownRemaining = 0;
 
-  // The next tier down that renders differently (pc-ultra → pc-mid while it equals pc-high).
+  // The next tier down that renders differently.
   function nextLowerTier() {
     let idx = ladder.indexOf(activeQuality);
     if (idx < 0) return null;

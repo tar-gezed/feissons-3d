@@ -1,0 +1,547 @@
+import * as T from "three";
+import { loadBitmap, loadTextureArray } from "../core/textureArray.js";
+import { lambert } from "../materials/materials.js";
+import { assetUrl, fetchArrayBuffer, sunDirection, terrainGrids } from "../world/grids.js";
+import { INSTANCE_BYTES, SPECIES_STEP, TREE_SPECIES, TREE_TILE } from "./forestLayout.js";
+import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
+import hazeGLSL from "../shaders/haze.glsl?raw";
+import bakedTreeGLSL from "../shaders/bakedTree.glsl?raw";
+import impostorVertexGLSL from "../shaders/impostor.vert.glsl?raw";
+import impostorFragmentGLSL from "../shaders/impostor.frag.glsl?raw";
+import treeMeshGLSL from "../shaders/treeMesh.vert.glsl?raw";
+
+// Trees modelled and path-traced offline (tools/foliage/), for the profiles with `bakedTrees`.
+//
+//  - Beyond quality.bakedTrees.mid metres, a tree is an impostor: one quad showing the three
+//    pre-rendered views (of 144) closest to the camera's direction, already lit by the scene's fixed
+//    sun and sky. A 920 m "mega" tile is one draw call of two triangles per tree, which is what
+//    allows a real forest density.
+//  - Closer trees are real-time meshes (leaf cards on a skeleton) lit by the scene's sun, its shadow
+//    maps and a baked sky visibility. The trees around the camera are picked every frame.
+//  - Shadows: an impostor seen from the sun has the exact outline of its tree, so the fixed cascades,
+//    the mid clipmap level and the ground bake draw quads. The near and fine clipmap levels draw
+//    light meshes, for the shade inside the crowns.
+//
+// The order of the instances never changes: per-tree data is explained in forestLayout.js.
+
+const LEVELS = ["near", "mid", "cast"];
+const KINDS = ["conifer", "broad", "larch"];
+
+async function loadCard(path, colorSpace, anisotropy) {
+  const texture = new T.Texture(await loadBitmap(path));
+  texture.flipY = false;
+  texture.colorSpace = colorSpace;
+  texture.wrapS = texture.wrapT = T.ClampToEdgeWrapping;
+  texture.anisotropy = anisotropy;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// tree-models.bin: a JSON header (offsets, counts) and the vertex data of every model and level.
+function readModels(buffer) {
+  const length = new DataView(buffer).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
+  const base = 4 + length;
+  return head.species.map((species) =>
+    Object.fromEntries(
+      LEVELS.map((level) => {
+        const m = species[level];
+        const g = new T.InstancedBufferGeometry();
+        const attribute = (Type, at, count, size) =>
+          new T.BufferAttribute(new Type(buffer.slice(base + at, base + at + count * size * Type.BYTES_PER_ELEMENT)), size, true);
+        g.setAttribute("position", attribute(Int16Array, m.position, m.vertices, 3));
+        g.setAttribute("normal", attribute(Int8Array, m.normal, m.vertices, 3));
+        g.setAttribute("uv", attribute(Uint16Array, m.uv, m.vertices, 2));
+        g.setAttribute("color", attribute(Uint8Array, m.color, m.vertices, 3));
+        const index = attribute(Uint16Array, m.index, m.indices, 1);
+        index.normalized = false;
+        g.setIndex(index);
+        g.boundingSphere = new T.Sphere(new T.Vector3(), Infinity);
+        g.userData.unit = head.scale;
+        return [level, g];
+      })
+    )
+  );
+}
+
+function instanceAttributes(geometry, place, traits, usage = T.StaticDrawUsage) {
+  const a = new T.InstancedBufferAttribute(place, 4);
+  const b = new T.InstancedInterleavedBuffer(traits, INSTANCE_BYTES);
+  a.setUsage(usage);
+  b.setUsage(usage);
+  geometry.setAttribute("aPlace", a);
+  geometry.setAttribute("aTraitA", new T.InterleavedBufferAttribute(b, 4, 0, true));
+  geometry.setAttribute("aTraitB", new T.InterleavedBufferAttribute(b, 4, 4, true));
+  return { place: a, traits: b };
+}
+
+// Trees picked on the CPU, one instance list per species.
+function createSelection(models, level, makeMesh) {
+  return TREE_SPECIES.map((_, s) => {
+    const g = new T.InstancedBufferGeometry();
+    const model = models[s][level];
+    for (const name of Object.keys(model.attributes)) g.setAttribute(name, model.attributes[name]);
+    g.setIndex(model.index);
+    g.boundingSphere = model.boundingSphere;
+    const list = { geometry: g, count: 0, capacity: 0, buffers: null, mesh: null };
+    list.reserve = (n) => {
+      if (n <= list.capacity) return;
+      const capacity = Math.max(256, Math.ceil(n * 1.5));
+      const place = new Float32Array(capacity * 4);
+      const traits = new Uint8Array(capacity * INSTANCE_BYTES);
+      if (list.buffers) {
+        place.set(list.buffers.place.array.subarray(0, list.count * 4));
+        traits.set(list.buffers.traits.array.subarray(0, list.count * INSTANCE_BYTES));
+        // New attributes need a new geometry: three.js never resizes a buffer.
+        const next = g.clone();
+        for (const name of ["position", "normal", "uv", "color"]) next.setAttribute(name, g.attributes[name]);
+        next.setIndex(g.index);
+        next.boundingSphere = g.boundingSphere;
+        list.retired = list.geometry;
+        list.geometry = next;
+        list.mesh.geometry = next;
+      }
+      list.capacity = capacity;
+      list.buffers = instanceAttributes(list.geometry, place, traits, T.DynamicDrawUsage);
+    };
+    list.push = (mega, i) => {
+      list.reserve(list.count + 1);
+      const k = list.count++;
+      const p = list.buffers.place.array;
+      p[k * 4] = mega.place[i * 4] + mega.x;
+      p[k * 4 + 1] = mega.place[i * 4 + 1];
+      p[k * 4 + 2] = mega.place[i * 4 + 2] + mega.z;
+      p[k * 4 + 3] = mega.place[i * 4 + 3];
+      const t = list.buffers.traits.array;
+      for (let b = 0; b < INSTANCE_BYTES; b++) t[k * INSTANCE_BYTES + b] = mega.traits[i * INSTANCE_BYTES + b];
+    };
+    list.commit = () => {
+      list.geometry.instanceCount = list.count;
+      list.mesh.visible = list.count > 0;
+      if (!list.count) return;
+      const { place, traits } = list.buffers;
+      place.clearUpdateRanges();
+      place.addUpdateRange(0, list.count * 4);
+      place.needsUpdate = true;
+      traits.clearUpdateRanges();
+      traits.addUpdateRange(0, list.count * INSTANCE_BYTES);
+      traits.needsUpdate = true;
+    };
+    list.mesh = makeMesh(g, s);
+    list.mesh.frustumCulled = false;
+    list.mesh.matrixAutoUpdate = false;
+    list.mesh.visible = false;
+    list.reserve(256);
+    g.instanceCount = 0;
+    return list;
+  });
+}
+
+export function createBakedTreeSystem({
+  quality,
+  anisotropy,
+  foliage,
+  geo,
+  textureURLs,
+  pool,
+  renderer,
+  terrainUniforms,
+  surveyedPromise,
+  maskedForestPromise,
+}) {
+  const settings = () => quality.bakedTrees ?? { near: 40, mid: 110 };
+  const farBox = terrainGrids.get("far").box;
+  const uniforms = {
+    uSun: { value: sunDirection },
+    uTreeSpecies: { value: TREE_SPECIES.map((s) => new T.Vector3(s.width, 0, 0)) },
+    uTreeLod: { value: new T.Vector4(settings().near, settings().mid, ...quality.treeFade) },
+    uTreeEye: { value: new T.Vector3() },
+    uTreeTime: { value: 0 },
+    uGrove: { value: new T.Vector2(...geo.landmarks.cupules.slice(0, 2)) },
+    uPixelAngle: { value: 0.001 },
+    uDither: { value: 0 },
+    uA2c: { value: 0 },
+    uImpostor: { value: null },
+    uImpostorSky: { value: null },
+    uAlpineCore: terrainUniforms.uAlpineCore,
+    uAlpineMid: terrainUniforms.uAlpineMid,
+    uAlpineFar: terrainUniforms.uAlpineFar,
+    uBox0: terrainUniforms.uBox0,
+    uBox1: terrainUniforms.uBox1,
+    uBoxFar: { value: new T.Vector4(...farBox) },
+  };
+  let alphaToCoverage = quality.aaMode === "msaa4" && renderer.capabilities.maxSamples >= 2;
+  uniforms.uA2c.value = alphaToCoverage ? 1 : 0;
+
+  const quad = new T.BufferGeometry();
+  quad.setAttribute("position", new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+  quad.setIndex([0, 1, 2, 0, 2, 3]);
+
+  const impostorMaterial = new T.ShaderMaterial({
+    name: "tree impostors",
+    glslVersion: T.GLSL3,
+    uniforms,
+    vertexShader: bakedTreeGLSL + impostorVertexGLSL,
+    fragmentShader: "precision highp sampler2DArray;\nout highp vec4 treeColor;\n#define gl_FragColor treeColor\n" + skyHorizonGLSL + "\n" + hazeGLSL + "\n" + impostorFragmentGLSL,
+    side: T.DoubleSide,
+    alphaToCoverage,
+  });
+  const impostorShadowMaterial = new T.ShaderMaterial({
+    name: "tree impostor shadows",
+    glslVersion: T.GLSL3,
+    uniforms,
+    defines: { TREE_SHADOW: 1 },
+    vertexShader: bakedTreeGLSL + impostorVertexGLSL,
+    fragmentShader: "out highp vec4 treeColor;\n#define gl_FragColor treeColor\n" + impostorFragmentGLSL,
+    side: T.DoubleSide,
+  });
+
+  let meshMaterials = null; // [kind][near | mid]
+  let meshShadowMaterials = null; // [kind]
+  let near = null;
+  let mid = null;
+  let casters = null;
+  const megas = [];
+  const shadowCasters = new T.Group();
+  shadowCasters.name = "tree shadow casters";
+  shadowCasters.matrixAutoUpdate = false;
+
+  const meshVertex =
+    bakedTreeGLSL + "attribute vec3 color;\nuniform float uTreeTime;\nuniform vec2 uGrove;\nvarying vec2 vTreeUv, vTreeLod;\nvarying vec3 vTreeCard;\n#define TREE_UNIT 1.25\n";
+  function makeMeshMaterial(maps, level, kind) {
+    const material = lambert(
+      { normalMap: maps.normal, side: T.DoubleSide, alphaTest: 0.4, alphaToCoverage },
+      {
+        key: `baked tree ${level} ${kind}`,
+        uniforms: { ...uniforms, uTreeCard: { value: maps.albedo } },
+        vertex: meshVertex,
+        transform: treeMeshGLSL,
+        declarations: [
+          "#define ALPINE_SHADOW_HARD",
+          "uniform sampler2D uTreeCard;",
+          "uniform float uA2c, uDither;",
+          `const float tMipCover=${kind === "broad" ? ".20" : ".09"};`,
+          // Close to the tone of the impostors that take over further away.
+          `const vec3 tNearTone=${kind === "broad" ? "vec3(.74,.78,.72)" : kind === "conifer" ? "vec3(.72,.76,.60)" : "vec3(.86,.72,.42)"};`,
+          "varying vec2 vTreeUv, vTreeLod;",
+          "varying vec3 vTreeCard;",
+          "varying vec4 vTreeTint, vTreeLight;",
+          "float treeDither(vec2 p){return fract(52.9829189*fract(dot(p+uDither*5.588238,vec2(.06711056,.00583715))));}",
+        ].join("\n"),
+        fragment: [
+          "float tNoise=treeDither(gl_FragCoord.xy);",
+          "float tNear=smoothstep(vTreeLod.x*.86,vTreeLod.x,vTreeCard.y);",
+          level === "near"
+            ? "if(tNoise<tNear)discard;"
+            : "if(tNoise>=tNear||tNoise<=smoothstep(vTreeLod.y*.88,vTreeLod.y,vTreeCard.y))discard;",
+          "vec4 tCard=texture2D(uTreeCard,vTreeUv);",
+          "bool tBark=vTreeCard.z>.9;",
+          // Mip levels average the leaves with the gaps: keep the cover of the card.
+          "vec2 tTexel=fwidth(vTreeUv)*2048.;",
+          "if(tBark)tCard.a=1.;else tCard.a*=1.+max(0.,log2(max(tTexel.x,tTexel.y)))*tMipCover;",
+          "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):vTreeTint.rgb*tNearTone*mix(.86,1.22,vTreeCard.z*2.)),tCard.a);",
+        ].join("\n"),
+        alphaTestChunk: [
+          "if(uA2c>.5){diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);if(diffuseColor.a<=0.)discard;}",
+          "else if(diffuseColor.a<alphaTest)discard;",
+        ].join("\n"),
+        // The leaf's own relief over the roundness of the crown. The lights chunk then gets the sun's
+        // direction as normal, so that every leaf looks its shadow up, those seen from behind too.
+        normalMaps: [
+          "vec3 tLeaf=normalize(vNormal+(tbn[0]*mapN.x+tbn[1]*mapN.y)*.75);",
+          "normal=directionalLights[0].direction;",
+        ].join("\n"),
+        lightsEnd: [
+          "vec3 tSunDir=directionalLights[0].direction;",
+          "float tHeight=vTreeLight.w,tVis=vTreeCard.x;",
+          "float tNeighbours=smoothstep(-.10,.12,tHeight-vTreeLight.z);",
+          "float tSun=mix(tNeighbours*vTreeLight.x*mix(.55,1.,tVis),alpineSunShadow,alpineShadowCover);",
+          "float tNl=dot(tLeaf,tSunDir);",
+          "vec3 tAlb=diffuseColor.rgb;",
+          // Light reflected by the lit side, light seen through the leaf from the other.
+          "float tThrough=tBark?0.:.30*saturate(.35-tNl*.65)+.55*pow(saturate(dot(-geometryViewDir,tSunDir)),3.)*(1.-abs(tNl)*.4);",
+          "vec3 tDirect=tAlb*saturate((tNl+.22)/1.22)+tAlb*vec3(1.22,1.12,.42)*tThrough;",
+          "vec3 tHalf=normalize(tSunDir+geometryViewDir);",
+          "tDirect+=(tBark?0.:.045)*pow(saturate(dot(tLeaf,tHalf)),14.)*vec3(1.);",
+          "reflectedLight.directDiffuse=directionalLights[0].color*RECIPROCAL_PI*tDirect*tSun;",
+          "float tUp=dot(tLeaf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.5+.5;",
+          "float tOpen=mix(.34,1.,smoothstep(-.62,.12,tHeight-vTreeTint.w))*mix(.55,1.,smoothstep(.45,.90,vTreeLight.y));",
+          "vec3 tSky=mix(vec3(.105,.120,.060),vec3(.250,.330,.480),tUp);",
+          "reflectedLight.indirectDiffuse=tAlb*tSky*1.25*tOpen*mix(vec3(.40,.47,.60),vec3(1.),vTreeLight.x)*mix(.12,1.15,tVis);",
+        ].join("\n"),
+      }
+    );
+    return material;
+  }
+  function makeMeshShadowMaterial(maps) {
+    return new T.ShaderMaterial({
+      name: "tree mesh shadows",
+      uniforms: { ...uniforms, uTreeCard: { value: maps.albedo } },
+      defines: { TREE_SHADOW: 1 },
+      vertexShader: meshVertex + "void main(){\nvec3 transformed;\n" + treeMeshGLSL + "\ngl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}",
+      fragmentShader:
+        "uniform sampler2D uTreeCard;varying vec2 vTreeUv;varying vec3 vTreeCard;void main(){if(vTreeCard.z<.9&&texture2D(uTreeCard,vTreeUv).a<.4)discard;gl_FragColor=vec4(1.);}",
+      side: T.DoubleSide,
+    });
+  }
+
+  let assetsPromise = null;
+  function ensureFoliageAssets() {
+    return (assetsPromise ??= (async () => {
+      const [impostor, sky, modelBuffer, ...cards] = await Promise.all([
+        loadTextureArray(renderer, TREE_SPECIES.map((_, i) => `assets/textures/tree_impostor_${i}.webp`), {
+          colorSpace: T.SRGBColorSpace,
+          size: 2048,
+        }),
+        loadTextureArray(renderer, [0, 1, 2].map((i) => `assets/textures/tree_impostor_sky_${i}.webp`), {
+          colorSpace: T.NoColorSpace,
+          size: 1024,
+        }),
+        fetchArrayBuffer(assetUrl("assets/data/tree-models.bin.gz")),
+        ...KINDS.map(async (kind) => {
+          const [albedo, normal] = await Promise.all([
+            loadCard(`assets/textures/tree_card_${kind}.webp`, T.SRGBColorSpace, anisotropy(4)),
+            loadCard(`assets/textures/tree_card_${kind}_normal.webp`, T.NoColorSpace, anisotropy(2)),
+          ]);
+          renderer.initTexture(albedo);
+          renderer.initTexture(normal);
+          return { albedo, normal };
+        }),
+      ]);
+      uniforms.uImpostor.value = impostor;
+      uniforms.uImpostorSky.value = sky;
+      const models = readModels(modelBuffer);
+      meshMaterials = cards.map((maps, k) => ({ near: makeMeshMaterial(maps, "near", KINDS[k]), mid: makeMeshMaterial(maps, "mid", KINDS[k]) }));
+      meshShadowMaterials = cards.map(makeMeshShadowMaterial);
+      const kindOf = (s) => KINDS.indexOf(TREE_SPECIES[s].kind);
+      const shown = (level) => (g, s) => {
+        const mesh = new T.Mesh(g, meshMaterials[kindOf(s)][level]);
+        mesh.name = `tree ${level} ${s}`;
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+        foliage.add(mesh);
+        return mesh;
+      };
+      near = createSelection(models, "near", shown("near"));
+      mid = createSelection(models, "mid", shown("mid"));
+      casters = createSelection(models, "cast", (g, s) => {
+        const mesh = new T.Mesh(g, meshMaterials[kindOf(s)].mid);
+        mesh.name = `tree caster ${s}`;
+        mesh.customDepthMaterial = meshShadowMaterials[kindOf(s)];
+        mesh.castShadow = true;
+        shadowCasters.add(mesh);
+        return mesh;
+      });
+    })());
+  }
+
+  function ingest(list) {
+    for (const mega of list) {
+      const g = new T.InstancedBufferGeometry();
+      g.setAttribute("position", quad.attributes.position);
+      g.setIndex(quad.index);
+      instanceAttributes(g, mega.place, mega.traits);
+      g.instanceCount = mega.count;
+      const reach = (TREE_TILE * 4 * Math.SQRT2) / 2 + 15;
+      const half = (mega.maxY - mega.minY) / 2;
+      g.boundingSphere = new T.Sphere(new T.Vector3(0, (mega.minY + mega.maxY) / 2, 0), Math.hypot(reach, half));
+      const mesh = new T.Mesh(g, impostorMaterial);
+      mesh.name = "tree impostors";
+      mesh.position.set(mega.x, 0, mega.z);
+      // After the ground and the buildings: they hide most of the forest behind them.
+      mesh.renderOrder = 2;
+      mesh.updateMatrix();
+      mesh.matrixAutoUpdate = false;
+      foliage.add(mesh);
+      mesh.updateMatrixWorld(true);
+      const reachXZ = Math.max(...mega.tiles.map((t) => Math.hypot(t.cx - mega.x, t.cz - mega.z)));
+      megas.push({ ...mega, reach: reachXZ, mesh, group: { children: [mesh] }, caster: null });
+    }
+  }
+
+  // Quads turned to the sun, for the shadow maps where a texel is a few centimetres or more.
+  function ensureShadowCasters({ minX, maxX, minZ, maxZ }, set, layer) {
+    if (set === "detailed") return pickCasters({ minX, maxX, minZ, maxZ }, layer);
+    let built = 0;
+    const half = TREE_TILE * 2;
+    for (const mega of megas) {
+      if (mega.caster || mega.x + half < minX || mega.x - half > maxX || mega.z + half < minZ || mega.z - half > maxZ) continue;
+      const mesh = new T.Mesh(mega.mesh.geometry, impostorMaterial);
+      mesh.name = "tree impostor caster";
+      mesh.position.copy(mega.mesh.position);
+      mesh.customDepthMaterial = impostorShadowMaterial;
+      mesh.castShadow = true;
+      mesh.layers.set(layer);
+      mesh.updateMatrix();
+      mesh.matrixAutoUpdate = false;
+      shadowCasters.add(mesh);
+      mesh.updateMatrixWorld(true);
+      mega.caster = mesh;
+      built++;
+    }
+    return built;
+  }
+
+  function forEachTree(minX, maxX, minZ, maxZ, visit, visibleTile = null) {
+    const half = TREE_TILE / 2;
+    for (const mega of megas) {
+      const m = half * 4 + 12;
+      if (mega.x + m < minX || mega.x - m > maxX || mega.z + m < minZ || mega.z - m > maxZ) continue;
+      for (const tile of mega.tiles) {
+        if (tile.cx + half < minX || tile.cx - half > maxX || tile.cz + half < minZ || tile.cz - half > maxZ) continue;
+        if (visibleTile && !visibleTile(tile)) continue;
+        for (let i = tile.start; i < tile.start + tile.count; i++) visit(mega, i);
+      }
+    }
+  }
+
+  let picked = null;
+  function pickCasters(region, layer) {
+    if (!casters) return 0;
+    if (picked && region.minX >= picked.minX && region.maxX <= picked.maxX && region.minZ >= picked.minZ && region.maxZ <= picked.maxZ) return 0;
+    picked = { ...region };
+    for (const list of casters) list.count = 0;
+    forEachTree(region.minX, region.maxX, region.minZ, region.maxZ, (mega, i) => {
+      const x = mega.place[i * 4] + mega.x;
+      const z = mega.place[i * 4 + 2] + mega.z;
+      if (x < region.minX || x > region.maxX || z < region.minZ || z > region.maxZ) return;
+      casters[(mega.traits[i * INSTANCE_BYTES] / SPECIES_STEP) | 0].push(mega, i);
+    });
+    for (const list of casters) {
+      list.mesh.layers.set(layer);
+      list.commit();
+    }
+    return 1;
+  }
+
+  const frustum = new T.Frustum();
+  const viewProjection = new T.Matrix4();
+  const sphere = new T.Sphere();
+  const drawingSize = new T.Vector2();
+  function updateTreeLevels(camera) {
+    if (!near) return { built: 0, pending: 0 };
+    const eye = uniforms.uTreeEye.value.copy(camera.position);
+    renderer.getDrawingBufferSize(drawingSize);
+    uniforms.uPixelAngle.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, drawingSize.y);
+    viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(viewProjection, camera.coordinateSystem, camera.reversedDepth);
+    const [nearRange, midRange] = [uniforms.uTreeLod.value.x, uniforms.uTreeLod.value.y];
+    const limit = quality.treeFar;
+    for (const mega of megas) mega.mesh.visible = Math.hypot(eye.x - mega.x, eye.z - mega.z) - mega.reach < limit;
+    for (const list of near) list.count = 0;
+    for (const list of mid) list.count = 0;
+    const R = midRange * 1.12;
+    const inView = (tile) => {
+      sphere.center.set(tile.cx, (tile.minY + tile.maxY) / 2, tile.cz);
+      sphere.radius = Math.hypot(TREE_TILE * 0.72, (tile.maxY - tile.minY) / 2) + 8;
+      return frustum.intersectsSphere(sphere);
+    };
+    forEachTree(eye.x - R, eye.x + R, eye.z - R, eye.z + R, (mega, i) => {
+      const h = mega.place[i * 4 + 3];
+      const dx = mega.place[i * 4] + mega.x - eye.x;
+      const dy = mega.place[i * 4 + 1] + h / 2 - eye.y;
+      const dz = mega.place[i * 4 + 2] + mega.z - eye.z;
+      const d = Math.hypot(dx, dy, dz);
+      const size = Math.min(1.12, Math.max(0.3, h * 0.055 + 0.12));
+      if (d > midRange * size) return;
+      sphere.center.set(dx + eye.x, dy + eye.y, dz + eye.z);
+      sphere.radius = h * 0.75;
+      if (!frustum.intersectsSphere(sphere)) return;
+      const s = (mega.traits[i * INSTANCE_BYTES] / SPECIES_STEP) | 0;
+      if (d < nearRange * size) near[s].push(mega, i);
+      if (d > nearRange * size * 0.86) mid[s].push(mega, i);
+    }, inView);
+    for (const list of near) list.commit();
+    for (const list of mid) list.commit();
+    return { built: 0, pending: 0 };
+  }
+
+  const baked = () => ({ sun: sunDirection.toArray(), forestStep: settings().forestStep ?? 24 });
+  async function addTrees() {
+    const [, result] = await Promise.all([
+      ensureFoliageAssets(),
+      surveyedPromise ??
+        pool.runForest("buildSurveyed", { lowCanopy: geo.lowCanopy, cupules: geo.landmarks.cupules, baked: baked() }),
+    ]);
+    ingest(result.megas);
+  }
+
+  let forestReady = false;
+  let forestInFlight = null;
+  function addMaskedForestStage2(overridePromise = null) {
+    if (forestReady) return Promise.resolve();
+    return (forestInFlight ??= (async () => {
+      await ensureFoliageAssets();
+      const result = await (overridePromise ??
+        maskedForestPromise ??
+        pool.runForest("buildMaskedForest", {
+          forestFarUrl: textureURLs.forestFar,
+          forestRadius: quality.forestRadius,
+          baked: baked(),
+        }));
+      ingest(result.megas);
+      picked = null;
+      forestReady = true;
+    })().finally(() => {
+      forestInFlight = null;
+    }));
+  }
+
+  function setAlphaToCoverage(enabled) {
+    const next = Boolean(enabled);
+    if (next === alphaToCoverage) return;
+    alphaToCoverage = next;
+    uniforms.uA2c.value = next ? 1 : 0;
+    impostorMaterial.alphaToCoverage = next;
+    for (const pair of meshMaterials ?? []) pair.near.alphaToCoverage = pair.mid.alphaToCoverage = next;
+  }
+
+  function syncQuality(next = quality) {
+    const { near: n, mid: m } = next.bakedTrees ?? settings();
+    uniforms.uTreeLod.value.set(n, m, ...next.treeFade);
+    setAlphaToCoverage(next.aaMode === "msaa4" && renderer.capabilities.maxSamples >= 2);
+  }
+
+  return {
+    bakedCasters: true,
+    uniforms,
+    ensureFoliageAssets,
+    // Meshes that compile every program during the loading screen.
+    // Another dither pattern each frame, averaged by the temporal anti-aliasing.
+    setDither: (index) => {
+      uniforms.uDither.value = index % 32;
+    },
+    warmupMeshes: () => {
+      const make = (material, model) => {
+        const g = new T.InstancedBufferGeometry();
+        for (const name of Object.keys(model.attributes)) if (!name.startsWith("a")) g.setAttribute(name, model.attributes[name]);
+        g.setIndex(model.index);
+        instanceAttributes(g, new Float32Array([0, -1e5, 0, 1]), new Uint8Array(INSTANCE_BYTES));
+        g.instanceCount = 1;
+        const mesh = new T.Mesh(g, material);
+        mesh.receiveShadow = true;
+        return mesh;
+      };
+      return [
+        make(impostorMaterial, quad),
+        ...meshMaterials.flatMap((pair, k) => {
+          const s = TREE_SPECIES.findIndex((species) => species.kind === KINDS[k]);
+          return [make(pair.near, near[s].geometry), make(pair.mid, mid[s].geometry)];
+        }),
+      ];
+    },
+    getMaterials: () => ({ foliageMaterials: null, foliageMaterialsLow: null }),
+    setAlphaToCoverage,
+    syncQuality,
+    addTrees,
+    addMaskedForestStage2,
+    queuePrewarm: () => {},
+    stepPrewarm: () => 0,
+    prewarmTreeTilesAround: async () => {},
+    updateTreeLevels,
+    treeMegas: megas,
+    ensureShadowCasters,
+    shadowCasters,
+    getTreeInstanceCount: () => megas.reduce((n, m) => n + m.count, 0),
+  };
+}

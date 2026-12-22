@@ -18,8 +18,8 @@ vec3 roadVerge(float wear,float grain){
   return mix(vec3(.178,.132,.083),vec3(.281,.245,.181),wear)*(1.+grain*2.);
 }
 vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margin,vec3 verge){
-  vec3 asphalt=mix(vec3(.276,.276,.268),vec3(.376,.372,.352),patches)*(.92+.16*wear);
-  asphalt=mix(asphalt,vec3(.318,.296,.258),margin*(.20+.22*wear));
+  vec3 asphalt=mix(vec3(.196,.196,.193),vec3(.276,.273,.262),patches)*(.92+.16*wear);
+  asphalt=mix(asphalt,vec3(.240,.222,.192),margin*(.20+.22*wear));
   asphalt*=1.-.32*smoothstep(.075,.56,roadWear.r)-.24*roadWear.g;
   return mix(asphalt,verge,roadWear.b*.50)*(1.+grains.r*.75);
 }

@@ -1,0 +1,54 @@
+{
+  "relief": {
+    "maps": {
+      "relief_far.webp": "636ef33b876c5830873dfb100ae7d8947a8be90163b6de4396cafbcdf9430322",
+      "relief_mid.webp": "6b38d9b813c694eb844b73e24132a9a79cd05c16f805640971b85774b49ec859"
+    },
+    "redo": "python scripts/bake_relief.py",
+    "sun": [
+      -0.77,
+      0.6,
+      0.5
+    ],
+    "terrain": {
+      "far": "dd10aed138ed88e67553fa413e7ff3056c0e5b11c735a83b62dc8c30fd7b51c1",
+      "mid": "972d61fc79a3db2dd80e0f7d65f88c3dafec7cb49bbee819e0d65efd3f71fce2"
+    }
+  },
+  "sky": {
+    "maps": {
+      "sky_clouds.webp": "f8ad83ce18292042c3e5d6c0a3c426b48cf907a17543e58f07690ad913173a12",
+      "sky_clouds_low.webp": "4a82e89712ad5a5866a5c8f4aa98af219dd7a191e990962ee530d0dfbc4d237c"
+    },
+    "redo": "python scripts/bake_sky.py",
+    "sun": [
+      -0.77,
+      0.6,
+      0.5
+    ],
+    "terrain": {}
+  },
+  "trees": {
+    "maps": {
+      "tree_impostor_0.webp": "97b88ebb56f2431e815aede8282f9b0ccbdbf298b9b82652c82fdc4d7f58fc92",
+      "tree_impostor_1.webp": "88187fe4dcf190ead423b1ce23212a2a252a5db580ecd07ab62127822025fb11",
+      "tree_impostor_2.webp": "a1c63b334cdfac1f74bf44d1fcd9cb70ee2058ce527e502736ca8ba3c5f41eda",
+      "tree_impostor_3.webp": "6cbbb90c861626fd759b4356dc06b3350a8fa883b19a54cbad2161c66dc41929",
+      "tree_impostor_4.webp": "acebe6bea06291d20520bc797534c67d8a5cdde8f4115cdf4b1f7e5f43114493",
+      "tree_impostor_5.webp": "593f881994a09dd7ae4f9f028c54ff62a4dfea60d2389cf76b2f9274a2458547",
+      "tree_impostor_6.webp": "c51f6ee2f5f4f7b43cb80d90e177030baf00a5e358e0fec250813e04ba8cfaf3",
+      "tree_impostor_7.webp": "c52622d99c786750cc74001468bb9cb0486ef0c08d1c6ad89f6160dc8f29151a",
+      "tree_impostor_8.webp": "adc34d56ffbc5b24d5d9dd10d848bc179fea5bb741f00396cca1d65a6884db77",
+      "tree_impostor_sky_0.webp": "67c6aeb131848ac80a2feab906c784a794b873e9bb28e91c0df9607da9057ae6",
+      "tree_impostor_sky_1.webp": "6c9f112b34ff722574657efa1ac352649a61d6fe3b18990ba99d1f0a8857d3a3",
+      "tree_impostor_sky_2.webp": "58a74730a1e26f3c8249923cfcb9a4ed8f2231d6a8ae2cb2fe11f28ca8740a58"
+    },
+    "redo": "tools/foliage/bake_trees.py then pack_trees.py",
+    "sun": [
+      -0.77,
+      0.6,
+      0.5
+    ],
+    "terrain": {}
+  }
+}

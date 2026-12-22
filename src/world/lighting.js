@@ -130,9 +130,9 @@ export function makeLighting({
 }) {
   // Sunny-day balance: strong direct sun against a dimmer, bluer sky fill, so that shaded walls
   // and cast shadows read as shade (the previous fill nearly equalled the sun on walls).
-  const hemi = new T.HemisphereLight(0xc5d8f6, 0xb6aa90, 0.62);
-  const sun = new T.DirectionalLight(0xffe4c6, 3.25);
-  const fill = new T.AmbientLight(0xc9d6ee, 0.08);
+  const hemi = new T.HemisphereLight(0xa9c8ff, 0x8f8a70, 0.16);
+  const sun = new T.DirectionalLight(0xffeedc, 3.35);
+  const fill = new T.AmbientLight(0xc9d6ee, 0.03);
   const detail = new T.DirectionalLight(0xffffff, 0);
   const wide = new T.DirectionalLight(0xffffff, 0);
   // The mid level exists for the whole session or not at all: adding a cascade later would
@@ -242,6 +242,9 @@ export function makeLighting({
     shadowTargets.delete(light);
     light.shadow.map = null;
   }
+  // Layer of the casters each pass draws. Baked trees (foliage/bakedTrees.js) keep their detailed
+  // casters for the levels closest to the camera.
+  const passLayers = { bake: SHADOW_CASTER_LAYERS.detailed, mid: SHADOW_CASTER_LAYERS.detailed };
   // Groups of shadow-only casters, kept out of the scene graph between shadow renders.
   const casterRoots = [];
   function renderShadowPass(lights, layer) {
@@ -273,7 +276,10 @@ export function makeLighting({
     const previousTarget = renderer.getRenderTarget();
     renderer.setRenderTarget(flushTarget);
     if (fixed) renderShadowPass([sun, wide], SHADOW_CASTER_LAYERS.coarse);
-    if (clips.length) renderShadowPass(clips, SHADOW_CASTER_LAYERS.detailed);
+    const coarse = mid && passLayers.mid !== SHADOW_CASTER_LAYERS.detailed ? clips.filter((light) => light === mid) : [];
+    const close = clips.filter((light) => !coarse.includes(light));
+    if (coarse.length) renderShadowPass(coarse, passLayers.mid);
+    if (close.length) renderShadowPass(close, SHADOW_CASTER_LAYERS.detailed);
     renderer.setRenderTarget(previousTarget);
     return true;
   }
@@ -350,10 +356,10 @@ export function makeLighting({
             maxX: tile.maxX + reach,
             minZ: tile.minZ - reach,
             maxZ: tile.maxZ + reach,
-          });
+          }, "bake");
           detail.shadow.needsUpdate = true;
           renderer.setRenderTarget(flushTarget);
-          renderShadowPass([detail], SHADOW_CASTER_LAYERS.detailed);
+          renderShadowPass([detail], passLayers.bake);
           baker.renderTile(
             detail.shadow,
             shadowTarget(detail).view.texture,
@@ -436,7 +442,7 @@ export function makeLighting({
       maxX: tmp.x + reach,
       minZ: tmp.z - reach,
       maxZ: tmp.z + reach,
-    });
+    }, light === mid ? "mid" : "near");
     level.x = sx;
     level.y = sy;
     level.framesSinceUpdate = 0;
@@ -527,8 +533,10 @@ export function makeLighting({
       casterRoots.push(root);
       invalidateShadows();
     },
-    setDetailHook: (fn) => {
+    // layers: { bake, mid }, the caster layer of the ground bake and of the mid level.
+    setDetailHook: (fn, layers = {}) => {
       detailHook = fn;
+      Object.assign(passLayers, layers);
       forceDetail();
     },
   };

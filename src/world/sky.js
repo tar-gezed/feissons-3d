@@ -1,19 +1,42 @@
 import * as T from "three";
 import { isReversedDepth } from "../core/threeCompat.js";
+import { quality } from "../core/quality.js";
+import { assetUrl } from "./grids.js";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
-import glslNoise from "../shaders/noise.glsl?raw";
 import skyVert from "../shaders/sky.vert.glsl?raw";
 import skyFrag from "../shaders/sky.frag.glsl?raw";
 
-export function makeSky({ scene, renderer, sunDirection, terrainGrids }) {
+// Clouds ray-marched offline (scripts/bake_sky.py), half resolution below pc-mid.
+async function loadClouds(renderer) {
+  const img = new Image();
+  img.decoding = "async";
+  img.src = assetUrl(`assets/textures/${quality.skyDetail === "high" ? "sky_clouds" : "sky_clouds_low"}.webp`);
+  await img.decode();
+  const tex = new T.Texture(img);
+  tex.colorSpace = T.NoColorSpace;
+  tex.wrapS = T.RepeatWrapping;
+  tex.wrapT = T.ClampToEdgeWrapping;
+  tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  tex.needsUpdate = true;
+  if (quality.releaseCpuCopies) {
+    tex.onUpdate = () => {
+      tex.image = null;
+    };
+  }
+  renderer.initTexture(tex);
+  return tex;
+}
+
+export async function makeSky({ scene, renderer, sunDirection, terrainGrids }) {
+  const clouds = await loadClouds(renderer);
   const skyGeo = new T.SphereGeometry(97000, 42, 23);
   const skyMat = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
     depthTest: false,
-    uniforms: { sun: { value: sunDirection } },
+    uniforms: { sun: { value: sunDirection }, uClouds: { value: clouds } },
     vertexShader: skyVert,
-    fragmentShader: skyHorizonGLSL + "\n" + glslNoise + "\n" + skyFrag,
+    fragmentShader: skyHorizonGLSL + "\n" + skyFrag,
   });
   const mesh = new T.Mesh(skyGeo, skyMat);
   mesh.frustumCulled = false;

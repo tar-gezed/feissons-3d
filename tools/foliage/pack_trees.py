@@ -1,0 +1,166 @@
+"""Packs the Blender renders of bake_trees.py for the page (src/foliage/impostors.js, treeModels.js).
+
+  python tools/foliage/pack_trees.py IMPOSTOR_DIR CARD_DIR
+
+Writes assets/textures/tree_impostor_<layer>.webp (12 x 12 views, colour = sRGB(radiance / SCALE), alpha),
+tree_impostor_sky_<n>.webp (share of that radiance that comes from the sky, three species per image),
+tree_card_<kind>[_normal].webp and assets/data/tree-models.bin.gz (close meshes and shadow casters).
+"""
+import gzip, json, struct, sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tree_models as tm  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+TEX = ROOT / "assets/textures"
+IMP, CARDS = Path(sys.argv[1]), Path(sys.argv[2])
+GRID, CELL, SIZE, SCALE = 12, 170, 2048, 0.75
+
+
+def read(path):
+    a = cv2.imread(str(path), -1)
+    a = a.astype(np.float32) / (65535 if a.dtype == np.uint16 else 255)
+    return a[..., [2, 1, 0, 3]] if a.shape[2] == 4 else a[..., ::-1]
+
+
+def srgb(x):
+    x = np.clip(x, 0, 1)
+    return np.where(x <= 0.0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - 0.055)
+
+
+def bleed(rgb, a, steps=6):
+    """Spread the colour of the covered pixels into the empty ones, so that mipmaps keep no dark rim."""
+    w = np.clip(a, 0, 1)[..., None]
+    acc, ww = rgb * w, w.copy()
+    out, done = acc.copy(), ww.copy()
+    k = 3
+    for _ in range(steps):
+        b, bw = cv2.blur(acc, (k, k)).reshape(acc.shape), cv2.blur(ww, (k, k)).reshape(ww.shape)
+        m = np.clip(1 - done * 4, 0, 1)
+        out += b * m
+        done += bw * m
+        k = k * 2 + 1
+    mean = acc.sum((0, 1)) / max(w.sum(), 1e-6)
+    return np.where(done > 1e-4, out / np.maximum(done, 1e-4), mean)
+
+
+def u8(x):
+    return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def impostors():
+    ratios = []
+    for k, sp in enumerate(tm.SPECIES):
+        sheet = np.zeros((SIZE, SIZE, 4), np.float32)
+        ratio = np.full((SIZE, SIZE), 0.5, np.float32)
+        for j in range(GRID):
+            for i in range(GRID):
+                sun, sky = (read(IMP / f"{sp['name']}_{s}_{i:02d}_{j:02d}.png") for s in ("sun", "sky"))
+                a = sky[..., 3]
+                total = (sun[..., :3] + sky[..., :3]) * 2
+                total = bleed(total, a)
+                lum = np.array([0.2126, 0.7152, 0.0722])
+                r = bleed(((sky[..., :3] * 2) @ lum)[..., None] / np.maximum(((sun[..., :3] + sky[..., :3]) * 2) @ lum, 1e-4)[..., None], a)[..., 0]
+                y, x = j * CELL, i * CELL
+                sheet[y:y + CELL, x:x + CELL, :3] = total
+                sheet[y:y + CELL, x:x + CELL, 3] = a
+                ratio[y:y + CELL, x:x + CELL] = r
+        img = np.dstack([srgb(sheet[..., :3] / SCALE), sheet[..., 3]])
+        p = TEX / f"tree_impostor_{k}.webp"
+        Image.fromarray(u8(img), "RGBA").save(p, quality=80, method=6, alpha_quality=80, exact=True)
+        cov = sheet[..., 3] > 0.5
+        print(p.name, p.stat().st_size // 1024, "KB  p99 radiance", np.percentile(sheet[..., :3][cov], 99).round(3), "mean", sheet[..., :3][cov].mean(0).round(3), "sky", ratio[cov].mean().round(2), flush=True)
+        ratios.append(cv2.resize(ratio, (SIZE // 2, SIZE // 2), interpolation=cv2.INTER_AREA))
+    for n in range(0, len(ratios), 3):
+        Image.fromarray(u8(np.dstack(ratios[n:n + 3])), "RGB").save(TEX / f"tree_impostor_sky_{n // 3}.webp", quality=72, method=6)
+
+
+def cards():
+    for kind in ("broad", "conifer", "larch"):
+        S = 2048
+        alb, nor = np.zeros((S, S, 4), np.float32), np.full((S, S, 3), (0.5, 0.5, 1.0), np.float32)
+        n = 4 if kind == "broad" else 6
+        for c in range(n):
+            a, b = read(CARDS / f"{kind}_{c}_albedo.png"), read(CARDS / f"{kind}_{c}_normal.png")
+            # The white-sky pass, relative to its open leaves: the inside of a cluster is darker.
+            shade = read(CARDS / f"{kind}_{c}_shade.png")
+            open_ = np.percentile(shade[a[..., 3] > 0.9][:, 1], 96)
+            a[..., :3] *= 0.14 + 0.98 * np.clip(shade[..., 1:2] / open_, 0, 1.05) ** 3.4
+            h, w = a.shape[:2]
+            # uv origin at the bottom left of the atlas; the renders have their top row at -z, i.e. v = 0.
+            x, v0 = (c % 2) * w, S // 16 + (c // 2) * h
+            col, nn = bleed(a[..., :3], a[..., 3]), bleed(b[..., :3], b[..., 3])
+            alb[v0:v0 + h, x:x + w] = np.dstack([col, a[..., 3]])
+            nor[v0:v0 + h, x:x + w] = nn
+        # Bark strip in the first sixteenth: vertical ridges and lichen.
+        rng = np.random.default_rng(3)
+        g = cv2.resize(rng.random((9, 160)).astype(np.float32), (S, S // 16), interpolation=cv2.INTER_CUBIC)
+        g += 0.6 * cv2.resize(rng.random((26, 420)).astype(np.float32), (S, S // 16), interpolation=cv2.INTER_CUBIC)
+        g = (g - g.min()) / np.ptp(g)
+        base = np.array([0.115, 0.092, 0.070]) if kind == "broad" else np.array([0.120, 0.082, 0.060])
+        alb[:S // 16, :, :3] = base * (0.45 + 1.1 * g[..., None])
+        alb[:S // 16, :, 3] = 1
+        gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
+        nor[:S // 16, :, 0] = np.clip(0.5 - gx * 0.8, 0, 1)
+        img = np.dstack([srgb(alb[..., :3]), alb[..., 3]])
+        p = TEX / f"tree_card_{kind}.webp"
+        Image.fromarray(u8(img), "RGBA").save(p, quality=82, method=6, alpha_quality=80, exact=True)
+        q = TEX / f"tree_card_{kind}_normal.webp"
+        Image.fromarray(u8(cv2.resize(nor, (S // 2, S // 2), interpolation=cv2.INTER_AREA)), "RGB").save(q, quality=78, method=6)
+        print(p.name, p.stat().st_size // 1024, q.stat().st_size // 1024, "KB")
+
+
+def meshes():
+    head, blob = [], b""
+
+    def push(a):
+        nonlocal blob
+        blob += b"\0" * (-len(blob) % 4)
+        at = len(blob)
+        blob += a.tobytes()
+        return at
+
+    for sp in tm.SPECIES:
+        entry = dict(name=sp["name"], kind={"conifer": "conifer", "broad": "broad", "larch": "larch"}[sp["kind"]], width=sp["width"])
+        if sp["kind"] == "broad":
+            lods = dict(near=tm.realtime_broad(sp, 1100, 0.95, 5, 0.0021), mid=tm.realtime_broad(sp, 420, 1.42, 3, 0.0042), cast=tm.realtime_broad(sp, 260, 1.65, 3, 0.0045))
+        else:
+            lods = dict(near=tm.realtime_conifer(sp, 1, 1.0, 6), mid=tm.realtime_conifer(sp, 2, 1.12, 4), cast=tm.realtime_conifer(sp, 3, 1.2, 3))
+        for lod, m in lods.items():
+            nv = len(m["p"])
+            entry[lod] = dict(
+                vertices=nv, indices=int(m["f"].size),
+                position=push(np.round(np.clip(m["p"] / 1.25, -1, 1) * 32767).astype("<i2")),
+                normal=push(np.round(m["n"] * 127).astype("i1")),
+                uv=push(np.round(np.clip(m["uv"], 0, 1) * 65535).astype("<u2")),
+                color=push(np.round(np.clip(m["c"], 0, 1) * 255).astype("u1")),
+                index=push(m["f"].astype("<u2").ravel()))
+            assert nv < 65536
+        print(sp["name"], {k: entry[k]["indices"] // 3 for k in lods}, "ao", lods["near"]["c"][:, 0].min().round(2), lods["near"]["c"][:, 0].mean().round(2))
+        head.append(entry)
+    h = json.dumps(dict(scale=1.25, species=head), separators=(",", ":")).encode()
+    h += b" " * (-len(h) % 4)
+    raw = struct.pack("<I", len(h)) + h + blob
+    p = ROOT / "assets/data/tree-models.bin.gz"
+    p.write_bytes(gzip.compress(raw, 9, mtime=0))
+    print(p.name, len(raw) // 1024, "->", p.stat().st_size // 1024, "KB")
+
+
+if "--skip-impostors" not in sys.argv:
+    impostors()
+meshes()
+cards()
+
+sys.path.insert(0, str(ROOT / "scripts"))
+import build_assets as ba  # noqa: E402
+
+ba._ensure_heavy_deps()
+if "--skip-impostors" not in sys.argv:
+    # The impostors carry the light of the scene's sun: npm test fails if it moves without a new bake.
+    ba.stamp_light_bake("trees", list(TEX.glob("tree_impostor_*.webp")), "tools/foliage/bake_trees.py then pack_trees.py")
+ba.refresh_metadata_hashes()

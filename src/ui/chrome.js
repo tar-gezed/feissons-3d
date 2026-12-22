@@ -15,8 +15,8 @@ export const iconPaths = {
 export function viewLightingParams(view) {
   const id = view?.id;
   return {
-    hemiIntensity: id === "stone" ? 0.95 : 0.62,
-    fillIntensity: id === "stone" ? 0.2 : 0.08,
+    hemiIntensity: id === "stone" ? 0.3 : 0.16,
+    fillIntensity: id === "stone" ? 0.2 : 0.03,
   };
 }
 
