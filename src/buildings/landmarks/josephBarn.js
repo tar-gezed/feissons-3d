@@ -59,7 +59,7 @@ export function addJosephBarn(ctx = null) {
       roofPatch(house, roofMaterials[j], shade, 0);
       const tinLift = -0.13;
       const lower = (point) => [point[0], point[1] + tinLift, point[2]];
-      roofPatch(barn.map(lower), "rustedZinc", color(0x9d806e), 1);
+      roofPatch(barn.map(lower), "rustedZinc", color(0xc4b6a6), 1);
       const border = house.filter((point) => Math.abs(roofJoin(point)) < 0.0001);
       if (border.length === 2) {
         const p0 = border[0], p1 = border[1], p2 = lower(border[1]), p3 = lower(border[0]);
@@ -136,20 +136,20 @@ export function addJosephBarn(ctx = null) {
     const bands =
       mz > 232.8 && mx < -94.2
         ? [
-            [-99, 0.66, "plaster", 0x84868a],
+            [-99, 0.66, "aged", 0xa4a7a6],
             [0.66, 99, "timber", 0x6c5d4f],
           ]
         : mz > 232.8 && mx < -91.5
           ? [[-99, 99, "stone", 0xbab4a6]]
           : mz > 232.8 && mx < -88.2
             ? [
-                [-99, -1.0, "plaster", 0x84868a],
+                [-99, -1.0, "aged", 0xd2d1ca],
                 [-1.0, 0.66, "stone", 0xbab4a6],
                 [0.66, 99, "timber", 0x6c5d4f],
               ]
             : mz > 232.8
           ? [
-              [-99, -3.6, "plaster", 0xc9c4b8],
+              [-99, -3.6, "aged", 0xdad6cc],
               [-3.6, 99, "stone", 0xb3ad9f],
             ]
           : mx > -87.5
@@ -242,7 +242,7 @@ export function addJosephBarn(ctx = null) {
       // The west front is roughcast up to the eaves (-q5yMr); the south front shows its rubble above
       // the first floor (K6VuW5).
       const split = frontal < 0.5 || e.len < 1.2 ? 0.66 : -1.0;
-      band(-99, split, "plaster", 0x84868a);
+      band(-99, split, "aged", frontal < 0.5 ? 0xa4a7a6 : 0xd2d1ca);
       band(split, 0.66, "stone", 0xbab4a6);
       band(0.66, 99, "timber", 0x6c5d4f);
     } else if (k === 3) {
@@ -251,7 +251,7 @@ export function addJosephBarn(ctx = null) {
       const split = Math.max(y0, y1) + 2.3;
       const corner = Math.min(e.len, 1.15);
       const atEnd = e.at(e.len, 0)[2] > e.at(0, 0)[2];
-      band(-99, split, "plaster", 0xc9c4b8);
+      band(-99, split, "aged", 0xdad6cc);
       if (frontal > 0.6 || Math.max(a[1], b[1]) < 231.5) band(split, 99, frontal > 0.6 ? "stone" : "timber", frontal > 0.6 ? 0xb3ad9f : 0x8f6a52);
       else {
         const cut = atEnd ? e.len - corner : corner;
@@ -287,7 +287,7 @@ export function addJosephBarn(ctx = null) {
     const a = 0.25;
     const b = 3.85;
     const depth = 1.05;
-    const rail = 0x463b32;
+    const rail = 0x8a8276;
     fixtureBox(w2, "plaster", (a + b) / 2, deck - 0.08, depth / 2, b - a, 0.16, depth, 0xb9b5aa);
     for (const h of [0.1, 0.95]) fixtureBox(w2, "timber", (a + b) / 2, deck + h, depth - 0.03, b - a, 0.06, 0.06, rail);
     for (const u of [a, b]) for (const h of [0.1, 0.95]) fixtureBox(w2, "timber", u, deck + h, depth / 2, 0.06, 0.06, depth, rail);
@@ -301,7 +301,7 @@ export function addJosephBarn(ctx = null) {
       const S0 = segment([-98.6, 224.2], [-95.1, 224.5], -1);
       const L = S0.len;
       const floor = -4.55;
-      const wood = 0x5e4636;
+      const wood = 0x7f6c5a;
       const shut = 0x7a5a40;
       const td = 2.0;
       const lane = Math.min(grade(S0, 0.3), grade(S0, L - 0.3)) - 0.15;

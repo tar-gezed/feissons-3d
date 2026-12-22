@@ -657,10 +657,10 @@ export function buildVillardFacade(model, _site, _ctx) {
       const G=segment([-13.5,174.7],[-22.18,176.64],-1);
       for(const u of [2.5,4.75]){
         const [x,,z]=G.at(u,0,.5),b=ground(x,z)+.02,dw=2.0,dh=2.15;
-        fixtureBox(G,"timber",u,b+dh/2,.06,dw,dh,.10,0xd2a86e);
-        for(let k=1;k<5;k++)fixtureBox(G,"timber",u-dw/2+k*dw/5,b+dh/2,.115,.02,dh-.06,.012,0x8a5a30);
-        fixtureBox(G,"timber",u,b+dh/2,.12,.04,dh,.02,0x7a4e2a);
-        fixtureBox(G,"timber",u,b+dh*.82,.13,.26,.26,.03,0x8f6236);
+        fixtureBox(G,"timber",u,b+dh/2,.06,dw,dh,.10,0xa98f76);
+        for(let k=1;k<5;k++)fixtureBox(G,"timber",u-dw/2+k*dw/5,b+dh/2,.115,.02,dh-.06,.012,0x6d5847);
+        fixtureBox(G,"timber",u,b+dh/2,.12,.04,dh,.02,0x5d4a3b);
+        fixtureBox(G,"timber",u,b+dh*.82,.13,.26,.3,.03,0x5b4637);
         fixtureBox(G,"timber",u,b+dh+.12,.08,dw+.3,.22,.18,0x6e4a2e);
         fixtureBox(G,"stone",u,b-.02,.25,dw+.1,.05,.5,0x8d8a82);
       }
@@ -745,6 +745,11 @@ export function buildVillardFacade(model, _site, _ctx) {
         const [x,,z]=capBack.at(l,0),[X,,Z]=capBack.at(r,0);
         facadePanel(capBack,"stone",l,r,Math.min(13.05-.25,ground(x,z)-.20),Math.min(13.05-.25,ground(X,Z)-.20),13.05,13.05,color(0xaaa99a),.25);
       }
+    }
+    // Zinc planters on the road parapet and round the patio (55:0, 2024).
+    for(const [x,z,w,h,seed] of [[-26.9,177.5,1.05,13.1,1],[-25.2,177.15,1.05,13.1,2],[-23.2,179.95,1.2,11.65,3],[-22.6,181.9,1.2,11.65,4]]){
+      box("iron",x,h+.21,z,w,.42,.42,.2,0x4c5156);
+      for(let k=0;k<7;k++){const f=(k+.5)/7-.5;ball("hedge",x+f*w*.95,h+.47+.05*((k*seed)%3),z+.06*Math.sin(k*5+seed)-f*w*.2,.15,.15,.15,k,[0x7f9440,0x6b8038,0x95a24e][(k+seed)%3]);}
     }
     for(const p of [[-27.55,177.56],[-24.51,176.95],[-27.18,180.47],[-25.17,181.79]]){
       const b=ground(p[0],p[1]),h=Math.max(b+.32,p[1]>180?12.11:13.19);

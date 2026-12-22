@@ -1,7 +1,7 @@
 import { clamp, color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
-  archFace, balcony, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, object, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, textSign, topTri, windowFrame,
+  archFace, balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, groundPolygon, object, openGlazing, piercedBaluster, polygonSurface, segment, sign, signedArea, textSign, topTri, windowFrame,
 } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
 import { ripRap } from "../stonework.js";
@@ -1875,10 +1875,11 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     window(entrance,.50,55.91,1.29,.87,0xa17d5c,true);
     // CWw02z (2024), columns projected on the wall: the entrance is a 1.75 m arched double plank door
     // under a short mossy canopy carried by wall posts and braces, east of the old door position.
-    const N=segment([-83.2,46.1],[-75.8,45.6],1),u=5.9;
+    const N=segment([-83.2,46.1],[-75.8,45.6],1),u=5.85;
+    facadePanel(N,"limed",5.98,N.len-.02,55.36,55.36,57.3,57.05,color(0xddd0b4),.03);
     window(entrance,.36,53.0,.52,.74,0x9b3a2e,true);
     {
-      const [x,,z]=N.at(u,0,.3),sill=ground(x,z)+.03,dw=1.75,dh=2.3,oak=0xa86f45;
+      const [x,,z]=N.at(u,0,.3),sill=ground(x,z)+.03,dw=2.1,dh=2.35,oak=0xb9804f;
       fixtureBox(N,"timber",u,sill+dh/2,.05,dw,dh,.10,oak);
       for(let k=0;k<6;k++){const t=Math.PI*(k+.5)/6;fixtureBox(N,"timber",u+Math.cos(t)*dw*.36,sill+dh+Math.sin(t)*.30,.05,dw*.30,.14,.10,oak);}
       fixtureBox(N,"timber",u,sill+dh/2+.1,.11,.04,dh+.2,.03,0x6e4a2f);
@@ -1892,6 +1893,11 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       return [x,56.8102+.0323*(x+79)+.2671*(z-52),z];
     };
     sheet("zinc",porch(a,0),porch(b,0),porch(b,d),porch(a,d),0x6f7258,"double");
+    // Cushions of moss on the old sheet.
+    for(let k=0;k<46;k++){
+      const t=(k*.6180339)%1,s=(k*.7548777)%1,[x,y,z]=porch(mix(a+.1,b-.1,t),mix(.12,d-.04,s));
+      ball("hedge",x,y+.02,z,.14+.12*s,.045+.03*t,.11+.08*t,k,[0x7c8a35,0x66762c,0x8d9540][k%3]);
+    }
     const level=(v,offset)=>porch(v,d)[1]-offset;
     beam("timber",N.at(a,level(a,.08),d),N.at(b,level(b,.08),d),.14,wood);
     for(const v of [a+.18,b-.20]){
@@ -1901,9 +1907,9 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     }
     const glazing=east.len*.30,stone=color(0xc3b7a3);
     const corner=edges[4];
-    facadePanel(corner,"stone",0,corner.len,53.73,53.73,56.17,56.17,stone,.012);
-    facadePanel(east,"stone",0,glazing-.79,53.73,53.73,56.17,56.07,stone,.012);
-    facadePanel(east,"stone",glazing+.79,glazing+2.14,53.73,53.73,55.91,55.63,stone,.012);
+    facadePanel(corner,"limed",0,corner.len,53.73,53.73,56.17,56.17,stone,.012);
+    facadePanel(east,"limed",0,glazing-.79,53.73,53.73,56.17,56.07,stone,.012);
+    facadePanel(east,"limed",glazing+.79,glazing+2.14,53.73,53.73,55.91,55.63,stone,.012);
     // 49FxC9 (Oct. 2024): the box between the two stacked glazed openings and their frames are
     // freshly varnished orange larch, not dark brown.
     fixtureBox(east,"timber",glazing,54.17,.055,1.54,1.31,.13,0xb5703f);

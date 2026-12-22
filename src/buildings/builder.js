@@ -163,7 +163,8 @@ export async function addBuildings(ctx = null, list = null) {
         const concreteBlock=typeof street?.block==="function"?street.block(e):street?.block;
         const masonry=typeof facade?.masonry==="function"?facade.masonry(e):facade?.masonry??(typeof street?.masonry==="function"?street.masonry(e,i):oldWall);
         const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;
-        const lowerMaterial=concreteBlock?"block":masonry?"stone":aged?"aged":"plaster";
+        const limed=typeof street?.limed==="function"?street.limed(e,i):street?.limed;
+        const lowerMaterial=concreteBlock?"block":masonry?"stone":limed?"limed":aged?"aged":"plaster";
         const lowerColor=street?.number===28&&i===17?color(0x859173):masonry||concreteBlock?stone:typeof facade?.wall==="function"?color(facade.wall(e)):plaster;
         const useScanWall=detailedScan&&!reconstructed&&!roofProfile&&j===0;
         const roofA=useScanWall?scan.wall[i]:a[2];

@@ -1275,6 +1275,17 @@ export function buildCouventFacade(model, _site, _ctx) {
         const a=.1+k*2.5,b=Math.min(17.5,a+2.5);
         facadePanel(lane,"plaster",a,b,g(a),g(b),80.35,80.35,color(0xf2f0ea),.02);
       }
+      // White block of the hamlet lane (avnBmJ, 69:4): stones left bare in the white coat, wide window
+      // under an oak lintel, panelled door up three steps, turned-baluster balcony.
+      facadePanel(lane,"limed",2.7,8.2,g(2.7),g(8.2),80.3,80.3,color(0xf6f4ef),.045);
+      openGlazing(lane,6.45,77.55,1.28,.95,0x7a4a30,true);
+      fixtureBox(lane,"timber",6.45,78.15,.09,1.62,.2,.14,0x553623);
+      fixtureBox(lane,"timber",4.32,77.28,.05,.92,1.96,.07,0x7b4a2e);
+      fixtureBox(lane,"glass",4.32,77.62,.1,.5,.95,.02,0x3a4650);
+      fixtureBox(lane,"timber",4.32,78.4,.09,1.3,.17,.14,0x553623);
+      for(let k=0;k<5;k++){const y=76.3-k*.17,u=4.32;if(y>g(u)+.1)fixtureBox(lane,"stone",u+.1*k,(y+g(u))/2,.22+.1*k,1.1+.12*k,y-g(u),.45+.2*k,0xb3b0a8);}
+      const turned=shapedBaluster();
+      fittedBalcony(lane,5.1,79.35,4.6,.95,0x8a5638,turned);turned.dispose();
       fixtureBox(lane,"plaster",17.55,77.0,.03,.08,6.5,.05,0xc8c3b8);
       // avnBmJ / oBJWwz (2024), columns projected on the wall: an outside concrete stair against the
       // lane wall climbs north from the lane (u = 16.5 m, DYYMb4) to a landing at 75.4 m (u = 8.5-12.5 m),
@@ -1305,7 +1316,7 @@ export function buildCouventFacade(model, _site, _ctx) {
       fixtureBox(lane,"timber",13.6,g(13.6)+1.0,.06,.9,1.95,.10,0x3d2c22);
       carved.dispose();
     }
-    for(const f of [.22,.58,.77])window(lane,f,mix(78.19,73.83,f),.70,.89,0x8b725d,true);
+    for(const f of [.58,.77])window(lane,f,mix(78.19,73.83,f),.70,.89,0x8b725d,true);
     const threshold=lane.at(l*.71,0,.20);
     door(lane,.71,ground(threshold[0],threshold[2])+.056,.79,1.97,0x986853);
     break;
@@ -1378,6 +1389,8 @@ export function buildCouventFacade(model, _site, _ctx) {
   }
   case 70: {
     const { edges } = _site;
+    const { batches } = _ctx;
+    const { sheet } = _h;
     const side=edges[2],w=side.len;
     const [x,,z]=side.at(w*.68,0,.09);
     const base=ground(x,z)+.04;
@@ -1389,7 +1402,40 @@ export function buildCouventFacade(model, _site, _ctx) {
       const floor=ground(gx,gz);
       fixtureBox(front,"timber",v*f,floor+1.12,.044,1.73,2.19,.105,0x82664d);
     }
-    for(const h of [.24,.46])fixtureBox(front,"timber",v*.64,68.14+h,.224,2.15,.091,.102,0x9b9583);
+    // Entrance wing under its own low gable, and the deck round the south and east sides (70:0, PCRS).
+    {
+      const wing=segment([-178.7,-76.4],[-171.9,-74.3],-1),L=wing.len,out=wing.normal[1]<0?1:-1,ridge=L*.52,deep=3.4;
+      const top=u=>u<ridge?mix(72.2,73.7,u/ridge):mix(73.7,72.0,(u-ridge)/(L-ridge)),wood=color(0x6b5038);
+      const foot=(u,d)=>{const [x,,z]=wing.at(u,0,d);return ground(x,z)-.2;};
+      for(const [a,b] of [[0,ridge],[ridge,L]]){
+        facadePanel(wing,"timber",a,b,foot(a,0)+.35,foot(b,0)+.35,top(a)-.1,top(b)-.1,wood);
+        facadePanel(wing,"plaster",a,b,foot(a,0),foot(b,0),foot(a,0)+.35,foot(b,0)+.35,color(0xb5b1a6),.02);
+        const [p,q]=a?[a,b+.55]:[a-.55,b],r=t=>t<ridge?mix(72.2,73.7,t/ridge):mix(73.7,72.0,(t-ridge)/(L-ridge));
+        sheet("zinc",wing.at(p,r(p),out*.75),wing.at(q,r(q),out*.75),wing.at(q,r(q),-out*deep),wing.at(p,r(p),-out*deep),0x7f8a8e,"double");
+        beam("timber",wing.at(p,r(p)-.12,out*.73),wing.at(q,r(q)-.12,out*.73),.16,0x5d4530);
+      }
+      const xz=p=>[p[0],p[2]],sign=signedArea(_site.ring)>0?1:-1;
+      for(const e of [segment(xz(wing.at(0,0,-out*deep)),xz(wing.at(0,0)),sign),segment(xz(wing.at(L,0)),xz(wing.at(L,0,-out*deep)),sign)]){
+        const h=e.a[0]<-175?72.1:71.9,g=u=>{const [x,,z]=e.at(u,0);return ground(x,z)-.2;};
+        facadePanel(e,"timber",0,e.len,g(0),g(e.len),h,h,wood);
+        const back=segment(e.b,e.a,sign);facadePanel(back,"timber",0,e.len,g(e.len),g(0),h,h,wood,.02);
+      }
+      fixtureBox(wing,"timber",L*.72,foot(L*.72,0)+1.3,.04,.95,2.1,.07,0x5a4330);
+      fixtureBox(wing,"glass",L*.86,71.2,.04,.45,.5,.05,0x39434a);
+      const deckY=67.75,terrace=[[-179.6,-63.2],[-172.4,-60.9],[-169.6,-69.9],[-170.9,-70.3],[-173.1,-62.6],[-179.0,-64.4]];
+      polygonSurface(terrace,batches.timber,color(0xa79a86),()=>deckY);
+      polygonSurface(terrace,batches.timber,color(0x6f6252),()=>deckY-.14,true);
+      const area=signedArea(terrace)>0?1:-1;
+      for(const k of [0,1,2,5]){
+        const e=segment(terrace[k],terrace[(k+1)%6],area),n=Math.max(1,Math.round(e.len/1.5));
+        fixtureBox(e,"timber",e.len/2,deckY-.09,.02,e.len,.2,.05,0x7d6d59);
+        for(let j=0;j<=n;j++){
+          const [x,,z]=e.at(e.len*j/n,0,-.08),lo=ground(x,z)-.15;
+          fixtureBox(e,"timber",e.len*j/n,(lo+deckY+1)/2,-.08,.11,deckY+1-lo,.11,0x6e5b46);
+        }
+        for(const h of [.3,.62,.97])fixtureBox(e,"timber",e.len/2,deckY+h,-.05,e.len,.12,.035,0x927d63);
+      }
+    }
     break;
   }
   case 102: {

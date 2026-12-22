@@ -431,6 +431,24 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.68,.645,.585)*(.70+.45*sDrip
 sSlope=((mS.gb-.5)*3.0+(mFine.gb-.5)*.5)*vec2(1.,-1.)*mix(1.,.55,mPointed*(1.-mS.a))*(1.-mRender*.75);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
+  // Rubble under a lime render rubbed back to the faces of the stones ("pierres vues"). The whiter the
+  // render, the fewer stones it leaves bare.
+  limed: {
+    fragment: `${surfaceUV}
+float lWhite=smoothstep(.62,.86,dot(diffuse,vec3(.33)));
+vec2 lUV=sUV/(vec2(3.3,2.7)*mix(1.,1.7,step(.5,lWhite)))+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
+vec4 lS=texture(uGroundLayers,vec3(lUV,9.)),lG=texture(uGroundLayers,vec3(sUV*.62,5.)),lF=texture(uGroundLayers,vec3(sUV*1.9,5.)),lB=texture(uGroundLayers,vec3(sUV*.31+.2,1.));
+float lPick=lB.r*.44+sTone.a*.22+abs(fract(lS.r*2.7)-.5)*.68;
+float lBare=smoothstep(.30,.62,lS.a+(lF.r-.5)*.3-lWhite*.12)*smoothstep(0.,.05,lPick-mix(.46,.69,lWhite))*(sFlat?0.:1.);
+vec3 lStone=mix(mix(vec3(.27,.28,.275),vec3(.50,.47,.41),smoothstep(.2,.5,lS.r)),vec3(.70,.62,.50),smoothstep(.55,.85,lS.r))*(.50+.45*lF.r)*clamp(1.+(lS.b-.5)*1.6,.45,1.12);
+vec3 lCoat=diffuse*.632*(.86+.26*lG.r)*mix(1.,.80+.36*lB.g,1.-lWhite*.8);
+lCoat*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r)*mix(.20,.07,lWhite);
+// The coat is thinner over each stone and hollow along the joints.
+lCoat*=mix(1.,.90+.16*lS.a,.8);
+diffuseColor.rgb=mix(lCoat,lStone*mix(vec3(1.),vec3(1.05,1.12,1.18),lWhite),lBare);
+sSlope=(lG.gb-.5)*.6+(lS.gb-.5)*vec2(1.,-1.)*mix(.8,2.3,lBare);`,
+    normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
+  },
   // Concrete blocks, 50 x 20 cm, left bare: each its own grey, smears of mortar along the joints.
   block: {
     fragment: `${surfaceUV}
@@ -598,6 +616,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     stone: mapped("stone", 0xffffff, 1.0, 1.0, 0, quality.groundLayers ? "dressed" : "mineral"),
     ...(quality.groundLayers && {
       aged: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "aged"),
+      limed: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "limed"),
       rock: mapped("stone", 0xffffff, 1.0, 1.0, 0, "rock"),
       masonry: mapped("stone", 0xffffff, 1.0, 1.0, 0, "masonry"),
       pavers: mapped("stone", 0xffffff, 1.0, 1.0, 0, "pavers"),
