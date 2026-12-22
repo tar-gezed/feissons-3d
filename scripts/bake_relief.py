@@ -6,11 +6,13 @@
 assets/textures/relief_{far,mid}.webp   4096 x 4096 over the far (88 km) and mid (11 km) grids. The far grid
     has one height every 90 m: gullies and ribs that follow the slope are added to it, then R, G = relief
     gradient missing from the mesh (x, z; 0.5 = none, slope 1 = 0.5), B = sun visibility.
-assets/textures/ground_layer_{0..6}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
+assets/textures/ground_layer_{0..8}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
     0 micro relief (gradient x, z, occlusion, tussocks)   1 large-scale tones (four independent noises)
     2 rock (tone, gradient u, v, occlusion)               3 forest canopy from above (tone, gradient x, z, height)
     4 sward, 2 m wide (tone, gradient x, z, share of dead straw)   5 roughcast wall (tone, gradient u, v, drips)
     6 board cladding, 2 m wide (tone, gradient u, 1 - gaps, knots)
+    7 asphalt (aggregate, cracks, stains and patches, loose grit)
+    8 crushed stone (tone, gradient x, gradient z, gaps)
 
 Re-run it whenever `build_assets.py --bake-alpine` must be: relief or sun change.
 """
@@ -135,6 +137,8 @@ def layers():
 
     sward(n)
     boards(n)
+    asphalt(n)
+    crushed_stone(n)
     # 5: roughcast: thrown grains of two sizes, then what the rain left under the eaves (v = height).
     h = np.zeros((n, n), np.float32)
     for count, seed, w in ((16000, 41, 1.0), (4200, 42, 1.35)):
@@ -180,6 +184,80 @@ def boards(n):
         gap[:, c] = 1 - (0 if proud else 1) * np.exp(-near / 3.2) * 0.85 - (np.exp(-near / 1.2) * 0.35 if proud else 0)
     gx, _ = gradient(cv2.GaussianBlur(height, (0, 0), 0.8))
     save("ground_layer_6.webp", [norm01(tone, 1, 99), np.clip(0.5 + gx * 0.28, 0, 1), np.clip(gap, 0, 1), knots], 86)
+
+
+def asphalt(n):
+    """Village road surface. The channels are read at different scales (shaders/asphalt.glsl): the
+    aggregate over 1.2 m, the cracks over 6.5 m, the stains and patches over 21 m."""
+    count = 8200
+    d, i, rng = cells(n, count, 71)
+    stone = np.clip(1.15 - d[..., 0] * 1.5, 0, 1) * rng.uniform(0.25, 1, count)[i[..., 0]]
+    tint = rng.normal(0.5, 0.28, count)[i[..., 0]]
+    aggregate = norm01(stone * tint + 0.10 * spectral(n, 0.6, 40, 500, 72), 1, 99)
+    # Alligator cracking where the road is tired, and a few long wandering cracks.
+    e, _, _ = cells(n, 620, 73)
+    wx, wy = spectral(n, 2.0, 4, 70, 74), spectral(n, 2.0, 4, 70, 75)
+    net = warp((e[..., 1] - e[..., 0]).astype(np.float32), wx * 5, wy * 5)
+    tired = np.clip((spectral(n, 2.2, 1, 9, 76) - 0.35) * 1.5, 0, 1)
+    alligator = np.clip(1 - net / 0.055, 0, 1) * tired
+    lines = np.zeros((n, n), np.float32)
+    for seed, keep in ((77, 0.25), (78, 0.55), (79, 0.8)):
+        a = spectral(n, 2.6, 1, 26, seed)
+        gx, gy = gradient(a)
+        along = np.clip(1 - np.abs(a) / (np.hypot(gx, gy) * 1.35 + 1e-4), 0, 1)
+        lines = np.maximum(lines, along * np.clip((spectral(n, 2.0, 1, 8, seed + 20) - keep) * 3, 0, 1))
+    cracks = np.clip(np.maximum(alligator, lines), 0, 1)
+    # Only thin lines: the triangles where three cells meet would read as holes.
+    cracks = np.clip(cracks - cv2.dilate(cv2.erode(cracks, np.ones((5, 5))), np.ones((9, 9))), 0, 1).astype(np.float32)
+    # Stains, then trench and pothole repairs: straight-edged, darker, with a tar seam.
+    stains = norm01(spectral(n, 1.9, 1, 120, 80), 1, 99) * 0.55 + 0.45 * norm01(spectral(n, 1.2, 8, 300, 81), 1, 99)
+    big = np.zeros((n, n), np.float32)
+    for _ in range(9):
+        cx, cy = rng.random(2) * n
+        w, h = rng.uniform(26, 190), rng.uniform(18, 52)
+        box = cv2.boxPoints(((float(cx), float(cy)), (float(w), float(h)), float(rng.uniform(0, 180))))
+        value = float(rng.uniform(0.35, 1))
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                cv2.fillPoly(big, [np.round((box + [ox, oy]) * 16).astype(np.int32)], value, cv2.LINE_AA, 4)
+    stains = np.clip(stains * (1 - 0.55 * big), 0, 1)
+    grit = norm01(spectral(n, 1.1, 6, 400, 82) + 0.9 * spectral(n, 2.4, 1, 10, 83), 2, 98)
+    save("ground_layer_7.webp", [aggregate, cracks, stains, grit], 84)
+
+
+def crushed_stone(n):
+    """Crushed limestone of the drives and farm tracks, 1.5 m x 1.5 m: angular stones of 6 to 45 mm."""
+    rng = np.random.default_rng(91)
+    height = np.full((n, n), 0.0, np.float32)
+    tone = np.full((n, n), 0.30, np.float32) + 0.05 * spectral(n, 0.8, 20, 500, 92)
+    count = 15000
+    radius = np.sort(rng.pareto(2.6, count) * 2.6 + 2.4)[::-1].clip(2.4, 15)
+    level = rng.random(count)
+    # Large stones first: the small ones fill the gaps and lie over their edges.
+    for r, z in zip(radius, level):
+        cx, cy = rng.random(2) * n
+        q = int(r * 1.6) + 2
+        y, x = np.mgrid[-q:q + 1, -q:q + 1].astype(np.float32)
+        a = rng.uniform(0, 2 * np.pi)
+        u, v = (x * np.cos(a) + y * np.sin(a)) / rng.uniform(0.8, 1.35), y * np.cos(a) - x * np.sin(a)
+        # A stone is the intersection of a few half planes: flat faces, sharp corners.
+        faces = np.full_like(x, 9.0)
+        for b in np.linspace(0, 2 * np.pi, rng.integers(5, 8), endpoint=False) + rng.uniform(-0.3, 0.3):
+            faces = np.minimum(faces, 1 - (u * np.cos(b) + v * np.sin(b)) / (r * rng.uniform(0.78, 1.05)))
+        dome = np.clip(faces * 2.4, 0, 1) * r * 0.55
+        dome += np.where(faces > 0, (u * rng.normal(0, 0.12) + v * rng.normal(0, 0.12)), 0)
+        rows = (int(cy) + np.arange(-q, q + 1)) % n
+        cols = (int(cx) + np.arange(-q, q + 1)) % n
+        window = np.ix_(rows, cols)
+        lift = dome + z * 1.6
+        on = (faces > 0) & (lift > height[window])
+        height[window] = np.where(on, lift, height[window])
+        shade = float(np.clip(rng.normal(0.56, 0.17), 0.1, 1))
+        tone[window] = np.where(on, shade, tone[window])
+    gx, gz = gradient(cv2.GaussianBlur(height, (0, 0), 0.8))
+    s = 0.42 / np.percentile(np.abs(gx), 98)
+    pits = norm01(height - cv2.GaussianBlur(height, (0, 0), 5), 2, 85)
+    save("ground_layer_8.webp", [np.clip(tone, 0, 1), 0.5 + gx * s, 0.5 + gz * s, pits], 84)
 
 
 def sward(n):

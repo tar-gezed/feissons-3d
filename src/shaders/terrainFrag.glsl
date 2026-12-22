@@ -45,7 +45,7 @@ if(toneEdge>0.){
 }
 // Dryness: slow tones, the sun's side of the slopes, the photographed tone of the village meadows.
 float sunny=dot(inverseTransformDirection(normalize(vNormal),viewMatrix),uSun);
-float dryness=wide*.50+patches*.34+(sunny-.6)*.35+.06;
+float dryness=wide*.50+patches*.34+(sunny-.6)*.35+.01;
 float lush=0.;
 #ifdef GROUND_LAYERS
 if(grassCover>0.){
@@ -71,7 +71,8 @@ grass*=1.+sward.g*.34;
 #ifdef GROUND_LAYERS
 // The sward itself, blade by blade, over a second reading turned and three times larger.
 vec2 swardSlope=vec2(0.);
-if(grassCover+forest0>0.){
+{
+  // Everywhere: the gardens and road banks are outside the meadows of the land-cover mask.
   vec4 s0=groundLayer(4.,xz*.47,dx*.47,dy*.47);
   vec2 xr=turn*xz*.151+.23;
   vec4 s1=groundLayer(4.,xr,dxT*.151,dyT*.151);
@@ -80,6 +81,17 @@ if(grassCover+forest0>0.){
   grass=mix(grass,vec3(.330,.262,.130),clamp(straw*1.15*smoothstep(.10,.55,dryness),0.,.55));
   grass=mix(grass,grass*vec3(.72,1.02,.62),clamp(-straw*.95,0.,.5));
   grass*=(1.+(s0.r-.5)*1.25)*(1.+(s1.r-.5)*.72);
+#endif
+#ifndef TERRAIN_ALBEDO_BAKE
+  float near=1.-smoothstep(40.,260.,distance(cameraPosition,vWorld));
+  if(near>0.){
+    vec2 clump=swardClump(xz);
+    grass*=mix(vec3(1.),vec3(.84,.98,.84),near);
+    // Close by, the green foot of the blades hides most of the thatch.
+    float foot=1.-smoothstep(12.,70.,distance(cameraPosition,vWorld));
+    grass=mix(grass,vec3(.060,.092,.022)*(.45+1.1*s0.r)*mix(vec3(.9,1.05,.9),vec3(1.5,1.15,1.2),clump.y),foot*.70);
+    grass*=mix(vec3(1.),mix(.66,1.14,clump.x)*mix(vec3(.88,1.04,.84),vec3(1.10,1.,1.02),clump.y),near);
+  }
 #endif
   swardSlope=(s0.gb-.5)*.95+((s1.gb-.5)*.55)*turn;
 }
@@ -149,7 +161,7 @@ weights/=max(1.,dot(weights,vec4(1.)));
 // tussocks of the sward so the grass reaches unevenly over it. fwidth keeps distant edges smooth.
 float rawCover=dot(weights,vec4(1.));
 float edgeWidth=.10+fwidth(rawCover)*.9;
-float crisp=smoothstep(.32-edgeWidth,.32+edgeWidth,rawCover+sward.g*.16);
+float crisp=smoothstep(.44-edgeWidth,.44+edgeWidth,rawCover+sward.g*.16);
 weights*=crisp/max(rawCover,1e-4);
 float roadCover=dot(weights,vec4(1.));
 // Soft dusty edges track the footprint; there is no second road mesh to flicker against it.
@@ -165,6 +177,9 @@ if(roads||verges||screeArea)wear=n2(xz*1.15);
 // One mipmapped sample gives each surface a different grain at the same metre scale.
 vec4 grains=groundGrains(xz,wide,patches);
 vec3 roadSurface=surface;
+#ifdef GROUND_LAYERS
+vec2 stoneSlope=vec2(0.);
+#endif
 vec3 verge=roadVerge(wear,grains.b);
 if(verges)surface=mix(surface,verge,roadWear.b*.69);
 // Exposed aggregate behind the embedded retaining blocks at the village entrance.
@@ -183,13 +198,29 @@ if(screeArea){
   surface=mix(surface,mineral*(1.+grains.b*1.6),scree*.91);
 }
 if(roads){
-  vec3 asphalt=asphaltColor(patches,wear,grains,roadWear,margin,verge);
+  vec3 asphalt=asphaltColor(patches,wear,grains,roadWear,margin,verge,xz,dx,dy);
   vec3 trail=mix(vec3(.205,.168,.118),vec3(.330,.290,.222),patches*.65+wear*.35);
   trail=mix(trail,roadSurface,margin*(.18+.35*wear));
   vec3 gravel=mix(vec3(.205,.190,.160),vec3(.310,.292,.250),patches*.65+wear*.35);
   vec3 concrete=mix(vec3(.195,.193,.178),vec3(.268,.261,.238),patches*.65+wear*.35);
+#ifdef GROUND_LAYERS
+  // Crushed stone at two scales, with fines and weeds between the stones; tracks have more earth.
+  vec4 g0=groundLayer(8.,xz*.67,dx*.67,dy*.67);
+  vec4 g1=groundLayer(8.,turn*xz*.29+.4,dxT*.29,dyT*.29);
+  float fines=smoothstep(.30,.85,tones2.g*.6+patches*.4);
+  vec3 stone=mix(vec3(.115,.115,.110),vec3(.330,.325,.308),g0.r)*(.45+.60*g0.a)*(.72+.42*g1.a);
+  vec3 dirt=mix(vec3(.140,.122,.098),vec3(.222,.200,.165),g1.r)*(.72+.36*g0.a);
+  float weeds=smoothstep(.60,.90,tones2.r*.55+tones1.g*.45)*smoothstep(.55,.1,g0.a);
+  gravel=mix(mix(stone,dirt,fines*.55),grass*.8,weeds*.7);
+  trail=mix(mix(stone,dirt,.45+fines*.45),roadSurface,margin*(.18+.35*wear));
+  concrete*=.80+.40*groundLayer(7.,xz*.6,dx*.6,dy*.6).r;
+  concrete*=(1.-.4*smoothstep(.3,.9,groundLayer(7.,xz*.12,dx*.12,dy*.12).g))*.86;
+  surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail+weights.z*gravel+weights.w*concrete;
+  stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.z*(1.-fines*.6)+weights.y*.45);
+#else
   surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail*(1.+grains.r*.9)+
     weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.r*.40);
+#endif
 }
 float grove=(1.-smoothstep(4.5,11.5,distance(xz,uRockXz)))*(1.-roadCover);
 if(grove>0.){

@@ -6,6 +6,7 @@ import { releaseOnUpload, splitIntoTilesAsync } from "../buildings/batch.js";
 import { physical } from "../materials/materials.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
+import swardClumpGLSL from "../shaders/swardClump.glsl?raw";
 import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
 import { groundLayersUniform, loadTextureArray } from "../core/textureArray.js";
 import terrainDeclGLSL from "../shaders/terrainDecl.glsl?raw";
@@ -334,7 +335,7 @@ export async function terrainMaterial({
     loadAlpineTexture("assets/textures/alpine_far.webp", anisotropy, renderer),
     loadMicroReliefTexture(anisotropy, renderer),
     loadGrassBlades(),
-    layered ? loadTextureArray(renderer, [0, 1, 2, 3, 4, 5, 6].map((i) => `assets/textures/ground_layer_${i}.webp`), {
+    layered ? loadTextureArray(renderer, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `assets/textures/ground_layer_${i}.webp`), {
           colorSpace: T.NoColorSpace,
           size: 1024,
           wrap: T.RepeatWrapping,
@@ -402,7 +403,7 @@ export async function terrainMaterial({
     sunBakeGLSL + (quality.detailShadowFollow === "continuous" ? "#define ALPINE_SUN_BAKE_DETAIL\n" : "");
   const declarations =
     (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") +
-    (groundLayers ? "#define GROUND_LAYERS\n" : "") +
+    (groundLayers ? "#define GROUND_LAYERS\n" + swardClumpGLSL : "") +
     sunBakeDeclarations +
     glslNoise +
     groundTonesGLSL +
@@ -441,6 +442,7 @@ export async function terrainMaterial({
         ...(groundLayers
           ? [
               "normal=normalize(normal-((viewMatrix*vec4(1.,0.,0.,0.)).xyz*swardSlope.x+(viewMatrix*vec4(0.,0.,1.,0.)).xyz*swardSlope.y)*(1.-roadCover)*(1.-cliffs)*(1.-snow)*.7);",
+              "normal=normalize(normal-((viewMatrix*vec4(1.,0.,0.,0.)).xyz*stoneSlope.x+(viewMatrix*vec4(0.,0.,1.,0.)).xyz*stoneSlope.y));",
               // Rock faces: relief along the face, across and up.
               "if(rockSlope.z>0.){",
               "  vec3 rUp=normalize(vertical-normal*dot(vertical,normal)),rAcross=cross(rUp,normal);",
@@ -483,7 +485,7 @@ export async function terrainMaterial({
         "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g)),1.0,tInSunShadow*0.85);",
         "reflectedLight.directDiffuse*=tSunVis;",
         "reflectedLight.directSpecular*=tSunVis;",
-        "reflectedLight.indirectDiffuse*=tValleyAo*tMicroAO;",
+        `reflectedLight.indirectDiffuse*=tValleyAo*tMicroAO${groundLayers ? "*vec3(1.20,1.02,.80)" : ""};`,
         "reflectedLight.indirectSpecular*=tValleyAo*tMicroAO;",
       ].join("\n"),
     }

@@ -8,7 +8,12 @@ import { assetUrl, sunDirection } from "../world/grids.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
+import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
+
+// Light in the shade, on the desktop profiles at the level measured on Street View: about a seventh of
+// the sunlit ground (light bounces between the slopes and the walls, which the sky map does not hold).
+const shadeBalance = quality.groundLayers ? "vec3(1.80,1.54,1.18)" : "vec3(1.24,1.02,.74)";
 
 function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = "alpine-fog") {
   const mat = new MaterialCtor(options);
@@ -79,7 +84,7 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
     shader.fragmentShader = patchShaderSource(
       shader.fragmentShader,
       "#include <lights_fragment_end>",
-      "#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=vec3(1.24,1.02,.74);\n" + lightsEnd,
+      `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=${shadeBalance};\n` + lightsEnd,
       "alpineMaterial:lights_fragment_end"
     );
     shader.fragmentShader = patchShaderSource(
@@ -239,6 +244,8 @@ vec4 bW=textureGrad(uGroundLayers,vec3(bT,6.),bX*.5,bY*.5);
 diffuseColor.rgb=diffuse*textureLod(map,vMapUv,9.).rgb*(.62+1.40*bW.r)*mix(.22,1.,bW.b)*mix(vec3(1.),vec3(.50,.40,.34),bW.a);
 diffuseColor.rgb*=.86+.28*sTone.g;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.06,.98),smoothstep(.45,.95,sTone.r)*.30);
+// Dust and sun-bleached fibres: even a dark board is never pure red-brown.
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2))),.16)+vec3(.013,.011,.009);
 sSlope=vec2((bW.g-.5)*2.4,0.);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
@@ -308,11 +315,12 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
   const asphaltGround = physical(
     { roughness: 0.98, side: T.FrontSide },
     {
-      key: isFastTerrain ? "asphalt surface fast" : "asphalt surface",
-      uniforms: roadDetailUniforms,
+      key: (isFastTerrain ? "asphalt surface fast" : "asphalt surface") + (quality.groundLayers ? " layers" : ""),
+      uniforms: quality.groundLayers ? { ...roadDetailUniforms, uGroundLayers: groundLayersUniform } : roadDetailUniforms,
       declarations:
         (isFastTerrain ? "#define USE_WIDE_PATCHES_TEX\nuniform sampler2D uWidePatches;\n" : "") +
         glslNoise +
+        (quality.groundLayers ? "#define GROUND_LAYERS\n" + groundTonesGLSL : "") +
         asphaltGLSL,
       fragment: `vec2 xz=vWorld.xz;
       #ifdef USE_WIDE_PATCHES_TEX
@@ -323,7 +331,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       #endif
       float wear=n2(xz*1.15);
       vec4 grains=groundGrains(xz,wide,patches);
-      diffuseColor.rgb=asphaltColor(patches,wear,grains,roadWearAt(xz,dFdx(xz),dFdy(xz)),0.,roadVerge(wear,grains.b));`,
+      diffuseColor.rgb=asphaltColor(patches,wear,grains,roadWearAt(xz,dFdx(xz),dFdy(xz)),0.,roadVerge(wear,grains.b),xz,dFdx(xz),dFdy(xz));`,
     }
   );
   const gravelGround = physical(

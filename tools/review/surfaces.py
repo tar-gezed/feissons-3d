@@ -8,6 +8,9 @@ A = total coverage (A minus R+G+B is concrete). This script rebuilds it from thr
   3. surfaces_auto.json (optional)    aprons detected on the PCRS by ground_auto.py, painted first;
   4. surfaces.json                    hand-traced polygons in scene metres, painted last, in order.
 
+The edges are then fitted to the PCRS 5 cm photo (fit_surfaces.py): shifted roads, driveways, and the two
+wheel tracks of the farm tracks with their grass strip.
+
 surfaces.json: {"surfaces": [{"kind": "asphalt|gravel|trail|concrete|grass", "points": [[x, z], ...],
 "note": "..."}]}. "grass" erases. Polygons are antialiased (4x supersampling).
 
@@ -20,6 +23,7 @@ The mask box is the JS constant `villageSurfaceBox`; the script fails if it does
 """
 import argparse, base64, gzip, io, json, re, sys, urllib.request
 from pathlib import Path
+import numpy as np
 from PIL import Image, ImageDraw
 from common import HERE, HTML, ROOT, geography, html_block, write_html
 
@@ -233,6 +237,10 @@ def main():
         return
 
     mask, textures, text, count = build(target=args.target)
+    if mode == "modular":
+        from fit_surfaces import fit  # needs OpenCV, the other modes do not
+
+        mask = Image.fromarray(fit(np.asarray(mask), BOX, geography()["buildings"]), "RGBA")
     buffer = io.BytesIO()
     if mode == "html":
         mask.save(buffer, "PNG", optimize=True)

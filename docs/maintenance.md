@@ -86,6 +86,7 @@ Remove-Item $tmp.FullName -Recurse -Force
 ### Roads & Surfaces (`tools/review/surfaces.py`, `src/world/transport.js`)
 
 - Road surfaces and wear masks are authored in `tools/review/surfaces.json` and baked into `assets/textures/ignRoadCore.webp`, `ignRoadVillage.webp`, `roadDetailAtlas.webp`, and `roadDetailIndex.webp` over `villageSurfaceBox = [-480, -360, 410, 450]`.
+- `surfaces.py` ends by fitting the traces to the Savoie PCRS 5 cm photo (`tools/review/fit_surfaces.py`): it moves the road edges onto the photographed ones, adds the driveways that touch the network and opens the grass strip between the wheel tracks. The photo is only measured, never shipped: its licence is not stated. The trace is kept under tree crowns and for vegetable gardens.
 - After editing surface masks or `src/shaders/asphalt.glsl`, run `python tools/review/surfaces.py --check --target dist/` (or rebuild textures with `surfaces.py` and re-pack). Road markings, paths, water channels, and bridges are instantiated in `src/world/transport.js` (`addTransport`).
 
 ### Heritage, Landmarks & Geographic Labels (`src/buildings/landmarks/`, `src/world/labels.js`)

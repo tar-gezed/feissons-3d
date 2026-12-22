@@ -1,5 +1,6 @@
 import * as T from "three";
 import { physical } from "../materials/materials.js";
+import swardClumpGLSL from "../shaders/swardClump.glsl?raw";
 import { ground } from "../world/grids.js";
 import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.js";
 
@@ -147,7 +148,7 @@ uniform float uGrassTime;
 varying vec3 vGrassColor;
 varying float vGrassT;
 float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-`;
+${swardClumpGLSL}`;
 
 const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /* glsl */ `
 {
@@ -178,8 +179,10 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   float amount = albedo.a;
   float cover = step(gHash(xz * 3.71 + 1.3), amount) * smoothstep(.12, .3, amount) * step(.99, surface.a) * free * inside;
   float height = mix(${(HEIGHT * 0.27).toFixed(3)}, ${HEIGHT.toFixed(3)}, h0 * h0) * (.8 + .4 * h2) * mix(.75, 1., amount) * cover * keep * radial;
+  vec2 clump = swardClump(xz);
+  height *= mix(.60, 1.35, clump.x);
   // Width grows with the distance as the density falls, to keep the cover.
-  float width = mix(.007, .012, h1) * (1. + dist * .1);
+  float width = mix(.008, .015, h1) * (1. + dist * .1);
   float facing = h1 * 6.2832;
   vec2 side = vec2(cos(facing), sin(facing));
   vec2 lean = vec2(-side.y, side.x) * (h2 - .5) * .9;
@@ -202,7 +205,8 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   // Blade colour: the ground's, some drier and paler blades.
   // Living blades are greener and darker than the thatch the ground colour averages in.
   float dry = pow(h2, 6.) * .6;
-  vGrassColor = albedo.rgb * vec3(.80, .97, .68) * (.80 + .32 * h0) * mix(vec3(1.), vec3(1.40, 1.18, .80), dry);
+  vGrassColor = albedo.rgb * vec3(.62, .97, .52) * (.80 + .32 * h0) * mix(vec3(1.), vec3(1.40, 1.18, .80), dry)
+    * mix(.62, 1.14, clump.x) * mix(vec3(.74, 1.05, .70), vec3(1.22, 1.04, 1.02), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
   vGrassT = t;
 }
 ${alpineShadeAt("transformed.xz")}
