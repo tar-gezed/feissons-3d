@@ -700,22 +700,24 @@ export function buildCouventFacade(model, _site, _ctx) {
     const { ring, edges } = _site;
     const gableL=edges[3],gableR=edges[4];
     const north=segment(gableL.a,gableR.b,Math.sign(signedArea(ring)));
-    const n=Math.ceil(north.len/.235);
-    for(let j=0;j<n;j++){
-      const a=north.len*j/n,b=north.len*(j+1)/n,u=(a+b)*.5;
-      const [x,,z]=north.at(u,0,.18),low=ground(x,z)+.044;
-      const top=67.29+(j%4)*.037;
-      facadePanel(north,"timber",a+.011,b-.011,low,low,top,top,color(
-        [0x5d5a4f,0x4d4a42,0x686254,0x45433b,0x625c4f][j%5]),.031);
-    }
-    for(const h of [66.20,67.31])fixtureBox(north,"timber",north.len*.50,h,.081,
-      north.len,.098,.101,0x3f3a31);
+    // Two rows of silver-grey planks streaked with black, a sill beam between them, a sliding door on rails
+    // (52:0, 53:0, Oct. 2024).
+    const foot=u=>{const [x,,z]=north.at(u,0,.18);return ground(x,z)+.05;},split=67.3;
+    const rise=u=>u<gableL.len?mix(69.57,70.72,u/gableL.len):mix(70.72,70.27,(u-gableL.len)/gableR.len);
+    boardWall(north,.02,north.len-.02,foot,()=>split-.08,0x8d9091,{width:.21,seed:3,spread:.6});
+    boardWall(north,.02,north.len-.02,()=>split+.02,u=>rise(u)-.1,0x9a9d9e,{width:.17,seed:11,spread:.6});
+    fixtureBox(north,"timber",north.len*.5,split,.09,north.len,.17,.13,0x6a665d);
+    fixtureBox(north,"timber",north.len*.56,split-.16,.12,north.len*.8,.06,.08,0x57534b);
+    boardWall(north,north.len*.52,north.len*.8,()=>66.55,()=>67.02,0xa8a59c,{width:.24,seed:5,depth:.08,spread:.3});
+    for(const h of [.3,1.1])fixtureBox(north,"timber",north.len*.3,foot(north.len*.3)+h,.085,north.len*.42,.11,.04,0x7f7b72);
     const wing=edges[6];
     for(let j=0;j<8;j++){
       const p=wing.at(wing.len*.52,0,.10),low=ground(p[0],p[2]);
       fixtureBox(wing,"timber",wing.len*.52,low+.21+j*.181,.047,wing.len*.65,.162,.063,
-        [0x5b5044,0x544a3f,0x63574a][j%3]);
+        [0x9a9082,0x857a6c,0xa89f92][j%3]);
     }
+    const wingTop=u=>mix(70.07,67.83,u/wing.len)-.1,wingFoot=u=>{const [x,,z]=wing.at(u,0,.15);return ground(x,z)+1.6;};
+    boardWall(wing,.02,wing.len-.02,wingFoot,wingTop,0x8f8171,{width:.19,seed:8,spread:.5});
     const south=edges[0],u=south.len*.54;
     fixtureBox(south,"timber",u,66.10,.05,1.59,2.35,.096,0x736756);
     const lower=south.at(u,0,.18);

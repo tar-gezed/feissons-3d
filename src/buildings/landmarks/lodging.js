@@ -24,6 +24,7 @@ import { carpentryWorkshopId } from "../roofs.js";
 import { basin } from "./heritage.js";
 import { getBuildingContext } from "../context.js";
 import { lodgingIds, lodgingById } from "./ids.js";
+import { boardWall } from "../facades/helpers.js";
 
 export { lodgingIds, lodgingById };
 
@@ -337,13 +338,13 @@ export function addLodgingFronts(sites, ctx = null) {
     // Lane (north) wall and east entrance, from Street View MRh4PN and UvUQ2P (2024) with image columns
     // projected on the footprint (tools/review/project.py), altitudes referenced to the wall foot.
     const north=segment([-57.4,20.6],[-44.9,11.6],1),eave=u=>62.44-.475*Math.max(0,u-7.8);
-    for(let k=0;k<12;k++){
-      const a=7.8+k*(north.len-.3-7.8)/12,b=7.8+(k+1)*(north.len-.3-7.8)/12;
-      facadePanel(north,"timber",a,b,57.4,57.4,eave(a),eave(b),color(0x5f4532),.045);
-    }
+    boardWall(north,7.85,13.5,()=>57.4,u=>eave(u)+.07,0x7a4d38,{width:.15,depth:.045,seed:4,spread:.55});
+    beam("timber",north.at(7.9,59.75,.09),north.at(13.4,59.75,.09),.05,0x8f8478);
+    windowFrame(north,8.8,59.95,.6,.7,color(0x5a4030),false);
+    for(let r=0;r<5;r++)fixtureBox(north,"timber",9.9,58.2+r*.07,.1,.3,.04,.03,0x9a8b78);
     for(const u of [6.7,4.5])windowFrame(north,u,57.95,.8,.65,color(0x6a4a34),false);
-    windowFrame(north,6.65,59.45,.55,.62,color(0xe9e6df),false);
-    fixtureBox(north,"timber",8.9,56.9,.06,.42,.36,.03,0x9a6a40);
+    windowFrame(north,6.65,59.45,.62,.8,color(0x7a5a44),false);
+    fixtureBox(north,"timber",10.9,56.95,.06,.42,.36,.03,0x9a6a40);
     const east=segment([-42.8,15.2],[-39.98,20.59],1),sill=55.05,du=.55;
     fixtureBox(east,"timber",du,sill+1.0,.06,.92,2.0,.10,0x5a3d2a);
     fixtureBox(east,"glass",du,sill+1.45,.12,.5,.7,.02,0x3d4446);

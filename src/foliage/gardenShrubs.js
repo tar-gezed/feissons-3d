@@ -52,7 +52,7 @@ const RECOGNIZED = [
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
   [217, 29, 1, 0.66, 0.8], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
-  [31.4, 56.6, 1, 1, 0.45, 4.2], // maple over the drive of 124
+  [31.4, 56.6, -1, 0, 0], // over the drive of 124, a row of low maples: see GARDEN_TREES
   [-78.6, -117.4, 0, 0.5, 0.7, 6.4], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
   [-167, -75, 3, 0.2, 0.3], // cherry tree beside 70
   [91, 221, 1, 0.72, 0.6], [91, 237, 3, 0.7, 0.6], [75, 211, 1, 0.8, 0.8], [71.2, 209, 1, 0.5, 0.6], // gardens of 84
@@ -71,6 +71,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [31.2, 56.9, 3.4, 3.6, 0.92, 0.15], [33.6, 54.2, 2.9, 3.2, 0.7, 0.2], [29.2, 59.8, 3.2, 3.4, 0.85, 0.15], // drive of 124
   [-122.7, 256.8, 7.2, 5, 0.12, 0.5, 0], [-124.8, 254.6, 6.6, 4.4, 0.36, 0.6], // thuja and ash by the rail before 1
   // Overgrown garden between 78 and garage 141: spindle tree, elder, old apple trees.
   [126.6, 0.9, 4.6, 4.2, 0.92, 0.4], [122.8, -0.9, 5, 4.6, 0.3, 0.4], [119.6, -2.4, 6.6, 5, 0.6, 0.7], [131.6, -5.6, 6.4, 6, 0.74, 0.8],

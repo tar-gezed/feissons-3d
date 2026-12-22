@@ -373,7 +373,7 @@ export function addVillardOvenShelter(context = null) {
   for(const v of [(VR+VS)/2,(VR+VN)/2])fixtureBox(L,"timber",U1/2,roofY(v)-.15,v,U1+.5,.12,.12,oak);
   // Roof: rusted north slope, silver south slope, boarded underside, eave and verge boards.
   const og=.35,oh=.45;
-  for(const [v0,v1,mat,shade] of [[VN-oh,VR,"rustedZinc",0x9b6a4c],[VR,VS+oh,"zinc",0xb8bbb3]]){
+  for(const [v0,v1,mat,shade] of [[VN-oh,VR,"rustedZinc",0x9b6a4c],[VR,VS+oh,"streakedZinc",0xb8bbb3]]){
     const q=[P(-og,roofY(v0)+.03,v0),P(U1+og,roofY(v0)+.03,v0),P(U1+og,roofY(v1)+.03,v1),P(-og,roofY(v1)+.03,v1)];
     const uv=q.map(([x,,z])=>[x*.42,z*.39]);
     topTri(batches[mat],q[0],q[1],q[2],color(shade),[uv[0],uv[1],uv[2]]);
@@ -663,7 +663,9 @@ export function addCoveredBasins(context = null) {
       const rusty=isVillard&&(cx+47.52)*(260.35-263.48)-(cz-263.48)*(-41.12+47.52)>0;
       const rCol=color(rusty?0x9b6a4c:isVillard?0xb8bbb3:0x566063);
       const rMat=rusty?"rustedZinc":roofMaterial;
-      topTri(batches[rMat],...tri,rCol,tri.map(([x,_y,z])=>[x*.42,z*.39]));
+      // The ribs of the sheets run down the slope.
+      const [o,m,n]=tri,nx=(m[1]-o[1])*(n[2]-o[2])-(m[2]-o[2])*(n[1]-o[1]),nz=(m[0]-o[0])*(n[1]-o[1])-(m[1]-o[1])*(n[0]-o[0]),flat=Math.hypot(nx,nz)||1;
+      topTri(batches[rMat],...tri,rCol,tri.map(([x,,z])=>[(x*-nz+z*nx)/flat*.42,(x*nx+z*nz)/flat*.39]));
       const under=tri.map(([x,y,z])=>[x,y-.075,z]);
       bottomTri(batches.timber,...under,color(0xa18c6d),under.map(([x,_y,z])=>[x*.53,z*.37]));
       for(const [p,q] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){

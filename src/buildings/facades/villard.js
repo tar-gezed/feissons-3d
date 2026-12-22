@@ -585,7 +585,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     const { edges } = _site;
     const { door, chimney, rail } = _h;
     const front=segment([-50.2,168.9],[-61.4,169.9],1),w=front.len;
-    const east=edges[4],oak=0x795b45;
+    const east=edges[4],oak=0x6f5f50;
     const deck=17.50, upper=20.13;
     const fill=segment([-54.6,169.3],[-56.6,169.5],1);
     const roofAt=(x,z)=>Math.min(-.4392*x+.0017*z-.8862,.4394*x-.0056*z+49.6282);
@@ -622,7 +622,13 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const [f,y,width,shade] of [[.21,14.97,2.30,0xc98556],[.77,14.73,2.48,0xb9794d]]){
       door(front,f,y,width,1.95,shade);
     }
-    archFace(front,w*.50,14.73,1.44,2.04,"timber",0xb89b83,.113);
+    // Low arched porch between the garages (128:0).
+    for(let q=0;q<9;q++){
+      const x=(q-4)*.2,top=16.45+.3*(1-(x/.9)**2);
+      fixtureBox(front,"timber",w*.5+x,(14.45+top)/2,.06,.19,top-14.45,.08,q%2?0x8a5638:0x7c4c31);
+      fixtureBox(front,"plaster",w*.5+x*1.12,top+.12,.07,.24,.2,.1,0xe6bd9c);
+    }
+    for(const s of [-1,1])fixtureBox(front,"plaster",w*.5+s*1.0,15.5,.07,.2,2.2,.1,0xe6bd9c);
     for(const f of [.59,.81])openGlazing(east,east.len*f,18.64,1.08,1.57,0xa17455,true);
     for(const h of [0,.23,.43]){
       for(let j=0;j<11;j++){

@@ -241,7 +241,8 @@ vec4 sTone=texture(uGroundLayers,vec3(sUV*.071+.13,1.)),sDrip=texture(uGroundLay
 const dullSheet = "roughnessFactor=max(roughnessFactor,.62);";
 const surfaceNormal =
   "normal=normalize(normal-((viewMatrix*vec4(sAcross,0.)).xyz*sSlope.x+(viewMatrix*vec4(sUp,0.)).xyz*sSlope.y));";
-const roofSheet = (period, stops) => `${surfaceUV}
+const ownSeams = "if(rOwn>.5)normal=normalize(vNormal)*faceDirection;";
+const roofSheet = (period, stops, mean) => `${surfaceUV}
 // The stored tints come from the aerial photo, where the sheets shine; from the street they are dark.
 float rAbove=smoothstep(.12,.60,abs(dot(sN,normalize(cameraPosition-vWorld))));
 diffuseColor.rgb*=mix(.62,.80,rAbove)*(.82+.30*sTone.g)*mix(vec3(1.),vec3(.88,.84,.77),smoothstep(.50,.92,sTone.a)*.35);
@@ -251,11 +252,18 @@ float rRust=smoothstep(.04,.14,vColor.r-vColor.b);
 diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.90,1.,1.13),vec3(1.18,.92,.78),rRust),rAbove);
 #endif
 float rFlat=length(sN.xz);
+// The seams drawn below follow the slope; those of the photographed map follow its coordinates, which made a
+// lattice wherever the two disagree. On a slope only the mean of the map is kept.
+float rOwn=rFlat>.10&&rFlat<.93?1.:0.;
+if(rOwn>.5)diffuseColor.rgb*=${mean}/max(dot(sampledDiffuseColor.rgb,vec3(.3333)),.05);
+// Sheet and place along it, for the rust of the old roofs.
+vec2 rPos=vMapUv*vec2(2.9,1.25),rRun=vMapUv*vec2(44.,3.2);
 if(rFlat>.10&&rFlat<.93){
   vec3 rN=sN.y<0.?-sN:sN;
   vec2 rDown=rN.xz/rFlat,rSide=vec2(-rDown.y,rDown.x);
   vec2 rUV=vec2(dot(vWorld.xz,rSide),dot(vWorld.xz,rDown)/rN.y);
   float rX=rUV.x/${period.toFixed(2)},rId=floor(rX),rF=fract(rX)-.5;
+  rPos=vec2(rId*.25,rUV.y*.45);rRun=rUV*vec2(15.,.9);
   float rWidth=max(fwidth(rX),1e-4),rSeen=1.-smoothstep(.18,.60,rWidth);
   // The seam: 4 cm wide, its flank away from the sun is in shade and throws a thin shadow.
   float rEdge=.085+rWidth*.5,rSeam=1.-smoothstep(rEdge-rWidth*.7,rEdge+rWidth*.7,abs(rF));
@@ -487,8 +495,8 @@ diffuseColor.rgb*=1.-.35*smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r);
 diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.4,.9,sTone.r));`,
   },
   // Folded steel sheets, lacquered or weathered to a dull finish: raised seams down the slope and, on the dark ones, staggered snow stops.
-  zinc: { fragment: roofSheet(0.3, true), normal: surfaceNormal + dullSheet },
-  slate: { fragment: roofSheet(0.34, true), normal: surfaceNormal + dullSheet },
+  zinc: { fragment: roofSheet(0.3, true, 0.524), normal: ownSeams + surfaceNormal + dullSheet },
+  slate: { fragment: roofSheet(0.34, true, 0.445), normal: ownSeams + surfaceNormal + dullSheet },
 };
 // Sunlight sent back by the meadows, roads and facing walls: without it the walls in shade only see
 // the blue sky (on the photos of the house they stay a warm grey).
@@ -514,15 +522,17 @@ function surfaceDetail(kind) {
 }
 
 // Old corrugated iron: same folds, closer together, under the rust of each material.
-const corrugatedSheet = quality.groundLayers ? roofSheet(0.21, false) + "\n" : "";
+const corrugatedSheet = quality.groundLayers
+  ? roofSheet(0.21, false, 0.524) + "\n"
+  : "vec2 rPos=vMapUv*vec2(2.9,1.25),rRun=vMapUv*vec2(44.,3.2);\n";
 const corrugated = (key) =>
   quality.groundLayers
     ? {
         key: key + " sheet",
-        uniforms: { uGroundLayers: groundLayersUniform },
-        declarations: glslNoise + surfaceDeclarations,
-        normalMaps: surfaceNormal + dullSheet,
-        lightsEnd: roughGlint,
+        uniforms: { uGroundLayers: groundLayersUniform, ...bounceUniforms },
+        declarations: glslNoise + surfaceDeclarations + bounceGLSL,
+        normalMaps: ownSeams + surfaceNormal + dullSheet,
+        lightsEnd: surfaceBounce,
       }
     : { key, declarations: glslNoise };
 
@@ -718,6 +728,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
       `,
       }
     ),
+    // Rust does not mirror the sky: without `lightsEnd` whole slopes turned blue.
     rustedZinc: physical(
       {
         map: maps.zinc.albedo,
@@ -732,8 +743,9 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
       },
       {
         ...corrugated("oxidized corrugated sheet"),
+        ...(quality.groundLayers && { lightsEnd: surfaceBounce + "\nreflectedLight.indirectSpecular*=mix(.55,.10,rOld);\n" }),
         fragment: corrugatedSheet + `float wide=fbm2(vWorld.xz*.31);
-      float run=n2(vMapUv*vec2(44.,3.2))*.55+n2(vMapUv*vec2(90.,9.))*.2;
+      float run=n2(rRun)*.55+n2(rRun*vec2(2.05,2.8))*.2;
       float oxidation=smoothstep(.42,.70,wide*.55+run*.6);
       vec3 grey=vec3(dot(diffuseColor.rgb,vec3(.3333)));
       vec3 base=mix(diffuseColor.rgb,grey*vec3(.99,1.,1.01),.30);
@@ -742,7 +754,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
       // A pale sheet keeps its zinc between brown patches; a dark one is brown all over.
       vec3 rT=max(vColor.rgb,vec3(.02));
       float rPale=smoothstep(.22,.55,dot(rT,vec3(.33)));
-      float rSheet=fract(sin(dot(floor(vMapUv*vec2(2.9,1.25)),vec2(12.99,78.23)))*43758.5453);
+      float rSheet=fract(sin(dot(floor(rPos),vec2(12.99,78.23)))*43758.5453);
       float rOld=clamp(oxidation*mix(1.,.55+.75*rSheet,rPale)+smoothstep(.62,.80,rSheet+run*.35-.1)*rPale*.75,0.,1.);
       vec3 rust=mix(vec3(.175,.098,.068),vec3(.30,.185,.125),run)*(.80+.45*wide);
       diffuseColor.rgb=mix(base,rust/rT*mix(dot(rT,vec3(.33))/.21,1.,rPale),rOld*mix(.62,.88,rPale));

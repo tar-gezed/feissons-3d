@@ -5,7 +5,7 @@ import {
 } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
 import { ripRap } from "../stonework.js";
-import { closedShutters, createFacadeHelpers } from "./helpers.js";
+import { boardWall, closedShutters, createFacadeHelpers } from "./helpers.js";
 
 const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 35, 36, 38, 45, 58, 60, 63, 72, 74, 76, 81, 89, 99, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 151, 157, 169]);
 
@@ -743,7 +743,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     rail(end,0,end.len,deck,.009,oak);
     for(const f of [.19,.49,.792]){
       const u=w*f,y=deck+1.02;
-      openGlazing(front,u,y,1.09,1.91,0xa27450,true);
+      openGlazing(front,u,y,1.09,1.91,0xc48e58,true);
       fixtureBox(front,"timber",u,y+.38,.169,1.07,.053,.041,0x8e6a50);
       fixtureBox(front,"timber",u,y+1.025,.087,1.38,.135,.145,0x997253);
     }
@@ -762,7 +762,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     fixtureBox(front,"plaster",w*.20,groundFloor+2.24,.133,2.57,.13,.144,0xbaaf9a);
     for(const f of [.52,.797]){
       const u=w*f;
-      openGlazing(front,u,46.55,.99,.88,0xa88565);
+      openGlazing(front,u,46.55,.99,.88,0xc48e58);
       fixtureBox(front,"plaster",u,46.04,.14,1.19,.106,.21,0xc8bdac);
     }
     const leaf=w*.20+.12,leafW=.79,leafH=1.76;
@@ -822,8 +822,13 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     for(let j=0;j<n;j++){
       const a=w*(.035+.923*j/n),b=w*(.035+.923*(j+1)/n),u=(a+b)*.5;
       const base=floor(u),top=wide?50.07:50.08;
-      const shade=wide?[0x968f82,0x989286,0x91897b,0x928c80][j]:[0x837063,0x806e62,0x806d5f][j];
-      facadePanel(front,"timber",a+.025,b-.024,floor(a),floor(b),top,top,color(shade),.048);
+      // 63: weathered grey planks. 10: rusted sheets under a band of old boards (10:0, Oct. 2024).
+      if(!wide)for(let q=0;q<4;q++){
+        const l=mix(a,b,q/4)+.006,r=mix(a,b,(q+1)/4)-.006;
+        facadePanel(front,"paint",l,r,floor(l),floor(r),49.62,49.62,color([0x5c382f,0x4f322b,0x664034,0x563a32][(q+j)%4]),.05+.006*(q%2));
+      }
+      boardWall(front,a+.025,b-.024,wide?floor:()=>49.5+.05*(j%2),()=>top,wide?0x8c8a86:0x949089,{width:.19,depth:.05,seed:j*9,spread:.45});
+      if(!wide)continue;
       for(const d of [.22,.48,.77]){
         const aY=mix(floor(a),top,d),bY=mix(floor(b),top,d);
         beam("timber",front.at(a+.035,aY,.097),front.at(b-.026,bY,.10),wide?.052:.046,0x82796b);
@@ -851,7 +856,13 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         beam("iron",edge.at(u,y-.04),edge.at(u,y+.81),.037,0x526352,true);
       }
     }else{
-      beam("timber",gable.at(.13,48.43,.073),gable.at(gable.len-.10,48.43,.073),.12,0x8c7460);
+      // Gable walls: red-brown boards, black towards the ground, rusted sheets at the foot.
+      const top=[51.28,50.45];
+      for(const [e,ya,yb] of [[edges[1],...top],[edges[3],50.47,51.28],[edges[4],51.28,50.88],[edges[0],51.04,51.28]]){
+        const low=u=>{const [x,,z]=e.at(u,0,.16);return ground(x,z)+.05;};
+        facadePanel(e,"timber",0,e.len,low(0)-.2,low(e.len)-.2,low(0)+.95,low(e.len)+.95,color(0x6a3b30),.03);
+        boardWall(e,.02,e.len-.02,u=>low(u)+.85,u=>mix(ya,yb,u/e.len)-.06,0x6a4a40,{width:.17,depth:.04,seed:e.len*7|0,spread:.55});
+      }
     }
     break;
   }
