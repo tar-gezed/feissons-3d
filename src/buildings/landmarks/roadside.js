@@ -1,7 +1,7 @@
+import { addCouventKerb } from "./couventKerb.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
 import {
-  ball,
   beam,
   benchAt,
   box,
@@ -253,57 +253,6 @@ export function addVillardBendWall(ctx = null) {
   }
 }
 
-export function addCouventBendRail(ctx = null) {
-  const { batches, ground } = getBuildingContext(ctx);
-  // Bend of the Route du Couvent above the D89B (Street View MKbOq9 and qfAsB9, Oct. 2024; Savoie
-  // PCRS 5 cm, 22 px/m crop): the upper road ends on a concrete kerb carrying a log rail on
-  // galvanised posts, and the D89B runs below it. The kerb follows its PCRS line; its top stands
-  // 0.26 m above the upper road and its outer face goes down to the lower road (terrainEdits make
-  // the step there instead of a 2 m soft slope).
-  const line=[[-73.59,37.27],[-73.14,39.09],[-72.23,41.82],[-70.64,44.55],[-68.82,46.36],[-66.55,47.5],[-63.82,48.0],[-61.09,48.18],[-59.05,48.27]];
-  const face=color(0xaaa79d),top=color(0xbdbab1);
-  const side=(e,u,d)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
-  const posts=[];let carry=0;
-  for(let i=1;i<line.length;i++){
-    const e=segment(line[i-1],line[i],1),eOut=segment(line[i],line[i-1],1),n=Math.max(1,Math.ceil(e.len/.6));
-    const kerbY=s=>{
-      const j=Math.min(n-1,Math.max(0,Math.floor(s*n/e.len)));
-      const a=e.len*j/n,b=e.len*(j+1)/n;
-      return mix(side(e,a,.45),side(e,b,.45),(s-a)/(b-a))+.25;
-    };
-    for(let j=0;j<n;j++){
-      const a=e.len*j/n,b=e.len*(j+1)/n;
-      const ta=side(e,a,.45)+.26,tb=side(e,b,.45)+.26;
-      const ba=Math.min(side(e,a,-.45),ta-.3)-.25,bb=Math.min(side(e,b,-.45),tb-.3)-.25;
-      const shade=face.clone().multiplyScalar(mix(.94,1.05,noise(i*31+j)));
-      facadePanel(e,"aged",a,b,ba,bb,ta,tb,shade,.13);
-      // Outer face: concrete band under the kerb, rubble retaining wall below (CWw02z).
-      const ma=Math.max(ba,ta-.55),mb=Math.max(bb,tb-.55);
-      facadePanel(eOut,"aged",e.len-b,e.len-a,mb,ma,tb-.02,ta-.02,shade,.13);
-      if(ma>ba+.05||mb>bb+.05)facadePanel(eOut,"stone",e.len-b,e.len-a,bb,ba,mb,ma,color(0xa39d8f),.16);
-      batches.aged.quad(e.at(a,ta-.02,-.13),e.at(b,tb-.02,-.13),e.at(b,tb,.13),e.at(a,ta,.13),top,
-        [[a*.44,.1],[b*.44,.1],[b*.44,0],[a*.44,0]]);
-    }
-    if(i===1||i===line.length-1){
-      const u=i===1?0:e.len,t=side(e,u,.45)+.26,bo=Math.min(side(e,u,-.45),t-.3)-.25;
-      if(i===1)batches.aged.quad(e.at(u,bo,.13),e.at(u,bo,-.13),e.at(u,t-.02,-.13),e.at(u,t,.13),face);
-      else batches.aged.quad(e.at(u,t,.13),e.at(u,t-.02,-.13),e.at(u,bo,-.13),e.at(u,bo,.13),face);
-    }
-    // Galvanised posts about every 2.2 m, carried along the whole line.
-    for(let s=carry;s<=e.len;s+=2.2){
-      posts.push([...e.at(s,kerbY(s),-.02)]);
-      carry=s+2.2-e.len;
-    }
-    if(i===line.length-1)posts.push([...e.at(e.len-.12,kerbY(e.len-.12),-.02)]);
-  }
-  for(let k=0;k<posts.length;k++){
-    const [x,y,z]=posts[k];
-    beam("iron",[x,y-.05,z],[x,y+.82,z],.075,0x9ea4a3,true);
-    ball("iron",x,y+.83,z,.085,.04,.085,0,0xa7adac);
-    if(k)beam("timber",[posts[k-1][0],posts[k-1][1]+.76,posts[k-1][2]],[x,y+.76,z],.125,0xa79c86,true);
-  }
-}
-
 export function addMaterialStacks(ctx = null) {
   const { ground } = getBuildingContext(ctx);
   // Stored materials around shed 104 (Savoie PCRS 5 cm): two piles of rusted corrugated sheets, a pile
@@ -329,7 +278,7 @@ export function addRoadsideWalls(ctx = null) {
   addVillardBendWall(ctx);
   addMaterialStacks(ctx);
   addCellarRuin(ctx);
-  addCouventBendRail(ctx);
+  addCouventKerb();
   // Cross-drain at the north end of the old Villard street.
   const drain=segment([-103.25,285.62],[-97.46,284.43],1);
   // Use the same vertex heights and diagonal as the 2 m village terrain mesh.

@@ -11,6 +11,9 @@ A = total coverage (A minus R+G+B is concrete). This script rebuilds it from thr
 The edges are then fitted to the PCRS 5 cm photo (fit_surfaces.py): shifted roads, driveways, and the two
 wheel tracks of the farm tracks with their grass strip.
 
+tidy() then removes what the photo mistook for paving (edges of grey roofs, crumbs in the meadows) and lays earth
+instead of grass where hardly any sky reaches the ground (alleys, undersides of barns, from ground_sky.webp).
+
 surfaces.json: {"surfaces": [{"kind": "asphalt|gravel|trail|concrete|grass", "points": [[x, z], ...],
 "note": "..."}]}. "grass" erases; "final": true applies the
 polygon after the fit as well. Polygons are antialiased (4x supersampling).
@@ -37,6 +40,7 @@ Image.MAX_IMAGE_PIXELS = None
 BASE_BOX = (-480, -360, 410, 260)
 BOX = (-480, -360, 410, 450)
 PX = 4  # pixels per metre
+SKY_BOX = (-360, -265, 385, 450)  # VILLAGE_REGION (src/world/lighting.js)
 KIND = {"asphalt": (255, 0, 0, 255), "gravel": (0, 255, 0, 255), "trail": (0, 0, 255, 255),
         "concrete": (0, 0, 0, 255), "grass": (0, 0, 0, 0)}
 SURFACE_BOX_RE = rb"(?:export\s+)?(?:const|let|var)\s+villageSurfaceBox\s*=\s*\[([-\d.,\s]+)\]"
@@ -223,6 +227,45 @@ def verify_surface_box(target=None):
     raise SystemExit(f"Unsupported target: {target}")
 
 
+def tidy(mask, traced, buildings):
+    """Drops what the photo mistook for a paved ground (edges of grey roofs beside their walls, crumbs in the meadows),
+    and lays bare earth where hardly any sky reaches the ground: grass does not grow in the alleys nor under the barns."""
+    from scipy import ndimage
+
+    def fill(shapes):
+        image = Image.new("L", mask.shape[1::-1], 0)
+        for points in shapes:
+            ImageDraw.Draw(image).polygon([((p[0] - BOX[0]) * PX, (p[1] - BOX[1]) * PX) for p in points], fill=1)
+        return np.asarray(image).astype(bool)
+
+    mask = mask.copy()
+    houses = fill(b[0][0] for b in buildings)
+    beside = ndimage.distance_transform_edt(~houses) < 1.9 * PX
+    kept = fill(s["points"] for s in traced if s["kind"] != "grass")
+    islands, count = ndimage.label(mask[..., 3] > 60)
+    index = np.arange(count + 1)
+    area = ndimage.sum(np.ones_like(islands), islands, index) / PX**2
+    near = ndimage.mean(beside, islands, index)
+    hand = ndimage.sum(kept, islands, index) > 0
+    # Under the floors the mask does not matter: what is seen counts.
+    drop = ~hand & ((area < 4) | (near > 0.8))
+    drop[0] = False
+    lost = drop[islands]
+    mask[lost] = 0
+    print(f"tidy: {int(drop.sum())} islands, {lost.sum() / PX**2:.0f} m2")
+    sky = Image.open(ASSETS_DIR / "textures" / "ground_sky.webp").convert("L")
+    x0, z0, x1, z1 = SKY_BOX
+    sky = np.asarray(sky.resize(((x1 - x0) * PX, (z1 - z0) * PX), Image.Resampling.BICUBIC)).astype(float) / 255
+    # Stored with 45 % of light sent back by the walls (src/bake/recordGround.js).
+    seen = np.ones(mask.shape[:2])
+    seen[(z0 - BOX[1]) * PX : (z1 - BOX[1]) * PX, (x0 - BOX[0]) * PX : (x1 - BOX[0]) * PX] = (sky - 0.45) / 0.55
+    seen = ndimage.gaussian_filter(seen, 0.3 * PX)
+    earth = np.clip((0.34 - seen) / 0.10, 0, 1) * (1 - mask[..., 3] / 255.0)
+    mask[..., 2] = np.maximum(mask[..., 2], np.round(255 * earth))
+    mask[..., 3] = np.minimum(255, mask[..., 3] + np.round(255 * earth))
+    return mask
+
+
 def main():
     ap = argparse.ArgumentParser(description="Rebuild or check the village surface mask and villageSurfaceBox.")
     ap.add_argument("--check", action="store_true", help="Report size and verify villageSurfaceBox without writing")
@@ -248,6 +291,7 @@ def main():
             shape = Image.new("L", mask.size, 0)
             ImageDraw.Draw(shape).polygon([((x - BOX[0]) * PX, (z - BOX[1]) * PX) for x, z in surface["points"]], fill=255)
             mask.paste(KIND[surface["kind"]], (0, 0), shape)
+        mask = Image.fromarray(tidy(np.asarray(mask), traced, geography()["buildings"]), "RGBA")
     buffer = io.BytesIO()
     if mode == "html":
         mask.save(buffer, "PNG", optimize=True)

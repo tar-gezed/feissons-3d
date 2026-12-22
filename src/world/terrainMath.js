@@ -1,4 +1,5 @@
 import { carParkEdits } from "./carPark.js";
+import { logShedEdits } from "./logShedYard.js";
 import { rockWallEdits } from "./rockWall.js";
 
 export const clamp = (value, lower = 0, upper = 1) => Math.min(upper, Math.max(lower, value));
@@ -279,6 +280,7 @@ export function surveyGround(x, z) {
 export const terrainEdits = [
   ...rockWallEdits,
   ...carParkEdits,
+  ...logShedEdits,
   // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
   // bank starts level with its top (Street View, landmarks/roadside.js).
   { width: 1.5, feather: 0.5, points: [[-83.4, 236.3, -8.1], [-80.0, 234.9, -7.8], [-76.6, 232.1, -7.05], [-74.6, 231.2, -6.75]] },
@@ -302,24 +304,29 @@ export const terrainEdits = [
   { width: 0.95, feather: 0.22, points: [[-72.16, 22.58, 54.3], [-68.45, 18.69, 54.3]] },
   { width: 0.95, feather: 0.22, points: [[-72.74, 22.03, 54.3], [-69.02, 18.14, 54.3]] },
   { width: 6.2, feather: 1.2, points: [[-5.37, 141.55, 19.85], [-19.36, 143.11, 19.85]] },
+  // Bend of the Route du Couvent over the D89B: the upper road runs level with its kerb (couventKerb.js), the lower
+  // strip starts under the wall so that no slope climbs its face.
   {
-    width: 0.8,
-    feather: 0.3,
-    points: [
-      [-73.1, 37.15, 52.9], [-72.66, 38.95, 52.7], [-71.78, 41.61, 52.5],
-      [-70.24, 44.25, 52.4], [-68.53, 45.95, 52.0], [-66.39, 47.02, 51.6],
-      [-63.76, 47.5, 51.8], [-61.06, 47.68, 51.6], [-59.03, 47.77, 51.5],
-    ],
-  },
-  {
-    width: 0.8,
+    width: 1.1,
     feather: 0.12,
     points: [
-      [-74.08, 37.39, 52.3], [-73.62, 39.23, 51.9], [-72.68, 42.03, 51.3],
-      [-71.04, 44.85, 50.6], [-69.11, 46.77, 50.2], [-66.71, 47.98, 49.8],
-      [-63.88, 48.5, 49.1], [-61.12, 48.68, 48.5], [-59.07, 48.77, 48.5],
+      [-73.02, 37.13, 52.9], [-72.57, 38.93, 52.75], [-71.69, 41.57, 52.55],
+      [-70.17, 44.18, 52.3], [-68.47, 45.87, 52.08], [-66.36, 46.92, 51.92],
+      [-63.75, 47.4, 51.78], [-61.05, 47.58, 51.64], [-59.0, 47.42, 51.5],
+      [-55.35, 47.03, 51.16], [-51.1, 46.58, 50.78],
     ],
   },
+  {
+    width: 1.3,
+    feather: 0.25,
+    points: [
+      [-74.27, 37.41, 52.3], [-73.81, 39.27, 51.9], [-72.87, 42.13, 51.25],
+      [-71.2, 45.0, 50.55], [-69.22, 46.95, 50.15], [-66.76, 48.18, 49.72],
+      [-63.89, 48.7, 49.1], [-61.12, 48.86, 48.5], [-59.07, 48.68, 48.4], [-56.4, 48.4, 48.4],
+    ],
+  },
+  // Foot of the west wall of chalet 4, down the lane.
+  { width: 1.5, feather: 0.4, points: [[-59.2, 48.9, 48.4], [-58.95, 50.4, 48.35], [-58.7, 52, 48.05]] },
   { width: 5.0, feather: 1.0, points: [[-138.42, 238.43, -14.98], [-137.5, 237.58, -14.76], [-135.68, 235.88, -14.36]] },
   {
     width: 2.6,
@@ -361,6 +368,8 @@ export const finePatches = [
   ["roadsideSchoolBay", [-44, 8, -34, 18], 0.2],
   ["roadsideRockWall", [-64.5, 0, -48.5, 14], 0.2],
   ["roadsideGardenWall", [113.5, -11, 129, 6], 0.2],
+  ["roadsideCouventBend", [-76, 35.5, -50.4, 50.7], 0.2],
+  ["roadsideLogShed", [126, 174, 146, 207], 0.2],
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */

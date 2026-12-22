@@ -3,7 +3,7 @@
 import { INSTANCE_BYTES, SPECIES_STEP, TREE_SPECIES, WIDTH_RANGE } from "../foliage/forestLayout.js";
 import { createSkyTracer } from "./skyTrace.js";
 
-const RAYS = 96, REACH = 30, RETURNED = 0.3; // light sent back by what hides the sky
+const RAYS = 96, REACH = 30, RETURNED = 0.55; // light sent back by what hides the sky
 const THROUGH = 0.32; // of the light of the sky, past a crown in autumn
 const SIDES = 7;
 

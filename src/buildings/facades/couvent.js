@@ -1,8 +1,9 @@
 import { clamp, color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
-  archFace, beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, groundPolygon, gutterEdge, logWall, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
+  archFace, beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, groundPolygon, gutterEdge, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
 } from "../primitives.js";
+import { logPile } from "../logPile.js";
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
 import { addGardenCorner } from "../landmarks/gardenCorner.js";
 import { boardSkirt, boardWall, closedShutters, createFacadeHelpers, plankBalcony } from "./helpers.js";
@@ -741,7 +742,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     for(const [k,l] of [[0,1],[3,0]]){
       const front=segment(sheets[k],sheets[l],Math.sign(signedArea(sheets)));
       const footAt=u=>{const [x,,z]=front.at(u,0,-.1);return ground(x,z);};
-      logWall(front,.12,front.len-.12,footAt,u=>{const [x,,z]=front.at(u,0,-.14);return plane(x,z)-.06;},-.14,170+k);
+      logPile(front,.12,front.len-.12,footAt,u=>{const [x,,z]=front.at(u,0,-.14);return plane(x,z)-.06;},-.14,170+k);
       for(const f of [.03,.5,.97])beam("timber",front.at(front.len*f,footAt(front.len*f)-.1,-.06),front.at(front.len*f,plane(...sheets[k])-.02,-.06),.10,0x9c7d5c);
     }
     for(const [x,z,r,shade] of [[-98.9,-23.3,.21,0xb7b3a8],[-99.5,-24.0,.24,0xa39d90],[-98.3,-24.4,.27,0xcac7bd],[-99.0,-25.1,.25,0x8f8f88],[-100.1,-24.4,.19,0xa5a196],
@@ -754,7 +755,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     // Logs against the white wall under a strip of roofing.
     const white=segment([-109.0,-17.7],[-106.4,-22.4],Math.sign(signedArea(_site.ring)));
     const logs=[white.len*.42,white.len*.98],yardAt=u=>{const [x,,z]=white.at(u,0,.5);return ground(x,z);};
-    logWall(white,...logs,yardAt,()=>yardAt(white.len*.7)+1.35,.48,1702);
+    logPile(white,...logs,yardAt,()=>yardAt(white.len*.7)+1.35,.48,1702);
     _h.sheet("zinc",white.at(logs[0]-.1,yardAt(white.len*.7)+1.50,.03),white.at(logs[1]+.1,yardAt(white.len*.7)+1.50,.03),
       white.at(logs[1]+.1,yardAt(white.len*.7)+1.40,.58),white.at(logs[0]-.1,yardAt(white.len*.7)+1.40,.58),0x9aa1a1,"double");
 

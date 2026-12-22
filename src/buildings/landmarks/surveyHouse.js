@@ -14,6 +14,7 @@ import {
 } from "../primitives.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 import { highlightedHouseId } from "./ids.js";
+import { addBareBoulders, addSurveyYard } from "./surveyYard.js";
 
 export { highlightedHouseId };
 
@@ -172,21 +173,7 @@ export function addSurveyHouse(ctx = null) {
     if(name==="terraceWindow")for(const side of [-1,1])shutter(f,fval(center+side*(w*.5+.34)),(h1+h0)/2,.63,h1-h0+.10,side);
     if(name==="terraceDoor")fixtureBox(f,"paint",fval(center),h1+.104,.20,w+.17,.13,.16,0xd8d4bf);
   }
-  // Boulders left showing in the roughcast of the ground floor: width along the façade, height, size.
-  for(const [w,y,rw,rh,shade] of [[.53,7.47,.18,.09,0x8d8468],[1.38,7.00,.19,.13,0x6f6a5f],[4.77,7.51,.15,.12,0x8a8050],[6.31,7.27,.19,.14,0x787646],[8.89,7.05,.21,.13,0x6a6350]]){
-    const rim=Array.from({length:9},(_,k)=>{
-      const a=k/9*Math.PI*2,r=.84+.16*Math.sin(k*2.7+w*5);
-      return [w+Math.cos(a)*rw*r,y+Math.sin(a)*rh*r];
-    });
-    const tint=color(shade),center=f.at(w+rw*.1,y+rh*.12,.036);
-    const inner=rim.map(([x,h])=>f.at(w+(x-w)*.72,y+(h-y)*.72,.03));
-    const outer=rim.map(([x,h])=>f.at(x,h,-.01));
-    for(let k=0;k<9;k++){
-      const n=(k+1)%9;
-      batches.paint.tri(center,inner[k],inner[n],tint,[[0,0],[1,0],[1,1]]);
-      batches.paint.quad(inner[k],outer[k],outer[n],inner[n],tint,[[0,0],[1,0],[1,1],[0,1]]);
-    }
-  }
+  addBareBoulders(f,batches);
   // Wooden bench/chest below the terrace window on the South facade
   localBox("timber",3.82,-.24,8.16,1.52,.44,.52,0x765038);
   for(const [u,width] of [[-.83,1.20],[4.22,1.02]])glazed(f,fval(u),5.53,7.68,width,2);
@@ -510,44 +497,11 @@ export function addSurveyHouse(ctx = null) {
     const lo=Math.min(hi-.5,sample(u,v)+.14);
     localBeam("zinc",[u,v,lo],[u,v,hi-.15],.061,0x9d9d96,true);
   }
-  // Firewood stacks visible below the South terrace
   const random=seedRandom(62281);
-  function firewood(u,v,h,r,l,split){
-    const count=split?5:8;
-    const profile=[];
-    for(let k=0;k<count;k++){
-      const angle=k/count*Math.PI*2;
-      const rr=r*(.76+random()*.32);
-      profile.push([Math.cos(angle)*rr,Math.sin(angle)*rr]);
-    }
-    const ends=[v-l*.48,v+l*.52];
-    const q=color(0xffffff).multiplyScalar(.72+random()*.49);
-    for(let i=0;i<count;i++){
-      const a=profile[i],b=profile[(i+1)%count];
-      const p=(r,vv)=>position(u+r[0],vv,h+r[1]);
-      batches.homeTimber.quad(p(a,ends[1]),p(b,ends[1]),p(b,ends[0]),p(a,ends[0]),color(0x74604f));
-      const mid=position(u,ends[0]-.007,h);
-      const uv=(t)=>[.5+t[0]/(r*2.25),.5+t[1]/(r*2.25)];
-      batches.logEnd.tri(mid,p(a,ends[0]),p(b,ends[0]),q,[[.5,.5],uv(a),uv(b)]);
-    }
-  }
-  for(const [x0,x1,rows] of [[wLeft+.27,-.23,7],[-.20,2.4,6],[2.5,wRight-.24,7]]){
-    for(let row=0;row<rows;row++){
-      let u=x0+(row%2)*.08;
-      while(u<x1-.08){
-        const r=.045+random()*.089;
-        // Stacked on the ground under each log (owner's review: the stack floated above the falling
-        // ground at a fixed 5.55 m).
-        const g=Math.min(sample(u,-1.45-.3),sample(u,-1.45+.3))+.05;
-        const h=g+r+row*.166+(random()-.5)*.03;
-        firewood(u,-1.45+random()*.11,h,r,.46+random()*.26,random()<.43);
-        u+=r*1.79;
-      }
-    }
-  }
+  addSurveyYard({localBox,localBeam,position,sample},f,wLeft);
   const patio=[[wLeft-1.2,-.42],[wLeft-1.57,-2.63],[wLeft-.83,-3.48],[wRight+.63,-3.54],[wRight+1.04,-2.76],[wRight+.87,-.28]];
   const pavers=patio.map(([u,v])=>{const p=position(u,v,0);return [p[0],p[2]];});
-  groundPolygon(pavers,batches.pavers ?? batches.stone,color(0xc7ad9d),.028,.28);
+  groundPolygon(pavers,batches.pavers ?? batches.stone,color(0xb3a796),.028,.28);
   // Roof antenna on SW gable
   const mastU=wLeft-.30,mastV=-.34,mastY=12.28;
   localBeam("iron",[mastU,mastV,mastY-.34],[mastU,mastV,mastY+.55],.033,0xadaea6,true);

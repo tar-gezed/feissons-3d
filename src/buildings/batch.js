@@ -548,6 +548,13 @@ export class Batch {
     this.tri(a, b, c, shade, [uv[0], uv[1], uv[2]]);
     this.tri(a, c, d, shade, [uv[0], uv[2], uv[3]]);
   }
+  /** Quad whose colour runs from one corner to the next: `shades` in the order of the corners. */
+  blend(corners, shades, uv) {
+    for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) {
+      this.tri(corners[i], corners[j], corners[k], shades[i], [uv[i], uv[j], uv[k]]);
+      [j, k].forEach((v, q) => this.c.set([shades[v].r, shades[v].g, shades[v].b], 3 * (this.n - 2 + q)));
+    }
+  }
   geometry(g, m, shade) {
     const pAttr = g.attributes.position;
     // Same rule for boxes: upright ones are walls, flat ones are slabs and steps.

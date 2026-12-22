@@ -173,7 +173,6 @@ const roofParts = {
     { faces: [-1, 0], material: "zinc", tint: 0x5f7482 },
     { material: "zinc", tint: 0x8c959d },
   ],
-  BATIMENT0000000216583884: [{ inside: [[-0.146, -1, -50.1]], material: "tiles", tint: 0x9d7763 }], // 127, north end
   // 125: tiles towards 8, sheets on the other slope.
   BATIMENT0000000216583877: [{ faces: [-1, 0], material: "tiles", tint: 0xb27f64 }, { material: "zinc", tint: 0xb8c8d0 }],
   // 52: tiles on the ridge, rusty sheets on the lower half of the lane slope.

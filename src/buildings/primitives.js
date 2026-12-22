@@ -1,5 +1,5 @@
 import * as T from "three";
-import { mix, color, vector, up, noise, tint, seedRandom } from "../core/utils.js";
+import { mix, color, vector, up, noise, tint } from "../core/utils.js";
 
 export const boxGeometry = new T.BoxGeometry(1, 1, 1);
 export const sphereGeometry = new T.SphereGeometry(1, 10, 7);
@@ -151,7 +151,9 @@ export function facadePanel(edge, mat, x0, x1, y0a, y0b, y1a, y1b, shade, shift 
   ];
   if (horizontal) for (const pair of uv) pair.reverse();
   // Whole façades get real boards (materials.js, profiles with `groundLayers`); trims keep the plain wood.
-  if (mat === "timber" && batches.boards && x1 - x0 > 0.6 && Math.max(y1a - y0a, y1b - y0b) > 0.6) mat = "boards";
+  // A narrow piece in the plane of the wall belongs to the boards next to it.
+  const high = Math.max(y1a - y0a, y1b - y0b) > 0.6, wide = x1 - x0 > 0.6 || (shift === 0 && edge.len > 1.2);
+  if (mat === "timber" && batches.boards && wide && high) mat = "boards";
   if (mat === "stone" && batches.masonry && Math.max(y1a - y0a, y1b - y0b) > 0.45) mat = "masonry";
   if (edge.along[1] * edge.normal[0] - edge.along[0] * edge.normal[1] > 0) {
     batches[mat].quad(points[1], points[0], points[3], points[2], shade, [uv[1], uv[0], uv[3], uv[2]]);
@@ -657,63 +659,6 @@ export function fittedBalcony(edge, center, y, span, depth, shade, carved = null
   for (let i = 0; struts && i < Math.floor(span / 1.48); i++) {
     const u = center - span * 0.45 + (span * i) / Math.floor(span / 1.48);
     beam("timber", edge.at(u, y - 0.58, 0.1), edge.at(u, y - 0.13, depth * 0.77), 0.094, shade);
-  }
-}
-
-// Stacked firewood, ends to the front: split and round logs of every size on a dark ground.
-export function logWall(e, left, right, baseAt, topAt, front, seed, shade = 0xa8a09a) {
-  const { batches } = assertBound();
-  const random = seedRandom(seed);
-  const flip = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0;
-  const n = Math.max(1, Math.ceil((right - left) / 1.2));
-  for (let i = 0; i < n; i++) {
-    const a = mix(left, right, i / n);
-    const b = mix(left, right, (i + 1) / n);
-    facadePanel(e, "timber", a, b, baseAt(a) - 0.1, baseAt(b) - 0.1, topAt(a) - 0.1, topAt(b) - 0.1, color(0x1d1712), front - 0.16);
-  }
-  const pitch = 0.128;
-  for (let row = 0; row < 40; row++) {
-    let u = left + (row % 2) * 0.05;
-    let any = false;
-    while (u < right - 0.06) {
-      const r = 0.05 + random() * 0.05;
-      u += r;
-      const h = baseAt(u) + 0.05 + row * pitch + (random() - 0.5) * 0.035;
-      if (h + r * 0.7 < topAt(u)) {
-        any = true;
-        const split = random() < 0.62;
-        const count = split ? 4 : 7;
-        const turn = random() * 6.28;
-        const out = front + (random() - 0.5) * 0.09;
-        const ring = [];
-        for (let k = 0; k < count; k++) {
-          const t = turn + ((k + (split ? (random() - 0.5) * 0.45 : 0)) / count) * Math.PI * 2;
-          const rr = r * (split ? 0.95 + random() * 0.35 : 0.98 + random() * 0.12);
-          ring.push([Math.cos(t) * rr, Math.sin(t) * rr]);
-        }
-        const cut = color(shade).multiplyScalar(0.5 + random() * 0.62);
-        const barkTone = color(0x5d4d3f).multiplyScalar(0.7 + random() * 0.6);
-        // Each split log shows its own part of the rings.
-        const cx = split ? random() * 0.5 : 0.5;
-        const cy = split ? random() * 0.5 : 0.5;
-        const k0 = split ? 2.2 : 1.05;
-        const uv = (p) => [cx + (p[0] / r) * 0.45 / k0 + (split ? 0.25 : 0), cy + (p[1] / r) * 0.45 / k0 + (split ? 0.25 : 0)];
-        for (let k = 0; k < count; k++) {
-          const p = ring[k];
-          const q = ring[(k + 1) % count];
-          const P = (c, d) => e.at(u + c[0], h + c[1], d);
-          if (flip) {
-            batches.logEnd.tri(P([0, 0], out), P(q, out), P(p, out), cut, [uv([0, 0]), uv(q), uv(p)]);
-            batches.timber.quad(P(p, out), P(q, out), P(q, front - 0.15), P(p, front - 0.15), barkTone);
-          } else {
-            batches.logEnd.tri(P([0, 0], out), P(p, out), P(q, out), cut, [uv([0, 0]), uv(p), uv(q)]);
-            batches.timber.quad(P(q, out), P(p, out), P(p, front - 0.15), P(q, front - 0.15), barkTone);
-          }
-        }
-      }
-      u += r * 0.92;
-    }
-    if (!any && row > 2) break;
   }
 }
 

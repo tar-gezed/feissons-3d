@@ -498,13 +498,13 @@ sSlope=(sGrain.gb-.5)*.55;`,
 float pA=.49;
 vec2 pQ=mat2(cos(pA),-sin(pA),sin(pA),cos(pA))*vWorld.xz/vec2(.20,.10);
 pQ.x+=.5*mod(floor(pQ.y),2.);
-pQ.y+=.07*sin(pQ.x*6.2832);
+pQ.y+=.17*(abs(fract(pQ.x*2.)*2.-1.)-.5);
 vec2 pC=floor(pQ),pF=abs(fract(pQ)-.5);
 float pSeen=1.-smoothstep(.15,.7,max(fwidth(pQ.x),fwidth(pQ.y)));
 float pJoint=max(smoothstep(.465,.49,pF.x),smoothstep(.43,.48,pF.y))*pSeen;
 float pTone=fract(sin(dot(pC,vec2(12.9898,78.233)))*43758.5453);
 vec4 sGrain=texture(uGroundLayers,vec3(sUV*1.7,5.));
-diffuseColor.rgb=diffuse*mix(vec3(.62,.55,.50),vec3(.80,.62,.53),mix(.5,pTone,pSeen))*(.78+.36*sGrain.r)*(.80+.36*sTone.g);
+diffuseColor.rgb=diffuse*mix(vec3(.66,.60,.52),pTone<.36?vec3(.60,.585,.56):pTone<.72?vec3(.74,.66,.54):vec3(.70,.50,.42),pSeen)*mix(1.,.84+.32*fract(pTone*17.3),pSeen)*(.78+.36*sGrain.r)*(.80+.36*sTone.g);
 diffuseColor.rgb*=mix(1.,.34,pJoint);
 sSlope=(sGrain.gb-.5)*.35;`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,

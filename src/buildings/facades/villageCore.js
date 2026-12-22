@@ -1,4 +1,5 @@
 import { addGardenWall } from "../landmarks/gardenCorner.js";
+import { addRoadBarn } from "../landmarks/roadBarn.js";
 import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { clamp, color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
@@ -1036,22 +1037,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       const gate=segment([-56.0,57.3],[-57.1,55.9],-1),gy=ground(-57,57.5);
       for(let u=.06;u<gate.len;u+=.1)fixtureBox(gate,"paint",u,gy+.95,0,.085,1.7,.03,0x34363c);
       for(const h of [.2,1.72])fixtureBox(gate,"iron",gate.len/2,gy+h,0,gate.len,.06,.05,0x24262b);
-    }
-    const edge=segment([-51.1,47.20],[-59.57,48.08],-1);
-    const height=u=>{const [x,,z]=edge.at(u,0);return ground(x,z);};
-    for(let j=0;j<15;j++){
-      const l=edge.len*j/15,r=edge.len*(j+1)/15,a=height(l),b=height(r);
-      facadePanel(edge,"aged",l,r,a-.14,b-.14,a+.225,b+.225,color(0xb8b5a7),.019);
-      beam("plaster",edge.at(l,a+.18,.03),edge.at(r,b+.18,.03),.105,0xbdb8a9);
-    }
-    const start=edge.len*.56;
-    for(let j=0;j<4;j++){
-      const u=mix(start,edge.len-.06,j/3),y=height(u);
-      beam("timber",edge.at(u,y+.14,.043),edge.at(u,y+.89,.043),.098,0xa5a18b,true);
-      if(j>0){
-        const v=mix(start,edge.len-.06,(j-1)/3);
-        beam("timber",edge.at(v,height(v)+.85,.042),edge.at(u,y+.85,.042),.111,0x766a54,true);
-      }
     }
     break;
   }
@@ -2147,39 +2132,9 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     window(west,.5,56.2,.7,.8,wood);
     break;
   }
-  case 38: {
-    const { face, door } = _h;
-    const e=face(-.10,-1);face(.99,-.11);
-    door(e,.33,49.17,2.04,2.18,0x64584e);
-    for(const f of [-.49,.49])fixtureBox(e,"stone",e.len*.33+f*2.22,50.28,.094,.16,2.23,.18,0xb0a597);
-    fixtureBox(e,"timber",e.len*.33,51.36,.09,2.36,.23,.22,0x82705d);
-    const u=e.len*.32;
-    fixtureBox(e,"timber",u,54.13,.052,1.14,2.72,.09,0x777063);
-    beam("timber",e.at(u-.52,53.04,.112),e.at(u+.52,55.39,.112),.071,0x655e50);
-    for(const f of [.19,.82])fixtureBox(e,"timber",e.len*f,51.61,.107,.16,2.23,.18,0x766654);
-    // hFeHvlpE / btpzFrHl (2024): the east front is an open bay between a rubble corner pier and the
-    // north pier: two oak posts and a brace in front, a raised plank floor, and 1.7 m back a boarded
-    // wall with a large plank door; the bay is open up to the roof timbers.
-    {
-      const E=segment([-63.1,51.0],[-62.6,55.4],1),[mx,,mz]=E.at(2.5,0,.4),g=ground(mx,mz);
-      const u0=.95,u1=4.1,d=1.7,floor=g+.34,top=55.55,oak=0x6f5c48;
-      facadePanel(E,"timber",u0,u1,floor,floor,top,top,color(0x7a6a58),-d);
-      fixtureBox(E,"timber",2.1,floor+1.16,-d+.05,1.6,2.3,.06,0x5d4c3c);
-      for(const h of [.35,1.95])fixtureBox(E,"timber",2.1,floor+h,-d+.09,1.6,.12,.04,0x4f4033);
-      beam("timber",E.at(1.4,floor+.4,-d+.1),E.at(2.8,floor+1.9,-d+.1),.08,0x4f4033);
-      for(const [u,o] of [[u0,-1],[u1,1]]){
-        const R=segment(E.at(u,0,-d).filter((_,k)=>k!==1),E.at(u,0,0).filter((_,k)=>k!==1),o);
-        facadePanel(R,"stone",0,R.len,g-.2,g-.2,top,top,color(0x9c9384));
-      }
-      fixtureBox(E,"timber",(u0+u1)/2,floor-.06,-d/2,u1-u0,.12,d,0x8c7b63);
-      fixtureBox(E,"stone",(u0+u1)/2,(g-.2+floor-.12)/2,-.08,u1-u0,floor-.12-g+.2,.16,0x9c9384);
-      fixtureBox(E,"timber",(u0+u1)/2,top+.04,-d/2,u1-u0,.08,d,0x5c4b3b);
-      for(const u of [1.2,3.85])fixtureBox(E,"timber",u,(g+top)/2,-.12,.2,top-g,.2,oak);
-      beam("timber",E.at(1.3,floor+.15,-.14),E.at(2.7,top-.35,-.14),.11,oak);
-      beam("timber",E.at(u0,top-.12,-.12),E.at(u1,top-.12,-.12),.18,oak);
-    }
+  case 38:
+    addRoadBarn(_site);
     break;
-  }
   case 121:
   case 31: {
     const { edges } = _site;

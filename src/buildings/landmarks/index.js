@@ -21,7 +21,6 @@ export {
 export {
   addMainRoadEdges,
   addVillardBendWall,
-  addCouventBendRail,
   addMaterialStacks,
   addRoadsideWalls,
   addVillardBendFixtures,

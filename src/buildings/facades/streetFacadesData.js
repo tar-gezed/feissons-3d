@@ -1,3 +1,4 @@
+import { roadBarnWalls } from "../landmarks/roadBarn.js";
 import { ground } from "../../world/grids.js";
 import { balconyHouseWalls } from "../landmarks/balconyHouse.js";
 import { porchHouseWalls } from "../landmarks/porchHouse.js";
@@ -28,7 +29,7 @@ export const streetFacades = {
   BATIMENT0000000216583834:{number:26, masonry:()=>true, block:e=>e.normal[1]<-.5, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.5?0:-12.2, roof:0xa8adae, overhang:.61},
   BATIMENT0000000216583836:{number:27, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
   BATIMENT0000000216583879:{number:37, wood:0xb58254, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
-  BATIMENT0000000216583883:{number:38, masonry:true, stone:0xa29988, wood:0xa09a88, split:52.65, overhang:.47},
+  BATIMENT0000000216583883:{number:38, stretches:roadBarnWalls, masonry:true, stone:0xa89e8c, wood:0xb3ad9f, split:52.2, plainRoof:true},
   BATIMENT0000000216583903:{number:40, wall:0xded6c7, roof:0x8a949b},
   BATIMENT0000000216586882:{number:46, masonry:true, stone:0xa9afb6, wood:0x9d9388, split:73.1, overhang:.60},
   BATIMENT0000000216586918:{number:51, wall:0xecdaa0, wood:0x92735c, split:e=>e.normal[0]<-.85?91.60:96.45, roof:0x9a7f69, overhang:.61},

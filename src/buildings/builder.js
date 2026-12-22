@@ -220,12 +220,12 @@ export async function addBuildings(ctx = null, list = null) {
         const openBarn142=j===0&&street?.number===142&&i===1;
         // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
         const garage114=j===0&&street?.number===114&&(i===4||i===5);
-        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5||street?.number===68&&(i===2||i===3)||street?.number===38&&i===4)||terrace120;
+        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5||street?.number===68&&(i===2||i===3))||terrace120;
         const roadBays=j===0&&street?.number===42&&i<2;
         const barnLoft=j===0&&(street?.number===9&&i>=4||street?.number===136&&(i===2||i===3));
         const annexPorch=j===0&&street?.number===34&&i===6;
         const logShed=j===0&&street?.number===155&&(i===4||i===5);
-        const openBayBuilding=j===0&&street&&[9,34,38,42,47,68,98,99,114,122,136,142,155].includes(street.number);
+        const openBayBuilding=j===0&&street&&[9,34,42,47,68,98,99,114,122,136,142,155].includes(street.number);
         const terraceArch=street?.number===29&&i===28;
         const arches=j!==0?[]:terraceArch?[[e.len*.57,.71,60.27,.65]]:
           street?.number===41&&i===29?[[e.len*.494,.86,-19.72,.64]]:
@@ -272,14 +272,7 @@ export async function addBuildings(ctx = null, list = null) {
           }else facadePanel(e,material,0,e.len,groundA,groundB,plinth,plinth,shade);
         }
         for(const [start,end,ha,hb] of spans){
-          if(logShed&&i>=4){
-            const x0=e.len*start,x1=e.len*end;
-            const inEdge=segment(e.b,e.a,orientation);
-            const ix0=e.len-x1,ix1=e.len-x0;
-            facadePanel(e,"timber",x0,x1,36.0,36.0,Math.max(36.05,ha),Math.max(36.05,hb),timber);
-            facadePanel(inEdge,"timber",ix0,ix1,36.0,36.0,Math.max(36.05,hb),Math.max(36.05,ha),timber,.03);
-            continue;
-          }
+          if(logShed&&i>=4)continue; // open gable over the wood piles, see landmarks/logShelters.js
           if(street?.number===136&&i===2&&j===0)continue; // open to the ground, see the 136 branch
           if(barnLoft){
             const h=street.number===9?47.08:45.88;
