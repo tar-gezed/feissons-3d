@@ -51,10 +51,10 @@ const PROFILE_ROOFS={
   next:[{left:1.2,right:.7,back:.54,front:1.95},{from:3.95,slope:.47}],
 };
 
-// 171: its porch front (edge 10) is drawn by sharedPorch.js; edges 11 and 12 are inside the house it forms with 46.
+// 46 and 171: the porch front (edge 6) is drawn by sharedPorch.js.
 const STONE_PORCH_HOUSE = "BATIMENT0000000216586881";
 // Walls that the façade module of the house draws in full, or that stand inside a house of two parcels.
-const drawnApart = { 5: [5], 17: [5, 6, 7, 8, 13, 14], 46: [0, 1, 2, 3, 4, 5], 47: [0, 1, 2, 3], 73: [0, 1], 81: [1, 2], 175: [1] };
+const drawnApart = { 5: [5], 17: [5, 6, 7, 8, 13, 14], 47: [0, 1, 2, 3], 73: [0, 1], 81: [1, 2], 175: [1] };
 
 /** Footprints of the cadastre that hold no building of their own: nothing on the photographs, or 161, a piece of 1. */
 const unbuiltFootprints = (geo) =>
@@ -124,6 +124,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583850"){landmarks.addLaneRow();continue;}
     if(fid==="BATIMENT0000000216583918"){landmarks.addSlopeHouse();continue;}
     if(fid==="BATIMENT0000000216583884"){landmarks.addLanternHouse();continue;}
+    if(fid==="BATIMENT0000002493159819"){landmarks.addLoftHouse();continue;}
     if(fid==="BATIMENT0000000216583886")continue; // eave and landing of 127, drawn with it
     if(fid==="BATIMENT0000000216586889"||fid==="BATIMENT0000000216586891")continue; // 145 and 146, parts of 16
     if(fid==="BATIMENT0000000216583876")continue; // 36, barn under the roof of 125
@@ -183,8 +184,8 @@ export async function addBuildings(ctx = null, list = null) {
         const chapelMasonry=isChapel&&(e.normal[0]*.453+e.normal[1]*.892<.80);
         if(j===0)edges.push(e);
         if(j===0&&(drawnApart[street?.number]?.includes(i)||street?.number===111&&e.normal[0]>.78&&e.normal[1]>.28))continue;
-        if(j===0&&fid===STONE_PORCH_HOUSE&&i>=10){
-          if(i===10)landmarks.addSharedStonePorch(e,resolved);
+        if(j===0&&fid===STONE_PORCH_HOUSE&&i===6){
+          landmarks.addSharedStonePorch(e,resolved);
           continue;
         }
         const groundA=close?Math.min(base+.05,ground(a[0],a[1]))-.20:base-.29;

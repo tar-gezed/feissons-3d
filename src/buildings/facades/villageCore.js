@@ -12,7 +12,7 @@ import { roofHeightAt } from "../roofs.js";
 import { curvedEdge, ripRap } from "../stonework.js";
 import { boardWall, closedShutters, createFacadeHelpers, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 35, 36, 38, 45, 58, 60, 63, 72, 74, 76, 81, 89, 99, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 151, 157, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 35, 36, 38, 45, 58, 60, 63, 72, 74, 76, 81, 89, 99, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 151, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -1668,52 +1668,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       [-3.65,ground(-3.65,50.19)+.83,50.19],.042,0x454b48);
     chimney(3.69,48.81,roofTop-.14,0xc6b9a4);
     box("iron",1.10,roofTop+.13,52.23,.105,.73,.105,0,0xaeb4b2);
-    break;
-  }
-  case 157: {
-    const { window } = _h;
-    // Uphill (north) front from Street View yUX9ug (2024), columns projected on the wall: white ground
-    // storey under red-brown boards, two balconies at the storey line, shuttered and plain windows.
-    const N=segment([-88.3,0.4],[-102.3,-6.1],-1),g=u=>{const [x,,z]=N.at(u,0,.6);return ground(x,z);};
-    const deck=u=>g(u)+3.1,wood=0x6f4a33;
-    fittedBalcony(N,3.95,deck(3.95),5.0,1.05,0x9d8d79);
-    fittedBalcony(N,14.5,deck(14.5),1.9,1.05,0x9d8d79);
-    openGlazing(N,3.0,deck(3.0)+1.05,.8,1.9,wood,true);
-    window(N,3.0/N.len,g(3.0)+4.7,.85,.85,wood);
-    window(N,12.3/N.len,g(12.3)+4.7,.85,.85,wood);
-    fixtureBox(N,"timber",7.5,g(7.5)+6.6,.06,.9,.95,.08,0xc8bfae);
-    window(N,5.4/N.len,g(5.4)+1.85,.7,.85,wood,true);
-    fixtureBox(N,"timber",5.4,g(5.4)+.55,.06,.85,1.05,.08,0x9a7a52);
-    window(N,8.1/N.len,g(8.1)+1.3,.45,.55,0x5a5047);
-    fixtureBox(N,"plaster",5.2,g(5.2)+.08,.6,1.2,.16,1.0,0xb8b2a6);
-    beam("zinc",N.at(13.8,g(13.8)+5.6,.12),N.at(13.8,g(13.8)+.05,.12),.05,0xb7bcb9,true);
-    // East end (157:0, 157:2): terrace on a timber floor level with the road, over the garage; the roof
-    // stands on weathered posts, the pales are grey-brown planks under a flat handrail.
-    const E=segment([-89.2,6.9],[-86.9,2.0],1),R=segment([-86.9,2.0],[-88.22,.56],1),level=60.5,post=0x7d6b58;
-    const wall=_site.edges[6];
-    const outline=[[-89.2,6.9],[-86.9,2.0],[-88.22,.56],[-91.1,6.62]];
-    polygonSurface(outline,_ctx.batches.timber,color(0x9c8a72),()=>level);
-    polygonSurface(outline,_ctx.batches.timber,color(0x6e5a48),()=>level-.2,true);
-    fixtureBox(E,"timber",E.len/2,level-.1,-.02,E.len,.22,.1,0x8c7a66);
-    fixtureBox(R,"timber",R.len/2,level-.1,-.02,R.len,.22,.1,0x8c7a66);
-    const pales=(e,from,to)=>{
-      const n=Math.round((to-from)/.2);
-      for(let k=0;k<n;k++)fixtureBox(e,"timber",from+(to-from)*(k+.5)/n,level+.5,-.02,.125,.92,.03,color(0xa08a6c).multiplyScalar(.78+.4*((k*7%6)/5)));
-      for(const h of [.25,.85])fixtureBox(e,"timber",(from+to)/2,level+h,-.06,to-from,.09,.04,0x8f7b62);
-      fixtureBox(e,"timber",(from+to)/2,level+1.02,-.02,to-from,.05,.17,0xaca08c);
-    };
-    pales(E,.1,E.len-.1);pales(R,.1,R.len);
-    for(const [x,z] of [[-89.12,6.72],[-86.98,2.05]]){
-      beam("timber",[x,ground(x,z)-.1,z],[x,64.2,z],.2,post);
-      beam("timber",[x-.09,63.1,z+.05],[x-.95,64.0,z+.5],.13,post);
-    }
-    beam("timber",[-89.2,64.15,6.9],[-86.9,64.15,2.0],.2,post);
-    openGlazing(wall,3.1,level+1.05,1.5,2.0,0x7a3f28,true);
-    for(const s of [-1,1])closedShutters(wall,3.1+s*1.2,level+1.05,.8,2.05,0x5a3c30,{leaves:1});
-    // Garage under the terrace, its white door towards the lower lane, and the rendered ramp wall.
-    facadePanel(E,"aged",0,E.len,58.0,58.0,level-.2,level-.2,color(0x8f8a80),-.35);
-    fixtureBox(E,"paint",2.0,59.35,-.3,2.5,1.95,.06,0xe4e4de);
-    for(let k=1;k<12;k++)fixtureBox(E,"paint",.75+k*2.5/12,59.35,-.265,.012,1.9,.01,0xb9b9b2);
     break;
   }
   case 72: {

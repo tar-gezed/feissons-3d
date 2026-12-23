@@ -14,6 +14,7 @@ import { addCouventGarage } from "../landmarks/couventGarage.js";
 import { addOrangeHouse } from "../landmarks/orangeHouse.js";
 import { addLimeBarn } from "../landmarks/limeBarn.js";
 import { addStoneGable46 } from "../landmarks/sharedPorch.js";
+import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
 
 const footAt=(e,u,d=.25)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
 
@@ -1720,14 +1721,8 @@ export function buildCouventFacade(model, _site, _ctx) {
     break;
   }
   case 46: {
-    const { center, ring, roofTop } = _site;
-    const { face, window, door, chimney } = _h;
-    const back=face(-.42,.91);
-    addStoneGable46(Math.sign(signedArea(ring)),_ctx);
-    window(back,.52,73.69,.45,.91,0x99775e);
-    window(back,.68,72.98,.41,.83,0x927357);
-    door(back,.32,67.09,.93,1.95,0x6e5543);
-    chimney(center[0]+.65,center[1]+.41,roofTop-.63,0xa49787);
+    addStoneGable46(-Math.sign(signedArea(_site.ring)),_ctx);
+    addStoneHouseGarden();
     break;
   }
   case 51: {

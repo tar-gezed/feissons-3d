@@ -1,3 +1,4 @@
+import { stoneHouseWalls } from "../landmarks/stoneHouse.js";
 import { greenHouseWalls } from "../landmarks/greenHouse.js";
 import { chaletWalls } from "../landmarks/villardChalet.js";
 import { toolShedWalls } from "../landmarks/toolShed.js";
@@ -9,7 +10,6 @@ import { boardedHouseWalls } from "../landmarks/boardedHouse.js";
 import { terraceHouseWalls } from "../landmarks/terraceHouse.js";
 import { villardRowWalls } from "../landmarks/villardRow.js";
 import { roadBarnWalls } from "../landmarks/roadBarn.js";
-import { ground } from "../../world/grids.js";
 import { balconyHouseWalls } from "../landmarks/balconyHouse.js";
 import { porchHouseWalls } from "../landmarks/porchHouse.js";
 import { cornerBayWalls, roadShedWalls } from "../landmarks/roadShed.js";
@@ -34,7 +34,7 @@ export const streetFacades = {
   BATIMENT0000000216583879:{number:37, wood:0x96603f, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, stretches:roadBarnWalls, masonry:true, stone:0xa89e8c, wood:0xb3ad9f, split:52.2, plainRoof:true},
   BATIMENT0000000216583903:{number:40, stretches:cornerHouseWalls, wall:0xc8beb0, roof:0x8a949b},
-  BATIMENT0000000216586882:{number:46, masonry:true, stone:0xa9afb6, wood:0x9d9388, split:73.1, overhang:.60},
+  BATIMENT0000000216586881:{number:46, stretches:stoneHouseWalls, stone:0xa9afb6, wood:0x9d9388, plainRoof:true},
   BATIMENT0000000216586918:{number:51, wall:0xdcc48c, wood:0x92735c, split:e=>e.normal[0]<-.85?91.60:96.45, roof:0x9a7f69, overhang:.61},
   BATIMENT0000000216586929:{number:54, wall:0xc2ad97, wood:0xa26a4a, split:73.19, roof:0x8a8882, overhang:.93, horizontal:true},
   BATIMENT0000000216583882:{number:62, masonry:false, limed:true, wall:0xcdbd9c, wood:0x927456, split:e=>e.normal[1]<-.90?54.70:56.52, roof:0x909797},
@@ -119,8 +119,6 @@ export const streetFacades = {
     // sun (tD2nWTwU shows its shaded strips). Dark boards on the west wall (l5l04WEE, cBqVvCkF, Oct. 2024) and on the school side, above the porch (n21lfl, LqfyHsav).
     boarded:e=>e.normal[0]<-.8?(e.len>7?[1.36,5.36,56.28]:[0,0,99]):e.normal[0]>.8?(e.len>6?[0,5.55,57.04]:[0,0,99]):null,
     split:e=>e.normal[1]>.59?61.42:66},
-  BATIMENT0000002493159819:{number:157, wall:0xf0ede4, stone:0xb9b4a8, wood:0x8f4b30, overhang:.9, masonry:()=>false,
-    split:e=>{const x=(e.a[0]+e.b[0])/2+e.normal[0]*.6,z=(e.a[1]+e.b[1])/2+e.normal[1]*.6;if(x>-90.5&&z>1&&z<6)return 63.0;return ground(x,z)+3.1;}},
   BATIMENT0000000334738770:{number:72, wall:0xeeede8, stone:0xb9b4a8, wood:0xb27c4b, split:54.9, roof:0x4d5358, overhang:.8, plainRoof:true},
   BATIMENT0000000216583889:{number:63,wall:0xb4a391,stone:0xaaa18e,wood:0x7a5445,
     split:46.62,masonry:()=>true,roofType:"zinc",roof:0x929595,plainRoof:true},

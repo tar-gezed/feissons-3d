@@ -6,6 +6,7 @@ import { GREEN_HOUSE } from "./landmarks/greenHouse.js";
 import { LANE_CHALET } from "./landmarks/laneChalet.js";
 import { VILLARD_ROW } from "./landmarks/villardRow.js";
 import { TERRACE_HOUSE } from "./landmarks/terraceHouse.js";
+import { STONE_HOUSE } from "./landmarks/stoneHouse.js";
 import { roofHeightAt } from "./roofs.js";
 
 const INSET = 0.5;
@@ -43,13 +44,6 @@ const MEASURED = {
     along: [-0.924, -0.382],
     inward: [0.382, -0.924],
     corners: { 0: [11.9, 2.1], 1: [12.4, 12.1], 7: [0.9, 9.66], 8: [1, 2.1], 9: [6.69, 2.1] },
-  },
-  // 157: covered terrace at the east end, 2.4 m deep under the roof (157:0, 157:2).
-  BATIMENT0000002493159819: {
-    origin: [0, 0],
-    along: [1, 0],
-    inward: [0, 1],
-    corners: { 6: [-91.1, 6.62], 7: [-88.22, 0.56] },
   },
   // 105: footprint and LiDAR roof reach 1 m further than the wall of view 105:0.
   BATIMENT0000002331805702: {
@@ -167,6 +161,7 @@ const REBUILT = {
     ],
   },
   BATIMENT0000000216583833: TERRACE_HOUSE, // 159
+  BATIMENT0000000216586881: STONE_HOUSE, // 46 and 171
   BATIMENT0000000216583927: LANE_CHALET, // 11
   // 155: the log shed, its gable roof carried 1.2 m over the piles of the road side; new charcoal sheets on the north
   // slope, old grey ones on the south (PCRS, V_IdJH).

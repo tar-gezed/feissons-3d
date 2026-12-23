@@ -45,3 +45,4 @@ export { addSlopeHouse } from "./slopeHouse.js";
 export { addLanternHouse } from "./lanternHouse.js";
 export { addLimeBarn } from "./limeBarn.js";
 export { addLaneRow } from "./laneRow.js";
+export { addLoftHouse } from "./loftHouse.js";

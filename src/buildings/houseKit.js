@@ -12,13 +12,13 @@ export function houseKit(at) {
   const side = (a, b, orient) => segment(at(...a), at(...b), orient);
 
   /**
-   * Wall from the ground (or `foot`) to the roof height `roof(u, v)`. `bands`: [end along the wall, [[level, material,
-   * shade, level boards], ...]]; `ridge`: where the roof breaks, on the axis of the wall.
+   * Wall from the ground (or `foot`, a level or a function of the place) to the roof height `roof(u, v)`. `bands`: [end along the wall, [[level, material,
+   * shade, level boards], ...]], open where there is no material; `ridge`: where the roof breaks, on the axis of the wall.
    */
   function wall(a, b, orient, roof, bands, { foot = null, ridge = null } = {}) {
     const e = side(a, b, orient), axis = a[1] === b[1] ? 0 : 1;
     const roofAt = (t) => roof(mix(a[0], b[0], t), mix(a[1], b[1], t)) - 0.05;
-    const low = (t) => { if (foot !== null) return foot; const [x, , z] = e.at(e.len * t, 0, 0.15); return ground(x, z) - 0.25; };
+    const low = (t) => { if (foot !== null) return typeof foot === "function" ? foot(mix(a[0], b[0], t), mix(a[1], b[1], t)) : foot; const [x, , z] = e.at(e.len * t, 0, 0.15); return ground(x, z) - 0.25; };
     const cuts = [0, ...bands.map(([end]) => end / e.len), ...(ridge !== null ? [(ridge - a[axis]) / (b[axis] - a[axis])] : []), 1].filter((t) => t >= 0 && t <= 1).sort((p, q) => p - q);
     for (let k = 1; k < cuts.length; k++) {
       const [s, t] = [cuts[k - 1], cuts[k]];
@@ -27,7 +27,7 @@ export function houseKit(at) {
       let [y0, y1] = [low(s), low(t)];
       for (const [level, material, shade, lying] of list) {
         const [h0, h1] = [Math.max(y0, Math.min(level, roofAt(s))), Math.max(y1, Math.min(level, roofAt(t)))];
-        if (h0 > y0 + 0.01 || h1 > y1 + 0.01) facadePanel(e, material, e.len * s, e.len * t, y0, y1, h0, h1, color(shade), 0, Boolean(lying));
+        if (material && (h0 > y0 + 0.01 || h1 > y1 + 0.01)) facadePanel(e, material, e.len * s, e.len * t, y0, y1, h0, h1, color(shade), 0, Boolean(lying));
         [y0, y1] = [h0, h1];
       }
     }

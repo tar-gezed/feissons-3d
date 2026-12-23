@@ -40,8 +40,7 @@ const SCHIST = 0x949aa2; // stone slabs
 // for the roofs whose rendered tint was more than 0.2 off in value (mostly light galvanized sheet drawn
 // dark navy). Applied before every other roof colour source, but not to material runs.
 export const pcrsRoofTint = {
-  BATIMENT0000000216586881: 0x64696e, // 171: flat grey tiles shared with 46, PCRS and Street View 46:2
-  BATIMENT0000000216586882: 0x64696e, // 46
+  BATIMENT0000000216586881: 0x82868a, // 171: flat grey tiles shared with 46, PCRS and Street View 46:2
   BATIMENT0000000216583860: SCHIST, // 30: stone slabs
   // Clay tiles: greyer when covered with lichen.
   BATIMENT0000000216583910: 0xb07c60, // 8
@@ -89,7 +88,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583918: 0x94a8b0, // 133: light blue-grey sheet
   BATIMENT0000000216583930: 0x9a8c80, // 138: weathered sheet with rust
   BATIMENT0000002331805700: 0x667073, // 156: dark grey sheet
-  BATIMENT0000002493159819: 0x9aa8a8, // 157: grey sheet
   BATIMENT0000000216583835: 0xaf9486, // 160: rusty sheet, lighter than drawn
   // Fourth batch, from the sheets of buildings 91-120.
   BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
@@ -118,7 +116,6 @@ export const pcrsRoofTint = {
 // Roof material where the PCRS shows rust on a roof drawn as clean sheet, or the reverse.
 export const pcrsRoofMaterial = {
   BATIMENT0000000216586881: "tiles", // 171 and 46: flat grey tiles
-  BATIMENT0000000216586882: "tiles",
   // Rows of tiles parallel to the ridge on the PCRS, on roofs drawn as folded sheet.
   BATIMENT0000000216583910: "tiles", // 8
   BATIMENT0000000216583876: "tiles", // 36
@@ -156,7 +153,6 @@ export const pcrsRoofMaterial = {
 // Parts of a roof covered otherwise than the rest, read on the PCRS. `faces`: horizontal direction of the slope;
 // `inside`: half-planes [a, b, c] keeping the points where a x + b z >= c. The first rule that applies wins.
 const roofParts = {
-  BATIMENT0000000216586881: [{ faces: [-0.93, -0.36], inside: [[1, 0, -126], [0, 1, -43]], material: "zinc", tint: 0x71504a }], // 171: annex under brown sheets
   BATIMENT0000000216586926: [{ faces: [-0.81, -0.59], material: "rustedZinc", tint: 0x8d8480 }], // 22: old sheets towards the north-west
   // 41: old clay tiles between the pale sheets of the north part and the dark ones of the south part.
   BATIMENT0000000216583905: [
@@ -939,39 +935,6 @@ export function repairReconstructedRoofs(roofs) {
         [-87.1, 65.903, 55.587],
       ];
       r126.steps = r126.steps.filter((_, idx) => idx !== 10 && idx !== 11 && idx !== 13);
-    }
-  }
-
-  const r6881 = roofs?.BATIMENT0000000216586881;
-  if (r6881) {
-    if (r6881.mesh?.length) {
-      const clean = [];
-      for (let i = 0; i < r6881.mesh.length; i += 9) {
-        const ys = [r6881.mesh[i + 2], r6881.mesh[i + 5], r6881.mesh[i + 8]];
-        const xs = [r6881.mesh[i], r6881.mesh[i + 3], r6881.mesh[i + 6]];
-        const zs = [r6881.mesh[i + 1], r6881.mesh[i + 4], r6881.mesh[i + 7]];
-        if (Math.max(...ys) < 70.0 && Math.max(...xs) < -125.0 && Math.max(...zs) < -40.3) continue;
-        clean.push(...r6881.mesh.slice(i, i + 9));
-      }
-      clean.push(
-        -124.3, -42.24, 74.3, -125.29, -40.75, 74.37, -123.7, -41.0, 73.89,
-        -124.3, -42.24, 74.3, -123.7, -41.0, 73.89, -123.22, -41.69, 73.85
-      );
-      r6881.mesh = clean;
-    }
-    if (r6881.eaves?.length) {
-      const cleanEaves = [];
-      const nearPt = (x, z, tx, tz) => Math.abs(x - tx) < 0.08 && Math.abs(z - tz) < 0.08;
-      for (let i = 0; i < r6881.eaves.length; i += 6) {
-        const y0 = r6881.eaves[i + 2], y1 = r6881.eaves[i + 5];
-        const x0 = r6881.eaves[i], x1 = r6881.eaves[i + 3];
-        const z0 = r6881.eaves[i + 1], z1 = r6881.eaves[i + 4];
-        if (Math.max(y0, y1) < 70.0 && Math.max(x0, x1) < -125.0 && Math.max(z0, z1) < -40.3) continue;
-        if (nearPt(x0, z0, -124.3, -42.24) || nearPt(x1, z1, -124.3, -42.24) || nearPt(x0, z0, -123.22, -41.69) || nearPt(x1, z1, -123.22, -41.69)) continue;
-        cleanEaves.push(...r6881.eaves.slice(i, i + 6));
-      }
-      cleanEaves.push(-125.29, -40.75, 74.37, -123.7, -41.0, 73.89);
-      r6881.eaves = cleanEaves;
     }
   }
 }

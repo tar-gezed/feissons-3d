@@ -4,8 +4,9 @@ import { color } from "../../core/utils.js";
 import { archFace, beam, box, facadePanel, fixtureBox, segment } from "../primitives.js";
 import { boardWall, sheet } from "../facades/helpers.js";
 import { getBuildingContext } from "../context.js";
+import { STONE_HOUSE_VERGES } from "./stoneHouse.js";
 
-const MASONRY = 0xa9afb6, LARCH = 0xd29a6c, RED_LARCH = 0xc97a50, OAK = 0x8a5f42, TILE = 0x64696e;
+const MASONRY = 0xa9afb6, LARCH = 0xd29a6c, RED_LARCH = 0xc97a50, OAK = 0x8a5f42, TILE = 0x82868a;
 
 /** Verge of the tiled roof: overhanging strip, plank soffit, barge board and the turned-down edge tiles. */
 function tiledVerge(e, from, to, height, inner, outer) {
@@ -93,7 +94,6 @@ export function addSharedStonePorch(e, ctx = null) {
   // Letter box on its post.
   fixtureBox(e, "paint", right + 1.62, floor(7) + 0.45, 0.4, 0.06, 0.9, 0.06, 0x5e6062);
   fixtureBox(e, "paint", right + 1.62, floor(7) + 1.02, 0.42, 0.42, 0.3, 0.34, 0xc3b59a);
-  tiledVerge(e, -0.35, len, roof, 0.05, 0.62);
   // Palisade of silver planks in front of 144.
   const pale = segment([-115.15, -46.55], [-112.1, -47.3], 1), side = e.normal[0] * pale.normal[0] + e.normal[1] * pale.normal[1] < 0 ? -1 : 1;
   for (let k = 0; k < 15; k++) {
@@ -136,7 +136,7 @@ export function addStoneGable46(turn, ctx = null) {
     fixtureBox(e, "timber", u, y - h / 2 - 0.13, 0.13, w + 0.6, 0.12, 0.2, 0x9c9184);
     fixtureBox(e, "timber", u, y + h / 2 + 0.13, 0.11, w + 0.44, 0.12, 0.14, 0x9c8a76);
   }
-  for (const u of [1.45, 4.87, 8.6, 10.2]) fixtureBox(e, "timber", u, roof(u) - 0.3, 0.32, 0.32, 0.32, 0.6, OAK);
+  for (const u of [1.45, 4.87, 8.6, 10.2]) fixtureBox(e, "timber", u, roof(u) - 0.3, 0.5, 0.32, 0.32, 0.96, OAK);
   // Cupboard of the meters under two slates, against the foot of the wall.
   const g = Math.max(foot(0.5) + 0.3, 70.13);
   fixtureBox(e, "block", 0.45, g - 0.4, 0.33, 1.0, 0.86, 0.54, 0xa5a198);
@@ -148,9 +148,9 @@ export function addStoneGable46(turn, ctx = null) {
   // Side towards the barn: white render with bare stones, boarded loft with two windows.
   const w = segment([-133.6, -47.7], [-132.3, -51.8], -turn), low = (u) => { const [x, , z] = w.at(u, 0, 0.1); return ground(x, z) - 0.3; };
   const face = w.normal[0] < 0 ? w : segment([-133.6, -47.7], [-132.3, -51.8], turn);
-  facadePanel(face, "limed", 0, face.len, low(0), low(face.len), 72.35, 72.35, color(0xe9e7e0), 0.03);
+  facadePanel(face, "limed", 0, face.len, low(0), low(face.len), 72.35, 72.35, color(0xe9e7e0));
   boardWall(face, 0.02, face.len - 0.35, () => 72.32, () => 74.0, 0xbd6d4b, { width: 0.19, depth: 0.05, spread: 0.3, seed: 8 });
-  facadePanel(face, "limed", face.len - 0.35, face.len, 72.3, 72.3, 74.05, 74.05, color(0xe9e7e0), 0.03);
+  facadePanel(face, "limed", face.len - 0.35, face.len, 72.35, 72.35, 74.05, 74.05, color(0xe9e7e0));
   for (const u of [0.95, 3.05]) {
     fixtureBox(face, "timber", u, 73.25, 0.1, 0.9, 1.22, 0.06, 0xa9805c);
     fixtureBox(face, "glass", u, 73.25, 0.135, 0.72, 1.04, 0.025, 0x7c796e);
@@ -176,6 +176,8 @@ export function addStoneGable46(turn, ctx = null) {
     beam("aged", [q[0], q[1] - 0.12, q[2]], [p[0], p[1] - 0.12, p[2]], 0.3, 0xa5a198);
     for (const h of [0.55, 0.98]) beam("paint", [q[0], q[1] + h, q[2]], [p[0], p[1] + h, p[2]], 0.03, 0x355f4c, true);
   }
-  tiledVerge(e, 0, 4.87, roof, 0.3, 0.72);
-  tiledVerge(e, len + 0.45, 4.87, roof, 0.3, 0.72);
+  for (const [a, b, ya, yb] of STONE_HOUSE_VERGES) {
+    const v = segment(a, b, 1), out = v.normal[0] * e.normal[0] + v.normal[1] * e.normal[1] > 0 ? v : segment(a, b, -1);
+    tiledVerge(out, 0, out.len, (u) => ya + ((yb - ya) * u) / out.len, 0, 0.35);
+  }
 }
