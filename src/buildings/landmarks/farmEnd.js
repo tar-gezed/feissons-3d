@@ -7,13 +7,12 @@ import { PLANTER_WALL, PORCH_FLOOR, VERANDA_FLOOR, WORKSHOP_FLOOR } from "../../
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { climber, closedShutters, plankGuard } from "../facades/helpers.js";
-import { all, houseKit } from "../houseKit.js";
+import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, plank, polygonSurface, segment, setDoor, topTri, windowFrame } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
-import { eaveCarpentry } from "../roofEaves.js";
-import { addReconstructedRoof, meshOutline } from "../roofs.js";
 
 const CREAM = 0xd8ccb3, ROUGH = 0xe3d9c3, RENDER = 0xc4b9a4, WASH = 0xe6e0d2, BOARDS = 0x8a5644, OLD = 0x7a5140, BROWN = 0x6a4230, DARK = 0x54402f, STONE = 0xc6bba5, METAL = 0x5c6b70;
+const METALS = { fascia: METAL, timber: OLD };
 const plan = (x, z) => [x, z], { side, wall } = houseKit(plan);
 /** Roofs: single slope of the wing, chalet, workshop. */
 const wing = (x, z) => 80.05 + 0.56 * (x - 259) - 0.022 * z;
@@ -22,17 +21,6 @@ const workshop = (_x, z) => 81.6 - (z > 2.35 ? 0.36 * (z - 2.35) : 0.42 * (2.35 
 // White house: u along its ridge, v across towards the valley.
 const turned = (u, v) => [248 + 0.719 * u - 0.695 * v, -10 + 0.695 * u + 0.719 * v], white = houseKit(turned), tall = (_u, v) => 84.97 - 0.325 * Math.abs(v - 1.15);
 const DECK = 77.95, WEST = 253.7, PARTY = 261, EAST = 269.1, FRONT = 7.1;
-
-/** Flat roof covering from outlines in plan, each with its height, material and shade. */
-function roofing(pieces, uv, overhang = true) {
-  const { batches } = getBuildingContext(), mesh = [], materialRuns = [], timber = color(OLD);
-  for (const [outline, height, material, shade] of pieces) {
-    for (let k = 1; k < outline.length - 1; k++) for (const [x, z] of [outline[0], outline[k], outline[k + 1]]) mesh.push(x, z, height(x, z));
-    materialRuns.push([mesh.length / 9, material, shade]);
-  }
-  addReconstructedRoof({ mesh, materialRuns }, pieces[0][2], color(pieces[0][3]), color(METAL), timber, uv);
-  if (overhang) eaveCarpentry(batches, mesh, meshOutline(mesh), timber, true, (_a, _b, level) => level, () => false);
-}
 
 /** Window lying in a roof: raised frame and pane, sides along the slope. */
 function roofWindow(at, u, v, height, along = 0.78, down = 1) {
@@ -49,12 +37,12 @@ function stack([x, z], foot, top, width, yaw = 0) {
 
 function roofs() {
   const flat = ([x, y, z]) => [x * 0.28, z * 0.25 + y * 0.14], west = ([x, y, z]) => [z * 0.28, x * 0.25 + y * 0.14];
-  roofing([[[[253.1, 8.75], [261, 8.4], [261, -2.6], [258, -5.4], [256.4, -5.95], [253.1, -2.55]], wing, "slate", 0xa9aeab]], west);
-  roofing([[[[260.86, 2.6], [269.55, 2.6], [269.55, 8.15], [260.86, 8.15]], chalet, "zinc", 0xb4b2ab], [[[260.86, -3.1], [269.55, -3.1], [269.55, 2.6], [260.86, 2.6]], chalet, "zinc", 0x8b8781]], flat);
-  roofing([[[[EAST, 2.35], [277.5, 2.35], [277.5, 7.5], [EAST, 7.6]], workshop, "slate", 0x828b88], [[[EAST, -0.35], [276, -0.35], [277.5, 2.35], [EAST, 2.35]], workshop, "slate", 0x7a8380]], flat);
+  roofing([[[[253.1, 8.75], [261, 8.4], [261, -2.6], [258, -5.4], [256.4, -5.95], [253.1, -2.55]], wing, "slate", 0xa9aeab]], west, METALS);
+  roofing([[[[260.86, 2.6], [269.55, 2.6], [269.55, 8.15], [260.86, 8.15]], chalet, "zinc", 0xb4b2ab], [[[260.86, -3.1], [269.55, -3.1], [269.55, 2.6], [260.86, 2.6]], chalet, "zinc", 0x8b8781]], flat, METALS);
+  roofing([[[[EAST, 2.35], [277.5, 2.35], [277.5, 7.5], [EAST, 7.6]], workshop, "slate", 0x828b88], [[[EAST, -0.35], [276, -0.35], [277.5, 2.35], [EAST, 2.35]], workshop, "slate", 0x7a8380]], flat, METALS);
   const own = ([x, y, z]) => { const a = x - 248, b = z + 10; return [(0.719 * a + 0.695 * b) * 0.28, (0.719 * b - 0.695 * a) * 0.25 + y * 0.14]; };
   const quad = (v0, v1) => [turned(0.5, v0), turned(9.2, v0), turned(9.2, v1), turned(0.5, v1)], high = (x, z) => tall(0, (z + 10) * 0.719 - (x - 248) * 0.695);
-  roofing([[quad(1.15, 7.2), high, "slate", 0x565e65], [quad(-3.6, 1.15), high, "slate", 0x50585f]], own);
+  roofing([[quad(1.15, 7.2), high, "slate", 0x565e65], [quad(-3.6, 1.15), high, "slate", 0x50585f]], own, METALS);
 
   // Barge boards of the wing and of the chalet, folded sheet over old wood.
   for (const [a, b, z, roof] of [[253.15, PARTY - 0.1, 8.62, wing]]) {

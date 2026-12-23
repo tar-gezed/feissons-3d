@@ -60,6 +60,7 @@
   };
   const found = [];
   for (const b of boxes) {
+    if (b.hi[1] - b.lo[1] < 0.02) continue; // paving of a terrace or a balcony over a lower roof
     if (/dressed|stone/i.test(b.name) && b.hi[1] - b.lo[1] < 0.12) continue; // sill of a window in an upper wall
     const feet = b.q.filter((c) => c[1] < b.lo[1] + 0.05), gaps = feet.map((c) => under(...c));
     const on = gaps.filter((g) => g !== null);

@@ -5,6 +5,7 @@ import { barnYardEdits } from "./barnYard.js";
 import { bendCornerEdits } from "./bendCorner.js";
 import { stepChaletEdits } from "./stepChalet.js";
 import { garageTerraceEdits } from "./garageTerrace.js";
+import { bendHouseEdits, bendHouseFloors, bendHousePatches } from "./bendHouse.js";
 import { farmEndEdits, farmEndPatches } from "./farmEnd.js";
 import { hayBarnEdits, hayBarnPatches } from "./hayBarn.js";
 import { villardGardenEdits, villardGardenPatches } from "./villardGarden.js";
@@ -174,6 +175,7 @@ export const groundFloors = [
   { a: [-56.8, 290.7], along: [0.906, -0.423], u: [-0.2, 5.9], d: [0, 5.1], level: -24.85, feather: 0.4 },
   // Drive of the garage 58, dug behind a rendered wall that the survey smoothed into a slope.
   { a: [-83, 2.6], along: [0.968, -0.251], u: [1.5, 9.4], d: [-0.3, 3], level: 59.62, feather: 0.3 },
+  ...bendHouseFloors,
 ].map((f) => {
   const n = [f.along[1], -f.along[0]].map((v) => -v);
   const corners = [
@@ -350,6 +352,7 @@ export const terrainEdits = [
   ...villardGardenEdits,
   ...hayBarnEdits,
   ...farmEndEdits,
+  ...bendHouseEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
   { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
 ];
@@ -394,6 +397,7 @@ export const finePatches = [
   ...villardGardenPatches,
   ...hayBarnPatches,
   ...farmEndPatches,
+  ...bendHousePatches,
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */

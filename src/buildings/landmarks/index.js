@@ -20,7 +20,6 @@ export {
 } from "./heritage.js";
 export {
   addMainRoadEdges,
-  addMaterialStacks,
   addRoadsideWalls,
   addVillardBendFixtures,
   addFixtures,
@@ -39,3 +38,4 @@ export {
 } from "./houses.js";
 export { addStepChalet } from "./stepChalet.js";
 export { addFarmEnd } from "./farmEnd.js";
+export { addBendHouse } from "./bendHouse.js";

@@ -3,7 +3,7 @@ import { addCouventKerb } from "./couventKerb.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { YARD_WALL } from "../../world/hayBarn.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
-import { clamp, color, mix, noise, seedRandom } from "../../core/utils.js";
+import { clamp, color, mix, seedRandom } from "../../core/utils.js";
 import {
   beam,
   benchAt,
@@ -39,8 +39,6 @@ export function addMainRoadEdges(ctx = null) {
      line:[[110.2,399.7],[111.2,405],[112.2,410],[113.8,415.2]]},
     {style:"mountain",height:.68,depth:.46,side:-1,
      line:[[-30.7,275.9],[-29.0,280.2],[-27.1,284.0],[-26.8,285.4],[-24.4,292.1],[-23.2,296.0]]},
-    {style:"stone",height:.56,depth:.37,side:1,
-     line:[[-41.0,276.0],[-44.4,272.6],[-47.2,271.7]],rail:"garden"},
     {style:"stone",height:.78,depth:.40,side:1,
      line:[[-117.4,250.7],[-119.1,249.2],[-122.0,245.6],[-125.0,241.6],[-128.1,238.2],[-130.2,235.4]]},
     {rail:"wood",height:.68,side:-1,
@@ -185,29 +183,8 @@ export function addMainRoadEdges(ctx = null) {
   }
 }
 
-export function addMaterialStacks(ctx = null) {
-  const { ground } = getBuildingContext(ctx);
-  // Stored materials around shed 104 (Savoie PCRS 5 cm): two piles of rusted corrugated sheets, a pile
-  // laid crosswise to the west, sawn planks on bearers, a stack of pale sheets and a small plank pile.
-  const pile=(x,z,len,wid,h,yaw,mat,shade,layers)=>{
-    const g=Math.min(ground(x-len/2,z),ground(x+len/2,z),ground(x,z-wid/2),ground(x,z+wid/2));
-    for(let k=0;k<layers;k++){
-      const s=color(shade).multiplyScalar(.9+.18*noise(x*3+k));
-      box(mat,x,g+.08+h*(k+.5)/layers,z,len*(1-.02*k),h/layers*.9,wid*(1-.03*k),yaw,s.getHex());
-    }
-    for(const f of [-.35,0,.35])box("timber",x+Math.cos(-yaw)*len*f,g+.04,z+Math.sin(-yaw)*len*f,.12,.08,wid*1.05,yaw,0x6b5038);
-  };
-  pile(-208.3,-192.6,6.0,1.25,.45,.03,"rustedZinc",0x9c6a4b,5);
-  pile(-207.8,-190.1,6.2,1.3,.4,.03,"rustedZinc",0x8f6450,4);
-  pile(-213.0,-187.9,2.6,5.2,.5,-.06,"rustedZinc",0x946a52,5);
-  pile(-201.2,-191.9,6.0,2.3,.55,.03,"timber",0xb89b74,6);
-  pile(-196.4,-192.4,3.6,1.3,.5,.03,"zinc",0xc9cccc,4);
-  pile(-202.5,-184.6,2.0,1.4,.35,.03,"timber",0xa98a64,3);
-}
-
 export function addRoadsideWalls(ctx = null) {
   const { batches, ground, terrainGrids } = ctx ? bindBuildings(ctx) : getBuildingContext();
-  addMaterialStacks(ctx);
   addCellarRuin(ctx);
   addCouventKerb();
   addFountainCorner();

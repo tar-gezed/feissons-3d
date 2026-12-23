@@ -484,7 +484,7 @@ export function addPhotoVerifiedBuildings(sites, ctx = null) {
     }
     for(const [dx,dz] of [[-.31,-.24],[.30,-.10],[.31,.27]]){
       const x=presbytery.center[0]+dx*10,z=presbytery.center[1]+dz*12;
-      box("plaster",x,presbytery.roofTop+.38,z,.68,1.63,.68,-Math.atan2(presbytery.axis[1],presbytery.axis[0]),0xe8e6dc);
+      box("plaster",x,presbytery.roofTop+.195,z,.68,2,.68,-Math.atan2(presbytery.axis[1],presbytery.axis[0]),0xe8e6dc);
       box("slate",x,presbytery.roofTop+1.24,z,.82,.10,.82,-Math.atan2(presbytery.axis[1],presbytery.axis[0]),0x686764);
     }
   }

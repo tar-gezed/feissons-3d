@@ -179,7 +179,7 @@ export function buildCouventFacade(model, _site, _ctx) {
       fixtureBox(strip,"timber",u,76.17,.026,width+.14,.64,.10,0x977b5e);
       fixtureBox(strip,"glass",u,76.18,.088,width,.48,.031,0x58646a);
       fixtureBox(strip,"timber",u,76.18,.110,.066,.53,.036,0x917657);
-      if(f!==.50)fixtureBox(strip,"plaster",u,76.19,.119,width-.10,.38,.036,0xd8d3c9);
+      if(f!==.50)fixtureBox(strip,"paint",u,76.19,.119,width-.10,.38,.036,0xbdb8ae);
     }
     window(front,.095,73.04,1.28,.56,0x8a7259);
     window(front,.45,72.40,1.28,.66,0x8a7259);

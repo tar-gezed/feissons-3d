@@ -85,6 +85,9 @@ export const SHRUBS = [
   [-1.2, -62.6, 1.2, 1.9, EVERGREEN], [0.9, -62.4, 1.3, 2.0, BOXY], [3.0, -62.2, 1.3, 1.9, EVERGREEN], [5.1, -61.9, 1.3, 2.0, BOXY], [7.2, -61.5, 1.2, 1.8, EVERGREEN], [9.2, -61.2, 1.2, 1.8, BOXY],
   [3.4, -58.2, 1.1, 2.2, AUTUMN], [6.4, -57.6, 1.3, 2.8, RED], [13.2, -57.1, 1.3, 2.4, EVERGREEN], [15.4, -57.4, 1.0, 1.8, GOLD], [20.6, -57.3, 1.1, 1.7, BOXY], [24.2, -57.6, 1.2, 1.6, EVERGREEN], [27.6, -57.5, 1.2, 1.8, BOXY], [31.2, -57.3, 1.1, 1.6, GOLD],
   [-6.2, -45.6, 1.2, 2.2, BOXY], [-4.4, -44.4, 1.1, 1.9, AUTUMN], [-10.6, -46.6, 1.1, 2.3, GOLD],
+  // House 3: thuja at the head of the lawn, bed along the road, red shrub beside the steps of the court.
+  [-57.2, 271.8, 0.62, 0.95, BOXY], [-56.4, 271.8, 0.7, 1.1, EVERGREEN], [-55.6, 271.4, 0.55, 0.8, AUTUMN], [-54.9, 271.4, 0.62, 1, BOXY], [-54.1, 271.0, 0.7, 0.95, RED], [-53.3, 271.1, 0.55, 1.1, EVERGREEN], [-52.5, 270.6, 0.62, 0.8, BOXY], [-51.7, 270.7, 0.7, 1, AUTUMN], [-51.0, 270.2, 0.55, 0.95, GOLD],
+  [-43.4, 271, 0.5, 0.8, RED], [-41.6, 272.5, 0.45, 0.7, AUTUMN], [-40.2, 284, 0.65, 1.3, RED], [-39.6, 281.4, 0.6, 1, BOXY],
   // Corner of the drive wall of 88, seen on the PCRS.
   [143.1, 203.4, 1.05, 1.5, GOLD],
   [-39.2, 165.2, 0.45, 0.55, BOXY], [-40.4, 165.6, 0.45, 0.5, EVERGREEN], [-38.0, 164.6, 0.45, 0.55, BOXY],
@@ -151,6 +154,7 @@ export const GARDEN_TREES = [
   [-122.7, 256.8, 7.2, 5, 0.12, 0.5, 0], [-124.8, 254.6, 6.6, 4.4, 0.36, 0.6], // thuja and ash by the rail before 1
   // Overgrown garden between 78 and garage 141: spindle tree, elder, old apple trees.
   [126.6, 0.9, 4.6, 4.2, 0.92, 0.4], [122.8, -0.9, 5, 4.6, 0.3, 0.4], [119.6, -2.4, 6.6, 5, 0.6, 0.7], [131.6, -5.6, 6.4, 6, 0.74, 0.8],
+  [-46.25, 276.4, 3.3, 1.7, 0.1, 0.45, 0], // thuja on the lawn of 3
   [-55.2, 256.2, 9.5, 8.4, 0.66, 0.35], // walnut over the shed 44 (VDHGHQ, PCRS)
   [-64.1, 321.2, 10, 9.8, 0.8, 0.12, 3], // old pear tree over the lane below 41 (z9s3lG)
   // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.

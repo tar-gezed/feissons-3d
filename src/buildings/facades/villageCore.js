@@ -1162,22 +1162,10 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       for(let r=0;r<12;r++)fixtureBox(road,"timber",u,lintel-1.024+r*.054,.163,.247,.024,.024,0x8e7c62);
       fixtureBox(road,"iron",center+d*doorW*.43,lintel-1.28,.141,.127,.047,.041,0x53574c);
     }
-    const east=edges[3],h=u=>mix(66.66,65.97,u/east.len);
-    const tarpStart=east.len*.13,tarpEnd=east.len*.93,steps=14;
-    for(let i=0;i<steps;i++){
-      const a=mix(tarpStart,tarpEnd,i/steps),b=mix(tarpStart,tarpEnd,(i+1)/steps);
-      const skirt=t=>.16+.28*Math.pow(Math.sin(t*Math.PI),1.3);
-      facadePanel(east,"paint",a,b,h(a)-skirt(i/steps),h(b)-skirt((i+1)/steps),
-        h(a)+.013,h(b)+.013,color(i%3===0?0x426748:0x3f6547),.123);
-    }
+    const east=edges[3];
     const start=east.at(east.len*.95,65.91,.14),bend=east.at(east.len*.93,65.54,.107);
     beam("zinc",start,bend,.069,0x8b8d80,true);
     beam("zinc",bend,east.at(east.len*.93,xz(w*.13)-.04,.107),.067,0x828576,true);
-    for(let i=0;i<9;i++){
-      const u=east.len*(.16+i*.084),start=east.at(u,h(u)+.085,.016);
-      const end=east.at(u+.21,h(u)+.103,-2.76-(i%3)*.16);
-      beam("timber",start,end,.073+i%3*.043,[0x7c735f,0x929084,0xa1937c][i%3],i%3===1);
-    }
     addGardenWall();
     break;
   }

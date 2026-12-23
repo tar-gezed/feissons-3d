@@ -3,7 +3,10 @@
 // to south faces west with -1 and east with 1.
 import { color, mix } from "../core/utils.js";
 import { ground } from "../world/grids.js";
+import { getBuildingContext } from "./context.js";
 import { facadePanel, segment } from "./primitives.js";
+import { eaveCarpentry } from "./roofEaves.js";
+import { addReconstructedRoof, meshOutline } from "./roofs.js";
 
 export function houseKit(at) {
   const side = (a, b, orient) => segment(at(...a), at(...b), orient);
@@ -35,3 +38,14 @@ export function houseKit(at) {
 
 /** The same bands along the whole wall. */
 export const all = (...bands) => [[99, bands]];
+
+/** Roof covering from outlines in plan, each with its height, material and shade, its eaves and gutters under it. */
+export function roofing(pieces, uv, { fascia, timber, overhang = true }) {
+  const { batches } = getBuildingContext(), mesh = [], materialRuns = [], wood = color(timber);
+  for (const [outline, height, material, shade] of pieces) {
+    for (let k = 1; k < outline.length - 1; k++) for (const [x, z] of [outline[0], outline[k], outline[k + 1]]) mesh.push(x, z, height(x, z));
+    materialRuns.push([mesh.length / 9, material, shade]);
+  }
+  addReconstructedRoof({ mesh, materialRuns }, pieces[0][2], color(pieces[0][3]), color(fascia), wood, uv);
+  if (overhang) eaveCarpentry(batches, mesh, meshOutline(mesh), wood, true, (_a, _b, level) => level, () => false);
+}

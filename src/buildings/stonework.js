@@ -240,14 +240,14 @@ export function copingStones(e, from, to, top, d, width, shade, seed) {
   }
 }
 
-/** Low rendered wall along a line, corners mitred: two faces, a flat top, both ends. */
-export function renderedWall(line, { width, topAt, shade, foot = 0.35 }) {
-  const { batches } = getBuildingContext(), batch = batches.aged ?? batches.plaster, tone = color(shade);
+/** Low wall along a line, corners mitred: two faces, a flat top, both ends; from `foot` under the ground or from `base`. */
+export function renderedWall(line, { width, topAt, shade, foot = 0.35, material = "aged", base = null }) {
+  const { batches } = getBuildingContext(), batch = batches[material] ?? batches.plaster, tone = color(shade);
   const unit = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; };
   let run = 0;
   const cuts = line.map((p, k) => {
     const before = unit(line[Math.max(0, k - 1)], line[Math.max(1, k)]), after = unit(line[Math.min(k, line.length - 2)], line[Math.min(k + 1, line.length - 1)]);
-    const n = [-(before[1] + after[1]), before[0] + after[0]], s = width / (n[0] * n[0] + n[1] * n[1]), top = topAt(...p), low = ground(...p) - foot;
+    const n = [-(before[1] + after[1]), before[0] + after[0]], s = width / (n[0] * n[0] + n[1] * n[1]), top = topAt(...p), low = base ? base(...p) : ground(...p) - foot;
     if (k) run += Math.hypot(p[0] - line[k - 1][0], p[1] - line[k - 1][1]);
     const side = (d) => [p[0] + n[0] * s * d, p[1] + n[1] * s * d];
     return { left: side(1), right: side(-1), top, low, run };
