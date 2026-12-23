@@ -5,7 +5,8 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { boardWall, metalRail, plankGuard } from "../facades/helpers.js";
-import { beam, box, facadePanel, fixtureBox, groundPolygon, latticeShutters, panelDoor, ribbedDoor, segment, setDoor, textSign, windowFrame } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, groundPolygon, latticeShutters, panelDoor, ribbedDoor, segment, setDoor, windowFrame } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 
 const ALONG = [0.8505, 0.526], DOWN = [-0.526, 0.8505], ORIGIN = [36.2, 113.9];
 const place = (s, t) => [ORIGIN[0] + ALONG[0] * s + DOWN[0] * t, ORIGIN[1] + ALONG[1] * s + DOWN[1] * t];
@@ -112,7 +113,7 @@ function porch() {
   fixtureBox(planks, "timber", planks.len / 2, 35.02, 0.075, planks.len, 0.09, 0.04, PLANK);
   for (const u of [0.06, 1.03]) fixtureBox(planks, "timber", u, (FLOOR + 35) / 2, 0.075, 0.07, 35 - FLOOR, 0.03, PLANK);
   fixtureBox(planks, "iron", 0.94, FLOOR + 1.15, 0.09, 0.05, 0.19, 0.04, 0x4a4038);
-  textSign(planks, 1.02, 35.17, 0.1, 0.2, 0.11, "146", "#efe6d2", "#4a2c1e");
+  signBoard("number146", planks, 1.02, 35.17, 0.1);
   // Letterbox in the shape of a little house.
   fixtureBox(planks, "timber", 1.85, 34.38, 0.17, 0.3, 0.44, 0.22, 0x4a3024);
   fixtureBox(planks, "iron", 1.85, 34.45, 0.285, 0.2, 0.035, 0.012, 0x22201e);

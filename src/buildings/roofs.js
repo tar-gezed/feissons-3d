@@ -107,7 +107,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583858: 0x50575b, // 120 (its roof also covers 83): anthracite in Street View Z56dnu / IHmXat; the light PCRS median was a sun glint
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
   BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
-  BATIMENT0000000216586919: 0xccd9dd, // 151: tint a6aeb0 (palette), PCRS ccd9dd, dv +0.18
   BATIMENT0000000216586926: 0xbcc2ca, // 22: east slope of new pale sheets, PCRS b9bfcb
   BATIMENT0000000216586925: 0xbcc2ca, // 175: same slope as 22
   BATIMENT0000000216583833: 0x97a1a3, // 159: tint 6c7780 (palette), PCRS 97a1a3, dv +0.14

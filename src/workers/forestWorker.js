@@ -348,7 +348,7 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
           bakedTrees.push({ ...describeTree(x, z, ground(x, z) - 0.12, h, type, crown, crown), hue, bright });
         }
         for (const [x, z, h, crown, type] of rowsOf(CANOPY_TREES, 5)) {
-          bakedTrees.push(describeTree(x, z, ground(x, z) - 0.12, h * 1.035, late(x, z, type * 10), crown, crown));
+          if (recognizedTree(x, z)?.type !== -1) bakedTrees.push(describeTree(x, z, ground(x, z) - 0.12, h * 1.035, late(x, z, type * 10), crown, crown));
         }
         for (const [x, z, radius, h] of rowsOf(CANOPY_SHRUBS, 4)) bakedTrees.push(describeShrub(x, z, ground(x, z) - 0.1, radius * 1.12, h * 1.05, wildTone(x, z)));
         workerCanopy = createCanopyMap();
@@ -362,7 +362,7 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
       for (const [x, z, h, crown, , , type = 1] of GARDEN_TREES) plant(x, z, h, Math.min(type, 1), crown, crown, 0);
       for (const [x, z, radius, h] of SHRUBS) if (h >= TALL_SHRUB) plant(x, z, h * 1.45, 1, radius * 2.4, radius * 2.4, 0, h * 0.45); // no trunk
 
-      for (const [x, z, h, crown, type] of rowsOf(CANOPY_TREES, 5)) plant(x, z, h, type * 10, crown, crown, 0);
+      for (const [x, z, h, crown, type] of rowsOf(CANOPY_TREES, 5)) if (recognizedTree(x, z)?.type !== -1) plant(x, z, h, type * 10, crown, crown, 0);
       for (const [x, z, radius, h] of rowsOf(CANOPY_SHRUBS, 4)) if (h >= TALL_SHRUB) plant(x, z, h * 1.45, 1, radius * 2.4, radius * 2.4, 0, h * 0.45);
 
       for (const [tileKey, tile] of tiles) {

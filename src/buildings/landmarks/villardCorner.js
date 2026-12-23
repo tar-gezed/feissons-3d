@@ -4,7 +4,8 @@ import { color, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, sheet } from "../facades/helpers.js";
-import { beam, facadePanel, fixtureBox, object, openGlazing, panelDoor, segment, setDoor, shapedBaluster, sign, windowFrame } from "../primitives.js";
+import { beam, facadePanel, fixtureBox, object, openGlazing, panelDoor, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 
 const RENDER = 0xd0c7ba, ROUGH = 0xc8beb0, CREAM = 0xcfc8b8, OAK = 0x8a5f48, SHUTTER = 0xa8754e, CEMENT = 0x9b968a, STONE = 0xa59a87;
 const flat = (p) => [p[0], p[2]];
@@ -69,32 +70,8 @@ export function addCornerHouse() {
 
   // Lane wall: one low window, a no-parking disc on its eastern shutter, the number of the house.
   windowFrame(lane, 3.57, -13.6, 1.26, 0.58, color(SHUTTER), true);
-  sign(lane, 4.55, -13.6, 0.155, 0.3, 0.3, (ctx, W, H) => {
-    ctx.fillStyle = "#8a6a4c";
-    ctx.fillRect(0, 0, W, H);
-    const r = H * 0.46;
-    for (const [shade, part] of [["#c8232c", 1], ["#1f4ea3", 0.78]]) {
-      ctx.fillStyle = shade;
-      ctx.beginPath();
-      ctx.arc(W / 2, H / 2, r * part, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = "#c8232c";
-    ctx.lineWidth = r * 0.24;
-    ctx.beginPath();
-    ctx.moveTo(W / 2 - r * 0.55, H / 2 - r * 0.55);
-    ctx.lineTo(W / 2 + r * 0.55, H / 2 + r * 0.55);
-    ctx.stroke();
-  });
-  sign(lane, 6.45, -13.67, 0.03, 0.22, 0.14, (ctx, W, H) => {
-    ctx.fillStyle = "#4a2c20";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#d8cfc0";
-    ctx.font = `bold ${H * 0.62}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("470", W / 2, H / 2);
-  });
+  signBoard("noParking", lane, 4.55, -13.6, 0.155, { scale: 0.5 });
+  signBoard("number470", lane, 6.45, -13.67, 0.03);
   fixtureBox(lane, "paint", 1.6, -13.15, 0.015, 0.17, 0.12, 0.02, 0x2a2624);
 }
 

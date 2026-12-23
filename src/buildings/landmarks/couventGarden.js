@@ -4,7 +4,8 @@ import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { aside, COURT_WALL, LOT_WALL } from "../../world/couventGarden.js";
 import { getBuildingContext } from "../context.js";
-import { ball, beam, box, facadePanel, groundPolygon, plank, polygonSurface, segment, sign } from "../primitives.js";
+import { ball, beam, box, facadePanel, groundPolygon, plank, polygonSurface, segment } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { vegetableRow } from "./kitchenGardens.js";
 
 const BROWN = 0x54402f, WIRE = 0x9aa39c, CAST = 0xa19d92;
@@ -92,25 +93,17 @@ function recess() {
   box("paint", x - 0.75, y + 6.12, z + 0.75, 0.62, 0.09, 0.24, Math.PI / 4, black);
   // Arrow of the hamlets above, on its white post.
   const [px, pz] = [-108.35, -111.55], base = ground(px, pz), e = segment([px - 0.42, pz + 0.05], [px + 0.42, pz - 0.1], -1);
-  beam("paint", [px, base - 0.1, pz], [px, base + 2.45, pz], 0.03, 0xc9c7c0, true);
+  beam("paint", [px, base - 0.1, pz - 0.05], [px, base + 2.45, pz - 0.05], 0.03, 0xc9c7c0, true);
   const board = (u0, u1, low, high, tint) => { facadePanel(e, "paint", u0, u1, base + low, base + low, base + high, base + high, color(tint), 0.045); const back = segment(e.at(e.len, 0).filter((_v, i) => i !== 1), e.at(0, 0).filter((_v, i) => i !== 1), -1); facadePanel(back, "paint", e.len - u1, e.len - u0, base + low, base + low, base + high, base + high, color(0x6d6e6c), -0.035); };
   board(0, 0.84, 1.82, 2.3, 0x6b3a26);
-  sign(e, 0.42, base + 2.06, 0.051, 0.84, 0.48, (ctx, W, H) => {
-    ctx.fillStyle = "#6e3c28"; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#d8d4ca"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = "600 44px Arial";
-    ["CROIX de FEISSONS", "PRÉ BENOIT", "GRAND PRÉ", "MONTJOVET"].forEach((t, i) => ctx.fillText(t, 22, 40 + i * 58, W - 44));
-  });
+  signBoard("boardHamlets", e, 0.42, base + 2.06, 0.051);
 }
 
 /** Name of the lane, on the verge at the entrance of the car park. */
 function laneSign() {
   const [x, z] = [-108.9, -104.3], y = ground(x, z), e = segment([x - 0.36, z + 0.1], [x + 0.36, z - 0.1], -1);
   beam("paint", [x, y - 0.1, z], [x, y + 2.05, z], 0.028, 0xa9a58f, true);
-  sign(e, e.len / 2, y + 1.86, 0.04, 0.7, 0.36, (ctx, W, H) => {
-    ctx.fillStyle = "#5b3425"; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#cfcbc2"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "600 78px Arial";
-    ctx.fillText("Montée de", W / 2, 84); ctx.fillText("la Salette", W / 2, 172);
-  });
+  signBoard("monteeSalette", e, e.len / 2, y + 1.86, 0.04, { thick: 0.03, scale: 1.4 });
   box("paint", x, y + 1.86, z, 0.7, 0.36, 0.03, Math.atan2(0.2, 0.72), 0x5b3425);
 }
 

@@ -26,7 +26,6 @@ export const streetFacades = {
   BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xefe9d8:0xc3c1ba, wood:0xc29463, split:60.41, overhang:.83},
   BATIMENT0000000216586876:{number:13, wall:0xb8b0a1, stone:0xcdc8bc, wood:0xb0ab9c, split:81.43, overhang:.41},
   BATIMENT0000000216583863:{number:32, wall:0xf7f5ee, wood:0xd8924f, split:49.56, overhang:.80},
-  BATIMENT0000000216583875:{number:35, wall:0xfbfaf6, roof:0xbec3c1, overhang:.60, rust:true},
   // JEnTYS / m0DXS1 (2024): grey rubble walls, the upper part of the road front boarded in grey
   // weathered planks (no concrete block).
   BATIMENT0000000216583834:{number:26, masonry:()=>true, block:e=>e.normal[1]<-.5, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.5?0:-12.2, roof:0xa8adae, overhang:.61},
@@ -136,9 +135,6 @@ export const streetFacades = {
     split:(e,i)=>i===3?50.45:i>=4?50.95:i===0?49.85:50.55,
     floor:(e,i)=>i===1||i===2?50.55:undefined,
     horizontal:true,masonry:()=>true,roofType:"zinc",roof:0x6f7c82,plainRoof:true},
-  BATIMENT0000000216586919:{number:151,wall:0xe7e5da,stone:0xc5bfae,wood:0xa5815e,
-    split:(e,i)=>i===4||i===5?61.26:i===0||i===1?61.75:64.0,
-    masonry:()=>false,roofType:"zinc",roof:0xb4b9c0,plainRoof:true},
   BATIMENT0000000216583936:{number:141,wall:0xcfccc4,stone:0xc6c3ba,block:()=>true,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586920:{number:52,wall:0x989382,stone:0xa19c8e,wood:0x8d8a82,
     split:(e,i)=>i>=3&&i<=5?64.85:65.2,masonry:()=>true,roofType:"rustedZinc",roof:0x897767,plainRoof:true},

@@ -4,16 +4,8 @@ import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { YARD_WALL } from "../../world/hayBarn.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
 import { clamp, color, mix, seedRandom } from "../../core/utils.js";
-import {
-  beam,
-  benchAt,
-  box,
-  facadePanel,
-  fixtureBox,
-  segment,
-  sign,
-  topTri,
-} from "../primitives.js";
+import { beam, benchAt, box, facadePanel, fixtureBox, segment, topTri } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { copingStones, rock, rubbleWall } from "../stonework.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 import { addCellarRuin } from "./cellarRuin.js";
@@ -323,40 +315,15 @@ export function addVillardBendFixtures(ctx = null) {
   const yb=ground(5.4,155.8),eb=mkEdge(5.4,155.8,1.50,-.74,.67);
   fixtureBox(eb,"timber",.75,yb+1.005,-.02,.10,2.56,.10,0x5a402b);
   fixtureBox(eb,"timber",.75,yb+1.16,0,1.38,.78,.08,0x6a462f);
-  sign(eb,.75,yb+1.16,.044,1.30,.70,(ctx,w,h)=>{
-    ctx.fillStyle="#6c4930";ctx.fillRect(0,0,w,h);
-    ctx.fillStyle="#4b3220";ctx.fillRect(10,10,w-20,h-20);
-    // Left top white sheet with small dark header badge
-    ctx.fillStyle="#f1eee6";ctx.fillRect(26,24,108,118);
-    ctx.fillStyle="#35383d";ctx.fillRect(36,34,26,22);
-    // Bottom-left blue poster
-    ctx.fillStyle="#3b6ec2";ctx.fillRect(72,118,96,114);
-    ctx.fillStyle="#dbe8ff";ctx.fillRect(84,132,72,22);
-    // Center white multi-photo sheet
-    ctx.fillStyle="#f3f1ea";ctx.fillRect(178,22,126,158);
-    ctx.fillStyle="#3a4552";ctx.fillRect(192,36,42,34);ctx.fillRect(246,36,42,34);
-    ctx.fillStyle="#555f6b";ctx.fillRect(192,80,42,34);ctx.fillRect(246,80,42,34);
-    // Right white sheet
-    ctx.fillStyle="#f4efdb";ctx.fillRect(334,28,120,162);
-    ctx.fillStyle="#444b54";ctx.fillRect(350,44,88,10);ctx.fillRect(350,64,74,7);ctx.fillRect(350,78,82,7);
-  });
+  signBoard("villardNotices",eb,.75,yb+1.16,.044);
   const rL=eb.at(-.08,yb+1.52,0),rM=eb.at(.75,yb+1.84,0),rR=eb.at(1.58,yb+1.52,0);
   beam("timber",[rL[0],rL[1],rL[2]],[rM[0],rM[1],rM[2]],.09,0x4e3422,false,.22);
   beam("timber",[rM[0],rM[1],rM[2]],[rR[0],rR[1],rR[2]],.09,0x4e3422,false,.22);
   // Red square marker with white right-pointing chevron arrow + upper weathered wood slat
   fixtureBox(eb,"paint",.75,yb+2.05,.040,.24,.24,.02,0xd6382b);
-  sign(eb,.75,yb+2.05,.052,.23,.23,(ctx,w,h)=>{
-    ctx.fillStyle="#d6382b";ctx.fillRect(0,0,w,h);
-    ctx.fillStyle="#ffffff";ctx.beginPath();
-    ctx.moveTo(w*.28,h*.28);ctx.lineTo(w*.78,h*.50);ctx.lineTo(w*.28,h*.72);
-    ctx.lineTo(w*.44,h*.50);ctx.closePath();ctx.fill();
-  });
+  signBoard("chevronRight",eb,.75,yb+2.05,.052);
   fixtureBox(eb,"timber",.75,yb+2.28,.025,.52,.13,.025,0x8c7a60);
-  sign(eb,.75,yb+2.28,.040,.51,.12,(ctx,w,h)=>{
-    ctx.fillStyle="#8c7a60";ctx.fillRect(0,0,w,h);
-    ctx.fillStyle="#4a3e2e";ctx.font="bold 26px sans-serif";ctx.textAlign="center";
-    ctx.fillText("LE VILLARD",w*.5,h*.62);
-  });
+  signBoard("leVillard",eb,.75,yb+2.28,.040);
 
   // Grey "VENTE DE FROMAGE A LA FERME" sign at [7.6, 156.3]. It hangs on an electricity pole in
   // reality; the owner asked for the poles and overhead lines to be left out, so the sign keeps a
@@ -366,35 +333,13 @@ export function addVillardBendFixtures(ctx = null) {
   fixtureBox(ep,"iron",.20,yp+1.68,.01,.24,.035,.23,0x9aa0a6);
   fixtureBox(ep,"iron",.20,yp+1.44,.01,.24,.035,.23,0x9aa0a6);
   fixtureBox(ep,"iron",.20,yp+1.48,.115,1.12,.72,.03,0x787e84);
-  sign(ep,.20,yp+1.48,.134,1.08,.68,(ctx,w,h)=>{
-    ctx.fillStyle="#848b90";ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle="#cfd5d8";ctx.lineWidth=4;ctx.strokeRect(4,4,w-8,h-8);
-    ctx.fillStyle="#e8c32a";ctx.beginPath();ctx.arc(w*.90,h*.14,18,0,6.283);ctx.fill();
-    ctx.fillStyle="#ffffff";ctx.textAlign="center";
-    ctx.font="bold 30px sans-serif";ctx.fillText("VENTE DE FROMAGE",w*.50,h*.30);
-    ctx.font="bold 28px sans-serif";ctx.fillText("\u00C0 LA FERME",w*.50,h*.48);
-    // Yellow left-pointing arrow
-    ctx.fillStyle="#ebd028";ctx.beginPath();
-    ctx.moveTo(w*.09,h*.67);ctx.lineTo(w*.22,h*.55);ctx.lineTo(w*.22,h*.63);
-    ctx.lineTo(w*.34,h*.63);ctx.lineTo(w*.34,h*.71);ctx.lineTo(w*.22,h*.71);
-    ctx.lineTo(w*.22,h*.79);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#ffffff";ctx.font="bold 20px sans-serif";ctx.fillText("MAGASIN \u00C0 100 M",w*.62,h*.70);
-    ctx.fillStyle="#ebd028";ctx.font="bold 13px sans-serif";ctx.fillText("FROMAGE FERMIER",w*.50,h*.84);
-    ctx.fillText("BEAUFORT, TOMME, RACLETTE",w*.50,h*.94);
-  });
+  signBoard("farmCheese",ep,.20,yp+1.48,.134);
 
   // Small brown street sign "Rue / Prairie de la Ville" at [10.8, 157.2]
   const ym=ground(10.8,157.2),em=mkEdge(10.8,157.2,.56,-.80,.60);
   fixtureBox(em,"iron",.28,ym+.72,-.02,.045,1.62,.045,0x2f3134);
   fixtureBox(em,"iron",.28,ym+1.28,.02,.28,.34,.02,0x3a3d40);
-  fixtureBox(em,"timber",.28,ym+.92,.015,.60,.30,.025,0x5a3c28);
-  sign(em,.28,ym+.92,.032,.58,.28,(ctx,w,h)=>{
-    ctx.fillStyle="#5a3c28";ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle="#cbb499";ctx.lineWidth=6;ctx.strokeRect(8,8,w-16,h-16);
-    ctx.fillStyle="#f4f0e6";ctx.textAlign="center";
-    ctx.font="bold 44px sans-serif";ctx.fillText("Rue",w*.5,h*.42);
-    ctx.font="bold 42px sans-serif";ctx.fillText("Prairie de la Ville",w*.5,h*.76);
-  });
+  signBoard("ruePrairie",em,.28,ym+.92,.032,{thick:.017,rear:0x6b3a26});
 }
 
 export function addFixtures(sites, ctx = null) {

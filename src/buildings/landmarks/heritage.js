@@ -1,21 +1,7 @@
 import * as T from "three";
 import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
-import {
-  ball,
-  beam,
-  benchAt,
-  bottomTri,
-  box,
-  facadePanel,
-  fixtureBox,
-  pottedFlowers,
-  groundPolygon,
-  rectEdge,
-  segment,
-  sign,
-  topTri,
-  windowFrame,
-} from "../primitives.js";
+import { ball, beam, benchAt, bottomTri, box, facadePanel, fixtureBox, pottedFlowers, groundPolygon, rectEdge, segment, topTri, windowFrame } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { rock } from "../stonework.js";
 import { getBuildingContext } from "../context.js";
 
@@ -264,23 +250,7 @@ export function cupuleStones(context = null) {
   const signEdge=rectEdge(signX,signZ,.60,-theta);
   box("timber",signX,signY+.49,signZ,.094,1.08,.095,-theta,0x826345);
   box("timber",...signEdge.at(.30,signY+.99,.073),.60,.245,.044,-theta,0x8e806b);
-  sign(signEdge,.30,signY+.99,.097,.584,.228,(ctx,W,H)=>{
-    ctx.fillStyle="#988d7b";
-    ctx.fillRect(0,0,W,H);
-    for(let i=0;i<285;i++){
-      ctx.strokeStyle=i%2?"#514a3939":"#cbc0a24f";
-      const x=noise(i*6.5)*W,y=noise(i*9.38)*H;
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+28+noise(i*3.6)*215,y+noise(i*2.6)*8-4);ctx.stroke();
-    }
-    ctx.save();ctx.translate(.16*W,.49*H);ctx.rotate(Math.PI/4);
-    ctx.fillStyle="#aa5f51";ctx.fillRect(-34,-34,68,68);ctx.restore();
-    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#211f19";
-    ctx.font="bold 55px Arial";
-    for(const [line,y] of [["PIERRE",.22],["À",.50],["CUPULES",.76]])ctx.fillText(line,.66*W,y*H);
-    for(const y of [.16,.81]){
-      ctx.beginPath();ctx.arc(W*.50,H*y,3.5,0,Math.PI*2);ctx.fill();
-    }
-  });
+  signBoard("cupules",signEdge,.30,signY+.99,.097);
   for(const [u,v,w,h,yaw] of [[.57,-1.01,.29,.21,.62],[-.9,-.64,.21,.09,.6],[1.25,-1.55,.25,.11,2.2],
       [-1.37,-.74,.22,.09,1.6],[-1.52,.43,.24,.09,2.6],[1.06,.68,.14,.05,-.3],[.48,-2.21,.23,.12,1.2]]){
     const [x,z]=toWorld(u,v),gy=forestFloor(x,z);
@@ -418,18 +388,9 @@ export function addVillardOvenShelter(context = null) {
   // "CHALET de la YODINE" arrow sign with its "1 Km" plate and red plate on the west front post.
   const S=segment(xz(P(-1,0,VS+.01)),xz(P(1,0,VS+.01)),-1);
   // At 1.6 m, below the eave overhang (which is 1.8 m above the slab at the post).
-  sign(S,.92,floor+1.62,.04,.78,.19,(ctx,W,H)=>{
-    ctx.clearRect(0,0,W,H);ctx.fillStyle="#a6532f";ctx.beginPath();
-    ctx.moveTo(0,H/2);ctx.lineTo(W*.12,0);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.lineTo(W*.12,H);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#f2ece0";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.font="italic 600 150px Georgia";ctx.fillText("CHALET de la YODINE",W*.57,H*.55,W*.82);
-  });
-  sign(S,1.12,floor+1.43,.04,.26,.12,(ctx,W,H)=>{
-    ctx.fillStyle="#a6532f";ctx.fillRect(0,0,W,H);ctx.fillStyle="#f2ece0";ctx.textAlign="center";
-    ctx.textBaseline="middle";ctx.font="600 170px Georgia";ctx.fillText("1 Km",W/2,H*.55);
-  });
-  sign(S,1.12,floor+1.22,.04,.14,.14,(ctx,W,H)=>{ctx.fillStyle="#c0262d";ctx.fillRect(0,0,W,H);
-    ctx.fillStyle="#fff";ctx.fillRect(W*.2,H*.42,W*.6,H*.16);});
+  signBoard("yodineArrow",S,.92,floor+1.62,.04,{rear:0x6b3a26});
+  signBoard("oneKilometre",S,1.12,floor+1.43,.04,{thick:.012});
+  signBoard("noEntry",S,1.12,floor+1.22,.04);
 }
 
 // Woodshed 44 beside the Villard oven shelter (BD TOPO BATIMENT0000000216583933), rebuilt as one designed
@@ -471,10 +432,7 @@ export function addVillardWoodShed(context = null) {
   }
   fixtureBox(front,"timber",(UP+U1)/2+.1,eave-.36,.06,U1-UP-.1,.14,.06,0x5d4d3e);
   for(const u of [4.25,5.9])fixtureBox(front,"iron",u,eave-.32,.09,.09,.22,.05,0x9a9a92);
-  sign(front,4.95,eave-.62,.035,.28,.3,(ctx,W,H)=>{
-    ctx.fillStyle="#6d5d4c";ctx.fillRect(0,0,W,H);
-    ctx.fillStyle="#f1efe8";ctx.beginPath();ctx.ellipse(W/2,H/2,W*.42,H*.42,0,0,Math.PI*2);ctx.fill();
-  });
+  beam("paint",front.at(4.95,eave-.62,.02),front.at(4.95,eave-.62,.04),.13,0xd9d7d0,true);
   // Rendered concrete pillar between the bays, rusty pipe post and header beam on the open bay.
   fixtureBox(L,"plaster",UP+.08,(floor+eave)/2,VS-.18,.3,eave-floor,.3,0x8f8c84);
   beam("iron",P(1.85,floorBay,VS-.12),P(1.85,eave-.2,VS-.12),.045,rust,true);

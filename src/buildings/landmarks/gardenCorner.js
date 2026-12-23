@@ -4,7 +4,8 @@
 import { color } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { pierceWall, wallQuad } from "../openings.js";
-import { ball, beam, box, fixtureBox, segment, sign, signedArea, windowFrame } from "../primitives.js";
+import { ball, beam, box, fixtureBox, segment, signedArea, windowFrame } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { rubbleWall } from "../stonework.js";
 
 const THICK = 0.35, LEDGE = 66.16, UNDER_BALCONY = 66.8, RECESS_END = 2.8;
@@ -14,20 +15,6 @@ const CEMENT = 0x777a7b, IRON = 0x2f3331, SIGN_WOOD = 0x6a3d27;
 const GARDEN_WALL = [[117.1, -3.5], [116.85, -1.95], [117.35, -0.4], [118.2, 0.75], [119.75, 1.68], [122.69, 2.4], [124.75, 3.07], [126.9, 3.66]];
 
 const footOf = (e, u, d = 0.05) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); };
-
-function lettering(lines, { size, back = null, weight = 600 } = {}) {
-  return (ctx, W, H) => {
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#4a2a1c";
-    if (back) back(ctx, W, H);
-    else ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#cfc8b9";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = `${weight} ${size}px Arial`;
-    lines.forEach((text, i) => ctx.fillText(text, W * (back ? 0.55 : 0.5), (H * (i + 0.5)) / lines.length, W * 0.84));
-  };
-}
 
 /** The ground storey of the east house stands 35 cm in front of the upper wall, with a ledge along its top. */
 export function addGardenCorner(site) {
@@ -64,10 +51,10 @@ export function addGardenCorner(site) {
   fixtureBox(front, "timber", 1.76, 65.45, -0.26, 0.2, 0.68, 0.03, 0x6d4028);
   fixtureBox(front, "paint", 1.6, 65.13, -0.1, 0.42, 0.33, 0.34, 0x123b30);
   fixtureBox(front, "paint", 1.6, 65.2, 0.075, 0.26, 0.035, 0.012, 0x6d7672);
-  sign(front, 2.4, 66.02, 0.012, 0.44, 0.35, lettering(["Rue du", "Carroz"], { size: 74 }));
+  signBoard("rueCarroz", front, 2.4, 66.02, 0.012);
 
   const garden = edges[4], at = (s) => garden.len - s;
-  sign(garden, at(0.42), 65.55, 0.012, 0.16, 0.15, lettering(["2"], { size: 150 }));
+  signBoard("number2", garden, at(0.42), 65.55, 0.012);
   // Rain pipe at the corner, pale at the foot, and the red hose hung on it.
   const pipe = (y) => garden.at(at(0.1), y, 0.08);
   beam("zinc", pipe(65.2), pipe(72.0), 0.045, 0x8f8a80, true);
@@ -114,27 +101,12 @@ export function addGardenWall() {
   const [px, pz] = [117.92, 0.98], y = ground(px, pz), e = segment([px - 1, pz], [px + 1, pz], -1);
   const plate = e.normal[1] > 0 ? e : segment([px - 1, pz], [px + 1, pz], 1);
   beam("zinc", [px, y - 0.2, pz], [px, y + 2.3, pz], 0.03, 0x8d9294, true);
-  const arrow = (ctx, W, H) => {
-    ctx.beginPath();
-    ctx.moveTo(0, H / 2);
-    for (const [u, v] of [[0.16, 0], [1, 0], [1, 1], [0.16, 1]]) ctx.lineTo(W * u, H * v);
-    ctx.closePath();
-    ctx.fill();
-  };
-  sign(plate, 1.0, y + 2.08, 0.05, 0.62, 0.36, lettering(["CROIX DE FEISSONS", "PRÉ BENOÎT", "GRAND PRÉ", "MONTJOVET"], { size: 50, back: arrow }), true);
+  signBoard("arrowHamlets", plate, 1.0, y + 2.08, 0.05);
   fixtureBox(plate, "timber", 1.06, y + 2.08, 0.037, 0.46, 0.34, 0.018, SIGN_WOOD);
   fixtureBox(plate, "timber", 1.03, y + 1.75, 0.037, 1.24, 0.19, 0.022, SIGN_WOOD);
-  sign(plate, 1.03, y + 1.75, 0.05, 1.24, 0.19, lettering(["SALLE POLYVALENTE – ÉGLISE"], { size: 120 }));
+  signBoard("arrowHall", plate, 1.03, y + 1.75, 0.05, { rear: 0x6b3a26 });
   fixtureBox(plate, "paint", 0.98, y + 1.27, 0.036, 0.2, 0.2, 0.012, 0x9a1f22);
-  sign(plate, 0.98, y + 1.27, 0.044, 0.2, 0.2, (ctx, W, H) => {
-    ctx.fillStyle = "#86181c";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#d8d3ca";
-    ctx.beginPath();
-    for (const [u, v] of [[0.18, 0.5], [0.8, 0.22], [0.62, 0.5], [0.8, 0.78]]) ctx.lineTo(W * u, H * v);
-    ctx.closePath();
-    ctx.fill();
-  });
+  signBoard("chevronLeft", plate, 0.98, y + 1.27, 0.044, { thick: 0.014 });
   // Drain grate at the edge of the road.
   const [gx, gz] = [112.83, -0.43], gy = ground(gx, gz);
   box("iron", gx, gy + 0.004, gz, 0.5, 0.012, 0.34, 0.72, 0x101010);

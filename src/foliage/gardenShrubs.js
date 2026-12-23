@@ -13,6 +13,9 @@ export const TALL_SHRUB = 1.7;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Overgrown hedge between the information boards and the garden of the spruce.
+  [89.7, -0.5, 0.75, 1.5, EVERGREEN], [90.6, 0.05, 0.8, 1.7, EVERGREEN], [92.9, 0.75, 0.85, 1.9, EVERGREEN], [94.7, 0.95, 0.8, 1.7, BOXY], [95.8, 0.8, 0.8, 1.8, EVERGREEN], [97.1, 0.75, 0.75, 1.6, EVERGREEN], [98.5, 1.0, 0.8, 1.6, BOXY], [99.9, 1.3, 0.8, 1.5, EVERGREEN],
+  [100.9, -0.9, 0.9, 1.4, EVERGREEN], [101.6, -2.4, 0.9, 1.3, BOXY], [100.4, -3.6, 0.8, 1.2, EVERGREEN],
   [39, 5.3, 0.75, 1.7, GOLD], [38.7, 3.3, 0.55, 1.4, GOLD], // forsythias below the forecourt of 133
   [-39.2, -48.3, 1.3, 2.2, EVERGREEN], [-42.6, -48.2, 1.1, 2, BOXY], [-46.6, -48.3, 1.3, 2.4, GOLD], [-37.6, -45.4, 1.3, 2.6, EVERGREEN], // thicket of 154
   // Overgrown bank of the hay barn 9 (2SNm3K, pA-qMT): elder, ash shoots and brambles between the wire fence and the road.
@@ -135,6 +138,9 @@ const RECOGNIZED = [
   [73.8, 179.8, -1, 0, 0], // nothing in front of 82
   [10.6, -55.4, -1, 0, 0], [-11.4, -44.6, -1, 0, 0], [-14.6, -34.6, -1, 0, 0], // around garage 174: see GARDEN_TREES
   [41.25, 4.25, -1, 0, 0], // a young pine beside the forecourt of 133: see GARDEN_TREES
+  [95.4, -7.4, 0, 0.3, 0.35, 4.6], // spruce behind the information boards
+  [26.6, -17.4, -1, 0, 0], [33.2, -14.6, -1, 0, 0], // small red fruit tree and a post above the containers: see GARDEN_TREES
+  [39.4, -14.6, 3, 0.72, 0.6, 4.2], // thin tree behind the arched shelter
   [180.6, 34.6, -1, 0, 0], // the apple tree of 122, 4 m off: see GARDEN_TREES
 ];
 export function recognizedTree(x, z) {
@@ -144,6 +150,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [26.2, -20.3, 4.6, 3.6, 0.92, 0.45], [37.2, -18.4, 7.4, 4.2, 0.74, 0.6, 3], [35.6, -17, 4.2, 2.8, 0.88, 0.5], // garden above the containers (KS8TqF)
   [-134.3, 203.3, 7.2, 1.7, 0.5, 0.9, 3], [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160
   [-127.4, 198.6, 4, 2.8, 0.3, 0.5], // garden of 105
   [41.2, 3.1, 4.7, 2.8, 0.2, 0.35, 0], // young pine beside the forecourt of 133

@@ -58,32 +58,6 @@ const MEASURED = {
   },
 };
 
-// Roofs that the photos show shorter than the survey: the side below `from` along the line is cut back there,
-// the sheet staying in its plane.
-const TRIMMED = {
-  // 35, the old bakery by the road (hBUe91, qesK60, 2024): the west eave stops 1.3 m earlier.
-  BATIMENT0000000216583875: { origin: [77.1, -0.5], along: [0.9957, 0.0931], from: 0.95, slope: 0.376 },
-};
-function trimRoof({ origin, along, from, slope }, roof, ring) {
-  const place = (x, z) => (x - origin[0]) * along[0] + (z - origin[1]) * along[1];
-  for (const list of [roof.mesh, roof.eaves]) {
-    for (let i = 0; i < (list?.length ?? 0); i += 3) {
-      const short = from - place(list[i], list[i + 1]);
-      if (short <= 0) continue;
-      list[i] += along[0] * short;
-      list[i + 1] += along[1] * short;
-      list[i + 2] += slope * short;
-    }
-  }
-  for (const p of ring) {
-    const short = from + 0.1 - place(p[0], p[1]);
-    if (short > 0) {
-      p[0] += along[0] * short;
-      p[1] += along[1] * short;
-    }
-  }
-}
-
 // Buildings enlarged since the BD TOPO survey: the ring and roof traced on the Savoie PCRS (2022-2023).
 const REBUILT = {
   // 40: one straight eave over the recess of the east front, a hip on the lane (planes of the LiDAR returns).
@@ -327,7 +301,6 @@ export function insetWalls(geo) {
       continue;
     }
     if (!roof?.mesh || building[6] || (roof.overhang && !measured)) continue;
-    if (TRIMMED[fid]) trimRoof(TRIMMED[fid], roof, ring);
     const joins = roof === scan ? scan.joins : roof.wallJoins?.[0];
     const wall = scan?.wall;
     const n = ring.length;

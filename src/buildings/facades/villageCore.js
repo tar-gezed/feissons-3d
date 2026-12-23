@@ -5,14 +5,13 @@ import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { ROCK_WALL, ROCK_WALL_FENCE } from "../../world/rockWall.js";
-import {
-  balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, piercedBaluster, polygonSurface, segment, shapedBaluster, sign, signedArea, textSign, topTri, windowFrame,
-} from "../primitives.js";
+import { balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, piercedBaluster, polygonSurface, segment, shapedBaluster, signedArea, topTri, windowFrame } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { curvedEdge, ripRap } from "../stonework.js";
 import { boardWall, closedShutters, createFacadeHelpers, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 35, 36, 38, 45, 58, 60, 63, 72, 74, 76, 81, 89, 99, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 151, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 74, 76, 81, 89, 99, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -853,88 +852,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     }
     break;
   }
-  case 151: {
-    const { edges } = _site;
-    const front=segment([51.8,-3.7],[62,-2.4],-1),w=front.len;
-    const floor=u=>{const [x,,z]=front.at(u,0,.19);return ground(x,z)+.028;};
-    const left=w*.20,right=w*.735,rollerW=w*.442,white=0xe7e4d8;
-    const rollerFloor=Math.min(floor(right-rollerW/2),floor(right+rollerW/2))-.025;
-    const head=61.08;
-    fixtureBox(front,"iron",right,(rollerFloor+head)*.5,.064,rollerW,head-rollerFloor,.12,0x9b9584);
-    const slats=Math.round((head-rollerFloor)/.087);
-    for(let i=0;i<slats;i++)fixtureBox(front,"zinc",right,mix(rollerFloor,head,(i+.6)/slats),.133,
-      rollerW,.057,.030,i%8===4?0xb0ad9f:0xb6b3a6);
-    for(const u of [right-rollerW*.5,right+rollerW*.5]){
-      fixtureBox(front,"iron",u,(head+rollerFloor)*.5,.13,.124,head-rollerFloor,.14,0x797367);
-    }
-    fixtureBox(front,"iron",right,head+.145,.18,rollerW+.28,.31,.34,0x868074);
-    sign(front,right,head+.181,.356,rollerW+.17,.147,(ctx,W,H)=>{
-      ctx.fillStyle="#887e71";ctx.fillRect(0,0,W,H);
-      ctx.font="600 126px 'Arial Narrow', sans-serif";ctx.textAlign="right";ctx.textBaseline="middle";
-      ctx.fillStyle="#c6b4a6";ctx.fillText("DE SECOURS",W-18,H*.54,W*.50);
-    });
-    const doorW=w*.295,bottom=Math.min(floor(left-.42*doorW),floor(left+.42*doorW)),h=61.02-bottom;
-    fixtureBox(front,"stone",left,bottom+h*.5,.012,doorW+.175,h+.11,.101,0xbcb7a8);
-    for(const d of [-1,1]){
-      const u=left+d*doorW*.25;
-      fixtureBox(front,"paint",u,bottom+h*.5,.08,doorW*.493,h,.089,white);
-      fixtureBox(front,"iron",u-d*.62,bottom+.994,.145,.038,.123,.042,0x777569);
-    }
-    fixtureBox(front,"iron",left+doorW*.26,bottom+.446,.135,.47,.46,.036,0xb3ad9b);
-    for(let j=0;j<10;j++)fixtureBox(front,"paint",left+doorW*.26,bottom+.251+j*.043,.161,.425,.018,.014,0xd9d4c3);
-    const extinguisher=front.at(w*.365,bottom+1.05,.16);
-    beam("iron",extinguisher,[extinguisher[0],extinguisher[1]+.35,extinguisher[2]],.145,0x9a4436,true);
-    const e=edges[6];
-    const noParking=e.len*.075;
-    sign(e,noParking,60.21,.087,.45,.45,(ctx,W)=>{
-      ctx.scale(W/256,1);
-      ctx.fillStyle="#dedbd0";ctx.fillRect(0,0,256,256);
-      for(const [r,shade] of [[127,"#dad6cb"],[112,"#b84f41"],[88,"#465f9a"]]){
-        ctx.fillStyle=shade;ctx.beginPath();ctx.arc(128,128,r,0,Math.PI*2);ctx.fill();
-      }
-      ctx.strokeStyle="#b84f41";ctx.lineWidth=22;ctx.beginPath();ctx.moveTo(61,61);ctx.lineTo(195,195);ctx.stroke();
-    });
-    {
-      const e=edges[3],u=e.len*.51,y=60.46;
-      fixtureBox(e,"stone",u,y,.04,.59,.58,.083,0xbdb7a9);
-      fixtureBox(e,"paint",u,y,.093,.48,.47,.043,0x726e62);
-      for(let j=0;j<10;j++)fixtureBox(e,"iron",u,y+(j-4.5)*.042,.13,.419,.018,.018,0xaaa697);
-    }
-    fixtureBox(front,"timber",w*.474,62.77,.05,.37,.45,.091,0x855c41);
-    fixtureBox(front,"paint",w*.474,62.77,.109,.287,.362,.017,0x5a5143);
-    const grate=front.at(right-.43,0,.66);
-    const grateBase=ground(grate[0],grate[2])+.025;
-    fixtureBox(front,"iron",right-.43,grateBase,.66,.37,.039,.265,0x51483d);
-    for(let i=0;i<8;i++)fixtureBox(front,"iron",right-.584+i*.044,grateBase+.021,.66,
-      .027,.012,.236,0x827768);
-    for(const shift of [-.38,.38]){
-      const x=49.58+shift,z=-3.84+shift*.14,base=ground(x,z);
-      box("timber",x,base+.57,z,.775,1.14,.73,-.11,0xa07858);
-      box("iron",x,base+1.17,z,.793,.153,.766,-.11,0x8d6b58);
-      box("paint",x,base+.99,z+.361,.48,.102,.035,-.11,0x38312b);
-      for(let j=0;j<7;j++)box("timber",x,base+.156+j*.105,z+.358,.705,.016,.023,-.11,0x836146);
-      box("paint",x-.023,base+.68,z+.383,.278,.277,.022,-.11,0xdbd4bf);
-    }
-    const roofRidge=[[56.203,63.638,-2.756],[57.188,63.659,-9.254]];
-    const roofEaves=[[[62.336,61.213,-1.974],[63.016,61.335,-8.211]],
-      [[51.392,61.656,-3.369],[52.84,61.855,-10.032]]];
-    const interpolate=(a,b,f)=>a.map((v,i)=>mix(v,b[i],f));
-    for(const [j,[a,b]] of roofEaves.entries()){
-      const ridge=u=>interpolate(roofRidge[0],roofRidge[1],u);
-      for(const p of [.34,.58,.81])for(let k=0;k<15;k++){
-        const f=.058+k*.063+(p===.58?.018:0),q=interpolate(ridge(f),interpolate(a,b,f),p);
-        beam("iron",[q[0],q[1]+.027,q[2]-.045],[q[0],q[1]+.052,q[2]+.045],.048,0x8b9290);
-      }
-      beam("zinc",[a[0],a[1]-.046,a[2]],[b[0],b[1]-.046,b[2]],.08,0xafb5b1,true);
-      const p=j===0?[62.03,60.86,-2.24]:[51.9,61.30,-3.55];
-      const at=ground(p[0],p[2]);
-      beam("zinc",a,p,.077,0xa1a9a5,true);
-      beam("zinc",p,[p[0],at+.34,p[2]],.069,0xa1a9a5,true);
-      beam("iron",[p[0],at+.35,p[2]],[p[0],at+.015,p[2]],.084,0xad8a55,true);
-    }
-
-    break;
-  }
   case 141: {
     const { edges } = _site;
     const road=edges[0],w=road.len;
@@ -1003,7 +920,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const signEdge=segment([-64.79,10.85],[-65.52,11.08],1);
     const signY=ground(-65.15,10.97);
     beam("iron",signEdge.at(.38,signY-.06),signEdge.at(.38,signY+1.21),.048,0x8c8b83,true);
-    textSign(signEdge,.38,signY+1.00,.095,.74,.30,"Montée du Cossaire","#eadfc7","#936647");
+    signBoard("monteeCossaire",signEdge,.38,signY+1.00,.095,{thick:.02,rear:0x6b3a26});
     const garage=edges[5],g=garage.len;
     const apronBase=59.78,head=61.82;
     for(const [f1,f2] of [[.19,.475],[.5,.765]]){
@@ -1112,7 +1029,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const low=u=>{const [x,,z]=wall.at(u,0,.35);return ground(x,z)-.12;};
     ripRap(wall,low,top,{shade:0xdadbd6,seed:2901,largest:.54,batter:.13});
     const plate=segment([-55.2,9.85],[-53.4,8.75],-1);
-    textSign(plate,plate.len/2,57.95,-.02,.62,.34,"Rue de l'Ancien Four","#f0e6d2","#7a4a33");
+    signBoard("rueAncienFour",plate,plate.len/2,57.95,-.02);
     // Grey pickets of uneven heights along its top, down to the corner of the log house.
     const fence=curvedEdge(ROCK_WALL_FENCE,-1);
     const foot=u=>{const [x,,z]=fence.at(u,0);return ground(x,z);};
@@ -1714,41 +1631,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         window(e,f,first+1.25,.7,.95,shutter,true);
       }
     }
-    break;
-  }
-  case 35: {
-    // Old bakery on the road; every opening read on view 35:0 (hBUe91, 2024). `at` counts from the old
-    // south-west corner of the footprint.
-    const { face, chimney } = _h;
-    const e=face(-.09,1);
-    const at=d=>(77.1+.9957*d-e.a[0])*e.along[0]+(-.5+.0931*d-e.a[1])*e.along[1];
-    const frame=color(0x54402f);
-    const barred=(d,y,w,h)=>{
-      fixtureBox(e,"glass",at(d),y,.0,w,h,.03,0x343e48);
-      for(const s of [-1,1]){fixtureBox(e,"timber",at(d)+s*(w/2-.03),y,.03,.07,h,.07,frame);fixtureBox(e,"timber",at(d),y+s*(h/2-.03),.03,w,.07,.07,frame);}
-      fixtureBox(e,"timber",at(d),y,.03,.06,h,.05,frame);
-      for(let k=1;k<7;k++)if(w>.5)fixtureBox(e,"iron",at(d)-w/2+w*k/7,y,.07,.016,h,.016,0x2d2b29);
-      for(let k=1;k<4;k++)if(w>.5)fixtureBox(e,"iron",at(d),y-h/2+h*k/4,.07,w,.016,.016,0x2d2b29);
-      fixtureBox(e,"plaster",at(d),y-h/2-.03,.05,w+.14,.05,.12,0xdedcd4);
-    };
-    barred(2.31,62.45,.36,.42);
-    barred(4.09,62.55,.98,.78);
-    barred(7.44,62.6,.92,.86);
-    fixtureBox(e,"timber",at(5.51),62.16,.0,.78,1.66,.05,0x6a4634);
-    for(const s of [-1,1])fixtureBox(e,"timber",at(5.51)+s*.41,62.18,.03,.08,1.76,.08,0x553829);
-    fixtureBox(e,"timber",at(5.51),63.05,.03,.9,.09,.08,0x553829);
-    for(const [dy,h] of [[.42,.62],[-.42,.56]])for(const s of [-1,1])fixtureBox(e,"timber",at(5.51)+s*.17,62.16+dy,.03,.24,h,.02,0x7a5442);
-    fixtureBox(e,"stone",at(5.51),61.24,.2,1.05,.18,.42,0xb9b4a8);
-    fixtureBox(e,"timber",at(5.51),63.3,.03,.72,.14,.05,0x9a7048);
-    // Notice case with its little roof, wooden bin, long bench.
-    fixtureBox(e,"timber",at(6.32),62.62,.06,.36,.34,.1,0x5e3f2d);fixtureBox(e,"paint",at(6.32),62.62,.115,.27,.24,.01,0xb8ad97);
-    fixtureBox(e,"timber",at(6.32),62.84,.08,.46,.04,.18,0x4d3425);
-    const foot=d=>{const [x,,z]=e.at(at(d),0,.5);return ground(x,z);};
-    fixtureBox(e,"timber",at(4.62),foot(4.62)+.3,.32,.4,.62,.38,0x76502f);
-    fixtureBox(e,"timber",at(7.6),foot(7.6)+.46,.4,1.75,.07,.34,0xb39a7a);
-    for(const s of [-.68,.68])fixtureBox(e,"timber",at(7.6+s),foot(7.6)+.2,.4,.1,.46,.28,0xa1886a);
-    beam("zinc",e.at(at(1.62),62.3,.1),e.at(at(1.62),foot(1.7),.1),.045,0xa9b0b0,true);
-    chimney(86.43,-3.48,64.89,0xc7bdad);
     break;
   }
   }

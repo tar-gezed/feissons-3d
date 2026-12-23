@@ -1,0 +1,883 @@
+"""Every sign of the village on one sheet: `assets/textures/signs.webp` and its plan `src/buildings/signSheet.json`.
+
+Each board is set with a real font, one size per line, straight and centred, from the texts read on the well-exposed
+photographs. The official logos and the views printed on the information boards (renders of this very scene) stay out of
+the repository, in `../Feissons-3D-external-data/logos/`.
+
+    python scripts/build_signs.py [--preview OUT.png]
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from scipy.ndimage import distance_transform_edt, gaussian_filter
+
+ROOT = Path(__file__).resolve().parents[1]
+LOGOS = Path(os.environ.get("FEISSONS_EXTERNAL_DATA", ROOT.parent / "Feissons-3D-external-data")) / "logos"
+FONTS = [Path("C:/Windows/Fonts"), Path.home() / "AppData/Local/Microsoft/Windows/Fonts"]
+FACES = {
+    "medium": "Montserrat-Medium.ttf", "semi": "Montserrat-SemiBold.ttf", "bold": "Montserrat-Bold.ttf", "italic": "Montserrat-MediumItalic.ttf",
+    "regular": "Montserrat-Regular.ttf", "arial": "arial.ttf", "arialbold": "arialbd.ttf", "arialnarrow": "ARIALNB.TTF", "black": "ariblk.ttf", "road": "bahnschrift.ttf",
+    "poster": "BebasNeue-Regular.ttf", "posterbold": "BebasNeue Bold.ttf", "hand": "segoeprb.ttf", "georgia": "georgiab.ttf", "georgiaitalic": "georgiaz.ttf",
+}
+SMOOTH, WIDTH, GAP = 2, 4096, 6
+BOARDS: dict[str, tuple] = {}
+
+
+def board(name, wide, high, density):
+    """Registers the painter of a board of `wide` x `high` metres, `density` pixels per metre."""
+    def keep(paint):
+        BOARDS[name] = (wide, high, density, paint)
+        return paint
+    return keep
+
+
+class Pen:
+    """Canvas in metres, from the top left corner."""
+
+    def __init__(self, wide, high, density):
+        self.wide, self.high, self.scale = wide, high, density * SMOOTH
+        self.image = Image.new("RGBA", (round(wide * self.scale), round(high * self.scale)), (0, 0, 0, 0))
+        self.draw = ImageDraw.Draw(self.image)
+
+    def px(self, *points):
+        return [(x * self.scale, y * self.scale) for x, y in points]
+
+    def fill(self, shade):
+        self.draw.rectangle((0, 0, *self.image.size), fill=shade)
+
+    def box(self, x, y, w, h, shade, radius=0, edge=None, line=0.0):
+        a, b = self.px((x, y), (x + w, y + h))
+        self.draw.rounded_rectangle((*a, *b), radius * self.scale, fill=shade, outline=edge, width=round(line * self.scale))
+
+    def shape(self, points, shade):
+        self.draw.polygon(self.px(*points), fill=shade)
+
+    def line(self, points, shade, thick):
+        points = self.px(*points)
+        self.draw.line(points, fill=shade, width=max(1, round(thick * self.scale)), joint="curve")
+        r = thick * self.scale / 2
+        for x, y in (points[0], points[-1]):
+            self.draw.ellipse((x - r, y - r, x + r, y + r), fill=shade)
+
+    def disc(self, x, y, r, shade):
+        a, b = self.px((x - r, y - r), (x + r, y + r))
+        self.draw.ellipse((*a, *b), fill=shade)
+
+    def font(self, face, size):
+        for folder in FONTS:
+            if (folder / FACES[face]).exists():
+                return ImageFont.truetype(str(folder / FACES[face]), max(4, round(size * self.scale)))
+        raise FileNotFoundError(FACES[face])
+
+    def width(self, text, face, size, track=0.0):
+        return self.font(face, size).getlength(text) / self.scale + track * (len(text) - 1)
+
+    def text(self, x, y, text, face, size, shade, align="centre", track=0.0, fit=None):
+        """One line at one size, its capitals centred on `y`; `fit`: greatest width, the whole line then shrinks. Returns its width."""
+        wide = self.width(text, face, size, track)
+        if fit and wide > fit:
+            size, track = size * fit / wide, track * fit / wide
+            wide = self.width(text, face, size, track)
+        font = self.font(face, size)
+        x -= {"left": 0, "centre": wide / 2, "right": wide}[align]
+        box = font.getbbox("H", anchor="ls")
+        base = y * self.scale - (box[1] + box[3]) / 2
+        if not track:
+            self.draw.text((x * self.scale, base), text, font=font, fill=shade, anchor="ls")
+        else:
+            for k, letter in enumerate(text):
+                self.draw.text(((x + track * k) * self.scale + font.getlength(text[: k + 1]) - font.getlength(letter), base), letter, font=font, fill=shade, anchor="ls")
+        return wide
+
+    def runs(self, y, runs, face, size, track=0.0, x=None):
+        """Words of several colours on one line, centred together."""
+        widths = [self.width(text, face, size, track) + track for text, _ in runs]
+        x = (self.wide - sum(widths)) / 2 if x is None else x
+        for (text, shade), w in zip(runs, widths):
+            self.text(x, y, text, face, size, shade, "left", track)
+            x += w
+
+    def paragraph(self, x, y, wide, text, face, size, shade, leading=1.35):
+        """Justified to the left, wrapped at `wide`; returns the level under it."""
+        line = ""
+        for word in text.split():
+            if line and self.width(f"{line} {word}", face, size) > wide:
+                self.text(x, y, line, face, size, shade, "left")
+                y, line = y + size * leading, word
+            else:
+                line = f"{line} {word}".strip()
+        self.text(x, y, line, face, size, shade, "left")
+        return y + size * leading
+
+    def picture(self, image, x, y, w, h, frame=None, outline=None):
+        """Image cut to `w` x `h`; `frame`: part of it (0..1), `outline`: polygon in metres that bounds it."""
+        if frame:
+            image = image.crop(tuple(round(v * s) for v, s in zip(frame, image.size * 2)))
+        aspect, own = w / h, image.width / image.height
+        if own > aspect:
+            cut = (image.width - image.height * aspect) / 2
+            image = image.crop((round(cut), 0, round(image.width - cut), image.height))
+        else:
+            cut = (image.height - image.width / aspect) / 2
+            image = image.crop((0, round(cut), image.width, round(image.height - cut)))
+        size = (round(w * self.scale), round(h * self.scale))
+        image = image.convert("RGBA").resize(size, Image.LANCZOS)
+        mask = image.getchannel("A")
+        if outline:
+            shape = Image.new("L", size, 0)
+            ImageDraw.Draw(shape).polygon([((px - x) * self.scale, (py - y) * self.scale) for px, py in outline], fill=255)
+            mask = ImageChops.multiply(mask, shape)
+        self.image.paste(image, (round(x * self.scale), round(y * self.scale)), mask)
+
+    def screws(self, inset=0.03, shade="#8d8c90", r=0.0055, places=None):
+        for x, y in places or [(x, y) for x in (inset, self.wide - inset) for y in (inset, self.high - inset)]:
+            self.disc(x, y, r, shade)
+
+    def grain(self, shade, seed=1, amount=0.16, streaks=1.0):
+        """Planed wood lying along the board."""
+        rng = np.random.default_rng(seed)
+        w, h = self.image.size
+        rows = rng.normal(size=(h, 1))
+        fine = rng.normal(size=(h, max(2, round(w / 260 * streaks))))
+        noise = np.asarray(Image.fromarray(fine.astype(np.float32)).resize((w, h), Image.BICUBIC)) * 0.75 + rows * 0.45
+        noise = gaussian_filter(noise, SMOOTH * 0.8)
+        noise = noise / noise.std()
+        base = np.array(Image.new("RGB", (1, 1), shade).getpixel((0, 0)), np.float32)
+        self.image.paste(Image.fromarray(np.clip(base * (1 + amount * noise[..., None] * 0.55), 0, 255).astype(np.uint8)))
+        self.draw = ImageDraw.Draw(self.image)
+
+
+def view(name):
+    return Image.open(LOGOS / "vues" / f"{name}.jpg").convert("RGB")
+
+
+# ------------------------------------------------------------------------------------------------ Chalet de la Yodine
+INK, LILAC, WHITE = "#413f52", "#a585b5", "#f8f8f7"
+
+
+def yodine_logo():
+    """Fleece, name and capitals of the official logo, without the line written under them."""
+    logo = Image.open(LOGOS / "chalet-yodine.png").convert("RGB")
+    ImageDraw.Draw(logo).rectangle((0, 588, 768, 768), fill=(255, 255, 255))
+    return logo.crop((113, 73, 649, 609))
+
+
+def arrow(pen, x, y, size, shade, turn=0.0):
+    """Arrow to the left, turned counter-clockwise."""
+    c, s = math.cos(turn), math.sin(turn)
+    at = lambda u, v: (x + (u * c + v * s) * size, y + (v * c - u * s) * size)
+    pen.line([at(-0.5, 0), at(0.5, 0)], shade, size * 0.13)
+    pen.line([at(-0.1, -0.36), at(-0.5, 0), at(-0.1, 0.36)], shade, size * 0.13)
+
+
+@board("yodineLogo", 1.085, 1.09, 640)
+def _(pen):
+    pen.fill("#ffffff")
+    pen.picture(yodine_logo(), 0.02, 0.0225, 1.045, 1.045)
+    pen.screws(0.035)
+
+
+@board("yodineRestaurant", 1.06, 0.82, 640)
+def _(pen):
+    pen.fill(WHITE)
+    logo = yodine_logo()
+    pen.picture(logo, 0.355, 0.035, 0.35, 0.35)
+    pen.text(0.53, 0.475, "RESTAURANT, BAR", "semi", 0.083, INK, track=0.004)
+    pen.text(0.53, 0.575, "& TERRASSE", "semi", 0.083, INK, track=0.004)
+    pen.text(0.53, 0.672, "ouverts à tous", "italic", 0.066, LILAC)
+    pen.text(0.53, 0.757, "SALLE FESTIVE & DE RÉUNIONS", "medium", 0.04, INK, track=0.003)
+    pen.screws(0.03)
+
+
+@board("yodineMenu", 0.82, 0.34, 640)
+def _(pen):
+    """Two printed sheets behind the glass of the menu case."""
+    pen.fill("#e9e8e3")
+    pen.box(0.015, 0.015, 0.525, 0.31, "#f6f5f1")
+    pen.box(0.565, 0.015, 0.24, 0.31, "#f6f5f1")
+    pen.text(0.277, 0.052, "LA CARTE", "semi", 0.04, INK, track=0.006)
+    for x, heading, lines in ((0.05, "PLATS", ("Tartiflette", "Fondue savoyarde", "Croûte au fromage", "Diots et polenta")), (0.31, "DESSERTS", ("Tarte aux myrtilles", "Crème brûlée", "Glaces", "Fromage blanc"))):
+        pen.text(x, 0.108, heading, "semi", 0.024, LILAC, align="left")
+        for k, line in enumerate(lines):
+            pen.text(x, 0.152 + 0.042 * k, line, "medium", 0.024, INK, align="left")
+    pen.text(0.685, 0.052, "BOISSONS", "semi", 0.03, INK, track=0.003)
+    for k, line in enumerate(("Café, thé", "Chocolat chaud", "Jus de fruits", "Bières", "Vins de Savoie")):
+        pen.text(0.685, 0.11 + 0.042 * k, line, "medium", 0.024, INK)
+    pen.box(0.546, 0, 0.012, 0.34, "#4a4f58")
+
+
+def yodine_board(name, wide, first, second, sign):
+    @board(name, wide, 0.455, 560)
+    def _(pen):
+        pen.fill(WHITE)
+        size, track = 0.106, 0.005
+        shift = 0.0 if sign is None else 0.12
+        middle = wide / 2 + (shift if sign == 0 else -shift)
+        for y, words in ((0.145, first), (0.315, second)):
+            total = pen.width(words, "semi", size, track)
+            pen.runs(y, [(part, LILAC if part.strip() == "/" else INK) for part in split_slash(words)], "semi", size, track, middle - total / 2)
+        if sign is not None:
+            arrow(pen, 0.165 if sign == 0 else wide - 0.165, 0.2275, 0.2, LILAC, sign)
+        pen.screws(0.03)
+
+
+def split_slash(words):
+    head, slash, tail = words.partition(" / ")
+    return [head, slash, tail] if slash else [head]
+
+
+yodine_board("yodineSummer", 2.23, "ENTRÉE ÉTÉ / SUMMER", "BAR RESTAURANT TERRASSE", 0)
+yodine_board("yodineGite", 3.12, "GÎTE DE SÉJOURS / HOLIDAY GITE", "CHAMBRES / ROOMS", None)
+yodine_board("yodineWinter", 2.24, "ENTRÉE HIVER / WINTER", "CASIERS À SKI / SKI LOCKERS", math.pi / 2)
+
+
+# ----------------------------------------------------------------------------------------------------- Rescue centre
+def shield():
+    """Shield of the SDIS 73, without the line under it, on nothing."""
+    shield = Image.open(LOGOS / "sdis73.webp").convert("RGB").crop((0, 0, 941, 1306))
+    mark = shield.copy()
+    for corner in ((1, 1), (939, 1), (1, 1304), (939, 1304)):
+        ImageDraw.floodfill(mark, corner, (255, 0, 255), thresh=60)
+    outside = (np.asarray(mark) == (255, 0, 255)).all(-1)
+    alpha = Image.fromarray(np.where(outside, 0, 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1))
+    shield.putalpha(alpha)
+    return shield
+
+
+@board("rescueCentre", 6.2, 0.29, 640)
+def _(pen):
+    pen.fill("#7b6d5c")
+    pen.text(3.1, 0.147, "CENTRE D'INCENDIE ET DE SECOURS", "black", 0.236, "#e2bcb8", track=0.004, fit=5.1)
+    crest = shield()
+    for x in (0.24, 5.96):
+        pen.picture(crest, x - 0.09, 0.02, 0.18, 0.25)
+
+
+@board("noParking", 0.6, 0.6, 420)
+def _(pen):
+    no_parking(pen, 0.3, 0.3, 0.297)
+
+
+def no_parking(pen, x, y, r):
+    for part, shade in ((1, "#d9d9d6"), (0.965, "#c0242b"), (0.765, "#1c4f9f")):
+        pen.disc(x, y, r * part, shade)
+    reach = r * 0.8 * math.sqrt(0.5)
+    pen.draw.line(pen.px((x - reach, y - reach), (x + reach, y + reach)), fill="#c0242b", width=round(r * 0.17 * pen.scale))
+
+
+@board("emergencyCalls", 0.21, 0.297, 900)
+def _(pen):
+    pen.fill("#f3f3f0")
+    pen.box(0, 0, 0.21, 0.052, "#b5232a")
+    pen.text(0.105, 0.0265, "EN CAS D'URGENCE", "arialbold", 0.0185, "#ffffff")
+    for k, (number, who) in enumerate((("18", "Pompiers"), ("15", "SAMU"), ("17", "Police"), ("112", "Numéro européen"))):
+        y = 0.084 + k * 0.05
+        pen.text(0.08, y, number, "arialbold", 0.043, "#b5232a", "right")
+        pen.text(0.09, y, who, "arialbold", 0.0138, "#26272b", "left")
+    pen.text(0.105, 0.276, "Donnez le lieu, ne raccrochez pas", "arial", 0.0105, "#26272b")
+
+
+@board("keepClear", 0.21, 0.297, 900)
+def _(pen):
+    pen.fill("#efefec")
+    pen.box(0.006, 0.006, 0.198, 0.285, None, 0.004, "#b5232a", 0.004)
+    no_parking(pen, 0.105, 0.09, 0.066)
+    for y, words in ((0.183, "SORTIE DE"), (0.209, "VÉHICULES"), (0.235, "DE SECOURS")):
+        pen.text(0.105, y, words, "arialbold", 0.0235, "#26272b")
+    pen.text(0.105, 0.267, "Jour et nuit", "arial", 0.0145, "#26272b")
+
+
+@board("extinguisher", 0.1, 0.17, 900)
+def _(pen):
+    pen.fill("#a81c20")
+    pen.disc(0.05, 0.085, 0.047, "#eceae6")
+    pen.disc(0.05, 0.085, 0.038, "#a81c20")
+    pen.text(0.05, 0.02, "EXTINCTEUR", "arialbold", 0.0125, "#f2f0ec")
+    for y, words in ((0.072, "EAU"), (0.088, "PULVÉRISÉE"), (0.103, "6 L")):
+        pen.text(0.05, y, words, "arialbold", 0.0105, "#f2f0ec")
+    pen.text(0.05, 0.153, "FEUX  A  B", "arialbold", 0.0115, "#f2f0ec")
+
+
+@board("number127", 0.14, 0.11, 700)
+def _(pen):
+    number(pen, "127")
+
+
+def number(pen, text):
+    pen.fill("#4c2b20")
+    pen.text(pen.wide / 2, pen.high / 2, text, "semi", pen.high * 0.66, "#e9e2d6", fit=pen.wide * 0.8)
+
+
+def waste_notice(pen, title, bands, text, english, strip, bag):
+    pen.fill("#f4f4f2")
+    pen.text(0.21, 0.052, title, "semi", 0.034, "#2f4c86", fit=0.37)
+    x = 0.21 - sum(pen.width(b, "bold", 0.024) + 0.02 for b in bands) / 2 - 0.006 * (len(bands) - 1)
+    for words in bands:
+        w = pen.width(words, "bold", 0.024) + 0.02
+        pen.box(x, 0.08, w, 0.034, strip)
+        pen.text(x + w / 2, 0.0975, words, "bold", 0.024, "#ffffff")
+        x += w + 0.012
+    bag(pen)
+    for k, words in enumerate(text):
+        pen.text(0.21, 0.37 + k * 0.029, words, "semi", 0.0215, "#2f4c86", fit=0.38)
+    for k, words in enumerate(english):
+        pen.text(0.21, 0.448 + k * 0.024, words, "italic", 0.0175, "#5c6068", fit=0.38)
+    pen.box(0, 0.53, 0.42, 0.07, strip)
+    pen.text(0.02, 0.565, "Ensemble, agir pour demain", "semi", 0.018, "#ffffff", "left")
+    pen.line([(0.33, 0.572), (0.348, 0.552), (0.36, 0.565), (0.376, 0.546), (0.396, 0.572)], "#ffffff", 0.004)
+
+
+@board("cardboardOnly", 0.42, 0.6, 700)
+def _(pen):
+    def flat_boxes(p):
+        for k in range(4):
+            y = 0.285 - k * 0.022
+            p.shape([(0.13, y), (0.21, y - 0.035), (0.31, y - 0.012), (0.23, y + 0.026)], ("#c79a63", "#d4ab78")[k % 2])
+            p.shape([(0.13, y), (0.23, y + 0.026), (0.23, y + 0.036), (0.13, y + 0.01)], "#9c7444")
+            p.shape([(0.23, y + 0.026), (0.31, y - 0.012), (0.31, y - 0.002), (0.23, y + 0.036)], "#87633a")
+    waste_notice(pen, "CONSIGNES DE TRI", ("CARTONS", "CARDBOARD"), ("DÉPOSER UNIQUEMENT", "DES CARTONS PROPRES ET PLIÉS"), ("Clean, flattened cardboard only",), "#2f62ae", flat_boxes)
+
+
+@board("noBulkyWaste", 0.42, 0.6, 700)
+def _(pen):
+    def sofa(p):
+        p.box(0.12, 0.19, 0.18, 0.07, "#6d7079", 0.012)
+        p.box(0.1, 0.22, 0.22, 0.06, "#565963", 0.012)
+        for x in (0.115, 0.29):
+            p.box(x, 0.28, 0.014, 0.016, "#3a3c42")
+        for s in (1, -1):
+            p.line([(0.21 - 0.085 * s, 0.155), (0.21 + 0.085 * s, 0.325)], "#c0242b", 0.014)
+    waste_notice(pen, "ENCOMBRANTS INTERDITS", ("BULKY WASTE PROHIBITED",), ("À DÉPOSER EN DÉCHETTERIE",), ("Please use the recycling centre",), "#b2303a", sofa)
+
+
+@board("busStop", 0.5, 0.5, 420)
+def _(pen):
+    pen.box(0, 0, 0.5, 0.5, "#e8e8e6", 0.03)
+    pen.box(0.014, 0.014, 0.472, 0.472, "#1b49a8", 0.022)
+    pen.box(0.06, 0.15, 0.38, 0.17, "#f2f2f0", 0.03)
+    for k in range(5):
+        pen.box(0.082 + k * 0.07, 0.175, 0.058, 0.06, "#1b49a8", 0.006)
+    pen.box(0.06, 0.258, 0.38, 0.01, "#1b49a8")
+    for x in (0.145, 0.355):
+        pen.disc(x, 0.32, 0.041, "#1b49a8")
+        pen.disc(x, 0.32, 0.031, "#f2f2f0")
+        pen.disc(x, 0.32, 0.012, "#1b49a8")
+
+
+@board("driveSlowly", 0.64, 0.7, 480)
+def _(pen):
+    """Hand-painted board of the bus stop: two children running."""
+    pen.fill("#c2c3bd")
+    pen.box(0, 0, 0.64, 0.7, None, 0, "#b03440", 0.017)
+    pen.text(0.32, 0.085, "SOYEZ SYMPAS,", "hand", 0.066, "#2c3036", fit=0.56)
+    pen.text(0.32, 0.625, "ROULEZ AU PAS !", "hand", 0.066, "#2c3036", fit=0.56)
+    for x in (0.12, 0.215, 0.31, 0.405):
+        pen.shape([(x + 0.03, 0.47), (x + 0.075, 0.47), (x + 0.045, 0.555), (x, 0.555)], "#e9e8e2")
+    for x, y, top, legs, hair in ((0.2, 0.2, "#e4e2da", "#54633f", "#a8323a"), (0.39, 0.18, "#b9333d", "#5c7d52", "#d9b25c")):
+        pen.line([(x + 0.015, y + 0.17), (x + 0.085, y + 0.215), (x + 0.135, y + 0.195)], legs, 0.03)
+        pen.line([(x, y + 0.17), (x - 0.025, y + 0.235), (x + 0.02, y + 0.29)], legs, 0.03)
+        pen.line([(x + 0.135, y + 0.195), (x + 0.155, y + 0.172)], "#8f2c34", 0.028)
+        pen.line([(x + 0.02, y + 0.29), (x - 0.012, y + 0.296)], "#8f2c34", 0.028)
+        pen.line([(x + 0.012, y + 0.1), (x + 0.006, y + 0.165)], top, 0.062)
+        pen.line([(x - 0.01, y + 0.098), (x - 0.06, y + 0.12), (x - 0.095, y + 0.09)], top, 0.022)
+        pen.line([(x + 0.03, y + 0.1), (x + 0.075, y + 0.135)], top, 0.022)
+        pen.disc(x, y + 0.035, 0.034, "#e2bfa3")
+        pen.draw.pieslice([*pen.px((x - 0.037, y - 0.006))[0], *pen.px((x + 0.037, y + 0.068))[0]], 180, 360, fill=hair)
+
+
+@board("children", 0.7, 0.62, 420)
+def _(pen):
+    """Two children in the red triangle."""
+    def triangle(inset, shade):
+        middle, low, half = 0.35, 0.605 - inset * 0.55, 0.335 - inset
+        top = low - half * math.sqrt(3)
+        corners, r = [(middle - half, low), (middle + half, low), (middle, top)], max(0.004, 0.03 - inset * 0.3)
+        centre = (middle, low - half / math.sqrt(3))
+        points = [tuple(c + (g - c) * r * 2 / math.dist(corner, centre) for c, g in zip(corner, centre)) for corner in corners]
+        pen.shape(points, shade)
+        pen.line([*points, points[0]], shade, r * 2)
+        for q in points:
+            pen.disc(*q, r, shade)
+    triangle(0.0, "#dcdcd8")
+    triangle(0.012, "#c0242b")
+    triangle(0.085, "#efeee9")
+    for x, tall in ((0.31, 0.2), (0.395, 0.155)):
+        low = 0.525
+        ink = "#1d1d20"
+        pen.disc(x, low - tall, tall * 0.115, ink)
+        pen.line([(x, low - tall * 0.8), (x, low - tall * 0.42)], ink, tall * 0.17)
+        pen.line([(x, low - tall * 0.42), (x + tall * 0.2, low)], ink, tall * 0.09)
+        pen.line([(x, low - tall * 0.42), (x - tall * 0.16, low)], ink, tall * 0.09)
+        pen.line([(x, low - tall * 0.75), (x + tall * 0.27, low - tall * 0.52)], ink, tall * 0.075)
+        pen.line([(x, low - tall * 0.75), (x - tall * 0.22, low - tall * 0.48)], ink, tall * 0.075)
+
+
+@board("fourStops", 0.55, 0.2, 480)
+def _(pen):
+    pen.box(0, 0, 0.55, 0.2, "#efeee9", 0.014)
+    pen.box(0.007, 0.007, 0.536, 0.186, None, 0.01, "#1d1d20", 0.005)
+    pen.text(0.275, 0.1, "4 ARRÊTS", "road", 0.115, "#1d1d20", fit=0.46)
+
+
+# ------------------------------------------------------------------------------------------------ Information boards
+GREEN, DEEP, GOLD, GREY = "#8fba33", "#7fa82c", "#b3a05e", "#55584f"
+
+
+def heading(pen, wide):
+    """Green band of both large boards with the name of the village and its crests."""
+    pen.fill("#f3f2ea")
+    pen.box(0, 0, wide, 0.36, GREEN)
+    pen.shape([(0.07, 0.1), (0.1, 0.065), (0.27, 0.065), (0.27, 0.1)], "#cfd6a8")
+    pen.text(0.285, 0.105, "FEISSONS", "poster", 0.135, "#ffffff", "left", 0.006)
+    pen.text(0.345, 0.215, "SUR", "poster", 0.075, "#ffffff", "left", 0.004)
+    pen.box(0.345, 0.255, 0.088, 0.008, "#ffffff")
+    x = 0.455 + pen.text(0.455, 0.23, "SALINS", "poster", 0.135, "#ffffff", "left", 0.006)
+    pen.box(x + 0.02, 0.232, 0.26, 0.044, "#f3f2ea")
+
+
+@board("infoVillage", 1.93, 1.24, 860)
+def _(pen):
+    heading(pen, 1.93)
+    ridge = [(0.13, 0.44), (0.24, 0.32), (0.28, 0.35), (0.33, 0.33), (0.4, 0.35), (0.47, 0.32), (0.52, 0.36), (0.58, 0.33), (0.73, 0.36), (0.81, 0.44)]
+    pen.box(0, 0.36, 1.93, 0.08, GREEN)
+    pen.shape(ridge, "#f3f2ea")
+    pen.box(0.9, 0.44, 1.03, 0.8, "#f3f2ea")
+    pen.picture(view("panorama"), 1.03, 0, 0.9, 0.44, (0.02, 0.05, 1, 0.75), [(1.03, 0.29), (1.27, 0), (1.93, 0), (1.93, 0.44), (1.1, 0.44), (1.03, 0.38)])
+    pen.text(1.42, 0.27, "LE GRAND AIR !", "posterbold", 0.085, "#ffffff", track=0.003)
+    pen.shape([(0.85, 0.44), (1.02, 0.29), (1.17, 0.44), (1.02, 0.59)], GREEN)
+    pen.box(0.86, 0.436, 0.045, 0.008, "#ffffff")
+    pen.text(1.015, 0.44, "NATURE", "posterbold", 0.06, "#ffffff", track=0.002)
+    # Heritage.
+    pen.box(0.2, 0.434, 0.09, 0.008, GOLD)
+    pen.text(0.31, 0.438, "PATRIMOINE", "posterbold", 0.066, GOLD, "left", 0.002)
+    column = [("eglise", (0.42, 0.18, 0.92, 0.78), "ÉGLISE SAINT-MAURICE", "Son clocher à bulbe se voit de tout le versant. Elle se dresse à l'entrée du village, face aux alpages."),
+              ("chapelle", (0.3, 0.3, 0.72, 0.8), "CHAPELLE SAINT-JOSEPH", "Au-dessus des dernières maisons, elle garde son toit de bois et sa façade rose tournée vers la vallée."),
+              ("hameau", (0.05, 0.42, 0.6, 0.98), "LE VILLAGE ET LE VILLARD", "Granges de mélèze, balcons sculptés, bassins de pierre et four commun racontent la vie de la montagne.")]
+    for k, (picture, frame, title, words) in enumerate(column):
+        y = 0.5 + k * 0.245
+        pen.picture(view(picture), 0.012, y, 0.27, 0.225, frame)
+        pen.box(0.262, y + 0.03, 0.045, 0.006, GOLD)
+        pen.text(0.31, y + 0.034, title, "posterbold", 0.045, GOLD, "left", 0.001)
+        pen.paragraph(0.31, y + 0.076, 0.47 if k < 2 else 0.4, words, "medium", 0.0205, GREY)
+    # Nature.
+    for y, picture, frame, title, words in ((0.5, "croix", (0.3, 0.38, 0.7, 0.9), "LA CROIX DE FEISSONS", "Un belvédère au bord de la falaise : la vallée des Doron, Moûtiers et les sommets de la Vanoise."),
+                                            (0.745, "vallee", (0.1, 0.18, 0.9, 0.85), "FORÊTS ET PRAIRIES", "Épicéas et mélèzes couvrent le versant ; les prés de fauche fleurissent dès la fonte des neiges.")):
+        pen.picture(view(picture), 1.03, y, 0.27, 0.225, frame)
+        pen.box(1.28, y + 0.03, 0.045, 0.006, GOLD)
+        pen.text(1.33, y + 0.034, title, "posterbold", 0.045, GOLD, "left", 0.001)
+        pen.paragraph(1.33, y + 0.076, 0.56, words, "medium", 0.0205, GREY)
+    pen.shape([(0.74, 1.24), (1.0, 0.8), (1.24, 0.99), (1.24, 1.24)], GREEN)
+    pen.text(1.03, 0.925, "LA PIERRE", "posterbold", 0.056, "#ffffff", track=0.002)
+    pen.text(1.03, 0.98, "À CUPULES", "posterbold", 0.056, "#ffffff", track=0.002)
+    for k, words in enumerate(("Un rocher creusé de coupes", "par la main de l'homme, dans", "une clairière de la forêt.")):
+        pen.text(1.22, 1.065 + k * 0.034, words, "medium", 0.0205, "#ffffff", "right")
+    pen.picture(view("cupules"), 1.25, 0.99, 0.68, 0.25, (0.2, 0.3, 0.85, 0.72))
+
+
+def relief(box, size):
+    """Shaded relief of `box` (x0, z0, x1, z1, metres of the scene) from the terrain grids, and the way to place a point on it."""
+    sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/review")]
+    here = os.getcwd()
+    os.chdir(ROOT / "tools/review")
+    from common import geography, ground
+    x0, z0, x1, z1 = box
+    w, h = size[0] // 6, size[1] // 6
+    level = np.array([[ground(x, z) for x in np.linspace(x0, x1, w)] for z in np.linspace(z0, z1, h)])
+    roads = geography()["roads"]
+    os.chdir(here)
+    level = gaussian_filter(level, 1.4)
+    dz, dx = np.gradient(level, (z1 - z0) / h, (x1 - x0) / w)
+    n = np.sqrt(dx * dx + dz * dz + 1)
+    light = np.clip((0.55 * dx + 0.45 * dz + 0.72) / n, 0, 1.2)
+    lines = np.abs((level / 25) % 1 - 0.5) > 0.5 - 0.035 * np.maximum(1, n * 1.2)
+    shade = Image.fromarray((np.clip(0.62 + 0.42 * light, 0, 1.1) * 220 - lines * 12).clip(0, 255).astype(np.uint8))
+    return shade.resize(size, Image.BICUBIC), roads
+
+
+def trail_map(pen, x, y, w, h, box, tint, routes):
+    """Map of the paths round the village: relief, ways of the IGN, and the marked loops."""
+    size = (round(w * pen.scale), round(h * pen.scale))
+    shade, roads = relief(box, size)
+    grey = np.asarray(shade, np.float32)[..., None] / 205
+    base = np.array(Image.new("RGB", (1, 1), tint).getpixel((0, 0)), np.float32)
+    pen.image.paste(Image.fromarray((base * grey).clip(0, 255).astype(np.uint8)), (round(x * pen.scale), round(y * pen.scale)))
+    pen.draw = ImageDraw.Draw(pen.image)
+    x0, z0, x1, z1 = box
+    at = lambda px, pz: (x + (px - x0) / (x1 - x0) * w, y + (pz - z0) / (z1 - z0) * h)
+    inside = lambda p: x < p[0] < x + w and y < p[1] < y + h
+    for _kind, wide, points, _name in roads:
+        run = []
+        for p in [*points, None]:
+            q = p and at(p[0], p[1])
+            if q and inside(q):
+                run.append(q)
+                continue
+            if len(run) > 1:
+                pen.line(run, "#f6f4e6" if wide > 2 else "#e6e8c8", 0.0055 if wide > 3 else 0.0034)
+            run = []
+    for shade_, stops in routes:
+        for path in stops:
+            points = [at(*p) for p in path]
+            pen.line(points, shade_, 0.0085)
+    return at
+
+
+def way(places):
+    """Shortest way along the drawn roads and tracks through `places`."""
+    import heapq
+    sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/review")]
+    from common import geography
+    links, key = {}, lambda p: (round(p[0] / 6), round(p[1] / 6))
+    spot = {}
+    for _k, wide, points, _n in geography()["roads"]:
+        for p, q in zip(points, points[1:]):
+            a, b, d = key(p), key(q), math.dist(p[:2], q[:2])
+            spot.setdefault(a, p[:2]), spot.setdefault(b, q[:2])
+            links.setdefault(a, []).append((b, d)), links.setdefault(b, []).append((a, d))
+    near = lambda p: min(spot, key=lambda k: math.dist(spot[k], p))
+    whole = []
+    for start, goal in zip(places, places[1:]):
+        a, b = near(start), near(goal)
+        best, queue, before = {a: 0}, [(0, a)], {}
+        while queue:
+            d, k = heapq.heappop(queue)
+            if k == b:
+                break
+            for n, step in links[k]:
+                if d + step < best.get(n, 1e9):
+                    best[n], before[n] = d + step, k
+                    heapq.heappush(queue, (d + step, n))
+        path = [b]
+        while path[-1] != a and path[-1] in before:
+            path.append(before[path[-1]])
+        whole.append([spot[k] for k in reversed(path)])
+    return whole
+
+
+VILLAGE, CROSS, CUPULES, CHAPEL, VILLARD = (0, 0), (-487, -680), (-1254, -365), (-43, -522), (-44, 262)
+LOOPS = [("BOUCLE DE LA PIERRE À CUPULES", "#c2417c", (VILLAGE, CUPULES)), ("BOUCLE DE LA CROIX DE FEISSONS", "#40356f", (VILLAGE, CHAPEL, CROSS)),
+         ("PRÉ BENOÎT", "#5b3f8c", None), ("COL DU PARCHET", "#3b4a7d", None), ("LE VILLARD", "#c0392f", (VILLAGE, VILLARD))]
+
+
+def ways():
+    return [(shade, way(places)) for _t, shade, places in LOOPS if places]
+
+
+def flag(pen, at, place, name, below=False):
+    x, y = at(*place)
+    pen.disc(x, y, 0.0125, "#ffffff")
+    pen.disc(x, y, 0.0085, "#c0392f")
+    pen.text(x, y + (0.034 if below else -0.034), name, "bold", 0.0225, "#2f3a1d")
+
+
+@board("infoTrails", 1.58, 1.24, 860)
+def _(pen):
+    heading(pen, 1.58)
+    pen.picture(view("vallee"), 0.93, 0, 0.65, 0.36, (0, 0.05, 1, 0.8), [(0.93, 0.36), (1.2, 0), (1.58, 0), (1.58, 0.36)])
+    at = trail_map(pen, 0.47, 0.36, 1.11, 0.88, (-1650, -1130, 760, 780), "#a7c95a", ways())
+    for place, name, below in ((CROSS, "Croix de Feissons", False), (CUPULES, "Pierre à cupules", True), (CHAPEL, "Chapelle St-Joseph", False), (VILLARD, "Le Villard", True)):
+        flag(pen, at, place, name, below)
+    x, y = at(*VILLAGE)
+    pen.box(x - 0.17, y - 0.022, 0.34, 0.044, "#ffffff", 0.006)
+    pen.text(x, y, "Feissons-sur-Salins", "bold", 0.028, "#a02a2a")
+    pen.box(0, 0.36, 0.47, 0.88, "#edeef2")
+    notes = ("À travers la forêt, jusqu'au rocher gravé de sa clairière.", "Montée régulière vers le belvédère et sa table.", "Variante par les prés d'altitude.", "Variante pour bons marcheurs.", "Descente facile au hameau et à sa chapelle.")
+    for k, ((title, shade, _p), words) in enumerate(zip(LOOPS, notes)):
+        y = 0.4 + k * 0.166
+        pen.box(0.012, y - 0.016, 0.075, 0.032, shade, 0.004)
+        pen.text(0.0495, y, str(k + 1), "bold", 0.026, "#ffffff")
+        pen.text(0.1, y, title, "posterbold", 0.045, shade, "left", 0.001, fit=0.35)
+        pen.paragraph(0.1, y + 0.045, 0.35, words, "medium", 0.0205, "#44474f")
+
+
+@board("trailsJovet", 1.55, 1.05, 760)
+def _(pen):
+    pen.fill("#d8d5cb")
+    pen.text(0.06, 0.07, "LES SENTIERS DU JOVET", "italic", 0.068, "#4b4b49", "left", 0.004)
+    pen.text(0.06, 0.135, "Feissons-sur-Salins, Montagny, Notre-Dame-du-Pré et Saint-Marcel", "medium", 0.0245, "#55554f", "left")
+    at = trail_map(pen, 0.045, 0.175, 1.46, 0.83, (-2050, -1230, 1050, 530), "#e2e4c4", ways())
+    for place, name, below in ((CROSS, "Croix de Feissons", False), (CUPULES, "Pierre à cupules", True), (CHAPEL, "Chapelle St-Joseph", False), (VILLARD, "Le Villard", True)):
+        flag(pen, at, place, name, below)
+    x, y = at(*VILLAGE)
+    pen.box(x - 0.17, y - 0.022, 0.34, 0.044, "#f8f7f0", 0.006)
+    pen.text(x, y, "Feissons-sur-Salins", "bold", 0.028, "#a02a2a")
+
+
+@board("salleParoissiale", 0.96, 0.24, 620)
+def _(pen):
+    pen.grain("#6d4a39", 3, 0.2)
+    pen.text(0.48, 0.12, "SALLE PAROISSIALE", "hand", 0.092, "#2a1710", track=0.006, fit=0.86)
+
+
+# ------------------------------------------------------------------------------------- Street names, numbers, arrows
+def street(name, first, second):
+    @board(name, 0.44, 0.25, 760)
+    def _(pen):
+        pen.box(0, 0, 0.44, 0.25, "#4f2e24", 0.016)
+        pen.text(0.22, 0.07, first, "medium", 0.05, "#efe9df")
+        pen.text(0.22, 0.137, second, "medium", 0.061, "#efe9df", fit=0.39)
+        pen.line([(0.03, 0.193), (0.12, 0.187), (0.22, 0.185), (0.32, 0.187), (0.41, 0.193)], "#b9473a", 0.0035)
+        pen.text(0.22, 0.217, "Feissons-sur-Salins", "medium", 0.02, "#d9cfc2")
+
+
+street("rueAncienFour", "Rue de", "l'Ancien Four")
+street("rueCarroz", "Rue du", "Carroz")
+street("rueCondamines", "Rue des", "Condamines")
+street("monteeCossaire", "Montée du", "Cossaire")
+street("monteeSalette", "Montée de", "la Salette")
+street("ruePrairie", "Rue", "Prairie de la Ville")
+for digits in ("2", "28", "146", "470"):
+    board(f"number{digits}", 0.18, 0.14, 560)(lambda pen, digits=digits: number(pen, digits))
+
+
+def arrow_board(pen, lines, size, tint="#5d3526"):
+    """Brown arrow to the left with its lines."""
+    w, h = pen.wide, pen.high
+    pen.shape([(0, h / 2), (h * 0.3, 0), (w, 0), (w, h), (h * 0.3, h)], tint)
+    for k, words in enumerate(lines):
+        pen.text(h * 0.3 + (w - h * 0.3) / 2, h * (k + 0.5) / len(lines) + h * 0.03 * (1 - 2 * k / max(1, len(lines) - 1)) * (len(lines) > 1), words, "arialbold", size, "#e9e2d4", fit=w - h * 0.42)
+
+
+@board("arrowHamlets", 0.62, 0.36, 640)
+def _(pen):
+    arrow_board(pen, ("CROIX DE FEISSONS", "PRÉ BENOÎT", "GRAND PRÉ", "MONTJOVET"), 0.05)
+
+
+@board("arrowHall", 1.24, 0.19, 560)
+def _(pen):
+    pen.fill("#5d3526")
+    pen.text(0.62, 0.095, "SALLE POLYVALENTE – ÉGLISE", "arialbold", 0.082, "#e9e2d4", fit=1.14)
+
+
+@board("boardHamlets", 0.84, 0.48, 560)
+def _(pen):
+    pen.fill("#5d3526")
+    for k, words in enumerate(("CROIX DE FEISSONS", "PRÉ BENOÎT", "GRAND PRÉ", "MONTJOVET")):
+        pen.text(0.045, 0.075 + k * 0.11, words, "arialbold", 0.073, "#e9e2d4", "left")
+
+
+@board("chevronLeft", 0.2, 0.2, 420)
+def _(pen):
+    pen.fill("#9c1d22")
+    pen.shape([(0.036, 0.1), (0.16, 0.044), (0.124, 0.1), (0.16, 0.156)], "#f0ede6")
+
+
+@board("chevronRight", 0.24, 0.24, 420)
+def _(pen):
+    pen.fill("#b5242a")
+    pen.shape([(0.2, 0.12), (0.055, 0.054), (0.098, 0.12), (0.055, 0.186)], "#f0ede6")
+
+
+@board("yodineArrow", 0.78, 0.19, 640)
+def _(pen):
+    arrow_board(pen, ("CHALET de la YODINE",), 0.074, "#8d4527")
+
+
+@board("oneKilometre", 0.26, 0.12, 560)
+def _(pen):
+    pen.fill("#8d4527")
+    pen.text(0.13, 0.06, "1 km", "arialbold", 0.082, "#f0eadf")
+
+
+@board("noEntry", 0.14, 0.14, 420)
+def _(pen):
+    pen.disc(0.07, 0.07, 0.069, "#c0262d")
+    pen.box(0.026, 0.057, 0.088, 0.026, "#f4f2ee")
+
+
+# -------------------------------------------------------------------------------------------------- Town and Villard
+@board("garageCommunal", 1.5, 0.62, 340)
+def _(pen):
+    """Letters alone, painted on the boards of the door."""
+    pen.text(0.75, 0.16, "GARAGE COMMUNAL", "arialbold", 0.125, "#e6e0d4", fit=1.42)
+    pen.text(0.75, 0.46, "STATIONNEMENT INTERDIT", "arialbold", 0.105, "#e6e0d4", fit=1.46)
+
+
+@board("parkingGites", 0.34, 0.42, 560)
+def _(pen):
+    pen.grain("#a9663f", 8, 0.1)
+    for k, words in enumerate(("PARKING", "RÉSERVÉ", "AUX", "GÎTES")):
+        pen.text(0.17, 0.066 + k * 0.096, words, "arialbold", 0.064, "#432314", fit=0.3)
+
+
+@board("driveGently", 0.76, 0.96, 420)
+def _(pen):
+    pen.fill("#efede6")
+    pen.box(0.012, 0.012, 0.736, 0.936, None, 0.01, "#b5402f", 0.016)
+    pen.text(0.38, 0.115, "ROULEZ GENTIMENT", "arialbold", 0.072, "#2b2b2d", fit=0.64)
+    pen.text(0.38, 0.85, "POUR LES PETITS", "arialbold", 0.072, "#2b2b2d", fit=0.64)
+    pen.box(0.05, 0.71, 0.66, 0.05, "#7fa04c", 0.01)
+    for k, tint in enumerate(("#c8372d", "#e0a526", "#4f8a3c", "#2f6fa8", "#d9772c")):
+        x, y = 0.13 + k * 0.125, 0.44 + (k % 2) * 0.05
+        for s in (-1, 1):
+            pen.line([(x + s * 0.018, y + 0.15), (x + s * 0.022, y + 0.28 - (k % 2) * 0.05)], "#3f4c63", 0.022)
+            pen.line([(x + s * 0.03, y + 0.06), (x + s * 0.062, y + 0.12)], tint, 0.016)
+        pen.box(x - 0.036, y + 0.035, 0.072, 0.13, tint, 0.014)
+        pen.disc(x, y, 0.034, "#e8b99a")
+        pen.draw.pieslice([*pen.px((x - 0.036, y - 0.04))[0], *pen.px((x + 0.036, y + 0.032))[0]], 180, 360, fill=("#5b3a24", "#caa04e", "#2d2420")[k % 3])
+
+
+@board("villardNotices", 1.3, 0.7, 480)
+def _(pen):
+    pen.fill("#4b3220")
+    def sheet(x, y, w, h, tint, title, ink="#26282c", band=None):
+        pen.box(x, y, w, h, tint)
+        if band:
+            pen.box(x, y, w, h * 0.2, band)
+        pen.text(x + w / 2, y + h * 0.1, title, "arialbold", 0.032, "#ffffff" if band else ink, fit=w * 0.86)
+        for k in range(int(h * 0.62 / 0.026)):
+            pen.box(x + w * 0.09, y + h * 0.28 + k * 0.026, w * (0.82 if k % 4 != 3 else 0.5), 0.008, "#8b8f94")
+    sheet(0.06, 0.06, 0.27, 0.36, "#f1eee6", "MAIRIE")
+    sheet(0.16, 0.34, 0.26, 0.31, "#dfe7f2", "FÊTE DU VILLAGE", band="#2f5fae")
+    sheet(0.46, 0.06, 0.33, 0.46, "#f3f1ea", "AVIS À LA POPULATION")
+    sheet(0.86, 0.08, 0.33, 0.48, "#f4efdb", "LE VILLARD", band="#4f7a3c")
+    for x, y in ((0.195, 0.07), (0.29, 0.35), (0.625, 0.07), (1.025, 0.09)):
+        pen.disc(x, y, 0.007, "#b83232")
+
+
+@board("leVillard", 0.51, 0.12, 560)
+def _(pen):
+    pen.grain("#8c7a60", 5, 0.14)
+    pen.text(0.255, 0.06, "LE VILLARD", "arialbold", 0.074, "#2f261b", track=0.004)
+
+
+@board("farmCheese", 1.08, 0.68, 480)
+def _(pen):
+    pen.fill("#59646c")
+    pen.box(0.012, 0.012, 1.056, 0.656, None, 0.02, "#d4d9db", 0.008)
+    pen.text(0.54, 0.12, "VENTE DE FROMAGE", "arialbold", 0.092, "#f6f5f0", fit=0.94)
+    pen.text(0.54, 0.235, "À LA FERME", "arialbold", 0.092, "#f6f5f0")
+    pen.shape([(0.09, 0.385), (0.2, 0.31), (0.2, 0.36), (0.34, 0.36), (0.34, 0.41), (0.2, 0.41), (0.2, 0.46)], "#e8c62c")
+    pen.text(0.68, 0.387, "MAGASIN À 100 M", "arialbold", 0.062, "#f6f5f0", fit=0.6)
+    pen.text(0.54, 0.52, "FROMAGE FERMIER", "arialbold", 0.048, "#e8c62c")
+    pen.text(0.54, 0.595, "BEAUFORT, TOMME, RACLETTE", "arialbold", 0.048, "#e8c62c", fit=0.94)
+
+
+@board("stJoseph", 0.65, 0.128, 560)
+def _(pen):
+    pen.grain("#74503a", 6, 0.12)
+    pen.text(0.325, 0.064, "ST · JOSEPH", "georgia", 0.084, "#eadcbd", track=0.004, fit=0.56)
+
+
+@board("cupules", 0.584, 0.228, 620)
+def _(pen):
+    pen.grain("#8d826f", 9, 0.16)
+    pen.shape([(0.095, 0.064), (0.145, 0.114), (0.095, 0.164), (0.045, 0.114)], "#9c4a3e")
+    pen.text(0.37, 0.075, "PIERRE", "arialbold", 0.068, "#211f19", track=0.003)
+    pen.text(0.37, 0.155, "À CUPULES", "arialbold", 0.068, "#211f19", track=0.003, fit=0.36)
+
+
+@board("lePariou", 0.6, 0.16, 520)
+def _(pen):
+    pen.grain("#a9683d", 12, 0.12)
+    pen.text(0.3, 0.08, "Le Pariou", "hand", 0.094, "#3c2113")
+
+
+@board("auFour", 1.05, 0.5, 420)
+def _(pen):
+    pen.grain("#a88c6c", 14, 0.12)
+    pen.box(0.025, 0.025, 1.0, 0.45, None, 0.02, "#4a3826", 0.01)
+    pen.text(0.525, 0.25, "Au Four", "hand", 0.22, "#3d2d1d", fit=0.86)
+
+
+@board("aparicio", 3.7, 1.15, 300)
+def _(pen):
+    pen.fill("#e4e4df")
+    pen.text(1.85, 0.47, "APARICIO CHARPENTE", "georgiaitalic", 0.34, "#26272b", fit=3.4)
+    pen.text(1.85, 0.86, "CHARPENTE - COUVERTURE - ZINGUERIE - ISOLATION - BARDAGE", "arialbold", 0.13, "#3a7049", fit=3.4)
+
+
+@board("saufPmr", 0.4, 0.17, 520)
+def _(pen):
+    pen.box(0, 0, 0.4, 0.17, "#efeeea", 0.012)
+    pen.box(0.006, 0.006, 0.388, 0.158, None, 0.01, "#1c1c1c", 0.004)
+    pen.text(0.2, 0.085, "SAUF PMR", "arialbold", 0.068, "#1c1c1c")
+
+
+@board("ecole", 0.36, 0.46, 520)
+def _(pen):
+    pen.shape([(0, 0), (0.36, 0), (0.36, 0.27), (0.18, 0.46), (0, 0.27)], "#26356e")
+    pen.shape([(0.012, 0.012), (0.348, 0.012), (0.348, 0.265), (0.18, 0.443), (0.012, 0.265)], "#eceae2")
+    for k, tint in enumerate(("#26356e", "#f4f3ee", "#b32c33")):
+        pen.box(0.105 + k * 0.05, 0.04, 0.05, 0.075, tint)
+    pen.text(0.18, 0.17, "ÉCOLE", "georgia", 0.075, "#26356e")
+    pen.text(0.18, 0.245, "RF", "georgia", 0.06, "#8d7a3e")
+
+
+@board("sundial", 1.0, 1.0, 420)
+def _(pen):
+    pen.fill("#c48c67")
+    pen.box(0.07, 0.07, 0.86, 0.86, "#244494")
+    pen.box(0.07, 0.07, 0.86, 0.86, None, 0, "#dcbd75", 0.012)
+    middle = (0.5, 0.25)
+    for k in range(13):
+        a = math.pi * (k + 0.0) / 12
+        reach = lambda r: (middle[0] - r * math.cos(a), middle[1] + r * math.sin(a))
+        scale = min(0.4 / max(1e-6, abs(math.cos(a))), 0.55 / max(1e-6, math.sin(a)))
+        pen.line([reach(0.11), reach(scale * 0.8)], "#e6cd8c", 0.005)
+        x, y = reach(scale * 0.9)
+        pen.text(x, y, ("VI", "VII", "VIII", "IX", "X", "XI", "XII", "I", "II", "III", "IV", "V", "VI")[k], "georgia", 0.045, "#f0dba8")
+    pen.disc(*middle, 0.085, "#dcb04a")
+    pen.disc(*middle, 0.06, "#eac766")
+
+
+# ------------------------------------------------------------------------------------------------------------ Sheet
+def main():
+    painted = {}
+    for name, (wide, high, density, paint) in BOARDS.items():
+        pen = Pen(wide, high, density)
+        paint(pen)
+        size = (round(wide * density), round(high * density))
+        # Colours kept under the transparent edge, or the smaller levels of the texture would darken it.
+        flat = pen.image.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+        painted[name] = spread(flat)
+    places, bottom = [], [0] * WIDTH
+    plan = {}
+    # Each board, from the highest, goes where its foot stands highest on the sheet.
+    for name in sorted(painted, key=lambda k: (-painted[k].height, -painted[k].width)):
+        w, h = painted[name].size
+        spots = [x for x in range(WIDTH - w + 1) if x == 0 or bottom[x] != bottom[x - 1]]
+        x = min(spots, key=lambda x: (max(bottom[x : x + w]), x))
+        y = max(bottom[x : x + w])
+        reach = min(WIDTH, x + w + GAP)
+        bottom[x:reach] = [y + h + GAP] * (reach - x)
+        places.append((name, x, y))
+        plan[name] = [x, y, w, h, BOARDS[name][0], BOARDS[name][1]]
+    height = math.ceil(max(bottom) / 256) * 256
+    sheet = Image.new("RGBA", (WIDTH, height), (128, 128, 128, 0))
+    for name, x, y in places:
+        image = painted[name]
+        # Border repeated round the board, against the bleeding of its neighbours.
+        half = GAP // 2
+        pad = np.pad(np.asarray(image), ((half, half), (half, half), (0, 0)), mode="edge")
+        wide = Image.fromarray(pad)
+        sheet.paste(wide, (x - half, y - half))
+    target = ROOT / "assets/textures/signs.webp"
+    sheet.save(target, quality=92, method=6, exact=True)
+    (ROOT / "src/buildings/signSheet.json").write_text(json.dumps({"size": [WIDTH, height], "boards": plan}, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(plan)} boards, {WIDTH}x{height}, {target.stat().st_size // 1024} KB")
+    if "--preview" in sys.argv:
+        back = Image.new("RGBA", sheet.size, (60, 70, 90, 255))
+        back.alpha_composite(sheet)
+        back.convert("RGB").save(sys.argv[sys.argv.index("--preview") + 1], quality=90)
+
+
+def spread(image):
+    """Fills the colour of the transparent pixels from the nearest painted ones."""
+    pixels = np.array(image)
+    if pixels[..., 3].min() > 250:
+        return image
+    _d, (i, j) = distance_transform_edt(pixels[..., 3] < 128, return_indices=True)
+    pixels[..., :3] = np.where(pixels[..., 3:] < 128, pixels[i, j, :3], pixels[..., :3])
+    return Image.fromarray(pixels)
+
+
+if __name__ == "__main__":
+    main()

@@ -78,6 +78,7 @@ import { addBuildings, createContextBuildingSystem, loadLandmarks } from "./buil
 import { extendRoofEaves } from "./buildings/roofEaves.js";
 import { insetWalls } from "./buildings/wallInsets.js";
 import { carpentryWorkshopId, carpentryWorkshopRoof, repairReconstructedRoofs, repairRoofScans } from "./buildings/roofs.js";
+import { commitSigns, loadSignSheet } from "./buildings/signBoards.js";
 import { bindFacades, preloadFacades } from "./buildings/facades/index.js";
 import { preloadFoliageImages, freezeMatrices, createTreeSystem } from "./foliage/trees.js";
 import { createBakedTreeSystem } from "./foliage/bakedTrees.js";
@@ -202,6 +203,7 @@ async function init() {
     const metadataPromise = loadMetadata();
     const payloadsPromise = loadScenePayloads();
     const archChunksPromise = Promise.all([preloadFacades(), loadLandmarks()]);
+    const signsPromise = metadataPromise.then(() => loadSignSheet(quality.groundLayers ? 4096 : 2048));
     await phaseStep("decompression", true);
     const {
       geo,
@@ -450,6 +452,8 @@ async function init() {
     }
 
     await phaseStep("assemblage");
+    await signsPromise;
+    commitSigns();
     const { windows, fixtures } = takeWindows();
     const { openings, alone } = setWindowsBack(batches, windows, fixtures);
     if (batches.leafCards) coverWithLeaves(batches.hedge, batches.leafCards);

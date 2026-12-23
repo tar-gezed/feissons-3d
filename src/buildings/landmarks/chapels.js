@@ -1,5 +1,6 @@
 import { color, mix } from "../../core/utils.js";
-import { archFace, ball, beam, bottomTri, box, facadePanel, faceToward, fixtureBox, flowerBox, groundPolygon, profile, sign, topTri } from "../primitives.js";
+import { archFace, ball, beam, bottomTri, box, facadePanel, faceToward, fixtureBox, flowerBox, groundPolygon, profile, topTri } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { getBuildingContext } from "../context.js";
 
 export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
@@ -24,15 +25,7 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
   fixtureBox(e, "timber", m + 1.95, y + 1.26, 0.09, 0.3, 0.36, 0.155, 0xa38b68);
   fixtureBox(e, "glass", m + 1.95, y + 1.26, 0.18, 0.215, 0.255, 0.028, 0x96a0a0);
   fixtureBox(e, "timber", m, y + 2.23, 0.13, 0.67, 0.15, 0.048, 0x8b6045);
-  sign(e, m, y + 2.23, 0.157, 0.65, 0.128, (ctx2d, W, H) => {
-    ctx2d.fillStyle = "#825c42";
-    ctx2d.fillRect(0, 0, W, H);
-    ctx2d.fillStyle = "#f3e6c9";
-    ctx2d.textAlign = "center";
-    ctx2d.textBaseline = "middle";
-    ctx2d.font = "600 139px Georgia";
-    ctx2d.fillText("ST·JOSEPH", W / 2, H * 0.52, W * 0.92);
-  });
+  signBoard("stJoseph", e, m, y + 2.23, 0.157);
 
   // The surveyed forecourt uses the same terrain surface mask as the village roads.
   fixtureBox(e, "timber", m, y + 3.39, 0.14, 0.4, 0.72, 0.065, 0x5d4a3b);

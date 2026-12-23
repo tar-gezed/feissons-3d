@@ -1,7 +1,8 @@
 import { color } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
 import { boardWall, closedShutters, plankGuard } from "../facades/helpers.js";
-import { ball, beam, box, fixtureBox, openGlazing, panelDoor, pottedFlowers, segment, setDoor, sign, windowFrame } from "../primitives.js";
+import { ball, beam, box, fixtureBox, openGlazing, panelDoor, pottedFlowers, segment, setDoor, windowFrame } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 
 const HOUSE = "BATIMENT0000000216583896";
@@ -64,13 +65,7 @@ function westWall() {
   windowFrame(lane,7.1,55.3,.38,.62,color(0x4a3a30),false);
   setDoor(lane,6.1,yard(6.1),.8,1.85,color(0x5b5147));
   // Painted by hand on the boards of the door (l5l04WEE).
-  sign(lane, 1.7, sill1 + 1.62, DOOR_FACE, 1.5, 0.62, (ctx, W, H) => {
-    ctx.fillStyle = "#e6e0d4";
-    ctx.textAlign = "center";
-    ctx.font = "500 50px Arial";
-    ctx.fillText("GARAGE COMMUNAL", W * 0.5, H * 0.3, W * 0.82);
-    ctx.fillText("STATIONNEMENT INTERDIT", W * 0.5, H * 0.82, W * 0.96);
-  }, true);
+  signBoard("garageCommunal", lane, 1.7, sill1 + 1.62, DOOR_FACE);
 }
 
 /** Lane side (MRh4PN, b4DaA_LM): boards under the ridge, windows, board of the parking, number. */
@@ -85,23 +80,8 @@ function northWall() {
   for (const u of [5.2, 2.95]) openGlazing(north, u, 58.02, 1.04, 0.72, frame);
   windowFrame(north, 5.4, 60.15, 0.62, 0.86, color(frame), false);
   windowFrame(north, 13.65, 58.02, 0.46, 0.74, color(frame), false);
-  sign(north, 9.95, 57.22, 0.035, 0.34, 0.42, (ctx, W, H) => {
-    ctx.fillStyle = "#a9663f";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#4a2718";
-    ctx.textAlign = "center";
-    ctx.font = "600 50px Arial";
-    ["PARKING", "RÉSERVÉ", "AUX", "GÎTES"].forEach((line, i) => ctx.fillText(line, W / 2, 60 + i * 60, W - 40));
-  });
-  sign(north, 15.12, 58.02, 0.03, 0.17, 0.13, (ctx, W, H) => {
-    ctx.fillStyle = "#6b3a2a";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#f1ece2";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "600 170px Arial";
-    ctx.fillText("28", W / 2, H / 2 + 10);
-  });
+  signBoard("parkingGites", north, 9.95, 57.22, 0.035, { thick: 0.02 });
+  signBoard("number28", north, 15.12, 58.02, 0.03);
   // Windows of the tall volume above that roof.
   const upper = segment([-56.4, 23.74], [-42.22, 15.62], 1);
   windowFrame(upper, 5.0, 63.0, 0.8, 1.1, color(frame), false);
@@ -184,30 +164,7 @@ function slowDownSign() {
   beam("zinc", [x, foot - 0.1, z], [x, foot + 2.86, z], 0.025, 0xb4b8ba, true);
   fixtureBox(panel, "paint", panel.len / 2, foot + 2.4, face * 0.04, 0.76, 0.96, 0.02, 0xd8d8d4);
   const turned = face > 0 ? panel : segment([x - 0.12, z + 0.36], [x + 0.12, z - 0.36], 1);
-  sign(turned, turned.len / 2, foot + 2.4, 0.058, 0.76, 0.96, (ctx, W, H) => {
-    ctx.fillStyle = "#f1efe8";
-    ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = "#b5402f";
-    ctx.lineWidth = 9;
-    ctx.strokeRect(6, 5, W - 12, H - 10);
-    ctx.fillStyle = "#2b2b2d";
-    ctx.textAlign = "center";
-    ctx.font = "600 34px Arial";
-    ctx.fillText("ROULEZ GENTIMENT", W / 2, 44, W - 60);
-    ctx.fillText("POUR LES PETITS", W / 2, 236, W - 60);
-    ["#c8372d", "#e0a526", "#4f8a3c", "#2f6fa8", "#d9772c"].forEach((tint, i) => {
-      const cx = 90 + i * 84, cy = 96 + (i % 2) * 22;
-      ctx.fillStyle = tint;
-      ctx.fillRect(cx - 20, cy + 12, 40, 44);
-      ctx.fillStyle = "#e8b99a";
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 20, 12, 0, 0, 7);
-      ctx.fill();
-      ctx.fillStyle = "#3a3f58";
-      ctx.fillRect(cx - 17, cy + 56, 12, 26);
-      ctx.fillRect(cx + 5, cy + 56, 12, 26);
-    });
-  });
+  signBoard("driveGently", turned, turned.len / 2, foot + 2.4, 0.058);
 }
 
 /** 129: the old presbytery, now flats, the municipal garage and the lodgings. */

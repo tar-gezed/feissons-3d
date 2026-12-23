@@ -4,7 +4,8 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { TERRACE } from "../../world/terraceChalet.js";
 import { getBuildingContext } from "../context.js";
-import { beam, facadePanel, fixtureBox, flowerBox, polygonSurface, roofProfileShape, segment, textSign } from "../primitives.js";
+import { beam, facadePanel, fixtureBox, flowerBox, polygonSurface, roofProfileShape, segment } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { roofStack, roofWindow, solarPanels } from "../roofFittings.js";
 
 // u along the front from the ridge side to the terrace, v towards the road.
@@ -65,7 +66,7 @@ function chalet() {
   const under = (u) => 64.7 - Math.max(0.49 * Math.abs(u - 5.02), 0) - 0.36;
   for (const u of [1.05, 2.9, 5.02, 7.1, 8.95]) beam("timber", e.at(s(u), under(u), -0.05), e.at(s(u), under(u) - 0.03, u === 5.02 ? 0.85 : 1.3), 0.13, 0x7a4c36, true);
   beam("timber", e.at(s(5.02), LOFT, 0.8), e.at(s(5.02), under(5.02) - 0.1, 0.8), 0.11, WOOD);
-  textSign(e, s(8.72), 61.9, 0.05, 1.05, 0.5, "Au Four", "#4a3826", "#c3a983");
+  signBoard("auFour", e, s(8.72), 61.9, 0.05, { thick: 0.025 });
 }
 
 /** Boards of the terrace, upright between two points at the deck level. */
@@ -77,7 +78,7 @@ function boards(from, to, level, tone = 0xa58b72) {
 }
 
 function terrace() {
-  const { batches } = getBuildingContext(), corner = plan(EAST, FRONT), Z = -9.4, GITE = -6.29, back = -18, white = color(WHITE);
+  const { batches } = getBuildingContext(), corner = plan(EAST, FRONT), Z = -9.4, GITE = -5.72, back = -18, white = color(WHITE);
   const door = [-9.3, -6.55], high = 58.98, parapet = TERRACE + 0.75;
   // White wall from the chalet to the garage, then the front of the garage around its door.
   const link = segment(corner, [door[0], Z], -1), front = segment([door[0], Z], [GITE, Z], -1), foot = (e, u) => { const [x, , z] = e.at(u, 0, 0.2); return ground(x, z); };
@@ -101,13 +102,14 @@ function terrace() {
   facadePanel(end, "stone", 0, end.len, TERRACE - 0.1, TERRACE - 0.1, rise, rise, color(0xa7a196));
   polygonSurface([[side(back), back], [GITE, back], [GITE, back - 0.35], [side(back - 0.35), back - 0.35]], batches.plaster, color(0xa7a196), () => rise);
   // Concrete landing before the terrace, at the head of the stair along the gite.
-  const x0 = -8.3, x1 = -6.2, z1 = -8.02, slab = [[x0, Z], [x1, Z], [x1, z1], [x0, z1]], grey = color(GREY);
+  const x0 = -8.3, x1 = -7, z1 = -8.02, slab = [[x0, Z], [x1, Z], [x1, z1], [x0, z1]], grey = color(GREY);
   polygonSurface(slab, batches.plaster, grey, () => TERRACE + 0.004);
   polygonSurface(slab, batches.plaster, grey, () => TERRACE - 0.2, true);
   for (const [p, q, o] of [[slab[3], slab[2], -1], [slab[0], slab[3], -1]]) { const e = segment(p, q, o); facadePanel(e, "plaster", 0, e.len, TERRACE - 0.2, TERRACE - 0.2, TERRACE + 0.004, TERRACE + 0.004, grey); }
   boards([x0, z1 + 0.03], [x1, z1 + 0.03], TERRACE);
   boards([x0 - 0.02, Z], [x0 - 0.02, z1], TERRACE);
   boards([door[0], Z + 0.05], [x0, Z + 0.05], TERRACE);
+  boards([x1, Z + 0.05], [GITE, Z + 0.05], TERRACE);
 }
 
 /** Stacks, roof windows and solar panels of both roofs, from the PCRS (plan) and the LiDAR (tops). */

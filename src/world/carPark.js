@@ -14,6 +14,8 @@ export const carParkEdits = [
   // Reserved bay beside the school, level up to its walls.
   { width: 3.4, feather: 0.4, points: [[-38.6, 9.8, 55.4], [-37.5, 13.2, 55.3]] },
   { width: 2.2, feather: 0.12, points: [[-40.9, 10.2, 55.4], [-38.5, 14.6, 55.3], [-37.0, 13.9, 55.3]] },
+  // Bank at the foot of those walls, on their outer side: it starts under them, half a metre wide.
+  { width: 0.5, feather: 0.02, points: [[-42.42, 10.45, 55.3], [-41.73, 11.65, 55.05], [-40.88, 13.14, 54.65], [-39.75, 15.1, 54.15], [-39.03, 16.37, 53.8], [-37.58, 15.59, 54.05], [-36.16, 14.83, 54.6]] },
   // Garden of 7 and landing of the stair, held by the walls.
   { width: 2.6, feather: 0.7, points: [[-57, 38.9, 52.9], [-54, 37.6, 52.9], [-51.2, 36.3, 52.75], [-49.4, 35.4, 52.6]] },
   // Lawn at the level of the low wall.

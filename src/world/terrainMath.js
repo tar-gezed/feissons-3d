@@ -6,6 +6,7 @@ import { bendCornerEdits } from "./bendCorner.js";
 import { stepChaletEdits } from "./stepChalet.js";
 import { garageTerraceEdits } from "./garageTerrace.js";
 import { chaletDriveEdits, chaletDrivePatches } from "./chaletDrive.js";
+import { fireStationEdits } from "./fireStation.js";
 import { terraceChaletEdits, terraceChaletPatches } from "./terraceChalet.js";
 import { condaminesEdits, condaminesPatches } from "./condamines.js";
 import { slopeHouseEdits, slopeHousePatches } from "./slopeHouse.js";
@@ -366,6 +367,7 @@ export const terrainEdits = [
   ...laneRowEdits,
   ...terraceChaletEdits,
   ...chaletDriveEdits,
+  ...fireStationEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
   { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
 ];
@@ -392,7 +394,7 @@ export function addDerivedTerrainPatches(geo) {
 /** Finer grids where walls hold steps that the 50 cm survey cannot follow: box on its 50 cm lines, cell. */
 export const finePatches = [
   ["roadsideCarPark", [-58, 32, -30, 42.5], 0.2],
-  ["roadsideSchoolBay", [-44, 8, -34, 18], 0.2],
+  ["roadsideSchoolBay", [-44, 8, -34, 18], 0.1],
   ["roadsideRockWall", [-64.5, 0, -48.5, 14], 0.2],
   ["roadsideGardenWall", [113.5, -11, 132, 6], 0.2],
   ["roadsideCouventBend", [-76, 35.5, -50.4, 50.7], 0.2],

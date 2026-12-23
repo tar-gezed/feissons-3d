@@ -7,7 +7,8 @@ import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
-import { beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, panelDoor, polygonSurface, segment, setDoor, textSign } from "../primitives.js";
+import { beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, panelDoor, polygonSurface, segment, setDoor } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { roofStack, roofWindow } from "../roofFittings.js";
 import { rubbleWall } from "../stonework.js";
 import { weatheredBoards } from "../weatheredBoards.js";
@@ -100,7 +101,7 @@ function whiteHouse() {
   }
   beam("paint", e.at(u, 56.72, 0.03), e.at(u, 56.72, 0.24), 0.022, 0x33383a);
   fixtureBox(e, "paint", u, 56.5, 0.24, 0.17, 0.3, 0.17, 0x596061);
-  textSign(e, 2.43, 56.28, 0.03, 0.6, 0.16, "Le Pariou", "#4a2a18", "#c07a48");
+  signBoard("lePariou", e, 2.43, 56.28, 0.12, { thick: 0.02 });
   fixtureBox(e, "paint", 6.65, 55.82, 0.03, 0.48, 0.48, 0.04, 0xcfccc2);
   // Low wall that holds the bank beside the ramp, letter box on its post.
   rubbleWall([[-78.4, 33.42], [-76.7, 33.3]], { width: 0.34, shade: 0xa39e92, seed: 60, topAt: (x) => mix(54.42, 54.1, (x + 78.4) / 1.7) });

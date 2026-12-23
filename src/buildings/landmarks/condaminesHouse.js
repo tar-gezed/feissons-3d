@@ -8,7 +8,8 @@ import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
-import { beam, box, facadePanel, fixtureBox, object, polygonSurface, segment, setDoor, textSign } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, object, polygonSurface, segment, setDoor } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { roofStack } from "../roofFittings.js";
 import { rubbleWall } from "../stonework.js";
 
@@ -196,7 +197,7 @@ function terrace(plank) {
   // Rubble wall towards the letter boxes, its concrete coping and the street name.
   rubbleWall([[-111.95, -119.6], [-112.02, -117.45]], { width: 0.46, shade: 0xb9b2a2, cap: 0xa8a498, seed: 16, topAt: () => 83.8 });
   const face = segment([-112.27, -117.2], [-111.77, -117.2], -1);
-  textSign(face, 0.25, 83.05, 0.1, 0.62, 0.4, "Rue des Condamines", "#efe6dc", "#7d4632");
+  signBoard("rueCondamines", face, 0.25, 83.05, 0.1, { thick: 0.02 });
   const lane = segment([-111.68, -121.2], [-111.64, -122.0], -1), box0 = foot(lane, 0.4);
   fixtureBox(lane, "paint", 0.4, box0 + 0.95, 0.2, 0.72, 1.3, 0.3, 0xc9c5b2);
   fixtureBox(lane, "plaster", 0.4, box0 + 0.1, 0.2, 0.5, 0.5, 0.22, CONCRETE);

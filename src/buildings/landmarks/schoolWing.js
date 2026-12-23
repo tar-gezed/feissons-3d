@@ -6,7 +6,8 @@ import { getBuildingContext } from "../context.js";
 import { BAY_WALL } from "../../world/carPark.js";
 import { pierceWall } from "../openings.js";
 import { flag } from "./townHall.js";
-import { beam, box, facadePanel, fixtureBox, groundPolygon, polygonSurface, roofSurface, segment, textSign } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, groundPolygon, polygonSurface, roofSurface, segment } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 
 const DECK = 55.5, LARCH = 0xd48e60, WEATHERED = 0x9c9385, GALVANISED = 0xb4babb, CONCRETE = 0xcac7bd;
 /** Valley edge of the terrace, from the school to the east corner. */
@@ -117,11 +118,10 @@ function reservedBay() {
       fixtureBox(e, "timber", u, top(u) + 0.5 + r * 0.008, d, 0.095, 0.96, 0.025, [0x8f877b, 0x837b6f, 0x978f83, 0x7c7468, 0x8a8276][r]);
     }
   }
-  const sign = segment(BAY_WALL[1], BAY_WALL[2], 1), u = sign.len * 0.45, y = 56.55;
-  beam("zinc", sign.at(u, 55.7, 0.12), sign.at(u, y + 0.28, 0.12), 0.022, GALVANISED, true);
-  for (const [r, off, tone] of [[0.23, 0.15, 0xb8302c], [0.185, 0.158, 0x2c4f9e]]) beam("paint", sign.at(u, y, off - 0.012), sign.at(u, y, off), r, tone, true);
-  for (const s of [-1, 1]) beam("paint", sign.at(u - 0.13, y - s * 0.13, 0.166), sign.at(u + 0.13, y + s * 0.13, 0.166), 0.03, 0xb8302c, false, 0.006);
-  textSign(sign, u, y - 0.36, 0.15, 0.4, 0.17, "SAUF PMR", "#1c1c1c", "#f0efe9");
+  const post = segment(BAY_WALL[1], BAY_WALL[2], 1), u = post.len * 0.45, y = 56.95;
+  beam("zinc", post.at(u, 55.5, 0.27), post.at(u, y + 0.28, 0.27), 0.022, GALVANISED, true);
+  signBoard("noParking", post, u, y, 0.3, { scale: 0.77, rear: 0x8f9596 });
+  signBoard("saufPmr", post, u, y - 0.36, 0.3, { rear: 0x8f9596 });
   // Wheelchair, painted flat; the driver reads it from the street.
   paintedWheelchair([-39.75, 11.55], 0.86, 0.5);
   const [gx, gz] = [-37.2, 9.75], g = 0.24;
@@ -291,7 +291,7 @@ export function addSchoolWing(roof, hall) {
 
   // School shield and its two flags.
   const shield = from(2.75);
-  textSign(west, shield, 57.3, 0.075, 0.36, 0.46, "École", "#26356e", "#eceae2");
+  signBoard("ecole", west, shield, 57.3, 0.075);
   flag(west, [shield + 0.04, 57.4, 0.09], [shield + 0.16, 58.22, 0.27], [0x2b459a, 0xe8e6df, 0xc23a3a], false);
   flag(west, [shield - 0.04, 57.4, 0.09], [shield - 0.14, 58.24, 0.27], [0x27449a], true);
   reservedBay();

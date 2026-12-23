@@ -6,9 +6,9 @@ import { assetUrl } from "../world/grids.js";
 export const groundLayersUniform = { value: null };
 
 /** Decodes an image off the main thread, colours untouched under transparent pixels. */
-export async function loadBitmap(path) {
+export async function loadBitmap(path, options = {}) {
   const blob = await fetchWithRetry(assetUrl(path), { parse: (response) => response.blob() });
-  return createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  return createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none", ...options });
 }
 
 /** One image per layer of a mipmapped sampler2DArray, uploaded without a detour through the CPU. */

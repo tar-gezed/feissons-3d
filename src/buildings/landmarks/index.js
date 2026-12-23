@@ -46,3 +46,8 @@ export { addLanternHouse } from "./lanternHouse.js";
 export { addLimeBarn } from "./limeBarn.js";
 export { addLaneRow } from "./laneRow.js";
 export { addLoftHouse } from "./loftHouse.js";
+export { addYodineHouse } from "./yodineHouse.js";
+export { addFireStation } from "./fireStation.js";
+export { addStationYard } from "./stationYard.js";
+export { addNoticeBoards } from "./noticeBoards.js";
+export { addParishRoom } from "./parishRoom.js";

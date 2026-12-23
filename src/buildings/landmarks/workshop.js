@@ -3,7 +3,8 @@
 // rectified aerial panorama DJI_0114 and on the street views 3EONzD, wyP0ru, eo8QBM and -RAmQU.
 import { color } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { beam, fixtureBox, mergedEdges, paneWindow, setDoor, sign } from "../primitives.js";
+import { beam, fixtureBox, mergedEdges, paneWindow, setDoor } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { closedShutters } from "../facades/helpers.js";
 
 const RENDER = 0xd9d8d2, BLOCKS = 0xb9b7ae, WEST_BOARDS = 0x86543a, ROAD_BOARDS = 0xb06c3f, LARCH = 0x9c5c34;
@@ -29,17 +30,7 @@ function sectionalDoor(e) {
   for (let k = 0; k < panels; k++) fixtureBox(e, "paint", middle, foot + (high * (k + 0.5)) / panels, -inset, wide, high / panels - 0.012, 0.05, 0xcfd0ca);
   for (const u of [from + 0.03, to - 0.03]) fixtureBox(e, "paint", u, foot + high / 2, -inset / 2, 0.06, high, inset + 0.05, 0xbdbdb6);
   fixtureBox(e, "timber", middle, top - 0.05, -inset / 2 + 0.03, wide, 0.1, inset + 0.06, 0x5f4433);
-  sign(e, from + 2.45, foot + high * 0.72, -inset + 0.031, 3.7, 1.15, (ctx, W, H) => {
-    ctx.fillStyle = "#e9e9e4";
-    ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#26272b";
-    ctx.font = "italic 700 84px Georgia";
-    ctx.fillText("APARICIO CHARPENTE", W / 2, H * 0.48, W - 40);
-    ctx.fillStyle = "#3f7a52";
-    ctx.font = "600 40px Arial";
-    ctx.fillText("CHARPENTE - COUVERTURE - ZINGUERIE - ISOLATION - BARDAGE", W / 2, H * 0.78, W - 40);
-  });
+  signBoard("aparicio", e, from + 2.45, foot + high * 0.72, -inset + 0.031);
 }
 
 /** Purlins under the boards of a gable: seven sawn ends that stop short of the fascia. */

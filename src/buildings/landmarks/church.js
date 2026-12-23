@@ -1,35 +1,11 @@
 import { color, mix } from "../../core/utils.js";
-import { archFace, ball, beam, box, facadePanel, faceToward, fixtureBox, profile, rectEdge, segment, sign } from "../primitives.js";
+import { archFace, ball, beam, box, facadePanel, faceToward, fixtureBox, profile, rectEdge, segment } from "../primitives.js";
+import { signBoard } from "../signBoards.js";
 import { getBuildingContext } from "../context.js";
 import { copingStones } from "../stonework.js";
 
 export function sundial(edge, w, y, side) {
-  sign(edge, w, y, 0.13, side, side, (ctx, W, H) => {
-    ctx.fillStyle = "#d39972";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#244cb7";
-    ctx.fillRect(35, 27, W - 70, H - 54);
-    ctx.strokeStyle = "#e6c97f";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(W * 0.49, 62, 55, 0.13, Math.PI * 0.88);
-    ctx.stroke();
-    ctx.strokeStyle = "#242f46";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 12; i++) {
-      ctx.beginPath();
-      ctx.moveTo(W * 0.5, 63);
-      ctx.lineTo(54 + 36 * i, 217);
-      ctx.stroke();
-      ctx.fillStyle = "#f0d1a5";
-      ctx.font = "12px Georgia";
-      ctx.fillText(i + 6, 50 + 36 * i, 235);
-    }
-    ctx.font = "14px Georgia";
-    ctx.fillStyle = "#5f2e29";
-    ctx.textAlign = "center";
-    ctx.fillText("LA VIE PASSE COMME L’OMBRE", W / 2, 20);
-  });
+  signBoard("sundial", edge, w, y, 0.13, { scale: side });
   beam("iron", edge.at(w, y + 0.12, 0.17), edge.at(w + 0.13, y + 0.36, 0.58), 0.036, 0x413a36, true);
 }
 
