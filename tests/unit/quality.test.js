@@ -409,6 +409,24 @@ describe("createQualityGovernor", () => {
     expect(gov.getStatus().activeQuality).toBe("pc-low");
   });
 
+  it("climbs back once the GPU is free again, and waits longer after a climb that failed", () => {
+    const onTierChange = vi.fn();
+    const gov = createQualityGovernor({ initialProfile: "pc-high", locked: false, onTierChange, warmupFrames: 0, cooldownFrames: 5 });
+    const run = (intervalMs, seconds) => {
+      for (let t = 0; t < seconds * 1000; t += intervalMs) gov.recordFrame({ intervalMs, renderCpuMs: 5, isContinuous: true });
+      return gov.getStatus().activeQuality;
+    };
+    expect(run(60, 1)).toBe("pc-high"); // a short hitch
+    expect(run(16.7, 2)).toBe("pc-high");
+    expect(run(60, 3)).toBe("pc-mid");
+    expect(run(16.7, 5)).toBe("pc-mid");
+    expect(run(16.7, 5)).toBe("pc-high");
+    expect(run(60, 3)).toBe("pc-mid");
+    expect(run(16.7, 11)).toBe("pc-mid");
+    expect(run(16.7, 8)).toBe("pc-high");
+    expect(run(25, 60)).toBe("pc-high"); // never above the profile of the page
+  });
+
   it("keeps a tier whose frames fit its budget", () => {
     const onTierChange = vi.fn();
     // 31 ms frames: over pc-mid's 30 ms budget, within pc-office's 36 ms.
@@ -474,13 +492,13 @@ describe("remembered fallbacks", () => {
     expect(rememberedFallback({ renderer: gpu, storage, now: DAY + 1 })).toBe("pc-office");
   });
 
-  it("forgets after 30 days or on another GPU", () => {
+  it("forgets after two days or on another GPU", () => {
     const storage = memoryStorage();
     recordFallback({ renderer: gpu, tier: "pc-mid", storage, now: 0, session: "a" });
     recordFallback({ renderer: gpu, tier: "pc-mid", storage, now: DAY, session: "b" });
     expect(rememberedFallback({ renderer: gpu, storage, now: 2 * DAY })).toBe("pc-mid");
     expect(rememberedFallback({ renderer: "NVIDIA GeForce RTX 3060", storage, now: 2 * DAY })).toBeNull();
-    expect(rememberedFallback({ renderer: gpu, storage, now: 32 * DAY })).toBeNull();
+    expect(rememberedFallback({ renderer: gpu, storage, now: 3 * DAY + 1 })).toBeNull();
   });
 
   it("survives a missing or broken storage", () => {

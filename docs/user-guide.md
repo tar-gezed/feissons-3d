@@ -68,7 +68,7 @@ Press number keys `1` through `9` (or click any preset button in the `#chrome` H
 
 ## Quality Profiles (`?quality=...`)
 
-Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatically picks an appropriate profile based on device GPU/screen hints, or can be overridden via `?quality=` (`desktop` aliases `pc-high`; `mobile` aliases `phone-low`). On desktops the GPU named by WebGL gets a throughput score ([`src/core/gpuTier.js`](../src/core/gpuTier.js), ≈ 3DMark Time Spy Graphics / 1000), corrected for the screen's pixel count, and a runtime governor steps down the ladder `pc-ultra → pc-high → pc-mid → pc-office → pc-low` if frames stay too slow:
+Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatically picks an appropriate profile based on device GPU/screen hints, or can be overridden via `?quality=` (`desktop` aliases `pc-high`; `mobile` aliases `phone-low`). On desktops the GPU named by WebGL gets a throughput score ([`src/core/gpuTier.js`](../src/core/gpuTier.js), ≈ 3DMark Time Spy Graphics / 1000), corrected for the screen's pixel count, and a runtime governor steps down the ladder `pc-ultra → pc-high → pc-mid → pc-office → pc-low` if frames stay too slow, and climbs back once they are fast again:
 
 | Profile | Target Hardware | Key Characteristics |
 |---|---|---|

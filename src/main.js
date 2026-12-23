@@ -326,12 +326,17 @@ async function init() {
     });
     const postWarmupPromise = post.warmup();
 
+    let steppedDown = 0;
     const governor = createQualityGovernor({
       initialProfile: quality.name,
       locked: isQualityLocked(),
       onTierChange: (nextProfile) => {
         applyQualityProfile(nextProfile);
-        recordFallback({ renderer: qualityDetection().renderer, tier: nextProfile.name });
+        // Only a tier that lasts is remembered: the GPU may have been busy elsewhere for a moment.
+        clearTimeout(steppedDown);
+        if (nextProfile.name !== governor.getStatus().baseQuality) {
+          steppedDown = setTimeout(() => recordFallback({ renderer: qualityDetection().renderer, tier: nextProfile.name }), 60000);
+        }
         post?.syncQuality(quality);
         treeSystem?.syncQuality(quality);
         resizeShadowMap(

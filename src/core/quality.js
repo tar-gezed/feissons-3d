@@ -503,9 +503,10 @@ export function detectQuality({
 // (resolution, shadow map sizes, antialiasing, tree distances); a page loaded in the lower profile
 // also gets its load-time settings (terrain shader, PCF taps, sun bake, forest radius). A fallback
 // is only remembered once confirmed: after two separate visits on the same GPU stepped down, the
-// following visits start at the higher of the two tiers reached, for 30 days.
-const MEMORY_KEY = "feissons-quality-fallback";
-const MEMORY_MAX_AGE = 30 * 24 * 3600 * 1000;
+// following visits start at the higher of the two tiers reached, for two days: another program may have been using the
+// GPU, and a PC should not lose its grass and its shadows for a month because of it.
+const MEMORY_KEY = "feissons-quality-step-down";
+const MEMORY_MAX_AGE = 2 * 24 * 3600 * 1000;
 const MEMORY_CONFIRMATIONS = 2;
 const sessionId = Math.random().toString(36).slice(2);
 
@@ -671,10 +672,10 @@ export function resolveAutoQuality(gl, { storage = globalThis.localStorage } = {
 // Per-tier budget of the frame-time EMA (ms) before the governor steps down. The last tier of a
 // ladder has none. pc-ultra and pc-high keep the original pc-high budget (about 38 fps).
 const GOVERNOR_BUDGETS = {
-  "pc-ultra": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
+  "pc-ultra": { budgetMs: 26, badStreakNeeded: 45, stillCpuMinMs: 22 },
   // Steps down to phone-high below about 38 fps, like pc-high (a phone that heats up).
   "phone-ultra": { budgetMs: 26, badStreakNeeded: 14, stillCpuMinMs: 24 },
-  "pc-high": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
+  "pc-high": { budgetMs: 26, badStreakNeeded: 45, stillCpuMinMs: 22 },
   "pc-mid": { budgetMs: 30, badStreakNeeded: 18, stillCpuMinMs: 26 },
   "pc-office": { budgetMs: 36, badStreakNeeded: 18, stillCpuMinMs: 30 },
   // Phones below phone-ultra aim for 30 fps or more: they step down once the EMA passes 35 ms
@@ -683,6 +684,9 @@ const GOVERNOR_BUDGETS = {
   "phone-high": { budgetMs: 35, badStreakNeeded: 14, stillCpuMinMs: 28 },
   "phone-mid": { budgetMs: 35, badStreakNeeded: 14, stillCpuMinMs: 30 },
 };
+
+// The way back up: frames under COMFORT_MS for RECOVERY_MS of movement, twice as long after each climb that failed.
+const COMFORT_MS = 19, RECOVERY_MS = 8000;
 
 // Two profiles that differ only by name render the same frame: stepping between them would gain nothing.
 function sameSettings(a, b) {
@@ -707,6 +711,17 @@ export function createQualityGovernor({
   let badStreak = 0;
   let warmupRemaining = warmupFrames;
   let cooldownRemaining = 0;
+  const left = []; // tiers left on the way down
+  let comfortMs = 0, recoveryMs = RECOVERY_MS, climbed = false;
+
+  function change(tier) {
+    activeQuality = tier;
+    emaMs = badStreak = comfortMs = 0;
+    cooldownRemaining = cooldownFrames;
+    const profile = qualityProfiles[tier];
+    onTierChange?.(profile);
+    return profile;
+  }
 
   // The next tier down that renders differently.
   function nextLowerTier() {
@@ -742,17 +757,25 @@ export function createQualityGovernor({
 
     const cfg = GOVERNOR_BUDGETS[activeQuality];
     const nextTier = nextLowerTier();
-    if (!cfg || !nextTier) return null;
+    if (!left.length && (!cfg || !nextTier)) return null;
 
     let sampleMs = null;
     if (isContinuous && intervalMs > 0 && intervalMs < maxSampleMs) {
       sampleMs = Math.max(intervalMs, renderCpuMs || 0);
-    } else if (renderCpuMs >= cfg.stillCpuMinMs && renderCpuMs < maxSampleMs) {
+    } else if (renderCpuMs >= (cfg?.stillCpuMinMs ?? Infinity) && renderCpuMs < maxSampleMs) {
       sampleMs = renderCpuMs;
     }
     if (sampleMs === null) return null;
 
     emaMs = emaMs > 0 ? emaMs * (1 - emaAlpha) + sampleMs * emaAlpha : sampleMs;
+    if (left.length && isContinuous) {
+      comfortMs = emaMs < COMFORT_MS ? comfortMs + sampleMs : 0;
+      if (comfortMs >= recoveryMs) {
+        climbed = true;
+        return change(left.pop());
+      }
+    }
+    if (!cfg || !nextTier) return null;
     if (emaMs > cfg.budgetMs) {
       badStreak++;
     } else {
@@ -760,13 +783,10 @@ export function createQualityGovernor({
     }
 
     if (badStreak >= cfg.badStreakNeeded) {
-      activeQuality = nextTier;
-      emaMs = 0;
-      badStreak = 0;
-      cooldownRemaining = cooldownFrames;
-      const profile = qualityProfiles[activeQuality];
-      onTierChange?.(profile);
-      return profile;
+      if (climbed) recoveryMs *= 2;
+      climbed = false;
+      left.push(activeQuality);
+      return change(nextTier);
     }
     return null;
   }
