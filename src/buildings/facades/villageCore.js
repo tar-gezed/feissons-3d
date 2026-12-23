@@ -431,7 +431,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       else batches.timber.quad(a,b,c,d,color(wood));
     }
 
-    const carved=piercedBaluster();
+    const carved=shapedBaluster();
     const guard=(e,a,b,y,d)=>{
       const width=b-a,count=Math.max(1,Math.round(width/.236));
       beam("timber",e.at(a,y+.90,d),e.at(b,y+.90,d),.098,wood);

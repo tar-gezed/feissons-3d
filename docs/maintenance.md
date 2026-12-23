@@ -83,6 +83,18 @@ After any change to a building:
 3. Plaster stays clean: the wear of the materials has a ceiling (`WEAR`, `tests/unit/wear.test.js`). No streaks, no stains, no dark panel beside a light one.
 4. Windows, doors: use the functions above rather than boxes laid on the wall, otherwise they are not set in it.
 
+### Balustrades, Railings and Fences — MANDATORY CHECK
+
+Rows of thin, evenly spaced pieces are what flickers first when the camera moves, and what looks wrong first from close up. Whenever one is drawn, redrawn or corrected:
+
+1. **The shape comes from the photographs of that building**: sawn balusters, hearts cut in boards, plain bars, wires. Count the pieces between two posts on the photo, keep their real width, pitch and thickness. No generic pattern on a house that has another one.
+2. **One geometry at every distance.** No panel, texture or simplified row that takes over from afar: it was tried in December 2026 and withdrawn (bars that vanished, visible switch, for a flicker lower by 3 % on pc-high and by a quarter on pc-low and phone-low).
+3. **Sawn boards go through `sawnBoard(shape)`** (`primitives.js`), never `ExtrudeGeometry` alone. Its texture coordinates run from 0 to 1 over the board, as on a box. With the raw coordinates of the shape, the timber material drew the edge of a board across the upper right quarter of each baluster: the dark cuts seen from close up, dots and dashes from afar.
+4. **Nothing coplanar and nothing doubled**: the rails pass above and below the balusters, not through them; no baluster inside a post. A bar thinner than 18 mm is drawn at 18 mm.
+5. **Look at it from 2 m, 15 m and 60 m, at rest and while moving**, from the front and at a slant, on pc-high and on a phone profile, then measure the frame time (`tools/perf/profile_bench.py`): a balustrade must not cost more than what it replaces.
+
+The temporal anti-aliasing (`src/shaders/taa.frag.glsl`) relies on two conventions: a material that sways in the wind writes alpha 0 (`sways: true`), everything opaque writes 1; the alpha of its history holds the distance to the camera.
+
 ### Photographs over LiDAR — the ground follows what is seen
 
 The LiDAR grid turns steps, low walls and terraces into slopes, swells against the façades and lets a yard run down into the meadow. When a photograph (drone, owner, street panorama, PCRS orthophoto) shows a level floor, a sharp edge or another height, the photograph is right and the ground is corrected:

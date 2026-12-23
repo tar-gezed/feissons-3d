@@ -7,7 +7,7 @@ import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
-import { beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, panelDoor, polygonSurface, segment, setDoor } from "../primitives.js";
+import { beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, panelDoor, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofStack, roofWindow } from "../roofFittings.js";
 import { rubbleWall } from "../stonework.js";
@@ -57,9 +57,7 @@ function scrollPlank() {
   s.moveTo(0, -0.5);
   for (let k = 0; k <= n; k++) s.lineTo(cut(k / n), 0.04 + 0.96 * (k / n) - 0.5);
   for (let k = n; k >= 0; k--) s.lineTo(-cut(k / n), 0.04 + 0.96 * (k / n) - 0.5);
-  const plank = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5), { uv } = plank.attributes;
-  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 0.5);
-  return plank;
+  return sawnBoard(s);
 }
 
 /** Carved guard from `a` to `b`: square posts, planks sawn in scrolls, moulded rail, waved fascia under the deck. */

@@ -8,7 +8,7 @@ import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
-import { beam, box, facadePanel, fixtureBox, object, polygonSurface, segment, setDoor } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, object, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofStack } from "../roofFittings.js";
 import { rubbleWall } from "../stonework.js";
@@ -57,10 +57,7 @@ function wavedPlank() {
   const n = 12, half = (t) => 0.5 * (0.85 + 0.15 * Math.cos(4 * Math.PI * t)), s = new T.Shape();
   for (let k = 0; k <= n; k++) s[k ? "lineTo" : "moveTo"](half(k / n), k / n - 0.5);
   for (let k = n; k >= 0; k--) s.lineTo(-half(k / n), k / n - 0.5);
-  const plank = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5), { uv } = plank.attributes;
-  // One board of the texture across the plank.
-  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 0.5);
-  return plank;
+  return sawnBoard(s);
 }
 
 /** Guard between two floor points: waved planks outside two salmon tubes and a hand-rail. */

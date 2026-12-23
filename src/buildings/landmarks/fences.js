@@ -2,7 +2,7 @@
 import { color, seedRandom } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
 import * as T from "three";
-import { beam, box, object, segment } from "../primitives.js";
+import { beam, box, object, segment, sawnBoard } from "../primitives.js";
 
 const WIRE = 0x7c837e;
 
@@ -23,9 +23,7 @@ function stations(line, step, ground) {
 let pointedPale = null;
 function makePointedPale() {
   const s = new T.Shape([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.44], [0, 0.5], [-0.5, 0.44]].map(([x, y]) => new T.Vector2(x, y)));
-  const board = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
-  board.translate(0, 0, -0.5);
-  return board;
+  return sawnBoard(s);
 }
 
 const STYLES = {

@@ -8,7 +8,7 @@ import { TERRACE } from "../../world/terraceChalet.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
 import { all, houseKit } from "../houseKit.js";
-import { addProfileRoof, ball, beam, facadePanel, fixtureBox, flowerBox, object, openGlazing, paneWindow, panelDoor, plank, polygonSurface, roofProfileShape, segment, setDoor, signedArea } from "../primitives.js";
+import { addProfileRoof, ball, beam, facadePanel, fixtureBox, flowerBox, object, openGlazing, paneWindow, panelDoor, plank, polygonSurface, roofProfileShape, sawnBoard, segment, setDoor, signedArea } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { deck } from "./timberDecks.js";
 
@@ -202,9 +202,7 @@ function boardedGuard(a, b, floor, shade, { seed = 0, low, step = 0.21, high = 1
 function heartBoard() {
   const half = (s) => [[s * 0.5, 0.1], [s * 0.36, 0.14], [s * 0.2, 0.1], [s * 0.2, 0.04], [s * 0.36, -0.02], [s * 0.5, -0.07]];
   const outline = [[-0.5, -0.5], [0.5, -0.5], ...half(1).reverse(), [0.5, 0.5], [-0.5, 0.5], ...half(-1)], board = new T.Shape(outline.map(([x, y]) => new T.Vector2(x, y)));
-  const solid = new T.ExtrudeGeometry(board, { depth: 1, bevelEnabled: false });
-  solid.translate(0, 0, -0.5);
-  return solid;
+  return sawnBoard(board);
 }
 
 /** Three galleries one above the other between posts that carry the edge of the roof. */

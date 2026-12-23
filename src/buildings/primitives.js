@@ -621,6 +621,23 @@ export function benchAt(x, z, yaw, y) {
   fixtureBox(edge, "timber", 0.725, y + 0.79, -0.19, 1.45, 0.18, 0.075, 0x95714a);
 }
 
+/**
+ * A shape sawn out of a unit board: its texture runs from 0 to 1 over the whole board, as on a box. Those of
+ * ExtrudeGeometry are the coordinates of the shape: only the quarter above zero was read as a board (materials.js).
+ */
+export function sawnBoard(shape, curveSegments = 1) {
+  const board = new T.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments });
+  board.translate(0, 0, -0.5);
+  const { position, normal, uv } = board.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i) + 0.5, y = position.getY(i) + 0.5, z = position.getZ(i) + 0.5;
+    if (Math.abs(normal.getZ(i)) > 0.5) uv.setXY(i, x, y);
+    else if (Math.abs(normal.getX(i)) > 0.5) uv.setXY(i, z, y);
+    else uv.setXY(i, x, z);
+  }
+  return board;
+}
+
 export function piercedBaluster() {
   const panel = new T.Shape();
   panel.moveTo(-0.48, -0.5);
@@ -636,9 +653,7 @@ export function piercedBaluster() {
     hole.closePath();
     panel.holes.push(hole);
   }
-  const carving = new T.ExtrudeGeometry(panel, { depth: 1, bevelEnabled: false, curveSegments: 3 });
-  carving.translate(0, 0, -0.5);
-  return carving;
+  return sawnBoard(panel, 3);
 }
 
 // Savoyard "balustre chantourne": a flat board sawn to a double-bellied outline, so that the gaps
@@ -667,9 +682,7 @@ export function shapedBaluster() {
   s.bezierCurveTo(-0.5, 0.06, -0.16, 0.1, -0.16, 0);
   s.bezierCurveTo(-0.16, -0.1, -0.48, -0.06, -0.5, -0.2);
   s.bezierCurveTo(-0.52, -0.36, -0.3, -0.4, -0.3, -0.5);
-  const board = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, curveSegments: 4 });
-  board.translate(0, 0, -0.5);
-  return board;
+  return sawnBoard(s, 4);
 }
 
 export function fittedBalcony(edge, center, y, span, depth, shade, carved = null, openLeft = false, rails = "timber", struts = true) {

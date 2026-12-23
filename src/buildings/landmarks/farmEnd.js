@@ -9,7 +9,7 @@ import { getBuildingContext } from "../context.js";
 import { climber, closedShutters, plankGuard } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { roofStack, roofWindow } from "../roofFittings.js";
-import { beam, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, plank, polygonSurface, segment, setDoor, windowFrame } from "../primitives.js";
+import { beam, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, plank, polygonSurface, segment, setDoor, windowFrame, sawnBoard } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
 
 const CREAM = 0xd8ccb3, ROUGH = 0xe3d9c3, RENDER = 0xc4b9a4, WASH = 0xe6e0d2, BOARDS = 0x8a5644, OLD = 0x7a5140, BROWN = 0x6a4230, DARK = 0x54402f, STONE = 0xc6bba5, METAL = 0x5c6b70;
@@ -61,9 +61,7 @@ function sawnPlank(kind) {
     round(0.2, -0.2, 0.15, 0.055);
     hole([[-0.04, -0.17], [-0.09, -0.33], [0.09, -0.33], [0.04, -0.17]]);
   }
-  const geometry = new T.ExtrudeGeometry(panel, { depth: 1, bevelEnabled: false });
-  geometry.translate(0, 0, -0.5);
-  return geometry;
+  return sawnBoard(panel);
 }
 
 /** Slab with its front, the ground or `low` under it. */
