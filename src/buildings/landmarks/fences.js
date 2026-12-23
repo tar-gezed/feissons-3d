@@ -75,6 +75,8 @@ const STYLES = {
 
 // [style, polyline (x, z), options]
 export const FENCES = [
+  // One weathered rail in front of the thicket of 154 (rIJnm9).
+  ["rails", [[-46.4, -49.3], [-41.6, -49.15], [-37.2, -49]], { height: 0.72, count: 1, thick: 0.12, shade: 0x8a7d6c }],
   // Kitchen garden of 57, on the wall along the lane (57:5).
   ["mesh", [[119.4, 0.55], [121.2, 1.2], [122.9, 1.75], [125.0, 2.4]], { height: 1.2, post: 0x1a352c, wood: false }], // garden above the lane beside 78
   ["mesh", [[-113.1, 221.9], [-109.3, 225.4], [-104.6, 229.6], [-102.3, 231.3]], { height: 1.05, post: 0x4d4f48, wood: false }],

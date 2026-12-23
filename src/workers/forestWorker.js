@@ -1,7 +1,7 @@
 import { clamp, smooth, terrainGrids, setGridContext, ground } from "../world/terrainMath.js";
 import { fetchWithRetry } from "../world/fetchBinary.js";
 import { createCanopyMap, describeShrub, describeTree, packForest } from "../foliage/forestLayout.js";
-import { GARDEN_TREES, SHRUBS, recognizedTree, shrubTone } from "../foliage/gardenShrubs.js";
+import { GARDEN_TREES, SHRUBS, TALL_SHRUB, recognizedTree, shrubTone } from "../foliage/gardenShrubs.js";
 
 const TREE_TILE = 230;
 const TREE_MEGA = 4;
@@ -106,12 +106,12 @@ function buildMegasFromTiles(tiles, surveyed) {
         const matrices = new Float32Array(recs.length * 16);
         const colors = new Float32Array(recs.length * 3);
         for (let i = 0; i < recs.length; i++) {
-          const [x, z, height, , major, minor, bearing] = recs[i];
+          const [x, z, height, , major, minor, bearing, sink = 0.1] = recs[i];
           const h = height * 1.035;
           const defaultWidth = h * (type === 1 ? 0.86 + noise(x + z) * 0.38 : 0.83 + noise(x - z) * 0.31);
           const atlasWidth = type === 1 ? 0.54 : 0.46;
           const yaw = major ? -bearing : noise(x * 9 + z * 3) * Math.PI * 2;
-          const py = ground(x, z) - 0.1;
+          const py = ground(x, z) - sink;
           const sx = major ? major / atlasWidth : defaultWidth;
           const sz = minor ? minor / atlasWidth : defaultWidth;
           const rXZ = 0.5 * Math.max(sx, sz);
@@ -250,13 +250,17 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
       // At the end of October one garden tree in six has shed nearly all its leaves.
       const late = (x, z, type) => (type === 1 && Math.hypot(x + 36, z - 35) < 700 && noise(x * 0.613 + z * 2.137) < 0.16 ? 3 : type);
       const place = (x, z, h, rawType, major, minor, bearing) => {
+        const known = recognizedTree(x, z);
+        if (known?.type < 0) return;
         if (baked) {
-          const known = recognizedTree(x, z);
-          if (known?.type < 0) return;
           const tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known ? known.type : late(x, z, bakedTreeType(x, z, rawType)), known?.crown ?? major, known?.crown ?? minor);
           bakedTrees.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
           return;
         }
+        plant(x, z, h, known ? Math.min(known.type, 1) : treeType(x, z, rawType), major, minor, bearing);
+      };
+      // Leaf-card trees of the light profiles.
+      const plant = (x, z, h, type, major, minor, bearing, sink = 0.1) => {
         const tx = Math.floor(x / TREE_TILE);
         const tz = Math.floor(z / TREE_TILE);
         const tileKey = tx + "," + tz;
@@ -273,8 +277,7 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
           };
           tiles.set(tileKey, tile);
         }
-        const t = treeType(x, z, rawType);
-        tile.items.push([x, z, h, t, major, minor, bearing]);
+        tile.items.push([x, z, h, type, major, minor, bearing, sink]);
       };
 
       const crownOccupancy = new Set();
@@ -330,6 +333,10 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
         self.postMessage({ id, ok: true, result: { megas } }, transfer);
         return;
       }
+
+      // The tall shrubs are small trees there; the low ones are volumes (buildings/landmarks/planting.js).
+      for (const [x, z, h, crown, , , type = 1] of GARDEN_TREES) plant(x, z, h, Math.min(type, 1), crown, crown, 0);
+      for (const [x, z, radius, h] of SHRUBS) if (h >= TALL_SHRUB) plant(x, z, h * 1.45, 1, radius * 2.4, radius * 2.4, 0, h * 0.45); // no trunk
 
       for (const [tileKey, tile] of tiles) {
         surveyedTileCounts.set(tileKey, tile.items.length);

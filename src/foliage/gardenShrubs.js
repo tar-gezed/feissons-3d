@@ -8,8 +8,12 @@ const GOLD = 0x7b7742;
 const RED = 0x6e5641;
 const BURGUNDY = 0x64403a;
 
+/** From this height, a shrub is a small tree for the light profiles. */
+export const TALL_SHRUB = 1.7;
+
 // x, z, radius, height, colour
 export const SHRUBS = [
+  [-39.2, -48.3, 1.3, 2.2, EVERGREEN], [-42.6, -48.2, 1.1, 2, BOXY], [-46.6, -48.3, 1.3, 2.4, GOLD], [-37.6, -45.4, 1.3, 2.6, EVERGREEN], // thicket of 154
   // Laurel at the corner of the shed by the bus stop (Le Villard), red hedge above the road at the end of the Couvent lane.
   [-141.8, 230.4, 1.7, 3, EVERGREEN], [-143.6, 231.6, 1.3, 2.3, EVERGREEN],
   [8.4, -56.8, 1.5, 3.1, BURGUNDY], [6.2, -57, 1.4, 2.8, BOXY], [4.2, -57.2, 1.5, 3.2, BURGUNDY], [2.2, -57.8, 1.3, 2.6, BOXY],
@@ -90,6 +94,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-36.75, -55.75, -1, 0, 0], // on the gravel in front of the block shed, Route du Couvent
   [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
   [-63.4, 304.6, 3, 0.62, 0.55, 5.6], [-70.6, 300.6, 3, 0.7, 0.8, 5.2], // apple tree and cherry above the reed fence of 41
   [15.2, 168.8, -1, 0, 0], // stood against the wall of the bend: the thicket begins 4 m lower
@@ -123,6 +128,9 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  // Thicket west of house 154, Route du Couvent (rIJnm9, oIJib9): lilac, ash and plum grown together.
+  [-37.6, -47.4, 6.6, 5.2, 0.52, 0.45], [-41, -47.2, 7.2, 5, 0.42, 0.6], [-44.6, -47.3, 7.8, 5.4, 0.6, 0.4], [-38.2, -43.2, 7, 5.4, 0.46, 0.5],
+  [-44.8, -43, 8.2, 6, 0.5, 0.45], [-38.6, -38.6, 6.4, 5.2, 0.4, 0.4], [-43.4, -38.4, 7.4, 6, 0.56, 0.5],
   [-74.4, 308.8, 5.2, 3, 0.2, 0.5, 0], [-73.2, 298.6, 5.6, 5.4, 0.85, 0.7], // cypress and maple in the upper garden of 41
   [17.2, 173.6, 6, 5, 0.45, 0.5, 3], [22.5, 179.5, 8.5, 7.5, 0.5, 0.5], [27.5, 181.5, 8, 7, 0.56, 0.5], // thicket under the bend of the D89B
   // Behind the tunnel and the log store below 84: thuja, two apple trees in yellow leaf.

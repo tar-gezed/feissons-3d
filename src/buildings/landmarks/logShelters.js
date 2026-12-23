@@ -1,7 +1,7 @@
 // Firewood of 155 on the D89B, from the panoramas V_IdJH, ddJnDV and mxp2Tm (October 2024) and the Savoie PCRS:
 // open gable of the log shed, its long pile under old sheets, a second pile along the road, a low lean-to behind,
 // and the walls that hold the lawn.
-import { color, mix, noise, seedRandom } from "../../core/utils.js";
+import { color, mix, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { DRIVE_WALL, ROAD_WALL, ROAD_WALL_WIDTH } from "../../world/logShedYard.js";
 import { getBuildingContext } from "../context.js";
@@ -115,20 +115,14 @@ function longPile(face) {
   const cover = (u, d) => mix(top(u) + 0.07, top(u) + 0.3, (FRONT + 0.2 - d) / 1.6);
   sheets(face, -0.2, w + 0.15, FRONT + 0.2, FRONT - 1.38, cover, [[OLD_GREEN, 0.3], [OLD_GREY, 0.75], [OLD_GREY, 0.2], [0xa9b0ad, 0.5]], 51);
   for (const d of [FRONT - 0.12, FRONT - 0.95]) beam("timber", face.at(0.05, cover(0, d) - 0.05, d), face.at(w - 0.05, cover(w, d) - 0.05, d), 0.07, 0x8a7760);
-  // North end: a skirt and an old door of sheet metal, then the spare sheets leaning on the shed.
+  // North end: a skirt and an old door of sheet metal.
   const end = segment(flat(face.at(w + 0.12, 0, FRONT - 0.02)), flat(face.at(w + 0.12, 0, 0.25)), 1), low = (u) => footOf(end, u) - 0.05;
   corrugated([end.at(0.5, low(0.5), 0.05), end.at(1.55, low(1.55), 0.05), end.at(1.55, low(1.5) + 0.85, 0.02), end.at(0.5, low(0.5) + 0.85, 0.02)], GALVANISED, { lying: true, rust: 0.1, seed: 4 });
   fixtureBox(end, "zinc", 0.24, low(0.24) + 0.8, 0.045, 0.46, 1.6, 0.03, 0x7d8b98);
   for (const u of [0.04, 0.24, 0.44]) fixtureBox(end, "zinc", u, low(0.24) + 0.8, 0.066, 0.03, 1.58, 0.014, 0x8a97a3);
-  const north = segment([133.2, 186.8], [137.9, 185], -1), out = north.normal[1] < 0 ? 1 : -1;
-  [[0.15, OLD_GREY, 0.35], [0.62, OLD_GREEN, 0.62], [1.12, 0x8a8f8e, 0.9], [1.66, 0x6c7073, 0.25], [2.2, 0x63676a, 0.2]].forEach(([u, tone, rust], k) => {
-    const lean = 0.95 - k * 0.03, y = footOf(north, u, lean * out) - 0.04, h = 2.28 + 0.1 * noise(k * 3.7);
-    const p = (s, v, d) => north.at(s, v, d * out);
-    corrugated([p(u + 0.72, y, lean + k * 0.02), p(u, y, lean + 0.03 + k * 0.02), p(u + 0.3, y + h, 0.12 + k * 0.03), p(u + 1.0, y + h, 0.1 + k * 0.03)], tone, { rust, seed: 60 + k });
-  });
 }
 
-/** The pile along the road north of the shed: posts, slightly sloping sheets under pallets and blocks. */
+/** The pile along the road north of the shed: posts, slightly sloping sheets. */
 function roadPile() {
   const e = segment([132.55, 185.0], [130.75, 176.4], 1), w = e.len, DEPTH = 1.0;
   const foot = (u) => footOf(e, u, -0.1) + 0.03, top = (u) => foot(u) + mix(2.08, 1.86, u / w) + 0.04 * Math.sin(u * 2.3);
@@ -146,18 +140,6 @@ function roadPile() {
     facadePanel(inner, "timber", a, b, low(a), low(b), high(a), high(b), color(0x8b7862), 0);
   }
   for (const u of [0.05, w / 2, w - 0.05]) beam("timber", e.at(u, footOf(e, u, -1.6) - 0.2, -1.6), e.at(u, cover(u, -1.6) - 0.08, -1.6), 0.1, 0x7c6a56);
-  // Two green sheets lying on edge against the foot of the pile.
-  for (const [k, [a, b, shift]] of [[2.75, 0.05, 0.06], [5.35, 2.68, 0]].entries()) {
-    corrugated([e.at(a, foot(a) - 0.06, 0.4 + shift), e.at(b, foot(b) - 0.06, 0.4 + shift), e.at(b, foot(b) + 0.78, 0.13 + shift), e.at(a, foot(a) + 0.8, 0.13 + shift)].reverse(), OLD_GREEN, { lying: true, rust: 0.5, seed: 31 + k });
-  }
-  for (const [u, turn] of [[1.5, 0.05], [3.0, -0.08], [6.6, 0.1]]) {
-    const [x, , z] = e.at(u, 0, -0.55), y = cover(u, -0.55) + 0.03;
-    for (const [lift, along] of [[0.05, 0], [0.12, 1]]) for (let k = 0; k < (along ? 6 : 3); k++) {
-      const t = along ? (k - 2.5) * 0.19 : (k - 1) * 0.36, yaw = e.yaw + turn, dx = along ? t : 0, dz = along ? 0 : t;
-      box("timber", x + dx * Math.cos(yaw) + dz * Math.sin(yaw), y + lift, z - dx * Math.sin(yaw) + dz * Math.cos(yaw), along ? 0.11 : 1.1, along ? 0.024 : 0.09, along ? 0.8 : 0.09, yaw, k % 2 ? 0x8a8074 : 0x9b8f80);
-    }
-    box("block", x, y + 0.23, z, 0.4, 0.2, 0.2, e.yaw + turn * 6, 0xaaa69c);
-  }
 }
 
 /** Low lean-to between the shed and the trees: rusted sheets on posts over the green wood. */

@@ -49,9 +49,9 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
   float cracks=groundLayer(7.,p*.154,px*.154,py*.154).g;
   vec4 broad=groundLayer(7.,p*.0476+.3,px*.0476,py*.0476);
   float dust=smoothstep(.45,1.,broad.a*.75+margin*.65);
-  vec3 c=mix(vec3(.112,.115,.117),vec3(.190,.191,.190),broad.b*.8+patches*.2);
+  vec3 c=mix(vec3(.150,.151,.150),vec3(.246,.243,.236),broad.b*.8+patches*.2);
   c*=(.54+.98*stones)*vec3(1.035,1.01,.965);
-  c=mix(c,vec3(.205,.188,.158)*(.6+.8*stones),dust*.30);
+  c=mix(c,vec3(.262,.242,.206)*(.6+.8*stones),dust*.30);
   // Cracks in the tired places only: near the edges, and here and there; the panoramas show clean coats elsewhere.
   float tired=smoothstep(.62,.86,n2(xz*.071+7.3)+margin*.22);
   c*=1.-.55*smoothstep(.05,.6,cracks)*(.05+.95*tired);

@@ -3,6 +3,7 @@ import { chaletWalls } from "../landmarks/villardChalet.js";
 import { toolShedWalls } from "../landmarks/toolShed.js";
 import { cartShedWalls, cornerHouseWalls, rowEndWalls } from "../landmarks/villardCorner.js";
 import { laneChaletWalls } from "../landmarks/laneChalet.js";
+import { orangeHouseWalls } from "../landmarks/orangeHouse.js";
 import { boardedHouseWalls } from "../landmarks/boardedHouse.js";
 import { terraceHouseWalls } from "../landmarks/terraceHouse.js";
 import { villardRowWalls } from "../landmarks/villardRow.js";
@@ -180,7 +181,7 @@ export const streetFacades = {
     split:(e,i)=>i>=5?75.69:74.80,masonry:()=>false,roofType:"zinc",roof:0x888d8b,plainRoof:true},
   BATIMENT0000000216586911:{number:174,wall:0xf4f2ec,stone:0xbdb5a4,wood:0x6e4a36,plainFoot:true,
     split:(e,i)=>i===4||i===5?68.45:69.42,masonry:()=>false,roofType:"zinc",roof:0x9fa4a5,plainRoof:true},
-  BATIMENT0000000216586928:{number:154,wall:0xb97a62,stone:0xafa28f,wood:0xa0613f,
+  BATIMENT0000000216586928:{number:154,stretches:orangeHouseWalls,wall:0xb97a62,stone:0xafa28f,wood:0xa0613f,
     split:(e,i)=>i===0?68.65:i===5?71.01:68.39,masonry:()=>false,roofType:"zinc",roof:0x717777,plainRoof:true},
   BATIMENT0000000129537800:{number:59,wall:0xbcb29a,stone:0xa79f8a,wood:0x8c7158,
     split:65.36,masonry:()=>true,roofType:"zinc",roof:0x757e7d,plainRoof:true},

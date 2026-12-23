@@ -11,6 +11,7 @@ import { buildSaletteHouses } from "./salette.js";
 import { addBalconyHouse } from "../landmarks/balconyHouse.js";
 import { addCornerBay, addRoadShed } from "../landmarks/roadShed.js";
 import { addCouventGarage } from "../landmarks/couventGarage.js";
+import { addOrangeHouse } from "../landmarks/orangeHouse.js";
 import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 
 const footAt=(e,u,d=.25)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
@@ -1154,12 +1155,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     const { edges } = _site;
     const { sheet } = _h;
     const e=edges[0],w=e.len,wood=0xa57a55;
-    for(let j=0;j<12;j++){
-      const a=w*.39*j/12,b=w*.39*(j+1)/12;
-      const [x,,z]=e.at(a,0),[X,,Z]=e.at(b,0);
-      facadePanel(e,"timber",a,b,ground(x,z)-.05,ground(X,Z)-.05,68.66,68.66,
-        color(0x9f8e77).multiplyScalar(.92+noise(j*.57)*.17),.013);
-    }
     for(const [f,width,height] of [[.245,2.61,2.20],[.57,.78,1.94]]){
       const u=w*f,[x,,z]=e.at(u,0,.21),base=ground(x,z)+.034;
       const h=Math.min(height,70.92-base);
@@ -1171,14 +1166,6 @@ export function buildCouventFacade(model, _site, _ctx) {
       if(width>2){
         for(const d of [-1,1])beam("timber",e.at(u+d*width*.47,base+.07,.154),e.at(u+d*width*.09,base+h-.16,.154),.073,0x756856);
       }
-    }
-    // 154:0, 154:1 (Oct. 2024): red-brown boards kept by the eaves, washed grey towards the ground, each plank
-    // to its own height; planks stand over the strip of red render.
-    for(let k=0;k<Math.floor(w/.2);k++){
-      const u=.1+k*.2,f=u/w;
-      if(f>.12&&f<.37||f>.535&&f<.61)continue;
-      const [x,,z]=e.at(u,0,.1),low=f>.44?68.62:ground(x,z)+.02,high=69.05+.75*noise(k*1.7)+.3*noise(k*.31);
-      fixtureBox(e,"timber",u,(low+high)/2,.026,.188,high-low,.02,[0xa69a89,0x948470,0xb0a596,0x877561][k*7%4]);
     }
     const hatch=w*.429;
     fixtureBox(e,"timber",hatch,68.86,.051,.58,.52,.08,0x9b8b76);
@@ -1197,6 +1184,7 @@ export function buildCouventFacade(model, _site, _ctx) {
       for(const a of [-.153,.153])box("iron",x+a,y+1.06,z,.046,.24,.28,-.068,0x66665a);
       box("zinc",x,y+1.2,z,.61,.078,.56,-.068,0x727770);
     }
+    addOrangeHouse(e,u=>{const [x,,z]=e.at(u,0,.03);return roofRise(x,z)-.12;});
     const roofEdge=[[-19.09,-47.93],[-34.29,-47.02]];
     gutterEdge(...roofEdge,roofRise,0x777d77);
     for(const z of [-46.36,-45.39,-44.56])for(let k=0;k<20;k++){

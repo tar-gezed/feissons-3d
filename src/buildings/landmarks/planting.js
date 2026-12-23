@@ -2,13 +2,14 @@
 // path-traced bushes at the same places instead (foliage/gardenShrubs.js, workers/forestWorker.js).
 import { quality } from "../../core/quality.js";
 import { color, mix, seedRandom } from "../../core/utils.js";
-import { SHRUBS } from "../../foliage/gardenShrubs.js";
+import { SHRUBS, TALL_SHRUB } from "../../foliage/gardenShrubs.js";
 import { getBuildingContext } from "../context.js";
 
 export function addShrubs(ctx = null) {
   if (quality.bakedTrees) return;
   const { batches, ground } = getBuildingContext(ctx);
   for (const [i, [x, z, radius, height, shade]] of SHRUBS.entries()) {
+    if (height >= TALL_SHRUB) continue; // a small tree, planted by workers/forestWorker.js
     const random = seedRandom(4400 + i * 71);
     const floor = ground(x, z);
     // Several unequal domes from one root: no ball, no box.
