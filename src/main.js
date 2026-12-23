@@ -1,5 +1,5 @@
 import * as T from "three";
-import { byId, vector, timeSlicer, createStage2Slicer } from "./core/utils.js";
+import { byId, inSlices, vector, timeSlicer, createStage2Slicer } from "./core/utils.js";
 import {
   quality,
   resolveAutoQuality,
@@ -66,9 +66,9 @@ import {
   createArchitectureState,
 } from "./buildings/batch.js";
 import { removeCoveredFaces } from "./buildings/coveredFaces.js";
-import { bakeArchitectureAO } from "./buildings/architectureAO.js";
+import { bakeArchitectureAOAsync } from "./buildings/architectureAO.js";
 import { applyShade, shadeFile } from "./buildings/shadeStore.js";
-import { cutOpenings, cutReplacedWalls } from "./buildings/wallCuts.js";
+import { openingSteps, replacedWallSteps } from "./buildings/wallCuts.js";
 import { trimAtRoofs } from "./buildings/roofTrims.js";
 import { groundWalls } from "./buildings/wallFeet.js";
 import { bindPrimitives, takeWindows } from "./buildings/primitives.js";
@@ -385,7 +385,7 @@ async function init() {
         ? createBounceBaker({ renderer, region: VILLAGE_REGION, makeAlbedoMaterial: grassGround.makeAlbedoMaterial })
         : null,
     });
-    captureEnvironment({ renderer, scene, sky, lighting, stageGroup });
+    await captureEnvironment({ renderer, scene, sky, lighting, stageGroup });
 
     await phaseStep("batiments");
     treeSystem = (quality.bakedTrees ? createBakedTreeSystem : createTreeSystem)({
@@ -471,13 +471,16 @@ async function init() {
     const trimmed = trimAtRoofs(builtEntries);
     await slice();
     const replaced = removeCoveredFaces(builtEntries);
-    const cut = cutReplacedWalls(builtEntries);
+    await slice();
+    const cut = await inSlices(replacedWallSteps(builtEntries), slice);
     if (debug) {
       console.info(`[walls] ${Math.round(grounded.length)} m carried down to the ground, ${trimmed.count} faces cut level with the roofs, ${trimmed.stacks} stacks set down, ${Math.round(replaced.area)} m2 of covered faces removed, ` +
         `${Math.round(cut.area)} m2 cut out behind panels, ${openings.length} of ${windows.length} windows set in masonry, ${alone} without a wall, ${Math.round(performance.now() - started)} ms`);
     }
     await slice();
-    const stored = await storedShade, shadeStarted = performance.now(), upToDate = applyShade(stored, builtEntries, ground);
+    const stored = await storedShade;
+    await slice();
+    const shadeStarted = performance.now(), upToDate = applyShade(stored, builtEntries, ground);
     if (!upToDate && shadeMode !== "none") {
       if (shadeMode === "live" && quality.groundLayers) {
         const [{ recordShade }, bake] = await Promise.all([import("./bake/recordShade.js"), import("./bake/recordGround.js")]);
@@ -485,16 +488,20 @@ async function init() {
         wallShade = file;
         // Once every tree stands (Stage 2).
         recordGround = (width, height) => bake.recordGround({ solid, megas: treeSystem.treeMegas, ground, region: VILLAGE_REGION, width, height });
-      } else wallShade = bakeArchitectureAO(builtEntries, ground, shadeMode === "live");
+      } else wallShade = await bakeArchitectureAOAsync(builtEntries, ground, slice, { walls: true, record: shadeMode === "live" });
     }
     if (debug) console.info(`[wall shade] ${upToDate ? "stored" : "computed (scripts/bake_wall_shade.py stores it)"}, ${Math.round(performance.now() - shadeStarted)} ms`);
-    cutOpenings(builtEntries, openings);
+    await slice();
+    await inSlices(openingSteps(builtEntries, openings), slice);
     for (const { key, batch, geometry } of builtEntries) {
       await slice();
       const shadow = !["water", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass", "leafCards"].includes(key);
       batch.commitGeometry(geometry, shadow, true);
     }
-    for (const group of [architecture, groundCover]) splitIntoTiles(group);
+    for (const group of [architecture, groundCover]) {
+      await slice();
+      splitIntoTiles(group);
+    }
     for (const group of [architecture, groundCover]) {
       for (const mesh of group.children) {
         mesh.updateMatrix();
@@ -638,9 +645,11 @@ async function init() {
         // Shadows first: a receiver drawn before its cascade exists samples a placeholder texture
         // through its sampler2DShadow, which WebGL rejects.
         lighting.updateShadows(camera, cameraState.viewTarget);
+        await slice();
         post.moving = true;
         post.scale = 1;
         post.render();
+        await slice();
         post.moving = false;
         post.scale = 1;
         post.aoImmediate = true;
@@ -650,6 +659,7 @@ async function init() {
         shaderWarmup.dispose();
       }
     }
+    await slice();
     post.moving = false;
     post.scale = 1;
     post.aoImmediate = true;

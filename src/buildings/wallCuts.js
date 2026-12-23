@@ -2,6 +2,7 @@
 // behind it: that part of the wall is cut out of its own polygon. Only a narrow lap is left all round, where the
 // panel is fixed, so that nobody can look into the house through the joint.
 
+import { atOnce } from "../core/utils.js";
 import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "./wallPanels.js";
 
 const NEAR = 0.0015, REACH = 0.13;
@@ -62,7 +63,7 @@ function boundsOf(panel) {
 }
 
 /** Cuts each wall as `cut(wall, frame)` says: the pieces that remain, or null. Returns the number cut and the area gone. */
-function cutWalls(panels, cut) {
+function* cutWalls(panels, cut) {
   const edits = new Map();
   let count = 0, area = 0;
   const apply = (wall) => {
@@ -81,8 +82,15 @@ function cutWalls(panels, cut) {
     count++;
     area += areaOf([frame.outline]) - areaOf(pieces);
   };
-  for (const panel of panels) if (walls.has(panel.key)) apply(panel);
-  for (const [geometry, list] of edits) rebuild(geometry, list);
+  for (const panel of panels) {
+    if (!walls.has(panel.key)) continue;
+    apply(panel);
+    yield;
+  }
+  for (const [geometry, list] of edits) {
+    rebuild(geometry, list);
+    yield;
+  }
   return { count, area };
 }
 
@@ -93,7 +101,8 @@ function sideKey(pos, a, b) {
 }
 
 /** Cuts the walls behind the panels that replace them; returns the number of walls cut and the area taken out. */
-export function cutReplacedWalls(entries) {
+export const cutReplacedWalls = (entries) => atOnce(replacedWallSteps(entries));
+export function* replacedWallSteps(entries) {
   const panels = [], cells = new Map(), sides = new Map();
   for (const { key, geometry } of entries) if (covers.has(key)) readPanels(key, geometry, panels, Math.min(COVER_AREA, CUT_AREA));
   for (const panel of panels) {
@@ -105,7 +114,8 @@ export function cutReplacedWalls(entries) {
     panel.sides = panel.corners.map((v, i) => `${sideKey(pos, v, panel.corners[(i + 1) % panel.corners.length])},${Math.round(panel.n[0] * 20)},${Math.round(panel.n[2] * 20)}`);
     for (const side of panel.sides) sides.set(side, (sides.get(side) ?? 0) + 1);
   }
-  return cutWalls(panels, (wall, { flatten, outline }) => {
+  yield;
+  return yield* cutWalls(panels, (wall, { flatten, outline }) => {
     if (wall.area < CUT_AREA) return null;
     const pos = wall.geometry.attributes.position.array, [o] = wall.corners, n = wall.n, near = new Set();
     visit(wall.bounds, (k) => cells.get(k)?.forEach((f) => (f.geometry !== wall.geometry || Math.abs(f.first - wall.first) > 3) && near.add(f)));
@@ -130,14 +140,16 @@ export function cutReplacedWalls(entries) {
  * Cuts the walls round the windows and doors set in them (`openings`, windowRecess.js). Done once the shade of the
  * buildings is stored in their colours: the corners of an opening take the shade that the whole wall has there.
  */
-export function cutOpenings(entries, openings) {
+export const cutOpenings = (entries, openings) => atOnce(openingSteps(entries, openings));
+export function* openingSteps(entries, openings) {
   const panels = [], cells = new Map();
   for (const { key, geometry } of entries) if (walls.has(key)) readPanels(key, geometry, panels, OPENING_AREA);
   for (const opening of openings) {
     const [x, , z] = opening.edge.at(opening.u, 0), r = opening.w / 2;
     visit([[x - r, 0, z - r], [x + r, 0, z + r]], (k) => file(cells, k, opening));
   }
-  return cutWalls(panels, (wall, { flatten, outline }) => {
+  yield;
+  return yield* cutWalls(panels, (wall, { flatten, outline }) => {
     const pos = wall.geometry.attributes.position.array, [o] = wall.corners, n = wall.n, set = new Set();
     visit(boundsOf(wall), (k) => cells.get(k)?.forEach((opening) => {
       const { edge, front, back } = opening, [x, y, z] = edge.at(opening.u, opening.y);

@@ -1,6 +1,6 @@
 // Shade of the buildings on themselves, computed once at load and stored in the vertex colours: contact with the
 // ground, underside of eaves and balconies, re-entrant corners.
-import { clamp, smooth } from "../core/utils.js";
+import { atOnce, clamp, inSlices, smooth } from "../core/utils.js";
 import { groundCoverBatches } from "./batch.js";
 import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "./wallPanels.js";
 import { packShade, signatureOf, skyByte } from "./shadeStore.js";
@@ -20,11 +20,12 @@ function growFloatBuffer(buf, needed) {
 const PROBE_DISTS = [0.16, 0.36];
 // Reach of a wall corner. Each wall is filed in every cell within that reach, so a vertex reads one cell only.
 const CORNER_REACH = 0.55;
-// Cells per metre, half the diagonal of one.
-const CELLS = 2, CELL_ROUND = 0.36;
+// Cells per metre: in the village, and for the houses far away, few and wide apart.
+const CELLS = 2, FAR_CELLS = 0.5;
 
-function createAoContext() {
+function createAoContext(cells) {
   return {
+    cells,
     overhangTris: new Float32Array(9 * 1024),
     overhangCount: 0,
     wallSegs: new Float32Array(8 * 1024),
@@ -33,11 +34,17 @@ function createAoContext() {
 }
 
 /**
- * Cells of 0.5 m over the ground, each with its pieces side by side in memory: number, lowest and highest level at
+ * Cells of 0.5 m (2 m far away) over the ground, each with its pieces side by side in memory: number, lowest and highest level at
  * which it matters. A lookup only reads levels until one fits. `boxOf(id)` gives the extent of a piece,
- * `reaches(id, x, z)` whether it comes within CELL_ROUND of the middle of a cell.
+ * `reaches(id, x, z)` whether it comes within half a diagonal of the middle of a cell. Houses far apart leave most of the
+ * cells empty: beyond 4 million of them (a village needs less) they share a table by hash. Two cells of one place only
+ * cost a few tests more, the shade measures every piece it reads.
  */
-function levelGrid(count, boxOf, reaches) {
+const MOST_CELLS = 1 << 22;
+const cellNumber = (grid, column, row) => grid.mask ? (Math.imul(column, 73856093) ^ Math.imul(row, 19349663)) & grid.mask : row * grid.width + column;
+
+function* levelGrid(cellsPerMetre, count, boxOf, reaches) {
+  const CELLS = cellsPerMetre;
   if (!count) return { starts: null };
   const boxes = new Float64Array(count * 6), cells = [];
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -51,18 +58,21 @@ function levelGrid(count, boxOf, reaches) {
   }
   x0 = Math.floor(x0 * CELLS);
   z0 = Math.floor(z0 * CELLS);
-  const width = Math.floor(x1 * CELLS) - x0 + 1, depth = Math.floor(z1 * CELLS) - z0 + 1, starts = new Uint32Array(width * depth + 1);
+  const width = Math.floor(x1 * CELLS) - x0 + 1, depth = Math.floor(z1 * CELLS) - z0 + 1;
+  const mask = width * depth > MOST_CELLS ? (1 << Math.min(20, Math.max(10, Math.ceil(Math.log2(count * 8))))) - 1 : 0, size = mask ? mask + 1 : width * depth;
+  const grid = { perMetre: CELLS, x0, z0, width, depth, mask }, starts = new Uint32Array(size + 1);
   for (let id = 0; id < count; id++) {
+    if ((id & 255) === 255) yield;
     const b = id * 6, c0 = Math.floor(boxes[b] * CELLS), c1 = Math.floor(boxes[b + 2] * CELLS), r0 = Math.floor(boxes[b + 1] * CELLS), r1 = Math.floor(boxes[b + 3] * CELLS);
     const small = c1 - c0 < 2 && r1 - r0 < 2;
     for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) {
       if (!small && !reaches(id, (column + 0.5) / CELLS, (row + 0.5) / CELLS)) continue;
-      const cell = (row - z0) * width + column - x0;
+      const cell = cellNumber(grid, column - x0, row - z0);
       starts[cell + 1]++;
       cells.push(id, cell);
     }
   }
-  for (let cell = 0; cell < width * depth; cell++) starts[cell + 1] += starts[cell];
+  for (let cell = 0; cell < size; cell++) starts[cell + 1] += starts[cell];
   const next = starts.slice(), ids = new Uint32Array(cells.length / 2), lows = new Float32Array(ids.length), highs = new Float32Array(ids.length);
   for (let i = 0; i < cells.length; i += 2) {
     const at = next[cells[i + 1]]++;
@@ -70,7 +80,7 @@ function levelGrid(count, boxOf, reaches) {
     lows[at] = boxes[cells[i] * 6 + 4];
     highs[at] = boxes[cells[i] * 6 + 5];
   }
-  return { x0, z0, width, depth, starts, ids, lows, highs };
+  return Object.assign(grid, { starts, ids, lows, highs });
 }
 
 /** Distance from (x, z) to the segment (ax, az)-(bx, bz). */
@@ -80,9 +90,10 @@ function segmentDistance(x, z, ax, az, bx, bz) {
 }
 
 /** Files what `collectAoTriangle` found. */
-function fileAoPieces(ctx) {
+function* fileAoPieces(ctx) {
+  const round = 0.72 / ctx.cells;
   const { overhangTris: o, wallSegs: w } = ctx;
-  ctx.overhangs = levelGrid(ctx.overhangCount, (id) => {
+  ctx.overhangs = yield* levelGrid(ctx.cells, ctx.overhangCount, (id) => {
     const i = id * 9;
     return [Math.min(o[i], o[i + 3], o[i + 6]), Math.min(o[i + 2], o[i + 5], o[i + 8]), Math.max(o[i], o[i + 3], o[i + 6]), Math.max(o[i + 2], o[i + 5], o[i + 8]),
       Math.min(o[i + 1], o[i + 4], o[i + 7]) - 0.71, Math.max(o[i + 1], o[i + 4], o[i + 7])];
@@ -90,20 +101,20 @@ function fileAoPieces(ctx) {
     const i = id * 9, ax = o[i], az = o[i + 2], bx = o[i + 3], bz = o[i + 5], cx = o[i + 6], cz = o[i + 8];
     const ab = (bx - ax) * (z - az) - (bz - az) * (x - ax), bc = (cx - bx) * (z - bz) - (cz - bz) * (x - bx), ca = (ax - cx) * (z - cz) - (az - cz) * (x - cx);
     if ((ab >= 0 && bc >= 0 && ca >= 0) || (ab <= 0 && bc <= 0 && ca <= 0)) return true;
-    return Math.min(segmentDistance(x, z, ax, az, bx, bz), segmentDistance(x, z, bx, bz, cx, cz), segmentDistance(x, z, cx, cz, ax, az)) <= CELL_ROUND;
+    return Math.min(segmentDistance(x, z, ax, az, bx, bz), segmentDistance(x, z, bx, bz, cx, cz), segmentDistance(x, z, cx, cz, ax, az)) <= round;
   });
-  ctx.walls = levelGrid(ctx.wallCount, (id) => {
+  ctx.walls = yield* levelGrid(ctx.cells, ctx.wallCount, (id) => {
     const i = id * 8;
     return [Math.min(w[i], w[i + 2]) - CORNER_REACH, Math.min(w[i + 1], w[i + 3]) - CORNER_REACH, Math.max(w[i], w[i + 2]) + CORNER_REACH, Math.max(w[i + 1], w[i + 3]) + CORNER_REACH,
       w[i + 4] - 0.15, w[i + 5] + 0.15];
-  }, (id, x, z) => segmentDistance(x, z, w[id * 8], w[id * 8 + 1], w[id * 8 + 2], w[id * 8 + 3]) <= CORNER_REACH + CELL_ROUND);
+  }, (id, x, z) => segmentDistance(x, z, w[id * 8], w[id * 8 + 1], w[id * 8 + 2], w[id * 8 + 3]) <= CORNER_REACH + round);
 }
 
 /** Number of the cell under (x, z), or -1. */
 function cellAt(grid, x, z) {
   if (!grid.starts) return -1;
-  const cx = Math.floor(x * CELLS) - grid.x0, cz = Math.floor(z * CELLS) - grid.z0;
-  return cx < 0 || cz < 0 || cx >= grid.width || cz >= grid.depth ? -1 : cz * grid.width + cx;
+  const cx = Math.floor(x * grid.perMetre) - grid.x0, cz = Math.floor(z * grid.perMetre) - grid.z0;
+  return cx < 0 || cz < 0 || cx >= grid.width || cz >= grid.depth ? -1 : cellNumber(grid, cx, cz);
 }
 
 function collectAoTriangle(ctx, pos, nor, ix, t) {
@@ -365,7 +376,7 @@ export function groundLine(frame, outline, ground) {
  * corners. On a wall drawn in one piece it spread from top to bottom instead: whole panels looked dirty beside those
  * cut by a window. Large panels are divided where the shade ends, along the sides it comes from.
  */
-export function splitShadedWalls(entries, aoOf, ground = null, finest = SHADE_RICH) {
+function* splitShadedWalls(entries, aoOf, ground, finest) {
   const panels = [], edits = new Map();
   for (const { key, geometry } of entries) if (SPLIT_KEYS.has(key)) readPanels(key, geometry, panels, SPLIT_AREA);
   const split = (panel) => {
@@ -414,49 +425,19 @@ export function splitShadedWalls(entries, aoOf, ground = null, finest = SHADE_RI
     if (!edits.has(panel.geometry)) edits.set(panel.geometry, []);
     edits.get(panel.geometry).push({ wall: panel, surface, ...meshOf(pieces) });
   };
-  panels.forEach(split);
-  for (const [geometry, list] of edits) rebuild(geometry, list);
+  for (const panel of panels) {
+    split(panel);
+    yield;
+  }
+  for (const [geometry, list] of edits) {
+    rebuild(geometry, list);
+    yield;
+  }
   return edits;
 }
 
-// Cross-batch analytic vertex AO: ground contact (0-0.5 m), under eaves/balconies/loggias (0-0.7 m),
-// and re-entrant wall corners, multiplied into linear vertexColors after indexedGeometry() and before
-// releaseOnUpload() / splitIntoTiles(). With `record`, returns the content of the file that shadeStore.js applies.
-export function bakeArchitectureAO(entries, groundFn, record = false) {
-  if (!entries?.length) return null;
-  const signature = record && signatureOf(entries, groundFn);
-  const ctx = createAoContext();
-  for (const { key, geometry } of entries) {
-    if (!geometry || SKIP_AO_KEYS.has(key)) continue;
-    const pos = geometry.attributes.position?.array;
-    const nor = geometry.attributes.normal?.array;
-    const ix = geometry.index?.array;
-    if (!pos || !nor || !ix) continue;
-    const triCount = (ix.length / 3) | 0;
-    for (let t = 0; t < triCount; t++) collectAoTriangle(ctx, pos, nor, ix, t);
-  }
-  fileAoPieces(ctx);
-  const groundAt = rememberGround(groundFn);
-  const edits = splitShadedWalls(entries, (x, y, z, nx, nz) => aoAt(ctx, groundAt, x, y, z, nx, nz), groundAt, entries.some(({ key }) => key === "aged") ? SHADE_RICH : SHADE_LIGHT);
-  const shades = entries.map(({ key, geometry }) => {
-    if (!geometry || SKIP_AO_KEYS.has(key)) return null;
-    const pos = geometry.attributes.position?.array;
-    const nor = geometry.attributes.normal?.array;
-    const col = geometry.attributes.color?.array;
-    if (!pos || !nor || !col) return null;
-    const vCount = geometry.attributes.position.count, shade = new Uint8Array(record ? vCount : 0);
-    for (let v = 0; v < vCount; v++) {
-      const ao = applyAoVertex(ctx, groundAt, pos, nor, col, v);
-      if (record) shade[v] = skyByte(ao);
-    }
-    return shade;
-  });
-  return record ? packShade(signature, entries.map(({ geometry }) => edits.get(geometry)), shades) : null;
-}
-
-export async function bakeArchitectureAOAsync(entries, groundFn, slice = null) {
-  if (!entries?.length) return;
-  const ctx = createAoContext();
+/** Files the pieces that shade the walls, a few thousand triangles at a time. */
+function* readPieces(ctx, entries) {
   for (const { key, geometry } of entries) {
     if (!geometry || SKIP_AO_KEYS.has(key)) continue;
     const pos = geometry.attributes.position?.array;
@@ -465,22 +446,48 @@ export async function bakeArchitectureAOAsync(entries, groundFn, slice = null) {
     if (!pos || !nor || !ix) continue;
     const triCount = (ix.length / 3) | 0;
     for (let t = 0; t < triCount; t++) {
-      if (slice && (t & 2047) === 2047) await slice();
+      if ((t & 2047) === 2047) yield;
       collectAoTriangle(ctx, pos, nor, ix, t);
     }
   }
-  fileAoPieces(ctx);
-  const groundAt = rememberGround(groundFn);
+  yield;
+  yield* fileAoPieces(ctx);
+}
+
+// Cross-batch analytic vertex AO: ground contact (0-0.5 m), under eaves/balconies/loggias (0-0.7 m),
+// and re-entrant wall corners, multiplied into linear vertexColors after indexedGeometry() and before
+// releaseOnUpload() / splitIntoTiles(). With `walls`, the large panels are divided first (the village); with `record`,
+// the result is the content of the file that shadeStore.js applies. Work is handed over in small steps: `inSlices` lets
+// the page breathe between them, `atOnce` runs them in a row.
+function* shadeSteps(entries, groundFn, { walls, record }) {
+  const signature = record && signatureOf(entries, groundFn), ctx = createAoContext(walls ? CELLS : FAR_CELLS), groundAt = rememberGround(groundFn);
+  yield* readPieces(ctx, entries);
+  yield;
+  const edits = walls ? yield* splitShadedWalls(entries, (x, y, z, nx, nz) => aoAt(ctx, groundAt, x, y, z, nx, nz), groundAt, entries.some(({ key }) => key === "aged") ? SHADE_RICH : SHADE_LIGHT) : null;
+  const shades = [];
   for (const { key, geometry } of entries) {
-    if (!geometry || SKIP_AO_KEYS.has(key)) continue;
-    const pos = geometry.attributes.position?.array;
-    const nor = geometry.attributes.normal?.array;
-    const col = geometry.attributes.color?.array;
-    if (!pos || !nor || !col) continue;
-    const vCount = geometry.attributes.position.count;
-    for (let v = 0; v < vCount; v++) {
-      if (slice && (v & 2047) === 2047) await slice();
-      applyAoVertex(ctx, groundAt, pos, nor, col, v);
+    const { position, normal, color: tint } = (geometry && !SKIP_AO_KEYS.has(key) && geometry.attributes) || {};
+    if (!position || !normal || !tint) {
+      shades.push(null);
+      continue;
     }
+    const shade = new Uint8Array(record ? position.count : 0);
+    for (let v = 0; v < position.count; v++) {
+      if ((v & 2047) === 2047) yield;
+      const ao = applyAoVertex(ctx, groundAt, position.array, normal.array, tint.array, v);
+      if (record) shade[v] = skyByte(ao);
+    }
+    shades.push(shade);
   }
+  return record ? packShade(signature, entries.map(({ geometry }) => edits?.get(geometry)), shades) : null;
+}
+
+/** Shade of the village at once: the tests and the offline bake. */
+export function bakeArchitectureAO(entries, groundFn, record = false) {
+  return entries?.length ? atOnce(shadeSteps(entries, groundFn, { walls: true, record })) : null;
+}
+
+/** The same without ever holding the page; `walls: false` leaves the panels whole (houses far away). */
+export async function bakeArchitectureAOAsync(entries, groundFn, slice, { walls = false, record = false } = {}) {
+  return entries?.length ? inSlices(shadeSteps(entries, groundFn, { walls, record }), slice) : null;
 }
