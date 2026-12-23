@@ -11,6 +11,7 @@ import { assetUrl, sunDirection } from "../world/grids.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
+import { viewGLSL, viewTransform, viewUniforms, viewVertex } from "../world/paneViews.js";
 import { bounceGLSL, bounceUniforms } from "../world/bounceBake.js";
 import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
@@ -176,14 +177,16 @@ const glassFragment = [
   "diffuseColor.rgb *= mix(vec3(0.18, 0.22, 0.27), vec3(0.85), smoothstep(0.45, 0.90, glassLuma));",
 ].join("\n");
 
-// What the panes mirror (desktops with `groundLayers`): the sky, its clouds and the mountains, sharp.
+// What the panes mirror (desktops with `groundLayers`): the street in front of them (world/paneViews.js), then the sky,
+// its clouds and the mountains, sharp.
 export const mirrorUniform = { value: null };
 const mirrorLightsEnd = [
   // Old panes are never quite flat.
   "vec3 gWave=sin(vWorld.yzx*vec3(2.1,1.7,1.9)+vWorld.zxy*3.3)*.006;",
   "vec3 gReflectW=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix)+gWave;",
-  "float gFresnel=.095+.905*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);",
+  "float gFresnel=.12+.88*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);",
   "vec3 gSky=min(textureCube(uMirror,gReflectW).rgb,vec3(4.));",
+  "if(vView.w<-.5){vec4 gSeen=viewSeen(gReflectW,inverseTransformDirection(geometryNormal,viewMatrix));gSky=mix(gSeen.rgb,gSky,smoothstep(.95,.985,gSeen.a));}",
   "reflectedLight.indirectSpecular=mix(gSky,vec3(dot(gSky,vec3(.33))),.30)*gFresnel*1.25;",
   "reflectedLight.indirectDiffuse*=.80;",
 ].join("\n");
@@ -212,13 +215,41 @@ if(abs(gDet)>1e-12&&max(gHue.r,max(gHue.g,gHue.b))-min(gHue.r,min(gHue.g,gHue.b)
 }`;
 const mirror = (key) => ({
   key: key + " mirror",
-  uniforms: { uMirror: mirrorUniform },
-  declarations: "uniform samplerCube uMirror;",
+  vertex: viewVertex,
+  transform: viewTransform,
+  uniforms: { uMirror: mirrorUniform, ...viewUniforms },
+  declarations: "uniform samplerCube uMirror;" + viewGLSL,
   defines: { USE_UV: "" },
   fragment: roomFragment,
   colorFragment: glassFragment.replace("diffuseColor.rgb *=", "diffuseColor.rgb *= max(vColor.r,max(vColor.g,vColor.b))-min(vColor.r,min(vColor.g,vColor.b))<.14?vec3(1.):"),
   lightsEnd: mirrorLightsEnd,
 });
+
+// Rivers keep their plain water. In the basins of the village: dark clear water, faint ripples, and what stands around.
+const basinWater = {
+  key: "stationary water, basins",
+  vertex: viewVertex,
+  transform: viewTransform,
+  uniforms: { uMirror: mirrorUniform, ...viewUniforms },
+  declarations: glslNoise + "\nuniform samplerCube uMirror;" + viewGLSL,
+  fragment: `float facets=fbm2(vec2(vWorld.x*.36+vWorld.z*.91,vWorld.z*1.2));
+diffuseColor.rgb*=mix(.71,1.33,facets);`,
+  // The tint of the river does not suit a trough: its water shows the bottom, brown green, and what falls is white.
+  colorFragment: "bool bStill=inverseTransformDirection(normalize(vNormal),viewMatrix).y>.7;if(vView.w<-.5)diffuseColor.rgb=bStill?vec3(.040,.044,.032)*(.8+.4*n2(vWorld.xz*3.)):vec3(.62,.66,.66);",
+  lightsEnd: `
+if(vView.w<-.5&&!bStill)diffuseColor.a=.38;
+if(vView.w<-.5&&bStill){
+  vec2 wP=vWorld.xz*9.;
+  vec3 wN=normalize(vec3((n2(wP+vec2(.4,0.))-n2(wP-vec2(.4,0.)))*.035,1.,(n2(wP+vec2(0.,.4))-n2(wP-vec2(0.,.4)))*.035));
+  vec3 wV=inverseTransformDirection(geometryViewDir,viewMatrix),wR=reflect(-wV,wN);
+  float wF=.02+.98*pow(1.-saturate(dot(wN,wV)),5.);
+  vec4 wSeen=viewSeen(wR,vec3(0.,1.,0.));
+  vec3 wLight=mix(wSeen.rgb,min(textureCube(uMirror,wR).rgb,vec3(4.)),smoothstep(.95,.985,wSeen.a));
+  diffuseColor.a=mix(.66,1.,wF);
+  reflectedLight.indirectSpecular=mix(wLight,vec3(dot(wLight,vec3(.33))),.45)*wF*1.3/diffuseColor.a;
+  reflectedLight.directSpecular*=.4;
+}`,
+};
 
 const glassLightsEnd = [
   "float gFresnel = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);",
@@ -939,6 +970,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
         key: "stationary water",
         declarations: glslNoise,
         fragment: "float facets=fbm2(vec2(vWorld.x*.36+vWorld.z*.91,vWorld.z*1.2)); diffuseColor.rgb*=mix(.71,1.33,facets);",
+        ...(quality.groundLayers && basinWater),
       }
     ),
   };

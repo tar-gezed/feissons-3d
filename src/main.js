@@ -70,6 +70,7 @@ import { bakeArchitectureAOAsync } from "./buildings/architectureAO.js";
 import { applyShade, shadeFile } from "./buildings/shadeStore.js";
 import { openingSteps, replacedWallSteps } from "./buildings/wallCuts.js";
 import { trimAtRoofs } from "./buildings/roofTrims.js";
+import { assignPaneViews, loadPaneViews, MIRRORS } from "./world/paneViews.js";
 import { trimUnderGround } from "./buildings/buriedParts.js";
 import { groundWalls } from "./buildings/wallFeet.js";
 import { bindPrimitives, takeWindows } from "./buildings/primitives.js";
@@ -259,7 +260,8 @@ async function init() {
     const query = new URLSearchParams(location.search), debug = query.has("debug"), shadeMode = debug ? query.get("shade") : null;
     const storedShade = shadeMode ? null : fetchArrayBuffer(assetUrl(shadeFile(Boolean(quality.groundLayers)))).catch(() => null);
     const groundSkyPromise = quality.groundLayers ? loadGroundSky() : null;
-    let wallShade = null, recordGround = null;
+    const viewsLive = debug && query.get("views") === "live", paneViews = quality.groundLayers && !viewsLive ? loadPaneViews() : null;
+    let wallShade = null, recordGround = null, recordViews = null;
     const foliageImagesPromise = quality.bakedTrees ? null : metadataPromise.then(() => preloadFoliageImages());
     // Kick off forestWorker surveyed tree generation immediately so it overlaps Stage 1 CPU work.
     const surveyedPromise = gridsSyncedPromise.then(() =>
@@ -496,6 +498,12 @@ async function init() {
     if (debug) console.info(`[wall shade] ${upToDate ? "stored" : "computed (scripts/bake_wall_shade.py stores it)"}, ${Math.round(performance.now() - shadeStarted)} ms`);
     await slice();
     await inSlices(openingSteps(builtEntries, openings), slice);
+    const mirrored = quality.groundLayers ? assignPaneViews(builtEntries, await paneViews) : 0;
+    if (debug) console.info(`[pane views] ${mirrored} faces`);
+    if (viewsLive) {
+      const { recordViews: take } = await import("./bake/recordViews.js"), panes = builtEntries.filter(({ key }) => MIRRORS.includes(key));
+      recordViews = () => take({ entries: panes, renderer, scene, sky, lighting });
+    }
     for (const { key, batch, geometry } of builtEntries) {
       await slice();
       const shadow = !["water", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass", "leafCards"].includes(key);
@@ -950,6 +958,7 @@ async function init() {
         THREE: T,
         wallShade,
         recordGround,
+        recordViews,
       });
     }
 

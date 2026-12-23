@@ -96,7 +96,15 @@ Rows of thin, evenly spaced pieces are what flickers first when the camera moves
 
 The temporal anti-aliasing (`src/shaders/taa.frag.glsl`) relies on two conventions: a material that sways in the wind writes alpha 0 (`sways: true`), everything opaque writes 1; the alpha of its history holds the distance to the camera.
 
-### Photographs over LiDAR — the ground follows what is seen
+### Reflections of the Panes and Basins
+
+On the desktop profiles with `groundLayers`, the windows and the basins mirror small views taken in front of them once and for all: `assets/textures/pane_views.webp` (about 640 views of 128 x 64) and `assets/data/pane-views.json` (their places). Phones and light computers download nothing of it.
+
+- Take them again after a change that shows from the windows (building, tree, ground, sun): `npm run build && python scripts/bake_pane_views.py && npm run build`, about a minute. Old views are not wrong, only old: a pane without a view in front of it mirrors the sky and the mountains.
+- Files: `src/bake/recordViews.js` (views, in the page), `src/world/paneViews.js` (loading, choice of a view per face, shader), `mirrorLightsEnd` and `basinWater` in `src/materials/materials.js`.
+- Cost, measured on and off in turn in one page at 2560 x 1440 (RTX 4060 Ti): 0 to 0.04 ms per frame, a pane filling the screen included; 1 MB to download, 21 MB of video memory. Views of 192 x 96 took 48 MB and looked the same: do not enlarge them.
+
+## Photographs over LiDAR — the ground follows what is seen
 
 The LiDAR grid turns steps, low walls and terraces into slopes, swells against the façades and lets a yard run down into the meadow. When a photograph (drone, owner, street panorama, PCRS orthophoto) shows a level floor, a sharp edge or another height, the photograph is right and the ground is corrected:
 
