@@ -49,3 +49,18 @@ export function roofing(pieces, uv, { fascia, timber, overhang = true }) {
   addReconstructedRoof({ mesh, materialRuns }, pieces[0][2], color(pieces[0][3]), color(fascia), wood, uv);
   if (overhang) eaveCarpentry(batches, mesh, meshOutline(mesh), wood, true, (_a, _b, level) => level, () => false);
 }
+
+/** Straight flight going down: treads, risers and both flanks in one skin, nothing hidden between two steps. */
+export function flight({ from, to, width, count }, shade, material = "aged") {
+  const run = Math.hypot(to[0] - from[0], to[1] - from[1]), e = segment(from, to, 1), { batches } = getBuildingContext(), batch = batches[material] ?? batches.plaster;
+  const turned = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0, half = width / 2, wide = run / (count - 1);
+  const quad = (points, tone) => batch.quad(...(turned ? points : points.slice().reverse()), tone);
+  for (let k = 0; k < count - 1; k++) {
+    const y = mix(from[2], to[2], (k + 1) / count), next = mix(from[2], to[2], (k + 2) / count), [u, v] = [k * wide, (k + 1) * wide], foot = Math.max(to[2] - 0.3, y - 0.75);
+    const tone = color(shade).multiplyScalar(0.94 + 0.1 * (((k * 5) % 7) / 6)), at = (s, h, d) => e.at(s, h, d);
+    quad([at(u, y, half), at(u, y, -half), at(v, y, -half), at(v, y, half)], tone);
+    quad([at(v, y, half), at(v, y, -half), at(v, next - (k === count - 2 ? 0.25 : 0), -half), at(v, next - (k === count - 2 ? 0.25 : 0), half)], tone);
+    quad([at(u, foot, half), at(u, y, half), at(v, y, half), at(v, foot, half)], tone);
+    quad([at(u, foot, -half), at(v, foot, -half), at(v, y, -half), at(u, y, -half)], tone);
+  }
+}

@@ -39,3 +39,4 @@ export {
 export { addStepChalet } from "./stepChalet.js";
 export { addFarmEnd } from "./farmEnd.js";
 export { addBendHouse } from "./bendHouse.js";
+export { addGardenHouse, addPlankGarage } from "./gardenHouse.js";

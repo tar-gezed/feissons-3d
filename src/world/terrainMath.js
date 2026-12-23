@@ -5,6 +5,7 @@ import { barnYardEdits } from "./barnYard.js";
 import { bendCornerEdits } from "./bendCorner.js";
 import { stepChaletEdits } from "./stepChalet.js";
 import { garageTerraceEdits } from "./garageTerrace.js";
+import { gardenHouseEdits, gardenHouseFloors, gardenHousePatches } from "./gardenHouse.js";
 import { bendHouseEdits, bendHouseFloors, bendHousePatches } from "./bendHouse.js";
 import { farmEndEdits, farmEndPatches } from "./farmEnd.js";
 import { hayBarnEdits, hayBarnPatches } from "./hayBarn.js";
@@ -176,6 +177,7 @@ export const groundFloors = [
   // Drive of the garage 58, dug behind a rendered wall that the survey smoothed into a slope.
   { a: [-83, 2.6], along: [0.968, -0.251], u: [1.5, 9.4], d: [-0.3, 3], level: 59.62, feather: 0.3 },
   ...bendHouseFloors,
+  ...gardenHouseFloors,
 ].map((f) => {
   const n = [f.along[1], -f.along[0]].map((v) => -v);
   const corners = [
@@ -353,6 +355,7 @@ export const terrainEdits = [
   ...hayBarnEdits,
   ...farmEndEdits,
   ...bendHouseEdits,
+  ...gardenHouseEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
   { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
 ];
@@ -398,6 +401,7 @@ export const finePatches = [
   ...hayBarnPatches,
   ...farmEndPatches,
   ...bendHousePatches,
+  ...gardenHousePatches,
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */

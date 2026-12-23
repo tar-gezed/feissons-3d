@@ -72,6 +72,9 @@ export const SHRUBS = [
   // Before 59: spruce sapling, lilac and tufts on the bank.
   [-61.2, -35.4, 0.9, 1.3, GOLD], [-59.4, -36.4, 0.8, 0.9, BOXY], [-62.6, -31.4, 1.1, 2.3, AUTUMN], [-72.6, -40.2, 0.7, 0.8, BOXY], [-73.6, -42, 0.6, 0.8, EVERGREEN], [-75.9, -40.4, 1.4, 3.4, GOLD],
   // Garden of 57: holly by the post, currant bushes and weeds along the wire.
+  // Kitchen garden of 125 and garage 114 (WMmd_q, egeor5): raspberry canes, evergreen at the corner of the garage.
+  [7.7, 82.2, 0.6, 1.3, AUTUMN], [7.9, 83.6, 0.65, 1.4, GOLD], [6.4, 81.5, 0.6, 1.2, AUTUMN], [0.9, 84.6, 0.7, 1.4, AUTUMN], [0.8, 87.2, 0.8, 1.5, EVERGREEN], [9.35, 93.35, 0.42, 1.6, EVERGREEN],
+  [-5.5, 77.65, 0.35, 0.5, BOXY], [-4.7, 77.5, 0.35, 0.45, BOXY], [2.9, 94.7, 0.7, 1.4, GOLD], [2.3, 96.5, 0.8, 1.5, AUTUMN], [-1.2, 94.6, 0.6, 1.2, GOLD],
   [-117.6, 249.9, 1.25, 2.0, GOLD], [-114.4, 252.1, 1.2, 2.1, BOXY], [-119.6, 248.3, 0.9, 1.2, AUTUMN], [-112.6, 252.7, 0.5, 0.9, GOLD], [-111.4, 253.3, 0.45, 0.7, RED], // garden of 159
   [-98.6, 262.5, 0.55, 0.65, BOXY], [-99.9, 262.3, 0.45, 0.5, GOLD], [-94.9, 263.9, 0.4, 0.45, EVERGREEN], [-100.6, 263.35, 0.4, 0.5, GOLD],
   [-99.1, 263.75, 0.38, 0.5, EVERGREEN], [-97.9, 264.0, 0.42, 0.55, GOLD], [-96.6, 264.15, 0.36, 0.45, EVERGREEN], [-95.6, 264.3, 0.4, 0.5, GOLD], // bank of the fountain, Le Villard
@@ -134,6 +137,9 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-3.5, 77.1, 7.2, 3.6, 0.1, 1, 3], // birch at the foot of the shed 36
+  [7.3, 85.3, 4.6, 3.6, 0.3, 0.6], [2.4, 88.4, 4, 3, 0.34, 0.5], // kitchen garden of 125
+  [-6.3, 100, 4.6, 3.6, 0.36, 0.5], [-3.5, 99.6, 4.8, 3.4, 0.42, 0.5], // orchard below 125
   [-27.2, 66.9, 5.6, 4.4, 0.62, 0.7], // ash against the east end of the hay barn 9
   // Thicket west of house 154, Route du Couvent (rIJnm9, oIJib9): lilac, ash and plum grown together.
   [-37.6, -47.4, 6.6, 5.2, 0.52, 0.45], [-41, -47.2, 7.2, 5, 0.42, 0.6], [-44.6, -47.3, 7.8, 5.4, 0.6, 0.4], [-38.2, -43.2, 7, 5.4, 0.46, 0.5],

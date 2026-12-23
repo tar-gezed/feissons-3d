@@ -7,7 +7,7 @@ import { bendAt, COURT, LANDING, ROAD_WALL, STEPS, TERRACE } from "../../world/b
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { plankGuard } from "../facades/helpers.js";
-import { all, houseKit, roofing } from "../houseKit.js";
+import { all, flight, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { ball, beam, box, chimneyHead, facadePanel, fixtureBox, flowerBox, object, openGlazing, plank, polygonSurface, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
@@ -181,21 +181,6 @@ function slabFloor(points, level, shade) {
       const tone = color(shade).multiplyScalar(0.92 + 0.16 * (Math.abs(Math.sin(i * 127.1 + j * 311.7) * 4375.85) % 1));
       polygonSurface(piece.map((p) => bendAt(...p)), batch, tone, () => level);
     }
-  }
-}
-
-/** Straight flight going down: treads, risers and both flanks in one skin, nothing hidden between two steps. */
-function flight({ from, to, width, count }, shade, material = "aged") {
-  const run = Math.hypot(to[0] - from[0], to[1] - from[1]), e = segment(from, to, 1), { batches } = getBuildingContext(), batch = batches[material] ?? batches.plaster;
-  const turned = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0, half = width / 2, wide = run / (count - 1);
-  const quad = (points, tone) => batch.quad(...(turned ? points : points.slice().reverse()), tone);
-  for (let k = 0; k < count - 1; k++) {
-    const y = mix(from[2], to[2], (k + 1) / count), next = mix(from[2], to[2], (k + 2) / count), [u, v] = [k * wide, (k + 1) * wide], foot = Math.max(to[2] - 0.3, y - 0.75);
-    const tone = color(shade).multiplyScalar(0.94 + 0.1 * (((k * 5) % 7) / 6)), at = (s, h, d) => e.at(s, h, d);
-    quad([at(u, y, half), at(u, y, -half), at(v, y, -half), at(v, y, half)], tone);
-    quad([at(v, y, half), at(v, y, -half), at(v, next - (k === count - 2 ? 0.25 : 0), -half), at(v, next - (k === count - 2 ? 0.25 : 0), half)], tone);
-    quad([at(u, foot, half), at(u, y, half), at(v, y, half), at(v, foot, half)], tone);
-    quad([at(u, foot, -half), at(v, foot, -half), at(v, y, -half), at(u, y, -half)], tone);
   }
 }
 
