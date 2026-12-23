@@ -318,6 +318,16 @@ export function ribbedDoor(edge, u, b, w, h, shade, band = null) {
   }, null], band);
 }
 
+/** Window of upright panes in one frame, clear or with its blind down (the shade of the panes says which). */
+export function paneWindow(edge, u, y, w, h, { columns = 3, frame, pane, sill = null }) {
+  const front = 0.1, bar = 0.07, wide = (w - bar) / columns;
+  setWindow(edge, u, y, w, h, 0, front, [() => {
+    fixtureBox(edge, "glass", u, y, front - 0.075, w, h, 0.03, pane);
+    for (let k = 0; k <= columns; k++) fixtureBox(edge, "timber", u - (w - bar) / 2 + wide * k, y, front - 0.03, bar, h, 0.06, frame);
+    for (const s of [-1, 1]) fixtureBox(edge, "timber", u, y + (s * (h - bar)) / 2, front - 0.028, w, bar, 0.06, frame);
+  }, sill]);
+}
+
 /** `band`: { side, shade } of a painted surround, level with the wall, which is cut round it (windowRecess.js). */
 export function windowFrame(edge, w, y, ww, hh, wood, shutters = false, band = null) {
   setWindow(edge, w, y, ww, hh, 0.075, 0.13, [

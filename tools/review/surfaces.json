@@ -471,6 +471,12 @@
     {"kind": "grass", "final": true, "note": "Row 60: bank under the balcony (jbYfT3)", "points": [[-79.9, 20.0], [-79.4, 24.9], [-77.3, 24.6], [-78.0, 20.2]]},
     {"kind": "grass", "final": true, "note": "Row 60: bank between the garage and the ramp (MKbOq9)", "points": [[-79.0, 28.1], [-76.7, 27.9], [-76.1, 29.4], [-76.0, 32.6], [-76.6, 33.3], [-78.6, 33.4]]},
     {"kind": "gravel", "final": true, "note": "Row 60: gravel along the beige house (jbYfT3, LazO7P)", "points": [[-80.7, 17.4], [-80.0, 16.9], [-81.6, 13.0], [-84.3, 8.9], [-85.2, 9.7], [-83.4, 13.9], [-82.2, 13.9]]},
-    {"kind": "grass", "final": true, "note": "Row 60: weeds at the foot of the beige house (jbYfT3)", "points": [[-80.75, 17.5], [-80.25, 17.15], [-81.9, 13.1], [-82.4, 13.7]]}
+    {"kind": "grass", "final": true, "note": "Row 60: weeds at the foot of the beige house (jbYfT3)", "points": [[-80.75, 17.5], [-80.25, 17.15], [-81.9, 13.1], [-82.4, 13.7]]},
+    {"kind": "asphalt", "final": true, "note": "House 133: forecourt level with the street (KS8TqF, PCRS)", "points": [[27.65, -2.2], [37.6, -1.8], [37.55, 5.0], [36.6, 5.4], [27.95, 4.8], [27.65, 4.6]]},
+    {"kind": "concrete", "final": true, "note": "House 133: paved strip at the foot of the south gable (PCRS)", "points": [[26.3, 18.7], [36.4, 19.4], [36.6, 20.2], [34.9, 21.3], [34.8, 22.6], [32.2, 21.9], [26.4, 20.4]]},
+    {"kind": "concrete", "final": true, "note": "House 133: slab in front of the garden door (leQIab)", "points": [[36.3, 9.9], [37.7, 10.0], [37.5, 13.2], [36.1, 13.1]]},
+    {"kind": "grass", "final": true, "note": "House 133: bank west of the forecourt wall (jtmMMu)", "points": [[27.5, 0.4], [27.5, 5.2], [25.6, 5.2], [25.2, 0.9]]},
+    {"kind": "grass", "final": true, "note": "House 133: bank east of the forecourt wall (leQIab)", "points": [[37.75, 1.0], [39.4, 1.4], [39.2, 8.6], [37.75, 8.6]]},
+    {"kind": "gravel", "final": true, "note": "House 127: yard of trodden gravel in front of the landing (inScsJ, PCRS)", "points": [[-71.9, 68.3], [-58.1, 67], [-57.2, 68.3], [-56.7, 71.5], [-61, 72], [-66, 72.4], [-70.6, 72.3], [-72.4, 71]]}
   ]
 }

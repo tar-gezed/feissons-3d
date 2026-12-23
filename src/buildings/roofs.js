@@ -578,14 +578,14 @@ export function carpentryWorkshopRoof(footprint) {
     west: (u, v) => 53.8691 + 0.296546 * u + 0.005245 * v,
     east: (u, v) => 51.34606 - 0.29824 * u - 0.001741 * v,
     ridge: (v) => (51.34606 - 53.8691 - (0.005245 + 0.001741) * v) / (0.296546 + 0.29824),
-    shade: 0x969d9e,
+    shade: 0xaab4b8,
   };
   const taller = {
     limits: [2.44, 18.23, -12.03, 8.62],
     west: (u, v) => 51.23316 + 0.354302 * u + 0.006136 * v,
     east: (u, v) => 58.69713 - 0.357267 * u - 0.007594 * v,
     ridge: (v) => (58.69713 - 51.23316 - (0.006136 + 0.007594) * v) / (0.354302 + 0.357267),
-    shade: 0x717a7f,
+    shade: 0x767b7f,
   };
   const height = (wing, u, v) => Math.min(wing.west(u, v), wing.east(u, v));
   const mesh = [];
@@ -608,8 +608,8 @@ export function carpentryWorkshopRoof(footprint) {
         [c, f],
       ].map((edge) => edge.map(([x, z, y]) => [x, y, z])),
     });
-    materialRuns.push([mesh.length / 9, "zinc", wing.shade]);
     mesh.push(...a, ...b, ...e, ...a, ...e, ...d, ...b, ...c, ...f, ...b, ...f, ...e);
+    materialRuns.push([mesh.length / 9, "zinc", wing.shade]);
     for (const [p, q] of [
       [a, b],
       [b, c],

@@ -51,8 +51,8 @@ export function roofing(pieces, uv, { fascia, timber, overhang = true }) {
 }
 
 /** Straight flight going down: treads, risers and both flanks in one skin, nothing hidden between two steps. Both flanks keep one tone.
- * With `base`, a level or a function of the distance from the top, the stair is solid down to it. */
-export function flight({ from, to, width, count, base = null }, shade, material = "aged", tread = material) {
+ * With `base`, a level or a function of the distance from the top, the stair is solid down to it; no `flanks` between a wall and a parapet. */
+export function flight({ from, to, width, count, base = null, flanks = true }, shade, material = "aged", tread = material) {
   const run = Math.hypot(to[0] - from[0], to[1] - from[1]), e = segment(from, to, 1), { batches } = getBuildingContext(), [side, step] = [material, tread].map((name) => batches[name] ?? batches.plaster);
   const turned = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0, half = width / 2, wide = run / (count - 1);
   const flank = color(shade), quad = (points, tone, batch = side) => batch.quad(...(turned ? points : points.slice().reverse()), tone);
@@ -61,6 +61,7 @@ export function flight({ from, to, width, count, base = null }, shade, material 
     const tone = color(shade).multiplyScalar(0.94 + 0.1 * (((k * 5) % 7) / 6)), at = (s, h, d) => e.at(s, h, d);
     quad([at(u, y, half), at(u, y, -half), at(v, y, -half), at(v, y, half)], tone, step);
     quad([at(v, y, half), at(v, y, -half), at(v, next - (k === count - 2 ? 0.25 : 0), -half), at(v, next - (k === count - 2 ? 0.25 : 0), half)], tone, step);
+    if (!flanks) continue;
     quad([at(u, low(u), half), at(u, y, half), at(v, y, half), at(v, low(v), half)], flank);
     quad([at(u, low(u), -half), at(v, low(v), -half), at(v, y, -half), at(u, y, -half)], flank);
   }

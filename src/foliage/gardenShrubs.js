@@ -13,6 +13,7 @@ export const TALL_SHRUB = 1.7;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  [39, 5.3, 0.75, 1.7, GOLD], [38.7, 3.3, 0.55, 1.4, GOLD], // forsythias below the forecourt of 133
   [-39.2, -48.3, 1.3, 2.2, EVERGREEN], [-42.6, -48.2, 1.1, 2, BOXY], [-46.6, -48.3, 1.3, 2.4, GOLD], [-37.6, -45.4, 1.3, 2.6, EVERGREEN], // thicket of 154
   // Overgrown bank of the hay barn 9 (2SNm3K, pA-qMT): elder, ash shoots and brambles between the wire fence and the road.
   [-41, 72.25, 0.75, 1.3, EVERGREEN], [-39.7, 72.7, 0.6, 1.7, BOXY], [-38.3, 73, 0.8, 1.2, EVERGREEN], [-36.6, 73.15, 0.7, 1, GOLD], [-34.9, 73.2, 0.8, 1.15, EVERGREEN], [-33.2, 73.3, 0.65, 0.9, BOXY], [-31, 73.4, 0.8, 1.1, GOLD],
@@ -133,6 +134,7 @@ const RECOGNIZED = [
   [-190.6, -142.6, 1, 0.62, 1], [-192.6, -152.6, 1, 0.64, 0.95], // golden ash of 109
   [73.8, 179.8, -1, 0, 0], // nothing in front of 82
   [10.6, -55.4, -1, 0, 0], [-11.4, -44.6, -1, 0, 0], [-14.6, -34.6, -1, 0, 0], // around garage 174: see GARDEN_TREES
+  [41.25, 4.25, -1, 0, 0], // a young pine beside the forecourt of 133: see GARDEN_TREES
   [180.6, 34.6, -1, 0, 0], // the apple tree of 122, 4 m off: see GARDEN_TREES
 ];
 export function recognizedTree(x, z) {
@@ -144,6 +146,7 @@ export function recognizedTree(x, z) {
 export const GARDEN_TREES = [
   [-134.3, 203.3, 7.2, 1.7, 0.5, 0.9, 3], [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160
   [-127.4, 198.6, 4, 2.8, 0.3, 0.5], // garden of 105
+  [41.2, 3.1, 4.7, 2.8, 0.2, 0.35, 0], // young pine beside the forecourt of 133
   [-3.5, 77.1, 7.2, 3.6, 0.1, 1, 3], // birch at the foot of the shed 36
   [7.3, 85.3, 4.6, 3.6, 0.3, 0.6], [2.4, 88.4, 4, 3, 0.34, 0.5], // kitchen garden of 125
   [-6.3, 100, 4.6, 3.6, 0.36, 0.5], [-3.5, 99.6, 4.8, 3.4, 0.42, 0.5], // orchard below 125

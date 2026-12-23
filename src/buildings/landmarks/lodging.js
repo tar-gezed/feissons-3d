@@ -11,13 +11,11 @@ import {
   fittedBalcony,
   flowerBox,
   fixtureBox,
-  mergedEdges,
   object,
   openGlazing,
   piercedBaluster,
   segment,
   sphereGeometry,
-  textSign,
   topTri,
   windowFrame,
 } from "../primitives.js";
@@ -25,6 +23,7 @@ import { carpentryWorkshopId } from "../roofs.js";
 import { basin } from "./heritage.js";
 import { addMunicipalHouse } from "./municipalHouse.js";
 import { addTerraceChalet } from "./terraceChalet.js";
+import { addWorkshop } from "./workshop.js";
 import { getBuildingContext } from "../context.js";
 import { lodgingIds, lodgingById } from "./ids.js";
 import { closedShutters, plankBalcony } from "../facades/helpers.js";
@@ -338,54 +337,7 @@ export function addLodgingFronts(sites, ctx = null) {
     beam("timber",e.at(u,bottom,.105),e.at(u,roofAt(u)-.15,.105),.14,0x99704f);
   }
   const workshop=sites.get("schoolSoutheast");
-  if(workshop){
-    const {trim}=geo.reconstructedRoofs[carpentryWorkshopId];
-    for(const {gable,gutters} of trim){
-      for(let i=0;i<2;i++){
-        const a=gable[i],b=gable[i+1],n=Math.round(Math.hypot(b[0]-a[0],b[2]-a[2])/.78);
-        for(let j=0;j<n;j++){
-          const t=(j+.5)/n,p=a.map((v,k)=>mix(v,b[k],t));
-          beam("timber",[p[0]-.02,p[1]-.17,p[2]-.03],[p[0]+.22,p[1]-.16,p[2]-.68],.103,0x8c6448);
-        }
-      }
-      for(const [a,b] of gutters){
-        beam("zinc",[a[0],a[1]-.096,a[2]],[b[0],b[1]-.096,b[2]],.07,0x9fa6a0,true);
-      }
-    }
-    const frontage=mergedEdges(workshop.edges).filter(e=>e.normal[1]>.38&&e.len>4);
-    // The taller wing's truck door faces the shared yard, perpendicular to
-    // the two gables. The shutter pairs face the road on the taller gable.
-    const gable=frontage.find(e=>(e.a[0]+e.b[0])*.5>22);
-    const westReturn=workshop.edges.find(e=>e.normal[0]<-.88&&e.normal[1]<.4&&e.a[0]>18&&e.b[0]>18);
-    for(const e of [...frontage.filter(e=>e!==gable),...(westReturn?[westReturn]:[])]){
-      const [x,,z]=e.at(e.len*.5,0,.10),y=ground(x,z);
-      const low=e!==westReturn;
-      const soffit=low?(e.a[2]+e.b[2])*.5-.11:52.05;
-      const width=Math.min(e.len*.53,low?4.5:4.05);
-      const h=Math.min(low?2.81:3.24,soffit-y-.25);
-      if(h<1.92)continue;
-      const u=e.len*(low?.58:.57);
-      fixtureBox(e,"timber",u,y+h*.5,.072,width+.14,h+.15,.128,0x796554);
-      if(low){
-        fixtureBox(e,"paint",u,y+h*.5,.149,width,h,.081,0xe4e6e0);
-        for(let i=1;i<7;i++)fixtureBox(e,"iron",u,y+h*i/7,.198,width-.06,.013,.013,0xa1a5a0);
-        textSign(e,u,y+h*.67,.205,width*.78,.36,"APARICIO CHARPENTE","#47463d","#e3e4d9");
-      }else{
-        fixtureBox(e,"timber",u,y+h*.5,.161,width,h,.104,0x8c654a);
-        for(const d of [-1,1])fixtureBox(e,"glass",u+d*width*.24,y+h*.68,.224,width*.31,.65,.043,0x49504c);
-      }
-    }
-    // Road gable (eo8QBM, wyP0ru, -RAmQU): two rows of larch windows with pale blinds, the lower ones in the block wall.
-    if(gable){
-      const flip=gable.a[0]>gable.b[0],at=u=>flip?gable.len-u:u,larch=0xa8683c;
-      for(const [u,y,w,h,panes,blind] of [[2.2,50.9,1.55,1.08,4,0x5f5b41],[5.1,50.9,1.15,1.08,3,0x5f5b41],[7.6,50.9,1.55,1.08,4,0x757260],
-        [3.05,48.72,.95,.98,2,0x20282c],[5.05,48.72,1.2,.98,3,0x6d5f45],[7.35,48.72,1.35,.98,3,0x7d807d],[9.5,48.72,1.3,.98,3,0x343c40]]){
-        fixtureBox(gable,"paint",at(u),y,.03,w,h,.02,blind);
-        for(let k=0;k<=panes;k++)fixtureBox(gable,"timber",at(u+w*(k/panes-.5)),y,.06,.065,h+.06,.07,larch);
-        for(const s of [-1,1])fixtureBox(gable,"timber",at(u),y+s*h/2,.06,w+.08,.07,.08,larch);
-      }
-    }
-  }
+  if(workshop)addWorkshop(workshop,geo.reconstructedRoofs[carpentryWorkshopId].trim);
 }
 
 export function addPhotoVerifiedBuildings(sites, ctx = null) {

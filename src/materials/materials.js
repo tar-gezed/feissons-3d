@@ -302,6 +302,8 @@ if(rLaid){
   float rSteel=1.;
   #endif
   float rBar=(1.-smoothstep(.17,.21,abs(rF)))*rSeenV*rSeen*step(.02,sN.y)*rSteel;
+  // From the air they are hardly more than a texture (DJI_0114).
+  rBar*=mix(1.,.38,rAbove);
   float rDark=(1.-smoothstep(.045,.075,abs(rV-.085*(dot(rDown,uSun.xz)>0.?-1.:1.))))*rBar,rTop=(1.-smoothstep(.020,.032,abs(rV)))*rBar;
   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-rDark*.58),diffuseColor.rgb*1.35,rTop);` : ""}
 }`;
@@ -616,7 +618,7 @@ if(!sFlat){
   diffuseColor.rgb*=mix(1.,.84+.32*kTone,kSeen);
   diffuseColor.rgb*=mix(1.,mix(1.24,1.,smoothstep(.010,.030,kEdge))*mix(.62,1.,smoothstep(.001,.007,kEdge)),kSeen);
 }
-diffuseColor.rgb*=1.-.35*smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r);`,
+diffuseColor.rgb*=1.-.12*smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   mineral: {
