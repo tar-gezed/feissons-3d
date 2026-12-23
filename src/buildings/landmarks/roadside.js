@@ -1,4 +1,5 @@
 import { addVirageBasin } from "./virageBasin.js";
+import { addRoadFountain } from "./roadFountain.js";
 import { addFountainCorner } from "./fountainCorner.js";
 import { addCouventKerb } from "./couventKerb.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
@@ -360,6 +361,7 @@ export function addFixtures(sites, ctx = null) {
   cupuleStones(ctx);
   // Basins of the survey that another function draws from photos.
   addVirageBasin();
+  addRoadFountain();
   const drawnBasins=[[84.08,-31.06,1],[-48.17,-54.59,1],[-70.44,20.45,.45],[-42.14,262.06,.45],[-96.95,261.5,2]];
   for(const [kind,x,z] of geo.fixtures){
     const y=ground(x,z);

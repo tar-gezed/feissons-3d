@@ -21,6 +21,7 @@ import { hallYardEdits } from "./hallYard.js";
 import { terraceHouseEdits } from "./terraceHouseYard.js";
 import { fountainEdits } from "./fountainCorner.js";
 import { virageBasinEdits, virageBasinPatches } from "./virageBasin.js";
+import { roadFountainEdits } from "./roadFountain.js";
 import { logShedEdits } from "./logShedYard.js";
 import { rockWallEdits } from "./rockWall.js";
 
@@ -171,7 +172,7 @@ export const groundFloors = [
   // Open garage bays under 65 (132:0, 166:0): the slope filled them.
   { a: [-44.8, 222.1], along: [0.2095, 0.9778], u: [0.45, 8.6], d: [-3.45, 0.6], level: -5.9, feather: 0.12 },
   // Forecourt under the arch of 99.
-  { a: [184.6, 24], along: [-0.924, -0.382], u: [0.2, 7.7], d: [0.6, 3], level: 63.0, feather: 0.4 },
+  { a: [184.6, 24], along: [-0.924, -0.382], u: [1.9, 7.7], d: [0.6, 3], level: 62.95, feather: 0.4 },
   // Garden of 1, under the curved wall that holds the road terrace (161:3).
   { a: [-108.35, 271.85], along: [0.951, 0.309], u: [-0.6, 3.6], d: [0.1, 2.3], level: -16.6, feather: 0.45 },
   { a: [-108.35, 271.85], along: [0.951, 0.309], u: [3.6, 5.2], d: [0.15, 1.6], level: -16.0, feather: 0.45 },
@@ -305,6 +306,7 @@ export const terrainEdits = [
   ...logShedEdits,
   ...fountainEdits,
   ...virageBasinEdits,
+  ...roadFountainEdits,
   ...terraceHouseEdits,
   // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
   // bank starts level with its top (Street View, landmarks/roadside.js).
@@ -408,6 +410,7 @@ export const finePatches = [
   ["roadsideTerraceHouseWall", [-122, 254, -106, 258], 0.2],
   ["roadsideFountain", [-105, 254, -91, 267], 0.2],
   ["roadsideLaneFountain", [-4, 70, 8, 78], 0.2],
+  ["roadsideRoadFountain", [180, 18, 204, 34], 0.2],
   ["roadsideWashHouse", [-76, 14, -64, 28], 0.2],
   ["roadsideBreadOven", [-50, 256, -36, 266], 0.2],
   ["roadsideLogShed", [126, 174, 146, 207], 0.2],

@@ -1317,23 +1317,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       sheet("slate",front.at(u0-.12,66.8,wall+.02),front.at(u1+.35,66.8,wall+.02),front.at(u1+.35,66.05,front0+.35),front.at(u0-.12,66.05,front0+.35),0x857d72,"double");
       for(let i=0;i<9;i++)beam("timber",front.at(mix(u0,u1+.2,i/8),66.68,wall+.05),front.at(mix(u0,u1+.2,i/8),65.95,front0+.3),.08,0x7a5638);
     }
-    // Curved garden steps up the east side (99:1, PCRS), and the low wall that holds the bank.
-    {
-      const path=[[183.6,26.0],[185.2,26.1],[186.7,25.5],[187.9,24.3],[188.5,22.8],[188.3,21.3],[187.4,20.2]];
-      const at=t=>{const s=t*(path.length-1),k=Math.min(path.length-2,Math.floor(s)),f=s-k;return [mix(path[k][0],path[k+1][0],f),mix(path[k][1],path[k+1][1],f)];};
-      const n=19;
-      for(let k=0;k<n;k++){
-        const [x,z]=at((k+.5)/n),[a,b]=at(k/n),[c,d]=at((k+1)/n),h=ground(x,z)+.1;
-        box("stone",x,h-.08,z,Math.hypot(c-a,d-b)*.86,.2,1.2,-Math.atan2(d-b,c-a),[0xb8b4a8,0xaaa69b,0xc2beb2][k%3]);
-      }
-      const low=segment([182.45,23.4],[182.2,27.2],-1);
-      for(let k=0;k<6;k++){
-        const a=low.len*k/6,b=low.len*(k+1)/6,g=u=>{const [x,,z]=low.at(u,0,-.4);return ground(x,z)+.25;};
-        for(const s of [segment(low.b,low.a,-1)])facadePanel(s,"stone",low.len-b,low.len-a,g(b)-1.2,g(a)-1.2,g(b),g(a),color(0xb9b3a4),.17);
-        facadePanel(low,"stone",a,b,g(a)-1.2,g(b)-1.2,g(a),g(b),color(0xb9b3a4),.17);
-        beam("stone",low.at(a,g(a)+.02),low.at(b,g(b)+.02),.44,0xc2bcae,false,.09);
-      }
-    }
     box("block",178.08,73.77,14.39,.49,1.47,.50,.14,0x979487);
     box("zinc",178.08,74.52,14.39,.62,.11,.63,.14,0x737a77);
     for(const [f,y] of [[.29,67.22],[.71,68.41]])window(east,f,y,.60,.67,0xa28664,true);

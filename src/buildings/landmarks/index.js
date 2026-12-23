@@ -36,6 +36,7 @@ export { addCouventFountain } from "./couventFountain.js";
 export { addCoveredBasins } from "./coveredBasins.js";
 export { addBlockBarn } from "./blockBarn.js";
 export { addLaneFountain } from "./laneFountain.js";
+export { addRoadFountain } from "./roadFountain.js";
 export { addVirageBasin } from "./virageBasin.js";
 export { addStepChalet } from "./stepChalet.js";
 export { addFarmEnd } from "./farmEnd.js";
