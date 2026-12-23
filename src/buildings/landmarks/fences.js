@@ -32,7 +32,7 @@ const STYLES = {
     const posts = stations(line, step, ground);
     for (const [x, y, z] of posts) {
       const lean = (random() - 0.5) * 0.12;
-      beam(wood ? "timber" : "iron", [x, y - 0.2, z], [x + lean, y + height + random() * 0.12, z - lean], wood ? 0.085 : 0.045, post, true);
+      beam(wood ? "timber" : "iron", [x, y - 0.2, z], [x + lean, y + height + random() * 0.12, z - lean], wood ? 0.05 : 0.025, post, true);
     }
     for (let i = 1; i < posts.length; i++) {
       const [ax, ay, az] = posts[i - 1], [bx, by, bz] = posts[i];
@@ -85,8 +85,8 @@ export const FENCES = [
   ["mesh", [[-113.7, -129.6], [-114.3, -131.6], [-115.6, -134.4], [-119.6, -135.2], [-124.2, -135.6]], { height: 1.25, post: 0x5d7062, wood: false }],
   // Uneven pales on the low wall of the garden of 60 (CWw02z).
   ["pales", [[-80.55, 40.3], [-82.0, 41.9], [-85.2, 42.75], [-91.2, 43.45]], { height: 0.95, width: 0.09, gap: 0.05, shade: 0x9d9485 }],
-  // Kitchen garden of 128 (134:0): white stakes and a wire.
-  ["mesh", [[-29.8, 163.4], [-33.6, 160.6], [-41.5, 158.8]], { height: 1.1, post: 0xc9c9c2, wood: false, step: 3 }],
+  // Kitchen garden of 128: grey stakes and sheep wire on its three open sides (0O6tLN, IibQbZ, 8oNLYp).
+  ["mesh", [[-42.4, 168.3], [-37.9, 167.7], [-34.5, 166.2], [-31.2, 164.2], [-29.1, 162.6], [-29.1, 158.6], [-29.8, 154.95], [-37.2, 155.6], [-42.6, 156.2]], { height: 1.15, post: 0x9a8f7e, step: 2.6 }],
 ];
 
 export function addGardenFences(ctx = null) {

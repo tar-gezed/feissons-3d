@@ -129,6 +129,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583850"){landmarks.addLaneRow();continue;}
     if(fid==="BATIMENT0000000216583918"){landmarks.addSlopeHouse();continue;}
     if(fid==="BATIMENT0000000012689458"){landmarks.addDriveHouse();continue;}
+    if(fid==="BATIMENT0000000216583887"){landmarks.addRoadChalet();continue;}
     if(fid==="BATIMENT0000000216583884"){landmarks.addLanternHouse();continue;}
     if(fid==="BATIMENT0000002493159819"){landmarks.addLoftHouse();continue;}
     if(fid==="BATIMENT0000000216583886")continue; // eave and landing of 127, drawn with it

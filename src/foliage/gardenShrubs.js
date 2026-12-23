@@ -58,8 +58,8 @@ export const SHRUBS = [
   [-95.6, -15.4, 0.55, 0.6, BOXY], [-96.2, -13.6, 0.7, 0.7, GOLD], [-109.4, -16.6, 0.5, 0.8, EVERGREEN],
   // Ash suckers in front of 103.
   [-151.2, 209.5, 0.6, 2.2, BOXY], [-150.0, 210.3, 0.45, 1.6, BOXY],
-  // Kitchen garden of 128: cotoneaster over the wall, dahlias and vegetables behind.
-  [-41.2, 168.1, 0.7, 0.75, RED], [-40.0, 167.9, 0.8, 0.7, RED], [-38.7, 167.6, 0.75, 0.8, RED], [-37.4, 167.3, 0.8, 0.7, AUTUMN], [-36.1, 166.9, 0.7, 0.7, RED],
+  // Garden of 128: roses at the end of its wood stack; its flowers are in landmarks/roadChalet.js.
+  [-49.0, 166.1, 0.5, 1.6, EVERGREEN], [-48.4, 165.1, 0.75, 1.3, GOLD], [-47.6, 163.4, 0.6, 1.0, BOXY],
   [-34.6, 165.6, 0.6, 1.0, BOXY], [-33.2, 165.2, 0.65, 1.1, BOXY], [-31.8, 164.6, 0.6, 1.0, EVERGREEN], [-36.4, 164.9, 0.5, 0.8, BOXY],
   // Garden of 51 (Z48HXH, cNxKTe): dahlias under the court wall, phlox and iris at the fence, ivy behind the lean-to,
   // climbing roses along the concrete court, spindle trees to the east; laurel by the car port.
@@ -146,6 +146,7 @@ const RECOGNIZED = [
   [26.6, -17.4, -1, 0, 0], [33.2, -14.6, -1, 0, 0], // small red fruit tree and a post above the containers: see GARDEN_TREES
   [39.4, -14.6, 3, 0.72, 0.6, 4.2], // thin tree behind the arched shelter
   [5.4, 141.4, -1, 0, 0], [-1.8, 143.2, -1, 0, 0], // in the gravel lane beside 81: see GARDEN_TREES; no second bush on its lawn
+  [-44.6, 163.4, 1, 0.45, 0.62, 6.2], // apple tree of 128
   [-31.4, 145.4, 0, 0.12, 1], // silver spruce above the drive of 81
   [180.6, 34.6, -1, 0, 0], // the apple tree of 122, 4 m off: see GARDEN_TREES
 ];

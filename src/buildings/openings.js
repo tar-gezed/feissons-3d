@@ -18,19 +18,20 @@ export function wallQuad(edge, mat, points, eye, shade) {
 }
 
 /** Outline of the top of an opening widened by `grow`: [u, y] from its left jamb to its right one. */
-function headOf({ u0, u1, y1, arch }, grow = 0) {
+export function headOf({ u0, u1, y1, arch, rise = (u1 - u0) / 2 }, grow = 0) {
   const a = u0 - grow, b = u1 + grow;
   if (!arch) return [[a, y1 + grow], [b, y1 + grow]];
-  const middle = (u0 + u1) / 2, r = (b - a) / 2, rise = (u1 - u0) / 2 + grow, spring = y1 - (u1 - u0) / 2;
+  const middle = (u0 + u1) / 2, r = (b - a) / 2, spring = y1 - rise;
   return Array.from({ length: ARCH + 1 }, (_, i) => {
     const t = Math.PI * (1 - i / ARCH);
-    return [middle + r * Math.cos(t), spring + rise * Math.sin(t)];
+    return [middle + r * Math.cos(t), spring + (rise + grow) * Math.sin(t)];
   });
 }
 
 /**
  * Draws `edge` from `from` to `to`, between low(u) and `high`, cut round its openings:
- * { u0, u1, y0, y1, arch, band, bandShade, depth, reveal, solid }. `band` is the width of a painted surround, level
+ * { u0, u1, y0, y1, arch, rise, band, bandShade, depth, reveal, solid }. `rise`: height of a flat arch, half its width
+ * when not given. `band` is the width of a painted surround, level
  * with the wall; `depth` that of the reveal; `solid` draws no sill (a door on its threshold).
  */
 export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, openings = [], shade }) {
@@ -58,9 +59,9 @@ export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, open
     facadePanel(edge, mat, a, b, ...foot, high, high, shade);
   }
   for (const o of holes) {
-    const { u0, u1, y0, y1, arch, band = 0, depth = 0.25, reveal, bandShade = reveal } = o;
+    const { u0, u1, y0, y1, arch, rise = (u1 - u0) / 2, band = 0, depth = 0.25, reveal, bandShade = reveal } = o;
     const inner = headOf(o), middle = (u0 + u1) / 2, eye = [middle, (y0 + y1) / 2, 0.5];
-    const spring = arch ? y1 - (u1 - u0) / 2 : y1;
+    const spring = arch ? y1 - rise : y1;
     if (band) {
       const sides = [[[u0 - band, y0], [u0, y0], [u0, spring], [u0 - band, spring + (arch ? 0 : band)]], [[u1, y0], [u1 + band, y0], [u1 + band, spring + (arch ? 0 : band)], [u1, spring]]];
       for (const side of sides) wallQuad(edge, "plaster", side.map((p) => [...p, 0]), [middle, y0, 1], bandShade);

@@ -11,8 +11,8 @@
      "points": [[-94.3, 342.5], [-91.4, 343.3], [-90.5, 348.2], [-93.0, 348.6], [-94.5, 346.7]]},
     {"kind": "concrete", "note": "Chalet 56: pale concrete apron in front of the wing gable, east of the kerb, joining the terrace (Street View HPncx6)",
      "points": [[-103.46, 342.89], [-100.88, 340.94], [-95.17, 342.91], [-94.93, 346.45], [-98.16, 345.33], [-97.9, 344.16]]},
-    {"kind": "concrete", "note": "Chalet 128: pale concrete drive from the road to the garage apron, on the level strip of the terrain below the retaining wall (embedded IGN orthophoto, Street View 0O6tLN, IibQbZ)",
-     "points": [[-25.5, 168.2], [-31, 167.6], [-34.5, 168.55], [-38.5, 169.75], [-42.5, 170.35], [-47, 170.4], [-50, 170.5], [-64.5, 171.0], [-66, 174.2], [-50, 174.8], [-44, 174.4], [-38, 174.2], [-33, 173.2], [-27, 172.0]]},
+    {"kind": "concrete", "note": "Chalet 128: pale concrete drive from the road to the garage apron (PCRS 5 cm, panoramas 0O6tLN, IibQbZ)",
+     "points": [[-25.5, 168.4], [-31, 168.3], [-34.5, 169.45], [-38.5, 170.5], [-42.5, 171.15], [-47, 171.15], [-48.8, 170.95], [-50.3, 170.5], [-61.75, 170.5], [-61.75, 175.85], [-54, 175.95], [-50, 175.4], [-46, 174.7], [-42, 173.85], [-38, 173.05], [-34, 172.4], [-30, 172.0], [-27, 172.0]]},
     {"kind": "trail", "note": "House 65: beaten-earth and gravel yard between the lane, the carport under the house and building 130; it was drawn as concrete with an asphalt patch (embedded IGN orthophoto, Street View DhfYwb)",
      "points": [[-61.5, 224.6], [-57, 223.1], [-50, 221.6], [-44.5, 221.6], [-43.5, 229.5], [-47, 231], [-52, 232.5], [-57.5, 233], [-59.5, 230]]},
     {"kind": "grass", "note": "Lower Villard: clear the generalized lower-lane outline before tracing the actual paved edges (PCRS Savoie Ortho5cm_PCRS73, Lambert-93)",
@@ -292,8 +292,8 @@
      "points": [[-99.5, 233.2], [-95.6, 233], [-94.9, 237.2], [-92.6, 238.6], [-87, 238.4], [-85.8, 236.8], [-83.2, 235.2], [-80.4, 233.7], [-76.9, 231], [-75.3, 230.4], [-77, 235], [-84, 239.5], [-93, 240.2], [-97.5, 237.6]]},
     {"kind": "grass", "final": true, "note": "Kitchen garden of 128, above the block wall (PCRS 5 cm)",
      "points": [[-42.5, 162], [-29, 162], [-29.5, 168], [-37, 168.8], [-42.5, 169.4]]},
-    {"kind": "trail", "final": true, "note": "Dug beds of the kitchen garden of 128 (PCRS 5 cm)",
-     "points": [[-42.4, 157.4], [-36.9, 156.6], [-36.4, 163.8], [-31.4, 162.6], [-31.4, 164.2], [-37, 166.4], [-41.6, 167.6]]},
+    {"kind": "soil", "final": true, "note": "Dug beds of the kitchen garden of 128 (PCRS 5 cm)",
+     "points": [[-42.4, 156.3], [-37.3, 155.8], [-36.7, 158.6], [-36.1, 162.6], [-31.4, 161.3], [-31.3, 163.7], [-34.6, 165.6], [-38, 167.0], [-42.2, 167.6], [-42.0, 160.2]]},
     {"kind": "grass", "final": true, "note": "Rough grass against the block wall of 141 (Street View, Oct. 2024)",
      "points": [[131.4, 0.5], [136.8, 0.5], [137, 5.6], [135.9, 6.9], [132, 5.9]]},
     {"kind": "grass", "final": true, "note": "Garden of 1 under the curved wall (PCRS 5 cm, Street View 161:3, Oct. 2024)",
@@ -503,6 +503,8 @@
     {"kind": "gravel", "final": true, "note": "Gravel lane from the crossroads of 81 up to the barn (PCRS)", "points": [[9.7, 95.8], [9.6, 100], [9.3, 104], [8.6, 108], [8.0, 112], [7.3, 115], [6.2, 118], [5.7, 122], [5.0, 125], [4.7, 128], [4.5, 130], [3.7, 133], [3.1, 137], [2.6, 141], [2.35, 144], [2.2, 147], [2.1, 150], [2.0, 152.5], [7.5, 153.2], [6.9, 150], [6.3, 147], [6.1, 144], [6.1, 140], [6.6, 136], [7.2, 132], [7.8, 128], [7.9, 124], [8.3, 119], [9.4, 115], [10.0, 112], [10.9, 108], [11.7, 104], [11.8, 100], [11.7, 95.8]]},
     {"kind": "soil", "final": true, "note": "Long bed beside the gravel lane (PCRS)", "points": [[3.9, 111.6], [6.0, 111.7], [5.5, 118], [4.5, 123.4], [2.4, 122.4], [3.3, 117]]},
     {"kind": "soil", "final": true, "note": "Bank under the balcony of 81", "points": [[-18.4, 139.2], [-19.6, 139.85], [-20.3, 139.0], [-19.9, 136.4], [-18.3, 136.2], [-17.8, 137.6]]},
-    {"kind": "grass", "final": true, "note": "Lawn behind the wall of the drive of 81", "points": [[-20.35, 139.35], [-22.25, 140.85], [-24.45, 142.65], [-26.55, 144.35], [-28.75, 146.2], [-30.75, 147.9], [-32.1, 149.15], [-34.5, 149.4], [-34.5, 136], [-20.6, 134]]}
+    {"kind": "grass", "final": true, "note": "Lawn behind the wall of the drive of 81", "points": [[-20.35, 139.35], [-22.25, 140.85], [-24.45, 142.65], [-26.55, 144.35], [-28.75, 146.2], [-30.75, 147.9], [-32.1, 149.15], [-34.5, 149.4], [-34.5, 136], [-20.6, 134]]},
+    {"kind": "grass", "final": true, "note": "Chalet 128: verge between the drive and the block walls, lawn round the house (PCRS 5 cm)", "points": [[-50.4, 170.1], [-48.8, 170.9], [-47, 171.1], [-42.5, 171.1], [-38.5, 170.45], [-34.5, 169.4], [-31, 168.25], [-30.3, 165.9], [-31.2, 163.9], [-34.5, 165.8], [-38, 167.2], [-42.4, 167.8], [-47, 168]]},
+    {"kind": "grass", "final": true, "note": "Chalet 128: lawn west of the house and bank down to the road (PCRS 5 cm)", "points": [[-65.5, 156.5], [-61.7, 156.5], [-61.75, 170.4], [-61.75, 175.9], [-54, 176], [-50, 175.45], [-46, 174.75], [-42, 173.9], [-38, 173.1], [-34, 172.5], [-34, 174.6], [-42, 178], [-50, 180.8], [-58, 182.6], [-68, 184], [-66, 176]]}
   ]
 }
