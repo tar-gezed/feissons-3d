@@ -1347,7 +1347,7 @@ export function buildCouventFacade(model, _site, _ctx) {
   }
   case 147: {
     const { edges } = _site;
-    const { window, door, chimney } = _h;
+    const { window, chimney } = _h;
     const front=segment([-152.9,-85.4],[-142.0,-82.2],-1),w=front.len;
     // 147:0, 147:1 (Oct. 2024): squared grey stone below, red-stained boards and one white band above; the
     // long balcony is a concrete slab behind dark planks pierced with hearts, under a rail of thin bars.
@@ -1418,8 +1418,15 @@ export function buildCouventFacade(model, _site, _ctx) {
     const dish=front.at(w*.69,80.54,.38);
     object(sphereGeometry,"paint",dish[0],dish[1],dish[2],.46,.39,.13,front.yaw+.28,0xd4d6ce);
     const back=segment([-138.8,-92.6],[-149.4,-95.3],-1);
-    for(const f of [.23,.42,.66])window(back,f,76.64,.79,.78,0x8a6f59,true);
-    door(back,.81,75.39,.92,1.82,0x9c7654);
+    // Slope side, on the couvent lane (17BTV6): French window with its guard and a window in the boards, two windows
+    // under them, every shutter folded back on the wall.
+    const old=0x5d3d31,black=0x40312c;
+    for(const [u,y,w,h,shutters,shade,tall] of [[4.25,80.1,.64,2.36,[[3.12,.74]],old,true],[6.34,80.77,.7,.98,[[7.15,.8]],old],[2.24,77.7,1.02,.94,[[1.02,.58],[3.1,.6]],black],[5.4,77.61,.8,.96,[[6.28,.86]],black]]){
+      openGlazing(back,u,y,w,h,0x6b4638,tall);
+      for(const [at,wide] of shutters)closedShutters(back,at,y,wide,h+.04,shade,{leaves:1});
+    }
+    for(const y of [79.02,79.95])fixtureBox(back,"timber",4.25,y,.1,.72,.06,.05,old);
+    for(let i=0;i<5;i++)fixtureBox(back,"timber",3.97+i*.14,79.48,.1,.045,.9,.03,old);
     const flank=edges[3];
     for(const f of [.24,.51])window(flank,f,76.58,.83,.91,0x917055,true);
     chimney(-145.73,-88.68,82.20,0xa4a6a2);

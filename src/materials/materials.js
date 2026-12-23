@@ -556,13 +556,15 @@ if(mNear>0.){
 // The vertex colours are those of a pale stone.
 float mT=mS.r;
 vec3 mStone=mix(vec3(.30,.315,.31),vec3(.42,.43,.40),smoothstep(.16,.30,mT));
-mStone=mix(mStone,vec3(.56,.485,.385),smoothstep(.34,.42,mT));
+mStone=mix(mStone,vec3(.52,.495,.44),smoothstep(.34,.42,mT));
 mStone=mix(mStone,vec3(.47,.465,.43),smoothstep(.49,.53,mT));
-mStone=mix(mStone,vec3(.68,.60,.485),smoothstep(.58,.63,mT));
-mStone=mix(mStone,vec3(.76,.715,.63),smoothstep(.76,.88,mT));
+mStone=mix(mStone,vec3(.625,.59,.525),smoothstep(.58,.63,mT));
+mStone=mix(mStone,vec3(.74,.72,.67),smoothstep(.76,.88,mT));
 vec4 mFine=texture(uGroundLayers,vec3(sUV*1.9,5.));
-mStone=mix(mStone,mStone*vec3(1.24,.93,.68),smoothstep(.60,.78,texture(uGroundLayers,vec3(sUV*.83,1.)).r)*.38);
-mStone=max(mix(vec3(.45,.45,.43),mStone,mix(1.62,1.22,mNew)),.05)*mix(vec3(.86,.94,1.07),vec3(.90,.945,1.0),mNew);
+// Orange lichen in small spots, a little moss where the wall stays damp.
+vec4 mLichen=texture(uGroundLayers,vec3(sUV*2.3,1.));
+mStone=mix(mStone,vec3(.60,.40,.22)*(.5+mT),smoothstep(.66,.80,mLichen.r)*smoothstep(.42,.70,sTone.b)*.55);
+mStone=max(mix(vec3(.47,.465,.44),mStone,mix(1.75,1.2,mNew)),.05)*mix(vec3(.92,.955,1.0),vec3(.92,.95,.985),mNew);
 mStone*=(.56+.80*mFine.r);
 // The mortar is poured up to a level that changes along the wall: flush here, washed out of the joints there.
 float mPointed=mix(smoothstep(.32,.88,sTone.a),.9,mNew),mLevel=mix(.13,.53,mPointed)+(mFine.r-.5)*.20;
@@ -570,7 +572,7 @@ float mEdge=max(.05,fwidth(mS.a)),mBare=smoothstep(mLevel-mEdge,mLevel+mEdge,mS.
 vec3 mJoint=mix(mix(vec3(.095,.093,.088),vec3(.16,.152,.137),mNew),mix(vec3(.45,.435,.40),vec3(.53,.50,.445),mNew),smoothstep(.08,.36,mLevel))*(.74+.50*mFine.r);
 diffuseColor.rgb=diffuse*mix(mJoint,mStone,mBare)*(.92+.34*sTone.g);
 // The light of the sky comes from above: each stone shades the joint below it.
-diffuseColor.rgb*=clamp(1.-(mS.b-.5)*mix(2.6,1.1,mNew),.22,1.14);
+diffuseColor.rgb*=clamp(1.-(mS.b-.5)*mix(3.3,1.1,mNew),.16,1.16);
 // Remains of the lime render that once covered the wall.
 vec4 mCoat=texture(uGroundLayers,vec3(sUV*.62,5.));
 float mRender=smoothstep(.77,.83,sTone.r+(.65-mS.a)*.16+(mS.r-.5)*.05+(mCoat.r-.5)*.10)*(sFlat?0.:.9);

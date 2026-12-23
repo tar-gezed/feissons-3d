@@ -215,7 +215,7 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   // Blade colour: the ground's, some drier and paler blades.
   // Living blades are greener and darker than the thatch the ground colour averages in.
   float dry = smoothstep(.72 - .30 * clump.y, 1., h2) * .45;
-  vGrassColor = albedo.rgb * vec3(.70, .97, .44) * (.76 + .40 * h0) * mix(vec3(1.), vec3(1.65, 1.22, 1.05), dry)
+  vGrassColor = albedo.rgb * vec3(.90, 1.16, .60) * (.76 + .40 * h0) * mix(vec3(1.), vec3(1.65, 1.22, 1.05), dry)
     * mix(.62, 1.14, clump.x) * mix(vec3(.74, 1.05, .70), vec3(1.08, 1.04, .96), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
   vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * .75);
   vGrassColor = mix(vGrassColor, albedo.rgb * vec3(.92, .95, .90), melt);

@@ -6,9 +6,13 @@ const BOXY = 0x5b7038;
 const AUTUMN = 0x7b6b43;
 const GOLD = 0x7b7742;
 const RED = 0x6e5641;
+const BURGUNDY = 0x64403a;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Laurel at the corner of the shed by the bus stop (Le Villard), red hedge above the road at the end of the Couvent lane.
+  [-141.8, 230.4, 1.7, 3, EVERGREEN], [-143.6, 231.6, 1.3, 2.3, EVERGREEN],
+  [8.4, -56.8, 1.5, 3.1, BURGUNDY], [6.2, -57, 1.4, 2.8, BOXY], [4.2, -57.2, 1.5, 3.2, BURGUNDY], [2.2, -57.8, 1.3, 2.6, BOXY],
   // Gardens of house 41: vine by the loft, roses along the reed fence, dogwood and quince at the foot of the chalet.
   [-75.4, 313.2, 1.5, 2.1, BOXY], [-74.2, 311.4, 1.1, 1.7, GOLD], [-73.6, 318.2, 0.8, 1.5, EVERGREEN], [-72.4, 317, 0.75, 1.3, BOXY], [-68.2, 306.6, 0.9, 1.3, GOLD], [-66.9, 304.2, 1, 1.5, BOXY], [-65.2, 301.6, 1.1, 1.6, EVERGREEN], [-64.6, 298.6, 1, 1.4, BOXY],
   [-89.8, 332.3, 0.8, 2.3, RED], [-87.6, 331.7, 0.7, 1.9, RED], [-80.6, 329.3, 0.9, 2.3, AUTUMN], [-78.6, 328.6, 0.6, 1.3, AUTUMN],
@@ -79,13 +83,14 @@ export const SHRUBS = [
   [-39.2, 165.2, 0.45, 0.55, BOXY], [-40.4, 165.6, 0.45, 0.5, EVERGREEN], [-38.0, 164.6, 0.45, 0.55, BOXY],
 ];
 
-/** Hue byte of the baked foliage (0 green, 0.6 yellow-green, 0.8-1 orange) and brightness of a shrub. */
+/** Hue byte of the baked foliage (0 green, 0.6 yellow-green, 0.8-0.98 orange, 1 dark red) and brightness of a shrub. */
 export const shrubTone = (shade) =>
-  ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12] })[shade];
+  ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12], [BURGUNDY]: [1, 0.2] })[shade];
 
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
   [-63.4, 304.6, 3, 0.62, 0.55, 5.6], [-70.6, 300.6, 3, 0.7, 0.8, 5.2], // apple tree and cherry above the reed fence of 41
   [15.2, 168.8, -1, 0, 0], // stood against the wall of the bend: the thicket begins 4 m lower
   [70.6, 209.4, -1, 0, 0], [74.6, 211.4, -1, 0, 0], // behind the tunnel below 84: see GARDEN_TREES
@@ -146,6 +151,6 @@ export const GARDEN_TREES = [
   [-12.8, -47, 10.4, 6, 0.9, 0.3], [-9.2, -44.3, 9.6, 7, 0.55, 0.5, 3], [-8.6, -44.8, 8.2, 5.2, 0.56, 0.6], [-7.2, -45.4, 7.4, 5, 0.66, 0.5, 3],
   [-10.7, -56.6, 4, 4.3, 0.05, 0.2], [-9, -55.8, 3.3, 3.2, 0.03, 0.12], [-11.8, -58.6, 3.2, 3, 0.06, 0.2], // lilac at the corner of 174
   [-12, -36.4, 9.4, 8.6, 0.32, 0.9, 4], [-12.2, -36.2, 8.6, 8.8, 0.22, 0.8, 4],
-  [4.6, -56.7, 5.2, 4.6, 0.8, 0.3, 3], [5, -56.4, 4, 3.4, 0.8, 0.2], [8.6, -56.6, 4.6, 4.4, 0.88, 0.05],
+ 
   [91.4, -42.8, 5.4, 4.2, 0.2, 0.3, 3], // cherry tree at the corner of 92
 ];

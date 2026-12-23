@@ -4,6 +4,7 @@ import {
   archFace, ball, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, piercedBaluster, polygonSurface, segment, signedArea, windowFrame,
 } from "../primitives.js";
 import { addLaneChalet } from "../landmarks/laneChalet.js";
+import { addBoardedFront } from "../landmarks/boardedHouse.js";
 import { addTerraceHouse } from "../landmarks/terraceHouse.js";
 import { TERRACE_WALL } from "../../world/garageTerrace.js";
 import { addCartShed, addCornerHouse, addRowEnd } from "../landmarks/villardCorner.js";
@@ -517,9 +518,6 @@ export function buildVillardFacade(model, _site, _ctx) {
       const [x,,z]=e.at(e.len*f,0,.18);
       door(e,f,ground(x,z)+.045,w,h,shade);
     };
-    const plasterAboveStone=(e,l,r,bottom,top,shade)=>{
-      facadePanel(e,"plaster",l,r,bottom,bottom,top,top,color(shade),.022);
-    };
     const steelGallery=(e,u,y,w,depth)=>{
       fixtureBox(e,"plaster",u,y-.105,depth*.48,w,.19,depth,0xc4c0ae);
       metalRail(e,u-w/2,u+w/2,y,depth-.035,painted);
@@ -595,22 +593,13 @@ export function buildVillardFacade(model, _site, _ctx) {
     }
     lowerDoor(westUpper,.45,.73,1.69,0x705c49);
     const mainDoor=north.len*.61;
-    plasterAboveStone(north,0,north.len,-6.27,-2.48,0xd6cab1);
-    plasterAboveStone(northEnd,0,northEnd.len,-6.31,-2.46,0xd6cab1);
-    facadePanel(north,"timber",.02,north.len*.355,-4.30,-4.30,-2.40,-2.40,color(0x8b7967),.045);
+    addBoardedFront(north,northEnd,(e,u)=>under(e,u,-1)+.04);
     lowerDoor(north,.188,.99,2.02,0xa8643a);
     const [x,,z]=north.at(mainDoor,0,.15),floor=ground(x,z)+.061;
     fixtureBox(north,"plaster",mainDoor,floor+1.04,.095,1.10,2.12,.17,0xd4cbb8);
     fixtureBox(north,"paint",mainDoor+.035,floor+1.01,.19,.82,1.94,.041,0x252724);
-    exposedStone(north,mainDoor+.83,north.len-.10,-5.35,-2.64,170);
-    exposedStone(northEnd,.08,northEnd.len-.1,-5.4,-2.71,150);
-    // 130:0 (Oct. 2024): worn cement skirting, higher towards the west; boards washed silver, red under the eaves.
-    const dado=batches.aged?"aged":"plaster";
-    facadePanel(north,dado,mainDoor+.7,north.len,-6.4,-6.6,-5.6,-5.55,color(0xb5ad9f),.029);
-    facadePanel(northEnd,dado,0,northEnd.len,-6.8,-7.3,-5.55,-5.5,color(0xb5ad9f),.029);
-    for(const [e,from,to] of [[north,2.95,north.len],[northEnd,0,northEnd.len]])boardWall(e,from,to,()=>-2.5,u=>under(e,u,-1),0xd3d1cb,{width:.2,depth:.05,seed:3,spread:.3,back:null});
     const hinge=north.at(mainDoor-.51,0,.19);
-    const outer=north.at(mainDoor-.54,0,.94);
+    const outer=north.at(mainDoor-1.34,0,.36); // folded back against the wall
     const leaf=segment([hinge[0],hinge[2]],[outer[0],outer[2]],-1);
     fixtureBox(leaf,"timber",leaf.len*.49,floor+.96,0,leaf.len,1.92,.075,0xc4783f);
     for(const y of [.18,1.13,1.78])fixtureBox(leaf,"timber",leaf.len*.49,floor+y,.048,leaf.len,.061,.05,0x78563d);

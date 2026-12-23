@@ -3,6 +3,7 @@ import { chaletWalls } from "../landmarks/villardChalet.js";
 import { toolShedWalls } from "../landmarks/toolShed.js";
 import { cartShedWalls, cornerHouseWalls, rowEndWalls } from "../landmarks/villardCorner.js";
 import { laneChaletWalls } from "../landmarks/laneChalet.js";
+import { boardedHouseWalls } from "../landmarks/boardedHouse.js";
 import { terraceHouseWalls } from "../landmarks/terraceHouse.js";
 import { villardRowWalls } from "../landmarks/villardRow.js";
 import { roadBarnWalls } from "../landmarks/roadBarn.js";
@@ -28,7 +29,7 @@ export const streetFacades = {
   BATIMENT0000000216583874:{number:3, wall:0xfbfaf6, wood:0x7c4c37, split:-16.68, overhang:.76},
   BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xefe9d8:0xc3c1ba, wood:0xc29463, split:60.41, overhang:.83},
   BATIMENT0000000216586876:{number:13, wall:0xb8b0a1, stone:0xcdc8bc, wood:0xb0ab9c, split:81.43, overhang:.41},
-  BATIMENT0000000216583863:{number:32, wall:0xf7f5ee, wood:0xf2bc87, split:49.56, overhang:.80},
+  BATIMENT0000000216583863:{number:32, wall:0xf7f5ee, wood:0xd8924f, split:49.56, overhang:.80},
   BATIMENT0000000216583875:{number:35, wall:0xfbfaf6, roof:0xbec3c1, overhang:.60, rust:true},
   // JEnTYS / m0DXS1 (2024): grey rubble walls, the upper part of the road front boarded in grey
   // weathered planks (no concrete block).
@@ -191,7 +192,7 @@ export const streetFacades = {
   BATIMENT0000000216586878:{number:143,wall:0xa6a094,stone:0x9a9387,wood:0x8d7563,
     split:78.17,masonry:()=>true,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216586894:{number:147,wall:0xe9e7e0,stone:0xc4c4c0,wood:0x95573a,
-    split:(e,i)=>i>=4?78.26:77.45,masonry:()=>false,horizontal:true,roofType:"zinc",plainRoof:true},
+    split:(e,i)=>i>=4?78.26:i===1||i===2?78.2:77.45,masonry:()=>false,horizontal:true,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216586886:{number:70,wall:0xb8b2a3,stone:0xa49e92,wood:0x75604a,
     split:(e,i)=>i===2?69.72:i>=3?67.75:67.11,masonry:()=>false,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216586885:{number:15,wall:0xb6b2a1,stone:0xa49e8e,wood:0x7d654f,
@@ -234,7 +235,7 @@ export const streetFacades = {
     split:-15.25,
     masonry:(e,i)=>i>=7&&i<=13,plainRoof:true},
   BATIMENT0000000216583833:{number:159, stretches:terraceHouseWalls, wall:0xc6c4bc, stone:0xa7a196, wood:0x9a8367, split:-7.8, plainRoof:true},
-  BATIMENT0000000216583899:{number:130, wall:0xcfc4ae, stone:0xaea698, wood:0x8c6b50,
+  BATIMENT0000000216583899:{number:130, stretches:boardedHouseWalls, wall:0xc6bfae, stone:0xaea698, wood:0xa8754f,
     split:(e,i)=>i===7?-3.22:i===9?-3.16:i===4?-1.82:i===3?-3.48:i===8?-5.85:-2.45,
     masonry:(e,i)=>i===4||i===8||i===9, plainRoof:true},
   BATIMENT0000000216583898:{number:166,wall:0xd0c9b5,stone:0xafa394,wood:0x877056,

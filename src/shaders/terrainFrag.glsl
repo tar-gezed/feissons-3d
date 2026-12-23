@@ -215,10 +215,10 @@ if(roads){
   vec3 concrete=mix(vec3(.195,.193,.178),vec3(.268,.261,.238),patches*.65+wear*.35);
 #ifdef GROUND_LAYERS
   // Crushed stone at two scales, with fines and weeds between the stones; tracks have more earth.
-  vec4 g0=groundLayer(8.,xz*.67,dx*.67,dy*.67);
-  vec4 g1=groundLayer(8.,turn*xz*.29+.4,dxT*.29,dyT*.29);
+  vec4 g0=groundLayer(8.,xz*1.25,dx*1.25,dy*1.25);
+  vec4 g1=groundLayer(8.,turn*xz*.41+.4,dxT*.41,dyT*.41);
   float fines=smoothstep(.30,.85,tones2.g*.6+patches*.4);
-  vec3 stone=mix(vec3(.115,.115,.110),vec3(.330,.325,.308),g0.r)*(.45+.60*g0.a)*(.72+.42*g1.a);
+  vec3 stone=mix(vec3(.145,.143,.134),vec3(.315,.308,.288),g0.r)*(.58+.46*g0.a)*(.72+.42*g1.a);
   vec3 dirt=mix(vec3(.140,.122,.098),vec3(.222,.200,.165),g1.r)*(.72+.36*g0.a);
   float weeds=smoothstep(.60,.90,tones2.r*.55+tones1.g*.45)*smoothstep(.55,.1,g0.a);
   gravel=mix(mix(stone,dirt,fines*.55),grass*.8,weeds*.7);

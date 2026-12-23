@@ -41,7 +41,7 @@ vec3 treeTint(int species) {
   vec3 t;
   if (species == 10) t = mix(vec3(.30, .28, .25), vec3(.48, .38, .22), hue);
   else if (species < 3) t = mix(vec3(.29, .32, .34), vec3(.42, .36, .31), hue);
-  else if (species < 7 || species >= 9) t = mix(mix(vec3(.24, .31, .13), vec3(.50, .47, .15), smoothstep(.10, .74, hue)), vec3(.74, .40, .13), smoothstep(.78, 1., hue));
+  else if (species < 7 || species >= 9) t = mix(mix(vec3(.265, .335, .165), vec3(.55, .515, .205), smoothstep(.10, .74, hue)), mix(vec3(.78, .43, .165), vec3(.60, .24, .17), smoothstep(.993, .999, hue)), smoothstep(.78, 1., hue));
   else t = mix(vec3(.42, .50, .46), vec3(.60, .43, .36), hue);
   return t * light;
 }
