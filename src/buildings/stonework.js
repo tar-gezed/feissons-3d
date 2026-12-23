@@ -265,8 +265,8 @@ export function renderedWall(line, { width, topAt, shade, foot = 0.35, material 
   face(last.right, last.left, last, last, 0, width);
 }
 
-/** Free-standing dry-stone wall along a line, both faces and an uneven coping. */
-export function rubbleWall(line, { height, width = 0.42, shade = 0xa49f93, cap = 0xaaa598, seed = 1, topAt = null }) {
+/** Free-standing stone wall along a line: both faces and an uneven coping, or a flat mortar top in the colour `flat`. */
+export function rubbleWall(line, { height, width = 0.42, shade = 0xa49f93, cap = 0xaaa598, seed = 1, topAt = null, flat = null }) {
   // Both faces run up to the line that halves the angle of each bend: no gap outside it, no overlap inside.
   const heading = (i) => Math.atan2(line[i][1] - line[i - 1][1], line[i][0] - line[i - 1][0]);
   const mitre = (i) => {
@@ -299,6 +299,10 @@ export function rubbleWall(line, { height, width = 0.42, shade = 0xa49f93, cap =
         const s = e === front ? 1 : -1, a1 = j ? a : -s * m0, b1 = j < n - 1 ? b : len + s * m1;
         facadePanel(e, "stone", a1, b1, foot(a), foot(b), top(a), top(b), color(shade), width / 2);
       }
+      if (flat !== null) {
+        const { batches } = getBuildingContext(), first = j ? 0 : m0, last = j < n - 1 ? 0 : m1, half = width / 2;
+        batches.aged.quad(front.at(a + first, top(a), -half), front.at(b - last, top(b), -half), front.at(b + last, top(b), half), front.at(a - first, top(a), half), color(flat), [[a, 0], [b, 0], [b, width], [a, width]]);
+      }
     }
     for (const [u, sign] of [[0, -1], [len, 1]]) {
       if (sign < 0 ? i > 1 : i < line.length - 1) continue;
@@ -310,7 +314,7 @@ export function rubbleWall(line, { height, width = 0.42, shade = 0xa49f93, cap =
       if (sign > 0) quad.reverse();
       (batches.masonry ?? batches.stone).quad(...quad, color(shade));
     }
-    copingStones(front, -0.05, len + 0.05, top, 0, width, cap, seed * 101 + i);
+    if (flat === null) copingStones(front, -0.05, len + 0.05, top, 0, width, cap, seed * 101 + i);
   }
 }
 

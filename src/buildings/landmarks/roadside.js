@@ -39,8 +39,8 @@ export function addMainRoadEdges(ctx = null) {
      line:[[110.2,399.7],[111.2,405],[112.2,410],[113.8,415.2]]},
     {style:"mountain",height:.68,depth:.46,side:-1,
      line:[[-30.7,275.9],[-29.0,280.2],[-27.1,284.0],[-26.8,285.4],[-24.4,292.1],[-23.2,296.0]]},
-    {style:"stone",height:.78,depth:.40,side:1,
-     line:[[-117.4,250.7],[-119.1,249.2],[-122.0,245.6],[-125.0,241.6],[-128.1,238.2],[-130.2,235.4]]},
+    {style:"stone",height:1.12,depth:.40,side:1,flat:true,shade:[0x93928e,0x9a988f],
+     line:[[-120.6,246.75],[-122.0,245.1],[-125.0,241.6],[-128.1,238.2],[-130.2,235.4]]},
     {rail:"wood",height:.68,side:-1,
      line:[[-123.6,253.2],[-125.5,250.5],[-128.9,246.5],[-132.5,242.4],[-134.5,240.3]]},
     {rail:"steel",height:.64,
@@ -89,8 +89,8 @@ export function addMainRoadEdges(ctx = null) {
     }
   }
   for(const run of runs){
-    const {line,style,height,depth=.1,side=1,rail}=run;
-    const material=palette[style];
+    const {line,style,height,depth=.1,side=1,rail,flat,shade:tones}=run;
+    const material=tones?["stone",...tones]:palette[style];
     const railInfo=railStyle[rail];
     for(let i=1;i<line.length;i++){
       const e=segment(line[i-1],line[i],side);
@@ -118,11 +118,10 @@ export function addMainRoadEdges(ctx = null) {
           }
         }
       }else if(material){
-        const [mat,wall,cap]=material;
+        const [mat,wall,cap]=material,shade=color(wall); // one tone: each piece with its own drew a grid on the wall
         const n=Math.ceil(e.len/.68);
         for(let j=0;j<n;j++){
           const a=j*e.len/n,b=(j+1)*e.len/n,ya=wallTop(a),yb=wallTop(b);
-          const shade=color(wall).multiplyScalar(mix(.92,1.06,random()));
           const p=e.at(a,ya,-batter),q=e.at(b,yb,-batter),r=e.at(b,yb,-depth),s=e.at(a,ya,-depth);
           const lowA=e.at(a,ya-height-.30),lowB=e.at(b,yb-height-.30);
           const wallUV=[[a*.52,lowA[1]*.58],[b*.52,lowB[1]*.58],[b*.52,yb*.58],[a*.52,ya*.58]];
@@ -145,7 +144,7 @@ export function addMainRoadEdges(ctx = null) {
         }
       }
       // Dry-stone walls end on uneven flat stones, never on a straight edge.
-      if(style==="stone"||style==="mountain")copingStones(e,-.04,e.len+.04,wallTop,-depth*.5-batter*.5,depth+batter*.6,0xaca698,9860+i*7+Math.round(Math.abs(line[0][0])));
+      if((style==="stone"&&!flat)||style==="mountain")copingStones(e,-.04,e.len+.04,wallTop,-depth*.5-batter*.5,depth+batter*.6,0xaca698,9860+i*7+Math.round(Math.abs(line[0][0])));
       if(!railInfo)continue;
       const [mat,shade,width,spacing]=railInfo;
       const base=(u)=>foot(u)+(material?height:0);

@@ -375,14 +375,14 @@ export function addLodgingFronts(sites, ctx = null) {
         for(const d of [-1,1])fixtureBox(e,"glass",u+d*width*.24,y+h*.68,.224,width*.31,.65,.043,0x49504c);
       }
     }
-    for(const side of frontage.filter(e=>(e.a[0]+e.b[0])*.5>22))for(const f of [.27,.67]){
-      const [x,,z]=side.at(side.len*f,0,.1);
-      const eave=mix(side.a[2],side.b[2],f);
-      const h=Math.min(eave-.85,ground(x,z)+4.06);
-      fixtureBox(side,"timber",side.len*f,h,.090,1.46,1.11,.090,0x946b44);
-      for(const d of [-1,1]){
-        fixtureBox(side,"paint",side.len*f+d*.334,h,.155,.616,.97,.054,0x7b856d);
-        fixtureBox(side,"timber",side.len*f+d*.334,h,.19,.037,.93,.026,0x9b774e);
+    // Road gable (eo8QBM, wyP0ru, -RAmQU): two rows of larch windows with pale blinds, the lower ones in the block wall.
+    if(gable){
+      const flip=gable.a[0]>gable.b[0],at=u=>flip?gable.len-u:u,larch=0xa8683c;
+      for(const [u,y,w,h,panes,blind] of [[2.2,50.9,1.55,1.08,4,0x5f5b41],[5.1,50.9,1.15,1.08,3,0x5f5b41],[7.6,50.9,1.55,1.08,4,0x757260],
+        [3.05,48.72,.95,.98,2,0x20282c],[5.05,48.72,1.2,.98,3,0x6d5f45],[7.35,48.72,1.35,.98,3,0x7d807d],[9.5,48.72,1.3,.98,3,0x343c40]]){
+        fixtureBox(gable,"paint",at(u),y,.03,w,h,.02,blind);
+        for(let k=0;k<=panes;k++)fixtureBox(gable,"timber",at(u+w*(k/panes-.5)),y,.06,.065,h+.06,.07,larch);
+        for(const s of [-1,1])fixtureBox(gable,"timber",at(u),y+s*h/2,.06,w+.08,.07,.08,larch);
       }
     }
   }

@@ -13,7 +13,7 @@ import { rubbleWall } from "../stonework.js";
 const at = (s, t) => [-107.35 - 0.53 * s - 0.848 * t, 239.8 + 0.848 * s - 0.53 * t];
 const TERRACE = -10.27, FLOOR = -10.15, UPPER = -7.6, BOARDS = -7.8, HEAD = -7.92, BARE = -6.4, SLAB = 0.2;
 const EAST = -5.15, WEST = 4.9, NORTH = 0.5, SOUTH = 10.15, ROOM_S = 8.83, ROOM_T = -1.87;
-const CONCRETE = 0xbfbdb7, BOARD = 0x8f8069, STONE = 0x9f9c95, CARVED = 0xa2978a, SHUTTER = 0xd28f56, LINTEL = 0x7d6047;
+const CONCRETE = 0xb0b0ac, BOARD = 0x8f8069, STONE = 0x9f9c95, CARVED = 0xa2978a, SHUTTER = 0xd28f56, LINTEL = 0x7d6047;
 const RIDGE = -2.18, EAVE = -5.1;
 
 const corners = [[NORTH, EAST], [5.82, EAST], [ROOM_S, EAST], [SOUTH, EAST], [SOUTH, -3.43], [SOUTH, ROOM_T], [SOUTH, -0.15], [SOUTH, 2.82], [SOUTH, WEST], [5.8, WEST], [NORTH, WEST], [NORTH, -0.15]];
@@ -220,10 +220,10 @@ function press() {
   beam("iron", [x - 0.35, y + 1.52, z - 0.2], [x + 0.35, y + 1.52, z + 0.2], 0.02, 0x8e3f34, true);
 }
 
-/** What stands in front of the house: garden wall, bench, dish, painted boards and a garden chair. */
+/** What stands in front of the house: garden wall, bench, dish and a garden chair. */
 function yard() {
   rubbleWall(GARDEN_WALL.map(([x, z]) => [x, z]), {
-    width: 0.45, shade: 0xa5a39d, cap: 0xa19e96, seed: 159,
+    width: 0.45, shade: 0x959592, flat: 0x8f8d82, seed: 159,
     topAt: (x, z) => {
       let best = [Infinity, 0];
       for (let i = 1; i < GARDEN_WALL.length; i++) {
@@ -231,7 +231,7 @@ function yard() {
         const d = Math.hypot(a[0] + dx * k - x, a[1] + dz * k - z);
         if (d < best[0]) best = [d, mix(a[3], b[3], k)];
       }
-      return best[1] + 0.02;
+      return best[1];
     },
   });
   const g = gable(), side = (t) => (g.at(1, 0)[0] < g.at(0, 0)[0] ? t : -t), base = foot(g, side(-2.9), 0.6);
@@ -241,10 +241,6 @@ function yard() {
   beam("iron", g.at(side(-4.75), -11.0, 0), [dx, -11.0, dz], 0.02, 0x8c8c88, true);
   ball("paint", dx, -10.95, dz, 0.42, 0.42, 0.1, g.yaw + 0.3, 0xc9c9c4);
   const e = east();
-  for (const [u, w, h, shade, lean] of [[9.55, 0.62, 1.15, 0x7fa3bb, 0.16], [9.15, 0.5, 1.5, 0xa9b8ac, 0.12], [8.78, 0.34, 1.05, 0x557f58, 0.2]]) {
-    const y = foot(e, u, 0.2);
-    beam("paint", e.at(u, y, lean + 0.1), e.at(u, y + h, 0.05), w, shade, false, 0.02);
-  }
   const u = 8.95, d = 0.75, y = foot(e, u, d), white = 0xd8d8d3;
   for (const [i, j] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) beam("paint", e.at(u + i * 0.24, y, d + j * 0.22), e.at(u + i * 0.2, y + 0.42, d + j * 0.19), 0.035, white);
   fixtureBox(e, "paint", u, y + 0.43, d, 0.46, 0.03, 0.42, white);
