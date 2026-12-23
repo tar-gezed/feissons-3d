@@ -72,6 +72,9 @@ export const SHRUBS = [
   // Before 59: spruce sapling, lilac and tufts on the bank.
   [-61.2, -35.4, 0.9, 1.3, GOLD], [-59.4, -36.4, 0.8, 0.9, BOXY], [-62.6, -31.4, 1.1, 2.3, AUTUMN], [-72.6, -40.2, 0.7, 0.8, BOXY], [-73.6, -42, 0.6, 0.8, EVERGREEN], [-75.9, -40.4, 1.4, 3.4, GOLD],
   // Garden of 57: holly by the post, currant bushes and weeds along the wire.
+  // Chalet 105: hedge above the garden wall, thicket of the bank along the lane.
+  [-134.3, 192.2, 1.05, 2.3, EVERGREEN], [-133.6, 193.0, 1.05, 2.5, EVERGREEN], [-133.0, 193.8, 1.05, 2.1, EVERGREEN], [-132.3, 194.6, 1.05, 2.3, EVERGREEN], [-131.7, 195.4, 1.05, 2.5, EVERGREEN], [-131.0, 196.2, 1.05, 2.1, EVERGREEN], [-130.4, 197.0, 1.05, 2.3, EVERGREEN], [-129.7, 197.8, 1.05, 2.5, EVERGREEN],
+  [-140.4, 197.9, 0.8, 1.3, AUTUMN], [-138.4, 199.9, 0.6, 1, GOLD], [-133.2, 193.9, 0.4, 0.5, GOLD], [-141.4, 197.4, 0.7, 1.1, GOLD],
   // Kitchen garden of 125 and garage 114 (WMmd_q, egeor5): raspberry canes, evergreen at the corner of the garage.
   [7.7, 82.2, 0.6, 1.3, AUTUMN], [7.9, 83.6, 0.65, 1.4, GOLD], [6.4, 81.5, 0.6, 1.2, AUTUMN], [0.9, 84.6, 0.7, 1.4, AUTUMN], [0.8, 87.2, 0.8, 1.5, EVERGREEN], [9.35, 93.35, 0.42, 1.6, EVERGREEN],
   [-5.5, 77.65, 0.35, 0.5, BOXY], [-4.7, 77.5, 0.35, 0.45, BOXY], [2.9, 94.7, 0.7, 1.4, GOLD], [2.3, 96.5, 0.8, 1.5, AUTUMN], [-1.2, 94.6, 0.6, 1.2, GOLD],
@@ -137,6 +140,8 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-134.3, 203.3, 7.2, 1.7, 0.5, 0.9, 3], [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160
+  [-127.4, 198.6, 4, 2.8, 0.3, 0.5], // garden of 105
   [-3.5, 77.1, 7.2, 3.6, 0.1, 1, 3], // birch at the foot of the shed 36
   [7.3, 85.3, 4.6, 3.6, 0.3, 0.6], [2.4, 88.4, 4, 3, 0.34, 0.5], // kitchen garden of 125
   [-6.3, 100, 4.6, 3.6, 0.36, 0.5], [-3.5, 99.6, 4.8, 3.4, 0.42, 0.5], // orchard below 125

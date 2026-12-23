@@ -1,8 +1,8 @@
 // Clothes the volumes of the "hedge" batch (clipped hedges, bushes, flower boxes) with the leaf clumps
 // of the trees: the volume stays underneath as the dark inside of the plant, and still casts the shadow.
 
-const DENSITY = 120; // clumps per square metre
-const HALF = 0.095; // half size of a clump, metres
+const DENSITY = 190; // clumps per square metre
+const HALF = 0.074; // half size of a clump, metres
 const MIN_AREA = 0.012; // smaller faces belong to stems, wires and posts
 
 /** Deterministic random numbers: the same hedge at every load. */
@@ -61,7 +61,7 @@ export function coverWithLeaves(hedge, target) {
     const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax;
     // Green leaves, and some already gold or brown (the photos are from October).
     const light = 0.9 + 0.26 * random();
-    const gold = Math.max(0, random() - 0.76) * 1.7;
+    const gold = Math.max(0, random() - 0.7) * 0.9;
     tint.r = colours[colour] * light * 0.58 * (1 + gold * 0.80);
     tint.g = colours[colour + 1] * light * 0.55 * (1 + gold * 0.30);
     tint.b = colours[colour + 2] * light * 0.6 * (1 - gold * 0.25);

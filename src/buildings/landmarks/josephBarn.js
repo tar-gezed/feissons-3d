@@ -6,6 +6,7 @@ import { addBarnYard } from "./barnYard.js";
 import { addBendCorner } from "./bendCorner.js";
 import { addCouventGarden } from "./couventGarden.js";
 import { addTunnelYard } from "./tunnelYard.js";
+import { addChaletDrive } from "./chaletDrive.js";
 import { addWoodYard } from "./woodYard.js";
 import { addKitchenGardens } from "./kitchenGardens.js";
 import { LEAN_TO_DROP, addJosephRoofs, josephRoofHeights } from "./josephRoofs.js";
@@ -296,6 +297,7 @@ export function addJosephBarn(ctx = null) {
   addTunnelYard();
   addBendCorner();
   addWoodYard();
+  addChaletDrive();
   addSaintJosephBarnFront(ctx);
 }
 

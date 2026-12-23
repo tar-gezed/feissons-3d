@@ -1,6 +1,7 @@
 // Wood yard below the D89B, from the panoramas TEedKk, zRlusY and CRbiXm (October 2024) and the Savoie PCRS: large
 // block of firewood under old sheets, two low sheds behind it, stack of round logs with their ends to the road.
-import { color, noise, seedRandom } from "../../core/utils.js";
+import { color, mix, noise, seedRandom } from "../../core/utils.js";
+import { LOG_STORE } from "../../world/chaletDrive.js";
 import { ground } from "../../world/grids.js";
 import { logPile } from "../logPile.js";
 import { beam, segment } from "../primitives.js";
@@ -71,7 +72,27 @@ function roundLogs() {
   }
 }
 
+/** Firewood of house 103: fifteen metres in eight bays under low sheets, on the bank above the road. */
+function bankPile() {
+  const e = segment(...LOG_STORE.map(([x, z]) => [x, z]), -1), n = 9, bay = e.len / n, deep = 0.95;
+  const foot = (u) => mix(LOG_STORE[0][2], LOG_STORE[1][2], u / e.len) - 0.12, eave = (u) => foot(u) + 2 - 0.05 * Math.floor(u / (bay * 3) + 1e-6);
+  const back = segment(flat(e.at(e.len, 0, -deep)), flat(e.at(0, 0, -deep)), -1);
+  for (let k = 0; k < n; k++) {
+    const a = k * bay + 0.07, b = (k + 1) * bay - 0.05, wood = k < 2 ? 0xa58c74 : [0xb5a794, 0xada08f, 0xbaae9c][k % 3], top = 0.1 + 0.24 * noise(k * 9.1);
+    logPile(e, a, b, foot, (u) => eave(u) - top - 0.04 * Math.sin(u * 3 + k), 0, 900 + k, wood, 0.42);
+    logPile(back, e.len - b, e.len - a, (u) => foot(e.len - u), (u) => eave(e.len - u) - top, 0, 940 + k, wood, 0.42);
+    for (const d of [0.06, -deep - 0.06]) beam("timber", e.at(k * bay, foot(k * bay) - 0.3, d), e.at(k * bay, eave(k * bay + 0.01) + (d < 0 ? 0.12 : 0), d), 0.07, k % 3 ? 0x8d857a : 0x7f8c80, true);
+  }
+  for (const d of [0.06, -deep - 0.06]) beam("timber", e.at(e.len, foot(e.len) - 0.3, d), e.at(e.len, eave(e.len - 0.01) + (d < 0 ? 0.12 : 0), d), 0.07, 0x8d857a, true);
+  for (const [u, turn] of [[0.07, 1], [e.len - 0.05, -1]]) crib(e, u + turn * 0.3, foot(u), eave(u - 0.02 * turn) - 0.12, 0, 0.6, turn > 0 ? 981 : 983);
+  for (let k = 0; k < 3; k++) {
+    const [a, b] = [(k * e.len) / 3, ((k + 1) * e.len) / 3], level = eave((a + b) / 2);
+    sheets(e, a - (k ? 0 : 0.2), b + (k < 2 ? 0 : 0.2), 0.3, -deep - 0.28, (_u, d) => level + 0.08 + 0.1 * ((0.3 - d) / (deep + 0.58)), [[[0xa9bdc2, 0.05], [0xb4c2c4, 0.08]], [[0xa3b5ba, 0.08], [0xb9c1bf, 0.15]], [[0xa6bbc4, 0.05], [0xafbfc4, 0.06]]][k], 1200 + k * 40);
+  }
+}
+
 export function addWoodYard() {
+  bankPile();
   coveredPile([50.6, 195.4], [45.2, 192.2], 4.9, 18.0, 0.35, GREYS, 611);
   coveredPile([42.7, 198.7], [36.2, 195.1], 4.8, 17.35, 0.4, OLD, 617, ["front", "right"]);
   coveredPile([48.2, 201.7], [43.2, 199.3], 3.0, 17.35, 0.25, OLD, 623);
