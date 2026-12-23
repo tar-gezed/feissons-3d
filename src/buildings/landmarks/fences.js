@@ -85,6 +85,8 @@ export const FENCES = [
   ["pales", [[-60.2, -33.4], [-64.5, -33.7], [-69, -33.1]], { height: 0.85, width: 0.05, gap: 0.07, shade: 0x8f8474 }],
   // Mesh behind the balustrade of 16, green posts (145:0, 145:1).
   ["mesh", [[-113.7, -129.6], [-114.3, -131.6], [-115.6, -134.4], [-119.6, -135.2], [-124.2, -135.6]], { height: 1.25, post: 0x5d7062, wood: false }],
+  // Uneven pales on the low wall of the garden of 60 (CWw02z).
+  ["pales", [[-80.55, 40.3], [-82.0, 41.9], [-85.2, 42.75], [-91.2, 43.45]], { height: 0.95, width: 0.09, gap: 0.05, shade: 0x9d9485 }],
   // Kitchen garden of 128 (134:0): white stakes and a wire.
   ["mesh", [[-29.8, 163.4], [-33.6, 160.6], [-41.5, 158.8]], { height: 1.1, post: 0xc9c9c2, wood: false, step: 3 }],
 ];

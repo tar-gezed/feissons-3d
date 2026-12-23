@@ -464,6 +464,13 @@
     {"kind": "asphalt", "final": true, "note": "Gite and its neighbour: pavement up to the walls (PCRS, 2iQTcb, psfAJA)", "points": [[-19.2, -7.4], [-10, -9.3], [-6, -9.4], [13.9, -9.3], [14.2, -6.6], [6, -5.8], [-6, -5.5], [-12, -5.2], [-17.6, -5.2], [-19.4, -6.2]]},
     {"kind": "concrete", "final": true, "note": "Yard of the house of the Rue des Condamines (PCRS)", "points": [[-123.9, -113.5], [-119.45, -113.4], [-115.15, -116.05], [-112.6, -117.45], [-112.2, -119.7], [-115.5, -120.0], [-123, -120.9]]},
     {"kind": "asphalt", "final": true, "note": "lane up to the east wall of barn 17 (avnBmJ, DYYMb4)", "points": [[-112.9, -58.6], [-109.2, -58.6], [-108.4, -64], [-108.6, -70.2], [-111.6, -70.2], [-112.9, -67]]},
-    {"kind": "asphalt", "final": true, "note": "Le Villard: road up to the foot of the garden walls of 159 (dCr77Y, L4sGqd)", "points": [[-130.8, 234.9], [-128.3, 238.0], [-125.2, 241.4], [-122.1, 245.0], [-120.6, 246.7], [-119.3, 247.6], [-117.8, 249.8], [-115.9, 251.8], [-113.3, 253.65], [-110.5, 254.6], [-110.8, 256], [-114.5, 255.2], [-118, 252.5], [-121, 249.3], [-124.5, 245], [-128, 241.2], [-131.8, 237.0]]}
+    {"kind": "asphalt", "final": true, "note": "Le Villard: road up to the foot of the garden walls of 159 (dCr77Y, L4sGqd)", "points": [[-130.8, 234.9], [-128.3, 238.0], [-125.2, 241.4], [-122.1, 245.0], [-120.6, 246.7], [-119.3, 247.6], [-117.8, 249.8], [-115.9, 251.8], [-113.3, 253.65], [-110.5, 254.6], [-110.8, 256], [-114.5, 255.2], [-118, 252.5], [-121, 249.3], [-124.5, 245], [-128, 241.2], [-131.8, 237.0]]},
+    {"kind": "asphalt", "final": true, "note": "Row 60: ramp of the arched door (MKbOq9, CWw02z)", "points": [[-78.4, 33.5], [-78.3, 36.9], [-76.0, 37.2], [-75.6, 33.2]]},
+    {"kind": "asphalt", "final": true, "note": "Row 60: forecourt of the garage under the balcony (l5l04W)", "points": [[-80.6, 25.0], [-80.6, 27.9], [-78.4, 27.7], [-76.0, 27.6], [-75.8, 24.6]]},
+    {"kind": "asphalt", "final": true, "note": "Row 60: lane in front of the balcony and the double door (jbYfT3, LazO7P)", "points": [[-80.2, 19.6], [-77.6, 20.0], [-76.8, 16.5], [-80.0, 14.6], [-80.7, 17.4]]},
+    {"kind": "grass", "final": true, "note": "Row 60: bank under the balcony (jbYfT3)", "points": [[-79.9, 20.0], [-79.4, 24.9], [-77.3, 24.6], [-78.0, 20.2]]},
+    {"kind": "grass", "final": true, "note": "Row 60: bank between the garage and the ramp (MKbOq9)", "points": [[-79.0, 28.1], [-76.7, 27.9], [-76.1, 29.4], [-76.0, 32.6], [-76.6, 33.3], [-78.6, 33.4]]},
+    {"kind": "gravel", "final": true, "note": "Row 60: gravel along the beige house (jbYfT3, LazO7P)", "points": [[-80.7, 17.4], [-80.0, 16.9], [-81.6, 13.0], [-84.3, 8.9], [-85.2, 9.7], [-83.4, 13.9], [-82.2, 13.9]]},
+    {"kind": "grass", "final": true, "note": "Row 60: weeds at the foot of the beige house (jbYfT3)", "points": [[-80.75, 17.5], [-80.25, 17.15], [-81.9, 13.1], [-82.4, 13.7]]}
   ]
 }

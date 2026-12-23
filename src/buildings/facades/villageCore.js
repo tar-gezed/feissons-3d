@@ -6,7 +6,7 @@ import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { ROCK_WALL, ROCK_WALL_FENCE } from "../../world/rockWall.js";
 import {
-  archFace, balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, piercedBaluster, polygonSurface, segment, shapedBaluster, sign, signedArea, textSign, topTri, windowFrame,
+  balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, piercedBaluster, polygonSurface, segment, shapedBaluster, sign, signedArea, textSign, topTri, windowFrame,
 } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
 import { curvedEdge, ripRap } from "../stonework.js";
@@ -1073,55 +1073,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     beam("zinc",start,bend,.069,0x8b8d80,true);
     beam("zinc",bend,east.at(east.len*.93,xz(w*.13)-.04,.107),.067,0x828576,true);
     addGardenWall();
-    break;
-  }
-  case 60: {
-    const { edges } = _site;
-    const { window } = _h;
-    const westWood=0x7a614e;
-    const paleDoor=edges[10],w=paleDoor.len;
-    archFace(paleDoor,w*.34,57.48,1.23,2.04,"timber",0xb8a48a,.044);
-    archFace(paleDoor,w*.33,60.00,.86,1.51,"glass",0xbaab8c,.048);
-    const near=edges[9],depth=.057;
-    const bandTop=[65.75,64.83];
-    facadePanel(near,"timber",near.len*.065,near.len,64.58,63.79,bandTop[0],bandTop[1],color(0x665647),.014);
-    for(const f of [.63,.77,.91]){
-      const u=near.len*f;
-      openGlazing(near,u,mix(...bandTop,f)-.51,.67,.80,0x967252,true);
-    }
-    for(const [e,f,y,width,height] of [[near,.46,61.76,.34,.49],[near,.47,59.9,.43,.46],
-      [edges[7],.47,63.52,.44,.54],[edges[7],.52,61.31,.41,.82]]){
-      fixtureBox(e,"stone",e.len*f,y,depth,width+.095,height+.09,.09,0xb4a690);
-      fixtureBox(e,"paint",e.len*f,y,depth+.054,width,height,.021,0x53514b);
-    }
-    const barn=edges[12],u=barn.len*.49;
-    const deck=57.31,carving=piercedBaluster();
-    archFace(barn,u,deck,1.38,1.67,"glass",0x9c806e,.058);
-    fittedBalcony(barn,u,deck,barn.len*.91,1.17,0x9e6e49,carving);
-    for(const i of [11,12]){
-      const e=edges[i];
-      const top=i===11?64.19:63.89,bottom=i===11?61.34:60.40;
-      for(let k=0;k<5;k++){
-        const s=e.len*(k+.5)/5;
-        beam("timber",e.at(s,top-.18,-.025),e.at(s,top-.25,.61),.132,westWood);
-      }
-      beam("timber",e.at(.20,bottom,.13),e.at(e.len-.12,bottom,.13),.162,westWood);
-    }
-    window(edges[11],.39,61.33,.57,.69,0x80533c,true);
-    const southEast=edges[13];
-    archFace(southEast,southEast.len*.72,53.26,1.72,2.54,"timber",0xa99c86,.054);
-    for(const [f,y,w,h] of [[.63,58.12,.59,.89],[.37,61.18,.55,.85]]){
-      window(southEast,f,y,w,h,0x7d614c,true);
-    }
-    const downhill=edges[14],s=downhill.len;
-    fittedBalcony(downhill,s*.67,54.49,3.12,1.01,0x9a6946,carving);
-    for(const f of [.35,.71])window(downhill,f,57.37,.68,1.02,0x7e5e47,true);
-    for(const f of [.23,.58,.83])window(downhill,f,60.30,.62,.87,0x7e5e47,true);
-    archFace(downhill,s*.31,52.52,1.14,1.79,"timber",0xae9780,.051);
-    carving.dispose();
-    const north=edges[5],v=north.len*.75;
-    beam("zinc",north.at(v,65.20,.16),north.at(v,59.34,.16),.067,0x7c7c72);
-    fixtureBox(north,"plaster",north.len*.49,60.12,.021,.40,.45,.069,0xcec4b6);
     break;
   }
   case 58: {

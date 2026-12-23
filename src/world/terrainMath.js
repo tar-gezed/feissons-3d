@@ -8,6 +8,7 @@ import { garageTerraceEdits } from "./garageTerrace.js";
 import { chaletDriveEdits, chaletDrivePatches } from "./chaletDrive.js";
 import { terraceChaletEdits, terraceChaletPatches } from "./terraceChalet.js";
 import { condaminesEdits, condaminesPatches } from "./condamines.js";
+import { laneRowEdits, laneRowPatches } from "./laneRow.js";
 import { gardenHouseEdits, gardenHouseFloors, gardenHousePatches } from "./gardenHouse.js";
 import { bendHouseEdits, bendHouseFloors, bendHousePatches } from "./bendHouse.js";
 import { farmEndEdits, farmEndPatches } from "./farmEnd.js";
@@ -360,6 +361,7 @@ export const terrainEdits = [
   ...bendHouseEdits,
   ...gardenHouseEdits,
   ...condaminesEdits,
+  ...laneRowEdits,
   ...terraceChaletEdits,
   ...chaletDriveEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
@@ -409,6 +411,7 @@ export const finePatches = [
   ...bendHousePatches,
   ...gardenHousePatches,
   ...condaminesPatches,
+  ...laneRowPatches,
   ...terraceChaletPatches,
   ...chaletDrivePatches,
 ];

@@ -42,3 +42,4 @@ export { addBendHouse } from "./bendHouse.js";
 export { addGardenHouse, addPlankGarage } from "./gardenHouse.js";
 export { addCondaminesHouse } from "./condaminesHouse.js";
 export { addLimeBarn } from "./limeBarn.js";
+export { addLaneRow } from "./laneRow.js";

@@ -120,6 +120,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583874"){landmarks.addBendHouse();continue;}
     if(fid==="BATIMENT0000000216583877"){landmarks.addGardenHouse();continue;}
     if(fid==="BATIMENT0000000216586890"){landmarks.addCondaminesHouse();continue;}
+    if(fid==="BATIMENT0000000216583850"){landmarks.addLaneRow();continue;}
     if(fid==="BATIMENT0000000216586889"||fid==="BATIMENT0000000216586891")continue; // 145 and 146, parts of 16
     if(fid==="BATIMENT0000000216583876")continue; // 36, barn under the roof of 125
     if(fid==="BATIMENT0000000012689856"){landmarks.addPlankGarage();continue;}
