@@ -5,7 +5,7 @@ import { color, mix, seedRandom } from "../../core/utils.js";
 import { END_WALL, FORECOURT_WALL, LANE_WALL, RAIL_WALL, TRACK_WALL } from "../../world/churchYard.js";
 import { getBuildingContext } from "../context.js";
 import { chrysanthemum, flowerCushion, floweringPlant } from "../flowerBeds.js";
-import { ball, beam, box, fixtureBox, groundPolygon, object, plank, profile, sawnBoard, segment } from "../primitives.js";
+import { beam, box, fixtureBox, groundPolygon, object, plank, profile, sawnBoard, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { drainGrate } from "../trough.js";
@@ -274,20 +274,14 @@ function lanes() {
   table(252.1, 48.3, -0.94);
   table(254.3, 47.0, -0.94);
 
-  // Bays of the car park, each line with its cross-stroke on the side of the road.
+  // Bays of the car park; the cross-strokes on the side of the road are worn away on the first ones.
   const line = (a, b, w = 0.05) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(-(b[1] - a[1]) / l) * w, ((b[0] - a[0]) / l) * w]; groundPolygon([[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]], batches.paint, color(0xb5b4ad), 0.012); };
-  for (const [ax, az, bx, bz] of [[228.1, 63.75, 229.9, 62.8], [230.4, 68.3, 232.5, 67.2], [231.5, 70.6, 234.25, 69.0], [232.4, 72.9, 235.7, 71.0], [233.5, 75.2, 237.4, 72.9], [234.5, 77.5, 238.55, 75.1], [235.4, 79.8, 239.9, 77.1], [236.55, 82.1, 241.25, 79.25], [237.7, 84.25, 242.55, 81.4], [239.0, 86.45, 243.9, 83.55], [240.5, 88.35, 245.1, 85.7], [244.6, 88.9, 246.3, 87.75]]) {
+  for (const [ax, az, bx, bz, stroke = 1] of [[223.65, 55.45, 225.1, 54.2, 0], [226.05, 59.4, 227.0, 58.8, 0], [228.1, 63.75, 229.9, 62.8, 0], [230.4, 68.3, 232.5, 67.2, 0], [231.5, 70.6, 234.25, 69.0, 0], [232.4, 72.9, 235.7, 71.0, 0], [233.5, 75.2, 237.4, 72.9], [234.5, 77.5, 238.55, 75.1], [235.4, 79.8, 239.9, 77.1], [236.55, 82.1, 241.25, 79.25], [237.7, 84.25, 242.55, 81.4], [239.0, 86.45, 243.9, 83.55], [240.5, 88.35, 245.1, 85.7], [244.6, 88.9, 246.3, 87.75]]) {
     line([ax, az], [bx, bz]);
+    if (!stroke) continue;
     const l = Math.hypot(bx - ax, bz - az), n = [-(bz - az) / l, (bx - ax) / l];
     line([bx - n[0] * 0.42, bz - n[1] * 0.42], [bx + n[0] * 0.42, bz + n[1] * 0.42]);
   }
-  // Street lamp of the bank.
-  const [x, z] = [237.4, 63.3], y = ground(x, z), grey = 0x7d8385;
-  beam("paint", [x, y - 0.3, z], [x, y + 3.4, z], 0.075, grey, true);
-  beam("paint", [x, y + 3.4, z], [x, y + 6.9, z], 0.055, grey, true);
-  beam("paint", [x, y + 6.9, z], [x + 1.25, y + 7.15, z - 0.55], 0.035, grey, true);
-  ball("paint", x + 1.55, y + 7.17, z - 0.68, 0.38, 0.09, 0.16, 0.41, 0x9a9e9d);
-  ball("glass", x + 1.55, y + 7.11, z - 0.68, 0.3, 0.07, 0.12, 0.41, 0xc9c9c2);
 }
 
 export function addChurchYard() {

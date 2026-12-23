@@ -82,15 +82,10 @@ function kitchenGarden() {
   for (const down of [false, true]) polygonSurface(roof, batches.zinc, color(0x8d8f8a), (x, z) => high((x + 91.3) * 0.37 + (z + 119.55) * 0.93) + (down ? 0.06 : 0.08), down);
 }
 
-/** Concrete recess at the head of the car park, with the lamp and the direction signs beside it. */
+/** Concrete recess at the head of the car park, with the direction signs beside it. */
 function recess() {
   copedWall([[-108.3, -112.35, 82.62], [-106.15, -113.2, 82.66]], { material: "aged", shade: CAST, cap: 0x8f8b80, width: 0.17, lip: 0, thick: 0.02 });
   copedWall([[-106.15, -113.0, 82.6], [-105.05, -110.8, 82.2]], { material: "aged", shade: CAST, cap: 0x8f8b80, width: 0.17, lip: 0, thick: 0.02 });
-  const [x, z] = [-108.75, -112.2], y = ground(x, z), black = 0x191c1f;
-  beam("iron", [x, y - 0.1, z], [x, y + 2.2, z], 0.11, black, true);
-  beam("iron", [x, y + 2.2, z], [x, y + 6.1, z], 0.08, black, true);
-  beam("iron", [x, y + 6.0, z], [x - 0.55, y + 6.1, z + 0.55], 0.06, black, true);
-  box("paint", x - 0.75, y + 6.12, z + 0.75, 0.62, 0.09, 0.24, Math.PI / 4, black);
   // Arrow of the hamlets above, on its white post.
   const [px, pz] = [-108.35, -111.55], base = ground(px, pz), e = segment([px - 0.42, pz + 0.05], [px + 0.42, pz - 0.1], -1);
   beam("paint", [px, base - 0.1, pz - 0.05], [px, base + 2.45, pz - 0.05], 0.03, 0xc9c7c0, true);

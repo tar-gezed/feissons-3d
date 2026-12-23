@@ -1,7 +1,7 @@
 import { color, mix, noise } from "../../core/utils.js";
 import { STAIR } from "../../world/carPark.js";
 import { getBuildingContext } from "../context.js";
-import { ball, beam, bottomTri, facadePanel, fixtureBox, groundPolygon, segment, topTri } from "../primitives.js";
+import { beam, bottomTri, facadePanel, fixtureBox, groundPolygon, segment, topTri } from "../primitives.js";
 
 const GREEN = 0x5d7568;
 
@@ -17,7 +17,7 @@ function barRail(a, b, height = 0.98) {
   }
 }
 
-/** Car park below 129: stone stair and its green guard, notice board, lamp, white lines. */
+/** Car park below 129: stone stair and its green guard, notice board, white lines. */
 export function addCarPark(ctx = null) {
   const { batches, ground } = getBuildingContext(ctx);
   const { road, bank, foot, top } = STAIR;
@@ -60,11 +60,6 @@ export function addCarPark(ctx = null) {
     }
     beam("timber", board.at(board.len / 2, yard + 2.45, 0.27), board.at(end, yard + 2.07, 0.27), 0.05, red);
   }
-
-  // Street lamp with its globe.
-  const [lx, lz] = [-43.7, 33.35], ly = ground(lx, lz);
-  beam("iron", [lx, ly - 0.2, lz], [lx, ly + 3.7, lz], 0.07, 0x9aa09f, true);
-  ball("plaster", lx, ly + 3.92, lz, 0.23, 0.23, 0.23, 0, 0xf4f3ee);
 
   // Bays of the car park, read on the orthophoto.
   for (const [ax, az, bx, bz] of [

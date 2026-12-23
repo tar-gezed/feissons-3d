@@ -300,17 +300,6 @@ function oratory() {
   facing(batches.timber, o.map(([x, , z]) => [x, eave - 0.03, z]), [0, -1, 0], color(0x7d6552));
 }
 
-/** Street lamp on its block of concrete. */
-function lamp(x, z, block, turn) {
-  const y = ground(x, z), e = segment([x - 0.4, z], [x + 0.4, z], 1);
-  fixtureBox(e, "block", 0.4, y + block / 2 - 0.2, 0, 0.85, block + 0.4, 0.7, 0xaaa79e);
-  const top = y + block + 5.3;
-  beam("paint", [x, y + block, z], [x, top, z], 0.1, 0x23262a, true);
-  beam("paint", [x, y + block, z], [x, y + block + 0.9, z], 0.15, 0x23262a, true);
-  beam("paint", [x, top, z], [x + turn[0] * 0.75, top + 0.12, z + turn[1] * 0.75], 0.07, 0x23262a);
-  beam("paint", [x + turn[0] * 0.3, top + 0.08, z + turn[1] * 0.3], [x + turn[0] * 0.85, top + 0.16, z + turn[1] * 0.85], 0.2, 0x23262a, false, 0.08);
-}
-
 export function addGreenHouse() {
   greenFront();
   whiteFront();
@@ -318,6 +307,4 @@ export function addGreenHouse() {
   northGable();
   yard();
   oratory();
-  lamp(-103.35, 284.2, 0.15, [0.9, 0.4]);
-  lamp(-101.45, 315.9, 0.75, [0.95, -0.3]);
 }

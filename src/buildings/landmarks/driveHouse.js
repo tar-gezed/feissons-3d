@@ -257,17 +257,12 @@ function bank() {
   }
 }
 
-/** Low walls: split stones along the drive, dry stones above the gravel lane; street lamp at the crossroads. */
+/** Low walls: split stones along the drive, dry stones above the gravel lane. */
 function surroundings() {
   const drive = (x, z) => { const e = 0.5; return ground(x + e * 0.65, z + e * 0.76) + 0.36; };
   rubbleWall(DRIVE_WALL, { topAt: drive, width: 0.3, shade: 0xb9b5aa, cap: 0xb4afa3, seed: 81 });
   const bank = (_x, z) => { const i = Math.max(1, BANK_WALL.findIndex((p) => p[1] <= z)), [p, q] = [BANK_WALL[i - 1], BANK_WALL[i]]; return mix(p[2], q[2], (z - p[1]) / (q[1] - p[1])) + 0.07; };
   rubbleWall(BANK_WALL.map(([x, z]) => [x, z]), { topAt: bank, width: 0.42, shade: 0xa39a88, cap: 0x9b9282, seed: 82 });
-  const [x, z] = [1.3, 149.5], y = ground(x, z), dark = 0x2c2f31;
-  beam("paint", [x, y - 0.1, z], [x, y + 1.1, z], 0.075, dark, true);
-  beam("paint", [x, y + 1.05, z], [x, y + 4.75, z], 0.048, dark, true);
-  beam("paint", [x, y + 4.72, z], [x + 0.3, y + 4.8, z + 0.42], 0.03, dark, true);
-  beam("paint", [x + 0.2, y + 4.8, z + 0.28], [x + 0.52, y + 4.84, z + 0.74], 0.26, dark, false, 0.07);
 }
 
 export function addDriveHouse() {

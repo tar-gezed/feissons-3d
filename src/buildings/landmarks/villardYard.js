@@ -6,7 +6,7 @@ import { homeAt, LAWN_WALL, LOG_ROWS, PARKING, PAVED, PAVING, STEPS, TERRACE } f
 import { getBuildingContext } from "../context.js";
 import { climber } from "../facades/helpers.js";
 import { logPile } from "../logPile.js";
-import { ball, beam, box, facadePanel, fixtureBox, plank, polygonSurface, pottedFlowers, profile, segment } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, plank, polygonSurface, pottedFlowers, profile, segment } from "../primitives.js";
 import { rock, rubbleWall } from "../stonework.js";
 
 const YAW = Math.atan2(0.17263, 0.98499), WEST = -3.51, EAST = 6.29, WHITE = 0xe4e4df;
@@ -234,37 +234,19 @@ function patio() {
   for (const y of [0.58, 0.7, 0.81]) part("timber", 8.95, 5.41, h + y, 1.35, 0.026, 0.085, 0x4d4039);
 }
 
-/** Parking in front of the garage: its bare concrete wall, the fence on it, the white lamp. */
+/** Parking in front of the garage: its bare concrete wall, the fence on it. */
 function parking() {
   const V = 5.5, T = 0.36, END = 12.06, e = edge([EAST, V], [END, V], 0, -1), n = 6, grey = color(0x96948e);
   for (let k = 0; k < n; k++) facadePanel(e, "plaster", (e.len * k) / n, (e.len * (k + 1)) / n, 7.7, 7.7, PARKING, PARKING, grey);
   const end = edge([END, V], [END, V + T], 1, 0);
   facadePanel(end, "plaster", 0, end.len, 7.6, 7.6, PARKING, PARKING, grey);
   part("aged", (EAST + END) / 2, V + T / 2, PARKING + 0.035, END - EAST + 0.04, T + 0.04, 0.07, 0xb3b0a7);
-  guard([8.75, V + 0.17], [END - 0.42, V + 0.17], PARKING + 0.07, 1, { shade: GREY, round: true, heights: [0.16, 0.45, 0.75], post: 0.88, posts: 3 });
+  guard([8.75, V + 0.17], [END - 0.18, V + 0.17], PARKING + 0.07, 1, { shade: GREY, round: true, heights: [0.16, 0.45, 0.75], post: 0.88, posts: 3 });
   guard([12.4, 6.3], [14.75, 9.0], level(12.6, 6.6), 1, { shade: GREY, round: true, heights: [0.22, 0.5], post: 0.62, posts: 3, shoe: false, toFloor: level(14.7, 9.1) });
   const box9 = edge([8.7, V], [9.3, V], 0, -1);
   fixtureBox(box9, "timber", box9.len / 2, 9.42, 0.1, 0.24, 0.22, 0.17, 0xb07a44);
   fixtureBox(box9, "timber", box9.len / 2, 9.545, 0.12, 0.34, 0.03, 0.26, 0x39332e);
   fixtureBox(box9, "iron", box9.len / 2, 9.43, 0.187, 0.045, 0.045, 0.006, 0x15110d);
-  lamp(END - 0.18, V + 0.18, PARKING + 0.07);
-}
-
-/** Cast lamp post: fluted foot, ring, two scrolled arms, one globe whose upper half is smoked. */
-function lamp(u, v, h) {
-  const [x, z] = homeAt(u, v), white = 0xe9e9e6, dir = [0.8, -0.6];
-  profile(x, h, z, [[0, 0], [0.13, 0], [0.13, 0.05], [0.105, 0.09], [0.085, 0.36], [0.075, 0.42], [0.05, 0.44], [0.044, 0.95], [0.06, 0.97], [0.06, 1.03], [0.042, 1.05], [0.036, 1.72], [0.055, 1.74], [0.055, 1.86], [0.04, 1.9], [0.03, 1.94], [0.045, 1.99], [0.014, 2.06], [0, 2.14]], 0, "paint", white, 14);
-  const at = (t, y) => [u + dir[0] * t, v + dir[1] * t, h + y];
-  for (const [s, reach] of [[1, 0.46], [-1, 0.34]]) {
-    board("paint", at(0, 1.8), at(s * reach, 1.83), 0.03, 0.05, white);
-    const arc = Array.from({ length: 6 }, (_, i) => at(s * reach * 0.86 * Math.sin((i * Math.PI) / 10), 1.79 - 0.24 * Math.cos((i * Math.PI) / 10)));
-    for (let i = 1; i < arc.length; i++) rod("paint", arc[i - 1], arc[i], 0.018, white, true);
-    rod("paint", at(s * reach, 1.8), at(s * reach, 1.9), 0.018, white, true);
-  }
-  const [gu, gv] = at(0.46, 0), [gx, gz] = homeAt(gu, gv);
-  profile(gx, h + 1.84, gz, [[0, 0], [0.035, 0.01], [0.05, 0.05], [0.13, 0.11], [0.15, 0.17], [0.15, 0.2], [0, 0.2]], 0, "paint", white, 16);
-  profile(gx, h + 2.04, gz, [[0.148, 0], [0.142, 0.06], [0.11, 0.125], [0.06, 0.16], [0, 0.17]], 0, "glass", 0x4a4d50, 16);
-  ball("paint", gx, h + 2.22, gz, 0.02, 0.03, 0.02, 0, white);
 }
 
 /** Slate steps laid in the grass up to the road: two slabs each, held on the downhill side by a board on its edge. */

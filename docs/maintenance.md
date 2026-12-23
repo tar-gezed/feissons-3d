@@ -12,7 +12,7 @@ npm run build        # Bundle client + workers + compressed assets into dist/
 npm run preview      # Serve dist/ locally (http://localhost:4173/)
 npm run lint         # Run ESLint across src/, tests/unit/, scripts/*.mjs, configs
 npm test             # Run Vitest unit tests (tests/unit/)
-npm run audit:assets # Verify dist/ disk <= 64 MB, GH Pages wire <= 56 MB & assetHashes
+npm run audit:assets # Verify dist/ disk <= 72 MB, GH Pages wire <= 56 MB & assetHashes
 ```
 
 `vite.config.js` reads `VITE_BASE` (defaulting to `"./"` for portable relative `./chunks/...` output in `dist/index.html`), injects `__METADATA_HASH__` (10-char SHA-256 of `assets/data/metadata.json`) so all runtime asset fetches carry `?v=<hash>` cache-busting query parameters, and keeps `dist/` lean on disk (~11.6 MB) with `.bin.gz` payloads decoded natively via `DecompressionStream('gzip')`. Set `VITE_PRECOMPRESS=1` if you also need `.gz`/`.br` sidecar files for custom static servers.
@@ -130,6 +130,10 @@ A paved floor is level: give it one height, and set the ground a few centimetres
 
 Things of the day (tyres, cans, bins, crates, tarpaulins, leaning boards, cars) are not modelled: only what makes the place.
 
+**Car parks and other even tarmac.** Lines painted on the ground follow `ground()`; the village mesh has triangles of 2 m, and the survey grids are rounded to 10 cm: over such ground the lines float or sink. Give the tarmac one even surface (`src/world/evenGrounds.js`): outline from the PCRS, terms from `python tools/review/fit_ground.py "x,z x,z ..."`, and a fine patch under all of it. The border of a patch must stay 2 m away from a wall or a step, and never lie on the border of a `roadside*` grid of `metadata.json` (light cracks in the grass).
+
+A terrain edit is either a strip (`{ width, feather, points: [[x, z, level]] }`) or an area (`{ area: [[x, z]], level: (x, z) => y, feather }`).
+
 ### Reconstructed Roofs (`src/buildings/roofs.js`, `assets/data/roofs.bin.gz`)
 
 - `addReconstructedRoof()` emits top roof triangles, `0.12 m` underside soffits, `eaves` fascia boards, optional gable purlins, and `emitOrientedStep()` vertical transition quads (`renderedStepWalls` controls plaster vs timber step walls). `pcrsRoofTint` and `pcrsRoofMaterial` override tints/materials from 5 cm PCRS measurements.
@@ -244,7 +248,7 @@ Walls, roofs, trees and props get their sun shadows from the shadow maps (the gr
 - **`python scripts/build_assets.py --bake-normals`** — Re-bakes hybrid tangent-space `*_normal.webp` and `*_roughness.webp` material maps and refreshes `assetHashes`.
 - **`python scripts/build_assets.py --bake-alpine`** — Recomputes raymarched alpine shadow/horizon and valley AO textures (`alpine_*.webp` at `q=88`) for `SUN_DIRECTION`, writes `scripts/alpine-bake-stamp.json` (hashes of the terrain grids and maps, checked by `npm test`) and refreshes `assetHashes`. **Mandatory after any terrain relief or sun change** (see [Precomputed Lighting & Shadows](#precomputed-lighting--shadows--mandatory-check)). The bake is deterministic: unchanged inputs give byte-identical maps.
 - **`python scripts/bake_wall_shade.py`** — Stores the shade of the buildings on themselves (contact with the ground, eaves, corners) and the way the large walls are divided for it, for the two sets of materials of the profiles (`src/buildings/shadeStore.js`). Reads the built page, so it runs between two `npm run build`.
-- **`python scripts/build_assets.py --audit-dist`** — Audits `dist/` disk footprint (`<= 64 MB`; about 21 MB of it is only fetched by pc-mid and up), GitHub Pages wire transfer (`<= 56 MB` with zero `Content-Encoding` on `.bin.gz` / `.webp`), and SHA-256 `assetHashes` integrity.
+- **`python scripts/build_assets.py --audit-dist`** — Audits `dist/` disk footprint (`<= 72 MB`; about 21 MB of it is only fetched by pc-mid and up), GitHub Pages wire transfer (`<= 56 MB` with zero `Content-Encoding` on `.bin.gz` / `.webp`), and SHA-256 `assetHashes` integrity.
 
 ## QA and Review Tooling
 
@@ -280,5 +284,5 @@ All active tools in `tools/review/` and `tools/perf/` target the modular `src/` 
 4. Keep `alpine_core.webp`, `alpine_mid.webp`, and `alpine_far.webp` baked at `q=88` to preserve telephoto visual quality while staying within the lean `dist/` & wire budgets, and re-bake them after any terrain or sun change ([mandatory check](#precomputed-lighting--shadows--mandatory-check)).
 5. Verify all nine `?quality=` profiles (`pc-ultra`, `pc-high`, `pc-mid`, `pc-office`, `pc-low`, `phone-ultra`, `phone-high`, `phone-mid`, `phone-low`) load with zero console, page, or WebGL errors after shader, `lod`, or `post` edits.
 6. After any change to the terrain, buildings, trees, landmarks or the sun, run the [Precomputed Lighting & Shadows checklist](#precomputed-lighting--shadows--mandatory-check): precomputed shadows that no longer match the geometry are a bug.
-7. **Photographs prevail over the LiDAR**, everything is checked from at least three viewpoints, and passing clutter is not modelled ([details](#photographs-over-lidar--the-ground-follows-what-is-seen)).
+7. **Photographs prevail over the LiDAR**, everything is checked from at least three viewpoints, and passing clutter is not modelled, nor street lamps, poles or overhead lines ([details](#photographs-over-lidar--the-ground-follows-what-is-seen)).
 8. **Commit every stable step.** Before moving on, and after each significant step, commit the state that passes lint, `npm test` and `npm run build` and that was checked on screen: one topic per commit, a [Conventional Commits](https://www.conventionalcommits.org/) header (`type(scope): summary`) and a full body (what, why, systems touched, checks run, known limits).

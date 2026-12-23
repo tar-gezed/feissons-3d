@@ -17,6 +17,7 @@ import { slopeHouseEdits, slopeHousePatches } from "./slopeHouse.js";
 import { laneRowEdits, laneRowPatches } from "./laneRow.js";
 import { gardenHouseEdits, gardenHouseFloors, gardenHousePatches } from "./gardenHouse.js";
 import { bendHouseEdits, bendHouseFloors, bendHousePatches } from "./bendHouse.js";
+import { churchParking, evenGroundPatches, evenGrounds } from "./evenGrounds.js";
 import { farmEndEdits, farmEndPatches } from "./farmEnd.js";
 import { hayBarnEdits, hayBarnPatches } from "./hayBarn.js";
 import { villardGardenEdits, villardGardenPatches } from "./villardGarden.js";
@@ -377,11 +378,13 @@ export const terrainEdits = [
   ...slopeHouseEdits,
   ...driveHouseEdits,
   ...roadChaletEdits,
+  churchParking,
   ...churchYardEdits,
   ...villageCornerEdits,
   ...laneRowEdits,
   ...terraceChaletEdits,
   ...chaletDriveEdits,
+  ...evenGrounds,
   ...fireStationEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
   { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
@@ -408,7 +411,7 @@ export function addDerivedTerrainPatches(geo) {
 
 /** Finer grids where walls hold steps that the 50 cm survey cannot follow: box on its 50 cm lines, cell. */
 export const finePatches = [
-  ["roadsideCarPark", [-58, 32, -30, 42.5], 0.2],
+  ["roadsideCarPark", [-58, 28, -26, 42.5], 0.2],
   ["roadsideSchoolBay", [-44, 8, -34, 18], 0.1],
   ["roadsideRockWall", [-64.5, 0, -48.5, 14], 0.2],
   ["roadsideGardenWall", [113.5, -11, 132, 6], 0.2],
@@ -437,6 +440,7 @@ export const finePatches = [
   ...slopeHousePatches,
   ...driveHousePatches,
   ...roadChaletPatches,
+  ...evenGroundPatches,
   ...churchYardPatches,
   ...villageCornerPatches,
   ...laneRowPatches,
@@ -471,9 +475,23 @@ export function addFineTerrainPatches(geo) {
   setGridContext(geo);
 }
 
+/** Weight and level of an edit at a point: a strip along `points`, or the inside of the polygon `area` whose level is a function of the place. */
+function editAt({ width, points, area, level }, x, z) {
+  let best = Infinity, height = 0, inside = false;
+  const line = points ?? area, n = line.length;
+  for (let k = points ? 1 : 0; k < n; k++) {
+    const [px, pz, ph] = line[(k + n - 1) % n], [qx, qz, qh] = line[k], dx = qx - px, dz = qz - pz;
+    const t = clamp(((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - px - dx * t, z - pz - dz * t);
+    if (d < best) { best = d; height = points ? mix(ph, qh, t) : 0; }
+    if (area && pz > z !== qz > z && x < ((qx - px) * (z - pz)) / (qz - pz) + px) inside = !inside;
+  }
+  return points ? [Math.max(0, best - width / 2), height] : [inside ? 0 : best, level(x, z)];
+}
+
 export function applyTerrainEdits() {
-  for (const { width, feather, points } of terrainEdits) {
-    const reach = width / 2 + feather;
+  for (const edit of terrainEdits) {
+    const points = edit.points ?? edit.area, { feather } = edit;
+    const reach = (edit.width ?? 0) / 2 + feather;
     const xs = points.map((p) => p[0]);
     const zs = points.map((p) => p[1]);
     const box = [Math.min(...xs) - reach, Math.min(...zs) - reach, Math.max(...xs) + reach, Math.max(...zs) + reach];
@@ -490,23 +508,10 @@ export function applyTerrainEdits() {
         for (let i = i0; i <= i1; i++) {
           const x = x0 + i * cx;
           const z = z0 + j * cz;
-          let best = Infinity;
-          let level = 0;
-          for (let k = 0; k < points.length - 1; k++) {
-            const [px, pz, ph] = points[k];
-            const [qx, qz, qh] = points[k + 1];
-            const dx = qx - px;
-            const dz = qz - pz;
-            const t = clamp(((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz));
-            const d = Math.hypot(x - px - dx * t, z - pz - dz * t);
-            if (d < best) {
-              best = d;
-              level = mix(ph, qh, t);
-            }
-          }
-          if (best < reach) {
+          const [beyond, level] = editAt(edit, x, z);
+          if (beyond < feather) {
             const k = j * grid.w + i;
-            grid.heights[k] = mix(grid.heights[k], level, 1 - smooth(width / 2, reach, best));
+            grid.heights[k] = mix(grid.heights[k], level, 1 - smooth(0, feather, beyond));
           }
         }
       }

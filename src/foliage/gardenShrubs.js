@@ -131,7 +131,7 @@ const RECOGNIZED = [
   [-123, 263, 3, 0.95, 0.5], // old cherry tree over the wood heap of 1
   [137, -5, 0, 0.3, 0.4, 8.5], // tall spruce above garage 141
   [273.4, 13.4, 3, 0.75, 0.5], // ash by the workshop of 119
-  [238.8, 63.8, -1, 0, 0], [272.8, 59.2, 0, 0.35, 0.6], // the street lamp of the church bank; fir of the cemetery
+  [238.8, 63.8, -1, 0, 0], [272.8, 59.2, 0, 0.35, 0.6], // not a tree but a lamp on the church bank; fir of the cemetery
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
   [217, 29, 1, 0.66, 0.8], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
