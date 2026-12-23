@@ -55,7 +55,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
   BATIMENT0000000216583913: 0xb0aaa4, // 65: small faded tiles, PCRS median b3b6b2
   BATIMENT0000000216583914: 0xb4aba4, // 132: small faded tiles, PCRS median b5b4ae
-  BATIMENT0000000216583903: 0xd1e0e4, // 40: tint 8a949b (street), PCRS median d1e0e4
   BATIMENT0000000216586873: 0x7d8a92, // 170: tint 6d7374 (recon), PCRS median a3b3b8
   BATIMENT0000000216583920: 0x5c6267, // 135: grey tiles, the darker PCRS median is that of the shaded slope
   BATIMENT0000000295082920: 0x565a5e, // 23: tint 9b7c65 (palette), PCRS median 565a5e

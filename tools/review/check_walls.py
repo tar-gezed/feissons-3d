@@ -18,7 +18,7 @@ from http_target import open_target_url, with_query_params  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-WALLS = {"plaster", "aged", "limed", "masonry", "block", "boards", "stone", "cleanPlaster"}
+WALLS = {"plaster", "aged", "limed", "roughcast", "masonry", "block", "boards", "stone", "cleanPlaster"}
 VILLAGE = 420
 LIMITS = {
     "touching (under 9 cm)": 45, "plates (9 to 45 cm)": 106, "hanging edges": 3.2,

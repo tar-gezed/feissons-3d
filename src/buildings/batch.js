@@ -717,6 +717,7 @@ export function createArchitectureState(mats, architecture) {
   // enumerable, each batch is built once).
   if (!batches.aged) Object.defineProperty(batches, "aged", { value: batches.plaster });
   if (!batches.limed) Object.defineProperty(batches, "limed", { value: batches.plaster });
+  if (!batches.roughcast) Object.defineProperty(batches, "roughcast", { value: batches.plaster });
   if (!batches.masonry) Object.defineProperty(batches, "masonry", { value: batches.stone });
   if (!batches.tiles) Object.defineProperty(batches, "tiles", { value: batches.slate });
   if (!batches.rock) Object.defineProperty(batches, "rock", { value: batches.stone });

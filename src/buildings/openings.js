@@ -22,6 +22,7 @@ export function headOf({ u0, u1, y1, arch, rise = (u1 - u0) / 2 }, grow = 0) {
   const a = u0 - grow, b = u1 + grow;
   if (!arch) return [[a, y1 + grow], [b, y1 + grow]];
   const middle = (u0 + u1) / 2, r = (b - a) / 2, spring = y1 - rise;
+  if (arch === "flat") return Array.from({ length: 9 }, (_, i) => { const t = i / 4 - 1; return [middle + r * t, y1 + grow - rise * t * t]; });
   return Array.from({ length: ARCH + 1 }, (_, i) => {
     const t = Math.PI * (1 - i / ARCH);
     return [middle + r * Math.cos(t), spring + (rise + grow) * Math.sin(t)];
@@ -29,14 +30,14 @@ export function headOf({ u0, u1, y1, arch, rise = (u1 - u0) / 2 }, grow = 0) {
 }
 
 /**
- * Draws `edge` from `from` to `to`, between low(u) and `high`, cut round its openings:
+ * Draws `edge` from `from` to `to`, between low(u) and `high` (a level, or a function of u too), cut round its openings:
  * { u0, u1, y0, y1, arch, rise, band, bandShade, depth, reveal, solid }. `rise`: height of a flat arch, half its width
- * when not given. `band` is the width of a painted surround, level
+ * when not given; `arch: "flat"` draws an arc of a circle instead of a half ellipse. `band` is the width of a painted surround, level
  * with the wall; `depth` that of the reveal; `solid` draws no sill (a door on its threshold).
  */
 export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, openings = [], shade }) {
   const holes = openings.map((o) => ({ ...o, head: headOf(o, o.band ?? 0) }));
-  const cuts = [from, to];
+  const cuts = [from, to], top = typeof high === "function" ? high : () => high;
   for (const { head } of holes) cuts.push(...head.map(([u]) => u));
   const sorted = [...new Set(cuts.map((u) => Math.round(u * 1e4) / 1e4))].filter((u) => u >= from - 1e-4 && u <= to + 1e-4).sort((a, b) => a - b);
   const lines = [sorted[0]];
@@ -56,7 +57,7 @@ export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, open
       if (hole.y0 > Math.max(...foot) + 0.02) facadePanel(edge, mat, a, b, ...foot, hole.y0, hole.y0, shade);
       foot = [above(hole, a), above(hole, b)];
     }
-    facadePanel(edge, mat, a, b, ...foot, high, high, shade);
+    facadePanel(edge, mat, a, b, ...foot, top(a), top(b), shade);
   }
   for (const o of holes) {
     const { u0, u1, y0, y1, arch, rise = (u1 - u0) / 2, band = 0, depth = 0.25, reveal, bandShade = reveal } = o;

@@ -7,7 +7,7 @@ const NEAR = 0.0015, REACH = 0.085; // how far in front the replacing surface ma
 const COVER_AREA = 0.12; // smaller faces (boards, frames, stones) never replace a wall
 const FACE_AREA = 0.015;
 const opaque = new Set([
-  "plaster", "aged", "limed", "stone", "masonry", "block", "rock", "timber", "boards", "paint", "iron",
+  "plaster", "aged", "limed", "roughcast", "stone", "masonry", "block", "rock", "timber", "boards", "paint", "iron",
   "zinc", "slate", "rustedZinc", "streakedZinc", "tiles", "homeTimber", "homePlaster",
 ]);
 

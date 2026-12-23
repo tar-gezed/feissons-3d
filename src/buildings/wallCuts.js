@@ -12,7 +12,7 @@ const OPENING_AREA = 0.0005; // the shade leaves small pieces, and one of them a
 const CELL = 2;
 /** A wall this far in front of the depth given for an opening is still cut. */
 export const LEVEL = 0.03;
-const walls = new Set(["plaster", "aged", "limed", "stone", "masonry", "block", "boards", "homePlaster"]);
+const walls = new Set(["plaster", "aged", "limed", "roughcast", "stone", "masonry", "block", "boards", "homePlaster"]);
 const covers = new Set([...walls, "timber", "paint", "zinc", "rustedZinc"]);
 
 /** A convex counter-clockwise polygon moved in by `margin`, one for all sides or one each; null when nothing is left of it. */

@@ -7,7 +7,7 @@ import { addLaneChalet } from "../landmarks/laneChalet.js";
 import { addBoardedFront } from "../landmarks/boardedHouse.js";
 import { addTerraceHouse } from "../landmarks/terraceHouse.js";
 import { TERRACE_WALL } from "../../world/garageTerrace.js";
-import { addCartShed, addCornerHouse, addRowEnd } from "../landmarks/villardCorner.js";
+import { addCartShed, addRowEnd } from "../landmarks/villardCorner.js";
 import { addVillardChalet } from "../landmarks/villardChalet.js";
 import { addChaletGarden } from "../landmarks/chaletGarden.js";
 import { addBarnGable, addToolShed } from "../landmarks/toolShed.js";
@@ -15,9 +15,9 @@ import { addGreenHouse } from "../landmarks/greenHouse.js";
 import { addVillardRow } from "../landmarks/villardRow.js";
 import { addLogShelters } from "../landmarks/logShelters.js";
 import { roofHeightAt } from "../roofs.js";
-import { boardWall, closedShutters, createFacadeHelpers, trampoline } from "./helpers.js";
+import { boardWall, closedShutters, createFacadeHelpers } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 40, 41, 42, 65, 82, 84, 88, 103, 105, 111, 117, 130, 132, 135, 155, 159, 160, 166]);
+const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 42, 65, 82, 84, 88, 103, 105, 111, 117, 130, 132, 135, 155, 159, 160, 166]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -934,9 +934,6 @@ export function buildVillardFacade(model, _site, _ctx) {
       box("stone",x,ground(x,z)+.02,z,.5+.16*Math.sin(n*2.3),.05,.42+.12*Math.cos(n*1.3),.6+.6*Math.sin(n*3.1),[0xb5b1a6,0xa39f95,0xc3beb1][n%3]);
     }
     carved.dispose();
-    // Trampoline in its net, stacked logs along the kerb (161:7).
-    trampoline(-106.6,280.6,1.75);
-    for(let r=0;r<3;r++)beam("timber",[-103.4,ground(-103.4,278.2)+.14+r*.2,278.2],[-103.9,ground(-103.9,282)+.14+r*.2,282],.2,[0xa58a68,0x957b5c,0xb0946f][r],true);
     // Lean-tos of old planks along the north-west wall (161:0, PCRS).
     const nw=segment([-120.5,267.8],[-124.7,273.45],1),out=nw.normal[0]<0?1:-1;
     const lean=(u0,u1,d0,d1,high,low,kind,shade)=>{
@@ -1068,26 +1065,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     }
     const alley=face(.60,-.80);
     fixtureBox(alley,"timber",alley.len*.48,floor-.14,-.08,alley.len*.91,.28,.33,0x7e634f);
-    break;
-  }
-  case 40: {
-    const { face, window } = _h;
-    const west=face(-1,0);
-    const wood=0x9c795b;
-    for(const f of [.29,.72])window(west,f,-11.4,.59,1.0,wood,true);
-    // Lane front: two white windows under a flat arch, each with its single plank shutter (6ZpM35).
-    for(const [f,y,w,h,side] of [[.44,-13.8,.72,1.2,1],[.63,-13.9,.66,.92,-1]]){
-      const u=west.len*(west.a[1]<west.b[1]?f:1-f),dir=west.a[1]<west.b[1]?-side:side;
-      openGlazing(west,u,y,w,h,0xc9c4b8);
-      for(const v of [-.17,.17])fixtureBox(west,"timber",u,y+h*v,.076,w,.035,.045,0xc9c4b8);
-      const leaf=u+dir*(w+.146),wide=w+.126;
-      for(let q=0;q<6;q++)fixtureBox(west,"timber",leaf+(q-2.5)*wide/6,y+.024,.05,wide/6-.008,h+.078-.012*(q-2.5)**2,.035,color(0xb07a4e).multiplyScalar(.86+.05*(q*3%5)));
-      for(const v of [-.38,.38])fixtureBox(west,"timber",leaf,y+h*v,.08,wide-.03,.07,.025,0x9a6a45);
-    }
-    addCornerHouse();
-    const x=-93.95,z=278.45,foot=-7.9,cap=-5.5;
-    box("block",x,(cap+foot)/2,z,.95,cap-foot,.9,.12,0xb1a596);
-    box("plaster",x,cap+.04,z,1.1,.1,1.05,.12,0x8d877b);
     break;
   }
   }

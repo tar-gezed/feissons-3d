@@ -2,7 +2,7 @@
 // 2cTAtE (October 2024) and the PCRS orthophoto.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { climber, sheet, trampoline } from "../facades/helpers.js";
+import { climber, sheet } from "../facades/helpers.js";
 import { beam, box, facadePanel, fixtureBox, segment, signedArea } from "../primitives.js";
 
 export function addCouventGarage({ ring, edges }, { batches }) {
@@ -10,7 +10,6 @@ export function addCouventGarage({ ring, edges }, { batches }) {
   doorFront(ring, batches);
   letterbox();
   lumberShelter(batches);
-  trampoline(-16.95, -61.5, 1.8);
 }
 
 /** White wall under the boards: two small panes, creeper. */

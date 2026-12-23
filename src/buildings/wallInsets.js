@@ -62,17 +62,6 @@ const MEASURED = {
 
 // Buildings enlarged since the BD TOPO survey: the ring and roof traced on the Savoie PCRS (2022-2023).
 const REBUILT = {
-  // 40: one straight eave over the recess of the east front, a hip on the lane (planes of the LiDAR returns).
-  BATIMENT0000000216583903: {
-    ring: [[-89.7, 277.2], [-89.1, 281.1], [-92.73, 281.67], [-97.9, 282.5], [-98.1, 274.9], [-93.83, 274.51], [-91.4, 274.3], [-91, 277.4]],
-    mesh: [
-      [-98.3, 283.3, -9.72], [-92.95, 282.35, -6.82], [-93.2, 278.1, -6.82],
-      [-93.2, 278.1, -6.82], [-98.6, 274.4, -9.89], [-98.3, 283.3, -9.72],
-      [-88.5, 273.15, -9.62], [-98.6, 274.4, -9.89], [-93.2, 278.1, -6.82],
-      [-93.2, 278.1, -6.82], [-87.4, 281.4, -9.8], [-88.5, 273.15, -9.62],
-      [-87.4, 281.4, -9.8], [-93.2, 278.1, -6.82], [-92.95, 282.35, -6.82],
-    ],
-  },
   // 1: its roof covers the plot that the cadastre numbers 161. Walls carried to the real west corner, plain
   // roof with a small hip on the garden (Savoie PCRS, 161:0).
   BATIMENT0000000216583839: {

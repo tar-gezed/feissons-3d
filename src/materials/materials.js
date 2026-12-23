@@ -643,6 +643,16 @@ diffuseColor.rgb*=mix(.93+.14*lFine.r,1.,lBare);
 sSlope=(lG.gb-.5)*.35+(lFine.gb-.5)*.5*(1.-lBare)+(lS.gb-.5)*mix(.8,2.3,lBare);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
+  // Mortar thrown on with a trowel and left rough: lumps of 1 to 4 cm, ochre dust held in the hollows between them.
+  roughcast: {
+    fragment: `${surfaceUV}
+vec4 cBig=texture(uGroundLayers,vec3(sUV*.93+.17,5.)),cMid=texture(uGroundLayers,vec3(sUV.yx*2.3+.41,5.)),cWide=texture(uGroundLayers,vec3(sUV*.23+.7,1.));
+float cHigh=cBig.r*.55+cMid.r*.45,cHeld=(1.-smoothstep(.16,.44,cHigh))*smoothstep(.25,.75,cWide.g*.6+sTone.r*.4);
+diffuseColor.rgb=diffuse*.65*(.92+.16*cHigh)*(.94+.12*cWide.g)*mix(vec3(1.),vec3(.66,.57,.45),cHeld*.42);
+diffuseColor.rgb*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.40,.85,sTone.r)*(sFlat?0.:.10);
+sSlope=(cBig.gb-.5)*2.1+(cMid.gb-.5).yx*1.5;`,
+    normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
+  },
   // Concrete blocks, 50 x 20 cm, left bare: each its own grey, smears of mortar along the joints.
   block: {
     fragment: `${surfaceUV}
@@ -838,6 +848,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     ...(quality.groundLayers && {
       aged: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "aged"),
       limed: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "limed"),
+      roughcast: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "roughcast"),
       rock: mapped("stone", 0xffffff, 1.0, 1.0, 0, "rock"),
       masonry: mapped("stone", 0xffffff, 1.0, 1.0, 0, "masonry"),
       pavers: mapped("stone", 0xffffff, 1.0, 1.0, 0, "pavers"),

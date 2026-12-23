@@ -22,12 +22,12 @@ function bloom(x, y, z, size, turn, tilt, tone) {
 
 /**
  * Standing plant with its flowers near the top: dahlia, aster. `blooms`: tints of the flowers, `heads` of them,
- * `size` their radius.
+ * `size` their radius; without `core` it lets the light through: a weed.
  */
-export function floweringPlant(x, z, height, radius, blooms, { heads = 9, size = 0.055, leaves = 80, seed = 1, foliage = LEAF } = {}) {
+export function floweringPlant(x, z, height, radius, blooms, { heads = 9, size = 0.055, leaves = 80, seed = 1, foliage = LEAF, core = true } = {}) {
   const random = seedRandom(4100 + seed * 13), y = getBuildingContext().ground(x, z);
   const around = (reach) => { const a = random() * Math.PI * 2; return [Math.cos(a) * reach, Math.sin(a) * reach, a]; };
-  ball("hedge", x, y + height * 0.42, z, radius * 0.5, height * 0.34, radius * 0.5, seed, color(foliage[2]).multiplyScalar(0.5));
+  if (core) ball("hedge", x, y + height * 0.42, z, radius * 0.5, height * 0.34, radius * 0.5, seed, color(foliage[2]).multiplyScalar(0.5));
   for (let k = 0; k < leaves; k++) {
     const t = Math.sqrt(random()), h = random(), spread = radius * t * (0.55 + 0.9 * h - 0.55 * h * h), [dx, dz] = around(spread);
     lozenge(x + dx, y + 0.03 + h * height * 0.92, z + dz, mix(0.04, 0.075, random()), random() * 6.3, mix(0.1, 0.9, random()), color(foliage[k % foliage.length]).multiplyScalar(mix(0.62, 1.1, h)));

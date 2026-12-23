@@ -11,6 +11,7 @@ import { terraceChaletEdits, terraceChaletPatches } from "./terraceChalet.js";
 import { condaminesEdits, condaminesPatches } from "./condamines.js";
 import { driveHouseEdits, driveHousePatches } from "./driveHouse.js";
 import { roadChaletEdits, roadChaletPatches } from "./roadChalet.js";
+import { villageCornerEdits, villageCornerPatches } from "./villageCorner.js";
 import { slopeHouseEdits, slopeHousePatches } from "./slopeHouse.js";
 import { laneRowEdits, laneRowPatches } from "./laneRow.js";
 import { gardenHouseEdits, gardenHouseFloors, gardenHousePatches } from "./gardenHouse.js";
@@ -375,6 +376,7 @@ export const terrainEdits = [
   ...slopeHouseEdits,
   ...driveHouseEdits,
   ...roadChaletEdits,
+  ...villageCornerEdits,
   ...laneRowEdits,
   ...terraceChaletEdits,
   ...chaletDriveEdits,
@@ -433,6 +435,7 @@ export const finePatches = [
   ...slopeHousePatches,
   ...driveHousePatches,
   ...roadChaletPatches,
+  ...villageCornerPatches,
   ...laneRowPatches,
   ...terraceChaletPatches,
   ...chaletDrivePatches,

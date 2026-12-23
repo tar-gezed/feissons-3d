@@ -8,7 +8,7 @@ import { LEVEL } from "./wallCuts.js";
 
 // Where the visible wall may be, from the line of the façade; beyond REACH only when there is no wall nearer.
 const NEAR = -0.6, REACH = 0.135, FAR = 0.52;
-const REVEAL = { plaster: 0.11, homePlaster: 0.11, aged: 0.13, limed: 0.13, stone: 0.15, masonry: 0.17, block: 0.11 };
+const REVEAL = { plaster: 0.11, homePlaster: 0.11, aged: 0.13, limed: 0.13, roughcast: 0.13, stone: 0.15, masonry: 0.17, block: 0.11 };
 const CLADDING = new Set(["boards", "timber", "homeTimber"]);
 const PROUD = 0.045; // how far a frame stands out of the boards around it
 const CLADDING_AREA = 0.2; // square metres: smaller pieces of timber are not a wall

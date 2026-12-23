@@ -209,23 +209,6 @@ export function createFacadeHelpers(site, batches) {
   };
 }
 
-/** Garden trampoline in its net: frame of radius `r` on legs, six net poles. */
-export function trampoline(x, z, r) {
-  const { batches, ground } = getBuildingContext(), bed = ground(x, z) + 0.85, top = bed + 1.78;
-  const round = (q, reach, y) => [x + reach * Math.cos((q * Math.PI) / 6), y, z + reach * Math.sin((q * Math.PI) / 6)];
-  for (let q = 0; q < 12; q++) {
-    beam("paint", round(q, r, bed), round(q + 1, r, bed), 0.09, 0x2c3a4a);
-    beam("paint", round(q, r - 0.05, top - 0.03), round(q + 1, r - 0.05, top - 0.03), 0.04, 0x23262a);
-    topTri(batches.paint, [x, bed - 0.04, z], round(q + 1, r - 0.05, bed), round(q, r - 0.05, bed), color(0x1c1e22));
-    if (q % 2 === 0) {
-      const [px, , pz] = round(q, r + 0.03, 0);
-      beam("paint", [px, ground(px, pz) - 0.05, pz], round(q, r - 0.03, top), 0.025, 0x3a3d42, true);
-    }
-    for (let i = 1; i < 9; i++) beam("paint", round(q, r - 0.04, bed + i * 0.195), round(q + 1, r - 0.04, bed + i * 0.195), 0.007, 0x3a3e43);
-    for (let i = 0; i < 5; i++) beam("paint", round(q + i / 5, r - 0.04, bed), round(q + i / 5, r - 0.04, top - 0.03), 0.007, 0x3a3e43);
-  }
-}
-
 /** Creeper on a wall: `stems` are lists of [u, y] from the foot up, `spread` how far the leaves stand from them. */
 export function climber(e, stems, { tones = [0x7f9a48, 0xb0b45a, 0xa08a48], size = 0.1, perMetre = 60, spread = 0.2, seed = 0 } = {}) {
   const { batches } = getBuildingContext();

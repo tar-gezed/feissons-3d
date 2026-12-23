@@ -1,14 +1,12 @@
-// Corner of the car park at Le Villard: house 40 and the recess of its east front, cart shed 42 with its two bays, and
-// the end of house 41 between them. Panoramas DcE6HI, Wg7TZo and iWeUCX (October 2024) matched together to 0.6 degrees.
+// Corner of the car park at Le Villard: cart shed 42 with its two bays, and
+// the end of house 41 beside it (house 40 is in villageCorner.js). Panoramas DcE6HI, Wg7TZo and iWeUCX (October 2024) matched together to 0.6 degrees.
 import { color, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters, glazedShutters, sheet } from "../facades/helpers.js";
-import { beam, facadePanel, fixtureBox, object, openGlazing, panelDoor, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
-import { signBoard } from "../signBoards.js";
+import { closedShutters, sheet } from "../facades/helpers.js";
+import { beam, facadePanel, fixtureBox, object, segment, setDoor, shapedBaluster } from "../primitives.js";
 
-const RENDER = 0xd0c7ba, ROUGH = 0xc8beb0, CREAM = 0xcfc8b8, OAK = 0x8a5f48, SHUTTER = 0xa8754e, CEMENT = 0x9b968a, STONE = 0xa59a87;
-const flat = (p) => [p[0], p[2]];
+const STONE = 0xa59a87;
 
 /** Guard along world points [x, floor, z]: square bars, or carved planks. */
 export function guard(points, shade, { carved = false, spacing = 0.15, height = 1 } = {}) {
@@ -26,53 +24,6 @@ export function guard(points, shade, { carved = false, spacing = 0.15, height = 
     for (const t of i > 1 ? [1] : [0, 1]) beam("timber", p(t, -0.15), p(t, height + 0.06), 0.09, shade);
   }
   plank?.dispose();
-}
-
-// ---- House 40 -------------------------------------------------------------------------------------------------------
-const NORTH = [-91.4, 274.3], NOOK = [-91, 277.4], NOSE = [-89.7, 277.2], SOUTHEAST = [-89.1, 281.1];
-const TERRACE = -15.12, BALCONY = -12.93;
-
-/** The render of the lane wall was done again up to the first floor. */
-export const cornerHouseWalls = (e) => (e.normal[1] < -0.95 && e.a[0] < -91.2 && e.b[1] < 275 ? [{ to: 99, bands: [[-12.6, "plaster", RENDER], [99, "plaster", ROUGH]] }] : null);
-
-/** East front: door and balcony in the recess under the eave, and the windows of the part that stands forward. */
-export function addCornerHouse() {
-  const recess = segment(NORTH, NOOK, 1), nook = segment(NOOK, NOSE, 1), nose = segment(NOSE, SOUTHEAST, 1), lane = segment([-98.1, 274.9], NORTH, 1);
-  const w = recess.len, out = 1.6;
-
-  setDoor(nook, 0.44, TERRACE, 0.74, 1.7, CREAM);
-  setDoor(nook, 0.44, BALCONY, 0.74, 1.72, CREAM);
-  panelDoor(recess, 2.15, TERRACE, 0.72, 1.7, CREAM);
-  setDoor(recess, 2.24, BALCONY, 0.76, 1.72, CREAM);
-  openGlazing(recess, 0.97, -13.62, 0.38, 0.44, 0x5e4a3c);
-  for (const s of [-0.1, 0, 0.1]) fixtureBox(recess, "paint", 0.97 + s, -13.62, 0.05, 0.02, 0.44, 0.02, 0x2f2c2a);
-
-  // Terrace: a slab level with the lane, its cellar open below the southern half.
-  fixtureBox(recess, "plaster", (w - 0.02) / 2, TERRACE - 0.09, out / 2, w - 0.02, 0.18, out, CEMENT);
-  const front = segment(flat(recess.at(0, 0, out - 0.06)), flat(recess.at(1.75, 0, out - 0.06)), 1), low = (u) => { const [x, , z] = front.at(u, 0, 0.05); return ground(x, z) - 0.3; };
-  facadePanel(front, "plaster", 0, front.len, low(0), low(front.len), TERRACE - 0.17, TERRACE - 0.17, color(RENDER));
-  const side = segment(NORTH, flat(recess.at(0, 0, out - 0.06)), 1), foot = (u) => { const [x, , z] = side.at(u, 0, 0.05); return ground(x, z) - 0.3; };
-  facadePanel(side, "plaster", 0, side.len, foot(0), foot(side.len), TERRACE - 0.17, TERRACE - 0.17, color(RENDER));
-  guard([recess.at(0.04, TERRACE, 1), recess.at(0.04, TERRACE, out - 0.07), recess.at(w - 0.05, TERRACE, out - 0.07)], OAK, { height: 1.02 });
-
-  // Balcony over it.
-  fixtureBox(recess, "timber", (w - 0.02) / 2, BALCONY - 0.04, out / 2, w - 0.04, 0.08, out, OAK);
-  for (const u of [0.12, w / 2, w - 0.16]) fixtureBox(recess, "paint", u, BALCONY - 0.17, out / 2, 0.14, 0.18, out + 0.04, 0x6a3630);
-  guard([recess.at(0.05, BALCONY, 0.03), recess.at(0.05, BALCONY, out - 0.06), recess.at(w - 0.05, BALCONY, out - 0.06)], OAK);
-  beam("timber", recess.at(0.1, -11.45, 0.05), recess.at(0.35, -9.75, 1.3), 0.13, 0x7a563f);
-  beam("timber", nook.at(nook.len - 0.1, -11.45, 0.05), nook.at(nook.len - 0.05, -9.95, 1.15), 0.13, 0x7a563f);
-
-  // Part that stands forward: one window a storey, its single shutter open to the north.
-  for (const [y, h] of [[-11.42, 1.02], [-13.95, 1.2]]) {
-    openGlazing(nose, 1.74, y, 0.64, h, CREAM);
-    glazedShutters(nose, 1.74, y, 0.64, h, SHUTTER, { sides: "left" });
-  }
-
-  // Lane wall: one low window, a no-parking disc on its eastern shutter, the number of the house.
-  windowFrame(lane, 3.57, -13.6, 1.26, 0.58, color(SHUTTER), true);
-  signBoard("noParking", lane, 4.55, -13.6, 0.155, { scale: 0.5 });
-  signBoard("number470", lane, 6.45, -13.67, 0.03);
-  fixtureBox(lane, "paint", 1.6, -13.15, 0.015, 0.17, 0.12, 0.02, 0x2a2624);
 }
 
 // ---- Cart shed 42 ---------------------------------------------------------------------------------------------------
