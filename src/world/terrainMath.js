@@ -5,6 +5,7 @@ import { barnYardEdits } from "./barnYard.js";
 import { bendCornerEdits } from "./bendCorner.js";
 import { stepChaletEdits } from "./stepChalet.js";
 import { garageTerraceEdits } from "./garageTerrace.js";
+import { hayBarnEdits, hayBarnPatches } from "./hayBarn.js";
 import { villardGardenEdits, villardGardenPatches } from "./villardGarden.js";
 import { couventGardenEdits } from "./couventGarden.js";
 import { hallYardEdits } from "./hallYard.js";
@@ -348,6 +349,7 @@ export const terrainEdits = [
   ...stepChaletEdits,
   ...garageTerraceEdits,
   ...villardGardenEdits,
+  ...hayBarnEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
   { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
 ];
@@ -390,6 +392,7 @@ export const finePatches = [
   ["roadsideStepChalet", [-32, 168, -4, 190], 0.2],
   ["roadsideBarnYard", [86, 180, 104, 201], 0.2],
   ...villardGardenPatches,
+  ...hayBarnPatches,
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */

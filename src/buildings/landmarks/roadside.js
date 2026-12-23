@@ -1,6 +1,7 @@
 import { addFountainCorner } from "./fountainCorner.js";
 import { addCouventKerb } from "./couventKerb.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
+import { YARD_WALL } from "../../world/hayBarn.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
 import { clamp, color, mix, noise, seedRandom } from "../../core/utils.js";
 import {
@@ -243,6 +244,7 @@ export function addRoadsideWalls(ctx = null) {
     {material:"stone",body:0xb6b1a4,cap:0xaaa597,thickness:.34,
      line:[[-63.4,303.6,-24.75],[-61.4,301.4,-24.75],[-59.4,298.9,-24.85],[-56.8,296.6,-24.95],
        [-54.4,295.6,-24.98],[-51.8,294.3,-25.0],[-49.9,293.4,-25.05]]},
+    {material:"aged",body:0xa8a294,cap:0xaea899,thickness:.24,line:YARD_WALL}, // lawn of the hay barn 136
     // Gardens of house 41 at Le Villard (world/villardGarden.js).
     {material:"stone",body:0xa9a8a2,cap:0x9a978f,thickness:.34,line:REED_WALL},
     {material:"stone",body:0x959590,cap:0x85827b,thickness:.34,line:RAIL_WALL},

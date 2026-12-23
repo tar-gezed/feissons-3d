@@ -1,7 +1,8 @@
 import { addGardenWall } from "../landmarks/gardenCorner.js";
+import { addBankFence, addHayBarn, addHayWing, addYardWicket } from "../landmarks/hayBarn.js";
 import { addRoadBarn } from "../landmarks/roadBarn.js";
 import { addPorchHouse } from "../landmarks/porchHouse.js";
-import { clamp, color, mix, noise } from "../../core/utils.js";
+import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { ROCK_WALL, ROCK_WALL_FENCE } from "../../world/rockWall.js";
 import {
@@ -761,95 +762,13 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     break;
   }
   case 9:
-  case 136: {
-    const { batches } = _ctx;
-    const main=number===9;
-    if(main){
-      // pA-qMTfo / 2SNm3KBC (2024): the open upper storey is a hay loft floored on top of the stone walls;
-      // without the floor the open frame showed the empty, grassed inside and the stepped wall heads.
-      const loft=[[-38.25,67.9],[-39.7,61.17],[-34.24,59.75],[-28.58,58.3],[-26.9,64.93],[-32.49,66.4]];
-      polygonSurface(loft,batches.timber,color(0x7e6a52),()=>47.88);
-      polygonSurface(loft,batches.timber,color(0x665542),()=>47.80,true);
-      for(let k=0;k<loft.length;k++){
-        const [ax,az]=loft[k],[bx,bz]=loft[(k+1)%loft.length];
-        beam("timber",[ax,47.79,az],[bx,47.79,bz],.17,0x6a5642,false,.17);
-      }
-      for(const [x,z] of [[-33.6,62.4],[-31.9,63.0],[-35.3,61.9]])box("plaster",x,48.3,z,1.1,.8,1.7,.26,0xcbb27a);
-    }
-    const frame=main?segment([-26.8,65],[-38.3,68],1):segment([-44.1,68.9],[-38.3,68.0],-1);
-    const w=frame.len,deck=main?47.91:46.03,oak=0x94745c;
-    const peak=w*.493;
-    const top=u=>main?mix(52.23,u<peak?49.84:50.26,Math.abs(u-peak)/(u<peak?peak:w-peak)):
-      mix(48.08,50.28,clamp(u/w));
-    const piers=main?[w*.08]:[.17,w-.17];
-    for(const u of piers){
-      const y=main?48.84:deck+.12;
-      fixtureBox(frame,"stone",u,(y+43.00)*.5,-.025,main?.58:.43,y-43.00,.48,0xb9ad96);
-    }
-    const woodCuts=main?[.04,.22,.39,.51,.65,.81,.96]:[.027,.32,.65,.973];
-    for(const f of woodCuts){
-      const u=w*f,h=top(u)-.30;
-      beam("timber",frame.at(u,deck-.20,.05),frame.at(u,h,.05),.146,oak);
-      beam("timber",frame.at(u,h,.06),frame.at(u,h+.041,-2.64),.137,0x866850);
-      if(main)beam("timber",frame.at(u,deck-.38,.70),frame.at(u,deck-.38,-1.26),.162,0x896b51);
-    }
-    beam("timber",frame.at(.03,deck-.15,.17),frame.at(w-.03,deck-.15,.17),.195,0x8a6d54);
-    beam("timber",frame.at(.03,deck+.92,.097),frame.at(w-.03,deck+.92,.097),.122,0x9b7e65);
-    const wall=main?[.08,.92]:[.06,.96];
-    beam("timber",frame.at(w*wall[0],deck-.07,.08),frame.at(w*wall[1],deck+.96,.08),.133,0x896c58);
-    if(main){
-      // 9:0: a massive rubble corner on the left, white render around the arched door and under the loft.
-      const low=u=>{const [x,,z]=frame.at(u,0,.1);return ground(x,z)-.2;};
-      facadePanel(frame,"stone",w*.77,w-.02,low(w*.77),low(w),deck+1.05,top(w)-.55,color(0xc9bd9f),.10);
-      for(let k=0;k<4;k++){
-        const a=mix(w*.05,w*.77,k/4),b=mix(w*.05,w*.77,(k+1)/4);
-        facadePanel(frame,"plaster",a,b,low(a),low(b),46.2,46.2,color(0xe6e2d8),.045);
-      }
-      facadePanel(frame,"plaster",w*.70,w*.77,46.2,46.2,deck-.3,deck-.3,color(0xe6e2d8),.045);
-      beam("timber",frame.at(.03,top(0)-.24,.09),frame.at(peak,top(peak)-.27,.091),.15,oak);
-      beam("timber",frame.at(peak,top(peak)-.27,.09),frame.at(w-.03,top(w)-.24,.09),.15,oak);
-      for(const [l,r] of [[.03,.35],[.64,.95]]){
-        fixtureBox(frame,"timber",(l+r)*w*.5,deck+.34,.61,(r-l)*w,.094,.77,0x8c7159);
-      }
-      for(let j=0;j<20;j++){
-        const u=w*(.105+j*.030),h=1.73+(j%4)*.031;
-        fixtureBox(frame,"timber",u,46.18+h*.5,.156,w*.028,h,.083,[0xa48577,0x96705f,0xb09082,0x8d6d60][(j*3)%4]);
-      }
-      const u=w*.784,p=frame.at(u,0,.17),y=ground(p[0],p[2])+.12;
-      archFace(frame,u,y,.94,1.99,"timber",0xb1a38c,.196);
-      fixtureBox(frame,"paint",w*.79,46.43,.081,.39,.46,.041,0x5f584e);
-      fixtureBox(frame,"paint",w*.224,44.49,.074,.49,.34,.041,0x56534a);
-      const fence=segment([-27,71.2],[-39.8,73.2],1);
-      const h=i=>{const p=fence.at(i,0);return ground(p[0],p[2]);};
-      const n=Math.ceil(fence.len/1.85);
-      for(let j=0;j<=n;j++){
-        const u=fence.len*j/n,y=h(u);
-        beam("timber",fence.at(u,y-.15),fence.at(u,y+.98),.103,0x9c9481);
-        if(j===n)continue;
-        const v=fence.len*(j+1)/n,b=h(v);
-        for(const k of [.20,.41,.63,.83])beam("iron",fence.at(u,y+k),fence.at(v,b+k),.009,0x68736a,true);
-        for(let m=1;m<=6;m++){
-          const w=m/7,at=mix(u,v,w),base=mix(y,b,w);
-          beam("iron",fence.at(at,base+.20),fence.at(at,base+.83),.008,0x68736a,true);
-        }
-      }
-    }else{
-      // inScsJ4Y (2024): the west side is open from the grass to the eave, wide enough for a car; loose
-      // boards stand at its south end, and the north side is boarded.
-      const west=segment([-45.6,63.0],[-44.1,68.9],-1),W=west.len;
-      const eave=u=>mix(47.93,48.01,u/W)-.22,foot=u=>{const [x,,z]=west.at(u,0,0);return ground(x,z)-.1;};
-      for(const u of [.12,W*.52,W-.12])beam("timber",west.at(u,foot(u),-.02),west.at(u,eave(u),-.02),.18,0x6b503e);
-      beam("timber",west.at(0,eave(0),-.02),west.at(W,eave(W),-.02),.2,0x6b503e);
-      beam("timber",west.at(.12,eave(0)-1.1,-.02),west.at(1.2,eave(1.2)-.05,-.02),.13,0x6b503e);
-      for(let j=0;j<8;j++){
-        const u=W-.35-j*.2,h=2.5-(j*37%11)*.05;
-        fixtureBox(west,"timber",u,foot(u)+h/2,.03+(j%2)*.05,.17,h,.03,[0x5a463a,0x7a6250,0x4d3c32][j%3]);
-      }
-      beam("timber",frame.at(w*.09,deck-.03,.07),frame.at(w*.69,48.81,.07),.144,oak);
-      beam("timber",frame.at(w*.86,deck-.04,.08),frame.at(w*.33,48.56,.08),.131,oak);
-    }
+    addHayBarn();
+    addYardWicket();
+    addBankFence();
     break;
-  }
+  case 136:
+    addHayWing();
+    break;
   case 169: {
     const { edges } = _site;
     const { batches } = _ctx;

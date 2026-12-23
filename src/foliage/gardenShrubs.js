@@ -14,6 +14,9 @@ export const TALL_SHRUB = 1.7;
 // x, z, radius, height, colour
 export const SHRUBS = [
   [-39.2, -48.3, 1.3, 2.2, EVERGREEN], [-42.6, -48.2, 1.1, 2, BOXY], [-46.6, -48.3, 1.3, 2.4, GOLD], [-37.6, -45.4, 1.3, 2.6, EVERGREEN], // thicket of 154
+  // Overgrown bank of the hay barn 9 (2SNm3K, pA-qMT): elder, ash shoots and brambles between the wire fence and the road.
+  [-41, 72.25, 0.75, 1.3, EVERGREEN], [-39.7, 72.7, 0.6, 1.7, BOXY], [-38.3, 73, 0.8, 1.2, EVERGREEN], [-36.6, 73.15, 0.7, 1, GOLD], [-34.9, 73.2, 0.8, 1.15, EVERGREEN], [-33.2, 73.3, 0.65, 0.9, BOXY], [-31, 73.4, 0.8, 1.1, GOLD],
+  [-28.6, 73.5, 0.8, 1.2, EVERGREEN], [-42.6, 68.9, 0.45, 0.8, BOXY], [-39.6, 68.4, 0.5, 1, EVERGREEN],
   // Laurel at the corner of the shed by the bus stop (Le Villard), red hedge above the road at the end of the Couvent lane.
   [-141.8, 230.4, 1.7, 3, EVERGREEN], [-143.6, 231.6, 1.3, 2.3, EVERGREEN],
   [8.4, -56.8, 1.5, 3.1, BURGUNDY], [6.2, -57, 1.4, 2.8, BOXY], [4.2, -57.2, 1.5, 3.2, BURGUNDY], [2.2, -57.8, 1.3, 2.6, BOXY],
@@ -128,6 +131,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-27.2, 66.9, 5.6, 4.4, 0.62, 0.7], // ash against the east end of the hay barn 9
   // Thicket west of house 154, Route du Couvent (rIJnm9, oIJib9): lilac, ash and plum grown together.
   [-37.6, -47.4, 6.6, 5.2, 0.52, 0.45], [-41, -47.2, 7.2, 5, 0.42, 0.6], [-44.6, -47.3, 7.8, 5.4, 0.6, 0.4], [-38.2, -43.2, 7, 5.4, 0.46, 0.5],
   [-44.8, -43, 8.2, 6, 0.5, 0.45], [-38.6, -38.6, 6.4, 5.2, 0.4, 0.4], [-43.4, -38.4, 7.4, 6, 0.56, 0.5],
