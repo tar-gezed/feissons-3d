@@ -135,7 +135,7 @@ function laneFront49(edges,batches,sheet){
   }
 }
 
-const HANDLED = new Set([13, 16, 17, 18, 22, 46, 47, 49, 51, 52, 53, 54, 59, 68, 69, 70, 73, 78, 90, 92, 93, 96, 98, 102, 110, 113, 142, 143, 144, 146, 147, 150, 153, 154, 170, 172, 173, 174, 175]);
+const HANDLED = new Set([13, 16, 17, 18, 22, 46, 47, 49, 51, 52, 53, 54, 59, 68, 69, 70, 73, 78, 90, 92, 93, 96, 102, 110, 113, 142, 143, 144, 146, 147, 150, 153, 154, 170, 172, 173, 174, 175]);
 
 export function buildCouventFacade(model, _site, _ctx) {
   const number = model.number;
@@ -1428,91 +1428,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     fixtureBox(road,"plaster",u-.2,base+2.24,.02,1.9,.2,.05,0xa7a9a6);
     for(const side of [-1,1])fixtureBox(road,"timber",u+side*.5,base+1.01,.055,.07,2.10,.14,0x61584c);
     fixtureBox(road,"timber",u,base+2.07,.055,1.12,.09,.17,0x62564a);
-    break;
-  }
-  case 98: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { sheet } = _h;
-    // _M9IJ / rIJnm9 (2024): the shed is open on the lane over almost its whole length; inside, the
-    // public drinking-water fountain feeds two long concrete troughs; block back wall, floor of concrete.
-    const road=edges[0],start=road.len*.04,end=road.len*.94;
-    {
-      const fl=u=>{const [x,,z]=road.at(u,0,-1.5);return ground(x,z);};
-      {
-        const q=[road.at(start,0,0),road.at(end,0,0),road.at(end,0,-4.5),road.at(start,0,-4.5)].map(([x,,z])=>[x,ground(x,z)+.04,z]);
-        const floorShade=color(0x9b998f);
-        topTri(batches.plaster,q[0],q[1],q[2],floorShade,[[0,0],[1,0],[1,1]]);
-        topTri(batches.plaster,q[0],q[2],q[3],floorShade,[[0,0],[1,1],[0,1]]);
-        // inner face of the block back wall and of the two gable walls, seen through the open front
-        const topAt=(x,z)=>70.7428+.0013*(x+47)+.1651*(z+55)-.26;
-        const top=u=>{const [x,,z]=road.at(u,0,-4.5);return topAt(x,z);};
-        const back=segment([road.at(end,0,-4.55)[0],road.at(end,0,-4.55)[2]],[road.at(start,0,-4.55)[0],road.at(start,0,-4.55)[2]],-1);
-        const bg=u=>{const [x,,z]=back.at(u,0,0);return ground(x,z)-.1;};
-        facadePanel(back,"block",0,back.len,bg(0),bg(back.len),top(end),top(start),color(0xbcbcb4));
-        const rOrient=Math.sign(road.normal[0]*road.along[1]-road.normal[1]*road.along[0])||1;
-        for(const [u,dir] of [[start,rOrient],[end,-rOrient]]){
-          const p0=road.at(u,0,0),p1=road.at(u,0,-4.55);
-          const gw=segment([p0[0],p0[2]],[p1[0],p1[2]],dir);
-          const gTop=v=>{const [x,,z]=gw.at(v,0);return topAt(x,z);};
-          const gBot=v=>{const [x,,z]=gw.at(v,0);return ground(x,z)-.1;};
-          facadePanel(gw,"block",0,gw.len,gBot(0),gBot(gw.len),gTop(0),gTop(gw.len),color(0xbcbcb4),.02);
-        }
-      }
-      for(const [u0,u1] of [[road.len*.52,road.len*.66],[road.len*.68,road.len*.82]]){
-        const y=fl((u0+u1)/2);
-        // Concrete basins with thick mossy rims, dark still water 12 cm below.
-        const w=u1-u0,c=(u0+u1)/2,wash=0xb9b5a7;
-        for(const s of [-1,1]){
-          fixtureBox(road,"plaster",c,y+.33,-.9+s*.39,w,.66,.12,wash);
-          fixtureBox(road,"plaster",c+s*(w/2-.06),y+.33,-.9,.12,.655,.9,wash);
-        }
-        fixtureBox(road,"paint",c,y+.5,-.9,w-.2,.04,.7,0x20291d);
-        fixtureBox(road,"iron",c,y+1.05,-1.2,.05,1.1,.05,0x4c4a45);
-      }
-      // Planks against the block wall, a rusty tipping cart and the orange skip (98:0, 98:1, Oct. 2024).
-      for(let k=0;k<5;k++)fixtureBox(road,"timber",(start+end)/2,fl((start+end)/2)+.75+k*.24,-4.4,end-start-.3,.21,.04,color(0x4f463c).multiplyScalar(.85+.1*(k%4)));
-      {
-        const cu=road.len*.13,cy=fl(cu),au=road.len*.915,ay=fl(au);
-        for(const s of [-1,1]){
-          fixtureBox(road,"paint",cu,cy+.72,-.95+s*.42,.95,.72,.04,0x94492f);
-          fixtureBox(road,"paint",cu+s*.47,cy+.72,-.95,.04,.72,.84,0x8b432b);
-          fixtureBox(road,"iron",cu+s*.35,cy+.18,-.95,.08,.36,.7,0x55504a);
-          fixtureBox(road,"paint",au,ay+.62,-1.5+s*.36,.9,.42,.04,0x6e4a38);
-          fixtureBox(road,"paint",au+s*.44,ay+.62,-1.5,.04,.42,.72,0x64422f);
-          fixtureBox(road,"timber",au+s*.36,ay+.2,-1.5,.09,.42,.6,0x6d6152);
-        }
-        fixtureBox(road,"paint",cu,cy+.42,-.95,.9,.05,.8,0x8f4227);
-        fixtureBox(road,"paint",au,ay+.43,-1.5,.86,.05,.7,0x5a3b2b);
-      }
-      const fu=road.len*.86,fy=fl(fu);
-      fixtureBox(road,"plaster",fu,fy+.65,-.55,.42,1.3,.42,0xd4d1c7);
-      fixtureBox(road,"iron",fu,fy+1.0,-.32,.05,.05,.25,0x5a5c58);
-      fixtureBox(road,"paint",fu,fy+.75,-.33,.24,.14,.01,0x8a3b2c);
-    }
-    const roofAt=(x,z)=>70.7428+.0013*(x+47)+.1651*(z+55);
-    const at=(u,d)=>{const [x,,z]=road.at(u,0,d);return [x,roofAt(x,z)-.11,z];};
-    beam("timber",at(start,.02),at(end,.02),.22,0x77695a);
-    // Eave plank, and the new sheets laid over the lower half of the rusty roof (PCRS orthophoto).
-    beam("timber",at(-.25,.58),at(road.len+.2,.58),.2,0x74665a,false,.045);
-    {
-      const over=(u,d)=>{const [x,,z]=road.at(u,0,d);return [x,roofAt(x,z)+.03,z];};
-      sheet("zinc",over(road.len*.14,-1.75),over(road.len+.15,-1.75),over(road.len+.15,.6),over(road.len*.14,.6),0xd5dadb,"double");
-    }
-    {
-      // Painted block pillar at the upper end.
-      const [x,y,z]=at(end-.2,-.05),b=ground(x,z)-.1;
-      for(let k=0,h=b;h<y-.1;k++,h+=.2)box("plaster",x,h+.1,z,.4-.02*(k%2),.19,.4-.02*((k+1)%2),.06,k%3?0xd9d6cc:0xc9c5b9);
-    }
-    for(const u of [start+.08,mix(start,end,.33),mix(start,end,.66)]){
-      const [x,y,z]=at(u,.025);
-      beam("timber",[x,ground(x,z)-.10,z],[x,y,z],.055,0x84755f,true);
-      beam("timber",at(u,.30),at(u,-2.1),.12,0x736655);
-    }
-    for(const u of [start+.07,end-.07]){
-      const [x,,z]=at(u,-.04);
-      beam("timber",[x,ground(x,z)+.70,z],at(u+(u<(start+end)/2?.39:-.39),-.04),.08,0x82715b);
-    }
     break;
   }
   case 13: {

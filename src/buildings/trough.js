@@ -1,0 +1,70 @@
+// Trough of a fountain in one block: leaning faces, rounded rim and corners, hollow with its floor and its water.
+import { color } from "../core/utils.js";
+import { getBuildingContext } from "./context.js";
+
+const TURN = 3; // facets of a corner
+
+/**
+ * `at(u, v, y)`: point of the scene from the length, the depth and the level. Outer size of the rim: `length` x `width`.
+ * `lean`: how much narrower the foot is on each side. `water`: level of the water, null for a dry one. `corner`: radius.
+ * `joined`: ends set against another trough, square and upright.
+ */
+export function trough(at, { length, width, top, foot, wall = 0.12, lean = 0.05, floor = null, water = null, corner = 0.05, joined = [false, false], material = "plaster", shade, inside = shade, tint = 0x748980 }) {
+  const { batches } = getBuildingContext(), low = floor ?? top - 0.45, soft = Math.min(0.035, wall * 0.3);
+  /** Outline of the block, `inset` metres inside the rim, at the level `y`. */
+  const ring = (inset, y) => {
+    const r = Math.max(0.012, corner - inset), out = [], foot = inset === lean && y < top - 0.1, [a0, b0] = joined.map((flush) => (flush && foot ? 0 : inset));
+    for (const [cu, cv, start] of [[a0 + r, inset + r, Math.PI], [length - b0 - r, inset + r, 1.5 * Math.PI], [length - b0 - r, width - inset - r, 0], [a0 + r, width - inset - r, 0.5 * Math.PI]]) {
+      for (let k = 0; k <= TURN; k++) {
+        const a = start + (k / TURN) * Math.PI * 0.5;
+        out.push([cu + Math.cos(a) * r, cv + Math.sin(a) * r, y]);
+      }
+    }
+    return out;
+  };
+  const point = ([u, v, y]) => at(u, v, y);
+  // Is the frame of `at` right-handed? It decides which side of each facet is out.
+  const [o, a, b] = [at(0, 0, 0), at(1, 0, 0), at(0, 1, 0)], direct = (a[2] - o[2]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[2] - o[2]) > 0;
+  const band = (lower, upper, tone) => {
+    let run = 0;
+    for (let k = 0; k < lower.length; k++) {
+      const n = (k + 1) % lower.length, step = Math.hypot(lower[n][0] - lower[k][0], lower[n][1] - lower[k][1]), rise = Math.hypot(upper[k][0] - lower[k][0], upper[k][1] - lower[k][1], upper[k][2] - lower[k][2]);
+      const corners = [lower[k], lower[n], upper[n], upper[k]].map(point), uv = [[run, 0], [run + step, 0], [run + step, rise], [run, rise]];
+      if (direct) batches[material].quad(...corners, tone, uv);
+      else batches[material].quad(...corners.reverse(), tone, uv.reverse());
+      run += step;
+    }
+  };
+  const lid = (points, batch, tone) => {
+    for (let k = 1; k + 1 < points.length; k++) {
+      const three = [points[0], points[k], points[k + 1]], uv = three.map(([u, v]) => [u, v]);
+      if (direct) batch.tri(...three.map(point), tone, uv);
+      else batch.tri(...three.reverse().map(point), tone, uv.reverse());
+    }
+  };
+  const outer = color(shade), inner = color(inside);
+  const rim = [[-lean, foot], [0, top - soft * 1.6], [soft * 0.35, top - soft * 0.5], [soft, top], [wall - soft, top], [wall - soft * 0.35, top - soft * 0.5], [wall, top - soft * 1.6]].map(([d, y]) => ring(d < 0 ? lean : d, y));
+  for (let k = 1; k < rim.length; k++) band(rim[k - 1], rim[k], k === 1 ? outer : k > 5 ? inner : outer);
+  const hollow = ring(wall + 0.03, low);
+  band(rim.at(-1), hollow, inner);
+  lid(hollow, batches[material], inner);
+  if (water !== null) lid(ring(wall + 0.03 * (top - water) / (top - low), water), batches.water, color(tint));
+}
+
+/** Slab cast on the ground: `at(u, v, y)`, its outline in (u, v), the level of its top `level(u, v)` and `low` under its open edges. */
+export function castSlab(at, outline, level, low, shade, open = outline.length) {
+  const { plaster } = getBuildingContext().batches, tone = color(shade), top = ([u, v]) => at(u, v, level(u, v));
+  const [o, a, b] = [at(0, 0, 0), at(1, 0, 0), at(0, 1, 0)], direct = (a[2] - o[2]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[2] - o[2]) > 0;
+  const area = outline.reduce((sum, p, k) => { const q = outline[(k + 1) % outline.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) > 0, up = area === direct;
+  for (let k = 1; k + 1 < outline.length; k++) {
+    const three = [outline[0], outline[k], outline[k + 1]];
+    if (!up) three.reverse();
+    plaster.tri(...three.map(top), tone, three);
+  }
+  for (let k = 0; k < open; k++) {
+    const [p, q] = [outline[k], outline[(k + 1) % outline.length]], long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const four = [at(p[0], p[1], low), at(q[0], q[1], low), top(q), top(p)], uv = [[0, 0], [long, 0], [long, 0.3], [0, 0.3]];
+    if (!up) { four.reverse(); uv.reverse(); }
+    plaster.quad(...four, tone, uv);
+  }
+}

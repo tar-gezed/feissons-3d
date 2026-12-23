@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOGOS = Path(os.environ.get("FEISSONS_EXTERNAL_DATA", ROOT.parent / "Feissons-3D-external-data")) / "logos"
 FONTS = [Path("C:/Windows/Fonts"), Path.home() / "AppData/Local/Microsoft/Windows/Fonts"]
 FACES = {
+    "stencil": "STENCIL.TTF",
     "medium": "Montserrat-Medium.ttf", "semi": "Montserrat-SemiBold.ttf", "bold": "Montserrat-Bold.ttf", "italic": "Montserrat-MediumItalic.ttf",
     "regular": "Montserrat-Regular.ttf", "arial": "arial.ttf", "arialbold": "arialbd.ttf", "arialnarrow": "ARIALNB.TTF", "black": "ariblk.ttf", "road": "bahnschrift.ttf",
     "poster": "BebasNeue-Regular.ttf", "posterbold": "BebasNeue Bold.ttf", "hand": "segoeprb.ttf", "georgia": "georgiab.ttf", "georgiaitalic": "georgiaz.ttf",
@@ -633,6 +634,14 @@ street("rueCondamines", "Rue des", "Condamines")
 street("monteeCossaire", "Montée du", "Cossaire")
 street("monteeSalette", "Montée de", "la Salette")
 street("ruePrairie", "Rue", "Prairie de la Ville")
+@board("eauPotable", 0.44, 0.24, 640)
+def _(pen):
+    """Board of the drinking fountains: letters routed with a stencil in a red-brown plank."""
+    pen.grain("#5a2c22", 41, 0.2)
+    for y, words in ((0.072, "EAU"), (0.166, "POTABLE")):
+        pen.text(0.22, y, words, "stencil", 0.088, "#d8cfc2", track=0.012, fit=0.39)
+
+
 for digits in ("2", "28", "146", "470"):
     board(f"number{digits}", 0.18, 0.14, 560)(lambda pen, digits=digits: number(pen, digits))
 

@@ -64,7 +64,6 @@ export const streetFacades = {
     split:e=>(e.a[0]+e.b[0])*.5> -194?71.50:70.51},
   BATIMENT0000000216586912:{number:92, wall:0x989b91, stone:0x9da1a2, roof:0x88948d, fascia:0xc3c8bd, block:true, roofType:"rustedZinc", plainRoof:true},
   BATIMENT0000000216586909:{number:95, wall:0xdbd0bc, stone:0xb5a89a, wood:0x7d6552, roof:0x9da7a5, split:72.05, plainRoof:true},
-  BATIMENT0000000216586931:{number:98, wall:0xafafa6, stone:0xc6c7c2, roof:0x676862, block:true, roofType:"rustedZinc", plainRoof:true},
   BATIMENT0000000216586907:{number:78, stretches:doubleHouseWalls, wall:0x8f8d84, stone:0x99948a, wood:0x5a3d30, roof:0x9ba09a, split:72.2, plainRoof:true},
   BATIMENT0000000216583915:{number:88, wall:0xa59f93, stone:0x9f998e, wood:0x74503b, masonry:true, split:35.62, roof:0x68757a, plainRoof:true},
   BATIMENT0000000216586915:{number:96, wall:0xf0eade, stone:0xb6a99b, wood:0xa0684c, masonry:false, split:73.95, plainRoof:true},

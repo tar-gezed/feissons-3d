@@ -2,7 +2,6 @@ import * as T from "three";
 import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
 import { ball, beam, benchAt, bottomTri, box, facadePanel, fixtureBox, pottedFlowers, groundPolygon, rectEdge, segment, topTri, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { rock } from "../stonework.js";
 import { getBuildingContext } from "../context.js";
 
 export function makeCrossFence(points, context = null) {
@@ -718,48 +717,8 @@ function addCouventWashhouse(context) {
   }
 }
 
-export function basinDuVirage(x, z, context = null) {
-  const { ground } = getBuildingContext(context);
-  const e=segment([x-1.99,z-1.90],[x+.67,z-.51],-1),w=e.len;
-  let y=ground(x,z)-.015;
-  for(let j=0;j<=12;j++){
-    for(const d of [-.29,0,.29]){
-      const [x,,z]=e.at(w*j/12,0,d);
-      y=Math.max(y,ground(x,z)-.465);
-    }
-  }
-  const lip=y+.68,stone=0xa8a394;
-  fixtureBox(e,"plaster",w*.5,y+.27,0,w,.57,.76,0xaba696);
-  for(const d of [-.34,.34])fixtureBox(e,"plaster",w*.5,lip-.112,d,w,.238,.136,stone);
-  for(const u of [.071,w-.071])fixtureBox(e,"plaster",u,lip-.098,0,.142,.238,.78,stone);
-  fixtureBox(e,"stone",w*.49,lip-.049,0,.117,.095,.62,0x9c9788);
-  fixtureBox(e,"water",w*.5,lip-.092,0,w-.25,.023,.548,0x748980);
-  const pipe=e.at(w*.71,lip+.26,-.485),spout=e.at(w*.71,lip+.25,-.23);
-  beam("iron",e.at(w*.71,y+.075,-.485),pipe,.038,0x60615a,true);
-  beam("iron",pipe,spout,.039,0x696a60,true);
-  beam("water",spout,e.at(w*.71,lip-.084,-.23),.012,0xa5b6aa,true);
-  const hydrant=e.at(w+.33,y,0);
-  hydrant[1]=ground(hydrant[0],hydrant[2])-.07;
-  beam("paint",hydrant,[hydrant[0],hydrant[1]+.84,hydrant[2]],.189,0x9d5f47,true);
-  beam("zinc",[hydrant[0],hydrant[1]+.78,hydrant[2]],[hydrant[0],hydrant[1]+.89,hydrant[2]],.195,0x999d96,true);
-  const wall=segment([80.89,-34.01],[86.94,-30.89],-1);
-  const level=u=>{const [x,,z]=wall.at(u,0,.19);return ground(x,z);};
-  const crest=u=>{const [x,,z]=wall.at(u,0,-.73);return Math.max(ground(x,z)+.02,level(u)+.83);};
-  for(let i=0,n=Math.ceil(wall.len/.51);i<n;i++){
-    const a=wall.len*i/n,b=wall.len*(i+1)/n,u=(a+b)*.5,base=level(u),h=crest(u)-base;
-    facadePanel(wall,"stone",a,b,level(a)-.20,level(b)-.20,crest(a),crest(b),color(0xa29b88));
-    for(let j=0;j<3;j++){
-      const [x,,z]=wall.at(u+(noise(j+i*.31)-.5)*.11,0,.096);
-      rock(x,base+h*(j+.5)/3,z,(b-a)*(.53+noise(i+j)*.16),h*.210,.136,
-         wall.yaw+.13*j,color(0xb1ab99).multiplyScalar(.85+noise(i+j*.51)*.21));
-    }
-    beam("stone",wall.at(a,crest(a)-.04,-.014),wall.at(b,crest(b)-.04,-.014),.114,0xb9b3a2);
-  }
-}
-
 export function basin(x, z, kind, context = null) {
   const { ground } = getBuildingContext(context);
-  if(Math.hypot(x-84.08,z+31.06)<.08){basinDuVirage(x, z, context);return;}
   const h=ground(x,z);
   const yaw=.12;
   box("stone",x,h+.30,z,1.57,.51,.70,yaw,0x9e9789);

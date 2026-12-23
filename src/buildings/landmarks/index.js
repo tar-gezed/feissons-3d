@@ -15,7 +15,6 @@ export {
   addVillardOvenShelter,
   addVillardWoodShed,
   addCoveredBasins,
-  basinDuVirage,
   basin,
 } from "./heritage.js";
 export {
@@ -36,6 +35,8 @@ export {
   addLowerVillardChalet,
   addVirageChalet,
 } from "./houses.js";
+export { addCouventFountain } from "./couventFountain.js";
+export { addVirageBasin } from "./virageBasin.js";
 export { addStepChalet } from "./stepChalet.js";
 export { addFarmEnd } from "./farmEnd.js";
 export { addBendHouse } from "./bendHouse.js";

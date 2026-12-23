@@ -1,3 +1,4 @@
+import { addVirageBasin } from "./virageBasin.js";
 import { addFountainCorner } from "./fountainCorner.js";
 import { addCouventKerb } from "./couventKerb.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
@@ -41,8 +42,6 @@ export function addMainRoadEdges(ctx = null) {
      line:[[-42.4,2.7],[-39.2,1.5],[-36.3,.55],[-32.9,-.45],[-29.5,-1.5],[-27.0,-2.0]]},
     {style:"concrete",height:.16,depth:.25,side:1,
      line:[[11.8,-.72],[15.4,-.63],[19.0,-.55],[21.6,-.42]],rail:"wire"},
-    {style:"stone",height:.53,depth:.35,side:1,
-     line:[[85.3,-30.7],[82.8,-33.0],[80,-36.2],[77.4,-37.9]]},
     {rail:"wood",height:.58,side:-1,
      line:[[-153.9,-76.6],[-150.9,-75.2],[-148.1,-73.1],[-145.2,-70.3],[-142.7,-67.5]]},
     {style:"stone",height:.36,depth:.29,side:1,
@@ -358,8 +357,9 @@ export function addFixtures(sites, ctx = null) {
   for (const [x, z, s] of [[-83.4, 235.5, 0.75], [-82.5, 235.35, 0.5], [-83.9, 235.9, 0.45]]) rock(x, ground(x, z) + s * 0.25, z, s, s * 0.7, s * 0.8, x * 3.1, 0xb9b2a4);
   crossPlatform(ctx);
   cupuleStones(ctx);
-  // Basins of the survey that another function draws from photos: covered basins and the trunk of Le Villard.
-  const drawnBasins=[[-70.44,20.45,.45],[-42.14,262.06,.45],[-96.95,261.5,2]];
+  // Basins of the survey that another function draws from photos.
+  addVirageBasin();
+  const drawnBasins=[[84.08,-31.06,1],[-48.17,-54.59,1],[-70.44,20.45,.45],[-42.14,262.06,.45],[-96.95,261.5,2]];
   for(const [kind,x,z] of geo.fixtures){
     const y=ground(x,z);
     if(kind==="water"&&!drawnBasins.some(([px,pz,r])=>Math.hypot(x-px,z-pz)<=r))basin(x, z, kind, ctx);

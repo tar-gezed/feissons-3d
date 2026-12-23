@@ -115,6 +115,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583900"){landmarks.addLowerLaneWorkshop(resolved);continue;}
     if(fid==="BATIMENT0000000216583928"){landmarks.addAboveD89bChalet(resolved);continue;}
     if(fid==="BATIMENT0000000295082921"){landmarks.addStepChalet();continue;}
+    if(fid==="BATIMENT0000000216586931"){landmarks.addCouventFountain();continue;}
     if(fid==="BATIMENT0000000216583855"){landmarks.addFarmEnd();continue;}
     if(fid==="BATIMENT0000000012689489"){landmarks.addYodineHouse();continue;}
     if(fid==="BATIMENT0000000216586919"){landmarks.addFireStation();landmarks.addStationYard();landmarks.addNoticeBoards();continue;}

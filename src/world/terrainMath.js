@@ -20,6 +20,7 @@ import { couventGardenEdits } from "./couventGarden.js";
 import { hallYardEdits } from "./hallYard.js";
 import { terraceHouseEdits } from "./terraceHouseYard.js";
 import { fountainEdits } from "./fountainCorner.js";
+import { virageBasinEdits, virageBasinPatches } from "./virageBasin.js";
 import { logShedEdits } from "./logShedYard.js";
 import { rockWallEdits } from "./rockWall.js";
 
@@ -301,6 +302,7 @@ export const terrainEdits = [
   ...carParkEdits,
   ...logShedEdits,
   ...fountainEdits,
+  ...virageBasinEdits,
   ...terraceHouseEdits,
   // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
   // bank starts level with its top (Street View, landmarks/roadside.js).
@@ -318,7 +320,7 @@ export const terrainEdits = [
   { width: 0.95, feather: 0.04, points: [[116.61, -3.58, 63.5], [116.34, -1.91, 63.3], [116.9, -0.17, 63.2], [117.86, 1.13, 63.15], [119.56, 2.15, 63.2], [122.55, 2.88, 63.3], [124.61, 3.55, 63.3], [126.77, 4.14, 63.3]] },
   // 141: the LiDAR took the shed for ground; the bank only climbs along its east wall (Street View).
   { width: 4.4, feather: 0.9, points: [[132.9, 7.0, 63.35], [133.6, 3.4, 64.05], [134.6, -1.4, 65.1]] },
-  { width: 4.2, feather: 0.3, points: [[-52.3, -55.4, 68.5], [-42.2, -55.9, 68.25]] },
+  { width: 4.2, feather: 0.3, points: [[-52.3, -55.4, 68.43], [-42.2, -55.9, 68.16], [-40.2, -56, 68.1]] },
   { width: 1.1, feather: 0.35, points: [[-112.12, -64.1, 71.6], [-111.95, -66.6, 71.6]] },
   { width: 6.4, feather: 0.6, points: [[33.6, 109.4, 32.44], [32.3, 115.6, 32.44]] },
   { width: 0.95, feather: 0.22, points: [[-71.58, 23.14, 54.3], [-67.87, 19.24, 54.3]] },
@@ -419,6 +421,7 @@ export const finePatches = [
   ...laneRowPatches,
   ...terraceChaletPatches,
   ...chaletDrivePatches,
+  ...virageBasinPatches,
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */
