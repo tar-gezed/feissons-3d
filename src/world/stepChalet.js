@@ -18,6 +18,6 @@ export const stepChaletEdits = [
   { width: 1.1, feather: 0.2, points: line([[8, -2.2, 13.4], [7.75, -1, 12.3], [7.65, 0.4, 11.35], [7.6, 1.6, 10.8], [7.4, 2.9, 10.65], [5.7, 3.55, 10.7], [4.3, 4.1, 10.72]]) },
   { width: 3.9, feather: 1, points: line([[5.7, 5.3, 10.7], [5.7, 7, 10.5], [5.7, 9, 10.1], [5.7, 11.5, 9.4]]) },
   // Below the patio, which has its own slab.
-  { width: 2.4, feather: 0.2, points: line([[-7.95, 0.9, 11.35], [-7.9, 5.6, 11.2]]) },
+  { width: 2.4, feather: 0.2, points: line([[-7.95, 0.9, 11.35], [-7.9, 4.4, 11.2]]) },
   { width: 1.6, feather: 0.4, points: line([[-5.4, 3.2, 11.35], [-5.4, 4, 11.35]]) },
 ];

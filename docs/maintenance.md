@@ -71,6 +71,7 @@ One surface per wall and per slope, nothing laid over a wrong piece to hide it: 
 |---|---|
 | `setWindowsBack()` (`windowRecess.js`) | Every `windowFrame()`, `openGlazing()` and `setDoor()` finds the wall people see, goes behind its face (11–17 cm in masonry, frame 4.5 cm out of boards) and gets reveals of the same material |
 | `groundWalls()` (`wallFeet.js`) | Carries the feet of the walls down to the ground |
+| `trimUnderGround()` (`buriedParts.js`) | Ends everything about a metre under the ground: no foundation box or beam hanging under the map |
 | `trimAtRoofs()` (`roofTrims.js`) | Cuts timber, boards and wall tops level with the coverings they pierce; sets down chimneys whose foot is in the air |
 | `removeCoveredFaces()`, `cutReplacedWalls()` (`coveredFaces.js`, `wallCuts.js`) | Take out what stands right behind another panel |
 | `bakeArchitectureAO()` (`architectureAO.js`) | Stores the shade; large walls are divided where it ends, or it would look like dirt from top to bottom |
@@ -78,7 +79,7 @@ One surface per wall and per slope, nothing laid over a wrong piece to hide it: 
 
 After any change to a building:
 
-1. `python tools/review/check_walls.py` on the built page: stacked walls, walls that end in the air, pieces through a roof, chimneys above theirs, windows behind a wall, shade that jumps in the middle of a wall (pale or dark columns under the windows, diagonals). The limits are the reviewed present state: lower them, never raise them.
+1. `python tools/review/check_walls.py` on the built page: stacked walls, walls that end in the air, pieces through a roof, chimneys above theirs, windows behind a wall, shade that jumps in the middle of a wall (pale or dark columns under the windows, diagonals), pieces that go on far under the ground. The limits are the reviewed present state: lower them, never raise them.
 2. Look at it from at least three directions, more at the least doubt: one from above, one at eye height, one framed like the reference photograph. This holds for everything that is added or corrected (stairs, fences, signs, plants, ground), not only for buildings. Check which way round the pieces are: boards on their edge or lying flat (`plank()` states the upright side, `beam()` only squares the section to the horizon), texts not mirrored, treads and shutters on the right side.
 3. Plaster stays clean: the wear of the materials has a ceiling (`WEAR`, `tests/unit/wear.test.js`). No streaks, no stains, no dark panel beside a light one.
 4. Windows, doors: use the functions above rather than boxes laid on the wall, otherwise they are not set in it.

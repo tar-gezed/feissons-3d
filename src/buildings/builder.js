@@ -197,7 +197,7 @@ export async function addBuildings(ctx = null, list = null) {
           lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:
           lodging==="schoolSoutheast"?(e.normal[0]<-.88&&e.a[0]>18&&e.b[0]>18?base+.35:base+2.87):Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
         const streetFloor=typeof street?.floor==="function"?street.floor(e,i):street?.floor;
-        const plinth=lodging==="schoolSoutheast"?-99:streetFloor??Math.min(roofMin-.24,base+(street?.number===35?.15:isChurch?.80:isVillardChapel?.22:close?.61:.28));
+        const plinth=lodging==="schoolSoutheast"?Math.min(groundA,groundB):streetFloor??Math.min(roofMin-.24,base+(street?.number===35?.15:isChurch?.80:isVillardChapel?.22:close?.61:.28));
         const concreteBlock=lodging==="schoolSoutheast"?true:typeof street?.block==="function"?street.block(e):street?.block;
         const masonry=typeof facade?.masonry==="function"?facade.masonry(e):facade?.masonry??(typeof street?.masonry==="function"?street.masonry(e,i):oldWall);
         const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;

@@ -272,7 +272,7 @@ export function trimAtRoofs(entries) {
 }
 
 /** Replaces triangles by their remaining parts, whose points end with the weights of the three corners. */
-function write(geometry, edits) {
+export function write(geometry, edits) {
   const gone = new Set(edits.map(([i]) => i)), index = [], attributes = Object.values(geometry.attributes), added = attributes.map(() => []);
   let vertex = geometry.attributes.position.count;
   for (const [, v, parts] of edits) for (const part of parts) {

@@ -145,7 +145,7 @@ function eastWall() {
 /** Tubes that hold the snow, on brackets screwed to the sheets (PCRS: two lines on each slope). */
 function snowGuards(mesh) {
   for (const [p, q] of [
-    [[-41.7, 16.3], [-37.6, 23.5]], [[-44.5, 17.7], [-40.4, 24.9]], [[-55.6, 23.9], [-51.5, 30.9]], [[-52.9, 22.3], [-48.8, 29.3]],
+    [[-42.05, 16.5], [-37.95, 23.7]], [[-44.5, 17.7], [-40.4, 24.9]], [[-55.6, 23.9], [-51.5, 30.9]], [[-52.9, 22.3], [-48.8, 29.3]],
     [[-45.1, 11.0], [-42.6, 15.35]], [[-47.6, 12.8], [-45.2, 17.0]], [[-57.9, 20.5], [-56.6, 22.8]], [[-55.0, 18.4], [-53.7, 20.7]],
   ]) {
     const y = ([x, z]) => roofHeightAt(mesh, x, z) + 0.13, length = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(2, Math.round(length / 1.6));

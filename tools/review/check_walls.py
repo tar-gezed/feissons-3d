@@ -1,6 +1,6 @@
 """Checks the buildings of the whole village in the built page (dist/): no wall behind another one, none that ends in
 the air, nothing that comes out of a roof, no chimney above its roof, no window behind its wall,
-no shade that jumps in the middle of a wall.
+no shade that jumps in the middle of a wall, nothing that goes on far under the ground.
 
     python tools/review/check_walls.py        exits with 1 and lists the places when a limit is passed
     python tools/review/check_walls.py x,z,r  also lists every place less than r metres from x,z
@@ -26,6 +26,8 @@ LIMITS = {
     "pieces through a roof": 165, "stacks above their roof": 12, "windows behind a wall": 15,
     # Metres of upright cuts where the baked shade jumps: pale or dark columns under the windows, diagonals on a wall.
     "seams in the shade": 380,
+    # Square metres drawn more than 1.5 m under the ground, where nobody sees them.
+    "buried pieces": 80,
 }
 
 
@@ -49,6 +51,7 @@ def main() -> int:
         load()
         blind = json.loads(page.evaluate((here / "blind_windows.js").read_text(encoding="utf8")))
         seams = json.loads(page.evaluate((here / "shade_seams.js").read_text(encoding="utf8")))
+        buried = page.evaluate((here / "buried_pieces.js").read_text(encoding="utf8"))["list"]
         browser.close()
     found = {name: [] for name in LIMITS}
     for name, area, gap, y, x, z, *_ in places:
@@ -69,6 +72,9 @@ def main() -> int:
             found["windows behind a wall"].append((1, f"{name}, {gap:.2f} m, at {x:.0f},{y:.0f},{z:.0f}"))
     for name, length, jump, x, y, z in seams:
         found["seams in the shade"].append((length, f"{name}, {jump * 100:.0f} %, at {x:.0f},{y:.0f},{z:.0f}"))
+    for e in buried:
+        x, y, z = e["at"]
+        found["buried pieces"].append((e["area"], f"{e['place'].split(',')[2]}, {e['deep']:.1f} m deep, at {x:.0f},{y:.0f},{z:.0f}"))
     near = [float(v) for v in sys.argv[1].split(",")] if len(sys.argv) > 1 else None
     failed = False
     for name, items in found.items():

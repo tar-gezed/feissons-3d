@@ -96,7 +96,7 @@ function walls() {
   // Blind back wall and the strip of the west front above the wing.
   const n = facade([-0.1, -9.74], [7.37, -9.1], 1, main, [[1.2, 87.9], [6.3, 88.7], [99, 87.9]], { ridge: 3.5 });
   fixtureBox(n, "plaster", 3.6, 89.7, 0.1, 1.1, 0.06, 0.12, CONCRETE);
-  const w = side([-0.1, -9.74], [0, 0], -1), over = (t) => { const v = -9.74 + t; return v > -4.6 ? wing(0, v) - 0.1 : null; };
+  const w = side([-0.1, -9.74], [0, 0], -1), over = (t) => { const v = -9.74 + t; return wing(0, Math.max(v, -4.6)) - 0.1; };
   wall([-0.1, -9.74], [-0.05, -4.6], -1, main, all([88.05, "plaster", RENDER]));
   cladding(side([-0.1, -9.74], [-0.05, -4.6], -1), [[99, 88]], (t) => main(-0.08, -9.74 + t));
   facadePanel(w, "timber", 5.14, w.len, over(5.14), over(w.len), main(-0.05, -4.6) - 0.1, main(0, 0) - 0.1, color(RED));

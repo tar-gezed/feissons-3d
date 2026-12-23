@@ -70,6 +70,7 @@ import { bakeArchitectureAOAsync } from "./buildings/architectureAO.js";
 import { applyShade, shadeFile } from "./buildings/shadeStore.js";
 import { openingSteps, replacedWallSteps } from "./buildings/wallCuts.js";
 import { trimAtRoofs } from "./buildings/roofTrims.js";
+import { trimUnderGround } from "./buildings/buriedParts.js";
 import { groundWalls } from "./buildings/wallFeet.js";
 import { bindPrimitives, takeWindows } from "./buildings/primitives.js";
 import { setWindowsBack } from "./buildings/windowRecess.js";
@@ -468,13 +469,15 @@ async function init() {
     const started = performance.now();
     const grounded = groundWalls(builtEntries, ground);
     await slice();
+    const buried = trimUnderGround(builtEntries, ground);
+    await slice();
     const trimmed = trimAtRoofs(builtEntries);
     await slice();
     const replaced = removeCoveredFaces(builtEntries);
     await slice();
     const cut = await inSlices(replacedWallSteps(builtEntries), slice);
     if (debug) {
-      console.info(`[walls] ${Math.round(grounded.length)} m carried down to the ground, ${trimmed.count} faces cut level with the roofs, ${trimmed.stacks} stacks set down, ${Math.round(replaced.area)} m2 of covered faces removed, ` +
+      console.info(`[walls] ${Math.round(grounded.length)} m carried down to the ground, ${Math.round(buried.area)} m2 taken away under it, ${trimmed.count} faces cut level with the roofs, ${trimmed.stacks} stacks set down, ${Math.round(replaced.area)} m2 of covered faces removed, ` +
         `${Math.round(cut.area)} m2 cut out behind panels, ${openings.length} of ${windows.length} windows set in masonry, ${alone} without a wall, ${Math.round(performance.now() - started)} ms`);
     }
     await slice();
