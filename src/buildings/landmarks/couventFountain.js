@@ -6,7 +6,7 @@ import { ground } from "../../world/grids.js";
 import { roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, plank, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { castSlab, trough } from "../trough.js";
+import { castSlab, drainGrate, trough, waterJet } from "../trough.js";
 
 const LONG = 11.27, DEEP = 4.15, DAMP = 0x6f7064, BLOCK = 0x8d8b83, WHITE = 0xc9c6bc, CONCRETE = 0x76746c, STEEL = 0x5b463c;
 /** Along the eave from its west end, then towards the back. */
@@ -57,8 +57,8 @@ const slabTop = (u, v) => 68.32 - 0.04 * u + 0.1 * v;
 
 function fountain() {
   const rim = 68.9, step = 68.46, put = (u, v, y) => { const [x, z] = at(2.28 + u, 0.05 + v); return [x, y, z]; };
-  const tub = { width: 1.2, top: rim, foot: step - 0.02, floor: 68.52, wall: 0.11, lean: 0.06, corner: 0.05, water: rim - 0.1, shade: CONCRETE, inside: 0x5a5b45, tint: 0x5f7060 };
-  trough((u, v, y) => put(u, v, y), { ...tub, length: 1.775, joined: [false, true] });
+  const tub = { width: 1.2, top: rim, foot: step - 0.02, floor: 68.52, wall: 0.11, lean: 0.06, corner: 0.05, water: rim - 0.1, shade: CONCRETE, inside: 0x5a5b45 };
+  trough((u, v, y) => put(u, v, y), { ...tub, length: 1.775, spout: [at(2.41, 0.55)[0], at(2.41, 0.55)[1]], joined: [false, true] });
   trough((u, v, y) => put(1.785 + u, v, y), { ...tub, length: 2.535, joined: [true, false] });
   // Low footing of the troughs, a step wide on the side of the lane.
   const [x, , z] = put(2.3, 0.56, 0), yaw = -Math.atan2(-0.0533, 0.9986);
@@ -77,11 +77,11 @@ function fountain() {
   const tap = (out, y) => { const [qx, qz] = at(2.23 + out, 0.55); return [qx, y, qz]; };
   beam("paint", tap(-0.02, 69.42), tap(0.13, 69.43), 0.022, 0x3b3c3a, true);
   beam("paint", tap(0.13, 69.435), tap(0.17, 69.3), 0.022, 0x3b3c3a, true);
+  waterJet(tap(0.17, 69.3), tap(0.18, rim - 0.1));
   // Slab along the lane, the grating of its drain.
   castSlab((u, v, y) => [-48.4 + u, y, -52.92 - v], [[0, 0], [4.2, 0.2], [4.2, 0.72], [4.2, 1.45], [-0.85, 1.2], [-0.85, 0.62], [-0.35, 0.55]], slabTop, 67.9, 0x86837a);
   // Grating of the drain in the slab.
-  const [gx, gz] = [-45.5, -53.36], gy = slabTop(gx + 48.4, 0.44);
-  for (let k = 0; k < 7; k++) box("paint", gx, gy + 0.006, gz - 0.13 + k * 0.045, 0.42, 0.02, 0.024, yaw, 0x4a3b32);
+  drainGrate(-45.5, slabTop(2.9, 0.44), -53.36, yaw);
 }
 
 export function addCouventFountain() {

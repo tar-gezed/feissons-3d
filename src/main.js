@@ -506,7 +506,7 @@ async function init() {
     }
     for (const { key, batch, geometry } of builtEntries) {
       await slice();
-      const shadow = !["water", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass", "leafCards"].includes(key);
+      const shadow = !["water", "basin", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass", "leafCards"].includes(key);
       batch.commitGeometry(geometry, shadow, true);
     }
     for (const group of [architecture, groundCover]) {

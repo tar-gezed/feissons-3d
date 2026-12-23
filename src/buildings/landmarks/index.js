@@ -12,9 +12,7 @@ export {
   crossPlatform,
   cupuleStones,
   coveredBasins,
-  addVillardOvenShelter,
   addVillardWoodShed,
-  addCoveredBasins,
   basin,
 } from "./heritage.js";
 export {
@@ -26,7 +24,6 @@ export {
 export { addSharedStonePorch, addStoneGable46 } from "./sharedPorch.js";
 export {
   addFarmAboveVillard,
-  addRoadsideBasin140,
   addVillardTrackShelter,
   addAboveD89bChalet,
   addLowerLaneWorkshop,
@@ -36,6 +33,9 @@ export {
   addVirageChalet,
 } from "./houses.js";
 export { addCouventFountain } from "./couventFountain.js";
+export { addCoveredBasins } from "./coveredBasins.js";
+export { addBlockBarn } from "./blockBarn.js";
+export { addLaneFountain } from "./laneFountain.js";
 export { addVirageBasin } from "./virageBasin.js";
 export { addStepChalet } from "./stepChalet.js";
 export { addFarmEnd } from "./farmEnd.js";

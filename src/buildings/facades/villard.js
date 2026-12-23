@@ -17,7 +17,7 @@ import { addLogShelters } from "../landmarks/logShelters.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, trampoline } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 40, 41, 42, 65, 82, 84, 88, 103, 105, 111, 117, 128, 130, 132, 135, 139, 155, 159, 160, 166]);
+const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 40, 41, 42, 65, 82, 84, 88, 103, 105, 111, 117, 128, 130, 132, 135, 155, 159, 160, 166]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -639,35 +639,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     const east=segment([-74.5,278.3],[-71.7,283.5],1);
     window(east,.29,-12.10,.73,.61,0x9d866a);
     window(edges[10],.52,-12.79,.62,.64,0x87765e,true);
-    break;
-  }
-  case 139: {
-    const { edges } = _site;
-    const front=segment([-39.5,264.0],[-35.2,261.9],-1),w=front.len;
-    const floor=-17.72;
-    fixtureBox(front,"paint",w*.46,-15.79,.027,.086,.21,.044,0x453f37);
-    fixtureBox(front,"timber",w*.58,-16.43,.036,.49,.17,.038,0x88745b);
-    const random=seedRandom(13986);
-    for(let row=0;row<6;row++){
-      const count=21-row%2;
-      for(let j=0;j<count;j++){
-        const u=.30+(w-.61)*(j+.5+row%2*.37)/count;
-        const y=floor+.16+row*.133+(random()-.5)*.07;
-        const d=.37+random()*.055;
-        beam("timber",front.at(u,y,.026),front.at(u,y,d),.12+random()*.071,
-          random()<.35?0x6d543d:0x866345,true);
-        beam("timber",front.at(u,y,d-.003),front.at(u,y,d+.008),.077+random()*.056,
-          random()<.46?0x9b7957:0xb3946c,true);
-      }
-    }
-    fixtureBox(front,"zinc",w*.50,floor+1.04,.26,w-.36,.055,.60,0x9f9c8b);
-    const west=edges.find(e=>e.normal[0]<-.7&&e.len>3);
-    if(west){
-      const sill=-17.6,top=-14.97,u=west.len*.48;
-      fixtureBox(west,"timber",u,(sill+top)*.5,.055,west.len*.96,top-sill+.5,.10,0x5d4a3e);
-      fixtureBox(west,"timber",u,-16.15,.111,west.len*.98,.13,.14,0x8a7f72);
-      for(const f of [.14,.83])fixtureBox(west,"timber",west.len*f,(sill+top)*.5,.105,.093,top-sill,.117,0x4a3c33);
-    }
     break;
   }
   case 117: {

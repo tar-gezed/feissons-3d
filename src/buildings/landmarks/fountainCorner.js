@@ -7,6 +7,7 @@ import { BOULDER_LINE } from "../../world/fountainCorner.js";
 import { getBuildingContext } from "../context.js";
 import { ball, beam, box, fixtureBox, groundPolygon, segment } from "../primitives.js";
 import { ripRap, rock } from "../stonework.js";
+import { stillWater, waterJet } from "../trough.js";
 
 const OLD_WOOD = 0x857a6a, GREY_WOOD = 0x9a9282;
 
@@ -32,7 +33,7 @@ function trough(x, z) {
     for (let k = 0; k < SIDES; k++) {
       const a = mix(from, to, k / SIDES), b = mix(from, to, (k + 1) / SIDES), m = (a + b) / 2, out = [Math.sin(m), Math.cos(m), 0];
       // The grain runs along the trunk.
-      const uv = (r) => [[a * r, s], [a * r, t], [b * r, t], [b * r, s]];
+      const uv = (r) => [[5 + a * r, 5 + s], [5 + a * r, 5 + t], [5 + b * r, 5 + t], [5 + b * r, 5 + s]]; // metres, not a box of 0 to 1
       facing(batches.timber, [at(s, a, R), at(t, a, R), at(t, b, R), at(s, b, R)], out, bark.clone().multiplyScalar(0.82 + 0.3 * noise(k * 2.3 + i)), uv(R));
       if (open) facing(batches.timber, [at(s, a, HOLLOW), at(t, a, HOLLOW), at(t, b, HOLLOW), at(s, b, HOLLOW)], out.map((v) => -v), inside, uv(HOLLOW));
     }
@@ -47,7 +48,7 @@ function trough(x, z) {
     const c = [x, y, z - LONG / 2 + s], tri = side > 0 ? [c, at(s, b, R), at(s, a, R)] : [c, at(s, a, R), at(s, b, R)];
     batches.logEnd.tri(...tri, color(tint), side > 0 ? [[0.5, 0.5], uv(b), uv(a)] : [[0.5, 0.5], uv(a), uv(b)]);
   }
-  box("water", x, y + 0.13, z + 0.05, 0.46, 0.02, 1.84, 0, 0x5f7f78);
+
   for (const s of [-0.85, 0.8]) rock(x, foot + 0.08, z + s, 0.62, 0.24, 0.3, 0.1, 0x8f897d);
   // Bent branch that carries the spout, on its pale stone.
   const head = z - LONG / 2 + 0.3, bend = [[0, 0.3], [0.02, 0.62], [0.1, 0.84], [0.3, 0.95]];
@@ -56,7 +57,8 @@ function trough(x, z) {
     beam("timber", [x, y + bend[i - 1][1], head + bend[i - 1][0]], [x, y + bend[i][1], head + bend[i][0]], 0.095 - i * 0.008, 0x8d7d68, true);
     ball("timber", x, y + bend[i][1], head + bend[i][0], 0.092 - i * 0.008, 0.092 - i * 0.008, 0.092 - i * 0.008, 0, 0x8d7d68);
   }
-  beam("water", [x, y + 0.93, head + 0.36], [x, y + 0.14, head + 0.38], 0.008, 0xbccbc6, true);
+  stillWater([[x - 0.23, y + 0.14, z - 0.87], [x + 0.23, y + 0.14, z - 0.87], [x + 0.23, y + 0.14, z + 0.97], [x - 0.23, y + 0.14, z + 0.97]], [x, head + 0.37]);
+  waterJet([x, y + 0.93, head + 0.37], [x, y + 0.14, head + 0.37], 0.008);
   box("paint", x - 0.345, y + 0.16, head + 0.02, 0.012, 0.07, 0.13, 0, 0x2f5fa0);
 }
 

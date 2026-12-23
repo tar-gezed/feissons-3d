@@ -1,15 +1,36 @@
 // Trough of a fountain in one block: leaning faces, rounded rim and corners, hollow with its floor and its water.
+import * as T from "three";
 import { color } from "../core/utils.js";
 import { getBuildingContext } from "./context.js";
+import { beam, box } from "./primitives.js";
 
 const TURN = 3; // facets of a corner
+// The one water of all basins: never a tint of its own (materials.js, `basinWater`).
+const STILL = [0.04, 0.044, 0.032], FALLING = [0.62, 0.66, 0.66], AWAY = 60;
+
+/** Level water in the outline `points` of the scene; `spout`: [x, z] where water falls into it, for its rings. */
+export function stillWater(points, spout = null) {
+  const { basin } = getBuildingContext().batches, tone = new T.Color(...STILL), uv = (p) => (spout ? [p[0] - spout[0], p[2] - spout[1]] : [AWAY, AWAY]);
+  for (let k = 1; k + 1 < points.length; k++) {
+    let three = [points[0], points[k], points[k + 1]];
+    const [a, b, c] = three;
+    if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0) three = [a, c, b];
+    basin.tri(...three, tone, three.map(uv));
+  }
+}
+
+/** Water falling from a spout to the surface. */
+export function waterJet(from, to, radius = 0.009) {
+  beam("basin", from, to, radius, new T.Color(...FALLING), true);
+}
 
 /**
  * `at(u, v, y)`: point of the scene from the length, the depth and the level. Outer size of the rim: `length` x `width`.
  * `lean`: how much narrower the foot is on each side. `water`: level of the water, null for a dry one. `corner`: radius.
+ * `spout`: [x, z] of the scene where water falls into it.
  * `joined`: ends set against another trough, square and upright.
  */
-export function trough(at, { length, width, top, foot, wall = 0.12, lean = 0.05, floor = null, water = null, corner = 0.05, joined = [false, false], material = "plaster", shade, inside = shade, tint = 0x748980 }) {
+export function trough(at, { length, width, top, foot, wall = 0.12, lean = 0.05, floor = null, water = null, corner = 0.05, joined = [false, false], material = "plaster", shade, inside = shade, spout = null }) {
   const { batches } = getBuildingContext(), low = floor ?? top - 0.45, soft = Math.min(0.035, wall * 0.3);
   /** Outline of the block, `inset` metres inside the rim, at the level `y`. */
   const ring = (inset, y) => {
@@ -48,7 +69,7 @@ export function trough(at, { length, width, top, foot, wall = 0.12, lean = 0.05,
   const hollow = ring(wall + 0.03, low);
   band(rim.at(-1), hollow, inner);
   lid(hollow, batches[material], inner);
-  if (water !== null) lid(ring(wall + 0.03 * (top - water) / (top - low), water), batches.water, color(tint));
+  if (water !== null) stillWater(ring(wall + 0.03 * (top - water) / (top - low), water).map(point), spout);
 }
 
 /** Slab cast on the ground: `at(u, v, y)`, its outline in (u, v), the level of its top `level(u, v)` and `low` under its open edges. */
@@ -66,5 +87,14 @@ export function castSlab(at, outline, level, low, shade, open = outline.length) 
     const four = [at(p[0], p[1], low), at(q[0], q[1], low), top(q), top(p)], uv = [[0, 0], [long, 0], [long, 0.3], [0, 0.3]];
     if (!up) { four.reverse(); uv.reverse(); }
     plaster.quad(...four, tone, uv);
+  }
+}
+
+/** Cast grating of a drain, flush with the slab. */
+export function drainGrate(x, y, z, yaw) {
+  const across = [Math.sin(yaw), Math.cos(yaw)];
+  for (let k = 0; k < 7; k++) {
+    const d = -0.135 + k * 0.045;
+    box("paint", x + across[0] * d, y + 0.006, z + across[1] * d, 0.42, 0.02, 0.024, yaw, 0x4a3b32);
   }
 }

@@ -13,7 +13,8 @@ import { addCellarRuin } from "./cellarRuin.js";
 import { addChurch } from "./church.js";
 import { addChapels } from "./chapels.js";
 import { addCivicCampus, addVillageHall } from "./civic.js";
-import { addCoveredBasins, basin, crossPlatform, cupuleStones } from "./heritage.js";
+import { basin, crossPlatform, cupuleStones } from "./heritage.js";
+import { addCoveredBasins } from "./coveredBasins.js";
 import { addGardenFences } from "./fences.js";
 import { addShrubs } from "./planting.js";
 import { addLodgingFronts, addPhotoVerifiedBuildings } from "./lodging.js";
@@ -362,7 +363,7 @@ export function addFixtures(sites, ctx = null) {
   const drawnBasins=[[84.08,-31.06,1],[-48.17,-54.59,1],[-70.44,20.45,.45],[-42.14,262.06,.45],[-96.95,261.5,2]];
   for(const [kind,x,z] of geo.fixtures){
     const y=ground(x,z);
-    if(kind==="water"&&!drawnBasins.some(([px,pz,r])=>Math.hypot(x-px,z-pz)<=r))basin(x, z, kind, ctx);
+    if(kind==="water"&&!drawnBasins.some(([px,pz,r])=>Math.hypot(x-px,z-pz)<=r))basin(x, z, ctx);
     if(kind==="bench")benchAt(x,z,.34,y);
     if(kind==="guide"){
       box("timber",x,y+.90,z,.123,1.90,.126,.3,0x785c38);

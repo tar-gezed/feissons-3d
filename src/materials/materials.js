@@ -225,25 +225,31 @@ const mirror = (key) => ({
   lightsEnd: mirrorLightsEnd,
 });
 
-// Rivers keep their plain water. In the basins of the village: dark clear water, faint ripples, and what stands around.
+// One water for every basin, fountain and wash-house (material "basin", poured by buildings/trough.js): dark, clear, its
+// bottom showing through, faint ripples, rings around the spout, and what stands around mirrored from the stored views.
+// Streams and rivers follow the ground: they keep the material "water".
+export const waterTime = { value: 0 };
 const basinWater = {
   key: "stationary water, basins",
+  defines: { USE_UV: "" },
   vertex: viewVertex,
   transform: viewTransform,
-  uniforms: { uMirror: mirrorUniform, ...viewUniforms },
-  declarations: glslNoise + "\nuniform samplerCube uMirror;" + viewGLSL,
-  fragment: `float facets=fbm2(vec2(vWorld.x*.36+vWorld.z*.91,vWorld.z*1.2));
-diffuseColor.rgb*=mix(.71,1.33,facets);`,
-  // The tint of the river does not suit a trough: its water shows the bottom, brown green, and what falls is white.
-  colorFragment: "bool bStill=inverseTransformDirection(normalize(vNormal),viewMatrix).y>.7;if(vView.w<-.5)diffuseColor.rgb=bStill?vec3(.040,.044,.032)*(.8+.4*n2(vWorld.xz*3.)):vec3(.62,.66,.66);",
+  uniforms: { uMirror: mirrorUniform, uWaterTime: waterTime, ...viewUniforms },
+  declarations: glslNoise + "\nuniform samplerCube uMirror;uniform float uWaterTime;" + viewGLSL,
+  colorFragment: "bool bStill=inverseTransformDirection(normalize(vNormal),viewMatrix).y>.7;float bFrom=length(vUv);if(bStill)diffuseColor.rgb=mix(diffuseColor.rgb*(.8+.4*n2(vWorld.xz*3.)),vec3(.42,.46,.46),.55*smoothstep(.075,.015,bFrom)*smoothstep(.35,.7,n2(vWorld.xz*70.+uWaterTime*vec2(5.,-4.))));",
+  // `vUv`: metres from the point where the water falls.
   lightsEnd: `
-if(vView.w<-.5&&!bStill)diffuseColor.a=.38;
-if(vView.w<-.5&&bStill){
-  vec2 wP=vWorld.xz*9.;
-  vec3 wN=normalize(vec3((n2(wP+vec2(.4,0.))-n2(wP-vec2(.4,0.)))*.035,1.,(n2(wP+vec2(0.,.4))-n2(wP-vec2(0.,.4)))*.035));
+if(!bStill)diffuseColor.a=.38;
+else{
+  vec2 wP=vWorld.xz*9.+uWaterTime*vec2(.21,.13);
+  float wPhase=bFrom*52.-uWaterTime*8.;
+  vec2 wSlope=vec2(n2(wP+vec2(.4,0.))-n2(wP-vec2(.4,0.)),n2(wP+vec2(0.,.4))-n2(wP-vec2(0.,.4)))*.035;
+  wSlope+=vUv/max(bFrom,.001)*cos(wPhase)*.085*exp(-bFrom*3.6)*smoothstep(.01,.06,bFrom)*(1.-smoothstep(.7,2.2,fwidth(wPhase)));
+  vec3 wN=normalize(vec3(wSlope.x,1.,wSlope.y));
   vec3 wV=inverseTransformDirection(geometryViewDir,viewMatrix),wR=reflect(-wV,wN);
   float wF=.02+.98*pow(1.-saturate(dot(wN,wV)),5.);
-  vec4 wSeen=viewSeen(wR,vec3(0.,1.,0.));
+  // Without a view of its own (far fountain): the sky and the mountains.
+  vec4 wSeen=vView.w<-.5?viewSeen(wR,vec3(0.,1.,0.)):vec4(0.,0.,0.,1.);
   vec3 wLight=mix(wSeen.rgb,min(textureCube(uMirror,wR).rgb,vec3(4.)),smoothstep(.95,.985,wSeen.a));
   diffuseColor.a=mix(.66,1.,wF);
   reflectedLight.indirectSpecular=mix(wLight,vec3(dot(wLight,vec3(.33))),.45)*wF*1.3/diffuseColor.a;
@@ -970,8 +976,11 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
         key: "stationary water",
         declarations: glslNoise,
         fragment: "float facets=fbm2(vec2(vWorld.x*.36+vWorld.z*.91,vWorld.z*1.2)); diffuseColor.rgb*=mix(.71,1.33,facets);",
-        ...(quality.groundLayers && basinWater),
       }
+    ),
+    basin: physical(
+      { color: 0xffffff, roughness: 0.16, metalness: 0, transparent: true, opacity: 0.74, side: T.DoubleSide, vertexColors: true },
+      quality.groundLayers ? basinWater : { key: "basins, plain" }
     ),
   };
 }

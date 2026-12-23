@@ -1,6 +1,7 @@
 import * as T from "three";
+import { trough, waterJet } from "../trough.js";
 import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
-import { ball, beam, benchAt, bottomTri, box, facadePanel, fixtureBox, pottedFlowers, groundPolygon, rectEdge, segment, topTri, windowFrame } from "../primitives.js";
+import { ball, beam, benchAt, bottomTri, box, facadePanel, fixtureBox, groundPolygon, rectEdge, segment, topTri } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { getBuildingContext } from "../context.js";
 
@@ -309,89 +310,6 @@ import { coveredBasins } from "./ids.js";
 
 export { coveredBasins };
 
-export function addVillardOvenShelter(context = null) {
-  const { batches } = getBuildingContext(context);
-  // Bread oven shelter of Le Villard (BD TOPO BATIMENT0000000216583930), rebuilt as one coherent
-  // timber building: the BD TOPO roof put its ridge 1.4 m from one eave and 2.8 m from the other, and
-  // the generic frame, sized from it, left beams sticking out of the roof (owner's review). Here: the
-  // oriented rectangle of the footprint (7.13 x 4.16 m, ridge along it), a symmetric gable on five
-  // posts, open on the road between u = 0.4 and 5.0, boarded elsewhere; inside, the masonry bread
-  // oven against the back wall and the concrete table with its planks (WP0ws, 7DNfy9, VDHGHQ,
-  // Oct. 2024; PCRS 5 cm: rusted north slope, silver south slope).
-  const o=[-47.52,263.48],d=[.898,-.439];
-  const L=segment(o,[o[0]+d[0],o[1]+d[1]],-1),P=(u,y,v)=>L.at(u,y,v),xz=p=>[p[0],p[2]];
-  const U1=7.13,VN=-2.79,VS=1.37,VR=(VN+VS)/2,floor=-17.5,eave=-15.45,ridge=-14.35;
-  const slope=(ridge-eave)/(VS-VR),roofY=v=>ridge-Math.abs(v-VR)*slope;
-  const oak=0x6a5038,board=color(0x7a6450),grey=0x8f8b81;
-  const edge=(v,a=0,b=U1)=>segment(xz(P(a,0,v)),xz(P(b,0,v)),-1);
-  const across=u=>segment(xz(P(u,0,VS)),xz(P(u,0,VN)),1);
-  // Concrete floor slab, its front face down to the road.
-  fixtureBox(L,"plaster",U1/2,floor-.3,VR,U1+.1,.64,VS-VN+.1,0x8f8a7f);
-  // Frame: posts, braces on the open front, wall plates, tie beams, king posts, ridge and purlins.
-  for(const [u,v] of [[.12,VS-.12],[2.55,VS-.12],[5.0,VS-.12],[U1-.12,VS-.12],[.12,VN+.12],[U1-.12,VN+.12]])
-    fixtureBox(L,"timber",u,(floor+eave-.12)/2,v,.18,eave-.12-floor,.18,oak);
-  for(const [u,s] of [[.12,1],[2.55,-1],[2.55,1],[5.0,-1]])
-    beam("timber",P(u,eave-.85,VS-.12),P(u+s*.75,eave-.21,VS-.12),.09,oak);
-  for(const v of [VS-.12,VN+.12])fixtureBox(L,"timber",U1/2,eave-.21,v,U1,.18,.16,oak);
-  for(const u of [.12,U1-.12]){
-    fixtureBox(L,"timber",u,eave-.21,VR,.16,.18,VS-VN-.1,oak);
-    fixtureBox(L,"timber",u,(eave-.12+ridge-.17)/2,VR,.14,ridge-.17-eave+.12,.14,oak);
-  }
-  fixtureBox(L,"timber",U1/2,ridge-.17,VR,U1+.5,.16,.14,oak);
-  for(const v of [(VR+VS)/2,(VR+VN)/2])fixtureBox(L,"timber",U1/2,roofY(v)-.15,v,U1+.5,.12,.12,oak);
-  // Roof: rusted north slope, silver south slope, boarded underside, eave and verge boards.
-  const og=.35,oh=.45;
-  for(const [v0,v1,mat,shade] of [[VN-oh,VR,"rustedZinc",0x9b6a4c],[VR,VS+oh,"zinc",0xb8bbb3]]){
-    const q=[P(-og,roofY(v0)+.03,v0),P(U1+og,roofY(v0)+.03,v0),P(U1+og,roofY(v1)+.03,v1),P(-og,roofY(v1)+.03,v1)];
-    const uv=q.map(([x,,z])=>[x*.42,z*.39]);
-    topTri(batches[mat],q[0],q[1],q[2],color(shade),[uv[0],uv[1],uv[2]]);
-    topTri(batches[mat],q[0],q[2],q[3],color(shade),[uv[0],uv[2],uv[3]]);
-    const w=q.map(p=>[p[0],p[1]-.06,p[2]]);
-    bottomTri(batches.timber,w[0],w[1],w[2],color(0x8a7258),[uv[0],uv[1],uv[2]]);
-    bottomTri(batches.timber,w[0],w[2],w[3],color(0x8a7258),[uv[0],uv[2],uv[3]]);
-  }
-  for(const v of [VN-oh,VS+oh])beam("timber",P(-og,roofY(v)-.02,v),P(U1+og,roofY(v)-.02,v),.07,oak);
-  for(const u of [-og,U1+og])for(const v of [VN-oh,VS+oh])beam("timber",P(u,roofY(v)-.02,v),P(u,ridge-.02,VR),.07,oak);
-  // Walls: boards on a low rubble base; back wall, both gable ends (with their gable triangles) and
-  // the closed east bay of the road front.
-  const wall=(e,a,b,topA,topB)=>{
-    facadePanel(e,"stone",a,b,floor-.3,floor-.3,floor+.45,floor+.45,color(0x9d978a));
-    facadePanel(e,"timber",a,b,floor+.45,floor+.45,topA,topB,board);
-    const inE=segment(e.b,e.a,e.normal[0]*e.along[1]-e.normal[1]*e.along[0]>0?1:-1);
-    const ia=e.len-b,ib=e.len-a;
-    facadePanel(inE,"stone",ia,ib,floor-.3,floor-.3,floor+.45,floor+.45,color(0x9d978a),.03);
-    facadePanel(inE,"timber",ia,ib,floor+.45,floor+.45,topB,topA,board,.03);
-  };
-  wall(edge(VN+.02),0,U1,eave-.12,eave-.12);
-  // The west end is open under its boarded gable (VDHGHQ); the east end is closed.
-  for(const u of [.02,U1-.02]){
-    const e=across(u),h=VS-VR;
-    const inE=segment(e.b,e.a,e.normal[0]*e.along[1]-e.normal[1]*e.along[0]>0?1:-1);
-    if(u>1)wall(e,0,e.len,eave-.12,eave-.12);
-    facadePanel(e,"timber",0,h,eave-.12,eave-.12,eave-.12,ridge-.2,board);
-    facadePanel(e,"timber",h,e.len,eave-.12,eave-.12,ridge-.2,eave-.12,board);
-    facadePanel(inE,"timber",e.len-h,e.len,eave-.12,eave-.12,ridge-.2,eave-.12,board,.03);
-    facadePanel(inE,"timber",0,e.len-h,eave-.12,eave-.12,eave-.12,ridge-.2,board,.03);
-  }
-  const bay=edge(VS-.02);
-  wall(bay,5.0,U1,eave-.12,eave-.12);
-  windowFrame(bay,6.2,floor+1.55,.55,.5,color(0x5a4a3a),false);
-  fixtureBox(bay,"paint",5.6,floor+1.45,.04,.42,.52,.015,0xeeeae0);
-  // Bread oven against the back wall: rendered masonry block with its dark mouth and a stone top.
-  fixtureBox(L,"plaster",3.7,floor+.6,VN+.75,2.1,1.2,1.3,0x8e8a82);
-  fixtureBox(L,"stone",3.7,floor+1.26,VN+.75,2.2,.12,1.4,0x7b7770);
-  fixtureBox(L,"paint",3.7,floor+.78,VN+1.41,.55,.42,.02,0x1c1a18);
-  // Concrete table in front of it, planks laid on top.
-  fixtureBox(L,"plaster",2.5,floor+.38,.05,2.6,.76,1.3,grey);
-  for(let k=0;k<4;k++)fixtureBox(L,"timber",2.5,floor+.785,-.5+k*.33,2.5,.035,.3,0x8c7a62);
-  // "CHALET de la YODINE" arrow sign with its "1 Km" plate and red plate on the west front post.
-  const S=segment(xz(P(-1,0,VS+.01)),xz(P(1,0,VS+.01)),-1);
-  // At 1.6 m, below the eave overhang (which is 1.8 m above the slab at the post).
-  signBoard("yodineArrow",S,.92,floor+1.62,.04,{rear:0x6b3a26});
-  signBoard("oneKilometre",S,1.12,floor+1.43,.04,{thick:.012});
-  signBoard("noEntry",S,1.12,floor+1.22,.04);
-}
-
 // Woodshed 44 beside the Villard oven shelter (BD TOPO BATIMENT0000000216583933), rebuilt as one designed
 // lean-to. The BD TOPO footprint lies 2 m north of it, under the walnut tree; the Savoie PCRS 5 cm and
 // Street View VDHGHQ / WP0wsJ (Oct. 2024) put it on the road edge, dug into the bank: an open west bay
@@ -596,139 +514,13 @@ export function addVillardWoodShed(context = null) {
   });
 }
 
-export function addCoveredBasins(context = null) {
-  addVillardOvenShelter(context);
-  addCouventWashhouse(context);
-}
-
-/** Wash-house 85. */
-function addCouventWashhouse(context) {
-  const { batches, ground } = getBuildingContext(context);
-  // Lavoir on the D89B at the foot of the Route du Couvent (Street View "Water Tap", Oct. 2024):
-  // a U of white rendered walls under a timber gable roof. The back wall rises to the tie beam;
-  // the side walls slope from about 0.8 m at the road up to the tie beam at the back, and the two
-  // front posts stand on them. A long grey stone trough lies against the back wall, a white pillar
-  // with a flower pot beside it, the tap above its right end; concrete floor a step above the road.
-  // The LiDAR ground rose 1-2 m inside the shelter (interpolated under the roof): terrainEdits
-  // cuts it to the floor level.
-  const front=segment([-71.5,23.7],[-67.3,19.3],-1),w=front.len;
-  const at=front.at,floor=54.34,header=56.36,back=-2.45,oak=0xa37b58;
-  const pale=0xe7e4da,white=color(pale);
-  const plasterUv=(p,q)=>[p*.44,q*.39];
-  fixtureBox(front,"plaster",w*.50,floor-.07,-1.27,w-.24,.22,2.60,0xc9c6bb);
-  fixtureBox(front,"iron",w*.50,floor+.045,-.30,.62,.012,.22,0x4b4d4a);
-  // Sloping side walls, 0.26 m thick: inner and outer faces, sloped cap, front end.
-  const sideWall=(u,thick)=>{
-    const lo=floor+.03,t0=floor+.80,t1=header-.02,k=thick/2;
-    const P=(du,y,d)=>at(u+du,y,d);
-    for(const du of [-k,k]){
-      const q=[P(du,lo,0),P(du,lo,back),P(du,t1,back),P(du,t0,0)];
-      const uvs=[plasterUv(0,lo),plasterUv(2.45,lo),plasterUv(2.45,t1),plasterUv(0,t0)];
-      if(du<0){q.reverse();uvs.reverse();}
-      batches.plaster.quad(...q,white,uvs);
-    }
-    batches.plaster.quad(P(-k,t0,0),P(k,t0,0),P(k,t1,back),P(-k,t1,back),color(0xeeebe2),
-      [plasterUv(0,0),plasterUv(thick,0),plasterUv(thick,2.6),plasterUv(0,2.6)]);
-    batches.plaster.quad(P(-k,lo,0),P(k,lo,0),P(k,t0,0),P(-k,t0,0),white,
-      [plasterUv(0,lo),plasterUv(thick,lo),plasterUv(thick,t0),plasterUv(0,t0)]);
-  };
-  const sideA=.30,sideB=w-.30;
-  sideWall(sideA,.26);sideWall(sideB,.26);
-  fixtureBox(front,"plaster",w*.50,(floor+header)*.5,back,w-.60+.26,header-floor,.26,pale);
-  // Timber frame: posts on the side walls, braces, tie beam, wall plates, king post.
-  const postD=-.36,postFoot=floor+.80+(header-.02-floor-.80)*(-postD/-back);
-  for(const u of [sideA,sideB]){
-    fixtureBox(front,"timber",u,(postFoot+header)*.5,postD,.16,header-postFoot,.17,oak);
-    beam("timber",at(u,mix(postFoot,header,.38),postD),at(u+(u<w*.5?.78:-.78),header-.05,postD),.10,oak);
-    beam("timber",at(u,header+.06,postD+.12),at(u,header+.06,back),.13,0xa07856);
-  }
-  beam("timber",at(w*.035,header,postD+.04),at(w*.965,header,postD+.04),.20,0xa07856);
-  beam("timber",at(w*.50,header+.08,postD+.04),at(w*.50,57.32,postD+.04),.15,oak);
-  const eave=56.56,ridge=57.55;
-  const roofY=f=>mix(ridge,eave,Math.abs(f-.50)*2);
-  // Charcoal ribbed sheet with its pale edge trim, and the planks under it (85:0, 85:1).
-  const roofAt=(f,d,lift=.02)=>at(w*f,roofY(f)+lift,d),lip=.36,tail=back-.92;
-  for(const [a,b] of [[-.04,.50],[.50,1.04]]){
-    const top=[roofAt(a,lip),roofAt(b,lip),roofAt(b,tail),roofAt(a,tail)],sheetUv=([x,y,z])=>[(x+z)*.22,y*.69];
-    topTri(batches.slate,top[0],top[1],top[2],color(0x4f5558),top.slice(0,3).map(sheetUv));
-    topTri(batches.slate,top[0],top[2],top[3],color(0x4f5558),[top[0],top[2],top[3]].map(sheetUv));
-    const under=top.map(([x,y,z])=>[x,y-.06,z]);
-    bottomTri(batches.timber,under[0],under[1],under[2],color(0xa77b55),under.slice(0,3).map(([x,,z])=>[x*.53,z*.37]));
-    bottomTri(batches.timber,under[0],under[2],under[3],color(0xa77b55),[under[0],under[2],under[3]].map(([x,,z])=>[x*.53,z*.37]));
-    for(const d of [lip,tail])beam("zinc",roofAt(a,d,-.04),roofAt(b,d,-.04),.04,0x9aa3a4,false,.15);
-    const eaveF=a<.4?a:b;
-    beam("zinc",roofAt(eaveF,lip,-.03),roofAt(eaveF,tail,-.03),.05,0x7b8588,false,.1);
-  }
-  for(const [a,b] of [[.03,.50],[.50,.97]]){
-    beam("timber",at(w*a,roofY(a)-.15,.06),at(w*b,roofY(b)-.15,.06),.13,0xa77b55);
-    beam("timber",at(w*mix(a,b,.5),roofY(mix(a,b,.5))-.24,postD),at(w*mix(a,b,.5),roofY(mix(a,b,.5))-.24,back),.12,0x9b7655);
-  }
-  for(const f of [.06,.20,.35,.50,.65,.80,.94]){
-    const u=w*f;
-    beam("timber",at(u,roofY(f)-.10,.10),at(u,roofY(f)-.10,back-.20),.085,0x9b7655);
-  }
-  // Back gable above the wall: boarded, under the roof planks.
-  for(const [a,b] of [[.04,.50],[.50,.96]]){
-    facadePanel(front,"timber",w*a,w*b,header+.10,header+.10,roofY(a)-.18,roofY(b)-.18,color(0x9d7a58),back+.02);
-  }
-  // Grey stone trough against the back wall.
-  const tw=2.92,tc=w*.45,td=-1.93,tDepth=.74,tTop=floor+.64,stoneShade=0x8f8e88;
-  fixtureBox(front,"plaster",tc,floor+.12,td,tw,.20,tDepth,0x84837d);
-  for(const s of [-1,1]){
-    fixtureBox(front,"plaster",tc,(floor+.2+tTop)*.5,td+s*(tDepth/2-.06),tw,tTop-floor-.2,.12,stoneShade);
-    fixtureBox(front,"plaster",tc+s*(tw/2-.06),(floor+.2+tTop)*.5,td,.12,tTop-floor-.2,tDepth-.02,stoneShade);
-  }
-  fixtureBox(front,"water",tc,tTop-.10,td,tw-.24,.015,tDepth-.24,0x7f938c);
-  for(const s of [-.32,.30])fixtureBox(front,"iron",tc+s*tw,floor+.34,td+tDepth/2+.005,.05,.05,.03,0x55534d);
-  // White pillar with a flower pot, tap above the right end of the trough.
-  const pillar=w*.78;
-  fixtureBox(front,"plaster",pillar,floor+.50,-1.86,.46,1.00,.50,pale);
-  box("paint",...at(pillar,floor+1.11,-1.86),.32,.22,.28,front.yaw,0xd9d6cc);
-  {const [x,y,z]=at(pillar,floor+1.26,-1.86);pottedFlowers(x,y,z,.19,[0xd2464a,0xf0e4d0]);}
-  const spout=w*.64;
-  beam("iron",at(spout,floor+.92,back+.13),at(spout,floor+.92,td+.05),.022,0x767e76,true);
-  beam("water",at(spout,floor+.90,td+.06),at(spout,tTop-.09,td+.06),.008,0xaabcb3,true);
-  // "EAU POTABLE" plaque on the inner face of the right wall.
-  const xz=p=>[p[0],p[2]],rightWall=segment(xz(at(sideB-.14,0,-.55)),xz(at(sideB-.14,0,-1.65)),1);
-  fixtureBox(rightWall,"timber",.55,floor+1.42,.006,.40,.26,.025,0x8d6b50);
-  for(const f of [.35,.69]){
-    const [x,,z]=at(w*f,0,postD+.12);
-    beam("iron",[x,header-.11,z],[x,header-.71,z],.012,0x626854,true);
-    box("paint",x,header-.76,z,.18,.19,.165,front.yaw,0x4f8a78);
-    pottedFlowers(x,header-.62,z,.17,[0xd24a4e,0xe2607a]);
-  }
-  // Low dry-stone walls flanking the shelter on the road side.
-  const flank=segment(xz(at(w+.02,0,-.12)),xz(at(w+1.75,0,-.55)),1);
-  for(let j=0;j<4;j++){
-    const u=flank.len*(j+.5)/4,[x,,z]=flank.at(u,0,0),g=ground(x,z);
-    fixtureBox(flank,"stone",u,(Math.min(g,floor)-.25+Math.max(g+.45,floor+.72))*.5,-.22,flank.len/4+.02,Math.max(g+.45,floor+.72)-Math.min(g,floor)+.25,.46,0xaaa596);
-  }
-  const retaining=segment([-74.35,24.39],[-71.04,22.91],-1);
-  const [gX,,gZ]=retaining.at(0,0),[hX,,hZ]=retaining.at(retaining.len,0);
-  facadePanel(retaining,"stone",0,retaining.len,ground(gX,gZ)-.13,ground(hX,hZ)-.17,55.77,55.19,color(0xa8a898));
-  const railLine=segment([-75.22,20.83],[-70.21,15.88],-1);
-  const grade=u=>{const [x,,z]=railLine.at(u,0);return ground(x,z);};
-  for(let i=0;i<=4;i++){
-    const u=railLine.len*i/4,y=grade(u);
-    beam("timber",railLine.at(u,y-.09),railLine.at(u,y+.82),.091,0xa19881,true);
-    if(!i)continue;
-    const v=railLine.len*(i-1)/4;
-    for(const h of [.39,.73])beam("timber",railLine.at(v,grade(v)+h),railLine.at(u,y+h),.073,0xa19881,true);
-  }
-}
-
-export function basin(x, z, kind, context = null) {
-  const { ground } = getBuildingContext(context);
-  const h=ground(x,z);
-  const yaw=.12;
-  box("stone",x,h+.30,z,1.57,.51,.70,yaw,0x9e9789);
-  const e=rectEdge(x,z,1.57,yaw);
-  for(const side of [-1,1]){
-    fixtureBox(e,"stone",.785,h+.60,side*.30,1.57,.16,.16,0xb0a897);
-    fixtureBox(e,"stone",.785+side*.72,h+.60,0,.14,.16,.71,0xa8a291);
-  }
-  fixtureBox(e,"water",.785,h+.574,0,1.32,.024,.46,0x79978b);
-  fixtureBox(e,"stone",.77,h+.57,-.45,.32,1.13,.35,0xb1a897);
-  beam("iron",e.at(.77,h+.91,-.35),e.at(.77,h+.91,-.10),.028,0x696b5d,true);
-  beam("water",e.at(.77,h+.90,-.105),e.at(.77,h+.59,-.102),.013,0xabbcb1,true);
+/** Fountain that no photograph shows: stone trough on a rubble base, spout on a post of larch, as in the pastures around. */
+export function basin(x, z, context = null) {
+  const { ground } = getBuildingContext(context), yaw = 0.12, low = ground(x, z), rim = low + 0.62, [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const at = (u, v, y) => [x + c * (u - 1.1) + s * (v - 0.36), y, z - s * (u - 1.1) + c * (v - 0.36)];
+  box("stone", x, low + 0.05, z, 1.86, 0.36, 0.6, yaw, 0x8d8a82);
+  trough(at, { length: 2.2, width: 0.72, top: rim, foot: low + 0.22, wall: 0.11, lean: 0.05, floor: rim - 0.3, water: rim - 0.07, spout: [at(1.1, 0.42)[0], at(1.1, 0.42)[2]], shade: 0x8f8c82, inside: 0x4c4b3c });
+  beam("timber", at(1.1, 0.88, low - 0.3), at(1.12, 0.88, low + 1.18), 0.085, 0x9a8a72, true);
+  beam("paint", at(1.11, 0.9, low + 0.98), at(1.1, 0.42, low + 0.94), 0.022, 0x6a4a38, true);
+  waterJet(at(1.1, 0.42, low + 0.92), at(1.1, 0.42, rim - 0.07));
 }

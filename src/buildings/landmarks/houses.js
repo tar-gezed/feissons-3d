@@ -112,68 +112,6 @@ export function addFarmAboveVillard(ctx = null) {
   }
 }
 
-export function addRoadsideBasin140(ctx = null) {
-  const { batches, ground } = getBuildingContext(ctx);
-  // The footprint is IGN BD TOPO; the open south face, basins, gate and metal roof
-  // are resolved by the 2024 Street View panoramas I0BsssgAAj and cxVDCIrfwNDD.
-  const front=segment([4.00,75.80],[-1.90,72.70],1),span=front.len;
-  const at=(u,y,d)=>front.at(u,y,d);
-  const floor=u=>{const [x,,z]=at(u,0,.66);return ground(x,z)+.17;};
-  const eave=u=>37.82+.30*u/span,ridge=u=>eave(u)+.43;
-  const roofPoint=(u,d,y)=>at(u,y,d);
-  // The pale swept concrete apron ends at the darker tarmac of the lane.
-  for(const [near,far,low,high] of [[.53,-1.24,eave,ridge],[-1.24,-2.93,ridge,eave]]){
-    const a=roofPoint(-.42,near,low(-.42)),b=roofPoint(span+.42,near,low(span+.42));
-    const c=roofPoint(span+.42,far,high(span+.42)),d=roofPoint(-.42,far,high(-.42));
-    const tint=color(0xb2b8b3);
-    topTri(batches.zinc,a,b,c,tint,[[0,0],[span*.45,0],[span*.45,1.1]]);
-    topTri(batches.zinc,a,c,d,tint,[[0,0],[span*.45,1.1],[0,1.1]]);
-    const u0=a,u1=b,w=q=>[q[0],q[1]-.09,q[2]],uShade=color(0x76695a);
-    bottomTri(batches.timber,w(u0),w(u1),w(c),uShade,[[0,0],[span*.45,0],[span*.45,1.1]]);
-    bottomTri(batches.timber,w(u0),w(c),w(d),uShade,[[0,0],[span*.45,1.1],[0,1.1]]);
-    const mx=(a[0]+b[0]+c[0]+d[0])*.25,mz=(a[2]+b[2]+c[2]+d[2])*.25;
-    for(const [p,q] of [[a,b],[b,c],[c,d],[d,a]]){
-      const nx=q[2]-p[2],nz=-(q[0]-p[0]),cx=(p[0]+q[0])*.5-mx,cz=(p[2]+q[2])*.5-mz;
-      if(nx*cx+nz*cz<0)batches.zinc.quad(q,p,w(p),w(q),tint);
-      else batches.zinc.quad(p,q,w(q),w(p),tint);
-    }
-  }
-  beam("zinc",at(-.42,eave(-.42)-.06,.56),at(span+.42,eave(span+.42)-.06,.56),.104,0xb7c2c0);
-  beam("zinc",at(-.42,ridge(-.42)+.03,-1.24),at(span+.42,ridge(span+.42)+.03,-1.24),.075,0xc1c8c3);
-  for(const u of [.22,span-.22]){
-    beam("timber",at(u,floor(u)-.10,-.08),at(u,eave(u)-.05,-.08),.17,0x746754,true);
-    beam("timber",at(u,floor(u)+.85,-2.24),at(u,eave(u)-.09,-2.24),.16,0x746754,true);
-    beam("timber",at(u,floor(u)+1.32,-.08),at(u+(u<span/2?.55:-.55),eave(u)-.08,-.08),.105,0x8c7961);
-    beam("timber",at(u,eave(u)-.13,.29),at(u,ridge(u)-.14,-1.24),.095,0x82715c);
-    beam("timber",at(u,ridge(u)-.14,-1.24),at(u,eave(u)-.14,-2.65),.095,0x82715c);
-  }
-  beam("zinc",at(.22,eave(.22)-.10,.55),at(.22,floor(.22)+.08,.55),.060,0xaab6b5,true);
-  facadePanel(front,"stone",.12,span-.12,floor(.12)-.12,floor(span-.12)-.12,
-    floor(.12)+1.12,floor(span-.12)+1.12,color(0xaaa99e),-2.30);
-  facadePanel(front,"timber",span*.50,span-.10,floor(span*.50)+1.10,floor(span-.10)+1.10,
-    eave(span*.50)-.15,eave(span-.10)-.15,color(0x776b59),-2.32);
-  for(let i=0;i<11;i++){
-    const u=span*(.18+i*.068),[x,,z]=at(u,0,-2.32);
-    ball("hedge",x,floor(u)+1.38+(i%3)*.14,z,.49+(i%2)*.10,.43+(i%4)*.07,.09,0,i%2?0x374b34:0x435439);
-  }
-  const mid=span*.47,basinY=floor(mid)+.26,basinW=span*.55;
-  fixtureBox(front,"stone",mid,basinY-.16,-.83,basinW,.20,.90,0xd4d1c6);
-  fixtureBox(front,"stone",mid,basinY+.09,-.39,basinW,.45,.15,0xc9c8bc);
-  fixtureBox(front,"stone",mid,basinY+.09,-1.27,basinW,.45,.15,0xc9c8bc);
-  for(const side of [-1,1])fixtureBox(front,"stone",mid+side*basinW*.48,basinY+.09,-.83,.16,.45,.92,0xc9c8bc);
-  fixtureBox(front,"stone",mid,basinY+.25,-.83,basinW-.22,.018,.69,0x343c37);
-  for(const u of [span*.16,span*.78]){
-    beam("iron",at(u,floor(u)+1.11,-2.14),at(u,floor(u)+1.11,-.93),.024,0x717974,true);
-    beam("water",at(u,floor(u)+1.09,-.93),at(u,basinY+.27,-.93),.009,0xa7b8aa,true);
-  }
-  const gate=span*.88,gateFloor=floor(gate);
-  for(const u of [span*.78,span-.12])fixtureBox(front,"stone",u,gateFloor+.58,.24,.22,1.22,.27,0xc8c6ba);
-  fixtureBox(front,"timber",span*.89,gateFloor+.42,.29,span*.18,.67,.035,0x5b4b3b);
-  fixtureBox(front,"plaster",span*.78,gateFloor+.75,.41,.145,.44,.025,0x97533f);
-  for(const h of [.14,1.07])beam("iron",at(span*.80,gateFloor+h,.29),at(span-.13,gateFloor+h,.29),.042,0xa2a6a0);
-  for(const [a,b] of [[.80,.98],[.98,.80]])beam("iron",at(span*a,gateFloor+.13,.30),at(span*b,gateFloor+1.05,.30),.027,0xb1b4ad);
-}
-
 export function addVillardTrackShelter(ctx = null) {
   const { batches, ground } = getBuildingContext(ctx);
   // PCRS eaves and the three distinct IGN LiDAR HD roof planes, in the scene frame.

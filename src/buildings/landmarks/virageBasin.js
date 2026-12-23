@@ -6,7 +6,7 @@ import { beside, WALL_FACE, WALL_WIDTH } from "../../world/virageBasin.js";
 import { beam, facadePanel, fixtureBox, plank, profile, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { renderedWall } from "../stonework.js";
-import { castSlab, trough } from "../trough.js";
+import { castSlab, trough, waterJet } from "../trough.js";
 
 const COPING = 0.2, STONES = 0xb3afa5, CEMENT = 0xaaa79f, TROUGH = 0x73716a;
 const topOf = (x, z) => {
@@ -40,8 +40,8 @@ export function addVirageBasin() {
   wall();
   // Frame of the trough: along the road, then into the bank.
   const [ax, az] = [81.46, -32.75], d = [0.76, 0.65], at = (u, v, y) => [ax + d[0] * u + d[1] * v, y, az + d[1] * u - d[0] * v];
-  const foot = 66.12, rim = 67.06;
-  trough(at, { length: 2.56, width: 1.33, top: rim, foot, floor: 66.52, wall: 0.13, lean: 0.07, corner: 0.09, water: rim - 0.09, shade: TROUGH, inside: 0x5c5a48 });
+  const foot = 66.12, rim = 67.06, front = segment([WALL_FACE[4][0], WALL_FACE[4][1]], [WALL_FACE[5][0], WALL_FACE[5][1]], -1), [fx, , fz] = front.at(2.13, 0, 0.2), fall = [fx + 0.02, fz + 0.06];
+  trough(at, { length: 2.56, width: 1.33, top: rim, foot, floor: 66.52, wall: 0.13, lean: 0.07, corner: 0.09, water: rim - 0.09, spout: fall, shade: TROUGH, inside: 0x5c5a48 });
   plank("timber", at(1.44, -0.04, rim + 0.022), at(1.4, 1.29, rim + 0.022), 0.1, 0.045, 0x8f7450);
   // Slab of the hydrant, sloping towards the road.
   const level = (u, v) => 66.4 - 0.05 * (u - 2.6) + 0.06 * v;
@@ -49,7 +49,7 @@ export function addVirageBasin() {
   const [hx, , hz] = at(4.02, 0.8, 0);
   hydrant(hx, hz, Math.atan2(d[1], d[0]));
   // The niche of the pipe: two rendered cheeks against the wall, the tap water sign on the right one.
-  const face = segment([WALL_FACE[4][0], WALL_FACE[4][1]], [WALL_FACE[5][0], WALL_FACE[5][1]], -1), u = 5.45, base = 66.2;
+  const face = front, u = 5.45, base = 66.2;
   fixtureBox(face, "plaster", u - 0.19, (base + 67.02) / 2, 0.09, 0.15, 67.02 - base, 0.22, 0xc9b49a);
   fixtureBox(face, "plaster", u + 0.2, (base + 67.36) / 2, 0.1, 0.17, 67.36 - base, 0.24, 0xd9d6cd);
   facadePanel(face, "plaster", u - 0.12, u + 0.12, base, base, 67.0, 67.0, color(0xa98f6c), 0.012);
@@ -59,5 +59,5 @@ export function addVirageBasin() {
   beam("zinc", elbow, end, pipe, 0x8b9194, true);
   const spout = face.at(2.13, 67.3, 0.2);
   beam("zinc", end, spout, pipe, 0x8b9194, true);
-  beam("water", [spout[0], spout[1] - 0.02, spout[2]], [spout[0] + 0.02, rim - 0.1, spout[2] + 0.06], 0.009, 0xaabcb3, true);
+  waterJet([spout[0], spout[1] - 0.02, spout[2]], [fall[0], rim - 0.09, fall[1]]);
 }

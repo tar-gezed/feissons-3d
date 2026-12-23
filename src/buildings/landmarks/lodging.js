@@ -15,7 +15,6 @@ import {
   windowFrame,
 } from "../primitives.js";
 import { carpentryWorkshopId } from "../roofs.js";
-import { basin } from "./heritage.js";
 import { addMunicipalHouse } from "./municipalHouse.js";
 import { addTerraceChalet } from "./terraceChalet.js";
 import { addWorkshop } from "./workshop.js";
@@ -193,7 +192,7 @@ export function addPhotoVerifiedBuildings(sites, ctx = null) {
     if(north){
       for(const f of [.25,.50,.75])windowFrame(north,north.len*f,base+5.25,.87,1.21,wood,true);
       archFace(north,north.len*.38,base+.14,.94,2.02,"timber",0xa5a08e,.18);
-      const p=north.at(north.len*.76,0,1.23);basin(p[0], p[2], "water", ctx);
+      
     }
     if(west){
       for(let row=0;row<2;row++)for(const f of [.12,.28,.47,.65,.86]){

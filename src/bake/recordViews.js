@@ -17,8 +17,8 @@ export function paneGroups(entries) {
       const [a, b, c] = [ix[i], ix[i + 1], ix[i + 2]].map((v) => new T.Vector3().fromArray(p, v * 3));
       const at = a.clone().add(b).add(c).divideScalar(3), normal = b.clone().sub(a).cross(c.clone().sub(a)), area = normal.length() / 2;
       normal.normalize();
-      if (area < 0.02 || Math.hypot(at.x, at.z) > VILLAGE || (key === "water" ? normal.y < 0.95 : Math.abs(normal.y) > 0.2)) continue;
-      if (key === "water") normal.set(0, 1, 0);
+      if (area < 0.02 || Math.hypot(at.x, at.z) > VILLAGE || (key === "basin" ? normal.y < 0.95 : Math.abs(normal.y) > 0.2)) continue;
+      if (key === "basin") normal.set(0, 1, 0);
       faces.push({ at, normal, area });
     }
   }

@@ -8,7 +8,7 @@ import { loadImage } from "./fetchBinary.js";
 export const VIEW_TILE = [128, 64];
 export const VIEW_COLUMNS = 21;
 const REACH = 6, OFF_PLANE = 0.6;
-export const MIRRORS = ["glass", "homeGlass", "water"];
+export const MIRRORS = ["glass", "homeGlass", "basin"];
 
 export const viewUniforms = { uViews: { value: null }, uViewGrid: { value: new T.Vector2(1, 1) } };
 export const viewVertex = "attribute vec4 aView;varying vec4 vView;\n";
@@ -71,7 +71,7 @@ export function assignPaneViews(entries, views) {
         best = -1;
         for (let k = 0; k < views.length; k++) {
           const [a, b, c, nx, ny, nz] = views[k];
-          if (Math.abs(x - a) > near || Math.abs(z - c) > near || (ny > 0.7) !== (key === "water")) continue;
+          if (Math.abs(x - a) > near || Math.abs(z - c) > near || (ny > 0.7) !== (key === "basin")) continue;
           // The water that falls into a basin goes with it.
           if (ny < 0.7 && (n[o] * nx + n[o + 1] * ny + n[o + 2] * nz < 0.985 || Math.abs((x - a) * nx + (y - b) * ny + (z - c) * nz) > OFF_PLANE)) continue;
           const d = Math.hypot(x - a, y - b, z - c);

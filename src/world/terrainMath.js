@@ -160,12 +160,12 @@ export function roadsideGround(patch, x, z) {
 
 export const groundFloors = [
   // Lavoir on the D89B: the shelter straddles the southern border of the roadside7 patch (z = 18).
-  { a: [-71.5, 23.7], along: [0.69048, -0.72336], u: [-0.05, 6.13], d: [-2.5, 0.25], level: 54.3, feather: 0.15 },
+  { a: [-71, 24.25], along: [0.731, -0.682], u: [0.0, 6.15], d: [-3.22, 0.1], level: 54.0, feather: 0.1 },
   // Woodshed 44 next to it, dug into the bank: earth floor of the open bay, floor of the closed bay.
   { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [-0.45, 3.55], d: [-3.15, 0.05], level: -16.95, feather: 0.15 },
   { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [3.55, 7.0], d: [-3.15, 0.05], level: -17.35, feather: 0.15 },
   // Bread oven shelter of Le Villard: its floor slab is level; the slope rose 1 m inside it.
-  { a: [-47.52, 263.48], along: [0.898, -0.439], u: [0, 7.13], d: [-2.79, 1.37], level: -17.48, feather: 0.3 },
+  { a: [-47.97, 264.17], along: [0.866, -0.5], u: [0.55, 8.05], d: [-1.85, 1.9], level: -17.98, feather: 0.15 },
   // Foot of the ruined cellar in front of 110: the survey smooths its 3 m wall into a bank.
   { a: [-88.3, -55.2], along: [0.9999, 0.0129], u: [0.4, 11.4], d: [-3.5, 0.9], level: 70.05, feather: 0.5 },
   // Open garage bays under 65 (132:0, 166:0): the slope filled them.
@@ -183,6 +183,8 @@ export const groundFloors = [
   { a: [-56.8, 290.7], along: [0.906, -0.423], u: [-0.2, 5.9], d: [0, 5.1], level: -24.85, feather: 0.4 },
   // Drive of the garage 58, dug behind a rendered wall that the survey smoothed into a slope.
   { a: [-83, 2.6], along: [0.968, -0.251], u: [1.5, 9.4], d: [-0.3, 3], level: 59.62, feather: 0.3 },
+  // Covered fountain of the lane, dug into the bank.
+  { a: [-0.75, 73.79], along: [0.888, 0.459], u: [-0.15, 5.77], d: [-2.0, 0], level: 34.95, feather: 0.1 },
   ...bendHouseFloors,
   ...gardenHouseFloors,
 ].map((f) => {
@@ -323,9 +325,11 @@ export const terrainEdits = [
   { width: 4.2, feather: 0.3, points: [[-52.3, -55.4, 68.43], [-42.2, -55.9, 68.16], [-40.2, -56, 68.1]] },
   { width: 1.1, feather: 0.35, points: [[-112.12, -64.1, 71.6], [-111.95, -66.6, 71.6]] },
   { width: 6.4, feather: 0.6, points: [[33.6, 109.4, 32.44], [32.3, 115.6, 32.44]] },
-  { width: 0.95, feather: 0.22, points: [[-71.58, 23.14, 54.3], [-67.87, 19.24, 54.3]] },
-  { width: 0.95, feather: 0.22, points: [[-72.16, 22.58, 54.3], [-68.45, 18.69, 54.3]] },
-  { width: 0.95, feather: 0.22, points: [[-72.74, 22.03, 54.3], [-69.02, 18.14, 54.3]] },
+  // Wash-house 85: bank held by the rubble walls on both sides, road up to their foot.
+  { width: 1.5, feather: 0.4, points: [[-71.9, 23.4, 55.25], [-73.0, 24.05, 55.3]] },
+  { width: 0.9, feather: 0.12, points: [[-70.2, 24.35, 54.06], [-71.2, 25.0, 54.03], [-73.0, 25.55, 54.22]] },
+  { width: 0.8, feather: 0.25, points: [[-67.0, 19.2, 55.1], [-66.3, 18.75, 55.05]] },
+  { width: 0.9, feather: 0.12, points: [[-66.35, 20.4, 54.32], [-65.35, 19.45, 54.4]] },
   { width: 6.2, feather: 1.2, points: [[-5.37, 141.55, 19.85], [-19.36, 143.11, 19.85]] },
   // Bend of the Route du Couvent over the D89B: the upper road runs level with its kerb (couventKerb.js), the lower
   // strip starts under the wall so that no slope climbs its face.
@@ -403,6 +407,9 @@ export const finePatches = [
   ["roadsideTerraceHouse", [-122, 244, -90, 254], 0.2],
   ["roadsideTerraceHouseWall", [-122, 254, -106, 258], 0.2],
   ["roadsideFountain", [-105, 254, -91, 267], 0.2],
+  ["roadsideLaneFountain", [-4, 70, 8, 78], 0.2],
+  ["roadsideWashHouse", [-76, 14, -64, 28], 0.2],
+  ["roadsideBreadOven", [-50, 256, -36, 266], 0.2],
   ["roadsideLogShed", [126, 174, 146, 207], 0.2],
   ["roadsideVirageYard", [140, 22, 164, 31], 0.2],
   ["roadsideHallYard", [262, 38, 284, 50.5], 0.2],

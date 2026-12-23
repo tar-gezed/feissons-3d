@@ -29,7 +29,7 @@ describe("views mirrored by the panes", () => {
 
   it("keeps the views of the basins for the water, falling water included", () => {
     const [still, falling] = [square(0, 0.25, 3, true), square(0, 0.8, 3)];
-    assignPaneViews([{ key: "water", geometry: still }, { key: "water", geometry: falling }], views);
+    assignPaneViews([{ key: "basin", geometry: still }, { key: "basin", geometry: falling }], views);
     expect(chosen(still)).toEqual([-4]);
     expect(chosen(falling)).toEqual([-4]);
   });

@@ -44,7 +44,7 @@ def main() -> int:
         browser.close()
     pixels = np.frombuffer(base64.b64decode(made["pixels"]), np.uint8).reshape(made["height"], made["width"], 4)
     image = ROOT / "assets" / "textures" / "pane_views.webp"
-    Image.fromarray(pixels, "RGBA").save(image, "WEBP", quality=82, alpha_quality=60, method=6, exact=True)
+    Image.fromarray(pixels, "RGBA").save(image, "WEBP", quality=82, alpha_quality=100, method=6, exact=True)
     (ROOT / "assets" / "data" / "pane-views.json").write_text(json.dumps(made["views"], separators=(",", ":")), encoding="utf8", newline="\n")
     print(f"{len(made['views'])} views of {made['groups']} groups of panes, {made['width']} x {made['height']}, {image.stat().st_size / 1e6:.2f} MB")
     build_assets.refresh_metadata_hashes()

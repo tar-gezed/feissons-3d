@@ -1,5 +1,5 @@
 import * as T from "three";
-import { physical } from "../materials/materials.js";
+import { physical, waterTime } from "../materials/materials.js";
 import swardClumpGLSL from "../shaders/swardClump.glsl?raw";
 import { ground } from "../world/grids.js";
 import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.js";
@@ -464,7 +464,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
     const cz = Math.round(p.z / BAKE_SNAP) * BAKE_SNAP;
     if (bake.dirty || Math.hypot(p.x - bake.x, p.z - bake.z) > BAKE_MOVE) rebake(cx, cz);
     uniforms.uGrassOrigin.value.set(Math.floor(p.x / TILE) * TILE + TILE / 2, Math.floor(p.z / TILE) * TILE + TILE / 2);
-    uniforms.uGrassTime.value = (now / 1000) % 3600;
+    uniforms.uGrassTime.value = waterTime.value = (now / 1000) % 3600;
     cullSectors(camera);
     if (warm) for (const m of sectorMeshes) m.visible = true;
     return active;

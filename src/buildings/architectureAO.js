@@ -5,7 +5,7 @@ import { groundCoverBatches } from "./batch.js";
 import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "./wallPanels.js";
 import { packShade, signatureOf, skyByte } from "./shadeStore.js";
 
-const SKIP_AO_KEYS = new Set([...groundCoverBatches, "water", "balustradeGlass"]);
+const SKIP_AO_KEYS = new Set([...groundCoverBatches, "water", "basin", "balustradeGlass"]);
 export const SHADED = (key) => !SKIP_AO_KEYS.has(key);
 
 function growFloatBuffer(buf, needed) {

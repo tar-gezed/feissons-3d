@@ -634,6 +634,57 @@ street("rueCondamines", "Rue des", "Condamines")
 street("monteeCossaire", "Montée du", "Cossaire")
 street("monteeSalette", "Montée de", "la Salette")
 street("ruePrairie", "Rue", "Prairie de la Ville")
+street("rueVillard", "Rue du", "Villard")
+@board("pensezAEux", 0.62, 0.68, 420)
+def _(pen):
+    """Hand-made board of the bread oven: two lines of marker, children drawn in green between them."""
+    pen.fill("#e9e8e2")
+    pen.text(0.31, 0.085, "PENSEZ À EUX,", "hand", 0.062, "#3a3d3c", fit=0.54)
+    pen.text(0.31, 0.605, "FREINEZ UN PEU !", "hand", 0.062, "#3a3d3c", fit=0.54)
+    for x, y, r, lean, tint in ((0.17, 0.27, 0.032, 0.05, "#7fae9a"), (0.31, 0.31, 0.027, -0.04, "#8fb7a6"), (0.45, 0.25, 0.034, 0.03, "#74a690")):
+        pen.disc(x, y, r, tint)
+        hip = (x - lean, y + r * 4.2)
+        pen.line([(x, y + r), hip], tint, 0.018)
+        for s in (-1, 1):
+            pen.line([(x, y + r * 1.8), (x + s * r * 2.2, y + r * (2.9 - s * lean * 8))], tint, 0.011)
+            pen.line([hip, (hip[0] + s * r * 1.5, hip[1] + r * 2.6)], tint, 0.013)
+
+
+@board("starPlate", 0.2, 0.22, 640)
+def _(pen):
+    """Red plate of the waymarked tour: a tilted white star under a white line of text."""
+    pen.fill("#c33a3c")
+    pen.box(0.045, 0.012, 0.11, 0.012, "#ecd9d6")
+    points = []
+    for k in range(10):
+        a, r = math.radians(180 + 36 * k), 0.072 if k % 2 == 0 else 0.034
+        points.append((0.1 + r * math.cos(a), 0.122 + r * math.sin(a)))
+    pen.shape(points, "#eef1f0")
+
+
+@board("ovenNotices", 1.9, 0.98, 300)
+def _(pen):
+    """Cork board of the bread oven behind its glass, a few notices pinned on it."""
+    pen.fill("#8d7a66")
+    def sheet(x, y, w, h, tint, title, ink="#34363a", lines=True):
+        pen.box(x, y, w, h, tint)
+        pen.text(x + w / 2, y + h * 0.14, title, "arialbold", 0.036, ink, fit=w * 0.84)
+        for k in range(int(h * 0.6 / 0.03) if lines else 0):
+            pen.box(x + w * 0.1, y + h * 0.3 + k * 0.03, w * (0.8 if k % 4 != 3 else 0.45), 0.009, "#9b9da0")
+    sheet(0.12, 0.3, 0.21, 0.3, "#dfe0dd", "MAIRIE")
+    sheet(0.4, 0.16, 0.13, 0.18, "#6a4630", "FOUR", ink="#e3d3bd", lines=False)
+    sheet(0.62, 0.1, 0.15, 0.2, "#c9c08f", "PAIN")
+    pen.box(0.55, 0.42, 0.28, 0.4, "#cfd6da")
+    pen.text(0.69, 0.5, "Concours", "hand", 0.06, "#b3275c", fit=0.24)
+    pen.text(0.69, 0.58, "de pétanque", "hand", 0.06, "#b3275c", fit=0.24)
+    pen.box(0.6, 0.67, 0.18, 0.03, "#5c6165")
+    pen.box(0.6, 0.73, 0.12, 0.02, "#5c6165")
+    pen.box(1.05, 0.66, 0.25, 0.19, "#3f6d9a")
+    pen.shape([(1.05, 0.85), (1.05, 0.77), (1.13, 0.72), (1.2, 0.78), (1.3, 0.73), (1.3, 0.85)], "#5e7d46")
+    # Right pane: only the road and the trees mirrored in the glass.
+    pen.box(1.39, 0, 0.51, 0.98, "#3a4038")
+
+
 @board("eauPotable", 0.44, 0.24, 640)
 def _(pen):
     """Board of the drinking fountains: letters routed with a stencil in a red-brown plank."""

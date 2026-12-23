@@ -98,11 +98,19 @@ The temporal anti-aliasing (`src/shaders/taa.frag.glsl`) relies on two conventio
 
 ### Reflections of the Panes and Basins
 
+**One water for every basin, fountain, trough and wash-house.** Level water is poured by `stillWater()` (or `trough({ water, spout })`), falling water by `waterJet()`, both in `src/buildings/trough.js`, material `basin`. Never `box("water", …)`, never a tint of its own: a basin that needs another colour has the wrong bottom (`inside`), not the wrong water. The material shows the bottom through dark clear water, faint moving ripples, foam and rings where the jet falls (`spout`: the point of fall, the same as the end of the jet), and mirrors its surroundings. Light computers and phones get the same colours without mirror or ripples. Streams and rivers follow the slope of the ground: they keep the material `water`, a fixed view cannot suit them.
+
+After adding, moving or removing a basin, or changing what stands around one:
+
+1. shade first (`bake_wall_shade.py`), then the views (`bake_pane_views.py`), then `npm run build`: a basin without a view mirrors open sky, even under a roof;
+2. look at it from three sides, one low against the light, one from above: the bottom shows, the rings are centred on the jet, no blue sheet, no line across the water;
+3. compare it with the other basins side by side, on pc-high and on a phone profile.
+
 On the desktop profiles with `groundLayers`, the windows and the basins mirror small views taken in front of them once and for all: `assets/textures/pane_views.webp` (about 640 views of 128 x 64) and `assets/data/pane-views.json` (their places). Phones and light computers download nothing of it.
 
 - Take them again after a change that shows from the windows (building, tree, ground, sun): `npm run build && python scripts/bake_pane_views.py && npm run build`, about a minute. Old views are not wrong, only old: a pane without a view in front of it mirrors the sky and the mountains.
 - Files: `src/bake/recordViews.js` (views, in the page), `src/world/paneViews.js` (loading, choice of a view per face, shader), `mirrorLightsEnd` and `basinWater` in `src/materials/materials.js`.
-- Cost, measured on and off in turn in one page at 2560 x 1440 (RTX 4060 Ti): 0 to 0.04 ms per frame, a pane filling the screen included; 1 MB to download, 21 MB of video memory. Views of 192 x 96 took 48 MB and looked the same: do not enlarge them.
+- Cost, measured on and off in turn in one page at 2560 x 1440 (RTX 4060 Ti): 0 to 0.04 ms per frame, a pane filling the screen included; 2 MB to download (the distance channel is stored without loss: its steps drew lines on the water), 21 MB of video memory. Views of 192 x 96 took 48 MB and looked the same: do not enlarge them.
 
 ## Photographs over LiDAR — the ground follows what is seen
 

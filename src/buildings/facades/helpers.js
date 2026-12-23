@@ -211,7 +211,7 @@ export function trampoline(x, z, r) {
 /** Creeper on a wall: `stems` are lists of [u, y] from the foot up, `spread` how far the leaves stand from them. */
 export function climber(e, stems, { tones = [0x7f9a48, 0xb0b45a, 0xa08a48], size = 0.1, perMetre = 60, spread = 0.2, seed = 0 } = {}) {
   const { batches } = getBuildingContext();
-  const uv = [[0, 0], [0.5, 0.5], [1, 0]];
+  const uv = [[0.4, 0.4], [0.46, 0.5], [0.52, 0.42]];
   let k = seed;
   for (const stem of stems) {
     for (let i = 1; i < stem.length; i++) {
@@ -220,11 +220,12 @@ export function climber(e, stems, { tones = [0x7f9a48, 0xb0b45a, 0xa08a48], size
       for (let n = 0; n < count; n++, k++) {
         const a = (k * 0.618034) % 1, b = (k * 0.754878) % 1, c = (k * 0.569841) % 1, t = (n + a) / count;
         const u = mix(u0, u1, t) + (b - 0.5) * spread * (0.6 + c), y = mix(y0, y1, t) + (c - 0.5) * spread * 0.6;
-        // A leaf: two triangles about its midrib, hanging, a little out of the wall.
+        // A leaf of three lobes, folded about its midrib, hanging a little out of the wall.
         const s = size * (0.6 + 0.7 * c), turn = (a - 0.5) * 1.5, d = 0.03 + 0.09 * b, tilt = 0.25 + 0.5 * a;
         const at = (across, down, out) => e.at(u + s * (across * Math.cos(turn) - down * Math.sin(turn)), y - s * (down * Math.cos(turn) + across * Math.sin(turn)), d + s * out);
-        const tip = at(0, 0.65, tilt), foot = at(0, -0.5, 0), left = at(-0.5, 0, 0.1), right = at(0.5, 0.02, 0.12), tone = color(tones[(k * 7) % tones.length]).multiplyScalar(0.8 + 0.5 * b);
-        for (const [p, q, r] of [[foot, left, tip], [foot, tip, right]]) {
+        const tip = at(0, 0.65, tilt), foot = at(0, -0.5, 0), lobes = [at(-0.52, 0.02, 0.1), at(-0.2, 0.14, 0.13), tip, at(0.21, 0.13, 0.14), at(0.5, 0.05, 0.12)], tone = color(tones[(k * 7) % tones.length]).multiplyScalar(0.8 + 0.5 * b);
+        for (let v = 1; v < 5; v++) {
+          const [p, q, r] = [foot, lobes[v - 1], lobes[v]];
           batches.hedge.tri(p, q, r, tone, uv);
           batches.hedge.tri(p, r, q, tone, uv);
         }

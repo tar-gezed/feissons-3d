@@ -74,7 +74,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216586892: 0xb3a894, // 47: weathered sheet, half rusted
   BATIMENT0000000216586912: 0xb29684, // 92: rusty sheet
   BATIMENT0000000216583877: 0xb8c8d0, // 125: light blue-grey sheet (the PCRS median mixed in the red tiles next door)
-  BATIMENT0000000216583932: 0xa4867a, // 139: rusty sheet
   BATIMENT0000000216583922: 0x96705f, // 136: old brown rust
   BATIMENT0000000216583921: 0x96705f, // 9: same sheets
   // Fifth batch, from the sheets of buildings 121-176.
@@ -83,7 +82,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583859: 0x50575b, // 163: anthracite, same chalet as 120/83 (Z56dnu, IHmXat; PCRS glint)
   BATIMENT0000000216586904: 0xc9cbcd, // 172: light grey sheet
   BATIMENT0000000216583918: 0x94a8b0, // 133: light blue-grey sheet
-  BATIMENT0000000216583930: 0x9a8c80, // 138: weathered sheet with rust
   BATIMENT0000002331805700: 0x667073, // 156: dark grey sheet
   BATIMENT0000000216583835: 0xaf9486, // 160: rusty sheet, lighter than drawn
   // Fourth batch, from the sheets of buildings 91-120.
@@ -131,7 +129,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216586892: "rustedZinc",
   BATIMENT0000000216586912: "rustedZinc",
   BATIMENT0000000216583877: "zinc",
-  BATIMENT0000000216583932: "rustedZinc",
   BATIMENT0000000216586895: "zinc",
   BATIMENT0000002223236623: "zinc",
   BATIMENT0000000216583900: "zinc",
@@ -140,7 +137,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216586923: "zinc",
   BATIMENT0000000216583856: "zinc",
   BATIMENT0000000216583859: "zinc",
-  BATIMENT0000000216583930: "rustedZinc",
 };
 
 // Parts of a roof covered otherwise than the rest, read on the PCRS. `faces`: horizontal direction of the slope;
