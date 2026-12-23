@@ -47,8 +47,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583876: 0xbc7d5e, // 36
   BATIMENT0000000216583883: 0x9d7763, // 38
   BATIMENT0000000216586918: 0xb48362, // 51
-  BATIMENT0000000216586920: 0x927062, // 52
-  BATIMENT0000000216586922: 0x927a70, // 53
   BATIMENT0000000216586915: 0xd2926f, // 96
   BATIMENT0000000129537822: 0x5a6065, // 74
   BATIMENT0000000216583893: 0x545b61, // 76
@@ -120,8 +118,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216583876: "tiles", // 36
   BATIMENT0000000216583883: "tiles", // 38
   BATIMENT0000000216586918: "tiles", // 51
-  BATIMENT0000000216586920: "tiles", // 52
-  BATIMENT0000000216586922: "rustedZinc", // 53: sheets below the tiles of 52
   BATIMENT0000000216586915: "tiles", // 96
   BATIMENT0000000129537822: "tiles", // 74
   BATIMENT0000000216583893: "tiles", // 76
@@ -164,7 +160,6 @@ const roofParts = {
   // 125: tiles towards 8, sheets on the other slope.
   BATIMENT0000000216583877: [{ faces: [-1, 0], material: "tiles", tint: 0xb27f64 }, { material: "zinc", tint: 0xb8c8d0 }],
   // 52: tiles on the ridge, rusty sheets on the lower half of the lane slope.
-  BATIMENT0000000216586920: [{ inside: [[0.87, 0.5, 68.4]], material: "rustedZinc", tint: 0x927a70 }],
   // 28: corrugated iron, then clay tiles and pale sheets with rust streaks further down.
   BATIMENT0000000216583840: [
     { inside: [[-0.71, -0.7, -131.7], [-0.62, 0.78, 309.6]], material: "tiles", tint: 0xc88862 },
@@ -729,29 +724,47 @@ function rebuildTwinGables(scan) {
  * at that eave, closed the gap with boards in the void and gave the shed a strip of the upper roof.
  */
 function carryShedRoof(scan) {
-  const plane = (x, z) => [x, z, 70.4051 + 0.3018 * (x - 96) + 0.1809 * (z + 22)];
-  const north = plane(101.0, -22.93), street = plane(97.7, -17.15), low = plane(92.21, -23.82), corner = plane(94.7, -27.09), end = plane(91.69, -22.5);
-  scan.mesh = [low, north, corner, street, low, end, low, street, north].flat();
+  const plane = (x, z) => [x, z, 0.2966 * x + 0.1811 * z + 45.799];
+  const street = plane(96.95, -18.2), end = plane(91.9, -23.2), corner = plane(94.5, -27.2), north = plane(99.7, -24.0), join = plane(99.5, -22.6);
+  scan.mesh = [end, corner, north, end, north, join, end, join, street].flat();
   scan.steps = [];
 }
 
 /**
- * 78 and 150 share one plane and one row of sheets on the PCRS, with a single eave over the shed 173, 0.9 m beyond
- * the survey. The new pieces share the vertices of the old edge; 150 keeps them for the height of its walls.
+ * 78, 150 and 95 under two roofs: the big one over the road, its gable cut by a small hip, and the taller one behind.
+ * Planes fitted on the LiDAR (3 cm), outlines where it falls from the sheets to the ground, joints as on the PCRS.
  */
-function carryRoofOver150(scan, annexRoof) {
-  const street = [95.6, -17.1, 72.4], eave = [99.46, -23.95, 72.46], back = [101.63, -27.8, 72.5];
-  const [a, b, c, d, e] = [[96.38, -16.87, 72.72], [100.49, -23.45, 72.84], [103.49, -21.74, 74.16], [104.1, -22.71, 74.18], [105.83, -25.44, 74.24]];
-  const annex = [back, eave, b, back, b, c, back, c, d, back, d, e].flat();
-  scan.mesh = [...scan.mesh, ...street, ...a, ...b, ...street, ...b, ...eave, ...annex];
-  Object.assign(annexRoof, { mesh: annex, eaves: [], drawnWith: "BATIMENT0000000216586907" });
+function cornerHouseRoofs(scans, roofs) {
+  const west = (x, z) => 0.3296 * x + 0.187 * z + 44.009, hip = (x, z) => 0.3082 * x - 0.1902 * z + 41.968, east = (x, z) => -0.3818 * x - 0.2135 * z + 115.811;
+  const tallWest = (x, z) => 0.3598 * x + 0.2054 * z + 41.806, tallEast = (x, z) => -0.4066 * x - 0.231 * z + 119.26;
+  const low = (x, z) => Math.min(west(x, z), hip(x, z), east(x, z)), tall = (x, z) => Math.min(tallWest(x, z), tallEast(x, z));
+  const street = [95.6, -17.1], hipFoot = [102.08, -11.2], hipEnd = [107.26, -6.48], apex = [107.4, -11.5], garden = [114.7, 0.3];
+  const joint = [103.7, -23.1], ridge = [111.0, -17.7], corner = [121.9, -12.3], inner = [105.1, -25.7], back = [101.63, -27.8];
+  const north = [107.5, -30], end = [115.3, -24.99], far = [123.9, -19.4];
+  const main = 0x9ba09a, upper = 0x87939a, mesh = [], materialRuns = [];
+  for (const [outline, height, shade] of [
+    [[apex, ridge, joint, inner, back, street, hipFoot], low, main],
+    [[apex, hipFoot, hipEnd], low, main],
+    [[apex, hipEnd, garden, corner, ridge], low, main],
+    [[joint, ridge, end, north], tall, upper],
+    [[ridge, corner, far, end], tall, upper],
+  ]) {
+    for (let k = 1; k < outline.length - 1; k++) for (const p of [outline[0], outline[k], outline[k + 1]]) mesh.push(...p, height(...p));
+    materialRuns.push([mesh.length / 9, "zinc", shade]);
+  }
+  const steps = [[joint, ridge], [ridge, corner], [inner, joint]].map(([a, b]) => [[...a, low(...a)], [...b, low(...b)], [...b, tall(...b)], [...a, tall(...a)]]);
+  const id = (n) => "BATIMENT0000000216586" + n;
+  roofs[id(907)] = { mesh, materialRuns, steps, eaves: [], wallJoins: [[]], overhang: true };
+  // The same sheets over the neighbours: only the height of their walls is read there.
+  const cover = (points) => points.slice(1, -1).flatMap((p, k) => [points[0], p, points[k + 2]].flatMap((q) => [...q, low(...q)]));
+  roofs[id(908)] = { mesh: cover([[98.9, -23], [101.6, -28], [106.8, -24.6], [103.9, -19.8]]), eaves: [], drawnWith: id(907) };
+  roofs[id(909)] = { mesh: cover([[115.2, -11], [118.9, -8.3], [122.2, -13], [118.4, -15.4]]), eaves: [], drawnWith: id(907) };
+  for (const n of [907, 908, 909]) delete scans[id(n)];
 }
 
 export function repairRoofScans(scans, roofs) {
   if (scans?.BATIMENT0000000216586910) carryShedRoof(scans.BATIMENT0000000216586910);
-  if (scans?.BATIMENT0000000216586907 && roofs?.BATIMENT0000000216586908) {
-    carryRoofOver150(scans.BATIMENT0000000216586907, roofs.BATIMENT0000000216586908);
-  }
+  if (scans?.BATIMENT0000000216586907 && roofs) cornerHouseRoofs(scans, roofs);
   if (scans?.BATIMENT0000002331805702) rebuildTwinGables(scans.BATIMENT0000002331805702);
   const scan = scans?.BATIMENT0000000216583866;
   if (!scan) return;

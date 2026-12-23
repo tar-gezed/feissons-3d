@@ -51,3 +51,4 @@ export { addFireStation } from "./fireStation.js";
 export { addStationYard } from "./stationYard.js";
 export { addNoticeBoards } from "./noticeBoards.js";
 export { addParishRoom } from "./parishRoom.js";
+export { addStreetBarn } from "./streetBarn.js";

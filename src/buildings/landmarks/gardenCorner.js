@@ -8,8 +8,8 @@ import { ball, beam, box, fixtureBox, segment, signedArea, windowFrame } from ".
 import { signBoard } from "../signBoards.js";
 import { rubbleWall } from "../stonework.js";
 
-const THICK = 0.35, LEDGE = 66.16, UNDER_BALCONY = 66.8, RECESS_END = 2.8;
-const CEMENT = 0x777a7b, IRON = 0x2f3331, SIGN_WOOD = 0x6a3d27;
+const THICK = 0.35, LEDGE = 65.64, UNDER_BALCONY = 66.2, RECESS_END = 3.4;
+const CEMENT = 0x72716b, IRON = 0x2f3331, SIGN_WOOD = 0x6a3d27;
 
 /** Garden side of the wall line: the gate post, the corner at the road, then along the lane. */
 const GARDEN_WALL = [[117.1, -3.5], [116.85, -1.95], [117.35, -0.4], [118.2, 0.75], [119.75, 1.68], [122.69, 2.4], [124.75, 3.07], [126.9, 3.66]];
@@ -22,8 +22,8 @@ export function addGardenCorner(site) {
   const upper = segment(edges[5].a, edges[9].b, turn), shift = (p) => [p[0] + upper.normal[0] * THICK, p[1] + upper.normal[1] * THICK];
   const front = segment(shift(upper.a), shift(edges[9].b), turn), l = front.len, shade = color(CEMENT);
   const low = (u) => footOf(front, u) - 0.25;
-  const doorway = { u0: 4.97, u1: 6.03, y0: footOf(front, 5.5) - 0.2, y1: 65.86, depth: THICK + 0.02, reveal: color(0x6d6f6e), solid: true };
-  const niche = { u0: 1.33, u1: 1.88, y0: 64.95, y1: 65.8, depth: 0.28, reveal: color(0x6d6f6e) };
+  const doorway = { u0: 5.2, u1: 6.26, y0: footOf(front, 5.7) - 0.2, y1: 65.3, depth: THICK + 0.02, reveal: color(0x62625e), solid: true };
+  const niche = { u0: 1.8, u1: 2.38, y0: 64.57, y1: 65.27, depth: 0.28, reveal: color(0x62625e) };
   pierceWall(front, "plaster", { from: 0, to: RECESS_END, low, high: UNDER_BALCONY, openings: [niche], shade });
   pierceWall(front, "plaster", { from: RECESS_END, to: l, low, high: LEDGE, openings: [doorway], shade });
   const over = [l / 2, 70, 0.2];
@@ -36,28 +36,28 @@ export function addGardenCorner(site) {
   side(l, low(l), LEDGE, l + 5);
 
   // Old plank door at the back of the recess, with its lock and letter slot.
-  const sill = footOf(front, 5.5) - 0.05, high = 65.86 - sill, boards = 7;
+  const sill = footOf(front, 5.7) - 0.05, high = 65.3 - sill, boards = 7;
   for (let k = 0; k < boards; k++) {
     const w = 1.06 / boards, tone = color(0x6b4326).multiplyScalar(0.86 + 0.28 * (((k * 5) % 7) / 6));
-    fixtureBox(upper, "timber", 4.97 + w * (k + 0.5), sill + high / 2, 0.02 + 0.004 * (k % 2), w - 0.008, high, 0.05, tone);
+    fixtureBox(upper, "timber", 5.2 + w * (k + 0.5), sill + high / 2, 0.02 + 0.004 * (k % 2), w - 0.008, high, 0.05, tone);
   }
-  for (const u of [5.0, 6.0]) fixtureBox(upper, "timber", u, sill + high / 2, 0.06, 0.07, high, 0.05, 0x5c3a22);
-  fixtureBox(upper, "timber", 5.5, 65.82, 0.06, 1.06, 0.08, 0.05, 0x5c3a22);
-  fixtureBox(upper, "iron", 5.5, 65.42, 0.055, 0.24, 0.06, 0.02, 0x4a4d4b);
-  fixtureBox(upper, "iron", 5.88, 65.0, 0.055, 0.04, 0.16, 0.03, 0x4a4540);
-  windowFrame(front, 7.2, 65.6, 0.4, 0.5, color(0x5e4632), false);
+  for (const u of [5.23, 6.23]) fixtureBox(upper, "timber", u, sill + high / 2, 0.06, 0.07, high, 0.05, 0x5c3a22);
+  fixtureBox(upper, "timber", 5.73, 65.26, 0.06, 1.06, 0.08, 0.05, 0x5c3a22);
+  fixtureBox(upper, "iron", 5.73, 64.95, 0.055, 0.24, 0.06, 0.02, 0x4a4d4b);
+  fixtureBox(upper, "iron", 6.11, 64.6, 0.055, 0.04, 0.16, 0.03, 0x4a4540);
+  windowFrame(front, 7.67, 64.97, 0.6, 0.55, color(0x5e4632), false);
   // Letterbox in the niche, before a closed shutter.
-  fixtureBox(front, "paint", 1.6, 65.37, -0.3, 0.6, 0.9, 0.03, 0x55585a);
-  fixtureBox(front, "timber", 1.76, 65.45, -0.26, 0.2, 0.68, 0.03, 0x6d4028);
-  fixtureBox(front, "paint", 1.6, 65.13, -0.1, 0.42, 0.33, 0.34, 0x123b30);
-  fixtureBox(front, "paint", 1.6, 65.2, 0.075, 0.26, 0.035, 0.012, 0x6d7672);
-  signBoard("rueCarroz", front, 2.4, 66.02, 0.012);
+  fixtureBox(front, "paint", 2.09, 64.92, -0.27, 0.56, 0.7, 0.03, 0x55585a);
+  fixtureBox(front, "timber", 2.27, 64.95, -0.24, 0.18, 0.66, 0.03, 0x6d4028);
+  fixtureBox(front, "paint", 2.0, 64.72, -0.05, 0.42, 0.33, 0.34, 0x123b30);
+  fixtureBox(front, "paint", 2.0, 64.79, 0.125, 0.26, 0.035, 0.012, 0x6d7672);
+  signBoard("rueCarroz", front, 3.1, 65.46, 0.012);
 
   const garden = edges[4], at = (s) => garden.len - s;
-  signBoard("number2", garden, at(0.42), 65.55, 0.012);
+  signBoard("number2", garden, at(0.42), 65.2, 0.012);
   // Rain pipe at the corner, pale at the foot, and the red hose hung on it.
   const pipe = (y) => garden.at(at(0.1), y, 0.08);
-  beam("zinc", pipe(65.2), pipe(72.0), 0.045, 0x8f8a80, true);
+  beam("zinc", pipe(65.2), pipe(71.7), 0.045, 0x8f8a80, true);
   beam("paint", pipe(footOf(garden, at(0.1)) - 0.1), pipe(65.25), 0.052, 0xa59c8c, true);
   for (const y of [64.3, 67.4, 69.9]) beam("zinc", pipe(y - 0.02), pipe(y + 0.02), 0.06, 0x7c7f7e, true);
   const loop = (k, c, r) => garden.at(at(0.1) - c + r * Math.cos((k * Math.PI) / 7), 64.15 + r * 1.1 * Math.sin((k * Math.PI) / 7), 0.15 + k * 0.002);

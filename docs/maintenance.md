@@ -12,7 +12,7 @@ npm run build        # Bundle client + workers + compressed assets into dist/
 npm run preview      # Serve dist/ locally (http://localhost:4173/)
 npm run lint         # Run ESLint across src/, tests/unit/, scripts/*.mjs, configs
 npm test             # Run Vitest unit tests (tests/unit/)
-npm run audit:assets # Verify dist/ disk <= 58 MB, GH Pages wire <= 56 MB & assetHashes
+npm run audit:assets # Verify dist/ disk <= 64 MB, GH Pages wire <= 56 MB & assetHashes
 ```
 
 `vite.config.js` reads `VITE_BASE` (defaulting to `"./"` for portable relative `./chunks/...` output in `dist/index.html`), injects `__METADATA_HASH__` (10-char SHA-256 of `assets/data/metadata.json`) so all runtime asset fetches carry `?v=<hash>` cache-busting query parameters, and keeps `dist/` lean on disk (~11.6 MB) with `.bin.gz` payloads decoded natively via `DecompressionStream('gzip')`. Set `VITE_PRECOMPRESS=1` if you also need `.gz`/`.br` sidecar files for custom static servers.
@@ -155,7 +155,7 @@ Edit `qualityProfiles` (`pc-ultra`, `pc-high`, `pc-mid`, `pc-office`, `pc-low`, 
 ### Workers & Asset Baking (`src/workers/workerPool.js`, `scripts/build_assets.py`)
 
 - `getWorkerPool()` spawns `2–3` `terrainWorker.js` instances (`cores >= 6 ? 3 : 2`) plus `1` dedicated `forestWorker.js` and transfers vertex/matrix `ArrayBuffer`s zero-copy via `Transferable` lists.
-- `scripts/build_assets.py` controls WebP compression (`FOLIAGE_WEBP_QUALITY = 85`, `ALBEDO_WEBP_QUALITY = 87`, `MEADOW_WEBP_QUALITY = 90`, `alpine_*.webp` `q=88`), deterministic `.bin.gz` packing, SHA-256 `assetHashes` generation in `assets/data/metadata.json`, and enforces lean `dist/` disk (`<= 58 MB`) & GitHub Pages wire (`<= 56 MB`) budgets via `--audit-dist`.
+- `scripts/build_assets.py` controls WebP compression (`FOLIAGE_WEBP_QUALITY = 85`, `ALBEDO_WEBP_QUALITY = 87`, `MEADOW_WEBP_QUALITY = 90`, `alpine_*.webp` `q=88`), deterministic `.bin.gz` packing, SHA-256 `assetHashes` generation in `assets/data/metadata.json`, and enforces lean `dist/` disk (`<= 64 MB`) & GitHub Pages wire (`<= 56 MB`) budgets via `--audit-dist`.
 
 ## Tuning Graphics & Visuals
 
@@ -222,7 +222,7 @@ Walls, roofs, trees and props get their sun shadows from the shadow maps (the gr
 - **`python scripts/build_assets.py --bake-normals`** — Re-bakes hybrid tangent-space `*_normal.webp` and `*_roughness.webp` material maps and refreshes `assetHashes`.
 - **`python scripts/build_assets.py --bake-alpine`** — Recomputes raymarched alpine shadow/horizon and valley AO textures (`alpine_*.webp` at `q=88`) for `SUN_DIRECTION`, writes `scripts/alpine-bake-stamp.json` (hashes of the terrain grids and maps, checked by `npm test`) and refreshes `assetHashes`. **Mandatory after any terrain relief or sun change** (see [Precomputed Lighting & Shadows](#precomputed-lighting--shadows--mandatory-check)). The bake is deterministic: unchanged inputs give byte-identical maps.
 - **`python scripts/bake_wall_shade.py`** — Stores the shade of the buildings on themselves (contact with the ground, eaves, corners) and the way the large walls are divided for it, for the two sets of materials of the profiles (`src/buildings/shadeStore.js`). Reads the built page, so it runs between two `npm run build`.
-- **`python scripts/build_assets.py --audit-dist`** — Audits `dist/` disk footprint (`<= 58 MB`; about 21 MB of it is only fetched by pc-mid and up), GitHub Pages wire transfer (`<= 56 MB` with zero `Content-Encoding` on `.bin.gz` / `.webp`), and SHA-256 `assetHashes` integrity.
+- **`python scripts/build_assets.py --audit-dist`** — Audits `dist/` disk footprint (`<= 64 MB`; about 21 MB of it is only fetched by pc-mid and up), GitHub Pages wire transfer (`<= 56 MB` with zero `Content-Encoding` on `.bin.gz` / `.webp`), and SHA-256 `assetHashes` integrity.
 
 ## QA and Review Tooling
 

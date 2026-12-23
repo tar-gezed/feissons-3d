@@ -482,6 +482,8 @@
     {"kind": "asphalt", "final": true, "note": "157: foot of the lane front (yUX9ug, zhV1Ej)", "points": [[-88.59, 1.03], [-104.29, -6.25], [-103.06, -8.88], [-97.01, -6.95], [-87.29, -1.78]]},
     {"kind": "gravel", "final": true, "note": "Gravel in front of the parish room and along the grass of the boards (PCRS, qesK60)", "points": [[79.2, -0.3], [88.3, 0.9], [89.3, 2.2], [92.5, 3.1], [95, 4.1], [97.5, 4.8], [97.2, 5.6], [94.4, 5.25], [91.8, 4.5], [89.4, 3.4], [86.5, 2.7], [82.5, 1.6], [79.2, 1]]},
     {"kind": "grass", "final": true, "note": "Grass around the information boards (PCRS)", "points": [[88.9, 0.9], [89.3, 2.2], [92.5, 3.1], [95, 4.1], [97.5, 4.8], [100, 5.5], [102.6, 5.3], [104.4, 4.3], [105.4, 2], [105.2, -1], [104, -3.6], [101.4, -6], [89.8, -6], [89.3, -1]]},
-    {"kind": "soil", "final": true, "note": "Vegetable bed behind the information boards (PCRS)", "points": [[94.9, -1.5], [96.2, -3.2], [98, -2.3], [99.3, -1.9], [99.2, -0.1], [97.8, 0.2], [97.5, -0.7]]}
+    {"kind": "soil", "final": true, "note": "Vegetable bed behind the information boards (PCRS)", "points": [[94.9, -1.5], [96.2, -3.2], [98, -2.3], [99.3, -1.9], [99.2, -0.1], [97.8, 0.2], [97.5, -0.7]]},
+    {"kind": "grass", "final": true, "note": "jardin sous la grange 52-53 (photos 2OGQcn, PCRS : potager enherbe, pas de gravier)", "points": [[79.5, -17.5], [84.2, -14.2], [91.6, -10.6], [94, -14.2], [97.6, -10.6], [101, -6.4], [99, -1.2], [90, -1], [90, -6.6], [79.8, -7.4], [77.5, -12]]},
+    {"kind": "soil", "final": true, "note": "terre battue sous l'appentis de la grange 52-53", "points": [[81.7, -15.6], [86, -13.5], [90.4, -11], [90.3, -10.1], [86.5, -11], [81.3, -12.4]]}
   ]
 }

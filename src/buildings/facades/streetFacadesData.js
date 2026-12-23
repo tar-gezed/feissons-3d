@@ -12,7 +12,8 @@ import { villardRowWalls } from "../landmarks/villardRow.js";
 import { roadBarnWalls } from "../landmarks/roadBarn.js";
 import { balconyHouseWalls } from "../landmarks/balconyHouse.js";
 import { porchHouseWalls } from "../landmarks/porchHouse.js";
-import { cornerBayWalls, roadShedWalls } from "../landmarks/roadShed.js";
+import { doubleHouseWalls } from "../landmarks/doubleHouse.js";
+import { roadShedWalls } from "../landmarks/roadShed.js";
 
 // Distance along the southwest wall of the lower Villard barn, opening radius, spring and rise.
 export const streetFacades = {
@@ -64,8 +65,7 @@ export const streetFacades = {
   BATIMENT0000000216586912:{number:92, wall:0x989b91, stone:0x9da1a2, roof:0x88948d, fascia:0xc3c8bd, block:true, roofType:"rustedZinc", plainRoof:true},
   BATIMENT0000000216586909:{number:95, wall:0xdbd0bc, stone:0xb5a89a, wood:0x7d6552, roof:0x9da7a5, split:72.05, plainRoof:true},
   BATIMENT0000000216586931:{number:98, wall:0xafafa6, stone:0xc6c7c2, roof:0x676862, block:true, roofType:"rustedZinc", plainRoof:true},
-  BATIMENT0000000216586907:{number:78, stretches:cornerBayWalls, wall:0x777a7b, stone:0x99948a, wood:0x725242, roof:0x969f9d,
-    split:(e,i)=>i===5||i===6?99:i>6&&i<10?71.9:i>9&&i<15?71.75:e.normal[0]>.80?72.13:73.12, plainRoof:true},
+  BATIMENT0000000216586907:{number:78, stretches:doubleHouseWalls, wall:0x8f8d84, stone:0x99948a, wood:0x5a3d30, roof:0x9ba09a, split:72.2, plainRoof:true},
   BATIMENT0000000216583915:{number:88, wall:0xa59f93, stone:0x9f998e, wood:0x74503b, masonry:true, split:35.62, roof:0x68757a, plainRoof:true},
   BATIMENT0000000216586915:{number:96, wall:0xf0eade, stone:0xb6a99b, wood:0xa0684c, masonry:false, split:73.95, plainRoof:true},
   BATIMENT0000000216586910:{number:173, stretches:roadShedWalls, wall:0xb4ab98, wood:0x7a6c5e, roof:0x9da6a5, roofType:"zinc", split:e=>e.normal[0]<-.50?66.87:66.05, plainRoof:true},
@@ -136,10 +136,6 @@ export const streetFacades = {
     floor:(e,i)=>i===1||i===2?50.55:undefined,
     horizontal:true,masonry:()=>true,roofType:"zinc",roof:0x6f7c82,plainRoof:true},
   BATIMENT0000000216583936:{number:141,wall:0xcfccc4,stone:0xc6c3ba,block:()=>true,masonry:()=>false,plainRoof:true},
-  BATIMENT0000000216586920:{number:52,wall:0x989382,stone:0xa19c8e,wood:0x8d8a82,
-    split:(e,i)=>i>=3&&i<=5?64.85:65.2,masonry:()=>true,roofType:"rustedZinc",roof:0x897767,plainRoof:true},
-  BATIMENT0000000216586922:{number:53,wall:0x9c9687,stone:0x9f9a8a,wood:0x8d8a82,
-    split:64.79,horizontal:true,masonry:()=>true,roofType:"rustedZinc",roof:0x88746a,plainRoof:true},
   BATIMENT0000000216586908:{number:150,wall:0xa7a69f,stone:0xa79d88,wood:0x6f6053,
     split:69.93,masonry:()=>false,roofType:"zinc",roof:0x8c9493,plainRoof:true},
   BATIMENT0000000216586904:{number:172,stretches:balconyHouseWalls,wall:0x948b7d,stone:0xa7a087,wood:0x8b8375,

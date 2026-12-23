@@ -14,7 +14,7 @@ export const TALL_SHRUB = 1.7;
 // x, z, radius, height, colour
 export const SHRUBS = [
   // Overgrown hedge between the information boards and the garden of the spruce.
-  [89.7, -0.5, 0.75, 1.5, EVERGREEN], [90.6, 0.05, 0.8, 1.7, EVERGREEN], [92.9, 0.75, 0.85, 1.9, EVERGREEN], [94.7, 0.95, 0.8, 1.7, BOXY], [95.8, 0.8, 0.8, 1.8, EVERGREEN], [97.1, 0.75, 0.75, 1.6, EVERGREEN], [98.5, 1.0, 0.8, 1.6, BOXY], [99.9, 1.3, 0.8, 1.5, EVERGREEN],
+  [89.7, -0.5, 1.01, 1.95, EVERGREEN], [90.6, 0.05, 1.08, 2.21, EVERGREEN], [92.9, 0.75, 1.15, 2.47, EVERGREEN], [94.7, 0.95, 1.08, 2.21, EVERGREEN], [95.8, 0.8, 1.08, 2.34, EVERGREEN], [97.1, 0.75, 1.01, 2.08, EVERGREEN], [98.5, 1, 1.08, 2.08, EVERGREEN], [99.9, 1.3, 1.08, 1.95, EVERGREEN],
   [100.9, -0.9, 0.9, 1.4, EVERGREEN], [101.6, -2.4, 0.9, 1.3, BOXY], [100.4, -3.6, 0.8, 1.2, EVERGREEN],
   [39, 5.3, 0.75, 1.7, GOLD], [38.7, 3.3, 0.55, 1.4, GOLD], // forsythias below the forecourt of 133
   [-39.2, -48.3, 1.3, 2.2, EVERGREEN], [-42.6, -48.2, 1.1, 2, BOXY], [-46.6, -48.3, 1.3, 2.4, GOLD], [-37.6, -45.4, 1.3, 2.6, EVERGREEN], // thicket of 154
@@ -46,7 +46,7 @@ export const SHRUBS = [
   // Garden above the lane, left of shed 141.
   [126.4, 1.8, 1.2, 1.7, AUTUMN], [125, 1.2, 1.2, 1.5, BOXY], [123.4, 0.7, 1.2, 1.4, GOLD], [121.7, 0.1, 1.3, 1.7, BOXY], [119.8, -0.9, 1.4, 1.9, BOXY], [118.4, -1.9, 1.2, 1.6, GOLD],
   // Roses against 78, on the lane.
-  [114.45, -2.65, 0.62, 2.35, BOXY], [115.0, -2.2, 0.35, 0.6, GOLD], [105.3, -10.8, 0.5, 2.3, BOXY],
+  [113.6, -1.6, 0.7, 2.1, EVERGREEN], [115.0, -2.2, 0.35, 0.6, GOLD], [107.4, -8.0, 0.95, 2.7, EVERGREEN],
   [125.8, 3.1, 0.8, 0.5, BOXY], [124.3, 2.6, 0.9, 0.55, AUTUMN], [122.6, 2.1, 0.9, 0.5, BOXY], [120.8, 1.7, 0.9, 0.5, EVERGREEN], [119.2, 0.9, 0.8, 0.5, BOXY], [117.9, -0.5, 0.7, 0.6, AUTUMN], [117.5, -2.6, 0.7, 0.9, BOXY],
   // Tufts over its wall, and the big dark hazel behind the signpost.
   [117.6, -0.75, 0.5, 0.75, AUTUMN], [118.2, 0.25, 0.55, 0.7, GOLD], [118.9, 0.75, 0.5, 0.65, AUTUMN], [119.7, 1.25, 0.6, 0.75, BOXY], [120.5, 1.5, 0.5, 0.6, AUTUMN], [121.3, 1.72, 0.6, 0.75, GOLD], [122.2, 1.95, 0.5, 0.65, AUTUMN], [123.3, 2.25, 0.6, 0.7, BOXY], [124.4, 2.6, 0.5, 0.6, AUTUMN], [125.6, 2.95, 0.55, 0.7, EVERGREEN], [126.5, 3.2, 0.45, 0.55, GOLD],

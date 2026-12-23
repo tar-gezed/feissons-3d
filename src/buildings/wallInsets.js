@@ -1,6 +1,7 @@
 // Walls set back under their roofs. BD TOPO draws most footprints along the roof edge, so the walls stood
 // flush with the eaves; the panoramas show 0.5 to 1.5 m of overhang everywhere. The roofs that the Savoie
 // PCRS found wider than the footprint are extended instead (roofEaves.js).
+import { CORNERS } from "./landmarks/doubleHouse.js";
 import { mix } from "../core/utils.js";
 import { GREEN_HOUSE } from "./landmarks/greenHouse.js";
 import { LANE_CHALET } from "./landmarks/laneChalet.js";
@@ -21,14 +22,15 @@ const MEASURED = {
     origin: [114.5, -1.8],
     along: [-0.751, -0.66],
     inward: [0.66, -0.751],
-    corners: { 5: [0, 1.35], 6: [1.6, 1.35], 7: [3.05, 1.35], 8: [4.8, 1.35], 9: [6.6, 1.35], 10: [8.55, 1.35], 11: [8.6, 1.05], 12: [9.6, 1.05], 13: [14, 1], 14: [18.4, 0.98], 15: [22.9, 0.95] },
+    whole: true,
+    corners: { ...CORNERS, 16: [25.06, 5.73] },
   },
   // 173: the covered passage beside 78 runs 4.3 m in from the road; the footprint closed it at 1 m.
   BATIMENT0000000216586910: {
     origin: [0, 0],
     along: [1, 0],
     inward: [0, 1],
-    corners: { 0: [92.2, -22.6], 1: [96.3, -18.4], 2: [98.55, -22.0], 3: [99.92, -21.32], 4: [100.7, -22.6], 5: [94.8, -26.5], 6: [92.6, -23.6] },
+    corners: { 0: [92.4, -23.05], 1: [96.05, -19.4], 2: [98.3, -23.0], 3: [99.2, -22.25], 4: [99.45, -22.7], 5: [94.8, -26.5], 6: [92.6, -23.6] },
   },
   // 150: same walls, carried up to the roof it shares with 78.
   BATIMENT0000000216586908: {
@@ -305,12 +307,12 @@ export function insetWalls(geo) {
     const wall = scan?.wall;
     const n = ring.length;
     if (measured) {
-      const { origin, along, inward, corners, length, depth, low } = measured;
+      const { origin, along, inward, corners, length, depth, low, whole } = measured;
       for (const [i, [u, back]] of Object.entries(corners)) {
         ring[i][0] = origin[0] + along[0] * u + inward[0] * back;
         ring[i][1] = origin[1] + along[1] * u + inward[1] * back;
       }
-      refit(ring, Object.keys(corners).map(Number), roof.mesh, joins, wall, low);
+      refit(ring, whole ? ring.map((_, i) => i) : Object.keys(corners).map(Number), roof.mesh, joins, wall, low);
       if (depth) movedWalls.set(fid, [{ p: origin, len: length, u: along, n: inward, d: depth }]);
       continue;
     }

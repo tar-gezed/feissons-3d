@@ -9,7 +9,8 @@ import { addGardenCorner } from "../landmarks/gardenCorner.js";
 import { boardWall, closedShutters, createFacadeHelpers, plankBalcony } from "./helpers.js";
 import { buildSaletteHouses } from "./salette.js";
 import { addBalconyHouse } from "../landmarks/balconyHouse.js";
-import { addCornerBay, addRoadShed } from "../landmarks/roadShed.js";
+import { addDoubleHouse } from "../landmarks/doubleHouse.js";
+import { addRoadShed } from "../landmarks/roadShed.js";
 import { addCouventGarage } from "../landmarks/couventGarage.js";
 import { addOrangeHouse } from "../landmarks/orangeHouse.js";
 import { addLimeBarn } from "../landmarks/limeBarn.js";
@@ -555,50 +556,6 @@ export function buildCouventFacade(model, _site, _ctx) {
         beam("timber",entrance.at(u,h,end-.37-noise(seed*.25)*.22),
           entrance.at(u+tilt,h+tilt*.40,end),radius,palettes[(row+k)%palettes.length],true);
       }
-    }
-    break;
-  }
-  case 52: {
-    const { ring, edges } = _site;
-    const gableL=edges[3],gableR=edges[4];
-    const north=segment(gableL.a,gableR.b,Math.sign(signedArea(ring)));
-    // Two rows of silver-grey planks streaked with black, a sill beam between them, a sliding door on rails
-    // (52:0, 53:0, Oct. 2024).
-    const foot=u=>{const [x,,z]=north.at(u,0,.18);return ground(x,z)+.05;},split=67.3;
-    const rise=u=>u<gableL.len?mix(69.57,70.72,u/gableL.len):mix(70.72,70.27,(u-gableL.len)/gableR.len);
-    boardWall(north,.02,north.len-.02,foot,()=>split-.08,0x8d9091,{width:.21,seed:3,spread:.6});
-    boardWall(north,.02,north.len-.02,()=>split+.02,u=>rise(u)-.1,0x9a9d9e,{width:.17,seed:11,spread:.6});
-    fixtureBox(north,"timber",north.len*.5,split,.09,north.len,.17,.13,0x6a665d);
-    fixtureBox(north,"timber",north.len*.56,split-.16,.12,north.len*.8,.06,.08,0x57534b);
-    boardWall(north,north.len*.52,north.len*.8,()=>66.55,()=>67.02,0xa8a59c,{width:.24,seed:5,depth:.08,spread:.3});
-    for(const h of [.3,1.1])fixtureBox(north,"timber",north.len*.3,foot(north.len*.3)+h,.085,north.len*.42,.11,.04,0x7f7b72);
-    const wing=edges[6];
-    for(let j=0;j<8;j++){
-      const p=wing.at(wing.len*.52,0,.10),low=ground(p[0],p[2]);
-      fixtureBox(wing,"timber",wing.len*.52,low+.21+j*.181,.047,wing.len*.65,.162,.063,
-        [0x9a9082,0x857a6c,0xa89f92][j%3]);
-    }
-    const wingTop=u=>mix(70.07,67.83,u/wing.len)-.1,wingFoot=u=>{const [x,,z]=wing.at(u,0,.15);return ground(x,z)+1.6;};
-    boardWall(wing,.02,wing.len-.02,wingFoot,wingTop,0x8f8171,{width:.19,seed:8,spread:.5});
-    const south=edges[0],u=south.len*.54;
-    fixtureBox(south,"timber",u,66.10,.05,1.59,2.35,.096,0x736756);
-    const lower=south.at(u,0,.18);
-    fixtureBox(south,"stone",u,ground(lower[0],lower[2])+.025,.19,1.76,.16,.43,0x9d9586);
-    break;
-  }
-  case 53: {
-    const { edges } = _site;
-    const wall=edges[1],w=wall.len;
-    for(const [f,width] of [[.23,.79],[.72,1.11]]){
-      const u=w*f,p=wall.at(u,0,.18),low=ground(p[0],p[2])+.16,h=1.91;
-      fixtureBox(wall,"timber",u,low+h*.5,.058,width+.10,h,.12,0x625c50);
-      const n=Math.ceil(width/.15);
-      for(let j=0;j<n;j++){
-        fixtureBox(wall,"timber",u+width*((j+.5)/n-.5),low+h*.5,.134,width/n-.009,h-.032,.06,
-          [0x847e70,0x928879,0x7d7464][j%3]);
-      }
-      fixtureBox(wall,"iron",u+width*.28,low+.83,.171,.068,.085,.047,0x55564c);
-      fixtureBox(wall,"stone",u,low-.042,.16,width+.15,.112,.48,0x958e80);
     }
     break;
   }
@@ -1362,79 +1319,10 @@ export function buildCouventFacade(model, _site, _ctx) {
     eaves([front,side],roofAt,.44);
     break;
   }
-  case 78: {
-    const { edges } = _site;
-    const { window, door } = _h;
-    // The gable end on the lane (view 78:4, Oct. 2024), one line under a deep roof: grey cement render below,
-    // the west house grey up to the boards, the east one peach with two carved balconies. `u` runs from the
-    // south-east corner; every level was read where the photo's rays meet the wall.
-    const back=edges[15],end=edges[4];
-    const wood=0x826549,paint=0xaea89e,red=0x6e4a34,louvre=0x7a4c36,white=0xf1efe9;
-    const east=segment(edges[5].a,edges[9].b,Math.sign(signedArea(_site.ring)));
-    const west=segment(edges[11].a,edges[14].b,Math.sign(signedArea(_site.ring)));
-    const W=u=>u-8.6;
-    const carved=shapedBaluster();
-    const gallery=(e,from,to,y,depth,shade)=>{
-      fittedBalcony(e,(from+to)/2,y,to-from,depth,shade,carved,false,"timber",false);
-      const posts=Math.round((to-from)/1.9);
-      for(let q=1;q<posts;q++)fixtureBox(e,"timber",mix(from,to,q/posts),y+.45,depth-.03,.1,.95,.09,shade);
-      // Joists under the floor, square ends.
-      for(let q=0;q<=posts;q++)fixtureBox(e,"timber",mix(from+.12,to-.12,q/posts),y-.23,depth*.5,.13,.17,depth+.06,0x6b4a33);
-    };
-    gallery(east,.05,7.92,66.92,1.12,red);
-    gallery(east,2.85,7.93,69.05,1.12,red);
-    const framed=(e,u,y,ww,hh,shutters)=>{
-      windowFrame(e,u,y,ww,hh,color(white),false,{side:.12,shade:white});
-      if(shutters)for(const s of [-1,1]){
-        fixtureBox(e,"timber",u+s*(ww*.5+.46),y,.075,.5,hh+.12,.05,louvre);
-        for(let q=0;q<9;q++)fixtureBox(e,"timber",u+s*(ww*.5+.46),y-hh*.44+hh*.88*q/8,.105,.4,.035,.02,0x8a4f31);
-      }
-    };
-    framed(east,1.32,70.5,.92,1.3,true);
-    framed(east,5.83,70.55,.78,1.25,false);
-    framed(east,5.84,68.1,.78,1.35,false);
-    // Closed louvred shutters behind the balcony rails.
-    for(const [u,y] of [[1.36,68.1],[4.1,68.0],[7.2,68.0],[7.2,70.2]]){
-      fixtureBox(east,"plaster",u,y,-.02,1.3,1.75,.05,white);
-      for(const s of [-1,1]){fixtureBox(east,"timber",u+s*.26,y-.02,.08,.49,1.6,.05,louvre);for(let q=0;q<10;q++)fixtureBox(east,"timber",u+s*.26,y-.75+q*.16,.11,.4,.04,.02,0x8a4f31);}
-    }
-    // Curtained loft window in the boards.
-    windowFrame(east,5.5,73.05,1.4,1.12,color(0x6a4b36),false);
+  case 78:
     addGardenCorner(_site);
-    // West house: concrete balcony with a dark lattice rail, a small carved one, plain shuttered windows.
-    const deck=67.6,slab=[W(8.85),W(16.4)],grey=0x4b443d;
-    fixtureBox(west,"plaster",(slab[0]+slab[1])/2,deck-.11,.52,slab[1]-slab[0],.22,1.04,0x8f8d85);
-    for(const h of [.16,.42,.82])fixtureBox(west,"timber",(slab[0]+slab[1])/2,deck+h,.98,slab[1]-slab[0],.06,.05,grey);
-    for(let q=0;q<=6;q++)fixtureBox(west,"timber",mix(slab[0]+.05,slab[1]-.05,q/6),deck+.42,.98,.09,.9,.08,grey);
-    for(let q=0;q<44;q++)fixtureBox(west,"timber",mix(slab[0]+.1,slab[1]-.1,q/43),deck+.6,.98,.05,.36,.03,grey);
-    for(const u of slab)for(const h of [.16,.42,.82])fixtureBox(west,"timber",u,deck+h,.5,.05,.06,.96,grey);
-    openGlazing(west,W(14.6),deck+1.15,3.0,1.5,0xe9e6de,true);
-    openGlazing(west,W(10.0),deck+1.0,.85,2.0,0x6d4c36,true);
-    for(const [u,y,ww,hh] of [[11.9,70.45,.55,.85],[14.4,70.75,.5,.75]]){
-      windowFrame(west,W(u),y,ww,hh,color(0x6b4630),false);
-      fixtureBox(west,"timber",W(u)+ww*.5+.22,y,.07,.36,hh+.06,.05,0x74452c);
-      fixtureBox(west,"timber",W(u)-ww*.5-.22,y,.07,.36,hh+.06,.05,0x74452c);
-    }
-    windowFrame(west,W(12.4),73.1,.62,.74,color(0xcfd6d8),false);
-    windowFrame(west,W(9.9),66.0,.5,.8,color(0x5e4a3a),false);
-    // Cellar doors in shade, the tall window of the last room, bare rubble under the balcony where the
-    // cement was hacked off (78:0, 78:1).
-    fixtureBox(west,"timber",W(11.75),65.72,.0,.8,1.86,.05,0x2f2620);
-    fixtureBox(west,"timber",W(18.42),66.1,.0,.62,1.9,.05,0x3b322b);
-    fixtureBox(west,"timber",W(15.0),66.2,.03,1.15,1.75,.07,0xa15a2c);
-    for(const s of [-1,1])for(let q=0;q<3;q++)fixtureBox(west,"glass",W(15.0)+s*.26,65.7+q*.5,.075,.4,.42,.02,0x8d9698);
-    for(const [u,y,ww,hh] of [[18.2,69.25,.56,1.3],[19.5,69.2,.56,1.35]]){
-      windowFrame(west,W(u),y,ww,hh,color(0x8a6a4c),false);
-    }
-    addCornerBay(edges);
-    carved.dispose();
-    window(end,.54,70.83,.79,1.10,0x84654e,true);
-    door(back,.63,67.25,1.06,2.17,wood);
-    window(edges[0],.53,71.91,.61,.74,paint);
-    box("block",105.87,77.30,-12.62,.61,1.52,.62,.10,0xa27b69);
-    box("zinc",105.87,78.09,-12.62,.75,.11,.74,.10,0x6e6962);
+    addDoubleHouse(_site.edges);
     break;
-  }
   case 96: {
     const { door, chimney, sheet } = _h;
     const front=segment([-72.65,-57.15],[-65.3,-57.15],-1),east=segment([-65.3,-57.15],[-65.3,-65.5],-1);

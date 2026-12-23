@@ -119,6 +119,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000012689489"){landmarks.addYodineHouse();continue;}
     if(fid==="BATIMENT0000000216586919"){landmarks.addFireStation();landmarks.addStationYard();landmarks.addNoticeBoards();continue;}
     if(fid==="BATIMENT0000000216583875"){landmarks.addParishRoom();continue;}
+    if(fid==="BATIMENT0000000216586920"){landmarks.addStreetBarn();continue;}
+    if(fid==="BATIMENT0000000216586922")continue; // 53, wing of the same barn
     if(fid==="BATIMENT0000000216583874"){landmarks.addBendHouse();continue;}
     if(fid==="BATIMENT0000000216583877"){landmarks.addGardenHouse();continue;}
     if(fid==="BATIMENT0000000216586890"){landmarks.addCondaminesHouse();continue;}
