@@ -900,8 +900,8 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
       float rPale=smoothstep(.22,.55,dot(rT,vec3(.33)));
       float rSheet=fract(sin(dot(floor(rPos),vec2(12.99,78.23)))*43758.5453);
       float rOld=clamp(oxidation*mix(1.,.55+.75*rSheet,rPale)+smoothstep(.62,.80,rSheet+run*.35-.1)*rPale*.75,0.,1.);
-      vec3 rust=mix(vec3(.175,.098,.068),vec3(.30,.185,.125),run)*(.80+.45*wide);
-      diffuseColor.rgb=mix(base,rust/rT*mix(dot(rT,vec3(.33))/.21,1.,rPale),rOld*mix(.62,.88,rPale));
+      vec3 rust=mix(mix(vec3(.175,.098,.068),vec3(.30,.185,.125),run),mix(vec3(.140,.060,.040),vec3(.275,.132,.076),run),rPale)*(.80+.45*wide);
+      diffuseColor.rgb=mix(base,rust/rT*mix(dot(rT,vec3(.33))/.21,1.,rPale),rOld*mix(.62,.94,rPale));
       #else
       diffuseColor.rgb=mix(base,diffuseColor.rgb*vec3(1.30,.86,.68),oxidation);
       #endif`,

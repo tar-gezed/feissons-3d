@@ -151,6 +151,8 @@ export const GARDEN_TREES = [
   [-122.7, 256.8, 7.2, 5, 0.12, 0.5, 0], [-124.8, 254.6, 6.6, 4.4, 0.36, 0.6], // thuja and ash by the rail before 1
   // Overgrown garden between 78 and garage 141: spindle tree, elder, old apple trees.
   [126.6, 0.9, 4.6, 4.2, 0.92, 0.4], [122.8, -0.9, 5, 4.6, 0.3, 0.4], [119.6, -2.4, 6.6, 5, 0.6, 0.7], [131.6, -5.6, 6.4, 6, 0.74, 0.8],
+  [-55.2, 256.2, 9.5, 8.4, 0.66, 0.35], // walnut over the shed 44 (VDHGHQ, PCRS)
+  [-64.1, 321.2, 10, 9.8, 0.8, 0.12, 3], // old pear tree over the lane below 41 (z9s3lG)
   // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.
   [251.3, 9.7, 5.4, 5.8, 0.72, 0.6, 3], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
   [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 3], [181, 35, 6, 7.2, 0.34, 0.6, 3], // old apple trees in the yard of 122

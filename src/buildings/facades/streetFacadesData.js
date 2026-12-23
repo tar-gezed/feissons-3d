@@ -37,7 +37,7 @@ export const streetFacades = {
   // weathered planks (no concrete block).
   BATIMENT0000000216583834:{number:26, masonry:()=>true, block:e=>e.normal[1]<-.5, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.5?0:-12.2, roof:0xa8adae, overhang:.61},
   BATIMENT0000000216583836:{number:27, stretches:toolShedWalls, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
-  BATIMENT0000000216583879:{number:37, wood:0xb58254, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
+  BATIMENT0000000216583879:{number:37, wood:0x96603f, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, stretches:roadBarnWalls, masonry:true, stone:0xa89e8c, wood:0xb3ad9f, split:52.2, plainRoof:true},
   BATIMENT0000000216583903:{number:40, stretches:cornerHouseWalls, wall:0xc8beb0, roof:0x8a949b},
   BATIMENT0000000216586882:{number:46, masonry:true, stone:0xa9afb6, wood:0x9d9388, split:73.1, overhang:.60},
@@ -71,7 +71,7 @@ export const streetFacades = {
     split:31.92,horizontal:true,masonry:()=>true,roof:0x767e76,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216583923:{number:137,wall:0xc5beb0,stone:0xb4b3ac,wood:0x957153,
     split:99,block:true,roof:0x6c7473,roofType:"zinc",plainRoof:true},
-  BATIMENT0000000216583892:{number:6, stretches:porchHouseWalls, wall:0xbcaa9c, stone:0xb6ad9f, wood:0x978b80, plainRoof:true},
+  BATIMENT0000000216583892:{number:6, stretches:porchHouseWalls, wall:0xbcb1a8, stone:0xb6ad9f, wood:0x978b80, plainRoof:true},
   BATIMENT0000000216586875:{number:142,wall:0xb4ad9b,stone:0xcdc8bc,wood:0xb0ab9c,
     split:(e,i)=>i===0?80.31:i===2?78.46:i===3?79.65:80.12,masonry:()=>true,roofType:"zinc",plainRoof:true},
   BATIMENT0000000216586883:{number:93, wall:0xd8d4c4, wood:0x927458, roof:0x7d8993,

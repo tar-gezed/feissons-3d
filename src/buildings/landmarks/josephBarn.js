@@ -15,6 +15,24 @@ import { bindBuildings, getBuildingContext } from "../context.js";
 // Position along (east) and across (south) the walls of the building, as in josephRoofs.js.
 const frameOf = (x, z) => [0.992 * (x + 90) + 0.1263 * (z - 225), 0.992 * (z - 225) - 0.1263 * (x + 90)];
 
+/** Wall of old level planks, each with its own grey or brown and a little proud of its neighbours, cut by the slopes. */
+function oldPlanks(e, low, high, seed) {
+  const chance = (k) => Math.abs(Math.sin((k + seed) * 127.1) * 4375.85) % 1;
+  const foot = Math.min(low(0), low(e.len)), head = Math.max(high(0), high(e.len));
+  for (let y = foot, k = 0; y < head; k++) {
+    const next = y + 0.15 + 0.09 * chance(k), d = 0.02 * chance(k + 50), tone = color([0xa99b88, 0x9c7a5e, 0x8f8474, 0xb0a08a][Math.floor(chance(k + 9) * 4)]).multiplyScalar(0.8 + 0.35 * chance(k + 31));
+    // Where the plank meets the slope of the roof, it is sawn along it.
+    const cuts = [0, e.len];
+    for (const level of [y, next]) { const t = (level - high(0)) / (high(e.len) - high(0) || 1); if (t > 0 && t < 1) cuts.push(t * e.len); }
+    cuts.sort((p, q) => p - q);
+    for (let j = 1; j < cuts.length; j++) {
+      const [a, b] = [cuts[j - 1], cuts[j]], [ha, hb] = [Math.min(next, high(a)), Math.min(next, high(b))];
+      if (b - a > 0.01 && (ha > y + 0.005 || hb > y + 0.005)) facadePanel(e, "timber", a, b, y, y, Math.max(y, ha), Math.max(y, hb), tone, d, true);
+    }
+    y = next;
+  }
+}
+
 export function addJosephBarn(ctx = null) {
   const { geo, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
   const { planes, walls } = geo.josephBarn;
@@ -82,8 +100,6 @@ export function addJosephBarn(ctx = null) {
       if (northGable) beam("timber", e.at(0, ha - 0.1, 0.15), e.at(e.len, hb - 0.1, 0.15), 0.119, 0x6d6254);
       continue;
     }
-    const material = lowWing ? "timber" : "stone";
-    const tint = lowWing ? 0x74685a : 0xc4c5bf;
     const opening = k === 6 && frontal > 0.38 && e.len > 1.65;
     if (opening) {
       const foot = Math.max(y0, y1) + 0.07;
@@ -130,7 +146,7 @@ export function addJosephBarn(ctx = null) {
       const split = Math.max(y0, y1) + 2.3;
       const corner = Math.min(e.len, 1.15);
       const atEnd = e.at(e.len, 0)[2] > e.at(0, 0)[2];
-      band(-99, split, "aged", 0xdad6cc);
+      band(-99, split, "aged", 0xb9b5aa);
       if (Math.max(a[1], b[1]) < 231.5) band(split, 99, "timber", 0x8f6a52);
       else {
         const cut = atEnd ? e.len - corner : corner;
@@ -144,14 +160,10 @@ export function addJosephBarn(ctx = null) {
         panel(0, cut, atEnd ? "timber" : "stone", atEnd ? 0x8f6a52 : 0xb3ad9f);
         panel(cut, e.len, atEnd ? "stone" : "timber", atEnd ? 0xb3ad9f : 0x8f6a52);
       }
-    } else facadePanel(e, material, 0, e.len, y0, y1, ha, hb, color(tint));
+    } else if (lowWing) oldPlanks(e, (u) => mix(y0, y1, u / e.len), (u) => mix(ha, hb, u / e.len), Math.round(a[0] * 7));
+    else facadePanel(e, "stone", 0, e.len, y0, y1, ha, hb, color(0xc4c5bf));
     // The grey cement band at the wall foot was a guess and read as a separate beige plinth; the
     // photographs show the rubble down to the ground, with the lime-washed chapel next to it.
-    if (lowWing) {
-      for (let h = Math.max(y0, y1) + 0.28; h < Math.min(ha, hb) - 0.12; h += 0.23) {
-        beam("timber", e.at(0, h, 0.043), e.at(e.len, h, 0.043), 0.065, 0x63503e, false, 0.04);
-      }
-    }
   }
   const barn = segment([-95.0, 210.5], [-84.0, 211.9], 1);
   const grade = (e, u) => {
@@ -317,7 +329,7 @@ function addSouthFront(heights) {
     const n = material === "stone" ? Math.round((to - from) / 0.14) : 1;
     for (let i = 0; i < n; i++) {
       const a = mix(from, to, i / n), b = mix(from, to, (i + 1) / n);
-      facadePanel(e, "aged", a, b, foot(a), foot(b), edge(a), edge(b), color(0xdad6cc));
+      facadePanel(e, "aged", a, b, foot(a), foot(b), edge(a), edge(b), color(0xb9b5aa));
       if (material === "stone") facadePanel(e, material, a, b, edge(a), edge(b), SILL, SILL, color(tint));
     }
     if (material !== "stone") facadePanel(e, material, from, to, edge(from), edge(to), SILL, SILL, color(tint));

@@ -11,7 +11,7 @@ const ALONG = [0.8505, 0.526], DOWN = [-0.526, 0.8505], ORIGIN = [36.2, 113.9];
 const place = (s, t) => [ORIGIN[0] + ALONG[0] * s + DOWN[0] * t, ORIGIN[1] + ALONG[1] * s + DOWN[1] * t];
 const YAW = -Math.atan2(ALONG[1], ALONG[0]);
 
-const RENDER = 0xbcaa9c, BOARDS = 0x978b80, BAND = { side: 0.17, shade: 0xc4c1b6 };
+const RENDER = 0xbcb1a8, BOARDS = 0x978b80, BAND = { side: 0.17, shade: 0xc4c1b6 };
 const RED = 0x6e2222, PANE = 0xb9a3a6, POST = 0x85523a, PLANK = 0x8a5238, CONCRETE = 0x8f8b80;
 const LOFT = 38.2, FLOOR = 32.6, DECK = 32.72, WIDTH = 9.03, DEPTH = 8.48, PORCH = 11.4, TERRACE = 11.35;
 const carPortRoof = (t) => 35.65 + 0.19 * t, canopy = (s) => 36.15 - 0.38 * (s - WIDTH);

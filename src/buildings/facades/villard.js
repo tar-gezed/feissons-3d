@@ -1196,12 +1196,6 @@ export function buildVillardFacade(model, _site, _ctx) {
         for(const [a,b] of [[[u,2.45,.29],[u+1.36,2.45,.29]],[[u,.55,.63],[u+1.36,.55,.63]],[[u,2.45,.29],[u,.55,.63]],[[u+1.36,2.45,.29],[u+1.36,.55,.63]]])beam("zinc",flat(...a),flat(...b),.05,0xb9bec0);
         for(const s of [.15,1.2])beam("iron",flat(u+s,.6,0),flat(u+s,.6,.6),.035,0x8c8f90);
       }
-      // Pale green trailer parked beside the logs.
-      const g=(u,d)=>{const [x,,z]=p(u,0,d);return ground(x,z);},ty=g(6.3,3.6);
-      fixtureBox(downhill,"paint",6.35,ty+.5,3.6,1.1,.05,1.9,0x5f8f8c);
-      for(const s of [-.53,.53])fixtureBox(downhill,"paint",6.35+s,ty+.68,3.6,.035,.34,1.9,0x6fa19d);
-      for(const s of [-.93,.93])fixtureBox(downhill,"paint",6.35,ty+.68,3.6+s,1.1,.34,.035,0x6fa19d);
-      for(const s of [-.62,.62]){const [x,y,z]=p(6.35+s,ty+.24,3.5);ball("iron",x,y,z,.09,.24,.24,.44,0x262523);}
     }
     chimney(center[0]+.7,center[1]+1.47,roofTop-.43,0x938775);
     break;

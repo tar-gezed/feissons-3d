@@ -35,9 +35,8 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
   });
 
   // The surveyed forecourt uses the same terrain surface mask as the village roads.
-  fixtureBox(e, "paint", m, y + 3.39, 0.14, 0.4, 0.72, 0.065, 0x8b8172);
-  // Painted statue of St Joseph in the gable niche (RhUU0z, okPx8e): robed figure, brown mantle,
-  // pale face, about 0.6 m tall.
+  fixtureBox(e, "timber", m, y + 3.39, 0.14, 0.4, 0.72, 0.065, 0x5d4a3b);
+  // Grey cast statue of St Joseph in the gable niche (RhUU0z, okPx8e), about 0.6 m tall.
   const [sx, sy, sz] = e.at(m, y + 3.37, 0.2);
   profile(
     sx,
@@ -54,11 +53,11 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
     ],
     0,
     "paint",
-    0x7d6248,
+    0x75736d,
     12
   );
-  ball("paint", sx, sy + 0.25, sz, 0.052, 0.064, 0.052, 0, 0xd8bfa3);
-  ball("paint", sx, sy + 0.29, sz - 0.01, 0.056, 0.04, 0.054, 0, 0x5a4632);
+  ball("paint", sx, sy + 0.25, sz, 0.052, 0.064, 0.052, 0, 0x8b8881);
+  ball("paint", sx, sy + 0.29, sz - 0.01, 0.056, 0.04, 0.054, 0, 0x66645f);
   const roofPoint = (w, v, h) => e.at(w, h, -v);
   const ridge = roofTop + 0.115;
   const height = (w, v) => ridge - Math.max(0, m - w) * 0.58 - Math.max(0, w - m) * 0.55 - 0.018 * v;
@@ -75,7 +74,7 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
     const q = point(b, near);
     const r = point(b, far);
     const t = point(a, far);
-    const shade = color(0xb88b6c);
+    const shade = color(0xcfc6b9);
     topTri(batches.rustedZinc, p, q, r, shade, [
       [0, 0],
       [1, 0],
@@ -154,7 +153,7 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
     const qb = e.at(m + b, h(b), back - 0.11);
     const r = e.at(m + b, h(b), front + 0.12);
     const t = e.at(m + a, h(a), front + 0.12);
-    const tint = color(0xb88b6c);
+    const tint = color(0xcfc6b9);
     topTri(batches.rustedZinc, p, qb, r, tint, [
       [0, 0],
       [1, 0],

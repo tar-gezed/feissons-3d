@@ -353,11 +353,11 @@ export function addVillardOvenShelter(context = null) {
   const L=segment(o,[o[0]+d[0],o[1]+d[1]],-1),P=(u,y,v)=>L.at(u,y,v),xz=p=>[p[0],p[2]];
   const U1=7.13,VN=-2.79,VS=1.37,VR=(VN+VS)/2,floor=-17.5,eave=-15.45,ridge=-14.35;
   const slope=(ridge-eave)/(VS-VR),roofY=v=>ridge-Math.abs(v-VR)*slope;
-  const oak=0x6a5038,board=color(0x7a6450),grey=0xb7b3aa;
+  const oak=0x6a5038,board=color(0x7a6450),grey=0x8f8b81;
   const edge=(v,a=0,b=U1)=>segment(xz(P(a,0,v)),xz(P(b,0,v)),-1);
   const across=u=>segment(xz(P(u,0,VS)),xz(P(u,0,VN)),1);
   // Concrete floor slab, its front face down to the road.
-  fixtureBox(L,"plaster",U1/2,floor-.3,VR,U1+.1,.64,VS-VN+.1,0xa9a59b);
+  fixtureBox(L,"plaster",U1/2,floor-.3,VR,U1+.1,.64,VS-VN+.1,0x8f8a7f);
   // Frame: posts, braces on the open front, wall plates, tie beams, king posts, ridge and purlins.
   for(const [u,v] of [[.12,VS-.12],[2.55,VS-.12],[5.0,VS-.12],[U1-.12,VS-.12],[.12,VN+.12],[U1-.12,VN+.12]])
     fixtureBox(L,"timber",u,(floor+eave-.12)/2,v,.18,eave-.12-floor,.18,oak);

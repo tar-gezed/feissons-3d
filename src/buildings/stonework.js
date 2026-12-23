@@ -240,6 +240,31 @@ export function copingStones(e, from, to, top, d, width, shade, seed) {
   }
 }
 
+/** Low rendered wall along a line, corners mitred: two faces, a flat top, both ends. */
+export function renderedWall(line, { width, topAt, shade, foot = 0.35 }) {
+  const { batches } = getBuildingContext(), batch = batches.aged ?? batches.plaster, tone = color(shade);
+  const unit = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; };
+  let run = 0;
+  const cuts = line.map((p, k) => {
+    const before = unit(line[Math.max(0, k - 1)], line[Math.max(1, k)]), after = unit(line[Math.min(k, line.length - 2)], line[Math.min(k + 1, line.length - 1)]);
+    const n = [-(before[1] + after[1]), before[0] + after[0]], s = width / (n[0] * n[0] + n[1] * n[1]), top = topAt(...p), low = ground(...p) - foot;
+    if (k) run += Math.hypot(p[0] - line[k - 1][0], p[1] - line[k - 1][1]);
+    const side = (d) => [p[0] + n[0] * s * d, p[1] + n[1] * s * d];
+    return { left: side(1), right: side(-1), top, low, run };
+  });
+  const face = (p, q, a, b, u0, u1) => batch.quad([p[0], a.low, p[1]], [q[0], b.low, q[1]], [q[0], b.top, q[1]], [p[0], a.top, p[1]], tone, [[u0, a.low], [u1, b.low], [u1, b.top], [u0, a.top]]);
+  for (let k = 1; k < cuts.length; k++) {
+    const [a, b] = [cuts[k - 1], cuts[k]];
+    face(b.left, a.left, b, a, -b.run, -a.run);
+    face(a.right, b.right, a, b, a.run, b.run);
+    const at = ([x, z], y) => [x, y, z];
+    batch.quad(at(a.left, a.top), at(b.left, b.top), at(b.right, b.top), at(a.right, a.top), tone, [[a.run, 0], [b.run, 0], [b.run, width], [a.run, width]]);
+  }
+  const [first, last] = [cuts[0], cuts.at(-1)];
+  face(first.left, first.right, first, first, 0, width);
+  face(last.right, last.left, last, last, 0, width);
+}
+
 /** Free-standing dry-stone wall along a line, both faces and an uneven coping. */
 export function rubbleWall(line, { height, width = 0.42, shade = 0xa49f93, cap = 0xaaa598, seed = 1, topAt = null }) {
   // Both faces run up to the line that halves the angle of each bend: no gap outside it, no overlap inside.

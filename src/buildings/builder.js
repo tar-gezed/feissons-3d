@@ -187,7 +187,8 @@ export async function addBuildings(ctx = null, list = null) {
         const useScanWall=detailedScan&&!reconstructed&&!roofProfile&&j===0;
         const roofA=useScanWall?scan.wall[i]:a[2];
         const roofB=useScanWall?scan.wall[(i+1)%r.length]:b[2];
-        const upperA=Math.max(roofA,groundA+1),upperB=Math.max(roofB,groundB+1);
+        // The walls of the Villard chapel stay under the roof built in finishSaintJoseph.
+        const dip=isVillardChapel?.13:0,upperA=Math.max(roofA,groundA+1)-dip,upperB=Math.max(roofB,groundB+1)-dip;
         const roofJoins=reconstructed?.wallJoins?.[j]?.[i]??(j===0?reconstructed?.joins?.[i]:null);
         const repair=reconstructed?roofJoins:!roofProfile&&j===0?scan?.joins?.[i]:null;
         let spans=roofWallSpans(repair,upperA,upperB,reconstructed?0:.035);
