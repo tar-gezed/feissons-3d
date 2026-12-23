@@ -108,6 +108,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583900"){landmarks.addLowerLaneWorkshop(resolved);continue;}
     if(fid==="BATIMENT0000000216583928"){landmarks.addAboveD89bChalet(resolved);continue;}
     if(fid==="BATIMENT0000000295082921"){landmarks.addStepChalet();continue;}
+    if(fid==="BATIMENT0000000216583855"){landmarks.addFarmEnd();continue;}
+    if(fid==="BATIMENT0000000216583854")continue; // 119, balcony of the same farm
     if(fid==="BATIMENT0000000334738873"){landmarks.addLowerVillardChalet(resolved);continue;}
     if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.villardComplex.id||fid===geo.josephBarn.id||fid===geo.farm101.id||civicParts.has(fid)||coveredBasins.has(fid))continue;
     const scan=geo.roofScans[fid];

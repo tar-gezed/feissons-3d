@@ -3,15 +3,11 @@ import { color, mix } from "../core/utils.js";
 import {
   balcony,
   beam,
-  fittedBalcony,
   fixtureBox,
-  openGlazing,
-  piercedBaluster,
   topTri,
   windowFrame,
 } from "./primitives.js";
 import { getBuildingContext } from "./context.js";
-import { chalet2Bank, chalet2Front, chalet2LeanTo, slateCanopy } from "./facades/chalet2.js";
 
 export function roofWallSpans(profile, a, b, lift = 0.035) {
   if (!profile?.length) return [[0, 1, a, b]];
@@ -58,7 +54,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000129537822: 0x5a6065, // 74
   BATIMENT0000000216583893: 0x545b61, // 76
   BATIMENT0000000216583915: 0x656c71, // 88
-  BATIMENT0000000216583855: 0x75807f, // 2: dark green-grey slate, 119:2
   BATIMENT0000002489935190: 0xa89e92, // 107: weathered silver with rust patches, PCRS
   BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
   BATIMENT0000000216583913: 0xb0aaa4, // 65: small faded tiles, PCRS median b3b6b2
@@ -663,9 +658,6 @@ export function carpentryWorkshopRoof(footprint) {
 }
 
 export const reconstructedFacades = {
-  // Building 2: hHiPD7 / e5RyDr / acqEMY (2024) show grey-white roughcast under dark timber, not rubble.
-  BATIMENT0000000216583855: { stone: 0xb6aa95, wall: 0xddd5c3, wood: 0x7d5140, masonry: false, split: (e) => (e.normal[1] > 0.62 ? 82.3 : 81.3) },
-  BATIMENT0000000216583854: { stone: 0xbdb09a, wall: 0xddd5c3, wood: 0x7d5140, masonry: false, split: 78.3 },
   BATIMENT0000000216583933: { stone: 0x9b9282, wood: 0x847461, masonry: true, split: -15.76 },
   // 145 (NyFLvc, fjIb4o): render up to the eaves, boards only above the top-floor windows.
   BATIMENT0000000216586889: { wall: 0xe7d7bc, wood: 0x90503a, masonry: false, split: 89.0 },
@@ -688,45 +680,6 @@ export const reconstructedRoofFixtures = {
 };
 
 export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, spans, _ctx = null) {
-  if (fid === "BATIMENT0000000216583855") {
-    // South front (edges 20-21, e5RyDr): long first-floor balcony with pierced balusters and flower
-    // boxes, double windows behind it; porch with a glazed veranda and a pierced rail at the
-    // south-west entrance (edge 0, hHiPD7).
-    if (i === 0) {
-      const carved = (addReconstructedFacadeDetails.carved ??= piercedBaluster());
-      fittedBalcony(e, e.len * 0.5, low + 0.75, e.len * 0.9, 1.6, 0x5a3f2c, carved);
-      for (const f of [0.3, 0.7]) openGlazing(e, e.len * f, low + 1.95, 0.85, 1.8, 0x6b4a33, true);
-      for (const f of [0.05, 0.5, 0.95]) fixtureBox(e, "timber", e.len * f, low + 1.85, 1.55, 0.12, 2.2, 0.12, 0x5a3f2c);
-      slateCanopy(e, 0.1, e.len - 0.1, low + 3.35, low + 2.95, 1.7);
-    }
-    if (i === 20) chalet2LeanTo(e);
-    if ([0, 6, 18].includes(i)) {
-      const wide = i === 6;
-      const doorHeight = wide ? 2.33 : 1.92;
-      fixtureBox(
-        e,
-        "timber",
-        e.len * 0.55,
-        low + doorHeight * 0.5,
-        0.065,
-        Math.min(wide ? 2.08 : 1.02, e.len * 0.63),
-        doorHeight,
-        0.14,
-        0x715944
-      );
-      if (wide) fixtureBox(e, "timber", e.len * 0.28, low + 3.18, 0.069, 0.53, 0.53, 0.11, 0x4d4339);
-    }
-    return true;
-  }
-  if (fid === "BATIMENT0000000216583854") {
-    // 119 is the narrow south front of the chalet 2 (e5RyDr, hHiPD7): glazed veranda at ground level
-    // under a long first-floor balcony with pierced (club-shaped) balusters and flower boxes.
-    if (i === 2) {
-      chalet2Front();
-      chalet2Bank();
-    }
-    return true;
-  }
   if (fid === "BATIMENT0000000216583936") {
     if (i === 0) {
       fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.068, e.len * 0.68, 2.02, 0.13, 0x715845);

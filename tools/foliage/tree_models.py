@@ -39,34 +39,49 @@ def fine_twigs(P, depth, rng, per_tip):
 
 
 def willow_skeleton(sp):
-    """Weeping willow: a short trunk, arching limbs, and curtains of hanging shoots (one polyline each)."""
+    """Weeping willow: a short trunk, limbs that arch over in two tiers, and locks of long hanging shoots that hide them."""
     rng = np.random.default_rng(sp["seed"])
     w = sp["width"] / 2
+    up = np.array([0, 1, 0])
     seg = []
     strands = []
     trunk = [np.array([0.006 * np.sin(k), y, 0.008 * np.cos(k * 1.7)]) for k, y in enumerate(np.linspace(0, 0.34, 8))]
     for a, b, k in zip(trunk[:-1], trunk[1:], range(7)):
-        seg.append((a, b, 0.028 - 0.0018 * k, 0.026 - 0.0018 * k))
-    for i in range(26):
+        seg.append((a, b, 0.022 - 0.0014 * k, 0.0206 - 0.0014 * k))
+    s = np.linspace(0, 1, 9)
+    limbs = 34
+    for i in range(limbs):
         az = i * 2.39996 + rng.normal() * 0.2
         o = trunk[3 + i % 5]
-        reach = w * rng.uniform(0.35, 1.0)
-        rise = rng.uniform(0.40, 0.64) * (1.08 - 0.42 * reach / w)
+        far = ((i * 0.7548777 + 0.3) % 1) ** 0.62  # 0 over the trunk, 1 at the edge of the crown
+        reach = w * (0.10 + 0.84 * far)
+        peak = 0.955 - 0.36 * far ** 1.5 + rng.normal() * 0.025
         d = np.array([np.cos(az), 0, np.sin(az)])
         t = np.linspace(0, 1, 10)
         sway = np.array([-d[2], 0, d[0]]) * rng.normal() * 0.05
-        q = o + d * (reach * t ** 0.9)[:, None] + np.array([0, 1, 0]) * (rise * np.sin(t * np.pi * 0.66) / np.sin(np.pi * 0.5))[:, None] + sway * np.sin(t * 5)[:, None]
+        rise = (peak - o[1]) * np.sin(np.minimum(1, t * 1.22) * np.pi / 2) - 0.07 * np.maximum(0, t - 0.75) / 0.25
+        q = o + d * (reach * t ** 1.15)[:, None] + up * rise[:, None] + sway * np.sin(t * 5)[:, None]
         for k in range(9):
-            r = 0.0095 * (1 - t[k]) ** 0.9 + 0.0010
+            r = 0.0062 * (1 - t[k]) ** 0.9 + 0.0007
             seg.append((q[k], q[k + 1], r, r * 0.86))
-        for _ in range(46):
-            k = rng.uniform(0.05, 1) ** 0.6 * 8.99
-            a = q[int(k)] + (q[int(k) + 1] - q[int(k)]) * (k % 1)
-            out = norm(d + rng.normal(size=3) * 0.7) * np.array([1, 0.2, 1])
-            low = rng.uniform(0.03, 0.22) + (0.14 if rng.random() < 0.25 else 0)
-            fall = max(0.10, a[1] - low) * rng.uniform(0.75, 1.0)
-            s = np.linspace(0, 1, 9)
-            strands.append(a + out * (0.075 * (1 - np.exp(-s * 4)))[:, None] + np.array([0, 1, 0]) * (0.055 * np.sin(np.minimum(1, s * 3.2) * np.pi))[:, None] - np.array([0, 1, 0]) * (fall * s ** 1.25)[:, None] + rng.normal(size=3) * 0.012 * s[:, None])
+        point = lambda k: q[int(k)] + (q[int(k) + 1] - q[int(k)]) * (k % 1)
+        # Locks: three or four shoots that leave the limb together and stay side by side down to the grass.
+        for _ in range(9):
+            a = point(rng.uniform(0.42, 1) * 8.99)
+            side = norm(d * rng.uniform(0.2, 1.1) + rng.normal(size=3) * 0.75) * np.array([1, 0, 1])
+            low = rng.uniform(0.02, 0.13) if rng.random() < 0.6 else rng.uniform(0.16, 0.5)
+            for _ in range(4):
+                fall = max(0.12, a[1] - low) * rng.uniform(0.72, 1.0)
+                drift = rng.normal(size=3) * np.array([0.016, 0, 0.016])
+                wave = np.sin(s * rng.uniform(3, 7) + rng.uniform(0, 6)) * 0.005
+                strands.append(a + side * (0.052 * (1 - np.exp(-s * 5)))[:, None] + drift * np.minimum(1, s * 2.5)[:, None] + side * wave[:, None]
+                               + up * (0.030 * np.sin(np.minimum(1, s * 4) * np.pi))[:, None] - up * (fall * s ** 1.18)[:, None])
+        # Short shoots over the back of the limb: no bare arch against the sky.
+        for _ in range(16):
+            a = point(rng.uniform(0.3, 1) * 8.99)
+            side = norm(rng.normal(size=3) + d * 0.4) * np.array([1, 0, 1])
+            long = rng.uniform(0.07, 0.17)
+            strands.append(a + side * (0.045 * s)[:, None] + up * (0.032 * np.sin(np.minimum(1, s * 2.2) * np.pi))[:, None] - up * (long * s ** 1.6)[:, None])
     return seg, np.array(strands), rng
 
 
@@ -394,14 +409,40 @@ class MeshOut:
         return dict(p=np.concatenate(self.p), n=norm(np.concatenate(self.n)), uv=np.concatenate(self.uv), c=np.concatenate(self.c), f=np.concatenate(self.f))
 
 
-BARK_UV = (0.004, 0.996)  # bark strip: bottom 1/16 of the atlas
+# Bottom sixteenth of the atlas: bark; in the broadleaf one its upper half holds a lock of willow (pack_trees.py).
+BROAD_BARK = (0.004, 0.027)
+LOCK_V = (0.0322, 0.0615)
+LOCK_LONG = 0.86  # height of tree covered by the whole length of the lock
 
 
-def bark(out, P0, P1, r0, r1, sides, vis):
+def locks(out, strands, width, steps, vis_of, cyc, rng):
+    """Hanging shoots as ribbons that carry a drawn lock of leaves, each turned its own way."""
+    m, at = len(strands), np.linspace(0, strands.shape[1] - 1, steps)
+    k = np.minimum(at.astype(int), strands.shape[1] - 2)
+    P = strands[:, k] + (strands[:, k + 1] - strands[:, k]) * (at - k)[None, :, None]
+    long = np.concatenate([np.zeros((m, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1) / LOCK_LONG
+    u = np.clip(long + rng.uniform(0, 1, (m, 1)) * np.maximum(0, 0.995 - long[:, -1:]), 0.002, 0.998)
+    turn = rng.uniform(0, np.pi, m)
+    side = np.stack([np.cos(turn), np.zeros(m), np.sin(turn)], 1)[:, None]
+    half = width * rng.uniform(0.75, 1.25, (m, 1)) * (0.45 + 0.55 * np.minimum(1, np.linspace(0, 1, steps) * 4))[None]
+    V = np.stack([P - side * half[..., None], P + side * half[..., None]], 2)
+    flip = rng.random((m, 1)) < 0.5
+    v0, v1 = np.where(flip, LOCK_V[0], LOCK_V[1]), np.where(flip, LOCK_V[1], LOCK_V[0])
+    UV = np.stack([np.stack([u, np.broadcast_to(v0, u.shape)], 2), np.stack([u, np.broadcast_to(v1, u.shape)], 2)], 2)
+    face = np.stack([-side[..., 2], np.zeros((m, 1)), side[..., 0]], 2)
+    outward = norm(V - np.array([0, cyc - 0.16, 0]))
+    N = norm(outward + face[:, :, None] * np.sign((outward * face[:, :, None]).sum(-1, keepdims=True)) * 0.4)
+    vis = np.repeat(vis_of(P.reshape(-1, 3)).reshape(m, steps), 2, 1).reshape(-1)
+    C = np.stack([vis, np.tile(np.repeat(np.linspace(0.2, 1, steps), 2), m), np.repeat(rng.uniform(0.05, 0.45, m), 2 * steps)], 1)
+    q = np.arange(steps - 1)[:, None] * 2 + np.array([[0, 1, 3, 0, 3, 2]])
+    out.add(V.reshape(-1, 3), N.reshape(-1, 3), UV.reshape(-1, 2), C, (np.arange(m)[:, None, None] * 2 * steps + q[None]).reshape(-1, 3))
+
+
+def bark(out, P0, P1, r0, r1, sides, vis, strip=(0.006, 0.054)):
     V, N, F = tubes(P0, P1, r0, r1, sides)
     m = len(P0)
     u = np.tile(np.concatenate([np.arange(sides) / sides] * 2), m) * 0.9 + 0.05
-    v = np.tile(np.repeat([0.006, 0.054], sides), m)
+    v = np.tile(np.repeat(strip, sides), m)
     # colour: visibility, sway weight, 1 = bark
     C = np.stack([np.repeat(vis, 2 * sides), np.zeros(len(V)), np.ones(len(V))], 1)
     out.add(V, N, np.stack([u, v], 1), C, F)
@@ -428,24 +469,32 @@ def realtime_broad(sp, cards, scale, sides, min_radius, leaf_uv=np.array([[0.25,
         seg, strands, rng = strand_tree(sp)
         leaves = willow_leaves(strands, rng, 30000, 0.01)[0]
         a, b = np.array([s[0] for s in seg]), np.array([s[1] for s in seg])
-        bark(out, a, b, np.array([s[2] for s in seg]), np.array([s[3] for s in seg]), sides + 1, visibility(b, leaves) * (0.8 if willow else 0.16) + 0.1)
-        near, mid, cast = ((15000, 1.6), (5600, 2.5), (1500, 4.2)) if willow else ((15000, 1.3), (4600, 2.1), (700, 4.6))
+        bark(out, a, b, np.array([s[2] for s in seg]), np.array([s[3] for s in seg]), sides + 1, visibility(b, leaves) * (0.8 if willow else 0.16) + 0.1, BROAD_BARK)
+        if willow:
+            seen = lambda p: 0.45 + 0.55 * visibility(p, leaves)
+            if scale < 0.6:
+                locks(out, strands, 0.0125, 8, seen, cyc, rng)
+                locks(out, strands[::3], 0.0115, 8, seen, cyc, rng)
+            else:
+                locks(out, strands[:: 1 if scale < 1 else 4], 0.0145 if scale < 1 else 0.0125, 5 if scale < 1 else 4, seen, cyc, rng)
+            return out.done()
+        near, mid, cast = (15000, 1.3), (4600, 2.1), (700, 4.6)
         count, k = near if scale < 0.6 else mid if scale < 1 else cast
-        c, ax, n, s = willow_leaves(strands, rng, count, sp["leaf"], *((0.0045,) if willow else SHRUB_LEAF))
-        return leaf_mesh(out, c, ax, n, s * k, 0.21 if willow else 0.62, leaf_uv, 0.35 + 0.65 * visibility(c, leaves), cyc, rng)
+        c, ax, n, s = willow_leaves(strands, rng, count, sp["leaf"], *SHRUB_LEAF)
+        return leaf_mesh(out, c, ax, n, s * k, 0.62, leaf_uv, 0.35 + 0.65 * visibility(c, leaves), cyc, rng)
     else:
         P, par, rad, depth, rng = broad_skeleton(sp)
         leaves, _, _ = broad_leaves(P, depth, rng, sp["width"], cyc, count=30000)
         i = np.arange(1, len(P))
         few = sp.get("twigs", 0)
         i = i[rad[i] > (min_radius * 0.6 if few else min_radius)]
-        bark(out, P[par[i]], P[i], rad[par[i]], rad[i], sides, visibility(P[i], leaves) * (0.3 if few else 0.8) + (0.6 if few else 0.1))
+        bark(out, P[par[i]], P[i], rad[par[i]], rad[i], sides, visibility(P[i], leaves) * (0.3 if few else 0.8) + (0.6 if few else 0.1), BROAD_BARK)
         if few:
             # Leafless crown: its shoots are drawn one by one, a handful of leaf clumps stay.
             if scale < 1:
                 a, b = fine_twigs(P, depth, rng, few if scale < 0.6 else 1)
                 r = np.full(len(a), 0.00052 if scale < 0.6 else 0.0010)
-                bark(out, a, b, r, r * 0.5, 3, np.full(len(a), 0.85))
+                bark(out, a, b, r, r * 0.5, 3, np.full(len(a), 0.85), BROAD_BARK)
             count, k = {0: (4800, 1.2), 1: (1700, 2.2), 2: (260, 4.0)}[0 if scale < 0.6 else 1 if scale < 1 else 2]
             c, ax, n = broad_leaves(P, depth, rng, sp["width"], cyc, count=count, size=sp["leaf"])
             ax = norm(np.cross(rng.normal(size=c.shape), rng.normal(size=c.shape)))

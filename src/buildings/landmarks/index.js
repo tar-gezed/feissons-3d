@@ -38,3 +38,4 @@ export {
   addVirageChalet,
 } from "./houses.js";
 export { addStepChalet } from "./stepChalet.js";
+export { addFarmEnd } from "./farmEnd.js";

@@ -68,14 +68,22 @@ export function pottedFlowers(x, y, z, r, blooms = [0xc22f3a, 0xd8566f]) {
 }
 
 /** Window box planted with geraniums: small leaf cushions, blooms on top and a few trailing over the front. */
+/** Planter or window box: rounded leaves standing and hanging, flat flowers over them; `box` null leaves only the plants. */
 export function flowerBox(e, u, y, d, width, blooms = [0xc22f3a, 0xd8566f], { box = 0x6d4a31, seed = 0 } = {}) {
+  const { batches } = assertBound();
   if (box != null) fixtureBox(e, "timber", u, y, d, width, 0.15, 0.19, box);
-  const n = Math.round(width * 56);
+  const n = Math.round(width * 170), uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
   for (let k = 0; k < n; k++) {
     const i = k + seed, a = (i * 0.618034) % 1, b = (i * 0.754878) % 1, c = (i * 0.569841) % 1;
-    const bloom = k % 5 < 3, r = bloom ? 0.017 + 0.016 * c : 0.05 + 0.03 * c;
-    const p = e.at(u + (a - 0.5) * width * 0.98, y + 0.09 + (bloom ? 0.05 + 0.13 * c : 0.07 * c) - (b > 0.75 ? 0.12 : 0), d + (b - 0.4) * 0.26);
-    ball("hedge", ...p, r * 1.15, r * 0.85, r * 1.1, a * 6, bloom ? color(blooms[k % blooms.length]).multiplyScalar(1.5) : [0x4d6b34, 0x5d7a3c, 0x3f5a2c][k % 3]);
+    const bloom = k % 5 === 0, hang = b > 0.72, size = bloom ? 0.02 + 0.014 * c : 0.034 + 0.026 * c;
+    const at = u + (a - 0.5) * width * 0.98, out = d + (b - 0.4) * 0.26, up = y + 0.1 + (bloom ? 0.05 + 0.13 * c : 0.13 * c) - (hang ? 0.13 * (1 + c) : 0);
+    // A leaf or a flower: one small lozenge, turned and tilted, seen from both sides.
+    const turn = i * 1.713 + a * 9, tilt = bloom ? 0.9 + 0.4 * c : hang ? 1.2 : 0.35 + 0.7 * a, s = Math.sin(tilt) * size, f = Math.cos(tilt) * size;
+    const p = (x, z, h) => e.at(at + x * Math.cos(turn) - z * Math.sin(turn), up + h, out + x * Math.sin(turn) + z * Math.cos(turn));
+    const quad = [p(0, -f, -s), p(size * 0.75, 0, 0.1 * size), p(0, f, s), p(-size * 0.75, 0, 0.1 * size)];
+    const tone = bloom ? color(blooms[(k / 5) % blooms.length | 0]).multiplyScalar(1.2) : color([0x567638, 0x6a8a45, 0x47662f][k % 3]);
+    batches.hedge.quad(...quad, tone, uv);
+    batches.hedge.quad(...quad.reverse(), tone, uv);
   }
 }
 

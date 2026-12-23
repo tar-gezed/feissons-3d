@@ -82,6 +82,37 @@ def impostors():
         Image.fromarray(u8(np.dstack(ratios[n:n + 3])), "RGB").save(TEX / f"tree_impostor_sky_{n // 3}.webp", quality=72, method=6)
 
 
+def willow_lock(w, h, k=4):
+    """Lock of weeping willow lying along u, tip on the right: three thin shoots, narrow leaves that point down them."""
+    rng = np.random.default_rng(11)
+    img, a = np.zeros((h * k, w * k, 3), np.float32), np.zeros((h * k, w * k), np.float32)
+    shoots = [(0.50, 0.10), (0.36, 0.13), (0.65, 0.12)]
+    x = np.arange(0, w * k, 8)
+    lines = [h * k * (y + d * np.sin(x / (w * k) * 2 * np.pi * rng.integers(3, 7) + rng.uniform(0, 6)) * 0.8) for y, d in shoots]
+    for line in lines:
+        pts = np.stack([x, line], 1).round().astype(np.int32)
+        cv2.polylines(img, [pts], False, (0.12, 0.11, 0.035), 2 * k // 2)
+        cv2.polylines(a, [pts], False, 1, 2 * k // 2)
+    for _ in range(int(w / 3.1)):
+        line = lines[rng.integers(3)]
+        cx = rng.uniform(0, w * k)
+        cy = np.interp(cx, x, line)
+        long, slim, turn = h * k * rng.uniform(0.30, 0.52), h * k * rng.uniform(0.020, 0.034), rng.choice((-1, 1)) * rng.uniform(0.08, 0.62)
+        t = np.linspace(0, 1, 9)
+        bend = turn * (1 - 0.55 * t)
+        ax = np.stack([cx + np.cumsum(np.cos(bend)) * long / 9, cy + np.cumsum(np.sin(bend)) * long / 9], 1)
+        wide = slim * np.sin(np.pi * np.clip(t * 0.92 + 0.05, 0, 1)) ** 0.7
+        off = np.stack([-np.sin(bend), np.cos(bend)], 1) * wide[:, None]
+        poly = np.concatenate([ax + off, (ax - off)[::-1]]).round().astype(np.int32)
+        tone = np.array([0.172, 0.200, 0.064]) * rng.uniform(0.62, 1.30) * (np.array([1.55, 1.15, 0.7]) if rng.random() < 0.12 else 1)
+        cv2.fillPoly(img, [poly], tuple(float(c) for c in tone))
+        cv2.fillPoly(a, [poly], 1)
+        cv2.polylines(img, [ax.round().astype(np.int32)], False, tuple(float(c * 1.35) for c in tone), 1)
+    a[:3 * k] = a[-3 * k:] = 0
+    small = cv2.resize(np.dstack([img * a[..., None], a]), (w, h), interpolation=cv2.INTER_AREA)
+    return np.dstack([bleed(small[..., :3] / np.maximum(small[..., 3:], 1e-3), small[..., 3]), small[..., 3]])
+
+
 def cards():
     for kind in ("broad", "conifer", "larch"):
         S = 2048
@@ -109,6 +140,9 @@ def cards():
         alb[:S // 16, :, 3] = 1
         gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
         nor[:S // 16, :, 0] = np.clip(0.5 - gx * 0.8, 0, 1)
+        if kind == "broad":
+            alb[S // 32:S // 16] = willow_lock(S, S // 32)
+            nor[S // 32:S // 16] = (0.5, 0.5, 1.0)
         img = np.dstack([srgb(alb[..., :3]), alb[..., 3]])
         p = TEX / f"tree_card_{kind}.webp"
         Image.fromarray(u8(img), "RGBA").save(p, quality=82, method=6, alpha_quality=80, exact=True)

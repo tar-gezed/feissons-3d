@@ -6,7 +6,8 @@ import { ground } from "../../world/grids.js";
 import { FORECOURT, FORECOURT_EDGE, onChalet as at, PATIO } from "../../world/stepChalet.js";
 import { getBuildingContext } from "../context.js";
 import { door, metalRail, plankGuard, sheet } from "../facades/helpers.js";
-import { beam, box, facadePanel, fixtureBox, flowerBox, openGlazing, plank, polygonSurface, segment, setDoor, windowFrame } from "../primitives.js";
+import { all, houseKit } from "../houseKit.js";
+import { beam, box, facadePanel, fixtureBox, flowerBox, openGlazing, plank, polygonSurface, setDoor, windowFrame } from "../primitives.js";
 import { eaveCarpentry } from "../roofEaves.js";
 import { addReconstructedRoof, meshOutline } from "../roofs.js";
 
@@ -16,29 +17,7 @@ const N = { w: -4.4, e: 3.9, n: 1.55, s: 6.5 }, M = { w: -6.75, n: 5, s: 12.5 },
 const gable = (ridge, top, pitch) => (u) => top - pitch * Math.abs(u - ridge);
 const north = gable(0.05, 17.72, 0.41), middle = gable(-1.75, 16.5, 0.405), south = gable(0.4, 13.62, 0.42), porch = (u) => 13.98 - 0.43 * (u - 3.9);
 
-const side = (a, b, orient) => segment(at(...a), at(...b), orient);
-
-/** Wall from the ground (or `foot`) to a roof. `bands`: [end along the wall, [[level, material, shade, level boards], ...]]. */
-function wall(a, b, orient, roof, bands, { foot = null, ridge = null } = {}) {
-  const e = side(a, b, orient), across = a[1] === b[1];
-  const roofAt = (t) => roof(mix(a[0], b[0], t)) - 0.05;
-  const low = (t) => { if (foot !== null) return foot; const [x, , z] = e.at(e.len * t, 0, 0.15); return ground(x, z) - 0.25; };
-  const cuts = [0, ...bands.map(([end]) => end / e.len), ...(across && ridge !== null ? [(ridge - a[0]) / (b[0] - a[0])] : []), 1].filter((t) => t >= 0 && t <= 1).sort((p, q) => p - q);
-  for (let k = 1; k < cuts.length; k++) {
-    const [s, t] = [cuts[k - 1], cuts[k]];
-    if (t - s < 0.002) continue;
-    const list = (bands.find(([end]) => ((s + t) / 2) * e.len < end) ?? bands.at(-1))[1];
-    let [y0, y1] = [low(s), low(t)];
-    for (const [level, material, shade, lying] of list) {
-      const [h0, h1] = [Math.max(y0, Math.min(level, roofAt(s))), Math.max(y1, Math.min(level, roofAt(t)))];
-      if (h0 > y0 + 0.01 || h1 > y1 + 0.01) facadePanel(e, material, e.len * s, e.len * t, y0, y1, h0, h1, color(shade), 0, Boolean(lying));
-      [y0, y1] = [h0, h1];
-    }
-  }
-  return e;
-}
-
-const all = (...bands) => [[99, bands]];
+const { side, wall } = houseKit(at);
 const stone = (level = 99) => [level, "stone", STONE];
 
 function walls() {

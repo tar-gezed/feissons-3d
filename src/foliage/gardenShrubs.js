@@ -66,7 +66,7 @@ export const SHRUBS = [
   [-84.6, -117.2, 0.5, 1.0, GOLD], [-84.7, -118.6, 0.55, 1.2, RED], [-84.4, -120.2, 0.9, 1.9, AUTUMN], [-83.2, -121.6, 1.1, 2.1, RED], [-82.6, -119.6, 0.9, 1.5, AUTUMN],
   [-93.2, -112.95, 0.45, 0.55, BOXY], [-98.6, -126.4, 1.5, 2.3, EVERGREEN],
   // Planter before the veranda of 119: broom, lavender, sage.
-  [262.6, 7.9, 0.6, 1.0, GOLD], [261.6, 7.95, 0.6, 0.8, BOXY], [260.6, 8, 0.65, 1.2, AUTUMN], [259.6, 9.2, 0.7, 1.1, GOLD], [258.3, 9.4, 0.7, 0.9, EVERGREEN], [256.9, 9.5, 0.6, 1.0, AUTUMN],
+  [262.3, 8.05, 0.5, 0.9, GOLD], [260.4, 8.6, 0.8, 1.5, AUTUMN], [259.4, 9.45, 0.55, 0.9, GOLD], [258.4, 9.5, 0.5, 0.75, EVERGREEN], [257.3, 9.55, 0.5, 0.7, AUTUMN], [256.3, 9.6, 0.45, 0.6, BOXY],
   // Bank before 2: hazel and spirea over the low wall.
   [247.4, 9.5, 1.1, 2.1, AUTUMN], [248.7, 9.9, 0.7, 1.2, GOLD], [243.8, 11.4, 1.0, 1.4, BOXY], [242.4, 13, 0.8, 1.0, EVERGREEN], [250.9, 7.4, 1.1, 1.8, BOXY],
   // Before 59: spruce sapling, lilac and tufts on the bank.
@@ -152,17 +152,17 @@ export const GARDEN_TREES = [
   // Overgrown garden between 78 and garage 141: spindle tree, elder, old apple trees.
   [126.6, 0.9, 4.6, 4.2, 0.92, 0.4], [122.8, -0.9, 5, 4.6, 0.3, 0.4], [119.6, -2.4, 6.6, 5, 0.6, 0.7], [131.6, -5.6, 6.4, 6, 0.74, 0.8],
   // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.
-  [252.3, 9.3, 5.4, 5.8, 0.72, 0.6, 3], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
+  [251.3, 9.7, 5.4, 5.8, 0.72, 0.6, 3], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
   [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 3], [181, 35, 6, 7.2, 0.34, 0.6, 3], // old apple trees in the yard of 122
   [187.7, 35.9, 6.5, 5.6, 0.8, 0.7], // apple tree in front of shed 45
-  // Weeping willow over the fountain: several models in one, for the thickness of its curtains.
-  [262, 16.4, 11.4, 10, 0.22, 0.9, 4], [262.1, 16.3, 10.6, 10.6, 0.12, 0.8, 4], [261.9, 16.5, 9.6, 9.4, 0.34, 0.9, 4], [262, 16.6, 11, 8.6, 0.2, 0.7, 4],
+  // Weeping willow over the fountain.
+  [261.4, 16.4, 11.4, 10.4, 0.4, 1, 4],
   [-179, -79.6, 8, 3.6, 0.55, 0.8], // birch beside 70
   [-104.9, -112.95, 11.5, 5, 0.2, 0.5, 0], // spruce at the head of the garden of 51
   // Route du Couvent before 154 and 174: birch, ash in several stems, weeping willow; sumac and hazel by the parking.
   [-12.8, -47, 10.4, 6, 0.9, 0.3], [-9.2, -44.3, 9.6, 7, 0.55, 0.5, 3], [-8.6, -44.8, 8.2, 5.2, 0.56, 0.6], [-7.2, -45.4, 7.4, 5, 0.66, 0.5, 3],
   [-10.7, -56.6, 4, 4.3, 0.05, 0.2], [-9, -55.8, 3.3, 3.2, 0.03, 0.12], [-11.8, -58.6, 3.2, 3, 0.06, 0.2], // lilac at the corner of 174
-  [-12, -36.4, 9.4, 8.6, 0.32, 0.9, 4], [-12.2, -36.2, 8.6, 8.8, 0.22, 0.8, 4],
+  [-12, -36.4, 9.4, 8.8, 0.4, 1, 4],
  
   [91.4, -42.8, 5.4, 4.2, 0.2, 0.3, 3], // cherry tree at the corner of 92
 ];

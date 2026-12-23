@@ -5,6 +5,7 @@ import { barnYardEdits } from "./barnYard.js";
 import { bendCornerEdits } from "./bendCorner.js";
 import { stepChaletEdits } from "./stepChalet.js";
 import { garageTerraceEdits } from "./garageTerrace.js";
+import { farmEndEdits, farmEndPatches } from "./farmEnd.js";
 import { hayBarnEdits, hayBarnPatches } from "./hayBarn.js";
 import { villardGardenEdits, villardGardenPatches } from "./villardGarden.js";
 import { couventGardenEdits } from "./couventGarden.js";
@@ -162,8 +163,6 @@ export const groundFloors = [
   { a: [-44.8, 222.1], along: [0.2095, 0.9778], u: [0.45, 8.6], d: [-3.45, 0.6], level: -5.9, feather: 0.12 },
   // Forecourt under the arch of 99.
   { a: [184.6, 24], along: [-0.924, -0.382], u: [0.2, 7.7], d: [0.6, 3], level: 63.0, feather: 0.4 },
-  // Terrace under the open lean-to of 2 (119:2).
-  { a: [273.4, 6.75], along: [-0.9977, 0.0676], u: [-0.1, 6], d: [-0.1, 2.4], level: 77.2, feather: 0.6 },
   // Garden of 1, under the curved wall that holds the road terrace (161:3).
   { a: [-108.35, 271.85], along: [0.951, 0.309], u: [-0.6, 3.6], d: [0.1, 2.3], level: -16.6, feather: 0.45 },
   { a: [-108.35, 271.85], along: [0.951, 0.309], u: [3.6, 5.2], d: [0.15, 1.6], level: -16.0, feather: 0.45 },
@@ -350,6 +349,7 @@ export const terrainEdits = [
   ...garageTerraceEdits,
   ...villardGardenEdits,
   ...hayBarnEdits,
+  ...farmEndEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
   { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
 ];
@@ -393,6 +393,7 @@ export const finePatches = [
   ["roadsideBarnYard", [86, 180, 104, 201], 0.2],
   ...villardGardenPatches,
   ...hayBarnPatches,
+  ...farmEndPatches,
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */
