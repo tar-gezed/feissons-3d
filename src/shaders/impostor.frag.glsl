@@ -18,7 +18,9 @@ vec4 view(vec2 uv, vec2 cell, float lod) {
 }
 #ifdef TREE_SHADOW
 void main() {
-  if (view(vUv0, vCells.xy, 0.).a < .42) discard;
+  // Bare shoots are thinner than a texel: their share of it is drawn at random.
+  float cut = vTreeSpecies >= 12 ? .06 + .88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) : .42;
+  if (view(vUv0, vCells.xy, 0.).a < cut) discard;
   gl_FragColor = vec4(1.);
 }
 #else
@@ -30,9 +32,16 @@ void main() {
   float alpha = dot(vWeights, vec3(a.a, b.a, c.a));
   vec3 radiance = (a.rgb * w.x + b.rgb * w.y + c.rgb * w.z) / (w.x + w.y + w.z) * SCALE;
   // Small in the distance: the mips thin the crown out, give it its cover back.
-  alpha *= 1. + vLod * .22;
+  bool bare = vTreeSpecies >= 12;
+  // Wood (grey) and leaves (saturated), each measured against the meshes, which take over closer.
+  float leaf = smoothstep(.30, .55, 1. - min(radiance.r, min(radiance.g, radiance.b)) / max(max(radiance.r, max(radiance.g, radiance.b)), 1e-4));
+  vec3 gain = mix(vec3(1.58, 1.46, 1.40), vec3(1.90, 1.93, 2.05), leaf);
+  if (!bare) alpha *= 1. + vLod * .22;
   if (vTreeFade < 1. && dither(gl_FragCoord.xy) > vTreeFade) discard;
-  if (uA2c > .5) {
+  if (bare) {
+    // The sheets hold the share of each texel covered by the shoots: kept as it is, averaged over the frames.
+    if (alpha < (uA2c > .5 ? .02 : .03 + .94 * fract(dither(gl_FragCoord.xy) * 7.31 + .37))) discard;
+  } else if (uA2c > .5) {
     alpha = clamp((alpha - .42) / max(fwidth(alpha), 1e-4) + .5, 0., 1.);
     if (alpha <= 0.) discard;
   } else if (alpha < .42) discard;
@@ -45,6 +54,7 @@ void main() {
   float open = mix(.34, 1., smoothstep(-.62, .12, height - crowd)) * mix(.55, 1., smoothstep(.45, .90, vTreeLight.y));
   // The bake counts light bounced by a sunlit meadow: a slope in shade has none, only blue sky.
   radiance *= vTreeTint.rgb * mix(vec3(sun), open * mix(vec3(.40, .47, .60), vec3(1.), vTreeLight.x), sky);
+  if (bare) radiance *= gain;
   gl_FragColor = vec4(atmosphere(radiance), uA2c > .5 ? alpha : 1.);
 }
 #endif

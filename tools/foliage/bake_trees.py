@@ -181,6 +181,114 @@ def make_broad(sp):
     mesh_object("leaves", V, F, "broad", np.repeat(tint, 4, 0))
 
 
+def picture(nt, path, data=False, uv=None):
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = bpy.data.images.load(str(path), check_existing=True)
+    t.image.colorspace_settings.name = "Non-Color" if data else "sRGB"
+    t.image.alpha_mode = "CHANNEL_PACKED"
+    t.interpolation = "Smart"
+    return t
+
+
+def orchard_material(kind, part):
+    """Bark or leaves from the pictures of orchard_textures.py, the same as on the page."""
+    name = f"{kind}_{part}"
+    if name in MATS:
+        return name
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    link = nt.links.new
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    col, nor = picture(nt, TEX / f"tree_{name}.webp"), picture(nt, TEX / f"tree_{name}_normal.webp", True)
+    bump = nt.nodes.new("ShaderNodeNormalMap")
+    bump.uv_map = "uv"
+    # The page reads the pictures from their top row: their green points down the picture, Blender's up.
+    turn = nt.nodes.new("ShaderNodeMix")
+    turn.data_type, turn.blend_type = "RGBA", "DIFFERENCE"
+    turn.inputs[0].default_value, turn.inputs[7].default_value = 1, (0, 1, 0, 1)
+    link(nor.outputs[0], turn.inputs[6])
+    link(turn.outputs[2], bump.inputs["Color"])
+    at = nt.nodes.new("ShaderNodeAttribute")
+    at.attribute_name = "tint"
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    link(at.outputs["Color"], sep.inputs[0])
+    link(bump.outputs[0], bsdf.inputs["Normal"])
+
+    def blend(kind_, a, b, f):
+        x = nt.nodes.new("ShaderNodeMix")
+        x.data_type, x.blend_type = "RGBA", kind_
+        for slot, v in ((0, f), (6, a), (7, b)):
+            if isinstance(v, (int, float)):
+                x.inputs[slot].default_value = v
+            elif isinstance(v, tuple):
+                x.inputs[slot].default_value = (*v, 1)
+            else:
+                link(v, x.inputs[slot])
+        return x.outputs[2]
+
+    if part == "bark":
+        # red: share of the young red-brown skin of the last shoots
+        # green: tone of orchard_models.py, from the dark trunk to the bleached top of the limbs (same sums as BARK_GLSL)
+        grey = nt.nodes.new("ShaderNodeRGBToBW")
+        link(col.outputs[0], grey.inputs[0])
+        pale = blend("MULTIPLY", blend("MIX", col.outputs[0], grey.outputs[0], 0.55), (2.75, 2.78, 2.86), 1.0)
+        c = blend("MIX", blend("MIX", col.outputs[0], pale, sep.outputs[1]), YOUNG[kind], sep.outputs[0])
+        link(c, bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = 0.72
+        bsdf.inputs["Specular IOR Level"].default_value = 0.22
+        link(bsdf.outputs[0], out.inputs[0])
+    else:
+        # green: brightness of the leaf
+        c = blend("MULTIPLY", col.outputs[0], at.outputs["Color"], 1.0)
+        link(c, bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = 0.55
+        bsdf.inputs["Specular IOR Level"].default_value = 0.25
+        tr = nt.nodes.new("ShaderNodeBsdfTranslucent")
+        link(blend("MULTIPLY", c, (1.0, 0.92, 0.5), 1.0), tr.inputs[0])
+        mx, cut, no = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeBsdfTransparent")
+        mx.inputs[0].default_value = 0.30
+        link(bsdf.outputs[0], mx.inputs[1]); link(tr.outputs[0], mx.inputs[2])
+        step = nt.nodes.new("ShaderNodeMath")
+        step.operation = "GREATER_THAN"
+        step.inputs[1].default_value = 0.45
+        link(col.outputs["Alpha"], step.inputs[0])
+        link(step.outputs[0], cut.inputs[0]); link(no.outputs[0], cut.inputs[1]); link(mx.outputs[0], cut.inputs[2])
+        link(cut.outputs[0], out.inputs[0])
+    MATS[name] = m
+    return name
+
+
+TEX = HERE.parents[1] / "assets/textures"
+YOUNG = dict(cherry=(0.165, 0.068, 0.044), apple=(0.135, 0.082, 0.055))  # linear
+
+
+def make_orchard(sp):
+    m = np.load(Path(opt("meshes", str(OUT))) / f"{sp['name']}_{opt('lod', 'hero')}.npz")
+    bark = m["c"][:, 2] > 0.9
+    young = np.clip((1 - m["c"][:, 2]) / 0.09, 0, 1)
+    tone = 0.72 + 0.62 * (m["c"][:, 2] - 0.02) / 0.5
+    face = bark[m["f"][:, 0]]
+    for part, pick in (("bark", face), ("leaf", ~face)):
+        F = m["f"][pick]
+        used = np.unique(F)
+        to = np.zeros(len(m["p"]), int)
+        to[used] = np.arange(len(used))
+        tint = np.stack([young, m["c"][:, 3], young], 1) if part == "bark" else np.stack([tone * 1.02, tone, tone * 0.92], 1)
+        ob = mesh_object(part, m["p"][used], to[F], orchard_material(sp["kind"], part), tint[used], smooth=True)
+        uv = ob.data.uv_layers.new(name="uv")
+        c = m["uv"][used][to[F]].reshape(-1, 2)
+        # The pictures are read from their top row, as on the page.
+        uv.data.foreach_set("uv", np.stack([c[:, 0], 1 - c[:, 1]], 1).astype(np.float32).ravel())
+        ob.data.normals_split_custom_set_from_vertices(toB(m["n"][used]).astype(np.float32).tolist())
+
+
+def make(sp):
+    (make_orchard if sp["kind"] in ("cherry", "apple") else make_broad if sp["kind"] == "broad" else make_conifer)(sp)
+
+
 PROTOS = {}
 
 
@@ -325,7 +433,7 @@ if MODE == "impostors":
     for k in ONLY:
         sp = tm.SPECIES[k]
         clear()
-        (make_broad if sp["kind"] == "broad" else make_conifer)(sp)
+        make(sp)
         cam = camera()
         frames = [(i, j) for j in range(GRID) for i in range(GRID)]
         if preview:
@@ -337,6 +445,45 @@ if MODE == "impostors":
                 scene.render.filepath = str(OUT / f"{sp['name']}_{kind}_{i:02d}_{j:02d}.png")
                 bpy.ops.render.render(write_still=True)
         print("DONE", sp["name"], flush=True)
+
+
+if MODE == "look":
+    # Close pictures of a tree under the sun and the sky together, to judge a model: --views "x,y,z,tx,ty,tz,fov;..." in heights.
+    from mathutils import Vector
+    cy.film_exposure = 1.0
+    cy.use_denoising = True
+    scene.view_settings.view_transform = "AgX"
+    scene.render.image_settings.color_depth = "8"
+    scene.render.resolution_x, scene.render.resolution_y = opt("size", 1000), opt("size", 1000)
+    for k in ONLY:
+        sp = tm.SPECIES[k]
+        clear()
+        make(sp)
+        lighting("sky")
+        keep = [o for o in scene.objects if o.name.startswith("ground")]
+        L = bpy.data.lights.new("sun", "SUN")
+        L.energy, L.color, L.angle = 3.35, (1.0, 0.855, 0.716), math.radians(0.53)
+        so = bpy.data.objects.new("sun", L)
+        so.rotation_mode = "QUATERNION"
+        so.rotation_quaternion = Vector(toB(SUN)).to_track_quat("Z", "Y")
+        scene.collection.objects.link(so)
+        for o in keep:
+            o.visible_camera = True
+        cam = bpy.data.cameras.new("cam")
+        ob = bpy.data.objects.new("cam", cam)
+        scene.collection.objects.link(ob)
+        scene.camera = ob
+        scene.render.film_transparent = False
+        for n, view in enumerate(opt("views", "0.2,0.30,1.9,0,0.47,0,38").split(";")):
+            v = [float(x) for x in view.split(",")]
+            a, b = Vector(toB(np.array(v[:3]))), Vector(toB(np.array(v[3:6])))
+            cam.angle = math.radians(v[6])
+            cam.clip_start = 0.001
+            ob.location = a
+            ob.rotation_mode = "QUATERNION"
+            ob.rotation_quaternion = (b - a).to_track_quat("-Z", "Y")
+            scene.render.filepath = str(OUT / f"look_{sp['name']}_{n}.png")
+            bpy.ops.render.render(write_still=True)
 
 
 if MODE == "cards":

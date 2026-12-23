@@ -1,5 +1,5 @@
 // Real-time tree (foliage/bakedTrees.js): replaces <begin_vertex>'s position and normal.
-int species = int(aTraitA.x * 255. / 23. + .5);
+int species = int(aTraitA.x * 255. / 17. + .5);
 vTreeSpecies = species;
 float tH = aPlace.w, tW = tH * aTraitA.y * 2.55;
 vec3 tBase = (modelMatrix * vec4(aPlace.xyz, 1.)).xyz;
@@ -15,6 +15,19 @@ vec3 tFlutter = vec3(sin(uTreeTime * 2.7 + position.y * 21. + tBase.x), cos(uTre
 transformed = tAxes * (tPoint * vec3(tW, tH, tW)) + aPlace.xyz;
 transformed += (vec3(tWind.x, 0., tWind.y) * tPoint.y * tPoint.y * .10 + tFlutter * .018) * color.y;
 vec3 tNormal = normalize(tAxes * (normal / vec3(tW, tH, tW)));
+#ifdef TREE_ORCHARD
+// A shoot thinner than a pixel is drawn one pixel wide, and covers only its share of it: it neither breaks up nor twinkles.
+vTreeWood = vec2(color.w, 1.);
+if (color.z > .9) {
+  float tPixel = max(tDist * uPixelAngle, 1e-4) * .5, tRadius = treeWood * treeWood * TREE_WOOD_MAX * tH;
+#ifndef TREE_SHADOW
+  if (tRadius < tPixel) {
+    transformed += tNormal * (tPixel - tRadius);
+    vTreeWood.y = max(tRadius / tPixel, .04);
+  }
+#endif
+}
+#endif
 #ifndef TREE_SHADOW
 vNormal = normalize(normalMatrix * tNormal);
 #endif

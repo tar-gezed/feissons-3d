@@ -21,6 +21,11 @@ SPECIES = [
     # Late October in the orchards: old fruit trees and ashes with a few leaves left on fine twigs.
     dict(name="bare", kind="broad", seed=83, width=0.80, base=0.14, top=0.52, leaves=2600, leaf=0.0085, twigs=3),
     dict(name="willow", kind="broad", form="willow", seed=97, width=0.92, base=0.16, leaves=78000, leaf=0.0130),
+    # Fruit trees grown by orchard_models.py: `width` is the one their meshes are stored with.
+    dict(name="cherry_a", kind="cherry"),
+    dict(name="cherry_b", kind="cherry"),
+    dict(name="apple_a", kind="apple"),
+    dict(name="apple_b", kind="apple"),
 ]
 
 

@@ -18,6 +18,11 @@ export const TREE_SPECIES = [
   { kind: "broad", width: 1.02 }, // bush
   { kind: "broad", width: 0.8 }, // almost leafless
   { kind: "broad", width: 0.92 }, // weeping willow
+  // Old fruit trees (tools/foliage/orchard_models.py).
+  { kind: "cherry", width: 0.896 },
+  { kind: "cherry", width: 0.946 },
+  { kind: "apple", width: 0.966 },
+  { kind: "apple", width: 0.979 },
 ];
 const BY_TYPE = [
   [0, 1, 2], // spruce, fir
@@ -25,11 +30,13 @@ const BY_TYPE = [
   [7, 8], // larch
   [10], // almost leafless
   [11], // weeping willow
+  [12, 13], // cherry tree, nearly bare
+  [14, 15], // apple tree, nearly bare
 ];
 const BUSH = 9;
 // Bytes 0-7 of an instance: species, width ratio, yaw, brightness, hue, sun height, crowding, mirror.
 export const INSTANCE_BYTES = 8;
-export const SPECIES_STEP = 23;
+export const SPECIES_STEP = 17; // also in shaders/treeMesh.vert.glsl and impostor.vert.glsl
 export const WIDTH_RANGE = 2.55;
 
 const hash = (x, z, k) => {
@@ -89,6 +96,8 @@ export function createCanopyMap() {
 /** The model, size and tint of a tree. `major`, `minor`: surveyed crown diameters, 0 if unknown. */
 export function describeTree(x, z, y, h, type, major, minor) {
   const crownSurvey = major ? (major + (minor || major)) / 2 : 0;
+  // A small bare tree is one of the orchards, unless its crown is that of a young ash or a birch.
+  if (type === 3 && h < 9.5 && (!crownSurvey || crownSurvey > h * 0.74)) type = hash(x, z, 7) < 0.45 ? 5 : 6;
   const list = BY_TYPE[type];
   let species = list[Math.floor(hash(x, z, 1) * list.length) % list.length];
   let ratio = 0.86 + hash(x, z, 2) * 0.3;

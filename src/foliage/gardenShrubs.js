@@ -122,18 +122,18 @@ export const shrubTone = (shade) =>
   ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12], [BURGUNDY]: [1, 0.2] })[shade];
 
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
-// 4 weeping willow, -1 none), hue, brightness, crown if the survey is wrong.
+// 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
   [-36.75, -55.75, -1, 0, 0], // on the gravel in front of the block shed, Route du Couvent
   [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
-  [-63.4, 304.6, 3, 0.62, 0.55, 5.6], [-70.6, 300.6, -1, 0, 0], // apple tree above the reed fence of 41; the cherry stood in the roof of the shelter: see GARDEN_TREES
+  [-63.4, 304.6, 6, 0.62, 0.55, 5.6], [-70.6, 300.6, -1, 0, 0], // apple tree above the reed fence of 41; the cherry stood in the roof of the shelter: see GARDEN_TREES
   [133.4, 199.4, -1, 0, 0], // grew through the woodshed
   [15.2, 168.8, -1, 0, 0], // stood against the wall of the bend: the thicket begins 4 m lower
   [70.6, 209.4, -1, 0, 0], [74.6, 211.4, -1, 0, 0], // behind the tunnel below 84: see GARDEN_TREES
-  [-46.6, 204.6, 3, 0.62, 0.3, 9.6], // old cherry tree below the Maison du Villard, almost bare
+  [-46.6, 204.6, 5, 0.62, 0.3, 9.6], // old cherry tree below the Maison du Villard, almost bare
   [-104.6, 229.4, -1, 0, 0], // read in the middle of the lane, 79:2
   [-101, 261, -1, 0, 0], // a concrete post that the survey took for a tree, corner of 1
-  [-123, 263, 3, 0.95, 0.5], // old cherry tree over the wood heap of 1
+  [-123, 263, 5, 0.95, 0.5], // old cherry tree over the wood heap of 1
   [137, -5, 0, 0.3, 0.4, 8.5], // tall spruce above garage 141
   [273.4, 13.4, 3, 0.75, 0.5], // ash by the workshop of 119
   [238.8, 63.8, -1, 0, 0], [272.8, 59.2, 0, 0.35, 0.6], // not a tree but a lamp on the church bank; fir of the cemetery
@@ -142,7 +142,7 @@ const RECOGNIZED = [
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
   [31.4, 56.6, -1, 0, 0], // over the drive of 124, a row of low maples: see GARDEN_TREES
   [-78.6, -117.4, 0, 0.5, 0.7, 6.4], [-105.4, -111.4, -1, 0, 0], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
-  [-167, -75, 3, 0.2, 0.3], // cherry tree beside 70
+  [-167, -75, 5, 0.2, 0.3], // cherry tree beside 70
   [91, 221, 1, 0.72, 0.6], [91, 237, 3, 0.7, 0.6], [75, 211, 1, 0.8, 0.8], [71.2, 209, 1, 0.5, 0.6], // gardens of 84
   [37, 219, 3, 0.6, 0.4], [31, 211, 3, 0.4, 0.4], [53, 195, 3, 0.4, 0.6], [21, 189, 3, 0.45, 0.6], [19, 197, 1, 0.45, 0.6],
   [-77, -45, 1, 0.84, 0.8], [-57, -33, 0, 0.3, 0.4], // above 59
@@ -184,7 +184,7 @@ export const GARDEN_TREES = [
   [17.2, 173.6, 6, 5, 0.45, 0.5, 3], [22.5, 179.5, 8.5, 7.5, 0.5, 0.5], [27.5, 181.5, 8, 7, 0.56, 0.5], // thicket under the bend of the D89B
   // Behind the tunnel and the log store below 84: thuja, two apple trees in yellow leaf.
   [69.7, 208, 9.6, 3.2, 0.12, 0.3, 0], [72.7, 207.6, 5, 4.6, 0.6, 0.75], [76.3, 212.3, 5.4, 5.4, 0.68, 0.85],
-  [-56.4, 206.3, 4.4, 5, 0.6, 0.3, 3], [-46.5, 199.1, 4.6, 5.6, 0.55, 0.4, 3], // fruit trees below the Maison du Villard
+  [-56.4, 206.3, 4.4, 5, 0.6, 0.3, 5], [-46.5, 199.1, 4.6, 5.6, 0.55, 0.4, 5], // cherry trees below the Maison du Villard
   [31.2, 56.9, 3.4, 3.6, 0.92, 0.15], [33.6, 54.2, 2.9, 3.2, 0.7, 0.2], [29.2, 59.8, 3.2, 3.4, 0.85, 0.15], // drive of 124
   // Bank below 88 (88:0, 88:1): hazel at the corner, two sumacs, a rowan and an old bare plum tree.
   [134, 205.8, 4.2, 3.8, 0.42, 0.6], [144.1, 216.4, 3.1, 2.8, 0.99, 0], [147.6, 220, 3.4, 2.8, 0.99, 0], [150.5, 219.1, 5.2, 4.2, 0.6, 0.5, 3],
@@ -200,8 +200,8 @@ export const GARDEN_TREES = [
   [-55.2, 256.2, 9.5, 8.4, 0.66, 0.35], // walnut over the shed 44 (VDHGHQ, PCRS)
   [-64.1, 321.2, 10, 9.8, 0.8, 0.12, 3], // old pear tree over the lane below 41 (z9s3lG)
   // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.
-  [251.3, 9.7, 5.4, 5.8, 0.72, 0.6, 3], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
-  [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 3], [181, 35, 6, 7.2, 0.34, 0.6, 3], // old apple trees in the yard of 122
+  [251.3, 9.7, 5.4, 5.8, 0.72, 0.6, 6], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
+  [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 6], [181, 35, 6, 7.2, 0.34, 0.6, 6], // old apple trees in the yard of 122
   [187.7, 35.9, 6.5, 5.6, 0.8, 0.7], // apple tree in front of shed 45
   // Weeping willow over the fountain.
   [261.4, 16.4, 11.4, 10.4, 0.4, 1, 4],
@@ -212,5 +212,5 @@ export const GARDEN_TREES = [
   [-11.3, -55.2, 4, 3.4, 0.05, 0.2], [-9.4, -54.6, 3.3, 2.8, 0.03, 0.12], [-11.8, -58.6, 3.2, 3, 0.06, 0.2], // lilac at the corner of 174
   [-12, -36.4, 9.4, 8.8, 0.4, 1, 4],
  
-  [-71.9, 298.7, 6.3, 4.6, 0.7, 0.8, 3], // cherry tree beside the shelter of 41
+  [-71.9, 298.7, 6.3, 4.6, 0.7, 0.8, 5], // cherry tree beside the shelter of 41
 ];
