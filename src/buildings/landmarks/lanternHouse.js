@@ -4,7 +4,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters } from "../facades/helpers.js";
+import { openShutters } from "../facades/helpers.js";
 import { flight, houseKit, roofing } from "../houseKit.js";
 import { beam, facadePanel, fixtureBox, openGlazing, paneWindow, plank, polygonSurface, segment, setDoor } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
@@ -52,7 +52,7 @@ function walls(roof) {
   const u = (s) => s - WEST, over = (s) => roof(s + WEST, 0);
   claustra(south, u(5.6), u(12.4), 53.05, over);
   // Two small windows and a door on the landing, the old door under its arch, the window beside the stair.
-  for (const s of [3.08, 6.45]) { paneWindow(south, u(s) + 0.12, 49.72, 0.42, 0.75, { columns: 1, frame: BROWN, pane: 0x3b464e }); closedShutters(south, u(s) - 0.24, 49.72, 0.26, 0.75, BROWN, { leaves: 1 }); }
+  for (const s of [3.08, 6.45]) { paneWindow(south, u(s) + 0.12, 49.72, 0.42, 0.75, { columns: 1, frame: BROWN, pane: 0x3b464e }); openShutters(south, u(s) - 0.09, u(s) + 0.33, 49.345, 50.095, BROWN, { sides: "left" }); }
   setDoor(south, u(4.9), LANDING + 0.02, 0.72, 1.76, color(0x7f4632));
   setDoor(south, u(8.88), LANDING + 0.02, 0.72, 1.78, color(BROWN));
   paneWindow(south, u(10.7), 49.12, 0.95, 1.15, { columns: 2, frame: BROWN, pane: 0x8d877a });
@@ -60,7 +60,7 @@ function walls(roof) {
   // Balcony: a glazed door and a window.
   openGlazing(south, u(8.8), FLOOR + 1.05, 0.66, 1.98, BROWN, true);
   paneWindow(south, u(10.7), 51.48, 0.62, 0.84, { columns: 2, frame: BROWN, pane: 0x4b555b });
-  for (const s of [-1, 1]) closedShutters(south, u(10.7) + s * 0.5, 51.48, 0.32, 0.84, BROWN, { leaves: 1 });
+  openShutters(south, u(10.39), u(11.01), 51.06, 51.9, BROWN);
   // Bare masonry over the road, blind wall over the passage.
   const east = wall([12.37, -8.07], [EAST, 0], 1, roof, [[99, [[99, "stone", STONE]]]]);
   for (const [x, z, y, w, h] of [[-59.12, 63.7, 49.29, 0.48, 0.67], [-58.45, 65.84, 51.34, 0.37, 0.57]]) {

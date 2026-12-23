@@ -82,11 +82,13 @@ export function pottedFlowers(x, y, z, r, blooms = [0xc22f3a, 0xd8566f]) {
 /** Planter or window box: rounded leaves standing and hanging, flat flowers over them; `box` null leaves only the plants. */
 export function flowerBox(e, u, y, d, width, blooms = [0xc22f3a, 0xd8566f], { box = 0x6d4a31, seed = 0 } = {}) {
   if (box != null) fixtureBox(e, "timber", u, y, d, width, 0.15, 0.19, box);
-  const n = Math.round(width * 170);
+  const n = Math.round(width * 200);
   for (let k = 0; k < n; k++) {
     const i = k + seed, a = (i * 0.618034) % 1, b = (i * 0.754878) % 1, c = (i * 0.569841) % 1;
     const bloom = k % 5 === 0, hang = b > 0.72, size = bloom ? 0.02 + 0.014 * c : 0.034 + 0.026 * c;
-    const at = u + (a - 0.5) * width * 0.98, out = d + (b - 0.4) * 0.26, up = y + 0.1 + (bloom ? 0.05 + 0.13 * c : 0.13 * c) - (hang ? 0.13 * (1 + c) : 0);
+    const at = u + (a - 0.5) * width * 0.98, out = d + (b - 0.4) * 0.26, rise = (i * 0.324718) % 1;
+    // From just under the rim, so that no wall shows between the box and its plants.
+    const up = y + (hang ? 0.09 - 0.2 * rise : 0.065 + 0.15 * rise) + (bloom ? 0.05 : 0);
     const turn = i * 1.713 + a * 9, tilt = bloom ? 0.9 + 0.4 * c : hang ? 1.2 : 0.35 + 0.7 * a;
     const tone = bloom ? color(blooms[(k / 5) % blooms.length | 0]).multiplyScalar(1.2) : color(LEAVES[k % 3]);
     petal((x, h, z) => e.at(at + x, up + h, out + z), size, turn, tilt, tone);
@@ -334,7 +336,10 @@ export function paneWindow(edge, u, y, w, h, { columns = 3, frame, pane, sill = 
   }, sill]);
 }
 
-/** `band`: { side, shade } of a painted surround, level with the wall, which is cut round it (windowRecess.js). */
+/**
+ * `shutters`: true for a leaf on each side, "left" or "right" for both leaves folded on that side, next to another window.
+ * `band`: { side, shade } of a painted surround, level with the wall, which is cut round it (windowRecess.js).
+ */
 export function windowFrame(edge, w, y, ww, hh, wood, shutters = false, band = null) {
   setWindow(edge, w, y, ww, hh, 0.075, 0.13, [
     () => {
@@ -345,10 +350,13 @@ export function windowFrame(edge, w, y, ww, hh, wood, shutters = false, band = n
     },
     0xaaa094,
     shutters && (() => {
-      for (const side of [-1, 1]) {
-        fixtureBox(edge, "timber", w + side * (ww * 0.73 + 0.06), y, 0.067, ww * 0.44, hh + 0.03, 0.082, wood);
+      // Each leaf is half the window with its frame: closed, the two cover it. They stop over the sill.
+      const leaf = ww / 2 + 0.075, off = ww / 2 + 0.095 + leaf / 2;
+      const folded = shutters === "left" ? -1 : shutters === "right" ? 1 : 0;
+      for (const side of folded ? [folded] : [-1, 1]) {
+        fixtureBox(edge, "timber", w + side * off, y + 0.03, 0.067, leaf, hh + 0.09, folded ? 0.12 : 0.082, wood);
         for (const t of [-0.34, 0.31]) {
-          fixtureBox(edge, "timber", w + side * (ww * 0.73 + 0.06), y + hh * t, 0.13, ww * 0.44, 0.053, 0.026, wood);
+          fixtureBox(edge, "timber", w + side * off, y + hh * t, 0.13, leaf - 0.04, 0.053, 0.026, wood);
         }
       }
     }),

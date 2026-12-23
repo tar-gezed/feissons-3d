@@ -47,10 +47,10 @@ export function addBalconyHouse() {
 function shuttered(e, u, y, w, h, shutter, louvred) {
   fixtureBox(e, "plaster", u, y, 0.006, w + 0.24, h + 0.24, 0.03, PALE);
   windowFrame(e, u, y, w, h, color(OCHRE), false);
-  const leaf = w / 2 + 0.06;
+  const leaf = w / 2 + 0.075;
   for (const s of [-1, 1]) {
-    const c = u + s * (w / 2 + 0.05 + leaf / 2);
-    fixtureBox(e, louvred ? "paint" : "timber", c, y, 0.055, leaf, h + 0.06, 0.04, shutter);
+    const c = u + s * (w / 2 + 0.095 + leaf / 2);
+    fixtureBox(e, louvred ? "paint" : "timber", c, y + 0.03, 0.055, leaf, h + 0.09, 0.04, shutter);
     if (louvred) {
       const rows = Math.round(h / 0.075);
       for (let k = 0; k < rows; k++) fixtureBox(e, "paint", c, y - h / 2 + 0.06 + (k * (h - 0.12)) / (rows - 1), 0.08, leaf - 0.12, 0.03, 0.018, 0x184c3b);

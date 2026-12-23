@@ -5,7 +5,7 @@ import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters } from "../facades/helpers.js";
+import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, panelDoor, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
@@ -42,6 +42,8 @@ const glass = (e, u0, u1, y0, y1, shade = DARK) => openGlazing(e, (u0 + u1) / 2,
 function leaf(e, u0, u1, y0, y1, shade = SHUTTER) {
   closedShutters(e, (u0 + u1) / 2, (y0 + y1) / 2, u1 - u0, y1 - y0, shade, { leaves: 1 });
 }
+/** Leaves folded back beside the window drawn by `glass` with the same figures: closed, they cover it. */
+const beside = (e, u0, u1, y0, y1, sides, fold = 1) => openShutters(e, u0, u1, y0 + 0.045, y1, SHUTTER, { sides, fold });
 /** Boards or glass under a low arch, in a wooden frame: `spring` to `spring + rise`. */
 function archHead(e, u, w, spring, rise, inside, frame, depth = 0.07) {
   const n = 8, top = (s) => spring + rise * (1 - (2 * s - 1) ** 2), at = (k) => u - w / 2 + (w * k) / n;
@@ -83,11 +85,10 @@ function whiteHouse() {
   boards(e, L.se, L.ne, lower, 0, 3.2, 61.18, PLUM, { width: 0.115, seed: 3 });
   boards(e, L.se, L.ne, lower, 3.2, 99, 59.72, PLUM, { width: 0.115, seed: 31, depth: 0.05, holes: [[6.7, 7.1, 59.78, 60.2]] });
   glass(e, 6.68, 7.12, 59.76, 60.2);
-  for (const [a, b, y0, y1] of [[2.45, 3.13, 57.52, 58.68], [0.7, 1.38, 60.2, 61.14], [2.45, 3.12, 60.2, 61.14], [4.77, 5.14, 58.5, 58.94], [4.77, 5.14, 56.68, 57.1]]) glass(e, a, b, y0, y1);
-  leaf(e, 1.42, 2.16, 57.5, 58.77);
-  leaf(e, 3.27, 3.98, 57.5, 58.78);
-  leaf(e, 1.45, 1.85, 60.18, 61.12);
-  leaf(e, 2.01, 2.39, 60.18, 61.12);
+  for (const [a, b, y0, y1] of [[2.21, 3.23, 57.52, 58.68], [0.7, 1.38, 60.2, 61.14], [2.45, 3.12, 60.2, 61.14], [4.77, 5.14, 58.5, 58.94], [4.77, 5.14, 56.68, 57.1]]) glass(e, a, b, y0, y1);
+  beside(e, 2.21, 3.23, 57.52, 58.68, "both");
+  beside(e, 0.7, 1.38, 60.2, 61.14, "right", 2);
+  beside(e, 2.45, 3.12, 60.2, 61.14, "left", 2);
   const sill = 53.76;
   setDoor(e, 1.765, sill, 2.23, 56.06 - sill, 0x7d5642);
   fixtureBox(e, "plaster", 1.77, sill - 0.3, 0.05, 2.4, 0.6, 0.18, CONCRETE);
@@ -109,15 +110,16 @@ function whiteHouse() {
   // South front: six shuttered windows, boards and loggia under the gable, two blind arches at the foot.
   const s = southWall();
   for (const [a, b, y0, y1] of [[0.79, 1.41, 57.45, 58.62], [2.55, 3.15, 57.45, 58.62], [5.36, 5.76, 57.97, 58.42], [6.6, 7.2, 57.45, 58.62], [7.75, 8.45, 57.45, 58.62], [10.45, 11.05, 57.45, 58.62], [2.86, 3.46, 60.17, 61.06], [10.2, 10.8, 60.03, 61.06], [11.7, 12.1, 60.62, 61.02], [13.63, 14.2, 60.17, 61.06]]) glass(s, a, b, y0, y1);
-  for (const [a, b] of [[1.75, 2.41], [3.42, 4.08], [5.83, 6.49], [8.65, 9.31], [9.75, 10.41], [12.07, 12.73]]) leaf(s, a, b, 57.43, 58.66);
-  leaf(s, 4.8, 5.3, 57.95, 58.46);
+  for (const [a, b, sides] of [[0.79, 1.41, "right"], [2.55, 3.15, "right"], [6.6, 7.2, "left"], [7.75, 8.45, "right"], [10.45, 11.05, "left"]]) beside(s, a, b, 57.45, 58.62, sides);
+  beside(s, 5.36, 5.76, 57.97, 58.42, "left");
+  beside(s, 12.8, 13.55, 56.38, 58.62, "left");
   glass(s, 5.57, 7.48, 60.17, 61.08);
   glass(s, 5.68, 7.4, 61.8, 63.85, 0x6b4738);
   glass(s, 9.0, 10.66, 62.5, 63.6, 0x6b4738);
   fixtureBox(s, "plaster", 9.83, 62.42, 0.1, 1.9, 0.08, 0.2, 0xd8d2c4);
   fittedBalcony(s, 6.54, 61.78, 2.1, 0.55, 0x8a5a40, null, false, "timber", false);
   glass(s, 2.34, 3.06, 54.72, 55.92);
-  leaf(s, 3.12, 3.88, 54.7, 55.94);
+  beside(s, 2.34, 3.06, 54.72, 55.92, "right");
   // Balcony on two posts at the south-west corner, its French window.
   glass(s, 12.8, 13.55, 56.38, 58.62);
   fittedBalcony(s, 13.3, 56.33, 7.2, 1.62, 0xa8694a, null, false, "timber", false);
@@ -128,7 +130,7 @@ function whiteHouse() {
   }
   // Garden side, hidden from the lane.
   const w = wall(L.sw, L.nw, 1, lower, all([99, "plaster", WHITE]));
-  for (const u of [1.4, 4.2]) { glass(w, u - 0.35, u + 0.35, 57.45, 58.62); leaf(w, u + 0.42, u + 1.08, 57.43, 58.66); }
+  for (const u of [1.4, 4.2]) { glass(w, u - 0.35, u + 0.35, 57.45, 58.62); beside(w, u - 0.35, u + 0.35, 57.45, 58.62, "right"); }
 }
 
 /** South wall of the white house with its two shallow blind arches. */

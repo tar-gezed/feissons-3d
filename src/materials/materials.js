@@ -675,19 +675,25 @@ diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.
 // Schlick's Fresnel sends rough walls and roofs to white against the light; a rough surface hides its
 // own grazing facets, so the direct glint fades with the roughness.
 const roughGlint = "reflectedLight.directSpecular*=mix(1.,.22,smoothstep(.35,.75,material.roughness));\n";
+
+// The environment is captured over a sunlit meadow: under the balconies and the eaves its lower half is far too
+// yellow. Faces turned down keep a share of it, nearly grey; `bDown` says how much a face is turned down.
+const neutralUnderside = `vec3 bSky=reflectedLight.indirectDiffuse/max(material.diffuseColor,vec3(1e-3));
+bSky=mix(bSky,vec3(dot(bSky,vec3(.2126,.7152,.0722)))*vec3(1.05,1.,.94)*.6,bDown);
+reflectedLight.indirectDiffuse=bSky*material.diffuseColor;
+`;
+// The profiles without ground layers have no baked bounce: their walls keep the light of the environment as it is.
+const plainUnderside = `float bDown=smoothstep(-.3,-.8,inverseTransformDirection(normal,viewMatrix).y);
+` + neutralUnderside;
 const surfaceBounce = roughGlint + `
 #ifdef SURFACE_DETAIL
 reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
 #endif
 #if NUM_DIR_LIGHTS > 0
 vec3 bN=inverseTransformDirection(normal,viewMatrix);
-// The environment is captured over a sunlit meadow: under the balconies and the eaves its lower half is far too
-// yellow, and the baked bounce below already holds that light. Faces turned down keep a share of it, nearly grey.
+// The baked bounce below already holds the light of the meadow.
 float bDown=smoothstep(.3,-.6,bN.y);
-vec3 bSky=reflectedLight.indirectDiffuse/max(material.diffuseColor,vec3(1e-3));
-bSky=mix(bSky,vec3(dot(bSky,vec3(.2126,.7152,.0722)))*vec3(1.05,1.,.94)*.6,bDown);
-reflectedLight.indirectDiffuse=bSky*material.diffuseColor;
-// The meadows are green and gold, the light they send back much less so.
+${neutralUnderside}// The meadows are green and gold, the light they send back much less so.
 vec3 bBounce=groundBounce(vWorld,bN);bBounce=mix(bBounce,vec3(dot(bBounce,vec3(.33,.45,.22))),.68);
 #ifdef USE_COLOR_ALPHA
 bBounce*=.45+.55*vColor.a;
@@ -695,7 +701,7 @@ bBounce*=.45+.55*vColor.a;
 reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*(bBounce*(.80-.60*bN.y)+vec3(.128,.130,.132)*(1.-.45*abs(bN.y)));
 #endif`;
 function surfaceDetail(kind) {
-  if (!quality.groundLayers) return {};
+  if (!quality.groundLayers) return { key: "plain surface", lightsEnd: plainUnderside };
   return {
     key: `surface detail ${kind}`,
     uniforms: { uGroundLayers: groundLayersUniform, ...bounceUniforms },

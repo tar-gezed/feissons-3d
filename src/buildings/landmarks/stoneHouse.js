@@ -3,7 +3,7 @@
 // roofs from the edges of the Savoie PCRS and the heights of the IGN LiDAR HD.
 import { color } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { closedShutters } from "../facades/helpers.js";
+import { glazedShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { openGlazing, paneWindow, setDoor } from "../primitives.js";
 import { roofStack } from "../roofFittings.js";
@@ -43,7 +43,7 @@ export function addStoneHouseGarden() {
   const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; }, { wall } = houseKit(plan), roof = (u) => slope(u);
   const front = wall([0, 0], [END, 0], -1, roof, [[99, [[68, "plaster", WHITE], [70.8, "plaster", WHITE], [73.9, "plaster", WHITE], [99, "timber", LARCH]]]], { ridge: RIDGE });
   const [UP, LOW] = [70.85, 68.2], OUT = 1.05;
-  const glazed = (u, floor, w, h = 2.05, shutters = DARK) => { openGlazing(front, u, floor + h / 2 + 0.02, w, h, FRAME, true); if (shutters) for (const s of [-1, 1]) closedShutters(front, u + s * (w * 0.75 + 0.03), floor + h / 2 + 0.02, w / 2, h, shutters, { leaves: 1 }); };
+  const glazed = (u, floor, w, h = 2.05, shutters = DARK) => { openGlazing(front, u, floor + h / 2 + 0.02, w, h, FRAME, true); if (shutters) glazedShutters(front, u, floor + h / 2 + 0.03, w, h, shutters); };
   glazed(1.55, UP, 1.0, 2.2);
   paneWindow(front, 6.75, 72.55, 1.5, 1.1, { columns: 2, frame: FRAME, pane: 0x3d444c });
   glazed(1.55, LOW, 1.0, 2.1, 0x8a6a5e);

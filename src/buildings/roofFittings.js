@@ -1,7 +1,7 @@
 // What stands on a roof: windows, chimney stacks and solar panels, laid on the drawn slope.
 import { color, noise } from "../core/utils.js";
 import { getBuildingContext } from "./context.js";
-import { beam, box, chimneyHead, topTri } from "./primitives.js";
+import { ball, beam, box, chimneyHead, topTri } from "./primitives.js";
 
 /** Window lying in a roof: raised frame and pane, sides along the slope. `at(u, v)`: plan, `height(u, v)`: roof. */
 export function roofWindow(at, u, v, height, along = 0.78, down = 1, pane = 0x4d5f6d) {
@@ -31,4 +31,13 @@ export function solarPanels(at, columns, rows, [width, height] = [1.1, 0.77]) {
     patch(u + 0.035, v + 0.028, u + width - 0.055, v + height - 0.056, color(0x343d57).multiplyScalar(0.84 + 0.25 * noise(i * 5 + j)), 0.109);
     for (const a of [0.25, 0.5, 0.75]) beam("iron", at(u + a * (width / 1.1), v + 0.05, 0.114), at(u + a * (width / 1.1), v + height - 0.07, 0.114), 0.008, 0xabb3b9);
   }
+}
+
+/** Offset dish on its arm, turned to the south. */
+export function satelliteDish(e, u, y, d, r, foot) {
+  const [x, , z] = e.at(u, y, d);
+  beam("paint", e.at(...foot), e.at(u, y - 0.1, d - 0.08), 0.022, 0x8d9092, true);
+  ball("paint", x, y, z, r, r * 0.9, 0.07, 0.35, 0xb4b5b1);
+  beam("paint", [x, y - 0.3, z], [x + 0.13, y - 0.06, z + 0.42], 0.012, 0x7f8385, true);
+  ball("paint", x + 0.13, y - 0.05, z + 0.43, 0.04, 0.04, 0.06, 0, 0x6d7072);
 }

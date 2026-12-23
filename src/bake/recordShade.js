@@ -12,7 +12,7 @@ const REACH = 30, RETURNED = 0.36; // metres; light sent back by what hides the 
 const LIFT = 0.012; // the rays leave a little in front of the face
 const WALL_RAYS = 128, SMALL_RAYS = 40;
 const SMALLEST = 0.16; // thinner pieces cast no shade worth a ray
-const FINEST = { error: 0.022, cell: 0.3, depth: 7 };
+const FINEST = { error: 0.022, cell: 0.3, depth: 7, relative: true };
 const CLEAR = new Set(["leafCards", "hedge", "glass", "homeGlass", "iron", "paintThin", "balustradeGlass"]);
 
 function occluders(entries) {

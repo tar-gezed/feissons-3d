@@ -4,7 +4,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters } from "../facades/helpers.js";
+import { closedShutters, glazedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, fixtureBox, groundPolygon, openGlazing, paneWindow, polygonSurface, setDoor } from "../primitives.js";
 import { roofStack } from "../roofFittings.js";
@@ -66,7 +66,7 @@ function laneFront() {
   paneWindow(main, u(4.42), 66.06, 0.68, 0.74, { columns: 1, frame: 0x8a5a3c, pane: 0x39444b });
   paneWindow(main, u(5.95), 65.96, 0.95, 1.3, { columns: 2, frame: 0x8a5a3c, pane: 0x39444b });
   paneWindow(main, u(6.45), 63.2, 1.12, 1.24, { columns: 2, frame: 0x5e4234, pane: 0x4c565b });
-  closedShutters(main, u(5.58), 63.2, 0.56, 1.28, 0x5a3c30, { leaves: 1 });
+  openShutters(main, u(5.89), u(7.01), 62.58, 63.82, 0x5a3c30, { sides: "left", fold: 2 });
   closedShutters(high, 0.25, 67.75, 1.0, 1.18, 0xc2b8a6, { leaves: 2 });
   paneWindow(high, 1.7, 67.75, 1.04, 1.18, { columns: 2, frame: 0x8a5a3c, pane: 0x5b5a58 });
   paneWindow(right, 1.45, 65.68, 1.38, 1.46, { columns: 2, frame: 0x9a5f3a, pane: 0x39444b });
@@ -115,7 +115,7 @@ function roadTerrace() {
   const FLOOR = 61.35, NE = [0.5, -0.6], SE = [-0.07, -6.6], N = [-1.5, -1.6], S = [-1.38, -6.85], POST = 0x7d6b58;
   const front = wall(NE, SE, 1, upper, [[5.6, [plaster(64.06), boarded]], [99, [[63.6, "masonry", STONE], boarded]]]);
   openGlazing(front, 2.72, FLOOR + 1.08, 1.68, 2.14, 0x8a4a2c, true);
-  for (const s of [1.4, 4.03]) closedShutters(front, s, FLOOR + 1.08, 0.92, 2.1, 0x5a3c30, { leaves: 1 });
+  glazedShutters(front, 2.72, FLOOR + 1.08, 1.68, 2.1, 0x5a3c30);
   polygonSurface([NE, N, S, SE].map((p) => lane(...p)), batches.timber, color(0x8f7d69), () => FLOOR);
   const rail = (a, b) => {
     beam("timber", at(...a, FLOOR - 0.09), at(...b, FLOOR - 0.09), 0.12, 0x7b6a59, false, 0.2);

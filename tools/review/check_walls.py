@@ -25,7 +25,9 @@ LIMITS = {
     # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
     "pieces through a roof": 165, "stacks above their roof": 12, "windows behind a wall": 15,
     # Metres of upright cuts where the baked shade jumps: pale or dark columns under the windows, diagonals on a wall.
-    "seams in the shade": 380,
+    "seams in the shade": 270,
+    # The same, where the jump is 10 % or more: those can be seen.
+    "clear seams (10 % and more)": 70,
     # Square metres drawn more than 1.5 m under the ground, where nobody sees them.
     "buried pieces": 80,
 }
@@ -72,6 +74,8 @@ def main() -> int:
             found["windows behind a wall"].append((1, f"{name}, {gap:.2f} m, at {x:.0f},{y:.0f},{z:.0f}"))
     for name, length, jump, x, y, z in seams:
         found["seams in the shade"].append((length, f"{name}, {jump * 100:.0f} %, at {x:.0f},{y:.0f},{z:.0f}"))
+        if jump >= 0.1:
+            found["clear seams (10 % and more)"].append((length, f"{name}, {jump * 100:.0f} %, at {x:.1f},{y:.1f},{z:.1f}"))
     for e in buried:
         x, y, z = e["at"]
         found["buried pieces"].append((e["area"], f"{e['place'].split(',')[2]}, {e['deep']:.1f} m deep, at {x:.0f},{y:.0f},{z:.0f}"))

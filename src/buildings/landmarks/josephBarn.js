@@ -216,10 +216,10 @@ export function addJosephBarn(ctx = null) {
       slats(tw, 0.05, td, 0.12, floor);
       fixtureBox(S0, "timber", L * 0.68, floor + 1.01, 0.06, 0.9, 2.02, 0.14, 0x6b4630);
       fixtureBox(S0, "iron", L * 0.68 + 0.29, floor + 0.99, 0.145, 0.06, 0.11, 0.04, 0x625951);
-      windowFrame(S0, L * 0.2, floor + 1.45, 0.62, 0.85, color(shut), true);
+      windowFrame(S0, L * 0.24, floor + 1.45, 0.62, 0.85, color(shut), true);
       fittedBalcony(S0, L / 2, floor + 2.75, L - 0.2, 0.95, wood);
       openGlazing(S0, L * 0.66, floor + 2.75 + 0.98, 0.78, 1.85, 0x6b4630, true);
-      windowFrame(S0, L * 0.22, floor + 2.75 + 1.15, 0.6, 0.9, color(shut), true);
+      windowFrame(S0, L * 0.24, floor + 2.75 + 1.15, 0.6, 0.9, color(shut), true);
       windowFrame(S0, L * 0.5, 1.25, 0.62, 0.82, color(shut), true);
     }
     // White house, south end of its west front (-q5yMr): a high and a low shuttered window.

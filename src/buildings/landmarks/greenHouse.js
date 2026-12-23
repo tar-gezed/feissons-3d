@@ -124,7 +124,7 @@ function whiteFront() {
   openGlazing(...on(298.25), -17.35, 1.05, 1.02, JOINERY);
   openGlazing(...on(301.5), -17.38, 0.75, 0.9, JOINERY);
   openGlazing(...on(298.25), -14.98, 0.62, 1.15, JOINERY);
-  for (const z of [297.6, 298.9]) openShutter(z, -14.98, 0.55, 1.4, 0xa5714d);
+  for (const s of [-1, 1]) openShutter(298.25 + s * 0.58, -14.955, 0.373, 1.22, 0xa5714d);
   closedShutters(...on(301.45), -14.95, 0.85, 1.3, 0xa5714d);
   // Gallery on its brackets, boards cut to a scallop below the floor, and four steps down to the lane.
   const { batches } = getBuildingContext(), [e] = on(299);

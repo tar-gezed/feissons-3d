@@ -79,10 +79,16 @@ One surface per wall and per slope, nothing laid over a wrong piece to hide it: 
 
 After any change to a building:
 
-1. `python tools/review/check_walls.py` on the built page: stacked walls, walls that end in the air, pieces through a roof, chimneys above theirs, windows behind a wall, shade that jumps in the middle of a wall (pale or dark columns under the windows, diagonals), pieces that go on far under the ground. The limits are the reviewed present state: lower them, never raise them.
+1. `python tools/review/check_walls.py` on the built page: stacked walls, walls that end in the air, pieces through a roof, chimneys above theirs, windows behind a wall, shade that jumps in the middle of a wall (pale or dark columns under the windows, diagonals), pieces that go on far under the ground. The limits are the reviewed present state: lower them, never raise them. The two on the shade are metres of upright cuts where the brightness of one wall jumps: from 3.5 %, an early warning that is hardly ever visible, and from 10 %, the jumps an eye could catch (even the largest of them were looked at in December 2026: none shows). When they grow, refine the division of the walls (`FINEST` in `src/bake/recordShade.js`, tighter on dark walls) and bake again.
 2. Look at it from at least three directions, more at the least doubt: one from above, one at eye height, one framed like the reference photograph. This holds for everything that is added or corrected (stairs, fences, signs, plants, ground), not only for buildings. Check which way round the pieces are: boards on their edge or lying flat (`plank()` states the upright side, `beam()` only squares the section to the horizon), texts not mirrored, treads and shutters on the right side.
 3. Plaster stays clean: the wear of the materials has a ceiling (`WEAR`, `tests/unit/wear.test.js`). No streaks, no stains, no dark panel beside a light one.
 4. Windows, doors: use the functions above rather than boxes laid on the wall, otherwise they are not set in it.
+
+### Shutters, Doors and Twins — sizes that agree
+
+- Closed shutters cover their window exactly: the leaves share its width and have its height. Never type the width of a leaf: call `openShutters(e, a, b, foot, top, shade, { sides, fold })`, `glazedShutters()` for a window of `openGlazing()` (both in `src/buildings/facades/helpers.js`) or `windowFrame(…, shutters)` with `true`, `"left"` or `"right"`. `fold: 2` folds two leaves on each other, for a wide bay or where only one side of the window is free.
+- Folded back, a leaf stays on its own wall and clear of the next window, door and shutter.
+- Garage doors, windows or bays that stand side by side in the same wall have one size, unless a photo shows both in full and different. A door half hidden by a car is not a measurement.
 
 ### Balustrades, Railings and Fences — MANDATORY CHECK
 

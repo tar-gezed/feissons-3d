@@ -147,8 +147,8 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const [u,width] of [[3.28,1.12],[7.05,1.82],[10.78,1.06]]){
       openGlazing(front,u,deck+.90,width,1.60,0x8b735f,true);
     }
-    window(front,.73,deck-1.41,1.05,.69,0x917053,true);
-    window(front,.85,deck-1.42,.68,.69,0x88725a,true);
+    window(front,.73,deck-1.41,1.05,.69,0x917053,"left");
+    window(front,.85,deck-1.42,.68,.69,0x88725a,"right");
     const x=-37.84,z=224.83,foot=2.25,crown=3.72;
     const stack=(width,height)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*width*.5,height,z+v*width*.5]);
     const lower=stack(.66,foot),upper=stack(.45,crown);
@@ -846,8 +846,8 @@ export function buildVillardFacade(model, _site, _ctx) {
       fixtureBox(front,"glass",u,y,.156,span,height,.036,0x7290a2);
       fixtureBox(front,"timber",u,y,.181,.067,height,.059,wood);
       if(shutters)for(const direction of [-1,1]){
-        const leaf=span*.40,center=u+direction*(span*.5+leaf*.5+.108);
-        fixtureBox(front,"timber",center,y,.095,leaf,height*.98,.105,0x997557);
+        const leaf=span*.5+.09,center=u+direction*(span*.5+leaf*.5+.11);
+        fixtureBox(front,"timber",center,y,.095,leaf,height+.14,.105,0x997557);
         for(const lift of [-.31,.28]){
           fixtureBox(front,"timber",center,y+lift*height,.161,leaf,.047,.047,0x856249);
         }
@@ -1167,9 +1167,9 @@ export function buildVillardFacade(model, _site, _ctx) {
       const u=west.len*(west.a[1]<west.b[1]?f:1-f),dir=west.a[1]<west.b[1]?-side:side;
       openGlazing(west,u,y,w,h,0xc9c4b8);
       for(const v of [-.17,.17])fixtureBox(west,"timber",u,y+h*v,.076,w,.035,.045,0xc9c4b8);
-      const leaf=u+dir*(w+.1);
-      for(let q=0;q<6;q++)fixtureBox(west,"timber",leaf+(q-2.5)*w/6,y+.02,.05,w/6-.008,h+.06-.012*(q-2.5)**2,.035,color(0xb07a4e).multiplyScalar(.86+.05*(q*3%5)));
-      for(const v of [-.38,.38])fixtureBox(west,"timber",leaf,y+h*v,.08,w,.07,.025,0x9a6a45);
+      const leaf=u+dir*(w+.146),wide=w+.126;
+      for(let q=0;q<6;q++)fixtureBox(west,"timber",leaf+(q-2.5)*wide/6,y+.024,.05,wide/6-.008,h+.078-.012*(q-2.5)**2,.035,color(0xb07a4e).multiplyScalar(.86+.05*(q*3%5)));
+      for(const v of [-.38,.38])fixtureBox(west,"timber",leaf,y+h*v,.08,wide-.03,.07,.025,0x9a6a45);
     }
     addCornerHouse();
     const x=-93.95,z=278.45,foot=-7.9,cap=-5.5;

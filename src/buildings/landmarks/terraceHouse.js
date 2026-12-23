@@ -5,7 +5,7 @@ import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { GARDEN_WALL } from "../../world/terraceHouseYard.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters } from "../facades/helpers.js";
+import { closedShutters, glazedShutters, openShutters } from "../facades/helpers.js";
 import { ball, beam, box, facadePanel, fixtureBox, object, openGlazing, polygonSurface, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
 
@@ -120,7 +120,7 @@ function openings() {
     sill(e, u, -9.2, width + 0.24);
   }
   windowFrame(e, 3.06, -5.88, 0.92, 1.12, 0x8d5c39);
-  for (const s of [-1, 1]) closedShutters(e, 3.06 + s * 0.78, -5.88, 0.48, 1.15, SHUTTER, { leaves: 1 });
+  openShutters(e, 2.525, 3.595, -6.455, -5.245, SHUTTER);
   // Nesting box, letterbox, number.
   fixtureBox(e, "timber", 5.6, -8.4, 0.12, 0.24, 0.3, 0.2, SHUTTER);
   for (const s of [-1, 1]) beam("timber", e.at(5.6 + s * 0.2, -8.29, 0.12), e.at(5.6, -8.13, 0.12), 0.27, 0xa7683a, false, 0.025);
@@ -132,7 +132,7 @@ function openings() {
   for (const [t, width] of [[3.6, 1.3], [1.05, 1.42]]) closedShutters(g, side(t), -8.62, width, 1.1, SHUTTER, { lintel: LINTEL });
   closedShutters(g, side(-1.58), -9.05, 0.5, 2.05, SHUTTER, { leaves: 1 });
   openGlazing(g, side(1.25), UPPER + 1.08, 1.0, 2.1, 0x8d5c39, true);
-  for (const s of [-1, 1]) closedShutters(g, side(1.25) + s * 0.78, UPPER + 1.08, 0.5, 2.1, SHUTTER, { leaves: 1 });
+  glazedShutters(g, side(1.25), UPPER + 1.09, 1.0, 2.1, SHUTTER);
   closedShutters(g, side(-1.43), UPPER + 1.08, 1.15, 2.1, SHUTTER, {});
   for (const t of [1.25, -1.43]) fixtureBox(g, "timber", side(t), UPPER + 2.24, 0.06, 1.5, 0.15, 0.14, LINTEL);
   for (const [t, width, y, h] of [[-2.94, 1.05, -11.17, 1.16], [2.25, 1.0, -11.2, 1.1]]) {

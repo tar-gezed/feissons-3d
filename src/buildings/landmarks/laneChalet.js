@@ -50,11 +50,12 @@ function northGable() {
   beam("timber", e.at(0.02, BEAM, 0.03), e.at(s(10.2), BEAM, 0.03), 0.18, LARCH);
   // Pair of windows, each with the shutter that opens towards the other one.
   for (const [u, dir] of [[7.0, -1], [5.05, 1]]) {
-    openGlazing(e, s(u), 10.55, 0.62, 1.05, LARCH);
-    const c = s(u + dir * 0.62);
-    fixtureBox(e, "timber", c, 10.55, 0.05, 0.56, 1.06, 0.035, LARCH);
-    for (const h of [-0.38, 0.38]) fixtureBox(e, "timber", c, 10.55 + h, 0.082, 0.52, 0.09, 0.028, 0x9a6433);
-    beam("timber", e.at(c - dir * 0.22, 10.22, 0.082), e.at(c + dir * 0.22, 10.88, 0.082), 0.045, 0x9a6433);
+    openGlazing(e, s(u), 10.55, 0.5, 1.05, LARCH);
+    // One leaf as wide as the window and its frame.
+    const c = s(u + dir * 0.646);
+    fixtureBox(e, "timber", c, 10.574, 0.05, 0.626, 1.12, 0.035, LARCH);
+    for (const h of [-0.38, 0.38]) fixtureBox(e, "timber", c, 10.55 + h, 0.082, 0.58, 0.09, 0.028, 0x9a6433);
+    beam("timber", e.at(c - dir * 0.25, 10.22, 0.082), e.at(c + dir * 0.25, 10.88, 0.082), 0.045, 0x9a6433);
   }
   // Door of the loft: closed boards on two iron hinges.
   const l = s(3.87);

@@ -6,9 +6,9 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { pierceWall, wallQuad } from "../openings.js";
-import { ball, beam, box, chimneyHead, fittedBalcony, fixtureBox, plank, segment, shapedBaluster, windowFrame } from "../primitives.js";
+import { beam, box, chimneyHead, fittedBalcony, fixtureBox, plank, segment, shapedBaluster, windowFrame } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
-import { roofWindow } from "../roofFittings.js";
+import { roofWindow, satelliteDish } from "../roofFittings.js";
 import { boardWall } from "../facades/helpers.js";
 
 const plan = (u, back) => [114.5 - 0.751 * u + 0.66 * back, -1.8 - 0.66 * u - 0.751 * back];
@@ -94,7 +94,7 @@ function eastFront() {
   surround(left, L(5.71), L(7.04), 68.66, 70.83);
   louvredPair(left, L(5.89), L(6.87), 68.72, 70.65);
   windowFrame(right, 1.52, 69.85, 0.74, 1.3, color(0x8a5334), false, { side: 0.18, shade: WHITE });
-  for (const u of [2.35, 0.7]) louvredLeaf(right, u, 69.96, 0.44, 1.46, 0.04);
+  for (const s of [-1, 1]) louvredLeaf(right, 1.52 + s * 0.69, 69.88, 0.445, 1.39, 0.04);
   // First floor: plank shutters, glazed door between two leaves, louvred pair.
   surround(left, L(7.65), L(8.86), 66.38, 68.46);
   for (let k = 0; k < 6; k++) fixtureBox(left, "timber", L(7.82 + (0.85 * (k + 0.5)) / 6), 67.35, 0.04, 0.135, 1.84, 0.04, k % 2 ? 0x855a3f : 0x7a5038);
@@ -102,7 +102,7 @@ function eastFront() {
   fixtureBox(left, "glass", L(6.35), 67.4, 0.03, 0.8, 1.7, 0.02, 0x5b7088);
   for (const u of [5.95, 6.75]) fixtureBox(left, "timber", L(u), 67.35, 0.045, 0.09, 1.86, 0.05, 0x8a5334);
   for (const y of [66.6, 68.24]) fixtureBox(left, "timber", L(6.35), y, 0.045, 0.72, y < 67 ? 0.4 : 0.08, 0.05, 0x8a5334);
-  for (const u of [7.25, 5.55]) louvredLeaf(left, L(u), 67.35, 0.5, 1.86, 0.04);
+  for (const u of [7.2, 5.56]) louvredLeaf(left, L(u), 67.35, 0.445, 1.86, 0.04);
   surround(right, 0.97, 2.2, 66.38, 68.42);
   louvredPair(right, 1.1, 2.08, 66.44, 68.25);
 }
@@ -210,16 +210,7 @@ function concreteBalcony() {
     const u = mix(s0 - 0.12, s1, (k + 0.5) / ridges);
     plank("paint", e.at(u, 69.36, 0.01), e.at(u, 69.17, f + 0.14), (s1 - s0 + 0.12) / ridges, k % 2 ? 0.035 : 0.02, k % 2 ? 0x98968a : 0x827f72);
   }
-  dish(e, W(10.1), 68.62, 1.4, 0.47, [W(10.1), SLAB + 0.98, d]);
-}
-
-/** Offset dish on its arm, turned to the south. */
-function dish(e, u, y, d, r, foot) {
-  const [x, , z] = e.at(u, y, d);
-  beam("paint", e.at(...foot), e.at(u, y - 0.1, d - 0.08), 0.022, 0x8d9092, true);
-  ball("paint", x, y, z, r, r * 0.9, 0.07, 0.35, 0xb4b5b1);
-  beam("paint", [x, y - 0.3, z], [x + 0.13, y - 0.06, z + 0.42], 0.012, 0x7f8385, true);
-  ball("paint", x + 0.13, y - 0.05, z + 0.43, 0.04, 0.04, 0.06, 0, 0x6d7072);
+  satelliteDish(e, W(10.1), 68.62, 1.4, 0.47, [W(10.1), SLAB + 0.98, d]);
 }
 
 /** Red-brown balcony of crossed bars that joins both parts of the west house. */
@@ -247,7 +238,7 @@ function loftWindows() {
   windowFrame(west, W(6.58), 74.1, 1.0, 1.1, color(0x5a3a2a), false);
   windowFrame(west, W(10.55), 74.18, 1.3, 1.25, color(0x5a3a2a), false);
   for (const s of [-1, 1]) fixtureBox(west, "paint", W(10.55) + s * 0.36, 74.18, 0.085, 0.42, 1.0, 0.008, 0x9ba6ac);
-  dish(west, W(11.05), 75.2, 0.55, 0.36, [W(11.0), 74.9, 0.02]);
+  satelliteDish(west, W(11.05), 75.2, 0.55, 0.36, [W(11.0), 74.9, 0.02]);
   // Corrugated pane of the east gable.
   const m = 5.5 - 3.46, wide = 1.75;
   for (let k = 0; k < 9; k++) fixtureBox(east, "paint", m - wide / 2 + (wide * (k + 0.5)) / 9, 73.05, 0.03 + 0.012 * (k % 2), wide / 9 - 0.004, 1.6, 0.03, k % 2 ? 0x858672 : 0x74765f);

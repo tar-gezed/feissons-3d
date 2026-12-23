@@ -9,6 +9,7 @@ import { chaletDriveEdits, chaletDrivePatches } from "./chaletDrive.js";
 import { fireStationEdits } from "./fireStation.js";
 import { terraceChaletEdits, terraceChaletPatches } from "./terraceChalet.js";
 import { condaminesEdits, condaminesPatches } from "./condamines.js";
+import { driveHouseEdits, driveHousePatches } from "./driveHouse.js";
 import { slopeHouseEdits, slopeHousePatches } from "./slopeHouse.js";
 import { laneRowEdits, laneRowPatches } from "./laneRow.js";
 import { gardenHouseEdits, gardenHouseFloors, gardenHousePatches } from "./gardenHouse.js";
@@ -332,7 +333,6 @@ export const terrainEdits = [
   { width: 0.9, feather: 0.12, points: [[-70.2, 24.35, 54.06], [-71.2, 25.0, 54.03], [-73.0, 25.55, 54.22]] },
   { width: 0.8, feather: 0.25, points: [[-67.0, 19.2, 55.1], [-66.3, 18.75, 55.05]] },
   { width: 0.9, feather: 0.12, points: [[-66.35, 20.4, 54.32], [-65.35, 19.45, 54.4]] },
-  { width: 6.2, feather: 1.2, points: [[-5.37, 141.55, 19.85], [-19.36, 143.11, 19.85]] },
   // Bend of the Route du Couvent over the D89B: the upper road runs level with its kerb (couventKerb.js), the lower
   // strip starts under the wall so that no slope climbs its face.
   {
@@ -372,6 +372,7 @@ export const terrainEdits = [
   ...gardenHouseEdits,
   ...condaminesEdits,
   ...slopeHouseEdits,
+  ...driveHouseEdits,
   ...laneRowEdits,
   ...terraceChaletEdits,
   ...chaletDriveEdits,
@@ -428,6 +429,7 @@ export const finePatches = [
   ...gardenHousePatches,
   ...condaminesPatches,
   ...slopeHousePatches,
+  ...driveHousePatches,
   ...laneRowPatches,
   ...terraceChaletPatches,
   ...chaletDrivePatches,

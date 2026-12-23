@@ -3,7 +3,7 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { COURT, slopeHouseAt as plan, SOUTH_FLOOR, YARD_FLOOR } from "../../world/slopeHouse.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters } from "../facades/helpers.js";
+import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, paneWindow, plank, polygonSurface, segment, setDoor } from "../primitives.js";
 import { roofStack } from "../roofFittings.js";
@@ -20,12 +20,11 @@ const DECK = 55.1, OUT = 6.05, SOUTH = 15.5, END = 8.95, WEST_END = -3.9;
 const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const yard = (u, v) => ground(...plan(u, v));
 
-/** Opening with its plank shutters folded back on the sides asked for. */
-function opening(e, a, b, foot, top, { left = 0, right = 0, columns = 2, frame = 0x8d8069, pane = 0x343c42 } = {}) {
+/** Opening with its plank shutters folded back on the sides asked for (see openShutters). */
+function opening(e, a, b, foot, top, { shutters = null, fold = 1, columns = 2, frame = 0x8d8069, pane = 0x343c42 } = {}) {
   const y = (foot + top) / 2, h = top - foot;
   paneWindow(e, (a + b) / 2, y, b - a, h, { columns, frame, pane });
-  if (left) closedShutters(e, a - left / 2 - 0.02, y, left, h, SHUTTER, { leaves: 1 });
-  if (right) closedShutters(e, b + right / 2 + 0.02, y, right, h, SHUTTER, { leaves: 1 });
+  if (shutters) openShutters(e, a, b, foot, top, SHUTTER, { sides: shutters, fold });
 }
 
 function walls() {
@@ -47,7 +46,7 @@ function walls() {
   fixtureBox(west, "plaster", 6.95 - N, 54.95, 0.08, 1.4, 0.08, 0.18, CONCRETE);
   wall([LOW_W, JOINT], [W, JOINT], 1, both(lower), all(...boarded(57.05)));
   const low = wall([LOW_W, JOINT], [LOW_W, S], -1, both(lower), [[0.85, boarded(57.05)], [5.25, [[55.62, "plaster", RENDER], [56.6, "timber", BOARDS], [57.05, "timber", BOARDS], [99, "timber", BOARDS]]], [99, boarded(57.05)]]);
-  for (const v of [10.2, 12.9]) opening(low, v - JOINT - 0.3, v - JOINT + 0.3, 55.68, 56.82, { left: 0.5, right: 0.5, columns: 1 });
+  for (const v of [10.2, 12.9]) opening(low, v - JOINT - 0.45, v - JOINT + 0.45, 55.68, 56.82, { shutters: "both" });
   for (const [v, w] of [[10.55, 0.85], [12.4, 0.9]]) {
     const foot = Math.max(52.75, yard(LOW_W - 0.3, v) + 0.03);
     closedShutters(low, v - JOINT, (foot + 54) / 2, w, 54 - foot, SHUTTER, { leaves: 1 });
@@ -55,23 +54,23 @@ function walls() {
   // South gable: three glazed doors on the terrace, one more under the ridge.
   const south = wall([LOW_W, S], [E, S], -1, both(lower), all([56.6, "plaster", RENDER], [57.15, "plaster", RENDER], [99, "timber", BOARDS]), { ridge: 0 });
   const u = (x) => x - LOW_W;
-  opening(south, u(-2.85), u(-1.8), DECK + 0.03, 56.98, { left: 0.62 });
-  opening(south, u(-0.35), u(0.27), DECK + 0.03, 56.98, { left: 0.68, right: 0.62, columns: 1, pane: 0x9d9c92 });
-  opening(south, u(0.96), u(1.7), DECK + 0.03, 56.98, { right: 0.85, columns: 1 });
+  opening(south, u(-2.85), u(-1.8), DECK + 0.03, 56.98, { shutters: "left", fold: 2 });
+  opening(south, u(-0.35), u(0.27), DECK + 0.03, 56.98, { shutters: "left", columns: 1, pane: 0x9d9c92 });
+  opening(south, u(0.96), u(1.7), DECK + 0.03, 56.98, { shutters: "right", columns: 1 });
   paneWindow(south, u(-0.2), 58.35, 1.35, 1.95, { columns: 2, frame: 0xc9c7be, pane: 0x3b4449 });
   closedShutters(south, u(-2.25), 53.62, 1.2, 1.05, SHUTTER);
   setDoor(south, u(0.25), SOUTH_FLOOR + 0.03, 0.85, 2.05, color(DOOR));
-  opening(south, u(2.12), u(2.75), 53.4, 54.4, { left: 0.95, columns: 1 });
+  opening(south, u(2.12), u(2.75), 53.4, 54.4, { shutters: "left", columns: 1 });
   // East front, on the garden.
   const east = wall([E, N], [E, JOINT], 1, both(upper), all([56.6, "plaster", RENDER], [57.05, "timber", BOARDS], [99, "timber", BOARDS]));
-  opening(east, 2.45 - N, 3.6 - N, 57.85, 58.95, { left: 0.55, right: 0.55, pane: 0x5d6562 });
-  opening(east, 5.6 - N, 6.55 - N, 57.85, 58.95, { left: 0.55, right: 0.55, pane: 0x5d6562 });
+  opening(east, 2.45 - N, 3.6 - N, 57.85, 58.95, { shutters: "both", pane: 0x5d6562 });
+  opening(east, 5.6 - N, 6.55 - N, 57.85, 58.95, { shutters: "both", pane: 0x5d6562 });
   setDoor(east, 6.9 - N, YARD_FLOOR + 0.03, 0.9, 2.05, color(DOOR));
   closedShutters(east, 4.9 - N, 55.85, 1.25, 0.86, SHUTTER);
   const garden = wall([E, JOINT], [E, S], 1, both(lower), all(...boarded(57.05)));
-  opening(garden, 9.02 - JOINT, 9.55 - JOINT, 56.25, 56.95, { right: 0.52, columns: 1 });
+  opening(garden, 9.02 - JOINT, 9.55 - JOINT, 56.25, 56.95, { shutters: "right", columns: 1 });
   setDoor(garden, 11.2 - JOINT, DECK + 0.02, 0.82, 1.85, color(DOOR));
-  opening(garden, 12.72 - JOINT, 13.72 - JOINT, 55.9, 56.93, { left: 0.66, right: 0.6 });
+  opening(garden, 12.72 - JOINT, 13.72 - JOINT, 55.9, 56.93, { shutters: "both" });
   // What the taller half shows above the roof of the other.
   const step = side([W, JOINT], [E, JOINT], -1);
   for (const [a, b] of [[W, 0], [0, E]]) facadePanel(step, "timber", a - W, b - W, lower(a) - 0.04, lower(b) - 0.04, upper(a) - 0.06, upper(b) - 0.06, color(BOARDS));

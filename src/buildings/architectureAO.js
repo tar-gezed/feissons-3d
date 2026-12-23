@@ -324,9 +324,11 @@ export function refine(pieces, shade, finest) {
     const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (length < finest.cell) return false;
     const a = at(p), b = at(q), count = Math.min(8, Math.max(2, Math.ceil(length / 0.5)));
+    // The same step shows more on a dark wall than on a clear one.
+    const error = finest.relative ? finest.error * Math.min(1, 0.35 + 0.65 * Math.min(a, b)) : finest.error;
     for (let k = 1; k < count; k++) {
       const t = k / count;
-      if (Math.abs(at(between(p, q, t)) - a - (b - a) * t) > finest.error) return true;
+      if (Math.abs(at(between(p, q, t)) - a - (b - a) * t) > error) return true;
     }
     return false;
   };

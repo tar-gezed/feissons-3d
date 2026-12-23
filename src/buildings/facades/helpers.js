@@ -10,8 +10,8 @@ export function facadeWindow(e, f, y, w, h, wood = 0x715343, shutters = false) {
   windowFrame(e, e.len * f, y, w, h, wood, shutters);
 }
 
-/** Plank shutters closed over a window, on their battens; a timber lintel and a sill if asked. */
-export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null, sill = null, panels = false } = {}) {
+/** Plank shutters closed over a window, on their battens; a timber lintel and a sill if asked; `off` in front of the wall. */
+export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null, sill = null, panels = false, off = 0 } = {}) {
   const leaf = w / leaves;
   for (let i = 0; i < leaves; i++) {
     const c = u - w / 2 + leaf * (i + 0.5);
@@ -23,12 +23,30 @@ export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null
     }
     const n = Math.max(2, Math.round(leaf / 0.13));
     for (let k = 0; k < n; k++) {
-      fixtureBox(e, "timber", c - leaf / 2 + (leaf * (k + 0.5)) / n, y, 0.05, leaf / n - 0.008, h, 0.05, color(shade).multiplyScalar(0.9 + 0.2 * (((k * 7 + i * 3) % 5) / 4)));
+      fixtureBox(e, "timber", c - leaf / 2 + (leaf * (k + 0.5)) / n, y, 0.05 + off, leaf / n - 0.008, h, 0.05, color(shade).multiplyScalar(0.9 + 0.2 * (((k * 7 + i * 3) % 5) / 4)));
     }
-    for (const v of [-0.33, 0.33]) fixtureBox(e, "timber", c, y + h * v, 0.09, leaf - 0.05, 0.08, 0.03, shade);
+    for (const v of [-0.33, 0.33]) fixtureBox(e, "timber", c, y + h * v, 0.09 + off, leaf - 0.05, 0.08, 0.03, shade);
   }
   if (lintel != null) fixtureBox(e, "timber", u, y + h / 2 + 0.08, 0.07, w + 0.35, 0.15, 0.13, lintel);
   if (sill != null) fixtureBox(e, "plaster", u, y - h / 2 - 0.05, 0.08, w + 0.2, 0.09, 0.2, sill);
+}
+
+/**
+ * Leaves of the window from `a` to `b`, folded back on the wall. Closed, they cover it exactly: every leaf has the height of
+ * the window and an equal share of its width. `sides`: "both", "left" or "right"; `fold`: leaves folded on each other per side.
+ */
+export function openShutters(e, a, b, foot, top, shade, { sides = "both", fold = 1, gap = 0.02 } = {}) {
+  const both = sides === "both", leaf = (b - a) / (fold * (both ? 2 : 1));
+  for (const s of both ? [-1, 1] : [sides === "left" ? -1 : 1]) {
+    const c = (s < 0 ? a : b) + s * (gap + leaf / 2);
+    for (let k = 0; k < fold; k++) closedShutters(e, c, (foot + top) / 2, leaf, top - foot, shade, { leaves: 1, off: 0.085 * k });
+  }
+}
+
+/** The same for a window drawn by openGlazing at (u, y), `w` by `h` of glass: the leaves cover its frame and stop over its sill. */
+export function glazedShutters(e, u, y, w, h, shade, options) {
+  const half = w / 2 + 0.063;
+  openShutters(e, u - half, u + half, y - h / 2 - 0.015, y + h / 2 + 0.063, shade, options);
 }
 
 /** Old barn cladding, plank by plank: grey-brown tones, uneven widths and ends, dark gaps. `low` and `high` take u. */

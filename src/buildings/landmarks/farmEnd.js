@@ -6,7 +6,7 @@ import { color, mix } from "../../core/utils.js";
 import { PLANTER_WALL, PORCH_FLOOR, VERANDA_FLOOR, WORKSHOP_FLOOR } from "../../world/farmEnd.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { climber, closedShutters, plankGuard } from "../facades/helpers.js";
+import { climber, closedShutters, glazedShutters, plankGuard } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { roofStack, roofWindow } from "../roofFittings.js";
 import { beam, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, plank, polygonSurface, segment, setDoor, windowFrame, sawnBoard } from "../primitives.js";
@@ -162,7 +162,7 @@ function chaletWalls() {
   openGlazing(east, v(2.1), 82.2, 0.5, 0.6, BROWN);
   // Doors on the terrace of the workshop, under the eave.
   openGlazing(east, v(6.45), WORKSHOP_FLOOR + 1.02, 0.85, 2, 0xa8623c, true);
-  closedShutters(east, v(5.5), WORKSHOP_FLOOR + 0.99, 0.72, 1.96, 0x6b4030, { leaves: 1 });
+  glazedShutters(east, v(6.45), WORKSHOP_FLOOR + 1.03, 0.85, 1.96, 0x6b4030, { sides: "left" });
 
   // Veranda, half a metre in front of the wall.
   const glass = side([PARTY, Z], [corner, Z], -1), u = (x) => x - PARTY, foot = (x) => ground(x, Z + 0.2) - 0.25, head = 77.72;
@@ -199,9 +199,9 @@ function balconyFront(south) {
   openGlazing(south, u(261.85), DECK + 1.02, 0.8, 2, 0xb0673d, true);
   closedShutters(south, u(263), DECK + 1.2, 0.95, 1.5, 0x5e3a2c);
   openGlazing(south, u(264.25), DECK + 1.25, 0.75, 1.35, 0xb07a4e);
-  closedShutters(south, u(265.1), DECK + 1.25, 0.72, 1.45, 0x5e3a2c, { leaves: 1 });
+  glazedShutters(south, u(264.25), DECK + 1.25, 0.75, 1.35, 0x5e3a2c, { sides: "right" });
   openGlazing(south, u(266.45), DECK + 1.3, 1.4, 1.3, 0xb07a4e);
-  closedShutters(south, u(267.65), DECK + 1.3, 0.8, 1.4, 0x5e3a2c, { leaves: 1 });
+  glazedShutters(south, u(266.45), DECK + 1.3, 1.4, 1.3, 0x5e3a2c, { sides: "right", fold: 2 });
   // Whitewashed planter with the vine that climbs to the balcony.
   const planter = [[267.55, FRONT], [267.7, 7.75], [268.5, 8.05], [269.15, 7.75], [269.15, FRONT]], top = 76.6;
   for (let k = 1; k < planter.length; k++) wall(planter[k - 1], planter[k], -1, () => top, all([99, "limed" in getBuildingContext().batches ? "limed" : "plaster", 0xefe8da]));

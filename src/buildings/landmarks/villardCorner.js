@@ -3,7 +3,7 @@
 import { color, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters, sheet } from "../facades/helpers.js";
+import { closedShutters, glazedShutters, sheet } from "../facades/helpers.js";
 import { beam, facadePanel, fixtureBox, object, openGlazing, panelDoor, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 
@@ -65,7 +65,7 @@ export function addCornerHouse() {
   // Part that stands forward: one window a storey, its single shutter open to the north.
   for (const [y, h] of [[-11.42, 1.02], [-13.95, 1.2]]) {
     openGlazing(nose, 1.74, y, 0.64, h, CREAM);
-    closedShutters(nose, 1.08, y, 0.6, h + 0.06, SHUTTER, { leaves: 1 });
+    glazedShutters(nose, 1.74, y, 0.64, h, SHUTTER, { sides: "left" });
   }
 
   // Lane wall: one low window, a no-parking disc on its eastern shutter, the number of the house.

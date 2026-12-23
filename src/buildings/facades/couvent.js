@@ -6,7 +6,7 @@ import {
 import { logPile } from "../logPile.js";
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
 import { addGardenCorner } from "../landmarks/gardenCorner.js";
-import { boardWall, closedShutters, createFacadeHelpers, plankBalcony } from "./helpers.js";
+import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankBalcony } from "./helpers.js";
 import { buildSaletteHouses } from "./salette.js";
 import { addBalconyHouse } from "../landmarks/balconyHouse.js";
 import { addDoubleHouse } from "../landmarks/doubleHouse.js";
@@ -51,21 +51,22 @@ function laneFront18(e,batches){
   for(const s of [-1,1])fixtureBox(e,"timber",7.4+s*.44,footAt(e,7.4)+.62,.09,.13,1.25,.13,0xa9825c);
   fixtureBox(e,"timber",7.4,footAt(e,7.4)+1.28,.09,1.12,.14,.14,0xa9825c);
   // Stone storey behind the gallery.
-  const leaf=(at,w,h,y)=>{
-    fixtureBox(e,"timber",at,y,.07,w,h,.05,red);
-    for(const q of [-.32,.32])fixtureBox(e,"timber",at,y+h*q,.1,w-.06,.09,.03,0x653a29);
-    fixtureBox(e,"paint",at,y+h*.17,.105,.13,.17,.02,0x33302d);
+  // Each leaf is half its window, or folded once on itself where only one side is free.
+  const leaf=(at,w,h,y,d=0)=>{
+    fixtureBox(e,"timber",at,y,.07+d,w,h,.05,red);
+    for(const q of [-.32,.32])fixtureBox(e,"timber",at,y+h*q,.1+d,w-.06,.09,.03,0x653a29);
+    fixtureBox(e,"paint",at,y+h*.17,.105+d,.13,.17,.02,0x33302d);
   };
   openGlazing(e,3.0,deck+1.4,1.2,1.35,0x8a5338);
-  leaf(2.05,.6,1.45,deck+1.4);leaf(3.95,.6,1.45,deck+1.4);
+  for(const s of [-1,1])leaf(3+s*1.015,.663,1.42,deck+1.424);
   fixtureBox(e,"timber",3.0,deck+2.24,.1,2.2,.2,.2,0x4a3429);
   for(let k=0;k<6;k++)fixtureBox(e,"timber",5.15+k*.2,deck+1.03,.05,.19,2.05,.05,color(0x6a3429).multiplyScalar(.85+.3*((k*5%7)/6)));
   fixtureBox(e,"timber",5.65,deck+2.2,.1,1.9,.2,.2,0x4a3429);
   fixtureBox(e,"paint",5.65,deck+2.62,.09,1.2,.34,.03,0xcdb257);
-  openGlazing(e,8.3,deck+1.08,1.25,2.05,0x8a5338,true);
-  leaf(7.35,.6,2.05,deck+1.08);
-  openGlazing(e,10.2,deck+1.08,1.25,2.05,0x8a5338,true);
-  leaf(9.25,.6,2.05,deck+1.08);
+  openGlazing(e,8.3,deck+1.08,1.05,2.05,0x8a5338,true);
+  for(const d of [0,.085])leaf(7.398,.588,2.1,deck+1.08,d);
+  openGlazing(e,10.2,deck+1.08,1.05,2.05,0x8a5338,true);
+  for(const d of [0,.085])leaf(9.298,.588,2.1,deck+1.08,d);
   fixtureBox(e,"timber",9.2,deck+2.26,.1,4.0,.22,.2,0x4a3429);
   // Bands of glazing in the boards.
   for(const [from,panes] of [[2.0,3],[7.5,3]]){
@@ -1020,7 +1021,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     const south=edges[10],oak=0x9d7859,u=south.len*.58;
     fittedBalcony(south,u,66.51,south.len*.74,1.01,oak);
     fittedBalcony(south,u,64.29,south.len*.69,.91,0x8d6b52);
-    for(const f of [.34,.62,.81])window(south,f,65.28,.65,.85,oak,true);
+    for(const [f,open] of [[.34,true],[.62,"left"],[.81,"right"]])window(south,f,65.28,.65,.85,oak,open);
     for(const f of [.33,.58,.82])openGlazing(south,south.len*f,67.45,.68,1.61,oak,true);
     const e=edges[12];
     fittedBalcony(e,e.len*.50,66.91,e.len*.91,.97,oak);
@@ -1111,7 +1112,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     balustrade(w*.27,w*.78,upper,.98,.55,0x94613f,false);
     facadePanel(front,"plaster",0,w*.93,deck,deck,upper-.12,upper-.12,color(0xf1efe8),.03);
     openGlazing(front,w*.23,deck+1.12,1.5,1.35,wood,true);
-    for(const s of [-1,1])closedShutters(front,w*.23+s*1.12,deck+1.12,.62,1.4,wood,{leaves:1});
+    glazedShutters(front,w*.23,deck+1.12,1.5,1.35,wood);
     openGlazing(front,w*.80,deck+1.03,2.5,1.95,wood,true);
     openGlazing(front,w*.52,upper+1.0,1.5,1.9,wood,true);
     // The stone runs on to the right as the retaining wall of the terrace, level with the balcony.
@@ -1136,9 +1137,9 @@ export function buildCouventFacade(model, _site, _ctx) {
     // Slope side, on the couvent lane (17BTV6): French window with its guard and a window in the boards, two windows
     // under them, every shutter folded back on the wall.
     const old=0x5d3d31,black=0x40312c;
-    for(const [u,y,w,h,shutters,shade,tall] of [[4.25,80.1,.64,2.36,[[3.12,.74]],old,true],[6.34,80.77,.7,.98,[[7.15,.8]],old],[2.24,77.7,1.02,.94,[[1.02,.58],[3.1,.6]],black],[5.4,77.61,.8,.96,[[6.28,.86]],black]]){
+    for(const [u,y,w,h,sides,shade,tall] of [[4.25,80.1,.64,2.36,"left",old,true],[6.34,80.77,.7,.98,"right",old],[2.24,77.7,1.02,.94,"both",black],[5.4,77.61,.8,.96,"right",black]]){
       openGlazing(back,u,y,w,h,0x6b4638,tall);
-      for(const [at,wide] of shutters)closedShutters(back,at,y,wide,h+.04,shade,{leaves:1});
+      glazedShutters(back,u,y,w,h,shade,{sides});
     }
     for(const y of [79.02,79.95])fixtureBox(back,"timber",4.25,y,.1,.72,.06,.05,old);
     for(let i=0;i<5;i++)fixtureBox(back,"timber",3.97+i*.14,79.48,.1,.045,.9,.03,old);

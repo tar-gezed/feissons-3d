@@ -4,7 +4,7 @@ import { color, mix } from "../../core/utils.js";
 import { GARAGE, garageAt, GARDEN_WALL, TERRACE, YARD } from "../../world/gardenHouse.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters } from "../facades/helpers.js";
+import { glazedShutters } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { archFace, beam, box, chimneyHead, facadePanel, fixtureBox, object, openGlazing, plank, polygonSurface, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
@@ -79,12 +79,11 @@ function house() {
   for (let k = 0; k < 6; k++) { const z = mix(N + 0.2, S, k / 5); plank("timber", [FRONT, SILL - 0.09, z], [OUT - 0.02, SILL - 0.09, z], 0.14, 0.16, BROWN); }
 
   // First floor: window, glazed door behind its half-closed shutter, cream blind; all lintels on one line.
-  const leaf = (c, w, y, h) => closedShutters(east, c, y, w, h, SHUTTER, { leaves: 1 });
   openGlazing(east, 6.56, 40.0, 1.02, 1.62, IRON);
   fixtureBox(east, "plaster", 6.56, 39.12, 0.09, 1.25, 0.09, 0.22, 0xe4ddcd);
-  leaf(5.7, 0.6, 40, 1.68); leaf(7.42, 0.6, 40, 1.68);
+  glazedShutters(east, 6.56, 40, 1.02, 1.62, SHUTTER);
   openGlazing(east, 2.79, 39.6, 1.16, 2.26, IRON, true);
-  leaf(1.86, 0.6, 39.6, 2.3); leaf(3.72, 0.6, 39.6, 2.3);
+  glazedShutters(east, 2.79, 39.6, 1.16, 2.26, SHUTTER);
   fixtureBox(east, "paint", 0.9, 39.6, 0.04, 1.12, 2.28, 0.05, 0xb5aa8d);
   for (let k = 0; k < 8; k++) fixtureBox(east, "paint", 0.41 + k * 0.14, 39.6, 0.075, 0.018, 2.24, 0.02, 0xa1967b);
   const [b0, b1] = [0.05, 4.15], DECK = 38.42;
@@ -97,7 +96,7 @@ function house() {
   // Ground floor, on the terrace.
   for (const [c, w] of [[2.78, 1.16], [6.53, 1.02]]) {
     openGlazing(east, c, TERRACE + 0.07 + 1.18, w, 2.32, IRON, true);
-    for (const s of [-1, 1]) leaf(c + s * (w / 2 + 0.34), 0.6, TERRACE + 1.25, 2.3);
+    glazedShutters(east, c, TERRACE + 1.25, w, 2.32, SHUTTER);
   }
   terrace();
 
@@ -117,7 +116,7 @@ function house() {
   // Other openings of the valley side and of the lane.
   for (const [x, y, w, h] of [[-8.7, 38.4, 1.05, 1.15], [-8.7, 35.75, 1.1, 1.1], [-12.2, 38.4, 1.05, 1.15], [-15.4, 38.4, 0.8, 0.9]]) {
     openGlazing(south, x - W, y, w, h, IRON);
-    for (const s of [-1, 1]) closedShutters(south, x - W + s * (w / 2 + 0.3), y, 0.52, h + 0.06, SHUTTER, { leaves: 1 });
+    glazedShutters(south, x - W, y, w, h, SHUTTER);
   }
   const gate = lane.at(4.3, 0, 0.15), foot = ground(gate[0], gate[2]) + 0.03;
   archFace(lane, 4.3, foot, 1.55, 2.1, "timber", 0xac9f8c, 0.075);

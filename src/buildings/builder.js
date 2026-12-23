@@ -52,7 +52,7 @@ const PROFILE_ROOFS={
 // 46 and 171: the porch front (edge 6) is drawn by sharedPorch.js.
 const STONE_PORCH_HOUSE = "BATIMENT0000000216586881";
 // Walls that the façade module of the house draws in full, or that stand inside a house of two parcels.
-const drawnApart = { 5: [5], 17: [5, 6, 7, 8, 13, 14], 47: [0, 1, 2, 3], 73: [0, 1], 81: [1, 2], 175: [1] };
+const drawnApart = { 5: [5], 17: [5, 6, 7, 8, 13, 14], 47: [0, 1, 2, 3], 73: [0, 1], 175: [1] };
 
 /** Footprints of the cadastre that hold no building of their own: nothing on the photographs, or 161, a piece of 1. */
 const unbuiltFootprints = (geo) =>
@@ -128,6 +128,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216586890"){landmarks.addCondaminesHouse();continue;}
     if(fid==="BATIMENT0000000216583850"){landmarks.addLaneRow();continue;}
     if(fid==="BATIMENT0000000216583918"){landmarks.addSlopeHouse();continue;}
+    if(fid==="BATIMENT0000000012689458"){landmarks.addDriveHouse();continue;}
     if(fid==="BATIMENT0000000216583884"){landmarks.addLanternHouse();continue;}
     if(fid==="BATIMENT0000002493159819"){landmarks.addLoftHouse();continue;}
     if(fid==="BATIMENT0000000216583886")continue; // eave and landing of 127, drawn with it
@@ -432,7 +433,9 @@ export async function addBuildings(ctx = null, list = null) {
             if(isBarn&&f===0&&k===Math.floor(columns/2)&&e.normal[1]>.05) {
               fixtureBox(e,"timber",w,low+1.01,.05,Math.min(1.67,e.len*.42),2.02,.125,timber);
             } else {
-              windowFrame(e,w,y,isBarn?.54:.73+random()*.23,isBarn?.60:.96+random()*.26,shutterColor,evidence?Boolean(evidence.shutter):!isBarn&&random()<.76);
+              const wide=isBarn?.54:.73+random()*.23,tall=isBarn?.60:.96+random()*.26,wanted=evidence?Boolean(evidence.shutter):!isBarn&&random()<.76;
+              // Both leaves folded back need as much wall again as the window: none where two windows stand too close.
+              windowFrame(e,w,y,wide,tall,shutterColor,wanted&&e.len/(columns+1)>(columns>1?2:1)*wide+.36);
               if(!evidence&&f===1&&balconySide&&random()<.44){
                 fixtureBox(e,"timber",w,y-.58,.22,.92,.20,.24,0x72513a);
                 flowerBox(e,w,y-.5,.22,.86,[0xaa3530,0xd96350],{box:null,seed:i*7});
