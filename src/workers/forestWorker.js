@@ -2,6 +2,7 @@ import { clamp, smooth, terrainGrids, setGridContext, ground } from "../world/te
 import { fetchWithRetry } from "../world/fetchBinary.js";
 import { createCanopyMap, describeShrub, describeTree, packForest } from "../foliage/forestLayout.js";
 import { GARDEN_TREES, SHRUBS, TALL_SHRUB, recognizedTree, shrubTone } from "../foliage/gardenShrubs.js";
+import { CANOPY_CROWNS, CANOPY_SHRUBS, CANOPY_TREES } from "../foliage/surveyedCanopy.js";
 
 const TREE_TILE = 230;
 const TREE_MEGA = 4;
@@ -47,6 +48,23 @@ const TINT_OAK = hexLinear(0xffe5a6);
 const TINT_WARM = hexLinear(0xffce83);
 const TINT_DECID = hexLinear(0xe8e3ba);
 const TINT_SPRUCE = hexLinear(0xdae8cf);
+
+/** Records of `width` decimetres (foliage/surveyedCanopy.js), in metres. The last field of a tree is a type. */
+function* rowsOf(list, width) {
+  for (let k = 0; k < list.length; k += width) yield list.slice(k, k + width).map((v) => v / 10);
+}
+const measuredCrown = (x, z) => {
+  for (let k = 0; k < CANOPY_CROWNS.length; k += 3) {
+    if (Math.abs(CANOPY_CROWNS[k] / 10 - x) < 0.11 && Math.abs(CANOPY_CROWNS[k + 1] / 10 - z) < 0.11) return CANOPY_CROWNS[k + 2] / 10;
+  }
+  return 0;
+};
+/** Hedges and thickets at the end of October: mostly green, some yellow, a few red ones. Neighbours share a tone. */
+const wildTone = (x, z) => {
+  const stand = noise(Math.floor(x / 7) * 0.37 + Math.floor(z / 7) * 1.91), own = noise(x * 1.7 + z * 0.9);
+  const shade = stand < 0.5 ? 0.12 : stand < 0.8 ? 0.42 : stand < 0.94 ? 0.68 : 0.93;
+  return [clamp(shade + own * 0.22 - 0.11), 0.2 + 0.45 * noise(x * 0.7 - z * 2.3)];
+};
 
 let workerTrees = null;
 // Canopy of the surveyed trees, kept for the masked forest that surrounds them (baked trees only).
@@ -252,6 +270,8 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
       const place = (x, z, h, rawType, major, minor, bearing) => {
         const known = recognizedTree(x, z);
         if (known?.type < 0) return;
+        const wide = known?.crown ? 0 : measuredCrown(x, z);
+        if (wide) major = minor = wide;
         if (baked) {
           const tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known ? known.type : late(x, z, bakedTreeType(x, z, rawType)), known?.crown ?? major, known?.crown ?? minor);
           bakedTrees.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
@@ -327,6 +347,10 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
         for (const [x, z, h, crown, hue, bright, type = 1] of GARDEN_TREES) {
           bakedTrees.push({ ...describeTree(x, z, ground(x, z) - 0.12, h, type, crown, crown), hue, bright });
         }
+        for (const [x, z, h, crown, type] of rowsOf(CANOPY_TREES, 5)) {
+          bakedTrees.push(describeTree(x, z, ground(x, z) - 0.12, h * 1.035, late(x, z, type * 10), crown, crown));
+        }
+        for (const [x, z, radius, h] of rowsOf(CANOPY_SHRUBS, 4)) bakedTrees.push(describeShrub(x, z, ground(x, z) - 0.1, radius * 1.12, h * 1.05, wildTone(x, z)));
         workerCanopy = createCanopyMap();
         for (const tree of bakedTrees) workerCanopy.add(tree);
         const { megas, transfer } = packForest(bakedTrees, workerCanopy, baked.sun);
@@ -337,6 +361,9 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
       // The tall shrubs are small trees there; the low ones are volumes (buildings/landmarks/planting.js).
       for (const [x, z, h, crown, , , type = 1] of GARDEN_TREES) plant(x, z, h, Math.min(type, 1), crown, crown, 0);
       for (const [x, z, radius, h] of SHRUBS) if (h >= TALL_SHRUB) plant(x, z, h * 1.45, 1, radius * 2.4, radius * 2.4, 0, h * 0.45); // no trunk
+
+      for (const [x, z, h, crown, type] of rowsOf(CANOPY_TREES, 5)) plant(x, z, h, type * 10, crown, crown, 0);
+      for (const [x, z, radius, h] of rowsOf(CANOPY_SHRUBS, 4)) if (h >= TALL_SHRUB) plant(x, z, h * 1.45, 1, radius * 2.4, radius * 2.4, 0, h * 0.45);
 
       for (const [tileKey, tile] of tiles) {
         surveyedTileCounts.set(tileKey, tile.items.length);

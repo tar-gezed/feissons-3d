@@ -259,11 +259,12 @@ const ownSeams = "if(rOwn>.5)normal=normalize(vNormal)*faceDirection;";
 const roofSheet = (period, stops, mean) => `${surfaceUV}
 // The stored tints come from the aerial photo, where the sheets shine; from the street they are dark.
 float rAbove=smoothstep(.12,.60,abs(dot(sN,normalize(cameraPosition-vWorld))));
-diffuseColor.rgb*=mix(.62,.80,rAbove)*(.82+.30*sTone.g)*mix(vec3(1.),vec3(.88,.84,.77),smoothstep(.50,.92,sTone.a)*.35);
+diffuseColor.rgb*=mix(.62,.97,rAbove)*(.82+.30*sTone.g)*mix(vec3(1.),vec3(.88,.84,.77),smoothstep(.50,.92,sTone.a)*.35);
 #ifdef USE_COLOR
-// Seen from the air (DJI_0144) the steel takes the blue of the sky and the old sheets are plain rust.
+// Seen from the air the steel is a neutral grey as light as a worn road (PCRS and DJI_0114, 111 roofs), the old
+// sheets are plain rust.
 float rRust=smoothstep(.04,.14,vColor.r-vColor.b);
-diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.90,1.,1.13),vec3(1.18,.92,.78),rRust),rAbove);
+diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.045,1.,1.01),vec3(1.06,.82,.70),rRust),rAbove);
 #endif
 float rFlat=length(sN.xz);
 // The seams drawn below follow the slope; those of the photographed map follow its coordinates, which made a
