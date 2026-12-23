@@ -576,7 +576,6 @@ async function init() {
       viewpoints,
       governor,
       beforeRender: (moving) => {
-        post.animated = grass.active;
         grass.update(camera);
         lighting.updateShadows(camera, cameraState.viewTarget, { moving });
       },

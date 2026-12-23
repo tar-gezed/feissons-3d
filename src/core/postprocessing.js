@@ -164,8 +164,10 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
           uInputSize: { value: new T.Vector2(1, 1) },
           uHistorySize: { value: new T.Vector2(1, 1) },
           uAlpha: { value: 1 },
+          uMotion: { value: TAA_MOTION_ALPHA },
           uClip: { value: 1 },
           uAoMix: { value: 0 },
+          uDepthW: { value: new T.Vector2() },
         },
         vertexShader: vertex,
         fragmentShader: taaFragment,
@@ -381,8 +383,6 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
     aoImmediate: false,
     onMsaaChange,
     syncQuality,
-    // True while the scene itself moves (wind in the grass): the history is then never trusted alone.
-    animated: false,
     // Renders as many frames as a resting camera accumulates: the finished image, for captures.
     settle(renderCamera = camera, target = null) {
       const frames = stillAa === "taa" ? TAA_STILL_FRAMES : 1;
@@ -477,6 +477,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
       const u = taaMat.uniforms;
       // Where this frame's pixels were in the last one (computed in double precision).
       u.uReproject.value.copy(taa.viewProjection).invert().premultiply(taa.previous);
+      u.uDepthW.value.set(taa.projection.elements[10], taa.projection.elements[14]);
       const unchanged = taa.valid && taa.previous.equals(taa.viewProjection);
       const resting = !this.moving && this.scale === 1 && unchanged;
       taa.still = resting ? Math.min(taa.still + 1, TAA_STILL_FRAMES) : 0;
@@ -510,7 +511,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
         renderCamera.projectionMatrixInverse.copy(taa.projectionInverse);
       }
 
-      const accumulate = resting && !this.animated && taa.still > TAA_LEAD_FRAMES;
+      const accumulate = resting && taa.still > TAA_LEAD_FRAMES;
       u.uvScale.value.set(rw / w, rh / h);
       u.uvMax.value.set((rw - 0.5) / w, (rh - 0.5) / h);
       u.uJitterUv.value.set(jx / rw, jy / rh);

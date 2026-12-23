@@ -304,6 +304,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
     { color: 0xffffff, roughness: 0.82, side: T.DoubleSide },
     {
       key: "grass blades",
+      sways: true,
       uniforms,
       vertex: grassGround.alpineVertex + grassVertex,
       transform: grassTransform(grassGround.alpineShadeAt, options),

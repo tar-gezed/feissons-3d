@@ -45,6 +45,6 @@ void main() {
   float open = mix(.34, 1., smoothstep(-.62, .12, height - crowd)) * mix(.55, 1., smoothstep(.45, .90, vTreeLight.y));
   // The bake counts light bounced by a sunlit meadow: a slope in shade has none, only blue sky.
   radiance *= vTreeTint.rgb * mix(vec3(sun), open * mix(vec3(.40, .47, .60), vec3(1.), vTreeLight.x), sky);
-  gl_FragColor = vec4(atmosphere(radiance), alpha);
+  gl_FragColor = vec4(atmosphere(radiance), uA2c > .5 ? alpha : 1.);
 }
 #endif

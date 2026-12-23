@@ -36,6 +36,7 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
     colorFragment = "",
     alphaTestChunk = "",
     lightsEnd = "",
+    sways = false,
     uniforms = {},
     defines = null,
     key = "",
@@ -101,7 +102,8 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
     shader.fragmentShader = patchShaderSource(
       shader.fragmentShader,
       "#include <opaque_fragment>",
-      "outgoingLight=atmosphere(outgoingLight);\n#include <opaque_fragment>",
+      // Moved by the wind: a hole in the alpha channel keeps the temporal anti-aliasing from trusting its history.
+      "outgoingLight=atmosphere(outgoingLight);\n#include <opaque_fragment>" + (sways ? "\ngl_FragColor.a=0.;" : ""),
       "alpineMaterial:opaque_fragment"
     );
   };
