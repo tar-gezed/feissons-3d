@@ -280,7 +280,6 @@ describe("quality profiles", () => {
     for (const name of [...QUALITY_LADDERS.mobile, "pc-office", "pc-low"]) {
       const profile = qualityProfiles[name];
       expect([name, profile.bakedTrees, profile.groundLayers]).toEqual([name, undefined, undefined]);
-      expect([profile.aaMode, profile.motionAaMode]).not.toContain("taa");
     }
     // phone-ultra has a budget of its own: changes to pc-high must not reach it.
     expect(qualityProfiles["phone-ultra"]).toMatchObject({
@@ -289,11 +288,16 @@ describe("quality profiles", () => {
       terrainShaderMode: "full",
       grassBlades: true,
       treeFar: 10000,
-      aaMode: "msaa4",
-      motionAaMode: "smaa",
+      aaMode: "taa",
+      motionAaMode: "taa",
       gtaoEnabled: true,
       releaseCpuCopies: true,
     });
+  });
+
+  // Without it, balusters and roof edges break into dots and dashes while the camera moves.
+  it("keeps the temporal anti-aliasing on every profile, at rest and in motion", () => {
+    for (const [name, profile] of Object.entries(qualityProfiles)) expect([name, profile.aaMode, profile.motionAaMode]).toEqual([name, "taa", "taa"]);
   });
 
   it("lightens monotonically down the desktop ladder", () => {

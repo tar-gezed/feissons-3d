@@ -55,7 +55,7 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
   const usesTaa = stillAa === "taa" || motionAa === "taa";
 
   const smaaLookup =
-    stillAa === "smaa" || motionAa === "smaa" || stillAa === "msaa4" || usesTaa
+    stillAa === "smaa" || motionAa === "smaa" || stillAa === "msaa4"
       ? getSmaaLookupUrls(SMAAPass)
       : null;
   const usesSmaa = Boolean(smaaLookup);
