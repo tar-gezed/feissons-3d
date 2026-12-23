@@ -353,32 +353,40 @@ export function balcony(edge, w, y, span, shade) {
   }
 }
 
-export function roofProfileShape(prof, overhang = 0.4) {
+/**
+ * Roof of two slopes fitted on the LiDAR. `overhang`: one value, or { left, right, back, front }. `hip`: { from, slope }, the
+ * front of the ridge cut by a third slope that starts `from` metres along the depth.
+ */
+export function roofProfileShape(prof, overhang = 0.4, hip = null) {
+  const over = typeof overhang === "number" ? { left: overhang, right: overhang, back: overhang, front: overhang } : overhang;
   const [x, z] = prof.origin;
   const [ax, az] = prof.across;
   const [bx, bz] = prof.depth;
   const [ridge, uRidge, a, b, tilt] = prof.plane;
   const [[u0, v0], [u1, v1]] = prof.bounds;
   const bBox = [u0 - 0.16, v0 - 0.18, u1 + 0.17, v1 + 0.17];
-  const h = (u, v) => ridge - a * Math.max(0, uRidge - u) - b * Math.max(0, u - uRidge) + tilt * v;
+  const drop = (v) => (hip && v > hip.from ? hip.slope * (v - hip.from) : 0);
+  const h = (u, v) => ridge - Math.max(a * Math.max(0, uRidge - u), b * Math.max(0, u - uRidge), drop(v)) + tilt * v;
   const point = (u, v, y = h(u, v)) => [x + ax * u + bx * v, y, z + az * u + bz * v];
+  /** Crest of the gable at the depth v: the ridge, or the two ends of the hip. */
+  const crest = (v) => (drop(v) > 0.02 ? [uRidge - drop(v) / a, uRidge + drop(v) / b] : [uRidge]);
   const ring = [];
-  const lower = bBox[1] + overhang;
-  const upper = bBox[3] - overhang;
-  const left = bBox[0] + overhang;
-  const right = bBox[2] - overhang;
+  const lower = bBox[1] + over.back;
+  const upper = bBox[3] - over.front;
+  const left = bBox[0] + over.left;
+  const right = bBox[2] - over.right;
   for (const [u, v] of [
     [left, lower],
     [uRidge, lower],
     [right, lower],
     [right, upper],
-    [uRidge, upper],
+    ...crest(upper).reverse().map((c) => [c, upper]),
     [left, upper],
   ]) {
     const [pa, pb, pc] = point(u, v, h(u, v) - 0.124);
     ring.push([pa, pc, pb]);
   }
-  return { box: bBox, h, point, ring, ridgeU: uRidge };
+  return { box: bBox, h, point, ring, ridgeU: uRidge, crest, hip };
 }
 
 export function addProfileRoof(prof, mat, shade) {
@@ -388,29 +396,37 @@ export function addProfileRoof(prof, mat, shade) {
     h,
     box: [u0, v0, u1, v1],
     ridgeU,
+    hip,
   } = prof;
-  for (const [a, b] of [
-    [u0, ridgeU],
-    [ridgeU, u1],
-  ]) {
-    const p = point(a, v0);
-    const q = point(b, v0);
-    const r = point(b, v1);
-    const s = point(a, v1);
-    const uv = (x, z) => [z * 0.37, x * 0.35];
-    topTri(batches[mat], p, q, r, shade, [uv(a, v0), uv(b, v0), uv(b, v1)]);
-    topTri(batches[mat], p, r, s, shade, [uv(a, v0), uv(b, v1), uv(a, v1)]);
-    const down = (pt) => [pt[0], pt[1] - 0.1, pt[2]];
-    const soffit = shade.clone().multiplyScalar(0.85);
-    bottomTri(batches[mat], down(p), down(q), down(r), soffit, [uv(a, v0), uv(b, v0), uv(b, v1)]);
-    bottomTri(batches[mat], down(p), down(r), down(s), soffit, [uv(a, v0), uv(b, v1), uv(a, v1)]);
-    for (const v of [v0, v1]) {
+  const front = prof.crest(v1), from = hip && front.length > 1 ? hip.from : v1;
+  const slopes = [
+    [[u0, v0], [ridgeU, v0], [ridgeU, from], [front[0], v1], [u0, v1]],
+    [[ridgeU, v0], [u1, v0], [u1, v1], [front.at(-1), v1], [ridgeU, from]],
+  ];
+  if (from < v1) slopes.push([[ridgeU, from], [front[1], v1], [front[0], v1]]);
+  const soffit = new T.Color(0x86634a);
+  slopes.forEach((outline, k) => {
+    // The ribs run down each slope.
+    const uv = ([u, v]) => (k === 2 ? [u * 0.37, v * 0.35] : [v * 0.37, u * 0.35]);
+    for (let i = 1; i < outline.length - 1; i++) {
+      const corners = [outline[0], outline[i], outline[i + 1]];
+      if (Math.abs((corners[1][0] - corners[0][0]) * (corners[2][1] - corners[0][1]) - (corners[2][0] - corners[0][0]) * (corners[1][1] - corners[0][1])) < 1e-4) continue;
+      const top = corners.map(([u, v]) => point(u, v)), under = top.map(([x, y, z]) => [x, y - 0.1, z]);
+      topTri(batches[mat], ...top, shade, corners.map(uv));
+      bottomTri(batches.timber, ...under, soffit, corners.map(uv));
+    }
+  });
+  for (const v of [v0, v1]) {
+    const line = [u0, ...prof.crest(v), u1];
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]];
       beam("zinc", point(a, v, h(a, v) - 0.048), point(b, v, h(b, v) - 0.048), 0.103, 0x929a99);
       beam("timber", point(a, v, h(a, v) - 0.154), point(b, v, h(b, v) - 0.154), 0.108, 0x876b54);
     }
   }
   for (const u of [u0, u1]) beam("zinc", point(u, v0, h(u, v0) - 0.068), point(u, v1, h(u, v1) - 0.068), 0.07, 0x979e9c, true);
-  beam("zinc", point(ridgeU, v0, h(ridgeU, v0) + 0.018), point(ridgeU, v1, h(ridgeU, v1) + 0.018), 0.09, 0x9da3a1, true);
+  beam("zinc", point(ridgeU, v0, h(ridgeU, v0) + 0.018), point(ridgeU, from, h(ridgeU, from) + 0.018), 0.09, 0x9da3a1, true);
+  if (from < v1) for (const u of front) beam("zinc", point(ridgeU, from, h(ridgeU, from) + 0.012), point(u, v1, h(u, v1) + 0.012), 0.07, 0x9da3a1, true);
 }
 
 export function mergedEdges(edges) {

@@ -8,7 +8,8 @@ import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { climber, closedShutters, plankGuard } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
-import { beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, plank, polygonSurface, segment, setDoor, topTri, windowFrame } from "../primitives.js";
+import { roofStack, roofWindow } from "../roofFittings.js";
+import { beam, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, plank, polygonSurface, segment, setDoor, windowFrame } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
 
 const CREAM = 0xd8ccb3, ROUGH = 0xe3d9c3, RENDER = 0xc4b9a4, WASH = 0xe6e0d2, BOARDS = 0x8a5644, OLD = 0x7a5140, BROWN = 0x6a4230, DARK = 0x54402f, STONE = 0xc6bba5, METAL = 0x5c6b70;
@@ -21,19 +22,6 @@ const workshop = (_x, z) => 81.6 - (z > 2.35 ? 0.36 * (z - 2.35) : 0.42 * (2.35 
 // White house: u along its ridge, v across towards the valley.
 const turned = (u, v) => [248 + 0.719 * u - 0.695 * v, -10 + 0.695 * u + 0.719 * v], white = houseKit(turned), tall = (_u, v) => 84.97 - 0.325 * Math.abs(v - 1.15);
 const DECK = 77.95, WEST = 253.7, PARTY = 261, EAST = 269.1, FRONT = 7.1;
-
-/** Window lying in a roof: raised frame and pane, sides along the slope. */
-function roofWindow(at, u, v, height, along = 0.78, down = 1) {
-  const p = (du, dv, lift) => { const [x, z] = at(u + du, v + dv); return [x, height(u + du, v + dv) + lift, z]; }, [a, b] = [along / 2, down / 2], c = [[-a, -b], [a, -b], [a, b], [-a, b]];
-  for (let k = 0; k < 4; k++) beam("paint", p(...c[k], 0.05), p(...c[(k + 1) % 4], 0.05), 0.09, 0x5d6468);
-  const q = c.map(([du, dv]) => p(du, dv, 0.08)), { batches } = getBuildingContext();
-  for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) topTri(batches.glass, q[i], q[j], q[k], color(0x4d5f6d));
-}
-
-function stack([x, z], foot, top, width, yaw = 0) {
-  box("plaster", x, (foot + top - 0.3) / 2, z, width, top - foot - 0.3, width, yaw, 0xcac3b4);
-  chimneyHead(x, top, z, width, yaw, 0xcac3b4);
-}
 
 function roofs() {
   const flat = ([x, y, z]) => [x * 0.28, z * 0.25 + y * 0.14], west = ([x, y, z]) => [z * 0.28, x * 0.25 + y * 0.14];
@@ -53,10 +41,10 @@ function roofs() {
   for (const [x, z] of [[257.4, -2.6], [257.6, 0.5]]) roofWindow(plan, x, z, wing, 0.95, 0.85);
   for (const [x, z] of [[263, 0.6], [265.1, -0.8], [263, 3.6], [266.5, 4.7]]) roofWindow(plan, x, z, chalet, 0.65, 0.8);
   for (const [u, v] of [[3.1, -1.3], [6.8, -1.2]]) roofWindow(turned, u, v, tall, 0.9, 0.9);
-  stack([259.7, -2.7], wing(259.7, -2.7) - 0.4, 82.35, 0.6);
-  stack([266.1, -1.7], chalet(0, -1.7) - 0.4, 83.6, 0.55);
-  stack(turned(0.95, 1.5), 84.4, 86.2, 0.6, -0.768);
-  stack(turned(4.3, -3), 83.2, 85.1, 0.6, -0.768);
+  roofStack([259.7, -2.7], wing(259.7, -2.7) - 0.4, 82.35, 0.6);
+  roofStack([266.1, -1.7], chalet(0, -1.7) - 0.4, 83.6, 0.55);
+  roofStack(turned(0.95, 1.5), 84.4, 86.2, 0.6, -0.768);
+  roofStack(turned(4.3, -3), 83.2, 85.1, 0.6, -0.768);
 }
 
 /** Plank with two holes sawn in it: diamond over a clover for the balcony, spades for the porch. */

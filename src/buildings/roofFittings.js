@@ -1,0 +1,34 @@
+// What stands on a roof: windows, chimney stacks and solar panels, laid on the drawn slope.
+import { color, noise } from "../core/utils.js";
+import { getBuildingContext } from "./context.js";
+import { beam, box, chimneyHead, topTri } from "./primitives.js";
+
+/** Window lying in a roof: raised frame and pane, sides along the slope. `at(u, v)`: plan, `height(u, v)`: roof. */
+export function roofWindow(at, u, v, height, along = 0.78, down = 1, pane = 0x4d5f6d) {
+  const p = (du, dv, lift) => { const [x, z] = at(u + du, v + dv); return [x, height(u + du, v + dv) + lift, z]; }, [a, b] = [along / 2, down / 2], c = [[-a, -b], [a, -b], [a, b], [-a, b]];
+  for (let k = 0; k < 4; k++) beam("paint", p(...c[k], 0.05), p(...c[(k + 1) % 4], 0.05), 0.09, 0x5d6468);
+  const q = c.map(([du, dv]) => p(du, dv, 0.08)), { batches } = getBuildingContext();
+  for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) topTri(batches.glass, q[i], q[j], q[k], color(pane));
+}
+
+/** Rendered chimney from `foot`, inside the roof, to `top`, the top of its slab. */
+export function roofStack([x, z], foot, top, width, yaw = 0, shade = 0xcac3b4) {
+  box("plaster", x, (foot + top - 0.3) / 2, z, width, top - foot - 0.3, width, yaw, shade);
+  chimneyHead(x, top, z, width, yaw, shade);
+}
+
+/** Solar panels side by side. `at(u, v, lift)`: point above the roof, v down the slope. */
+export function solarPanels(at, columns, rows, [width, height] = [1.1, 0.77]) {
+  const { batches } = getBuildingContext();
+  const patch = (a, b, c, d, shade, lift) => {
+    const A = at(a, b, lift), B = at(c, b, lift), C = at(c, d, lift), D = at(a, d, lift);
+    topTri(batches.paint, A, B, C, shade, [[0, 0], [1, 0], [1, 1]]);
+    topTri(batches.paint, A, C, D, shade, [[0, 0], [1, 1], [0, 1]]);
+  };
+  for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) {
+    const u = i * width, v = j * height;
+    patch(u, v, u + width - 0.025, v + height - 0.03, color(0xb5bcc0), 0.104);
+    patch(u + 0.035, v + 0.028, u + width - 0.055, v + height - 0.056, color(0x343d57).multiplyScalar(0.84 + 0.25 * noise(i * 5 + j)), 0.109);
+    for (const a of [0.25, 0.5, 0.75]) beam("iron", at(u + a * (width / 1.1), v + 0.05, 0.114), at(u + a * (width / 1.1), v + height - 0.07, 0.114), 0.008, 0xabb3b9);
+  }
+}

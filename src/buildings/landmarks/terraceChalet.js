@@ -1,0 +1,145 @@
+// Chalet beside the gite, their shared terrace over the garage and the landing of the outer stair. Lines solved on the corners
+// of the LiDAR roof with 2iQTcb, ldxdWf and psfAJA (October 2024): the three views agree within 10 cm.
+import { color, mix } from "../../core/utils.js";
+import { ground } from "../../world/grids.js";
+import { TERRACE } from "../../world/terraceChalet.js";
+import { getBuildingContext } from "../context.js";
+import { beam, facadePanel, fixtureBox, flowerBox, polygonSurface, roofProfileShape, segment, textSign } from "../primitives.js";
+import { roofStack, roofWindow, solarPanels } from "../roofFittings.js";
+
+// u along the front from the ridge side to the terrace, v towards the road.
+const plan = (u, v) => [-21.4 + 0.9814 * u + 0.1921 * v, -15.9 - 0.1921 * u + 0.9814 * v];
+const WEST = 0.6, EAST = 9.8, FRONT = 8.56, FIRST = 59.5, LOFT = 61.8;
+const STEEL = 0x6c7e90, WOOD = 0x6e452f, WHITE = 0xe9e7e0, BLIND = 0x7d6d62, GREY = 0xb2aea4;
+
+/** Steel guard: doubled rail, thin bars. `front`: distance to the wall, `cheeks`: closed on its sides. */
+function guard(e, a, b, floor, front) {
+  const span = (from, to, side) => {
+    const at = side === null ? (t, h) => e.at(mix(from, to, t), h, front) : (t, h) => e.at(side, h, mix(from, to, t)), long = Math.abs(to - from);
+    for (const h of [0.08, 0.86, 1.02]) beam("paint", at(0, floor + h), at(1, floor + h), h > 1 ? 0.05 : 0.035, STEEL);
+    const n = Math.max(2, Math.round(long / 0.13)), posts = Math.max(1, Math.round(long / 1.35));
+    for (let k = 1; k < n; k++) beam("paint", at(k / n, floor + 0.08), at(k / n, floor + 0.86), 0.018, STEEL);
+    for (let k = 0; k <= posts; k++) beam("paint", at(k / posts, floor), at(k / posts, floor + 1.05), 0.055, STEEL);
+  };
+  span(a, b, null);
+  span(0.04, front, a);
+  span(0.04, front, b);
+}
+
+/** Roller blind closed in front of a glazed door. */
+function blind(e, a, b, low, high) {
+  const u = (a + b) / 2, w = b - a;
+  fixtureBox(e, "timber", u, (low + high) / 2, 0.03, w + 0.16, high - low + 0.1, 0.08, 0x5b3a29);
+  fixtureBox(e, "paint", u, (low + high) / 2, 0.075, w, high - low, 0.03, BLIND);
+  const n = Math.round((high - low) / 0.075);
+  for (let k = 1; k < n; k++) fixtureBox(e, "paint", u, low + (k * (high - low)) / n, 0.093, w, 0.012, 0.008, 0x5d5049);
+}
+
+function chalet() {
+  const e = segment(plan(WEST, FRONT), plan(EAST, FRONT), -1), s = (u) => u - WEST;
+  const foot = (u) => { const [x, , z] = e.at(s(u), 0, 0.2); return ground(x, z); };
+  // Garage with its ribbed door, blue door with a pane.
+  const [g0, g1, top] = [2.45, 7.35, 58.95], low = Math.min(foot(g0), foot(g1)), gm = s((g0 + g1) / 2);
+  fixtureBox(e, "timber", gm, (low + top) / 2 + 0.05, 0.02, g1 - g0 + 0.24, top - low + 0.12, 0.07, 0x64503f);
+  fixtureBox(e, "paint", gm, (low + top) / 2, 0.06, g1 - g0, top - low, 0.05, 0x6d5648);
+  for (let k = 1; k < 8; k++) fixtureBox(e, "paint", gm, low + ((top - low) * k) / 8, 0.09, g1 - g0, 0.02, 0.01, 0x4a3a31);
+  const d = s(8.52), dl = foot(8.52) + 0.02;
+  fixtureBox(e, "timber", d, dl + 1.12, 0.03, 1.06, 2.28, 0.08, 0x54443b);
+  fixtureBox(e, "paint", d, dl + 1.08, 0.07, 0.9, 2.14, 0.05, 0x55586f);
+  fixtureBox(e, "glass", d + 0.04, dl + 1.6, 0.1, 0.42, 0.74, 0.02, 0x39424a);
+  // First floor: concrete slab over the garage, loft: wooden floor on three struts.
+  const [a, b, deep] = [2.25, 9.35, 1.45], [c, f, out] = [2.35, 7.6, 1.24];
+  fixtureBox(e, "plaster", s((a + b) / 2), FIRST - 0.14, deep / 2, b - a, 0.28, deep, GREY);
+  guard(e, s(a) + 0.04, s(b) - 0.04, FIRST, deep - 0.05);
+  fixtureBox(e, "timber", s((c + f) / 2), LOFT - 0.05, out / 2, f - c, 0.09, out, WOOD);
+  for (const u of [c + 0.12, (c + f) / 2, f - 0.12]) {
+    fixtureBox(e, "timber", s(u), LOFT - 0.19, out / 2, 0.15, 0.19, out, WOOD);
+    beam("timber", e.at(s(u), LOFT - 1.35, 0.06), e.at(s(u), LOFT - 0.26, out - 0.18), 0.12, WOOD);
+  }
+  guard(e, s(c) + 0.04, s(f) - 0.04, LOFT, out - 0.05);
+  blind(e, s(2.74), s(4.9), FIRST + 0.02, 61.6);
+  blind(e, s(5.17), s(7.5), FIRST + 0.02, 61.6);
+  blind(e, s(3.1), s(4.85), LOFT + 0.02, 63.55);
+  blind(e, s(5.2), s(6.9), LOFT + 0.02, 63.55);
+  // Purlins under the deep overhang and the post that carries the middle one.
+  const under = (u) => 64.7 - Math.max(0.49 * Math.abs(u - 5.02), 0) - 0.36;
+  for (const u of [1.05, 2.9, 5.02, 7.1, 8.95]) beam("timber", e.at(s(u), under(u), -0.05), e.at(s(u), under(u) - 0.03, u === 5.02 ? 0.85 : 1.3), 0.13, 0x7a4c36, true);
+  beam("timber", e.at(s(5.02), LOFT, 0.8), e.at(s(5.02), under(5.02) - 0.1, 0.8), 0.11, WOOD);
+  textSign(e, s(8.72), 61.9, 0.05, 1.05, 0.5, "Au Four", "#4a3826", "#c3a983");
+}
+
+/** Boards of the terrace, upright between two points at the deck level. */
+function boards(from, to, level, tone = 0xa58b72) {
+  const e = segment(from, to, 1), n = Math.max(2, Math.round(e.len / 0.17));
+  for (let k = 0; k < n; k++) fixtureBox(e, "timber", (e.len * (k + 0.5)) / n, level + 0.4, 0, 0.115, 1.06, 0.025, color(tone).multiplyScalar(0.86 + 0.24 * (((k * 7) % 5) / 4)));
+  for (const h of [0.16, 0.78]) beam("timber", e.at(0, level + h, -0.045), e.at(e.len, level + h, -0.045), 0.06, 0x70513b);
+  beam("timber", e.at(0, level + 0.98, 0), e.at(e.len, level + 0.98, 0), 0.08, 0x70513b);
+}
+
+function terrace() {
+  const { batches } = getBuildingContext(), corner = plan(EAST, FRONT), Z = -9.4, GITE = -6.29, back = -18, white = color(WHITE);
+  const door = [-9.3, -6.55], high = 58.98, parapet = TERRACE + 0.75;
+  // White wall from the chalet to the garage, then the front of the garage around its door.
+  const link = segment(corner, [door[0], Z], -1), front = segment([door[0], Z], [GITE, Z], -1), foot = (e, u) => { const [x, , z] = e.at(u, 0, 0.2); return ground(x, z); };
+  const wide = door[1] - door[0];
+  facadePanel(link, "plaster", 0, link.len, foot(link, 0) - 0.25, foot(link, link.len) - 0.25, parapet, parapet, white);
+  facadePanel(front, "plaster", wide, front.len, foot(front, wide) - 0.25, foot(front, front.len) - 0.25, high, high, white);
+  facadePanel(front, "plaster", 0, front.len, high, high, TERRACE, TERRACE, white);
+  const low = Math.min(foot(front, 0), foot(front, wide));
+  for (let k = 0; k < 18; k++) fixtureBox(front, "timber", (wide * (k + 0.5)) / 18, (low + high) / 2, -0.03, wide / 18 - 0.008, high - low, 0.06, color(0x8a583c).multiplyScalar(0.9 + 0.05 * ((k * 7) % 5)));
+  fixtureBox(front, "timber", wide / 2, high + 0.05, 0.03, wide + 0.16, 0.12, 0.09, 0x5e4433);
+  // Inner face and top of the parapet, with its flower box.
+  const n = [link.normal[0] * 0.24, link.normal[1] * 0.24], inner = [[link.a[0] - n[0], link.a[1] - n[1]], [link.b[0] - n[0], link.b[1] - n[1]]];
+  facadePanel(segment(inner[1], inner[0], -1), "plaster", 0, link.len, TERRACE - 0.05, TERRACE - 0.05, parapet, parapet, white);
+  polygonSurface([link.a, link.b, inner[1], inner[0]], batches.plaster, color(0xd2cfc6), () => parapet);
+  facadePanel(segment(link.b, inner[1], 1), "plaster", 0, 0.24, TERRACE - 0.05, TERRACE - 0.05, parapet, parapet, white);
+  flowerBox(link, link.len / 2, parapet + 0.12, -0.12, Math.min(0.85, link.len), [0xc22f3a, 0xd8566f], { box: 0xb58a72, seed: 4 });
+  // Paving between both houses, up to the garden wall.
+  const side = (z) => { const v = (z + 15.9 + 0.1921 * EAST) / 0.9814; return plan(EAST, v)[0]; };
+  polygonSurface([[side(Z), Z], [GITE, Z], [GITE, back], [side(back), back]], batches.pavers ?? batches.plaster, color(0xa89c8c), () => TERRACE);
+  const end = segment([side(back), back], [GITE, back], -1), rise = Math.max(TERRACE + 0.5, ground(-8.4, back - 0.4) + 0.12);
+  facadePanel(end, "stone", 0, end.len, TERRACE - 0.1, TERRACE - 0.1, rise, rise, color(0xa7a196));
+  polygonSurface([[side(back), back], [GITE, back], [GITE, back - 0.35], [side(back - 0.35), back - 0.35]], batches.plaster, color(0xa7a196), () => rise);
+  // Concrete landing before the terrace, at the head of the stair along the gite.
+  const x0 = -8.3, x1 = -6.2, z1 = -8.02, slab = [[x0, Z], [x1, Z], [x1, z1], [x0, z1]], grey = color(GREY);
+  polygonSurface(slab, batches.plaster, grey, () => TERRACE + 0.004);
+  polygonSurface(slab, batches.plaster, grey, () => TERRACE - 0.2, true);
+  for (const [p, q, o] of [[slab[3], slab[2], -1], [slab[0], slab[3], -1]]) { const e = segment(p, q, o); facadePanel(e, "plaster", 0, e.len, TERRACE - 0.2, TERRACE - 0.2, TERRACE + 0.004, TERRACE + 0.004, grey); }
+  boards([x0, z1 + 0.03], [x1, z1 + 0.03], TERRACE);
+  boards([x0 - 0.02, Z], [x0 - 0.02, z1], TERRACE);
+  boards([door[0], Z + 0.05], [x0, Z + 0.05], TERRACE);
+}
+
+/** Stacks, roof windows and solar panels of both roofs, from the PCRS (plan) and the LiDAR (tops). */
+function roofFittings() {
+  const { geo } = getBuildingContext();
+  const roof = (name) => {
+    const { origin: [x0, z0], across: [ax, az], depth: [bx, bz] } = geo.roofProfiles[name], { h, point } = roofProfileShape(geo.roofProfiles[name]);
+    const local = (x, z) => [(x - x0) * ax + (z - z0) * az, (x - x0) * bx + (z - z0) * bz], at = (u, v) => { const p = point(u, v); return [p[0], p[2]]; };
+    return {
+      h,
+      local,
+      pane: (x, z, along, down, tint) => roofWindow(at, ...local(x, z), h, along, down, tint),
+      stack: (x, z, top, width, shade) => roofStack([x, z], h(...local(x, z)) - 0.35, top, width, -Math.atan2(az, ax), shade),
+      lifted: (u, v, lift) => { const p = point(u, v); return [p[0], p[1] + lift, p[2]]; },
+    };
+  };
+  const main = roof("yodine"), rear = roof("yodineRear"), next = roof("yodineNeighbor");
+  main.stack(0.3, -13.4, 71.95, 0.55, 0xb7a08c);
+  main.stack(7.15, -13.95, 72.24, 0.95, 0xb5a794);
+  main.pane(1.95, -14.75, 1.05, 1.15);
+  main.pane(-1.6, -13.75, 0.95, 0.8, 0x8c7059);
+  const [u, v] = main.local(4.75, -10.45);
+  // Rows run along the ridge, on the slope that faces east.
+  solarPanels((a, b, lift) => main.lifted(u + b, v - a, lift), 2, 4, [1.3, 1.6]);
+  rear.stack(-1.7, -24.2, 70.6, 0.45, 0xc3b8a6);
+  rear.stack(-0.1, -24.7, 71.12, 0.55, 0xb5a794);
+  next.stack(-15.7, -9.55, 65.8, 0.5, 0x77736d);
+  for (const [x, z] of [[-20.2, -14.05], [-18.4, -13.6], [-19.5, -12.2], [-13.2, -14.5]]) next.pane(x, z, 0.75, 0.75);
+}
+
+export function addTerraceChalet() {
+  chalet();
+  terrace();
+  roofFittings();
+}

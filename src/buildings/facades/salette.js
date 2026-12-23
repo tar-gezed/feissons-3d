@@ -1,6 +1,7 @@
 // Houses of the Montée de la Salette (69): south house on the road, white and cream houses up the lane.
 // Positions measured on the wall planes from the Street View panoramas 69:0-69:11 of October 2024.
 import { color, mix } from "../../core/utils.js";
+import { flight } from "../houseKit.js";
 import { ground } from "../../world/grids.js";
 import {
   archFace, beam, facadePanel, fixtureBox, object, openGlazing, polygonSurface, segment, shapedBaluster,
@@ -262,10 +263,8 @@ function creamHouse(lane) {
   fixtureBox(lane, "timber", 10.2, (footOf(lane, 10.2, d) + landing) / 2, d - 0.01, 0.8, landing - footOf(lane, 10.2, d) - 0.35, 0.05, 0x9a5c40);
   const n = 14, foot = footOf(lane, s0, 0.6) + 0.17;
   const level = (u) => mix(foot, landing, (s0 - u) / (s0 - s1));
-  for (let i = 0; i < n; i++) {
-    const u = mix(s0, s1, (i + 0.5) / n), y = mix(foot, landing, (i + 1) / (n + 1)), low = footOf(lane, u, 0.5);
-    fixtureBox(lane, "stone", u, (y + low) / 2, d / 2, (s0 - s1) / n + 0.02, y - low, d - 0.06, i % 2 ? 0xaea697 : 0xb8b0a1);
-  }
+  const [head, toe] = [s1, s0].map((u) => lane.at(u, 0, (d - 0.06) / 2 + 0.03));
+  flight({ from: [head[0], head[2], landing], to: [toe[0], toe[2], foot], width: d - 0.06, count: n + 1, base: (s) => footOf(lane, s1 + s, 0.5) }, 0xb3aa98, "stone", "aged");
   carvedRail(lane, carved, from + 0.1, s1, landing, landing, d - 0.05, RED_WOOD);
   carvedRail(lane, carved, s1, s0 - 0.1, landing, level(s0 - 0.1), d - 0.05, RED_WOOD);
   // Doors and windows of the first floor.

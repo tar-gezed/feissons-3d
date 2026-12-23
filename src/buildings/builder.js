@@ -1,5 +1,5 @@
 import * as T from "three";
-import { clamp, color, mix, noise, seedRandom, timeSlicer } from "../core/utils.js";
+import { clamp, color, mix, seedRandom, timeSlicer } from "../core/utils.js";
 import { bakeArchitectureAOAsync } from "./architectureAO.js";
 import { Batch, splitIntoTilesAsync } from "./batch.js";
 import {
@@ -40,12 +40,20 @@ import {
 import { eaveCarpentry, roofNeighbours } from "./roofEaves.js";
 import { drawStretches } from "./wallRenders.js";
 import { addStreetFacade, bindFacades, preloadFacades, streetFacades } from "./facades/index.js";
+import { solarPanels } from "./roofFittings.js";
 import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./landmarks/ids.js";
+
+/** Overhangs and half-hips of the roofs drawn from a LiDAR profile (panoramas 2iQTcb, ldxdWf and psfAJA, October 2024). */
+const PROFILE_ROOFS={
+  tredard:[.61],
+  yodine:[{left:.54,right:.54,back:.54,front:1.68},{from:4.13,slope:.7}],
+  next:[{left:1.2,right:.7,back:.54,front:1.95},{from:3.95,slope:.47}],
+};
 
 // 171: its porch front (edge 10) is drawn by sharedPorch.js; edges 11 and 12 are inside the house it forms with 46.
 const STONE_PORCH_HOUSE = "BATIMENT0000000216586881";
 // Walls that the façade module of the house draws in full, or that stand inside a house of two parcels.
-const drawnApart = { 5: [5], 46: [0, 1, 2, 3, 4, 5], 47: [0, 1, 2, 3], 73: [0, 1], 81: [1, 2], 175: [1] };
+const drawnApart = { 5: [5], 17: [5, 6, 7, 8, 13, 14], 46: [0, 1, 2, 3, 4, 5], 47: [0, 1, 2, 3], 73: [0, 1], 81: [1, 2], 175: [1] };
 
 /** Footprints of the cadastre that hold no building of their own: nothing on the photographs, or 161, a piece of 1. */
 const unbuiltFootprints = (geo) =>
@@ -111,6 +119,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583855"){landmarks.addFarmEnd();continue;}
     if(fid==="BATIMENT0000000216583874"){landmarks.addBendHouse();continue;}
     if(fid==="BATIMENT0000000216583877"){landmarks.addGardenHouse();continue;}
+    if(fid==="BATIMENT0000000216586890"){landmarks.addCondaminesHouse();continue;}
+    if(fid==="BATIMENT0000000216586889"||fid==="BATIMENT0000000216586891")continue; // 145 and 146, parts of 16
     if(fid==="BATIMENT0000000216583876")continue; // 36, barn under the roof of 125
     if(fid==="BATIMENT0000000012689856"){landmarks.addPlankGarage();continue;}
     if(fid==="BATIMENT0000000216583854")continue; // 119, balcony of the same farm
@@ -127,7 +137,7 @@ export async function addBuildings(ctx = null, list = null) {
     const facade=reconstructed&&reconstructedFacades[fid];
     const lodging=lodgingById.get(fid);
     const name=lodging==="next"?"yodineNeighbor":lodging;
-    const roofProfile=name&&geo.roofProfiles?.[name]?roofProfileShape(geo.roofProfiles[name],lodging==="tredard"?.61:.54):null;
+    const roofProfile=name&&geo.roofProfiles?.[name]?roofProfileShape(geo.roofProfiles[name],...(PROFILE_ROOFS[lodging]??[.54])):null;
     const solar=fid==="BATIMENT0000000216583862";
     const isChurch=landmark==="church",isChapel=landmark==="chapel",isMairie=landmark==="mairie";
     const isVillardChapel=fid==="BATIMENT0000000334738825";
@@ -136,7 +146,7 @@ export async function addBuildings(ctx = null, list = null) {
     const roofMin=reconstructed?.minHeight??Math.min(...ring.map(p=>p[2]));
     const roofTop=reconstructed?.maxHeight??Math.max(...ring.map(p=>p[2]));
     const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(presbytery?0xf2f1e8:modernHall?0xe8e5d9:isChurch?0xf7f4e9:isVillardChapel?0xf4f2ec:isChapel?0xe8cfc6:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
-    const timber=color(facade?.wood||street?.wood||(lodging==="yodine"?0xb57b4b:null)||evidence?.wood||timberColors[Math.floor(random()*timberColors.length)]);
+    const timber=color(facade?.wood||street?.wood||(lodging==="yodine"?0x836048:null)||evidence?.wood||timberColors[Math.floor(random()*timberColors.length)]);
     const stone=color(facade?.stone||street?.stone||(isChurch?0xc6b7a2:0xb1a18f)).multiplyScalar(facade?.stone||street?.stone?1:.84+random()*.24);
     // The village rubble is grey gneiss and schist: keep each tint's value but take 60 % of its
     // beige cast out, which the warm evening light would otherwise push to tan (Street View 2024).
@@ -154,7 +164,7 @@ export async function addBuildings(ctx = null, list = null) {
     const chapelAt=(u,v,h=chapelHeight(u,v))=>[-45.28+.892*u+.453*v,h,-525.39-.453*u+.892*v];
     const chapelRing=[[-1.86,.49],[-.0543,.49],[1.85,.49],[1.85,5.73],[-.0543,5.73],[-1.86,5.73]]
       .map(([u,v])=>{const [x,y,z]=chapelAt(u,v);return [x,z,y-.11];});
-    const rearRoof=lodging==="yodine"&&geo.roofProfiles?.yodineRear?roofProfileShape(geo.roofProfiles.yodineRear,.43):null;
+    const rearRoof=lodging==="yodine"&&geo.roofProfiles?.yodineRear?roofProfileShape(geo.roofProfiles.yodineRear,{left:.43,right:.43,back:.43,front:.26}):null;
     const wallRings=reconstructed?(reconstructed.rings??rings):isChapel?[chapelRing]:roofProfile?[roofProfile.ring]:scan?.wallRing?[scan.wallRing]:rings;
     // 162 (covered terrace) and 163 (loggia) of chalet 120 are open structures built in its branch.
     const openStructure=fid==="BATIMENT0000000216583856"||fid==="BATIMENT0000000216583859";
@@ -175,7 +185,7 @@ export async function addBuildings(ctx = null, list = null) {
         const groundA=close?Math.min(base+.05,ground(a[0],a[1]))-.20:base-.29;
         const groundB=close?Math.min(base+.05,ground(b[0],b[1]))-.20:base-.29;
         const shed=lodging==="roadBarnWest"||lodging==="roadBarnEast";
-        const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="yodine"?(e.normal[1]<-.62?57.80:e.normal[1]>.62?61.25:61.03):lodging==="next"?58.68:lodging==="tredard"?base+3.11:
+        const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="yodine"?(e.normal[1]<-.62?57.80:e.normal[1]>.62?61.25:61.03):lodging==="next"?59.12:lodging==="tredard"?base+3.11:
           // 129: only the lower (north) volume has boards under its eaves; the tall volume is ochre render up
           // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
           lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:
@@ -266,7 +276,7 @@ export async function addBuildings(ctx = null, list = null) {
         const stretches=j===0?street?.stretches?.(e,i):null;
         if(stretches){drawStretches(e,spans,stretches,groundA,groundB);continue;}
         if(close&&streetFloor==null){
-          const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===151||street?.number===45||lodging==="yodine";
+          const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===151||street?.number===45||lodging==="yodine"||lodging==="next";
           const material=plasterFoot?"plaster":concreteBlock?"block":"stone";
           const shade=street?.plainFoot?lowerColor:plasterFoot?color(street?.number===151?0xc9c5b5:0xd9d2bf):stone;
           if(openGarage||shedOpening||carport||stoneArch||logShed||annexPorch){
@@ -275,6 +285,10 @@ export async function addBuildings(ctx = null, list = null) {
             }
           }else facadePanel(e,material,0,e.len,groundA,groundB,plinth,plinth,shade);
         }
+        // Below the boards the render is one panel, whatever the number of slopes above it.
+        const wholeFoot=woodUpper&&close&&!streetFloor&&!boarded&&!ranges.length&&!openBayBuilding&&!gallery&&spans.length>1
+          &&spans[0][0]<.001&&spans.at(-1)[1]>.999&&splitY>plinth+.05&&spans.every(([,,ha,hb])=>Math.min(ha,hb)>splitY);
+        if(wholeFoot)facadePanel(e,lowerMaterial,0,e.len,plinth,plinth,splitY,splitY,lowerColor);
         for(const [start,end,ha,hb] of spans){
           if(logShed&&i>=4)continue; // open gable over the wood piles, see landmarks/logShelters.js
           const x0=e.len*start,x1=e.len*end;
@@ -296,7 +310,7 @@ export async function addBuildings(ctx = null, list = null) {
           if(woodUpper&&close){
             const middle=(x0+x1)/2,foot=!boarded?splitY:middle>boarded[0]&&middle<boarded[1]?boarded[2]:99;
             const splitA=clamp(foot,lowA,ta),splitB=clamp(foot,lowB,tb);
-            if(!streetFloor)facadePanel(e,lowerMaterial,x0,x1,lowA,lowB,splitA,splitB,lowerColor);
+            if(!streetFloor&&!wholeFoot)facadePanel(e,lowerMaterial,x0,x1,lowA,lowB,splitA,splitB,lowerColor);
             if(street?.number===32){
               const eaves=51.76;
               const h0=clamp(eaves,splitA,ta),h1=clamp(eaves,splitB,tb);
@@ -432,7 +446,10 @@ export async function addBuildings(ctx = null, list = null) {
       const r=rearRoof.ring, edges=[];
       for(let i=0;i<r.length;i++){
         const a=r[i],b=r[(i+1)%r.length],e=segment(a,b,Math.sign(signedArea(r)));
-        facadePanel(e,"timber",0,e.len,62.63,62.63,a[2],b[2],color(0x94664c));edges.push(e);
+        // Rendered foot down to the garden, boards above it (PCRS: the wing stands on the ground).
+        const split=61.03,foot=(q)=>Math.min(split,ground(q[0],q[1])-.2);
+        facadePanel(e,"plaster",0,e.len,foot(a),foot(b),split,split,plaster);
+        facadePanel(e,"timber",0,e.len,split,split,a[2],b[2],timber);edges.push(e);
       }
       const face=faceToward({edges},[0,-1]);
       for(const f of [.25,.63])windowFrame(face,face.len*f,67.18,.93,1.31,color(0x7d5d49),false);
@@ -562,23 +579,14 @@ export async function addBuildings(ctx = null, list = null) {
 }
 
 export function addSolarArray(ctx = null) {
-  const { batches } = ctx ? bindBuildings(ctx) : getBuildingContext();
+  if (ctx) bindBuildings(ctx);
   // Plane refitted on the rendered roof of 121 (ray casts, residuals < 4 mm): the earlier plane sat
   // 0.1-0.6 m under the surveyed roof and hid the whole array (Savoie PCRS 5 cm shows 30 panels).
   const roofHeight=(x,z)=>59.514-(.3335*(z-103.76)+.1416*(x-186.57));
   const start=[187.93,104.75],across=[.902,-.432],down=[.432,.902];
   const at=(u,v,lift)=>{const x=start[0]+u*across[0]+v*down[0],z=start[1]+u*across[1]+v*down[1];
     return [x,roofHeight(x,z)+lift,z];};
-  for(let i=0;i<5;i++)for(let j=0;j<6;j++){
-    const u=i*1.10,v=j*.77;
-    const patch=(a,b,c,d,shade,batch,lift)=>{
-      const A=at(a,b,lift),B=at(c,b,lift),C=at(c,d,lift),D=at(a,d,lift);
-      topTri(batch,A,B,C,shade,[[0,0],[1,0],[1,1]]);topTri(batch,A,C,D,shade,[[0,0],[1,1],[0,1]]);
-    };
-    patch(u,v,u+1.075,v+.74,color(0xb5bcc0),batches.paint,.104);
-    patch(u+.035,v+.028,u+1.045,v+.714,color(0x343d57).multiplyScalar(.84+.25*noise(i*5+j)),batches.paint,.109);
-    for(const a of [.25,.50,.75])beam("iron",at(u+a,v+.05,.114),at(u+a,v+.70,.114),.008,0xabb3b9);
-  }
+  solarPanels(at,5,6);
   // Both stacks where the PCRS and the LiDAR have them, on the ridge side of each slope.
   for(const [x,z,h] of [[191.4,99.55,60.12],[195.35,100.8,59.95]]){
     box("plaster",x,h-.32,z,.39,.68,.36,.45,0xc6c4b9);

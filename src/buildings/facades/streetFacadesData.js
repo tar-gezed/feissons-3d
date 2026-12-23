@@ -44,12 +44,6 @@ export const streetFacades = {
   BATIMENT0000000216583893:{number:76, plainFoot:true, wall:0xe6dacc, wood:0x71503c, split:43.88, roof:0x7b7d80, overhang:.74},
   BATIMENT0000000216583924:{number:89, aged:true, wall:0xdedede, stone:0xa5a5a2, roof:0x788995,
     block:e=>(e.normal[1]<.2&&e.normal[1]>-.8)||(e.normal[1]>.75&&(e.a[0]+e.b[0])*.5<65)},
-  BATIMENT0000000216586890:{number:16,wall:0xe9e4da,stone:0xb5ac9b,wood:0x90503a,plainFoot:true,
-    // Gables (edges 1-2 south, 8-9 north): render up to the eave level of the long walls, boards in the
-    // gable triangle only (NyFLvc, fjIb4o, Oct. 2024).
-    split:(e,i)=>i===1||i===2||i===8||i===9?89.0:i===3||i===4?87.16:e.normal[0]>.8?87.87:87.33,masonry:()=>false,plainRoof:true},
-  BATIMENT0000000216586891:{number:146,wall:0xe9e3d8,stone:0xb8b0a2,wood:0x90503a,plainFoot:true,
-    split:(e,i)=>i===0?84.86:i===1?84.89:84.74,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586880:{number:144,aged:true,wall:0xaaa191,stone:0xe9e5db,wood:0x9f7558,
     split:(e)=>e.normal[1]>.68?73.63:e.normal[1]<-.55?75.44:75.20,
     masonry:()=>false,plainRoof:true},

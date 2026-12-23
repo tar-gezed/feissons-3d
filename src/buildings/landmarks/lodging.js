@@ -24,6 +24,7 @@ import {
 import { carpentryWorkshopId } from "../roofs.js";
 import { basin } from "./heritage.js";
 import { addMunicipalHouse } from "./municipalHouse.js";
+import { addTerraceChalet } from "./terraceChalet.js";
 import { getBuildingContext } from "../context.js";
 import { lodgingIds, lodgingById } from "./ids.js";
 import { closedShutters, plankBalcony } from "../facades/helpers.js";
@@ -69,10 +70,9 @@ export function addLodgingFronts(sites, ctx = null) {
     const rear=faceToward(yodine,[0,-1]);
     for(const f of [.26,.62])windowFrame(rear,rear.len*f,65.82,.72,.78,color(0x806452),false);
     // Ground floor of the road (south) front, from Street View V0HAc4hH, 2iQTcbvG and jtmMMuhA (2024)
-    // with image columns projected on the drawn wall (the roof-profile walls stand 1.15 m south of the
-    // BD TOPO footprint), the east part anchored on the east corner. F runs east -> west, u = 14.05 - x.
+    // with image columns projected on the drawn wall, the east part anchored on the east corner. F runs east -> west, u = 14.05 - x.
     {
-      const F=segment([14.05,-8.05],[-6.31,-8.15],1),g=u=>{const [x,,z]=F.at(u,0,.5);return ground(x,z);};
+      const F=segment([14.05,-9.17],[-6.31,-9.27],1),g=u=>{const [x,,z]=F.at(u,0,.5);return ground(x,z);};
       const deck=58.45,larch=0x9a6a45,brown=0x7a5236;
       // East part (x 2.3-13.9): light granite cladding up to the balcony, not the stretched box texture.
       for(let k=0;k<6;k++){
@@ -110,25 +110,12 @@ export function addLodgingFronts(sites, ctx = null) {
         const rev=-e.along[1]*e.normal[0]+e.along[0]*e.normal[1]<0;
         m.position.set(...e.at(u,y,d));m.rotation.y=e.yaw+(rev?Math.PI:0);m.receiveShadow=true;architecture.add(m);
       };
-      // Three white panels in one row just above the doors and under the first-floor windows (Street View
-      // May 2023 and the owner's photo), lilac-grey lettering with lilac arrows:
-      // "ENTRÉE ÉTÉ / SUMMER - BAR RESTAURANT TERRASSE" (arrow left), "GÎTE DE SÉJOURS / HOLIDAY GITE -
-      // CHAMBRES / ROOMS", "ENTRÉE HIVER / WINTER - CASIERS À SKI / SKI LOCKERS" (arrow down).
-      const panel=(u,ww,l1,l2,arrow)=>{
-        decal(F,u,58.56,.03,ww-.02,.40,(c,W,H)=>{
-          const tx=arrow==="left"?W*.58:arrow==="down"?W*.45:W*.5,tw=W*(arrow?.78:.92);
-          c.fillStyle="#6c6283";c.textAlign="center";c.textBaseline="middle";
-          c.font="500 "+Math.round(H*.36)+"px Arial";c.fillText(l1,tx,H*.36,tw);
-          c.font="500 "+Math.round(H*.24)+"px Arial";c.fillText(l2,tx,H*.72,tw);
-          c.strokeStyle="#9a86b8";c.lineWidth=H*.06;c.lineCap="round";c.beginPath();
-          if(arrow==="left"){c.moveTo(W*.04,H/2);c.lineTo(W*.13,H/2);c.moveTo(W*.04,H/2);c.lineTo(W*.075,H*.3);c.moveTo(W*.04,H/2);c.lineTo(W*.075,H*.7);}
-          if(arrow==="down"){const x=W*.93;c.moveTo(x,H*.2);c.lineTo(x,H*.8);c.moveTo(x,H*.8);c.lineTo(x-H*.15,H*.6);c.moveTo(x,H*.8);c.lineTo(x+H*.15,H*.6);}
-          c.stroke();
-        });
-      };
-      panel(17.8,2.66,"ENTRÉE ÉTÉ / SUMMER","BAR RESTAURANT TERRASSE","left");
-      panel(14.84,3.04,"GÎTE DE SÉJOURS / HOLIDAY GITE","CHAMBRES / ROOMS",null);
-      panel(12.27,1.86,"ENTRÉE HIVER / WINTER","CASIERS À SKI / SKI LOCKERS","down");
+      // psfAJA: lilac-grey lettering on the render above the glazed door.
+      decal(F,14.84,58.56,.03,3.02,.40,(c,W,H)=>{
+        c.fillStyle="#6c6283";c.textAlign="center";c.textBaseline="middle";
+        c.font="500 "+Math.round(H*.36)+"px Arial";c.fillText("GÎTE DE SÉJOURS   HOLIDAY GITE",W/2,H*.36,W*.92);
+        c.font="500 "+Math.round(H*.24)+"px Arial";c.fillText("CHAMBRES   ROOMS",W/2,H*.72,W*.92);
+      });
       for(const u of [17.09,12.76]){
         // French windows to the floor behind a small plank guard, flower box on its rail.
         windowFrame(F,u,59.72,.86,1.75,color(0x6b4b33),true);
@@ -137,15 +124,10 @@ export function addLodgingFronts(sites, ctx = null) {
         flowerBox(F,u,59.76,.28,.72,[0xc22f3a,0xd8566f],{box:0x7a5a43,seed:Math.round(u*3)});
       }
       // Logo plaque of the Chalet de la Yodine between the two windows (Street View 2021-2024 and
-      // chaletdelayodine.com): white board, lilac cloud, the leaping sheep, "Chalet de la Yodine" in white
-      // script, "GÎTE DE SÉJOURS + SAVOIE" in dark capitals; a small floodlight above it.
+      // psfAJA): white board, the leaping sheep and thin grey capitals; a small floodlight above it.
       fixtureBox(F,"paint",14.6,59.38,.035,1.06,1.16,.03,0xf2f1ee);
       decal(F,14.6,59.38,.055,1.04,1.14,(c,W,H)=>{
         const s=W/840;c.fillStyle="#f4f3f1";c.fillRect(0,0,W,H);c.translate(0,(H-600*s)/2);
-        c.fillStyle="#a689c0";
-        for(const [x,y,r] of [[170,300,150],[330,230,165],[520,230,170],[680,320,140],[560,440,150],[340,450,155],[160,440,120],[720,450,100],[210,60,150],[460,30,160],[690,90,130],[230,610,150],[480,640,160],[700,590,120],[120,180,110],[760,200,90]]){
-          c.beginPath();c.arc(x*s,y*s,r*s,0,Math.PI*2);c.fill();
-        }
         c.lineWidth=6*s;c.strokeStyle="#1b1b1b";c.fillStyle="#fff";
         c.beginPath();
         for(let k=0;k<14;k++){const a=k/14*Math.PI*2;c.moveTo((380+105*Math.cos(a))*s+26*s,(190+48*Math.sin(a))*s);c.arc((380+105*Math.cos(a))*s,(190+48*Math.sin(a))*s,26*s,0,Math.PI*2);}
@@ -157,12 +139,9 @@ export function addLodgingFronts(sites, ctx = null) {
         c.fillStyle="#1b1b1b";c.beginPath();c.ellipse(545*s,150*s,16*s,30*s,-.3,0,Math.PI*2);c.fill();
         c.beginPath();c.ellipse(470*s,142*s,14*s,26*s,.4,0,Math.PI*2);c.fill();
         c.beginPath();c.arc(500*s,140*s,5*s,0,Math.PI*2);c.arc(522*s,140*s,5*s,0,Math.PI*2);c.fill();
-        c.fillStyle="#ffffff";c.textAlign="center";c.textBaseline="middle";
-        c.font="italic 400 "+Math.round(118*s)+"px 'Brush Script MT','Segoe Script',cursive";
-        c.fillText("Chalet de la Yodine",420*s,395*s,780*s);
-        c.fillStyle="#2b2340";c.font="700 "+Math.round(50*s)+"px Arial";
-        c.fillText("GÎTE DE SÉJOURS",255*s,495*s,330*s);c.fillText("SAVOIE",640*s,495*s,190*s);
-        c.fillRect(468*s,474*s,40*s,42*s);c.fillStyle="#fff";c.fillRect(483*s,479*s,10*s,32*s);c.fillRect(473*s,489*s,30*s,10*s);
+        c.fillStyle="#3a3a40";c.textAlign="center";c.textBaseline="middle";
+        c.font="500 "+Math.round(46*s)+"px Arial";c.fillText("CHALET DE LA YODINE",420*s,410*s,700*s);
+        c.font="400 "+Math.round(34*s)+"px Arial";c.fillText("GÎTE DE SÉJOURS - SAVOIE",420*s,480*s,700*s);
       });
       fixtureBox(F,"iron",14.6,60.16,.12,.22,.18,.16,0x2b2a28);
       // Larch stair along the wall, rising west from the street (x -1.8) to the terrace (x -5.4).
@@ -179,32 +158,7 @@ export function addLodgingFronts(sites, ctx = null) {
         beam("timber",S.at(u0,y0+.98,d),S.at(u1,y1+.98,d),.07,0x8a5d3c);
       };
       boards(F,sA+.1,sB,low,top,sd+.5);
-      // Garage block between the gite and house 158 (x -10.2 to -6.3): render, larch garage door
-      // (x -9.1 to -6.75), and the terrace on its flat roof at the stair head, larch railing, planters.
-      // The block's front is on its Savoie PCRS outline (z -8.08, the gite wall plane). The flight stands
-      // 0.1-1.1 m in front of that plane, so it ends on a larch landing (x -6.2 to -7.4) that bridges to
-      // the terrace edge, on two posts; the terrace rail is open where the landing meets it.
-      const zG=-8.08,G=segment([-6.31,zG],[-10.2,zG],1),gg=ground(-8.2,-7.6);
-      for(let k=0;k<3;k++){
-        const a=k*1.3,b=a+1.3;
-        facadePanel(G,"plaster",a,b,gg-.2,gg-.2,top-.12,top-.12,color(0xeeece6),.02);
-      }
-      box("plaster",-8.25,(gg+top)/2-.1,(zG-12.45)/2,3.85,top-gg+.2,12.45+zG,G.yaw,0xe7e5de);
-      fixtureBox(G,"timber",1.6,gg+1.1,.06,2.35,2.2,.06,0x7b5135);
-      for(let i=1;i<9;i++)fixtureBox(G,"timber",.43+i*.26,gg+1.1,.095,.02,2.2,.01,0x5c3c26);
-      box("plaster",-8.25,top-.06,(zG-12.6)/2,4.05,.14,12.6+zG,G.yaw,0xc9c6bd);
-      boards(G,1.25,3.8,top,top,.12);
-      {
-        const L=segment([-6.15,zG],[-7.4,zG],1),ld=1.06;
-        fixtureBox(L,"timber",L.len/2,top-.04,-ld/2,L.len,.08,ld,larch);
-        fixtureBox(L,"timber",L.len/2,top-.2,-ld+.04,L.len,.26,.08,0x7d5638);
-        for(const u of [.08,L.len-.08]){const [x,,z]=L.at(u,0,-ld+.06);const y=ground(x,z);box("timber",x,(y+top-.1)/2,z,.12,top-.1-y,.12,L.yaw,0x7d5638);}
-        boards(L,L.len,0,top,top,-ld+.04);
-        const W=segment(L.at(L.len,0,-ld).filter((_,i)=>i!==1),L.at(L.len,0,0).filter((_,i)=>i!==1),1);
-        boards(W,0,W.len,top,top,0);
-      }
-      for(const u of [1.0,2.9])fixtureBox(G,"timber",u,top+.2,.5,.9,.3,.32,0x6f4a30);
-      for(const u of [1.0,2.9])ball("hedge",...G.at(u,top+.5,.5),.35,.32,.22,0,0x4f6a36);
+      // Landing at the head of the stair, before the terrace: see landmarks/terraceChalet.js.
     }
     // East annex (Savoie PCRS 5 cm: rust sheet roof x 14.8-19.6, z -17.8 to -9.8; jtmMMuhA): a timber
     // garage on a concrete-block base against the east wall, double plank door on the road side.
@@ -232,28 +186,7 @@ export function addLodgingFronts(sites, ctx = null) {
       beam("zinc",corners[0],corners[1],.04,0xa7aaa8,false,.16);
     }
   }
-  const next=sites.get("next");
-  if(next){
-    const e=faceToward(next,[0,1]), w=e.len;
-    const p=e.at(w*.50,0,.26), y=ground(p[0],p[2])+.03;
-    fixtureBox(e,"plaster",w*.48,y+.93,.057,w*.93,1.90,.10,0xc8b9a5);
-    fixtureBox(e,"stone",w*.455,y+1.065,.107,w*.745,2.21,.13,0x8e8476);
-    fixtureBox(e,"paint",w*.455,y+1.045,.177,w*.684,2.02,.061,0x8a7768);
-    for(let row=0;row<7;row++)fixtureBox(e,"timber",w*.455,y+.16+row*.268,.217,w*.680,.031,.031,0x77675b);
-    fixtureBox(e,"paint",w*.89,y+1.08,.195,.64,1.92,.066,0x626762);
-    fixtureBox(e,"glass",w*.89,y+1.37,.239,.43,.68,.031,0x3e4848);
-    for(const [h,span,depth] of [[y+2.36,.93,.95],[y+4.43,.64,.72]]){
-      fittedBalcony(e,w*.47,h,w*span,depth,0x7f8d97,null,false,"iron");
-      if(span>.8)fixtureBox(e,"stone",w*.47,h-.11,depth*.46,w*span+.11,.234,depth+.08,0xb3b7af);
-      for(const f of [.32,.58]){
-        fixtureBox(e,"timber",w*f,h+.96,.088,1.34,1.73,.101,0x665349);
-        fixtureBox(e,"paint",w*f,h+.96,.146,1.17,1.57,.054,0x8a8177);
-        for(let i=0;i<12;i++)fixtureBox(e,"iron",w*f,h+.27+i*.121,.178,1.15,.013,.013,0x999087);
-      }
-    }
-    const west=faceToward(next,[-1,0]);
-    for(const f of [.25,.69])windowFrame(west,west.len*f,y+3.62,.80,1.03,color(0x7d6554),true);
-  }
+  if(sites.get("next"))addTerraceChalet();
   const tredard=sites.get("tredard");
   if(tredard){
     const e=faceToward(tredard,[.12,.99]),w=e.len,m=w*.50;

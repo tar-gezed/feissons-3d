@@ -1,4 +1,4 @@
-import { clamp, color, mix, noise } from "../../core/utils.js";
+import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
   archFace, beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, gutterEdge, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
@@ -6,12 +6,13 @@ import {
 import { logPile } from "../logPile.js";
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
 import { addGardenCorner } from "../landmarks/gardenCorner.js";
-import { boardSkirt, boardWall, closedShutters, createFacadeHelpers, plankBalcony } from "./helpers.js";
+import { boardWall, closedShutters, createFacadeHelpers, plankBalcony } from "./helpers.js";
 import { buildSaletteHouses } from "./salette.js";
 import { addBalconyHouse } from "../landmarks/balconyHouse.js";
 import { addCornerBay, addRoadShed } from "../landmarks/roadShed.js";
 import { addCouventGarage } from "../landmarks/couventGarage.js";
 import { addOrangeHouse } from "../landmarks/orangeHouse.js";
+import { addLimeBarn } from "../landmarks/limeBarn.js";
 import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 
 const footAt=(e,u,d=.25)=>{const [x,,z]=e.at(u,0,d);return ground(x,z);};
@@ -259,201 +260,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     ribs([-195.35,75.42,-84.90],[-195.35,75.40,-75.18],[-191.61,73.88,-85.10],[-191.15,73.67,-75.10],49);
     break;
   }
-  case 16:
-  case 146: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window, door, sheet } = _h;
-    // 16:0 to 16:3, 146:0 (Oct. 2024): red-brown plank shutters on iron straps, dark turned balusters
-    // between salmon rails, boards ending unevenly over the white render.
-    const concrete=0xc6c0b1,salmon=0xa8714f,red=0x90503a;
-    const carving=shapedBaluster();
-    const alongGround=(edge,u,d)=>{
-      const [x,,z]=edge.at(u,0,d);
-      return ground(x,z);
-    };
-    const shutter=(edge,u,y,sx,sy)=>{
-      closedShutters(edge,u,y,sx+.06,sy+.06,0x94593e);
-      for(const k of [-1,1])for(const h of [-.33,.33])fixtureBox(edge,"iron",u+k*sx*.33,y+sy*h,.112,sx*.36,.045,.012,0x3c3733);
-      for(const k of [-1,1])fixtureBox(edge,"iron",u+k*(sx*.5+.32),y-sy*.42,.03,.03,.12,.03,0x4a4540);
-      fixtureBox(edge,"stone",u,y-sy*.52-.035,.100,sx+.18,.089,.154,0xc2b9a5);
-    };
-    const handrail=(edge,a,b,h0,h1,d,carved=true)=>{
-      beam("timber",edge.at(a,h0+.88,d),edge.at(b,h1+.9,d),.06,salmon);
-      beam("timber",edge.at(a,h0+.2,d-.03),edge.at(b,h1+.2,d-.03),.04,salmon);
-      beam("timber",edge.at(a,h0+.7,d-.03),edge.at(b,h1+.7,d-.03),.04,salmon);
-      const count=Math.max(1,Math.round(Math.abs(b-a)/.26));
-      for(let i=0;i<=count;i++){
-        const u=mix(a,b,i/count),h=mix(h0,h1,i/count);
-        const [x,y,z]=edge.at(u,h+.475,d);
-        if(carved){
-          object(carving,"timber",x,y,z,.21,.80,.034,edge.yaw,color(0x6d5646).multiplyScalar(.85+.3*((i*7%5)/4)));
-        }else fixtureBox(edge,"timber",u,y,d,.073,.77,.058,0x6d5646);
-      }
-      for(const [u,y] of [[a,h0],[b,h1]])fixtureBox(edge,"timber",u,y+.43,d,.075,.95,.075,salmon);
-    };
-    const landing=(edge,a,b,y,d)=>{
-      fixtureBox(edge,"plaster",(a+b)*.5,y-.106,d*.46,b-a,.215,d+.13,concrete);
-      handrail(edge,a+.05,b-.05,y,y,d-.036);
-    };
-    const stairs=(edge,start,end,top,d,w)=>{
-      const count=Math.max(4,Math.round(Math.abs(end-start)/.235));
-      const base=alongGround(edge,end,d)+.052;
-      const rise=(top-base)/count;
-      if(rise<.045)return;
-      const step=Math.abs(end-start)/count;
-      for(let i=0;i<count;i++){
-        const u=mix(start,end,(i+.5)/count),y=top-rise*i;
-        fixtureBox(edge,"plaster",u,y-rise*.62,d,step+.035,rise*1.23,w,concrete);
-        fixtureBox(edge,"stone",u,y+.014,d,step+.018,.035,w+.028,0xb8b3a8);
-      }
-      for(const side of [-1,1]){
-        const dist=d+side*w*.49;
-        beam("plaster",edge.at(start,top-.24,dist),edge.at(end,base-.13,dist),.143,concrete);
-        handrail(edge,start,end,top,base,dist,false);
-      }
-    };
-
-    if(number===16){
-      const front=segment([-124.37,-120.78],[-114.90,-119.68],-1),l=front.len;
-      const level=83.16;
-      landing(front,.27,6.49,level,1.33);
-      stairs(front,6.40,9.36,level,.775,1.15);
-      for(const u of [.55,4.28,6.25]){
-        const y=alongGround(front,u,1.02);
-        beam("plaster",front.at(u,y-.08,1.02),front.at(u,level-.13,1.02),.213,concrete);
-      }
-      for(const [u,y,w,h] of [[2.09,84.08,.84,1.71],[5.71,84.16,.94,1.79],[2.58,86.53,.96,1.13],[5.79,86.64,1.05,1.19]]){
-        shutter(front,u,y,w,h);
-      }
-      for(const [u,w,h] of [[1.54,.67,1.64],[4.00,.92,1.59]]){
-        const y=alongGround(front,u,.10);
-        closedShutters(front,u,y+.022+h/2,w,h,0x8a4f38,{leaves:1});
-      }
-      window(front,.57,82.12,.52,.57,0x94735a,true);
-      fixtureBox(front,"timber",l*.48,89.72,.10,.92,.20,.096,0x92806a);
-      for(const [a,b,drop] of [[.05,1.43,.34],[l-1.84,l-.06,.31]])
-        boardSkirt(front,[[a,b,87.3-drop]],red,{drop:2});
-      boardSkirt(front,[[1.43,l-1.84,87.32]],red,{drop:1.75});
-      const join=[[-124.22,-120.36],[-123.02,-120.36],[-122.55,-118.10],[-122.91,-117.95],[-124.50,-118.82]];
-      polygonSurface(join,batches.plaster,color(concrete),()=>level-.006);
-      const joint=segment(join[1],join[2],-1);
-      handrail(joint,.03,joint.len-.03,level,level,.02);
-      const p=joint.at(joint.len-.08,0,0),y=ground(p[0],p[2]);
-      beam("plaster",[p[0],y-.08,p[2]],[p[0],level-.04,p[2]],.18,concrete);
-      const north=segment([-113.75,-129.38],[-123.48,-131.06],-1),nw=north.len;
-      fixtureBox(north,"timber",nw*.52,90.02,.077,.96,.33,.095,0x89765c);
-      fixtureBox(north,"glass",nw*.52,90.02,.135,.83,.18,.022,0x4d564e);
-      boardSkirt(north,[[.05,1.68,86.55],[nw-1.0,nw-.06,86.62]],red,{drop:2.5});
-      boardSkirt(north,[[1.68,nw-1.0,87.3]],red,{drop:1.75});
-      const side=edges[2],w=side.len, terraceY=84.14;
-      const d=2.18, start=.13,end=w-.63;
-      landing(side,start,end,terraceY,d);
-      for(const u of [start,end]){
-        const p=side.at(u,0,.08),q=side.at(u,0,d);
-        const cross=segment([p[0],p[2]],[q[0],q[2]],1);
-        handrail(cross,.06,cross.len-.04,terraceY,terraceY,-.018);
-      }
-      const sideBack=segment(side.b,side.a,Math.sign(side.normal[0]*side.along[1]-side.normal[1]*side.along[0])>0?-1:1);
-      for(let i=0;i<9;i++){
-        const a=mix(start,end,i/9),b=mix(start,end,(i+1)/9);
-        const bottomA=alongGround(side,a,d+.12),bottomB=alongGround(side,b,d+.12);
-        const plinth=terraceY-.098;
-        facadePanel(side,"stone",a,b,Math.min(bottomA-.16,plinth-.12),Math.min(bottomB-.16,plinth-.12),
-          plinth,plinth,color(0xa9a192),d-.04);
-        facadePanel(sideBack,"stone",side.len-b,side.len-a,Math.min(bottomB-.16,plinth-.12),Math.min(bottomA-.16,plinth-.12),
-          plinth,plinth,color(0xa9a192),-d+.14);
-      }
-      for(const [u,y,sx,sy] of [[1.7,85.13,.87,1.73],[4.61,85.17,.89,1.77],[1.77,87.45,.85,1.12],
-        [4.64,87.38,.86,1.16],[7.42,87.37,.79,1.15]]){
-        shutter(side,u,y,sx,sy);
-      }
-      // The boards come lower between the windows and at the corners.
-      boardSkirt(side,[[.03,1.05,87.3],[2.55,3.85,87.45],[5.4,6.7,87.45],[w-.55,w-.03,87.3]],red,{drop:1.75});
-      boardSkirt(side,[[1.05,2.55,88.06],[3.85,5.4,88.06],[6.7,w-.55,88.06]],red,{drop:1.0});
-      const p0=side.at(end,0,.05),p1=side.at(end,0,d);
-      const returnWall=segment([p1[0],p1[2]],[p0[0],p0[2]],-1);
-      const bottom=u=>Math.min(terraceY-.32,alongGround(returnWall,u,.05)-.22);
-      facadePanel(returnWall,"stone",0,returnWall.len,bottom(0),bottom(returnWall.len),
-        terraceY-.095,terraceY-.095,color(0xa9a192),.018);
-      const [qx,,qz]=side.at(start,0,d);
-      const a=side.at(start,0,.065),garage=segment([a[0],a[2]],[qx,qz],-1);
-      const y0=alongGround(garage,.25,.08),y1=alongGround(garage,garage.len-.13,.05);
-      facadePanel(garage,"aged",0,garage.len,y0-.14,y1-.14,terraceY-.14,terraceY-.14,color(0xb9b4a8));
-      const panel=Math.min(y0,y1)+.92;
-      fixtureBox(garage,"zinc",garage.len*.42,panel,.051,garage.len*.70,1.73,.083,0xb7b9b0);
-      fixtureBox(garage,"stone",garage.len*.92,(y1+terraceY)*.5,.083,.31,terraceY-y1+.12,.24,0xa49d8e);
-      // Rubble wall of the terrace along the lane, then its concrete stretch behind the meters (16:0, 16:1).
-      const bank=[[-113.35,-117.95],[-112.2,-119.4],[-111.75,-122.2],[-111.4,-124.6]];
-      rubbleWall(bank,{width:.4,shade:0xbdb6a6,cap:0xa39f94,seed:16,topAt:(x,z)=>mix(83.35,83.98,clamp((-117.95-z)/2))});
-      for(const [a,b] of [[[-111.4,-124.6],[-111.05,-127.9]]]){
-        const m=segment(a,b,-1);
-        fixtureBox(m,"aged",m.len/2,83.3,0,m.len,1.4,.35,0xc9c4b6);
-        fixtureBox(m,"paint",m.len*.3,84.05,.26,.75,1.35,.3,0xe2dcc6);
-      }
-      const gate=segment([-121.85,-113.72],[-111.77,-117.80],1);
-      const curb=u=>alongGround(gate,u,.038);
-      for(let i=0;i<6;i++){
-        const a=gate.len*i/6,b=gate.len*(i+1)/6;
-        beam("stone",gate.at(a,curb(a)+.049),gate.at(b,curb(b)+.049),.119,0xc0b5a0);
-        handrail(gate,a,b,curb(a)+.087,curb(b)+.087,.042);
-      }
-      for(const [x,z,shade] of [[-110.89,-117.94,0xc9c4aa],[-110.61,-118.37,0xbeb9aa]]){
-        const y=ground(x,z);
-        beam("timber",[x,y-.07,z],[x,y+1.04,z],.056,0x908577);
-        box("paint",x,y+1.03,z,.318,.222,.335,-.33,shade);
-        box("iron",x-.051,y+1.07,z+.162,.125,.024,.021,-.33,0x68675d);
-      }
-    }else{
-      const south=edges[0],front=edges[1],l=front.len;
-      const u=south.len*.54,base=alongGround(south,u,.14);
-      fixtureBox(south,"zinc",u,base+1.1,.02,2.5,2.2,.08,0xc4c9c9);
-      for(let i=0;i<8;i++)fixtureBox(south,"zinc",u+(i-3.5)*.31,base+1.1,.07,.05,2.14,.03,i%2?0xd3d6d4:0x9ba2a2);
-      shutter(south,u,83.75,1.18,1.32);
-      boardSkirt(south,[[.03,1.0,84.05],[south.len-1.0,south.len-.03,83.95]],red,{drop:1.0});
-      boardSkirt(south,[[1.0,south.len-1.0,84.66]],red);
-      boardSkirt(front,[[.03,.9,84.2],[.9,l-.03,84.62]],red,{drop:.7});
-      const level=83.16;
-      shutter(front,l*.41,level+.86,.88,1.66);
-      landing(front,.53,2.72,level,1.47);
-      stairs(front,2.61,l+.06,level,.90,1.14);
-      const y=alongGround(front,1.24,1.23);
-      beam("plaster",front.at(1.24,y-.045,1.23),front.at(1.24,level-.14,1.23),.19,concrete,true);
-      const yDoor=alongGround(front,1.92,.11);
-      door(front,1.92/l,yDoor+.010,.72,1.90,0xa47b59);
-      const shedRoof=[[-136.73,-115.62],[-131.77,-115.21],[-131.49,-119.54],[-136.30,-120.13]];
-      const shed=shedRoof.map(([x,z])=>[x,84.843+.04989*(x+121)-.19916*(z+121),z]);
-      sheet("zinc",...shed,0x8f9690,"double");
-      for(let i=0;i<4;i++){
-        const [a,b]=[shed[i],shed[(i+1)%4]];
-        const e=segment([mix(a[0],b[0],.043),mix(a[2],b[2],.043)],
-          [mix(a[0],b[0],.957),mix(a[2],b[2],.957)],-1);
-        facadePanel(e,"timber",0,e.len,alongGround(e,0,0)-.24,alongGround(e,e.len,0)-.24,
-          a[1]-.085,b[1]-.085,color(0x9b9384),-.09);
-        if(i===0||i===3){
-          const n=Math.ceil(e.len/.12);
-          for(let j=0;j<n;j++){
-            const u=e.len*(j+.5)/n;
-            if(i===0&&u>e.len*.73-.43&&u<e.len*.73+.43)continue;
-            const floor=alongGround(e,u,0)-.12;
-            const h=mix(a[1],b[1],u/e.len)-.127;
-            fixtureBox(e,"zinc",u,(h+floor)*.5,.011,.123,h-floor,.028,(j+i)%5===0?0x9e9c94:0xb2b2a8);
-          }
-        }
-        beam("zinc",[a[0],a[1]-.036,a[2]],[b[0],b[1]-.036,b[2]],.075,0x858d87);
-        if(i===0){
-          const u=e.len*.73,y=alongGround(e,u,.078);
-          door(e,.73,y-.04,.87,Math.min(1.9,a[1]-y-.11),0x897465);
-          const h=Math.min(y+1.64,a[1]-.20);
-          for(const k of [-1,1])beam("timber",e.at(u-.36,y+.13+(k<0?h-y-.13:0),.13),
-            e.at(u+.36,k<0?y+.13:h,.13),.055,0xa68a6b);
-        }
-      }
-    }
-    carving.dispose();
-
-    break;
-  }
   case 144: {
     const { edges } = _site;
     const { window, door, chimney, metalRail } = _h;
@@ -571,38 +377,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     const { edges } = _site;
     const { batches } = _ctx;
     const { window, door } = _h;
-    // avnBmJ_G (2024), columns projected on the lane wall: a low segmental rubble arch (u -0.05 to 2.85 m,
-    // crown about 73.6 m) opens on the cellar below the lane level, closed by weathered planks with a
-    // small hatch; a narrow sunken area lies in front of it (terrainEdits).
-    {
-      const E=segment([-112.2,-63.94],[-111.94,-67.0],-1),base=71.4;
-      archFace(E,1.4,base,2.9,2.25,"timber",0xa39684,.08,"stone");
-      fixtureBox(E,"timber",1.4,base+.8,.03,2.4,1.6,.05,0x6c5a46);
-      for(let k=0;k<7;k++)fixtureBox(E,"timber",.4+k*.33,base+.8,.06,.025,1.6,.02,0x4a3d30);
-      fixtureBox(E,"glass",1.75,base+1.2,.07,.42,.32,.02,0x1d2123);
-      fixtureBox(E,"stone",1.4,base-.03,.5,3.0,.08,1.0,0x8a8478);
-    }
-    const gable=segment([-111.70,-69.90],[-122.30,-73.00],-1),w=gable.len;
-    const y=ground(-114.52,-70.92)+.025;
-    door(gable,.235,y,1.96,2.48,0x827861);
-    const deck=77.82;
-    const planks=[0x8e8476,0x807567,0x7a7164,0x928578,0x8a7a6c];
-    for(let i=0;i<42;i++){
-      const u=w*(i+.5)/42;
-      const top=u<w*.400?mix(80.31,82.22,u/(w*.400)):mix(82.22,79.46,(u-w*.400)/(w*.600));
-      const base=deck+.06*noise(i*.83);
-      const n=top-base;
-      if(n>.21)fixtureBox(gable,"timber",u,(base+top)*.5,.040,w/42*.94,n,.046,planks[i%5]);
-    }
-    for(const [f,sx,h,sy,c] of [[.25,2.97,78.65,1.77,0x8f7e70],[.54,2.67,78.85,2.05,0x817368],
-      [.74,1.81,78.69,1.64,0x89776a]]){
-      fixtureBox(gable,"timber",w*f,h,.074,sx,sy,.030,c);
-    }
-    fixtureBox(gable,"timber",w*.49,79.56,.101,1.28,.97,.071,0xa29883);
-    for(const f of [-.33,-.10,.14,.35]){
-      fixtureBox(gable,"paint",w*.49+f,79.54,.153,.15,.45,.020,0x373932);
-    }
-    beam("timber",gable.at(w*.425,79.07,.130),gable.at(w*.557,79.07,.13),.075,0x827769);
+    addLimeBarn(_ctx.geo.reconstructedRoofs.BATIMENT0000000216586893.mesh, edges);
     const front=edges[0];
     const anchor=front.at(front.len*.59,0,.14);
     const groundY=ground(anchor[0],anchor[2]),u=front.len*.59;
@@ -626,15 +401,9 @@ export function buildCouventFacade(model, _site, _ctx) {
     fixtureBox(front,"stone",u,shutter-.86,.146,1.93,.145,.34,0xa9a295);
     window(front,.88,groundY+1.46,.50,.78,0x837360);
     const west=segment([-122.3,-73.0],[-127.9,-57.3],-1),m=west.len;
-    const blank=west.len*.78;
-    fixtureBox(west,"timber",blank,75.22,.067,2.72,2.18,.123,0x8c8073);
-    for(let j=0;j<16;j++){
-      const l=blank+(j-7.5)*.164;
-      fixtureBox(west,"timber",l,75.20,.135,.153,2.14,.036,planks[(j+2)%5]);
-    }
     const vent=m*.085;
-    fixtureBox(west,"timber",vent,78.26,.055,1.35,1.02,.102,0x807364);
-    fixtureBox(west,"paint",vent,78.31,.124,1.12,.82,.031,0x403b31);
+    fixtureBox(west,"timber",vent,78.26,.02,1.0,.72,.06,0x807364);
+    fixtureBox(west,"paint",vent,78.26,.055,.82,.54,.012,0x12100e);
     const e=west.at(m*.55,0,.10);
     const floor=ground(e[0],e[2]);
     door(west,.55,floor+.018,.88,1.77,0x775f4d);

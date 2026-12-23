@@ -659,8 +659,6 @@ export function carpentryWorkshopRoof(footprint) {
 
 export const reconstructedFacades = {
   BATIMENT0000000216583933: { stone: 0x9b9282, wood: 0x847461, masonry: true, split: -15.76 },
-  // 145 (NyFLvc, fjIb4o): render up to the eaves, boards only above the top-floor windows.
-  BATIMENT0000000216586889: { wall: 0xe7d7bc, wood: 0x90503a, masonry: false, split: 89.0 },
 };
 
 // Chimneys and vents identified in the panoramas and classified LiDAR.
@@ -668,11 +666,6 @@ export const reconstructedRoofFixtures = {
   // 6: rendered stack by the ridge, steel flue on the slope of the car port (PCRS, kfnzgX).
   BATIMENT0000000216583892: [[36.95, 120.0, 41.7, 42.95, 0.6, "plaster", 0xa79788], [35.1, 118.25, 40.7, 42.9, 0.3, "zinc", 0x8c9089]],
   [carpentryWorkshopId]: [[13.8, 29.7, 51.44, 52.02, 0.33, "zinc", 0x8c9089]],
-  BATIMENT0000000216586890: [
-    [-117.38, -124.17, 90.86, 92.43, 0.62, "plaster", 0xa3a19a],
-    [-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0x9b9993],
-  ],
-  BATIMENT0000000216586889: [[-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0x9b9993]],
   BATIMENT0000000216583911: [
     [-81.5, 282.6, -11.42, -9.08, 0.46, "plaster", 0xb0a595],
     [-75.94, 277.22, -10.58, -8.86, 0.56, "plaster", 0xb0a595],
@@ -685,15 +678,6 @@ export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, sp
       fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.068, e.len * 0.68, 2.02, 0.13, 0x715845);
       fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.144, 0.045, 2.02, 0.028, 0x514438);
     }
-    return true;
-  }
-  if (fid === "BATIMENT0000000216586890" && e.normal[1] < -0.85) {
-    if (i === 2) fixtureBox(e, "timber", e.len * 0.18, height - 0.69, 0.082, 0.67, 0.27, 0.1, 0x51443a);
-    return true;
-  }
-  if (fid === "BATIMENT0000000216586893" && e.normal[1] < -0.9) {
-    if (i === 6) fixtureBox(e, "timber", e.len * 0.6, low + 1.32, 0.068, 1.56, 2.64, 0.12, 0x625a4e);
-    if (i === 7) fixtureBox(e, "timber", e.len * 0.5, height - 0.73, 0.067, 0.52, 0.42, 0.1, 0x4b463f);
     return true;
   }
   if (fid === "BATIMENT0000000216586898" && i === 10) {

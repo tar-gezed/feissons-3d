@@ -6,6 +6,8 @@ import { bendCornerEdits } from "./bendCorner.js";
 import { stepChaletEdits } from "./stepChalet.js";
 import { garageTerraceEdits } from "./garageTerrace.js";
 import { chaletDriveEdits, chaletDrivePatches } from "./chaletDrive.js";
+import { terraceChaletEdits, terraceChaletPatches } from "./terraceChalet.js";
+import { condaminesEdits, condaminesPatches } from "./condamines.js";
 import { gardenHouseEdits, gardenHouseFloors, gardenHousePatches } from "./gardenHouse.js";
 import { bendHouseEdits, bendHouseFloors, bendHousePatches } from "./bendHouse.js";
 import { farmEndEdits, farmEndPatches } from "./farmEnd.js";
@@ -314,7 +316,7 @@ export const terrainEdits = [
   // 141: the LiDAR took the shed for ground; the bank only climbs along its east wall (Street View).
   { width: 4.4, feather: 0.9, points: [[132.9, 7.0, 63.35], [133.6, 3.4, 64.05], [134.6, -1.4, 65.1]] },
   { width: 4.2, feather: 0.3, points: [[-52.3, -55.4, 68.5], [-42.2, -55.9, 68.25]] },
-  { width: 1.1, feather: 0.35, points: [[-111.6, -63.95, 71.55], [-111.36, -66.75, 71.55]] },
+  { width: 1.1, feather: 0.35, points: [[-112.12, -64.1, 71.6], [-111.95, -66.6, 71.6]] },
   { width: 6.4, feather: 0.6, points: [[33.6, 109.4, 32.44], [32.3, 115.6, 32.44]] },
   { width: 0.95, feather: 0.22, points: [[-71.58, 23.14, 54.3], [-67.87, 19.24, 54.3]] },
   { width: 0.95, feather: 0.22, points: [[-72.16, 22.58, 54.3], [-68.45, 18.69, 54.3]] },
@@ -357,6 +359,8 @@ export const terrainEdits = [
   ...farmEndEdits,
   ...bendHouseEdits,
   ...gardenHouseEdits,
+  ...condaminesEdits,
+  ...terraceChaletEdits,
   ...chaletDriveEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
   { width: 3.6, feather: 0.3, points: [[-242.6, -110.3, 80.68], [-242.6, -102.6, 80.52]] },
@@ -404,6 +408,8 @@ export const finePatches = [
   ...farmEndPatches,
   ...bendHousePatches,
   ...gardenHousePatches,
+  ...condaminesPatches,
+  ...terraceChaletPatches,
   ...chaletDrivePatches,
 ];
 
