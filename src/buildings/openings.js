@@ -19,6 +19,7 @@ export function wallQuad(edge, mat, points, eye, shade) {
 
 /** Outline of the top of an opening widened by `grow`: [u, y] from its left jamb to its right one. */
 export function headOf({ u0, u1, y1, arch, rise = (u1 - u0) / 2 }, grow = 0) {
+  if (Array.isArray(arch)) return arch;
   const a = u0 - grow, b = u1 + grow;
   if (!arch) return [[a, y1 + grow], [b, y1 + grow]];
   const middle = (u0 + u1) / 2, r = (b - a) / 2, spring = y1 - rise;
@@ -33,11 +34,12 @@ export function headOf({ u0, u1, y1, arch, rise = (u1 - u0) / 2 }, grow = 0) {
  * Draws `edge` from `from` to `to`, between low(u) and `high` (a level, or a function of u too), cut round its openings:
  * { u0, u1, y0, y1, arch, rise, band, bandShade, depth, reveal, solid }. `rise`: height of a flat arch, half its width
  * when not given; `arch: "flat"` draws an arc of a circle instead of a half ellipse. `band` is the width of a painted surround, level
- * with the wall; `depth` that of the reveal; `solid` draws no sill (a door on its threshold).
+ * with the wall; `depth` that of the reveal; `solid` draws no sill (a door on its threshold). `arch` may be the outline of the top itself, points
+ * [u, y] from left to right; `cuts`: positions where the line `high` turns; with `depth` 0 the hole has no reveal, another surface fills it level with the wall.
  */
-export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, openings = [], shade }) {
+export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, openings = [], cuts: corners = [], shade }) {
   const holes = openings.map((o) => ({ ...o, head: headOf(o, o.band ?? 0) }));
-  const cuts = [from, to], top = typeof high === "function" ? high : () => high;
+  const cuts = [from, to, ...corners], top = typeof high === "function" ? high : () => high;
   for (const { head } of holes) cuts.push(...head.map(([u]) => u));
   const sorted = [...new Set(cuts.map((u) => Math.round(u * 1e4) / 1e4))].filter((u) => u >= from - 1e-4 && u <= to + 1e-4).sort((a, b) => a - b);
   const lines = [sorted[0]];
@@ -68,6 +70,7 @@ export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, open
       for (const side of sides) wallQuad(edge, "plaster", side.map((p) => [...p, 0]), [middle, y0, 1], bandShade);
       for (let i = 1; i < inner.length; i++) wallQuad(edge, "plaster", [inner[i - 1], inner[i], o.head[i], o.head[i - 1]].map((p) => [...p, 0]), [middle, y0, 1], bandShade);
     }
+    if (depth === 0) continue;
     const ring = [[u0, y0], ...inner, [u1, y0]];
     if (arch) ring.splice(1, 1, [u0, spring]);
     for (let i = 1; i < ring.length + (o.solid ? 0 : 1); i++) {

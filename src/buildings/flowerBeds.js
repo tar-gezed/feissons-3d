@@ -39,12 +39,29 @@ export function floweringPlant(x, z, height, radius, blooms, { heads = 9, size =
 }
 
 /** Low rounded cushion covered with small flowers: heather. */
-export function flowerCushion(x, z, radius, height, tones, seed = 1) {
-  const random = seedRandom(5200 + seed * 17), y = getBuildingContext().ground(x, z), n = Math.round(radius * radius * 2600);
+export function flowerCushion(x, z, radius, height, tones, seed = 1, y = getBuildingContext().ground(x, z)) {
+  const random = seedRandom(5200 + seed * 17), n = Math.round(radius * radius * 2600);
   ball("hedge", x, y, z, radius * 0.86, height * 0.84, radius * 0.86, seed, color(tones[0]).multiplyScalar(0.9));
   for (let k = 0; k < n; k++) {
     const t = Math.sqrt(random()), a = random() * Math.PI * 2, h = Math.sqrt(1 - t * t * 0.96) * height;
     lozenge(x + Math.cos(a) * t * radius, y + h + 0.03 * (random() - 0.4), z + Math.sin(a) * t * radius, mix(0.016, 0.03, random()), random() * 6.3, mix(0.3, 1.4, random()), color(tones[k % tones.length]).multiplyScalar(mix(0.75, 1.15, random())));
+  }
+}
+
+/** Round pot of chrysanthemums: small heads of crossed petals all over a dome, its leaves between them. */
+export function chrysanthemum(x, y, z, radius, height, tones, seed = 1) {
+  const random = seedRandom(8300 + seed * 11), { hedge } = getBuildingContext().batches, heads = Math.round(radius * radius * 2300);
+  ball("hedge", x, y + height * 0.1, z, radius * 0.84, height * 0.8, radius * 0.84, seed, color(LEAF[2]).multiplyScalar(0.55));
+  for (let k = 0; k < heads; k++) {
+    // Even spread over the dome, a golden angle apart.
+    const rise = 1 - ((k + 0.5) / heads) * 1.12, flat = Math.sqrt(Math.max(0, 1 - rise * rise)), a = k * 2.39996 + seed, n = [Math.cos(a) * flat, rise, Math.sin(a) * flat];
+    const centre = [x + n[0] * radius, y + n[1] * height + height * 0.12, z + n[2] * radius], u = [-Math.sin(a), 0, Math.cos(a)], v = [n[1] * u[2], n[2] * u[0] - n[0] * u[2], -n[1] * u[0]];
+    const size = mix(0.02, 0.028, random()), tone = color(tones[k % tones.length]).multiplyScalar(LIFT * mix(0.6, 0.95, random()));
+    for (let i = 0; i < 3; i++) {
+      const t = i * 1.047 + k, c = Math.cos(t), s = Math.sin(t), lift = 0.003 * i;
+      const p = (q, r) => centre.map((m, j) => m + (u[j] * c + v[j] * s) * q * size + (v[j] * c - u[j] * s) * r * size + n[j] * lift);
+      hedge.quad(p(-1, 0), p(0, 0.55), p(1, 0), p(0, -0.55), tone, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    }
   }
 }
 

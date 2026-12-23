@@ -318,11 +318,13 @@ if(rLaid){
   vec3 rN=sN.y<0.?-sN:sN;
   vec2 rDown=rN.xz/rFlat,rSide=vec2(-rDown.y,rDown.x);
   vec2 rUV=vec2(dot(vWorld.xz,rSide),dot(vWorld.xz,rDown)/rN.y);
-  float rX=rUV.x/${period.toFixed(2)},rId=floor(rX),rF=fract(rX)-.5;
+  // Blue lacquered steel comes in sheets 62 cm wide, without folded stops (church).
+  float rBroad=step(1.31*sTint.r,sTint.b);
+  float rX=rUV.x/mix(${period.toFixed(2)},.62,rBroad),rId=floor(rX),rF=fract(rX)-.5;
   rPos=vec2(rId*.25,rUV.y*.45);rRun=rUV*vec2(15.,.9);
   float rWidth=max(fwidth(rX),1e-4),rSeen=1.-smoothstep(.18,.60,rWidth);
   // The seam: 4 cm wide, its flank away from the sun is in shade and throws a thin shadow.
-  float rEdge=.085+rWidth*.5,rSeam=1.-smoothstep(rEdge-rWidth*.7,rEdge+rWidth*.7,abs(rF));
+  float rEdge=mix(.085,.030,rBroad)+rWidth*.5,rSeam=1.-smoothstep(rEdge-rWidth*.7,rEdge+rWidth*.7,abs(rF));
   float rSun=dot(rSide,uSun.xz)>0.?1.:-1.;
   float rShade=smoothstep(.0,.02,-rF*rSun)*(1.-smoothstep(.10,.17+rWidth,-rF*rSun));
   diffuseColor.rgb*=1.+rSeen*(rSeam*.16-rShade*.42);
@@ -336,7 +338,7 @@ if(rLaid){
   // Not on the rusted sheds.
   #ifdef USE_COLOR
   // Nor on the pale galvanised sheets, smooth on the orthophoto.
-  float rSteel=(1.-smoothstep(.06,.14,vColor.r-vColor.b))*(1.-smoothstep(.42,.52,vColor.g));
+  float rSteel=(1.-smoothstep(.06,.14,vColor.r-vColor.b))*(1.-smoothstep(.42,.52,vColor.g))*(1.-rBroad);
   #else
   float rSteel=1.;
   #endif
@@ -628,12 +630,15 @@ sSlope=((mS.gb-.5)*mix(3.6,1.7,mNew)*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.g
     fragment: `${surfaceUV}
 // Limewash (white) hides the stones; the ochre pointing of the old houses leaves most of them flush.
 float lWhite=smoothstep(.62,.86,dot(sTint,vec3(.33)))*(1.-smoothstep(.20,.36,1.-sTint.b/max(sTint.r,.01)));
-vec2 lUV=sUV/(vec2(3.3,2.7)*mix(1.,1.7,step(.5,lWhite)))+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
+// A tint a shade greener than white: thin cream coat with grey slabs scattered all over it (church tower).
+float lLoose=step(sTint.r*1.004,sTint.g);
+vec2 lUV=sUV/(vec2(3.3,2.7)*mix(mix(1.,1.7,step(.5,lWhite)),1.8,lLoose))+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
 vec4 lS=texture(uGroundLayers,vec3(lUV,9.)),lG=texture(uGroundLayers,vec3(sUV*.62,5.)),lF=texture(uGroundLayers,vec3(sUV*1.9,5.)),lB=texture(uGroundLayers,vec3(sUV*.31+.2,1.));
 float lPick=lB.r*.44+sTone.a*.22+abs(fract(lS.r*2.7)-.5)*.68;
-float lBare=smoothstep(mix(.24,.40,lWhite),mix(.46,.64,lWhite),lS.a+(lF.r-.5)*.3-lWhite*.12)*smoothstep(0.,.05,lPick-mix(.53,.69,lWhite))*(sFlat?0.:1.);
+float lBare=smoothstep(mix(.24,.40,lWhite),mix(.46,.64,lWhite),lS.a+(lF.r-.5)*.3-lWhite*.12+lLoose*.12)*smoothstep(0.,.05,lPick-mix(mix(.53,.69,lWhite),.59,lLoose))*(sFlat?0.:1.);
 vec3 lStone=mix(mix(vec3(.27,.28,.275),vec3(.50,.47,.41),smoothstep(.2,.5,lS.r)),vec3(.70,.62,.50),smoothstep(.55,.85,lS.r))*(.50+.45*lF.r)*clamp(1.-(lS.b-.5)*1.6,.45,1.12);
-vec3 lCoat=diffuse*.632*(.86+.26*lG.r)*mix(1.,.80+.36*lB.g,1.-lWhite*.8);
+lStone=mix(lStone,mix(vec3(.175,.195,.215),vec3(.40,.41,.40),smoothstep(.15,.8,lS.r))*(.6+.7*lF.r),lLoose*.85);
+vec3 lCoat=diffuse*mix(vec3(1.),vec3(1.03,.985,.95),lLoose)*.632*(.86+.26*lG.r)*mix(1.,.80+.36*lB.g,1.-lWhite*.8);
 lCoat*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r)*mix(.20,.07,lWhite);
 // The coat is thinner over each stone and hollow along the joints.
 lCoat*=mix(1.,.90+.16*lS.a,.8);
@@ -912,23 +917,41 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     hedge: physical({ roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, hedgeConfig),
     hedgeLeaves: physical({ roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, hedgeConfig),
     churchPatina: physical(
-      { roughness: 0.57, metalness: 0.43, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide },
+      { roughness: 0.62, metalness: 0.16, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide },
       {
         key: "patinated copper shingles",
         declarations: glslNoise,
+        // Tower frame (landmarks/church.js): scales 22 cm wide in courses of 16 cm, purple in the run of the lantern, verdigris at the corners.
         fragment: `
-        vec2 radial=vWorld.xz-vec2(273.40,79.98);
-        float angle=atan(radial.y,radial.x);
-        float grain=fbm2(vWorld.xz*.98+vec2(vWorld.y*.66,0.));
-        float panels=.5+.5*cos((angle-2.44)*4.);
-        float oxide=1.-smoothstep(.66,.96,panels*.88+grain*.12);
-        vec3 copper=mix(vec3(.155,.117,.129),vec3(.112,.218,.188),oxide);
-        copper*=.88+grain*.26;
-        vec2 shingle=vec2(angle*12.7,(vWorld.y+radial.x*.073)*7.2);
-        vec2 tile=abs(fract(shingle)-.5);
-        float lip=smoothstep(.399,.5,abs(tile.x+tile.y-.252));
-        diffuseColor.rgb=copper*(.91+.26*n2(shingle*.84)-lip*.22);
-      `,
+        vec2 pAt=vWorld.xz-vec2(273.842,80.389),pQ=vec2(.9146*pAt.x-.4044*pAt.y,.4044*pAt.x+.9146*pAt.y),pA=abs(pQ);
+        bool pSide=pA.x>pA.y;
+        float pAlong=pSide?pQ.y:pQ.x,pOut=max(pA.x,pA.y),pUp=(3.1-pOut)*.78+(vWorld.y-87.93)*.86;
+        float pRun=n2(vec2(pAlong*5.3+(pSide?7.:31.)*sign(pSide?pQ.x:pQ.y),vWorld.y*.35)),pWide=fbm2(vec2(pAlong*1.7,vWorld.y*.5)+sign(pQ)*3.);
+        vec3 pBrown=vec3(.060,.038,.042),pGreen=mix(vec3(.105,.118,.088),vec3(.128,.172,.146),smoothstep(1.5,2.5,pOut)*.7+smoothstep(.5,1.,pWide)*.3);
+        float pScale=0.;
+        vec3 pTilt=vec3(0.);
+        if(vWorld.y<91.24&&pOut>.97){
+          float pBare=smoothstep(.45,1.05,abs(pAlong-.25*(pOut-1.6))+(pRun-.5)*.75+(pWide-.5)*.6);
+          vec2 pG=vec2(pAlong/.22,pUp/.16);
+          float pRow=floor(pG.y),pY=pG.y-pRow,pX=fract(pG.x+.5*mod(pRow,2.))-.5,pCurve=2.2*pX*pX;
+          bool pLower=pY<pCurve;
+          if(pLower)pRow-=1.;
+          float pCell=floor(pG.x+.5*mod(pRow,2.)),pTone=fract(sin(dot(vec2(pCell,pRow),vec2(12.9898,78.233)))*43758.5453);
+          float pSeen=1.-smoothstep(.10,.42,max(fwidth(pG.x),fwidth(pG.y)));
+          float pEdge=abs(pY-pCurve);
+          diffuseColor.rgb=mix(mix(pBrown,vec3(.092,.086,.054),smoothstep(.55,.9,pRun)*.6)*(.8+.4*pRun),pGreen*(.80+.42*pWide),pBare)*mix(1.,.68+.64*pTone*pTone,pSeen);
+          diffuseColor.rgb*=1.-(pLower?.55:.0)*(1.-smoothstep(.0,.22,pEdge))*pSeen;
+          diffuseColor.rgb*=1.+(pLower?0.:.45)*(1.-smoothstep(.0,.10,pEdge))*pSeen;
+          pTilt=(vec3(pTone,fract(pTone*7.3),fract(pTone*13.7))-.5)*.16*pSeen;
+        }else{
+          float pStreak=n2(vec2(atan(pQ.y,pQ.x)*9.,vWorld.y*.6)),pBlot=fbm2(vec2(atan(pQ.y,pQ.x)*2.6,vWorld.y*1.3));
+          diffuseColor.rgb=pBrown*mix(vec3(1.),vec3(1.32,1.14,1.12),pStreak)*(.74+.62*pBlot);
+          float pJoint=abs(fract((vWorld.y-91.86)/1.02)-.5)*1.02;
+          diffuseColor.rgb*=1.-.28*(1.-smoothstep(.0,.02+fwidth(vWorld.y),abs(pJoint-.51)))*step(91.9,vWorld.y)*step(vWorld.y,94.8);
+          pTilt=(vec3(pBlot,pStreak,pBlot*pStreak)-.4)*.07;
+        }
+        `,
+        normalMaps: "normal=normalize(normal+(viewMatrix*vec4(pTilt,0.)).xyz);",
       }
     ),
     // Rust does not mirror the sky: without `lightsEnd` whole slopes turned blue.

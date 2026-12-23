@@ -16,7 +16,10 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
 from scipy.ndimage import distance_transform_edt, gaussian_filter
+
+import stained_glass
 
 ROOT = Path(__file__).resolve().parents[1]
 LOGOS = Path(os.environ.get("FEISSONS_EXTERNAL_DATA", ROOT.parent / "Feissons-3D-external-data")) / "logos"
@@ -871,21 +874,88 @@ def _(pen):
     pen.text(0.18, 0.245, "RF", "georgia", 0.06, "#8d7a3e")
 
 
-@board("sundial", 1.0, 1.0, 420)
+def dial(pen, motto, blue, disc, moon, numerals, rays, seed, worn):
+    """Sundial painted on render: pink border, blue field, night disc in its crescent; the paint has flaked to the lime."""
+    pen.fill("#dcb9ac")
+    x0, y0, x1, y1 = blue
+    pen.box(x0 - 0.006, y0 - 0.006, x1 - x0 + 0.012, y1 - y0 + 0.012, "#8c3a34")
+    pen.box(x0, y0, x1 - x0, y1 - y0, "#6b8fe0")
+    cx, cy, r = disc
+    pen.disc(cx + moon[0], cy + moon[1], r * 1.13, "#ecd58a")
+    pen.disc(cx, cy, r, "#2f55c4")
+    pen.box(x0 - 0.006, 0, x1 - x0 + 0.012, y0 - 0.006, "#dcb9ac")
+    pen.box(x0 - 0.006, y0 - 0.006, x1 - x0 + 0.012, 0.006, "#8c3a34")
+    for a in rays:
+        dx, dy = math.sin(math.radians(a)), math.cos(math.radians(a))
+        far = min(((x1 - cx) if dx > 0 else (cx - x0)) / max(1e-6, abs(dx)), (y1 - cy) / max(1e-6, dy))
+        pen.line([(cx + dx * r * 1.16, cy + dy * r * 1.16), (cx + dx * far, cy + dy * far)], "#3f5cae", 0.0028)
+    rng = np.random.default_rng(seed)
+    w, h = pen.image.size
+    noise = lambda s: gaussian_filter(rng.normal(size=(h, w)).astype(np.float32), s) * s
+    yy, xx = np.mgrid[0:h, 0:w] / pen.scale
+    field = noise(16) * 0.8 + noise(5) * 0.7 + noise(2) * 0.35 + worn(xx, yy)
+    inside = (xx > x0) & (xx < x1) & (yy > y0) & (yy < y1)
+    pixels = np.asarray(pen.image).astype(np.float32)
+    tone = 1 + 0.05 * noise(24)[..., None] + 0.03 * noise(3)[..., None]
+    pixels[..., :3] = np.clip(pixels[..., :3] * tone, 0, 255)
+    chipped = np.clip((field - 1.0) * 6, 0, 1) * inside
+    pixels[..., :3] = pixels[..., :3] * (1 - chipped[..., None]) + np.array([226, 224, 222]) * chipped[..., None]
+    pen.image = Image.fromarray(pixels.astype(np.uint8), "RGBA")
+    pen.draw = ImageDraw.Draw(pen.image)
+    pen.text(pen.wide / 2, 0.043, motto, "georgia", 0.052, "#33241f", fit=pen.wide - 0.07)
+    for text, x, y in numerals:
+        pen.text(x, y, text, "georgia", 0.05, "#33241f")
+
+
+@board("sundialWest", 1.04, 1.06, 420)
 def _(pen):
-    pen.fill("#c48c67")
-    pen.box(0.07, 0.07, 0.86, 0.86, "#244494")
-    pen.box(0.07, 0.07, 0.86, 0.86, None, 0, "#dcbd75", 0.012)
-    middle = (0.5, 0.25)
-    for k in range(13):
-        a = math.pi * (k + 0.0) / 12
-        reach = lambda r: (middle[0] - r * math.cos(a), middle[1] + r * math.sin(a))
-        scale = min(0.4 / max(1e-6, abs(math.cos(a))), 0.55 / max(1e-6, math.sin(a)))
-        pen.line([reach(0.11), reach(scale * 0.8)], "#e6cd8c", 0.005)
-        x, y = reach(scale * 0.9)
-        pen.text(x, y, ("VI", "VII", "VIII", "IX", "X", "XI", "XII", "I", "II", "III", "IV", "V", "VI")[k], "georgia", 0.045, "#f0dba8")
-    pen.disc(*middle, 0.085, "#dcb04a")
-    pen.disc(*middle, 0.06, "#eac766")
+    dial(pen, "LA VIE PASSE COMME L\u2019OMBRE", (0.1, 0.09, 0.9, 0.95), (0.47, 0.17, 0.17), (0.005, 0.03),
+         [("XI", 0.05, 0.59), ("XII", 0.47, 1.002), ("I", 0.76, 1.002), ("II", 0.955, 0.93), ("III", 0.965, 0.74), ("IV", 0.965, 0.64), ("V", 0.965, 0.56), ("VI", 0.965, 0.5), ("VIII", 0.968, 0.44)],
+         (-44, 0, 21, 33, 42, 49, 55, 60), 7, lambda x, y: 0.25 * np.exp(-(((y - 0.2) / 0.12) ** 2)) + 0.35 * np.exp(-(((y - 0.5) / 0.03) ** 2)))
+
+
+@board("sundialSouth", 1.0, 1.08, 420)
+def _(pen):
+    dial(pen, "SICUT UMBRA SIC VITA TRANSIT", (0.12, 0.1, 0.89, 0.96), (0.54, 0.24, 0.19), (0.0, 0.035),
+         [("VI", 0.06, 0.32), ("VII", 0.06, 0.5), ("VIII", 0.062, 0.68), ("IX", 0.06, 0.88), ("X", 0.21, 1.015), ("XI", 0.36, 1.015), ("XII", 0.52, 1.015), ("I", 0.67, 1.015), ("II", 0.86, 1.015), ("III", 0.945, 0.56)],
+         (-82, -62, -47, -34, -21, -10, 0, 11, 25, 46, 70), 19, lambda x, y: 0.95 * np.clip((x - 0.5) / 0.3, 0, 1) * np.clip((0.55 - y) / 0.25, 0, 1) + 0.12)
+
+
+# Stained glass of the church: one board per light, of the size of its opening.
+@board("leadedMiddle", 0.71, 1.95, 720)
+def _(pen):
+    stained_glass.monstrance_light(pen)
+
+
+@board("leadedSide", 0.57, 1.66, 540)
+def _(pen):
+    stained_glass.lattice_light(pen)
+
+
+@board("leadedJoseph", 0.92, 1.64, 900)
+def _(pen):
+    stained_glass.saint_light(pen, stained_glass.joseph, stained_glass.JOSEPH_BARS)
+
+
+@board("leadedAnthony", 0.92, 1.64, 900)
+def _(pen):
+    stained_glass.saint_light(pen, stained_glass.anthony, stained_glass.ANTHONY_BARS)
+
+
+@board("leadedHeart", 0.92, 1.64, 720)
+def _(pen):
+    stained_glass.heart_light(pen, True)
+
+
+@board("leadedHeartSouth", 0.92, 1.64, 720)
+def _(pen):
+    stained_glass.heart_light(pen, False)
+
+
+@board("wallToilets", 0.62, 0.14, 380)
+def _(pen):
+    pen.shape([(0, 0.02), (0.55, 0.02), (0.62, 0.07), (0.55, 0.12), (0, 0.12)], "#5f5a50")
+    pen.text(0.28, 0.07, "TOILETTES", "arialbold", 0.062, "#2b2824", track=0.006)
 
 
 # ------------------------------------------------------------------------------------------------------------ Sheet

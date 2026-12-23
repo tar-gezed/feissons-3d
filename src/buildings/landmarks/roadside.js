@@ -2,6 +2,7 @@ import { addVirageBasin } from "./virageBasin.js";
 import { addRoadFountain } from "./roadFountain.js";
 import { addFountainCorner } from "./fountainCorner.js";
 import { addCouventKerb } from "./couventKerb.js";
+import { addChurchYard } from "./churchYard.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { YARD_WALL } from "../../world/hayBarn.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
@@ -11,7 +12,6 @@ import { signBoard } from "../signBoards.js";
 import { copingStones, rock, rubbleWall } from "../stonework.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 import { addCellarRuin } from "./cellarRuin.js";
-import { addChurch } from "./church.js";
 import { addChapels } from "./chapels.js";
 import { addCivicCampus, addVillageHall } from "./civic.js";
 import { basin, crossPlatform, cupuleStones } from "./heritage.js";
@@ -345,7 +345,7 @@ export function addVillardBendFixtures(ctx = null) {
 
 export function addFixtures(sites, ctx = null) {
   const { geo, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
-  addChurch(sites.get("church"), ctx);
+  addChurchYard();
   addChapels(sites.get("chapel"), sites.get("villardChapel"), ctx);
   addCivicCampus(ctx);
   addVillageHall(ctx);
