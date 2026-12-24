@@ -5,9 +5,11 @@ import { addCouventKerb } from "./couventKerb.js";
 import { addChurchYard } from "./churchYard.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { YARD_WALL } from "../../world/hayBarn.js";
+import { LANE_WALL } from "../../world/lowerLane.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
 import { clamp, color, mix, seedRandom } from "../../core/utils.js";
 import { beam, benchAt, box, facadePanel, fixtureBox, segment, topTri } from "../primitives.js";
+import { logPile } from "../logPile.js";
 import { signBoard } from "../signBoards.js";
 import { copingStones, rock, rubbleWall } from "../stonework.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
@@ -225,14 +227,12 @@ export function addRoadsideWalls(ctx = null) {
     {material:"aged",body:0xc9c5b9,cap:0xd6d3c8,thickness:.32,line:BAY_WALL},
     {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-48.85,35.35,52.7],[-43.45,33.85,51.95]]},
     {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-43.6,34.95,51.95],[-43.45,33.85,51.95]]},
-    {material:"stone",body:0x9d978b,cap:0xb9b4a6,thickness:.36,fence:true,
-     line:[[51.2,115.6,35.26],[55,117.9,35.27],[59,120.35,35.32],[64,123.12,35.26],
-       [69,126.1,35.12],[74.8,129.43,34.81],[77.4,131.12,34.62]]},
+    {material:"stone",body:0xbdbbb4,cap:0xb3b1aa,thickness:.36,fence:true,firewood:[0,1,2],line:LANE_WALL},
     {material:"aged",body:0x9f9e98,cap:0x97968f,thickness:.30,
      line:[[-151.36,187.35,-7.65],[-150.61,189.62,-7.55],[-149.36,191.67,-7.45],
        [-147.93,193.7,-7.38],[-145.55,196.13,-7.46],[-143.4,198.1,-7.61]]}
   ];
-  for(const {material,body,cap,thickness,line,fence,railFrom,openings} of walls){
+  for(const {material,body,cap,thickness,line,fence,firewood=[],railFrom,openings} of walls){
     for(let i=1;i<line.length;i++){
       const [ax,az,ha]=line[i-1],[bx,bz,hb]=line[i];
       const e=segment([ax,az],[bx,bz],-1);
@@ -276,6 +276,12 @@ export function addRoadsideWalls(ctx = null) {
         const p=e.at(u,0,.03),q=e.at(u,0,-thickness),end=segment([p[0],p[2]],[q[0],q[2]],side);
         facadePanel(end,material,0,end.len,bottom(u),bottom(u),top(u),top(u),shade);
         facadePanel(end,"aged",-.05,end.len+.06,top(u)-.11,top(u)-.11,top(u),top(u),color(cap),.03);
+      }
+      // Split logs piled behind the mesh, their ends to the lane and to the yard.
+      if(firewood.includes(i-1)){
+        const foot=u=>top(u)-.02,head=u=>top(u)+.86+.07*Math.sin(u*1.7+i),rear=segment([bx,bz],[ax,az],-1);
+        logPile(e,.12,e.len-.12,foot,head,-.27,1240+i,0x9b9a97,.5);
+        logPile(rear,.12,e.len-.12,u=>foot(e.len-u),u=>head(e.len-u),.8,1250+i,0x9b9a97);
       }
       if(fence){
         const d=-.16,mesh=0x77776c;

@@ -173,8 +173,8 @@ function barnFront() {
   slope("plaster", 307.8, SOUTH[1], edge, () => -20.5, BEIGE);
   // Tall plank door, half of it renewed: glazed panel, wicket with its own pane, concrete apron.
   const [a, b] = [304.68, 307.7], sill = Math.max(level(a, 0.15), level(b, 0.15) + 0.35), top = -18.1;
-  planks(a, 306.1, () => sill, () => top, 0.05, 0x8f7e6c, { seed: 5, width: 0.16, thick: 0.05 });
-  planks(306.1, b, () => sill, () => top, 0.05, 0xa8754f, { seed: 9, width: 0.15, thick: 0.05 });
+  planks(a, 306.1, () => sill, () => top, 0.05, 0xb5a28c, { seed: 5, width: 0.16, thick: 0.05 });
+  planks(306.1, b, () => sill, () => top, 0.05, 0xd8935e, { seed: 9, width: 0.15, thick: 0.05 });
   bar("timber", [a - 0.05, top + 0.05, 0.06], [b + 0.05, top + 0.05, 0.06], 0.11, 0x7a5a45);
   fix("timber", 306.1, (sill + top) / 2, 0.09, 0.05, top - sill, 0.03, 0x6e5443);
   for (const [z, y, w, h] of [[306.27, -18.95, 0.74, 1.5], [305.35, -20.15, 0.78, 0.52]]) {

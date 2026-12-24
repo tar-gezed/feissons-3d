@@ -983,7 +983,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     for(const u of [panelA,panelB])beam("zinc",front.at(u,deck,.095),front.at(u,joint-.06,.095),.04,0xb9bdb7);
     const glazed=(a,b,floor,hA,hB)=>{
       facadePanel(front,"paint",a-.073,b+.073,floor-.08,floor-.08,hA+.08,hB+.08,color(trim),.058);
-      facadePanel(front,"glass",a,b,floor,floor,hA,hB,color(0x8293a0),.085);
+      facadePanel(front,"glass",a,b,floor,floor,hA,hB,color(0x4f6479),.085);
       const u=(a+b)*.5,y=(hA+hB)*.5;
       beam("timber",front.at(u,floor,.108),front.at(u,y,.108),.051,trim);
       beam("timber",front.at(a,floor+.79,.103),front.at(b,floor+.79,.103),.045,trim);
