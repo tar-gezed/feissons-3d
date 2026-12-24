@@ -85,6 +85,10 @@ export const SHRUBS = [
   [247.4, 9.5, 1.1, 2.1, AUTUMN], [248.7, 9.9, 0.7, 1.2, GOLD], [243.8, 11.4, 1.0, 1.4, BOXY], [242.4, 13, 0.8, 1.0, EVERGREEN], [250.9, 7.4, 1.1, 1.8, BOXY],
   // Before 59: spruce sapling, lilac and tufts on the bank.
   [-61.2, -35.4, 0.9, 1.3, GOLD], [-59.4, -36.4, 0.8, 0.9, BOXY], [-62.6, -31.4, 1.1, 2.3, AUTUMN], [-72.6, -40.2, 0.7, 0.8, BOXY], [-73.6, -42, 0.6, 0.8, EVERGREEN], [-75.9, -40.4, 1.4, 3.4, GOLD],
+  // Garden of 18: hornbeam hedge under the large panes (vhLdBV).
+  [-85.83, -42.94, 0.75, 2.3, GOLD], [-85.4, -42.03, 0.85, 2.5, AUTUMN], [-85.21, -41.04, 0.8, 2.3, GOLD], [-84.78, -40.13, 0.85, 2.4, AUTUMN], [-84.58, -39.14, 0.8, 2.2, GOLD], [-84.16, -38.23, 0.8, 2.1, AUTUMN], [-83.96, -37.24, 0.75, 2.0, GOLD], [-83.54, -36.33, 0.7, 1.8, AUTUMN],
+  // Yard of 49: geranium pots left out; vines and shrubs on the bank in front of its cellars, spruce and red shrubs of the border.
+  [-78.6, -11.6, 0.6, 1.5, BOXY], [-77.4, -11.8, 0.65, 1.7, GOLD], [-76.2, -12.0, 0.6, 1.4, BOXY], [-75.1, -12.2, 0.55, 1.3, GOLD], [-81.2, 0.7, 0.8, 1.6, RED], [-79.0, -0.4, 1.0, 2.5, RED], [-77.6, -0.5, 1.1, 2.8, RED], [-76.3, -0.8, 0.9, 2.3, AUTUMN],
   // Garden of 57: holly by the post, currant bushes and weeds along the wire.
   // Chalet 105: hedge above the garden wall, thicket of the bank along the lane.
   [-134.5, 191.2, 0.8, 1.2, EVERGREEN], [-133.2, 191.6, 0.8, 1.3, EVERGREEN], [-133.0, 193.8, 1.05, 2.1, EVERGREEN], [-132.3, 194.6, 1.05, 2.3, EVERGREEN], [-131.7, 195.4, 1.05, 2.5, EVERGREEN], [-131.0, 196.2, 1.05, 2.1, EVERGREEN], [-130.4, 197.0, 1.05, 2.3, EVERGREEN], [-129.7, 197.8, 1.05, 2.5, EVERGREEN],
@@ -171,6 +175,7 @@ export const GARDEN_TREES = [
   [9.6, 140.2, 15.5, 11, 0.62, 0.8], // great ash east of the gravel lane beside 81 (qzf7yZ)
   [26.2, -20.3, 4.6, 3.6, 0.92, 0.45], [37.2, -18.4, 7.4, 4.2, 0.74, 0.6, 3], [35.6, -17, 4.2, 2.8, 0.88, 0.5], // garden above the containers (KS8TqF)
   [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160
+  [-80.2, 0.3, 4.3, 2.2, 0.25, 0.5, 0], // young spruce in the border of the yard of 49 (LazO7P)
   [-127.4, 198.6, 4, 2.8, 0.3, 0.5], // garden of 105
   [41.2, 3.1, 4.7, 2.8, 0.2, 0.35, 0], // young pine beside the forecourt of 133
   [-3.5, 77.1, 7.2, 3.6, 0.1, 1, 3], // birch at the foot of the shed 36

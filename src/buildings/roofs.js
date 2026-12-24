@@ -1,11 +1,9 @@
 import * as T from "three";
 import { color, mix } from "../core/utils.js";
 import {
-  balcony,
   beam,
   fixtureBox,
   topTri,
-  windowFrame,
 } from "./primitives.js";
 import { getBuildingContext } from "./context.js";
 
@@ -658,27 +656,6 @@ export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, sp
     if (i === 0) {
       fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.068, e.len * 0.68, 2.02, 0.13, 0x715845);
       fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.144, 0.045, 2.02, 0.028, 0x514438);
-    }
-    return true;
-  }
-  if (fid === "BATIMENT0000000216586898" && i === 10) {
-    const w = e.len * 0.5;
-    const y = low + 3.4;
-    const span = e.len * 0.83;
-    const depth = 1.54;
-    fixtureBox(e, "plaster", w, y - 0.1, depth * 0.5, span, 0.24, depth, 0xbab4a7);
-    fixtureBox(e, "iron", w, y + 0.82, depth, span, 0.065, 0.08, 0x8c8c82);
-    fixtureBox(e, "iron", w, y + 0.31, depth, span, 0.045, 0.058, 0x8c8c82);
-    for (const f of [-0.47, -0.24, 0, 0.24, 0.47]) {
-      fixtureBox(e, "iron", w + span * f, y + 0.43, depth, 0.052, 0.87, 0.056, 0x8c8c82);
-    }
-    for (const f of [-0.43, 0.43]) {
-      fixtureBox(e, "plaster", w + span * f, (y + low) * 0.5, depth * 0.89, 0.22, y - low, 0.24, 0xbab4a7);
-      windowFrame(e, w + span * f * 0.63, y + 1.07, 0.81, 1.51, timber, true);
-    }
-    if (height - y > 3.35) {
-      balcony(e, w, y + 2.4, span * 0.81, timber);
-      windowFrame(e, w, y + 3.12, 0.91, 1.35, timber, false);
     }
     return true;
   }

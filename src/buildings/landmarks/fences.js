@@ -79,8 +79,8 @@ export const FENCES = [
   // Kitchen garden of 57, on the wall along the lane (57:5).
   ["mesh", [[119.4, 0.55], [121.2, 1.2], [122.9, 1.75], [125.0, 2.4]], { height: 1.2, post: 0x1a352c, wood: false }], // garden above the lane beside 78
   ["mesh", [[-113.1, 221.9], [-109.3, 225.4], [-104.6, 229.6], [-102.3, 231.3]], { height: 1.05, post: 0x4d4f48, wood: false }],
-  // Tall pointed boards above 59, and the low pales round its small shed (59:0).
-  ["pales", [[-78.6, -45.6], [-75.2, -43.9], [-75.4, -41.2]], { pointed: true, height: 1.75, width: 0.17, gap: 0.03, shade: 0xa5623f, post: 0x6b4a35 }],
+  // Tall pointed boards from the corner of 18 to the garden above 59, and the low pales round its small shed (59:0, vhLdBV).
+  ["pales", [[-88.35, -46.95], [-84.3, -46.75], [-80.2, -46.35], [-78.6, -45.6], [-75.2, -43.9], [-75.4, -41.2]], { pointed: true, height: 1.75, width: 0.17, gap: 0.03, shade: 0xa5623f, post: 0x6b4a35 }],
   ["pales", [[-60.2, -33.4], [-64.5, -33.7], [-69, -33.1]], { height: 0.85, width: 0.05, gap: 0.07, shade: 0x8f8474 }],
   // Mesh behind the balustrade of 16, green posts (145:0, 145:1).
   ["mesh", [[-113.7, -129.6], [-114.3, -131.6], [-115.6, -134.4], [-119.6, -135.2], [-124.2, -135.6]], { height: 1.25, post: 0x5d7062, wood: false }],

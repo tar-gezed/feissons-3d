@@ -314,8 +314,18 @@ def _(pen):
     number(pen, "127")
 
 
-def number(pen, text):
-    pen.fill("#4c2b20")
+@board("number56", 0.12, 0.1, 700)
+def _(pen):
+    number(pen, "56", "#9a7655")
+
+
+@board("number44", 0.12, 0.1, 700)
+def _(pen):
+    number(pen, "44", "#9a7655")
+
+
+def number(pen, text, plate="#4c2b20"):
+    pen.fill(plate)
     pen.text(pen.wide / 2, pen.high / 2, text, "semi", pen.high * 0.66, "#e9e2d6", fit=pen.wide * 0.8)
 
 

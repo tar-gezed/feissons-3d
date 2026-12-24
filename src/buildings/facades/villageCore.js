@@ -823,13 +823,13 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     for(let j=0;j<10;j++){
       const a=bank.len*j/10,b=bank.len*(j+1)/10;
       const foot=u=>{const [x,,z]=bank.at(u,0,out*.35);return ground(x,z)-.25;},top=u=>mix(62.45,62.95,u/bank.len);
-      for(const [face,x0,x1,material,shade] of [[bank,a,b,out>0?"plaster":"aged",out>0?0xe8e7e1:0xe2e1db],[bankBack,bank.len-b,bank.len-a,out>0?"aged":"plaster",out>0?0xe2e1db:0xe8e7e1]]){
+      for(const [face,x0,x1] of [[bank,a,b],[bankBack,bank.len-b,bank.len-a]]){
         const at=u=>face===bank?u:bank.len-u;
-        facadePanel(face,material,x0,x1,foot(at(x0)),foot(at(x1)),top(at(x0)),top(at(x1)),color(shade),.12);
+        facadePanel(face,"aged",x0,x1,foot(at(x0)),foot(at(x1)),top(at(x0)),top(at(x1)),color(0xc6c1b1),.12);
       }
-      beam("aged",bank.at(a,top(a)+.03),bank.at(b,top(b)+.03),.3,0xb9b7ae,false,.09);
-      if(j%2===0)beam("timber",bank.at(a+.1,top(a)),bank.at(a+.1,top(a)+.75),.07,0x7c6f5c,true);
-      for(const h of [.32,.68])beam("timber",bank.at(a,top(a)+h),bank.at(b,top(b)+h),.05,0x8b7d68,true);
+      beam("aged",bank.at(a,top(a)+.03),bank.at(b,top(b)+.03),.34,0xa9a598,false,.09);
+      if(j%2===0)beam("timber",bank.at(a+.1,top(a)),bank.at(a+.1,top(a)+.78),.1,0x8a8176);
+      for(const h of [.32,.68])beam("timber",bank.at(a,top(a)+h),bank.at(b,top(b)+h),.045,0x978c7f,false,.13);
     }
     const ledge=[[-76.66,11.50],[-74.12,10.95],[-72.27,10.29],[-66.40,8.03]];
     for(let k=1;k<ledge.length;k++){
