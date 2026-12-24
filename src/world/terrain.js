@@ -390,18 +390,20 @@ export async function terrainMaterial({
   const isFast = terrainShaderMode === "fast";
   // Sun visibility: the baked ground atlas (world/sunBake.js); desktops that follow the camera
   // with the detail cascade also read it near the focus.
-  const sunBakeDeclarations =
-    (quality.groundLayers ? "#define ALPINE_GROUND_SKY\n" : "") + sunBakeGLSL + (quality.detailShadowFollow === "continuous" ? "#define ALPINE_SUN_BAKE_DETAIL\n" : "");
-  const declarations =
-    (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") +
-    (groundLayers ? "#define GROUND_LAYERS\n" + swardClumpGLSL : "") +
-    sunBakeDeclarations +
+  const followsCamera = quality.detailShadowFollow === "continuous";
+  const sunBakeWith = (detail) =>
+    (quality.groundLayers ? "#define ALPINE_GROUND_SKY\n" : "") + sunBakeGLSL + (detail ? "#define ALPINE_SUN_BAKE_DETAIL\n" : "");
+  const sunBakeDeclarations = sunBakeWith(followsCamera);
+  const declarationsWith = (fast, detail) =>
+    (fast ? "#define USE_WIDE_PATCHES_TEX\n" : "") +
+    (groundLayers && !fast ? "#define GROUND_LAYERS\n" + swardClumpGLSL : "") +
+    sunBakeWith(detail) +
     glslNoise +
     groundTonesGLSL +
-    leafFallGLSL +
+    (groundLayers && !fast ? leafFallGLSL : "") +
     asphaltGLSL +
     terrainDeclGLSL;
-  const normalMaps = isFast
+  const normalMapsWith = (fast) => fast
     ? [
         "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.18).rgb;",
         "vec2 dH=-((mr0.rg-0.5)*2.0);",
@@ -460,28 +462,29 @@ export async function terrainMaterial({
       "vAlpineShade=aMid<1.?mix(vAlpine(uAlpineMid,axz,uBox0),vAlpine(uAlpineCore,axz,uBox1),aMid):vAlpine(uAlpineCore,axz,uBox1);}",
     ].join("\n");
   const alpineTransform = alpineShadeAt("(modelMatrix*vec4(transformed,1.)).xz");
-  const material = physical(
+  const groundMaterial = (fast, detail) => physical(
     { color: 0xffffff, roughness: 0.98 },
     {
-      key: (isFast ? "procedural geographical terrain fast" : "procedural geographical terrain") + (groundLayers ? " layers" : ""),
+      key: (fast ? "procedural geographical terrain fast" : "procedural geographical terrain") + (groundLayers && !fast ? " layers" : "") + (detail ? "" : " baked sun"),
       uniforms,
-      declarations,
+      declarations: declarationsWith(fast, detail),
       fragment: terrainFragGLSL,
       vertex: alpineVertex,
       transform: alpineTransform,
-      normalMaps,
+      normalMaps: normalMapsWith(fast),
       lightsEnd: [
         // alpineShadowCover: shadow-map coverage of this fragment (threeCompat sun cascades).
         "float tInSunShadow=alpineShadowCover;",
         "float tSunVis=mix(tAlpineShade.r,1.0,tInSunShadow);",
         "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g)),1.0,tInSunShadow*0.85)*alpineGroundSky;",
         "reflectedLight.directDiffuse*=tSunVis;",
-        `reflectedLight.directSpecular*=tSunVis${groundLayers ? "*mix(1.,.22,smoothstep(.35,.75,material.roughness))" : ""};`,
-        `reflectedLight.indirectDiffuse*=tValleyAo*tMicroAO${groundLayers ? "*vec3(1.20,1.02,.80)" : ""};`,
+        `reflectedLight.directSpecular*=tSunVis${groundLayers && !fast ? "*mix(1.,.22,smoothstep(.35,.75,material.roughness))" : ""};`,
+        `reflectedLight.indirectDiffuse*=tValleyAo*tMicroAO${groundLayers && !fast ? "*vec3(1.20,1.02,.80)" : ""};`,
         "reflectedLight.indirectSpecular*=tValleyAo*tMicroAO;",
       ].join("\n"),
     }
   );
+  const material = groundMaterial(isFast, followsCamera);
   // Unlit variant for the 3D grass (foliage/grass.js): writes the ground albedo, seen from the side,
   // and the blade cover. Built on first use: only the profiles with grass compile it.
   let albedoMaterial = null;
@@ -491,7 +494,7 @@ export async function terrainMaterial({
       {
         key: (isFast ? "procedural geographical terrain fast" : "procedural geographical terrain") + " albedo",
         uniforms,
-        declarations: "#define TERRAIN_ALBEDO_BAKE\n" + declarations,
+        declarations: "#define TERRAIN_ALBEDO_BAKE\n" + declarationsWith(isFast, followsCamera),
         fragment: terrainFragGLSL,
         vertex: alpineVertex,
         transform: alpineTransform,
@@ -509,8 +512,16 @@ export async function terrainMaterial({
     relief,
     terrainShaderMode,
   });
+  // For a driver that refuses the ground (world/groundCheck.js), from the closest look to the lightest shader.
+  const simplerGrounds = [
+    ...(followsCamera ? [() => groundMaterial(isFast, false)] : []),
+    ...(isFast ? [] : [() => groundMaterial(true, false)]),
+    () => farMaterial,
+  ];
+  simplerGrounds.full = () => groundMaterial(isFast, followsCamera);
   return {
     material,
+    simplerGrounds,
     farMaterial,
     forestFarTexture,
     groundDetail,
@@ -919,7 +930,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
     renderer,
   });
   await chargement.phase("terrain");
-  const [{ material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms, grassGround }, meshResults] =
+  const [{ material: mat, simplerGrounds, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms, grassGround }, meshResults] =
     await Promise.all([matPromise, runWorkerMeshJobs(pool, jobs)]);
   meshResults.sort((a, b) => a.id - b.id);
   for (const res of meshResults) {
@@ -938,6 +949,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
   }
   return {
     material: mat,
+    simplerGrounds,
     farMaterial: farMat,
     forestFarTexture,
     groundDetail,

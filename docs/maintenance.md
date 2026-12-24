@@ -246,6 +246,19 @@ Measured on the RTX 4060 Ti (24 December 2026): the trees around the camera cost
 
 To find where a frame goes, hide one family of meshes at a time and compare the GPU timer frame by frame, then do it again at a quarter of the resolution: what does not get cheaper is vertex work.
 
+### Proof That the Ground Is Drawn (`src/world/groundCheck.js`)
+
+The shader of the ground is the longest of the scene and reads 16 textures, the most a phone allows. A mobile driver may
+accept its program and then draw nothing with it, without an error: on 24 December 2026 the whole village hung in the sky on
+an Adreno 840. At the end of the loading, `groundProbe()` draws the ground in a 16 x 16 target with the lights of the scene and
+reads it back; if it is empty, `ensureGround()` tries `simplerGrounds` (`terrain.js`) in turn: without the shadow maps that
+follow the camera, the light shader of the other phones, the shader of the far relief. The PC emulation of a phone never shows
+such a failure.
+
+- **On the device**: open the page with `?debug=ground`. It draws the ground with one part of its shader removed at a time and
+  writes the result on the page; a screenshot tells which part the driver refuses.
+- Never add a texture to the ground of `phone-ultra`, and keep out of its source what it does not call.
+
 ### Workers & Asset Baking (`src/workers/workerPool.js`, `scripts/build_assets.py`)
 
 - `getWorkerPool()` spawns `2–3` `terrainWorker.js` instances (`cores >= 6 ? 3 : 2`) plus `1` dedicated `forestWorker.js` and transfers vertex/matrix `ArrayBuffer`s zero-copy via `Transferable` lists.

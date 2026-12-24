@@ -91,6 +91,7 @@ import { createBakedTreeSystem, freezeMatrices } from "./foliage/bakedTrees.js";
 import { getWorkerPool } from "./workers/workerPool.js";
 import { loadPlantModels } from "./foliage/plantLoader.js";
 import { chargement } from "./ui/loading.js";
+import { ensureGround, groundProbe } from "./world/groundCheck.js";
 import { showViewDetails, showViewText, viewLightingParams } from "./ui/chrome.js";
 import { updateCreditsStatistics } from "./ui/credits.js";
 import { createStage2Toast } from "./ui/stage2Toast.js";
@@ -348,6 +349,7 @@ async function init() {
     await phaseStep("textures");
     const {
       material: terrainMat,
+      simplerGrounds,
       farMaterial: farMat,
       groundDetail,
       roadDetailUniforms,
@@ -678,6 +680,15 @@ async function init() {
       }
     }
     await slice();
+    // Some mobile drivers draw nothing with the longest shader of the scene.
+    const groundPlace = { x: 0, z: 100, y: ground(0, 100) };
+    const probeGround = groundProbe({ renderer, scene, stageGroup, landscape, material: terrainMat, ...groundPlace });
+    const groundLevel = ensureGround({ probe: probeGround, material: terrainMat, simpler: simplerGrounds });
+    if (groundLevel) console.warn(`The graphics driver draws nothing with the full ground shader: simpler ground ${groundLevel}.`);
+    if (query.get("debug") === "ground") {
+      const { showGroundReport } = await import("./world/groundReport.js");
+      showGroundReport({ renderer, scene, stageGroup, landscape, material: terrainMat, simplerGrounds, albedo: grassGround.makeAlbedoMaterial, place: groundPlace, level: groundLevel });
+    }
     post.moving = false;
     post.scale = 1;
     post.aoImmediate = true;
