@@ -65,8 +65,8 @@ export const qualityProfiles = {
     bakedTrees: { near: 90, mid: 300, forestStep: 11.5 },
   },
   "pc-high": PC_HIGH,
-  // GTX 1650 / RTX 3050 Laptop / Radeon 780M class: pc-high without GTAO, the fine clipmap level
-  // and the grass blades, 2048 clipmap levels, and the full tree models closer to the camera.
+  // GTX 1650 / RTX 3050 Laptop / Radeon 780M class: pc-high without GTAO and the fine clipmap level,
+  // with 2048 clipmap levels, fewer grass blades and the full tree models closer to the camera.
   "pc-mid": {
     name: "pc-mid",
     pixelRatio: 1.5,
@@ -83,6 +83,7 @@ export const qualityProfiles = {
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "full",
     skyDetail: "high",
+    grassBlades: { radius: 30, density: 480, height: 0.32 },
     bakedTrees: { near: 35, mid: 130, forestStep: 14 },
     groundLayers: true,
     treeFade: [6000, 8800],
