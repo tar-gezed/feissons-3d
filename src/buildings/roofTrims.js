@@ -2,6 +2,8 @@
 // would: the part above is removed from the piece itself. Chimneys, dormers and walls that climb to a higher roof
 // are meant to pass and stay whole.
 
+import { noteVertex } from "./shadeStore.js";
+
 const OUT = 0.7;       // a piece that rises higher than this above the covering is meant to pass
 const MIN_OUT = -0.005; // a piece shows from here: level with the covering it would draw a hairline
 const LEVEL = 0.02;    // the cut is made just under the covering
@@ -278,6 +280,7 @@ export function write(geometry, edits) {
   for (const [, v, parts] of edits) for (const part of parts) {
     for (const point of part) {
       const weights = point.slice(3);
+      noteVertex(geometry, ...v, weights);
       attributes.forEach(({ array, itemSize }, a) => {
         for (let k = 0; k < itemSize; k++) added[a].push(weights.reduce((sum, w, j) => sum + w * array[v[j] * itemSize + k], 0));
       });

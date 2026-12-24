@@ -33,6 +33,24 @@ def stamp(name: str, value: str) -> None:
     STAMP.write_text(json.dumps({**stamps(), name: value}, indent=2, sort_keys=True) + "\n", encoding="utf8", newline="\n")
 
 
+def wait_for(page, condition: str, seconds: int = 900) -> None:
+    """Waits for the page, but not after an error in it."""
+    for _ in range(seconds * 4):
+        if page.faults:
+            raise SystemExit(f"the page failed: {page.faults[0]}")
+        if page.evaluate(f"Boolean({condition})"):
+            return
+        page.wait_for_timeout(250)
+    raise SystemExit(f"nothing after {seconds} s: {condition}")
+
+
+def watch(page) -> None:
+    """Keeps the errors of a page for wait_for()."""
+    page.faults = []
+    page.on("pageerror", lambda error: page.faults.append(str(error)[:600]))
+    page.on("console", lambda message: page.faults.append(message.text[:600]) if message.type == "error" else None)
+
+
 def pack(raw: bytes, block: int = 1 << 18) -> bytes:
     """gzip in one member, blocks packed side by side; each knows the 32 KB before it, so that nothing is lost in size."""
     starts = range(0, max(1, len(raw)), block)

@@ -4,6 +4,7 @@ import { cutReplacedWalls, inset, subtract } from "../../src/buildings/wallCuts.
 import { groundWalls } from "../../src/buildings/wallFeet.js";
 import { bakeArchitectureAO } from "../../src/buildings/architectureAO.js";
 import { applyShade } from "../../src/buildings/shadeStore.js";
+import { recordWalls } from "../../src/bake/recordWalls.js";
 
 /** Geometry of upright panels facing +z: [x0, y0, x1, y1, z]. Corners are not shared, as in the batches. */
 function panels(...list) {
@@ -114,11 +115,28 @@ describe("shade of the walls", () => {
     for (const y of [0.5, 0.7, 1, 1.9, 3, 5]) expect(Math.abs(shadeAt(entry.geometry, 3.999, y) - shadeAt(entry.geometry, 4.001, y))).toBeLessThan(0.02);
   });
 
+  it("leaves no gap between pieces placed from a sliver", () => {
+    // Each cut takes its corners from the thinnest triangle of the one before.
+    const [live, stored] = [facade(), facade()], record = recordWalls(live, ground);
+    for (const y of [1.0004, 3.0007, 4.9991]) cutReplacedWalls([...live, { key: "timber", geometry: panels([0.5, y, 7.5, y + 0.6003, 0.03]) }]);
+    expect(applyShade(record.pack(false).buffer, stored, ground)).toBe(true);
+    const corners = ({ geometry }) => Array.from(geometry.index.array, (v) => new T.Vector3().fromBufferAttribute(geometry.attributes.position, v));
+    const [a, b] = [corners(live[0]), corners(stored[0])];
+    expect(b.length).toBe(a.length);
+    expect(Math.max(...a.map((p, i) => p.distanceTo(b[i])))).toBeLessThan(0.0001);
+  });
+
   it("is the same once stored, and is refused for other walls or another ground", () => {
     const [live, stored, moved] = [facade(), facade(), facade()];
-    const file = bakeArchitectureAO(live, ground, true).buffer;
+    const record = recordWalls(live, ground);
+    groundWalls(live, ground);
+    bakeArchitectureAO(live, ground, true);
+    cutReplacedWalls([...live, { key: "timber", geometry: panels([1, 2, 3, 3, 0.03]) }]); // cuts walls that were already divided
+    const file = record.pack(false).buffer;
     expect(applyShade(file, stored, ground)).toBe(true);
-    expect(stored[0].geometry.index.array).toEqual(live[0].geometry.index.array);
+    expect(stored[0].geometry.index.array.length).toBe(live[0].geometry.index.array.length);
+    expect(area(stored[0].geometry)).toBeCloseTo(area(live[0].geometry), 3);
+    expect(area(stored[0].geometry)).toBeLessThan(area(facade()[0].geometry) - 1.5);
     for (const [x, y] of [[1, 0.2], [3.3, 0.6], [6, 0.9], [6, 4]]) expect(shadeAt(stored[0].geometry, x, y)).toBeCloseTo(shadeAt(live[0].geometry, x, y), 2);
     moved[0].geometry.attributes.position.array[0] += 0.2;
     const before = moved[0].geometry.attributes.color.array.slice();

@@ -1,6 +1,8 @@
 // Upright panels of the merged geometries, read back as polygons, cut and written again (wallCuts.js,
 // architectureAO.js).
 
+import { noteVertex } from "./shadeStore.js";
+
 export const area2 = (points) => points.reduce((s, [x, y], i) => {
   const [u, v] = points[(i + 1) % points.length];
   return s + x * v - u * y;
@@ -133,7 +135,8 @@ export function rebuild(geometry, edits) {
     const a = wall.corners[0] / 3, b = wall.corners[1] / 3, c = wall.corners[2] / 3;
     for (const id of triangles) index[kept++] = vertex + id;
     for (const [x, y] of places) {
-      const [u, v, w] = surface(x, y);
+      const weights = surface(x, y), [u, v, w] = weights;
+      noteVertex(geometry, a, b, c, weights);
       for (const { size, from, array } of attributes) {
         for (let k = 0; k < size; k++) array[vertex * size + k] = u * from[a * size + k] + v * from[b * size + k] + w * from[c * size + k];
       }

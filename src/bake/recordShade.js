@@ -4,7 +4,7 @@
 // send back. The large walls are divided until that share is straight along the sides of their triangles
 // (architectureAO.js, `refine`), so that no piece of a wall differs from the next one.
 import { contactShade, groundLine, refine, SHADED, SPLIT_KEYS } from "../buildings/architectureAO.js";
-import { packShade, setSky, signatureOf, skyByte } from "../buildings/shadeStore.js";
+import { setSky, skyByte } from "../buildings/shadeStore.js";
 import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "../buildings/wallPanels.js";
 import { createSkyTracer } from "./skyTrace.js";
 
@@ -30,9 +30,9 @@ function occluders(entries) {
   return new Float32Array(corners);
 }
 
-/** Traces everything. `file`: content of the wall-shade file; `solid`: the triangles in the way, for the ground. */
+/** Traces everything and leaves it in the geometries; returns the triangles in the way, for the ground. */
 export async function recordShade(entries, ground) {
-  const signature = signatureOf(entries, ground), solid = occluders(entries), tracer = createSkyTracer(solid);
+  const solid = occluders(entries), tracer = createSkyTracer(solid);
   console.info(`[sky] ${solid.length / 9} triangles in the way`);
   const lit = async (points, rays) => {
     const started = performance.now(), open = await tracer.open(points, REACH, rays);
@@ -91,21 +91,15 @@ export async function recordShade(entries, ground) {
   }
   for (const [geometry, list] of edits) rebuild(geometry, list);
 
-  const shades = [];
   for (const { key, geometry } of entries) {
-    if (!SHADED(key)) {
-      shades.push(null);
-      continue;
-    }
+    if (!SHADED(key)) continue;
     const pos = geometry.attributes.position.array, nor = geometry.attributes.normal.array, count = geometry.attributes.position.count, points = new Float32Array(count * 6);
     for (let v = 0; v < count; v++) for (let k = 0; k < 3; k++) {
       points[v * 6 + k] = pos[v * 3 + k] + nor[v * 3 + k] * LIFT;
       points[v * 6 + 3 + k] = nor[v * 3 + k];
     }
-    const shade = Uint8Array.from(await lit(points, SPLIT_KEYS.has(key) ? WALL_RAYS : SMALL_RAYS), skyByte);
-    setSky(geometry, shade);
-    shades.push(shade);
+    setSky(geometry, Uint8Array.from(await lit(points, SPLIT_KEYS.has(key) ? WALL_RAYS : SMALL_RAYS), skyByte));
   }
   tracer.close();
-  return { solid, file: packShade(signature, entries.map(({ geometry }) => edits.get(geometry)), shades, { sky: true }) };
+  return solid;
 }

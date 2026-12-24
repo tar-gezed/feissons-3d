@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "scripts"))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from bake_tools import inputs, stamp, stamps  # noqa: E402
+from bake_tools import inputs, stamp, stamps, wait_for, watch  # noqa: E402
 from http_target import open_target_url, with_query_params  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -42,9 +42,9 @@ def main() -> int:
         browser = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         page = browser.new_page(viewport={"width": 640, "height": 400})
         page.set_default_timeout(900000)
-        page.on("pageerror", lambda error: print("ERROR", str(error)[:300]))
+        watch(page)
         page.goto(with_query_params(base, quality="pc-ultra", debug="1", views="live"), timeout=120000)
-        page.wait_for_function("window.alpine?.ready && window.alpine?.stage2Ready", timeout=300000)
+        wait_for(page, "window.alpine?.ready && window.alpine?.stage2Ready", 300)
         made = page.evaluate(RECORD)
         browser.close()
     pixels = np.frombuffer(base64.b64decode(made["pixels"]), np.uint8).reshape(made["height"], made["width"], 4)

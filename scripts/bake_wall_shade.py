@@ -1,6 +1,6 @@
-"""Stores the shade of the buildings for the two sets of materials of the profiles, assets/data/wall-shade-rich.bin.gz
-and wall-shade-light.bin.gz (src/buildings/shadeStore.js). Desktops: the share of the sky seen from each vertex, traced
-with rays on the graphics card (src/bake/recordShade.js, about a minute and a half). Phones and pc-low: contact with the ground, eaves and corners.
+"""Stores the finished walls of the buildings (cuts and shade) for the two sets of materials of the profiles,
+assets/data/wall-shade-rich.bin.gz and wall-shade-light.bin.gz (src/buildings/shadeStore.js). The shade, on desktops: the share of the sky seen from each vertex, traced
+with rays on the graphics card (src/bake/recordShade.js, about a minute and a half). On phones and pc-low: contact with the ground, eaves and corners.
 
     npm run build && python scripts/bake_wall_shade.py && npm run build
 
@@ -8,8 +8,9 @@ The first also makes assets/textures/ground_sky.webp: the share of the sky seen 
 houses, the trees and the shrubs (src/bake/recordGround.js).
 
 Run it after any change to the buildings or to the ground near them. The page checks the files against its geometry:
-one that is out of date is left aside and the shade is computed at load, seconds longer (`[wall shade]` with ?debug).
-`--check` only says whether both files are up to date in dist/. `rich` or `light`: that file only. `--if-needed`: nothing when
+one that is out of date is left aside and everything is computed at load, 7 to 40 seconds longer (`[wall shade]` with ?debug).
+It cannot see a change in the code of the cuts or of the shade: `?debug&shade=live` shows it before the next run.
+`--check` only says whether both files are up to date in dist/ and with the sources. `rich` or `light`: that file only. `--if-needed`: nothing when
 neither the buildings, nor the ground, nor the plants have changed since the last run.
 """
 import base64
@@ -23,7 +24,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "scripts"))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from bake_tools import inputs, pack, stamp, stamps  # noqa: E402
+from bake_tools import inputs, pack, stamp, stamps, wait_for, watch  # noqa: E402
 from http_target import open_target_url, with_query_params  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -55,16 +56,16 @@ def visit(name: str, check: bool) -> bool:
         page = browser.new_page(viewport={"width": 640, "height": 400})
         lines = []
         page.on("console", lambda message: lines.append(message.text) if message.text.startswith("[wall shade]") else None)
-        page.on("pageerror", lambda error: print("ERROR", str(error)[:300]))
+        watch(page)
         page.goto(with_query_params(base, quality=FILES[name], debug="1", **({} if check else {"shade": "live"})), timeout=120000)
-        page.wait_for_function("window.alpine?.ready", timeout=900000, polling=200)
+        wait_for(page, "window.alpine?.ready", 400)
         if check:
             print(name, *lines)
             return any("stored" in line and "computed" not in line for line in lines)
         with ThreadPoolExecutor() as pool:  # packed while the ground is traced
             packing = pool.submit(store, name, base64.b64decode(page.evaluate(ENCODE)))
             if name == "rich":
-                page.wait_for_function("window.alpine?.stage2Ready", timeout=300000, polling=200)
+                wait_for(page, "window.alpine?.stage2Ready")
                 sky = np.frombuffer(base64.b64decode(page.evaluate(GROUND, SKY_SIZE)), np.uint8).reshape(SKY_SIZE[::-1])
                 image = ROOT / "assets" / "textures" / "ground_sky.webp"
                 Image.fromarray(sky).convert("RGB").save(image, "WEBP", quality=88, method=6)
@@ -90,6 +91,9 @@ def main() -> int:
         return 0
     with ThreadPoolExecutor() as pool:
         good = list(pool.map(lambda name: visit(name, check), names))
+    if check and stamps().get("wall shade") != made_from:
+        print("the sources of the buildings, the ground or the plants have changed since the last run")
+        good.append(False)
     if not check:
         import build_assets
 

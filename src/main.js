@@ -473,36 +473,37 @@ async function init() {
       if (geometry) builtEntries.push({ key: k, batch, geometry });
     }
     await slice();
-    const started = performance.now();
-    const grounded = groundWalls(builtEntries, ground);
+    // From here to the panes, everything comes from the stored file when it was made from these buildings and this ground.
+    const started = performance.now(), upToDate = applyShade(await storedShade, builtEntries, ground);
     await slice();
-    const buried = trimUnderGround(builtEntries, ground);
-    await slice();
-    const trimmed = trimAtRoofs(builtEntries);
-    await slice();
-    const replaced = removeCoveredFaces(builtEntries);
-    await slice();
-    const cut = await inSlices(replacedWallSteps(builtEntries), slice);
-    if (debug) {
-      console.info(`[walls] ${Math.round(grounded.length)} m carried down to the ground, ${Math.round(buried.area)} m2 taken away under it, ${trimmed.count} faces cut level with the roofs, ${trimmed.stacks} stacks set down, ${Math.round(replaced.area)} m2 of covered faces removed, ` +
-        `${Math.round(cut.area)} m2 cut out behind panels, ${openings.length} of ${windows.length} windows set in masonry, ${alone} without a wall, ${Math.round(performance.now() - started)} ms`);
-    }
-    await slice();
-    const stored = await storedShade;
-    await slice();
-    const shadeStarted = performance.now(), upToDate = applyShade(stored, builtEntries, ground);
-    if (!upToDate && shadeMode !== "none") {
-      if (shadeMode === "live" && quality.groundLayers) {
+    if (!upToDate) {
+      const record = shadeMode === "live" ? (await import("./bake/recordWalls.js")).recordWalls(builtEntries, ground) : null;
+      const grounded = groundWalls(builtEntries, ground);
+      await slice();
+      const buried = trimUnderGround(builtEntries, ground);
+      await slice();
+      const trimmed = trimAtRoofs(builtEntries);
+      await slice();
+      const replaced = removeCoveredFaces(builtEntries);
+      await slice();
+      const cut = await inSlices(replacedWallSteps(builtEntries), slice);
+      if (debug) {
+        console.info(`[walls] ${Math.round(grounded.length)} m carried down to the ground, ${Math.round(buried.area)} m2 taken away under it, ${trimmed.count} faces cut level with the roofs, ${trimmed.stacks} stacks set down, ${Math.round(replaced.area)} m2 of covered faces removed, ` +
+          `${Math.round(cut.area)} m2 cut out behind panels, ${openings.length} of ${windows.length} windows set in masonry, ${alone} without a wall`);
+      }
+      await slice();
+      const traced = shadeMode === "live" && Boolean(quality.groundLayers);
+      if (traced) {
         const [{ recordShade }, bake] = await Promise.all([import("./bake/recordShade.js"), import("./bake/recordGround.js")]);
-        const { file, solid } = await recordShade(builtEntries, ground);
-        wallShade = file;
+        const solid = await recordShade(builtEntries, ground);
         // Once every tree stands (Stage 2).
         recordGround = (width, height) => bake.recordGround({ solid, megas: treeSystem.treeMegas, ground, region: VILLAGE_REGION, width, height });
-      } else wallShade = await bakeArchitectureAOAsync(builtEntries, ground, slice, { walls: true, record: shadeMode === "live" });
+      } else if (shadeMode !== "none") await bakeArchitectureAOAsync(builtEntries, ground, slice, { walls: true, record: Boolean(record) });
+      await slice();
+      await inSlices(openingSteps(builtEntries, openings), slice);
+      wallShade = record?.pack(traced) ?? null;
     }
-    if (debug) console.info(`[wall shade] ${upToDate ? "stored" : "computed (scripts/bake_wall_shade.py stores it)"}, ${Math.round(performance.now() - shadeStarted)} ms`);
-    await slice();
-    await inSlices(openingSteps(builtEntries, openings), slice);
+    if (debug) console.info(`[wall shade] ${upToDate ? "stored" : "computed (scripts/bake_wall_shade.py stores it)"}, ${Math.round(performance.now() - started)} ms`);
     const mirrored = quality.groundLayers ? assignPaneViews(builtEntries, await paneViews) : 0;
     if (debug) console.info(`[pane views] ${mirrored} faces`);
     if (viewsLive) {

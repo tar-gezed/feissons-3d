@@ -1,9 +1,9 @@
 // Shade of the buildings on themselves, computed once at load and stored in the vertex colours: contact with the
 // ground, underside of eaves and balconies, re-entrant corners.
+import { BufferAttribute } from "three";
 import { atOnce, clamp, inSlices, smooth } from "../core/utils.js";
 import { groundCoverBatches } from "./batch.js";
 import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "./wallPanels.js";
-import { packShade, signatureOf, skyByte } from "./shadeStore.js";
 
 const SKIP_AO_KEYS = new Set([...groundCoverBatches, "water", "basin", "balustradeGlass"]);
 export const SHADED = (key) => !SKIP_AO_KEYS.has(key);
@@ -435,7 +435,6 @@ function* splitShadedWalls(entries, aoOf, ground, finest) {
     rebuild(geometry, list);
     yield;
   }
-  return edits;
 }
 
 /** Files the pieces that shade the walls, a few thousand triangles at a time. */
@@ -459,29 +458,24 @@ function* readPieces(ctx, entries) {
 // Cross-batch analytic vertex AO: ground contact (0-0.5 m), under eaves/balconies/loggias (0-0.7 m),
 // and re-entrant wall corners, multiplied into linear vertexColors after indexedGeometry() and before
 // releaseOnUpload() / splitIntoTiles(). With `walls`, the large panels are divided first (the village); with `record`,
-// the result is the content of the file that shadeStore.js applies. Work is handed over in small steps: `inSlices` lets
+// the share of the light also stays in an attribute, for the file of shadeStore.js. Work is handed over in small steps: `inSlices` lets
 // the page breathe between them, `atOnce` runs them in a row.
 function* shadeSteps(entries, groundFn, { walls, record }) {
-  const signature = record && signatureOf(entries, groundFn), ctx = createAoContext(walls ? CELLS : FAR_CELLS), groundAt = rememberGround(groundFn);
+  const ctx = createAoContext(walls ? CELLS : FAR_CELLS), groundAt = rememberGround(groundFn);
   yield* readPieces(ctx, entries);
   yield;
-  const edits = walls ? yield* splitShadedWalls(entries, (x, y, z, nx, nz) => aoAt(ctx, groundAt, x, y, z, nx, nz), groundAt, entries.some(({ key }) => key === "aged") ? SHADE_RICH : SHADE_LIGHT) : null;
-  const shades = [];
+  if (walls) yield* splitShadedWalls(entries, (x, y, z, nx, nz) => aoAt(ctx, groundAt, x, y, z, nx, nz), groundAt, entries.some(({ key }) => key === "aged") ? SHADE_RICH : SHADE_LIGHT);
   for (const { key, geometry } of entries) {
     const { position, normal, color: tint } = (geometry && !SKIP_AO_KEYS.has(key) && geometry.attributes) || {};
-    if (!position || !normal || !tint) {
-      shades.push(null);
-      continue;
-    }
-    const shade = new Uint8Array(record ? position.count : 0);
+    if (!position || !normal || !tint) continue;
+    const share = new Float32Array(record ? position.count : 0);
     for (let v = 0; v < position.count; v++) {
       if ((v & 2047) === 2047) yield;
       const ao = applyAoVertex(ctx, groundAt, position.array, normal.array, tint.array, v);
-      if (record) shade[v] = skyByte(ao);
+      if (record) share[v] = ao;
     }
-    shades.push(shade);
+    if (record) geometry.setAttribute("share", new BufferAttribute(share, 1));
   }
-  return record ? packShade(signature, entries.map(({ geometry }) => edits?.get(geometry)), shades) : null;
 }
 
 /** Shade of the village at once: the tests and the offline bake. */
