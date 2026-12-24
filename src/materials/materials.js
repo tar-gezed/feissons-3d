@@ -750,8 +750,20 @@ reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
 const paintedSurface = () => (quality.groundLayers
   ? { key: "painted surface", uniforms: { ...bounceUniforms }, declarations: bounceGLSL, lightsEnd: shadeLight }
   : { key: "plain surface", lightsEnd: plainUnderside });
+// Render of the profiles without ground layers: the same texture read again, turned and larger, then very large, so that
+// its tile never shows on a big wall; the relief melts away before its grain gets smaller than a pixel.
+const plainRender = {
+  key: "plain render",
+  fragment: `vec2 pUV=mat2(.83,.56,-.56,.83)*vMapUv;
+float pTile=smoothstep(.004,.016,max(fwidth(vMapUv.x),fwidth(vMapUv.y)));
+vec3 pGrain=diffuseColor.rgb/max(sampledDiffuseColor.rgb,vec3(1e-3))*.607;
+float pBroad=texture2D(map,pUV*.041+.37).g+texture2D(map,pUV.yx*.113+.11).g-1.214;
+diffuseColor.rgb=mix(diffuseColor.rgb,pGrain,pTile*.85)*(1.+.4*pBroad);`,
+  normalMaps: "normal=normalize(mix(normal,normalize(vNormal)*faceDirection,pTile));",
+  lightsEnd: plainUnderside,
+};
 function surfaceDetail(kind) {
-  if (!quality.groundLayers) return { key: "plain surface", lightsEnd: plainUnderside };
+  if (!quality.groundLayers) return kind === "plaster" ? plainRender : { key: "plain surface", lightsEnd: plainUnderside };
   return {
     key: `surface detail ${kind}`,
     uniforms: { uGroundLayers: groundLayersUniform, ...bounceUniforms },
