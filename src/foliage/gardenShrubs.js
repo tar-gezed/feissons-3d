@@ -87,7 +87,7 @@ export const SHRUBS = [
   [-61.2, -35.4, 0.9, 1.3, GOLD], [-59.4, -36.4, 0.8, 0.9, BOXY], [-62.6, -31.4, 1.1, 2.3, AUTUMN], [-72.6, -40.2, 0.7, 0.8, BOXY], [-73.6, -42, 0.6, 0.8, EVERGREEN], [-75.9, -40.4, 1.4, 3.4, GOLD],
   // Garden of 57: holly by the post, currant bushes and weeds along the wire.
   // Chalet 105: hedge above the garden wall, thicket of the bank along the lane.
-  [-134.3, 192.2, 1.05, 2.3, EVERGREEN], [-133.6, 193.0, 1.05, 2.5, EVERGREEN], [-133.0, 193.8, 1.05, 2.1, EVERGREEN], [-132.3, 194.6, 1.05, 2.3, EVERGREEN], [-131.7, 195.4, 1.05, 2.5, EVERGREEN], [-131.0, 196.2, 1.05, 2.1, EVERGREEN], [-130.4, 197.0, 1.05, 2.3, EVERGREEN], [-129.7, 197.8, 1.05, 2.5, EVERGREEN],
+  [-134.5, 191.2, 0.8, 1.2, EVERGREEN], [-133.2, 191.6, 0.8, 1.3, EVERGREEN], [-133.0, 193.8, 1.05, 2.1, EVERGREEN], [-132.3, 194.6, 1.05, 2.3, EVERGREEN], [-131.7, 195.4, 1.05, 2.5, EVERGREEN], [-131.0, 196.2, 1.05, 2.1, EVERGREEN], [-130.4, 197.0, 1.05, 2.3, EVERGREEN], [-129.7, 197.8, 1.05, 2.5, EVERGREEN],
   [-140.4, 197.9, 0.8, 1.3, AUTUMN], [-138.4, 199.9, 0.6, 1, GOLD], [-133.2, 193.9, 0.4, 0.5, GOLD], [-141.4, 197.4, 0.7, 1.1, GOLD],
   // Kitchen garden of 125 and garage 114 (WMmd_q, egeor5): raspberry canes, evergreen at the corner of the garage.
   [7.7, 82.2, 0.6, 1.3, AUTUMN], [7.9, 83.6, 0.65, 1.4, GOLD], [6.4, 81.5, 0.6, 1.2, AUTUMN], [0.9, 84.6, 0.7, 1.4, AUTUMN], [0.8, 87.2, 0.8, 1.5, EVERGREEN], [9.35, 93.35, 0.42, 1.6, EVERGREEN],
@@ -126,7 +126,8 @@ export const shrubTone = (shade) =>
 const RECOGNIZED = [
   [-36.75, -55.75, -1, 0, 0], // on the gravel in front of the block shed, Route du Couvent
   [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
-  [-63.4, 304.6, 3, 0.62, 0.55, 5.6], [-70.6, 300.6, 3, 0.7, 0.8, 5.2], // apple tree and cherry above the reed fence of 41
+  [-63.4, 304.6, 3, 0.62, 0.55, 5.6], [-70.6, 300.6, -1, 0, 0], // apple tree above the reed fence of 41; the cherry stood in the roof of the shelter: see GARDEN_TREES
+  [133.4, 199.4, -1, 0, 0], // grew through the woodshed
   [15.2, 168.8, -1, 0, 0], // stood against the wall of the bend: the thicket begins 4 m lower
   [70.6, 209.4, -1, 0, 0], [74.6, 211.4, -1, 0, 0], // behind the tunnel below 84: see GARDEN_TREES
   [-46.6, 204.6, 3, 0.62, 0.3, 9.6], // old cherry tree below the Maison du Villard, almost bare
@@ -169,7 +170,7 @@ export const GARDEN_TREES = [
   [221.7, 26.7, 11.8, 8.4, 0.33, 0.6, 0], // second spruce above the stone wall of the crossroads (Z56dnu, LiDAR)
   [9.6, 140.2, 15.5, 11, 0.62, 0.8], // great ash east of the gravel lane beside 81 (qzf7yZ)
   [26.2, -20.3, 4.6, 3.6, 0.92, 0.45], [37.2, -18.4, 7.4, 4.2, 0.74, 0.6, 3], [35.6, -17, 4.2, 2.8, 0.88, 0.5], // garden above the containers (KS8TqF)
-  [-134.3, 203.3, 7.2, 1.7, 0.5, 0.9, 3], [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160
+  [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160
   [-127.4, 198.6, 4, 2.8, 0.3, 0.5], // garden of 105
   [41.2, 3.1, 4.7, 2.8, 0.2, 0.35, 0], // young pine beside the forecourt of 133
   [-3.5, 77.1, 7.2, 3.6, 0.1, 1, 3], // birch at the foot of the shed 36
@@ -208,8 +209,8 @@ export const GARDEN_TREES = [
   [-104.9, -112.95, 11.5, 5, 0.2, 0.5, 0], // spruce at the head of the garden of 51
   // Route du Couvent before 154 and 174: birch, ash in several stems, weeping willow; sumac and hazel by the parking.
   [-12.8, -47, 10.4, 6, 0.9, 0.3], [-9.2, -44.3, 9.6, 7, 0.55, 0.5, 3], [-8.6, -44.8, 8.2, 5.2, 0.56, 0.6], [-7.2, -45.4, 7.4, 5, 0.66, 0.5, 3],
-  [-10.7, -56.6, 4, 4.3, 0.05, 0.2], [-9, -55.8, 3.3, 3.2, 0.03, 0.12], [-11.8, -58.6, 3.2, 3, 0.06, 0.2], // lilac at the corner of 174
+  [-11.3, -55.2, 4, 3.4, 0.05, 0.2], [-9.4, -54.6, 3.3, 2.8, 0.03, 0.12], [-11.8, -58.6, 3.2, 3, 0.06, 0.2], // lilac at the corner of 174
   [-12, -36.4, 9.4, 8.8, 0.4, 1, 4],
  
-  [91.4, -42.8, 5.4, 4.2, 0.2, 0.3, 3], // cherry tree at the corner of 92
+  [-71.9, 298.7, 6.3, 4.6, 0.7, 0.8, 3], // cherry tree beside the shelter of 41
 ];

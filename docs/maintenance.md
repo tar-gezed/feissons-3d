@@ -83,6 +83,7 @@ After any change to a building:
 2. Look at it from at least three directions, more at the least doubt: one from above, one at eye height, one framed like the reference photograph. This holds for everything that is added or corrected (stairs, fences, signs, plants, ground), not only for buildings. Check which way round the pieces are: boards on their edge or lying flat (`plank()` states the upright side, `beam()` only squares the section to the horizon), texts not mirrored, treads and shutters on the right side.
 3. Plaster stays clean: the wear of the materials has a ceiling (`WEAR`, `tests/unit/wear.test.js`). No streaks, no stains, no dark panel beside a light one.
 4. Windows, doors: use the functions above rather than boxes laid on the wall, otherwise they are not set in it.
+5. No tree through a building: `python tools/review/check_plants.py` must find none (trunk in a room, in a wall or under a roof, crown cut by a roof). The canopy survey was computed on the buildings of its day: after a building, a garage or a shelter is added or moved, take the plant out where it is listed (`SHRUBS`, `GARDEN_TREES`, `RECOGNIZED` with type −1 in `src/foliage/gardenShrubs.js`) or run `tools/foliage/survey_canopy.py` again.
 
 ### Shutters, Doors and Twins — sizes that agree
 
