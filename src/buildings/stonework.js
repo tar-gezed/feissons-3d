@@ -252,7 +252,8 @@ export function renderedWall(line, { width, topAt, shade, foot = 0.35, material 
     const side = (d) => [p[0] + n[0] * s * d, p[1] + n[1] * s * d];
     return { left: side(1), right: side(-1), top, low, run };
   });
-  const face = (p, q, a, b, u0, u1) => batch.quad([p[0], a.low, p[1]], [q[0], b.low, q[1]], [q[0], b.top, q[1]], [p[0], a.top, p[1]], tone, [[u0, a.low], [u1, b.low], [u1, b.top], [u0, a.top]]);
+  // Turned outwards: the shadows of the light profiles are read along the normal, a face turned inwards stays in the shade.
+  const face = (p, q, a, b, u0, u1) => batch.quad([q[0], b.low, q[1]], [p[0], a.low, p[1]], [p[0], a.top, p[1]], [q[0], b.top, q[1]], tone, [[u1, b.low], [u0, a.low], [u0, a.top], [u1, b.top]]);
   for (let k = 1; k < cuts.length; k++) {
     const [a, b] = [cuts[k - 1], cuts[k]];
     face(b.left, a.left, b, a, -b.run, -a.run);
