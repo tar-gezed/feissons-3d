@@ -19,8 +19,9 @@ import { addCellarRuin } from "./cellarRuin.js";
 import { addChapels } from "./chapels.js";
 import { addCivicCampus } from "./civic.js";
 import { addVillageHall } from "./villageHall.js";
+import { addBelvedere } from "./belvedere.js";
 import { addWayside } from "./wayside.js";
-import { basin, crossPlatform, cupuleSign } from "./heritage.js";
+import { basin, cupuleSign } from "./heritage.js";
 import { addCoveredBasins } from "./coveredBasins.js";
 import { addGardenFences } from "./fences.js";
 import { addLodgingFronts } from "./lodging.js";
@@ -365,7 +366,7 @@ export function addFixtures(sites, ctx = null) {
   // Hollyhocks at the end of their season above it, dry iris behind them (_gWUoN, J2ej4F).
   flowerBed("hollyhock", [[-77.3, 229.5], [-76.6, 228.9, 0.85]], [0xb05a92, 0xd08ab4]);
   flowerBed("dry", [[-79.2, 228.4, 1.5], [-79.6, 228.0, 1.7], [-79.0, 227.9, 1.4]], [0xffffff, 0xffffff]);
-  crossPlatform(ctx);
+  addBelvedere();
   cupuleSign(ctx);
   // Basins of the survey that another function draws from photos.
   addVirageBasin();

@@ -896,6 +896,39 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       normalMaps: "if(gNear>0.)normal=normalize(normal+(viewMatrix*vec4(gStone.x,0.,gStone.y,0.)).xyz*1.1*gNear);",
     }
   );
+  // Trodden sand of the belvedere: fine grain, small stones scattered in it and pressed level.
+  const sandGround = physical(
+    { roughness: 0.98, vertexColors: true, side: T.FrontSide },
+    {
+      key: "trodden sand",
+      uniforms: detailUniform,
+      declarations: `${detailSampler}
+      vec2 gLean=vec2(0.);
+      vec3 gHash(vec2 c){vec3 q=fract(vec3(c.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}
+      // Stones of one size, one cell in 1/share: their cover and their tone.
+      vec2 gScatter(vec2 p,float share){
+        float near=1.-smoothstep(.35,1.,max(length(dFdx(p)),length(dFdy(p))));
+        vec2 cell=floor(p),f=p-cell,found=vec2(0.);
+        if(near>0.)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+          vec3 h=gHash(cell+vec2(i,j));if(h.z>share)continue;
+          vec2 d=f-vec2(i,j)-h.xy;float a=h.x*6.28;d=mat2(cos(a),-sin(a),sin(a),cos(a))*d;d.y*=1.2+h.y;d+=.10*sin(d.yx*11.+h.xy*9.);
+          float r=.26+.2*h.y,k=smoothstep(r,r*.72,length(d));
+          if(k>found.x){found=vec2(k,fract(h.z*37.7/share));gLean=d/r*k*near*.55;}
+        }
+        return found*vec2(near,1.);
+      }`,
+      fragment: `vec2 gAt=vWorld.xz;
+      float gFine=texture2D(uGroundDetail,gAt*2.3).b-.5,gWide=texture2D(uGroundDetail,gAt*.17).b-.5,gDust=texture2D(uGroundDetail,gAt*.61+.3).b-.5;
+      vec3 gSand=vec3(1.+gFine*.62+gDust*.34+gWide*.5)*mix(vec3(1.03,1.,.95),vec3(.97,1.,1.04),smoothstep(-.2,.2,gDust));
+      for(int k=0;k<3;k++){
+        float gSize=k==0?165.:k==1?70.:26.;
+        vec2 gStone=gScatter(gAt*gSize+float(k)*17.3,k==0?.75:k==1?.34:.10);
+        gSand=mix(gSand*(1.-.35*smoothstep(0.,.5,gStone.x)*(1.-gStone.x)),mix(vec3(.72,.68,.62),vec3(1.34,1.33,1.30),gStone.y),gStone.x*(k==0?.6:.9));
+      }
+      diffuseColor.rgb*=.40*gSand;`,
+      normalMaps: "normal=normalize(normal+(viewMatrix*vec4(gLean.x,0.,gLean.y,0.)).xyz);",
+    }
+  );
   const hedgeConfig = quality.groundLayers
     ? {
         key: "clipped hedge foliage layers",
@@ -943,6 +976,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     sandstone: mapped("sandstone", 0xffffff, 0.35, 1.0),
     asphaltGround,
     gravelGround,
+    sandGround,
     glass: alpineMaterial(
       T.MeshPhysicalMaterial,
       {

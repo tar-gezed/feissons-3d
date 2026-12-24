@@ -59,6 +59,7 @@ import {
   WIDE_REGION,
 } from "./world/lighting.js";
 import { captureEnvironment } from "./world/environment.js";
+import { loadOrientationTable } from "./buildings/landmarks/belvedere.js";
 import { createCupuleStone } from "./buildings/cupuleStone.js";
 import { addTransport } from "./world/transport.js";
 import { updateBearing, setupGeographicLabels } from "./world/labels.js";
@@ -400,6 +401,7 @@ async function init() {
       materials({ anisotropy, groundDetail, roadDetailUniforms, renderer }),
       createCupuleStone({ geo, grid: terrainGrids.get("stone"), quality, anisotropy }).then(async (made) => [made, await createLeafLitter({ stone: made, quality, anisotropy })]),
       loadFlowers({ anisotropy, renderer, plantModels }),
+      loadOrientationTable({ quality, anisotropy }),
       treeSystem.ensureFoliageAssets(),
     ]);
     foliage.add(litter);
@@ -516,7 +518,7 @@ async function init() {
     for (const { key, batch, geometry } of builtEntries) {
       if (key === "plantSky") continue;
       await slice();
-      const shadow = !["water", "basin", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass", "leafCards"].includes(key);
+      const shadow = !["water", "basin", "asphaltGround", "gravelGround", "sandGround", "asphalt", "dirt", "balustradeGlass", "leafCards"].includes(key);
       batch.commitGeometry(geometry, shadow, true);
     }
     for (const group of [architecture, groundCover]) {

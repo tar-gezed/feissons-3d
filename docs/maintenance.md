@@ -216,7 +216,9 @@ A terrain edit is either a strip (`{ width, feather, points: [[x, z, level]] }`)
 
 ### Heritage, Landmarks & Geographic Labels (`src/buildings/landmarks/`, `src/world/labels.js`)
 
-- Iconic landmarks are modularized under `src/buildings/landmarks/`: `church.js`, `chapels.js`, `civic.js`, `villardComplex.js`, `josephBarn.js`, `surveyHouse.js`, `lodging.js`, `roadside.js`, `heritage.js` (Croix de Feissons, Pierre à Cupules, covered basins, oven), and `houses.js`.
+- Iconic landmarks are modularized under `src/buildings/landmarks/`: `church.js`, `chapels.js`, `civic.js`, `villardComplex.js`, `josephBarn.js`, `surveyHouse.js`, `lodging.js`, `roadside.js`, `heritage.js` (covered basins, oven, sign of the cupule stone), `belvedere.js` (Croix de Feissons, its orientation table and guard), and `houses.js`. The Pierre à Cupules is `src/buildings/cupuleStone.js`.
+- Pictures drawn offline for them: `python scripts/bake_cupules.py` (relief and skin of the stone) and `python scripts/bake_orientation_table.py` (enamelled plate, its panorama and map computed from the terrain model). Run them again only when their script or the relief changes.
+- Chain-link or crimped mesh: `wireMesh()` (`src/buildings/wireMesh.js`), one ribbon whose wires are computed per pixel. Ground laid inside an outline: `groundPolygon()`.
 - To add or adjust geographic toponyms (`places` and `peaks`), update `toponyms` in `assets/data/metadata.json`; `setupGeographicLabels()` (`src/world/labels.js`) projects coordinates onto `#geographic-labels` with terrain line-of-sight occlusion (`terrainVisible()`).
 
 ## Tuning Performance

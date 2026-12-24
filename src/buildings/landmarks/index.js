@@ -10,8 +10,6 @@ export { addJosephBarn, addSaintJosephBarnFront } from "./josephBarn.js";
 export { highlightedHouseId, addSurveyHouse } from "./surveyHouse.js";
 export { lodgingIds, lodgingById, addLodgingFronts } from "./lodging.js";
 export {
-  makeCrossFence,
-  crossPlatform,
   cupuleSign,
   coveredBasins,
   addVillardWoodShed,

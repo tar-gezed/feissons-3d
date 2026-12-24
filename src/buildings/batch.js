@@ -2,7 +2,7 @@ import * as T from "three";
 import { dropArray } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 
-export const groundCoverBatches = new Set(["asphaltGround", "gravelGround", "asphalt", "dirt"]);
+export const groundCoverBatches = new Set(["asphaltGround", "gravelGround", "sandGround", "asphalt", "dirt"]);
 
 // Static geometry: compute the culling sphere now, and on phones drop the JavaScript copy of each
 // buffer once it has been uploaded (quality.releaseCpuCopies).

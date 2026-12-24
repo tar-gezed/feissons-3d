@@ -565,43 +565,50 @@ export function polygonSurface(points, batch, shade, height, downward = false) {
   }
 }
 
+/** Part of an outline between two lines across one axis (0: x, 1: z). */
+function slice(points, axis, from, to) {
+  for (const [limit, sign] of [[from, 1], [to, -1]]) {
+    const kept = [];
+    points.forEach((p, i) => {
+      const q = points[(i + 1) % points.length];
+      const a = (p[axis] - limit) * sign;
+      const b = (q[axis] - limit) * sign;
+      if (a >= 0) kept.push(p);
+      if (a >= 0 !== b >= 0) {
+        const cut = [mix(p[0], q[0], a / (a - b)), mix(p[1], q[1], a / (a - b))];
+        cut[axis] = limit;
+        kept.push(cut);
+      }
+    });
+    points = kept;
+  }
+  return points;
+}
+
+/**
+ * Surface laid on the ground inside an outline. It is cut by a square lattice, `maxSpan` from corner to corner: thin
+ * triangles across the whole outline would turn each millimetre of relief into a ridge.
+ */
 export function groundPolygon(points, batch, shade, offset, maxSpan = 0.48) {
   const { ground } = assertBound();
-  const shape = points.map(([x, z]) => new T.Vector2(x, z));
-  const middle = (a, b) => [mix(a[0], b[0], 0.5), mix(a[1], b[1], 0.5)];
-  const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  const liftedCache = new Map();
-  const lifted = ([x, z]) => {
-    let byZ = liftedCache.get(x);
-    if (byZ) {
-      const hit = byZ.get(z);
-      if (hit) return hit;
-    } else {
-      byZ = new Map();
-      liftedCache.set(x, byZ);
-    }
-    const pt = [x, ground(x, z) + offset, z];
-    byZ.set(z, pt);
-    return pt;
+  const step = maxSpan * Math.SQRT1_2;
+  const lifted = ([x, z]) => [x, ground(x, z) + offset, z];
+  const uv = (p) => [p[0] * 0.68, p[1] * 0.68];
+  const cells = (outline, axis) => {
+    const along = outline.map((p) => p[axis]);
+    const parts = [];
+    for (let k = Math.floor(Math.min(...along) / step); k * step < Math.max(...along); k++) parts.push(slice(outline, axis, k * step, (k + 1) * step));
+    return parts.filter((part) => part.length > 2);
   };
-  function draw(a, b, c) {
-    if (Math.max(length(a, b), length(b, c), length(c, a)) <= maxSpan) {
-      topTri(batch, lifted(a), lifted(b), lifted(c), shade, [
-        a.map((k) => k * 0.68),
-        b.map((k) => k * 0.68),
-        c.map((k) => k * 0.68),
-      ]);
-      return;
+  for (const row of cells(points, 1)) {
+    for (const cell of cells(row, 0)) {
+      const faces = T.ShapeUtils.triangulateShape(cell.map(([x, z]) => new T.Vector2(x, z)), []);
+      for (const [a, b, c] of faces.map((face) => face.map((i) => cell[i]))) {
+        if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-6) continue;
+        topTri(batch, lifted(a), lifted(b), lifted(c), shade, [uv(a), uv(b), uv(c)]);
+      }
     }
-    const ab = middle(a, b);
-    const bc = middle(b, c);
-    const ca = middle(c, a);
-    draw(a, ab, ca);
-    draw(ab, b, bc);
-    draw(ca, bc, c);
-    draw(ab, bc, ca);
   }
-  for (const [a, b, c] of T.ShapeUtils.triangulateShape(shape, [])) draw(points[a], points[b], points[c]);
 }
 
 export function benchAt(x, z, yaw, y) {
