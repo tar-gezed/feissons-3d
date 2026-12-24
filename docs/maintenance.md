@@ -16,7 +16,7 @@ npm run audit:assets # Verify dist/ disk <= 100 MB, GH Pages wire <= 56 MB & ass
 python tools/review/check_all.py --bake   # Everything to pass before a commit, bakes included (see below)
 ```
 
-`vite.config.js` reads `VITE_BASE` (defaulting to `"./"` for portable relative `./chunks/...` output in `dist/index.html`), injects `__METADATA_HASH__` (10-char SHA-256 of `assets/data/metadata.json`) so all runtime asset fetches carry `?v=<hash>` cache-busting query parameters, and keeps `dist/` lean on disk (~11.6 MB) with `.bin.gz` payloads decoded natively via `DecompressionStream('gzip')`. Set `VITE_PRECOMPRESS=1` if you also need `.gz`/`.br` sidecar files for custom static servers.
+`vite.config.js` reads `VITE_BASE` (defaulting to `"./"` for portable relative `./chunks/...` output in `dist/index.html`), injects `__METADATA_HASH__` (10-char SHA-256 of `assets/data/metadata.json`) so all runtime asset fetches carry `?v=<hash>` cache-busting query parameters, and keeps `dist/` on disk about 80 MB, of which a phone downloads only its own part, with `.bin.gz` payloads decoded natively via `DecompressionStream('gzip')`. Set `VITE_PRECOMPRESS=1` if you also need `.gz`/`.br` sidecar files for custom static servers.
 
 ## GitHub Pages Deployment
 
@@ -63,6 +63,26 @@ Remove-Item $tmp.FullName -Recurse -Force
 - **Ground Cover & Tiling:** Flat ground-level aprons/slabs must target a batch listed in `groundCoverBatches` (`asphaltGround`, `gravelGround`, `asphalt`, `dirt`) or be raised above terrain, because `landscape` (`renderOrder = 1`) renders after `architecture` (`renderOrder = 0`). Large batches (> `32768` triangles) are automatically partitioned into spatial quadtree leaves by `splitIntoTiles()`.
 - **Near vs Context Split (`src/buildings/builder.js`):** `assets/data/buildings.bin.gz` stores `176` `near=1` detailed village buildings before `8,453` `near=0` context buildings (`createContextBuildingSystem`). Context buildings are gated by `quality.contextBuildingsEnabled`, `contextBuildingsDistance`, and `contextBuildingsShadow`.
 - **Sector Facades (`src/buildings/facades/`):** Per-building wall splits, materials, and fixtures live in `streetFacadesData.js`, `couvent.js`, `villageCore.js`, `villard.js`, and shared helpers in `helpers.js` + `primitives.js` (`box`, `ball`, `beam`, `topTri`, `bottomTri`, `facadePanel`, `fixtureBox`, `windowFrame`, `balcony`, `fittedBalcony`).
+
+### Redrawing a House From Its Photographs
+
+A house whose photographs differ too much from `streetFacadesData.js` gets its own module in `src/buildings/landmarks/`, with the levels of its yard in `src/world/`. Good examples: `saletteRow.js` + `saletteLane.js` + `saletteRoofs.js`, `cartPorch.js`, `oldBarn.js`, `basinHouse.js`.
+
+1. **Measure.** Roofs, eaves and ground from the IGN LiDAR HD, plan from the PCRS picture, façades from the street panoramas. Solve the position of the panoramas together with the LiDAR eaves and the ground at the foot of the walls: a solution from the panoramas alone was 0.6 to 0.7 m too low twice.
+2. **Draw.** `planSides(at, { across, along })` gives `south/north/east/west(v)`, each with `panel(material, a, b, low, high, shade, holes, cuts)` and `put()`. `low` and `high` may be functions; they are only read at the ends and at `cuts`. A `solid` hole has no back: draw the door, the glazing or a rear wall, or one sees through the house.
+3. **Wire it.** In `builder.js`: `if (fid === …) { landmarks.addX(); continue; }`; then delete the old entry, its `case`, its insets and its roof tints. Buildings unknown to the IGN go in `addWayside()`.
+4. **Ground.** Edits and fine patches are spread into `terrainMath.js`. The box of a patch sits on lines of 2 m, never on the edge of a survey grid nor over another patch. A later edit wins; `feather: 0` switches an edit off (use `0.01`).
+5. **Check** as above, bake, then `python tools/foliage/survey_canopy.py` when a building or a yard is new.
+
+Traps met on the way:
+
+- **Winding:** quads turn counter-clockwise seen from outside. `removeCoveredFaces()` drops a face whose neighbour of the same direction stands 1.5 mm to 8.5 cm in front of it, so a panel drawn inside out disappears.
+- **Colours are not what the photograph shows:** `timber` comes out darker and redder than its hex, undersides nearly black (take light tones); sunlit `paint` comes out paler; `iron` is almost black; `slate` is folded steel sheet, `rock`/`stone` are for stone slabs. `stone` turns any face more than 0.3 m high into rubble masonry.
+- **Roofs:** a roof whose first piece is `tiles` is drawn whole in tiles by `addReconstructedRoof`: call `roofing()` once per covering. One flat ridge cap, never two half plates sunk in the slopes.
+- **Glass:** coordinates within 0..1 draw a room behind the pane and, at random, net curtains; roof windows use 2..3, and a clearly blue pane never has curtains. Both triangles of a pane share one mapping.
+- **Louvred shutters:** `closedShutters` and `openShutters` take `louvres: true`. **Paving:** `crazyPaving(outline, level | level(x, z), …)` accepts a slope.
+- **`beam(…, round)`:** with `round` the size is a radius, without it a width.
+- The review tools recognise materials by `customProgramCacheKey()`: when a key changes, align `floating_stacks.js`, `plants_in_buildings.js` and `check_walls.py`.
 
 ### Clean Buildings — MANDATORY CHECK
 
