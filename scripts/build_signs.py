@@ -269,6 +269,14 @@ def _(pen):
     no_parking(pen, 0.3, 0.3, 0.297)
 
 
+@board("roofForbidden", 0.54, 0.54, 520)
+def _(pen):
+    for part, shade in ((1, "#cfcfcb"), (0.965, "#c0242b"), (0.70, "#ecece7")):
+        pen.disc(0.27, 0.27, 0.266 * part, shade)
+    for y, words in ((0.2, "ACCÈS"), (0.27, "AU TOIT"), (0.34, "INTERDIT")):
+        pen.text(0.27, y, words, "arialbold", 0.054, "#26272b")
+
+
 def no_parking(pen, x, y, r):
     for part, shade in ((1, "#d9d9d6"), (0.965, "#c0242b"), (0.765, "#1c4f9f")):
         pen.disc(x, y, r * part, shade)

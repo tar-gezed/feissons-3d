@@ -39,9 +39,11 @@
   vec2 clump = swardClump(xz);
   // The grass is highest along the roads, tracks and thickets, where the baked cover, averaged over a metre or two,
   // falls. The lawns of the owner's house are cut, up to their edges; the slope
-  // round the chapel of La Salette and the strip between the church and the presbytery are kept short.
+  // round the chapel of La Salette and the strip between the church and the presbytery are kept short,
+  // the lawn of the village hall is mown.
   float away = smoothstep(26., 36., distance(xz, vec2(-62., 197.))) * mix(.55, 1., smoothstep(8., 19., distance(xz, vec2(-43., -519.))))
-    * mix(.12, 1., smoothstep(10., 14., distance(xz, vec2(269., 86.5))));
+    * mix(.12, 1., smoothstep(10., 14., distance(xz, vec2(269., 86.5))))
+    * mix(.10, 1., smoothstep(14., 17., distance(xz, vec2(248.5, 33.5))));
   float verge = smoothstep(.97, .74, textureLod(uGrassAlbedo, uv, 3.6).a) * away;
   float height = GRASS_HEIGHT * mix(mix(.17, .80, h0 * h0), mix(.24, .86, h0), verge) * (gathered ? mix(.70, 1.35, tuftLook.x) : .85);
   height = mix(mix(.045, .085, h0), height, away) * mix(.62, 1.32, clump.x) * mix(.75, 1., amount) * grown;

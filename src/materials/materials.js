@@ -1038,9 +1038,22 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     paintThin: physical({ color: 0xffffff, roughness: 0.68, metalness: 0, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }),
     iron: solid(0xffffff, 0.53, 0.68),
     chrome: solid(0xffffff, 0.34, 0.63),
+    // Extensive green roof at the end of October: cushions of stonecrop turned rust and red, golden moss in drifts, bare substrate between.
     sedum: physical(
       { roughness: 0.98, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide },
-      {
+      quality.groundLayers ? {
+        key: "sedum roof layers",
+        uniforms: { uGroundLayers: groundLayersUniform },
+        declarations: surfaceDeclarations,
+        fragment: `${surfaceUV}
+vec4 dLeaf=texture(uGroundLayers,vec3(sUV*.83,3.)),dTuft=texture(uGroundLayers,vec3(sUV.yx*.41+.3,0.)),dWide=texture(uGroundLayers,vec3(sUV*.037+.6,1.)),dSpot=texture(uGroundLayers,vec3(sUV*.19,1.));
+float dGold=smoothstep(.42,.66,dWide.r*.55+dSpot.g*.35+dLeaf.r*.22),dRed=smoothstep(.45,.75,dSpot.b*.6+dLeaf.a*.4),dBare=smoothstep(.50,.24,dLeaf.a*.6+dSpot.r*.45);
+vec3 dTone=mix(mix(vec3(.178,.118,.084),vec3(.165,.074,.060),dRed),vec3(.250,.205,.080),dGold);
+dTone=mix(dTone,vec3(.200,.172,.148),dBare*.75);
+diffuseColor.rgb=dTone*mix(.42,1.30,dLeaf.a)*mix(.72,1.12,dTuft.b);
+sSlope=(dLeaf.gb-.5)*1.5+(dTuft.rg-.5).yx*.8;`,
+        normalMaps: surfaceNormal,
+      } : {
         key: "sedum roof",
         declarations: glslNoise,
         fragment: `vec2 p=vWorld.xz;

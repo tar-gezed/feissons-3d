@@ -264,6 +264,15 @@ function logBench(x, z, yaw, length = 2.4) {
   for (let k = 0; k < 4; k++) { const m = mix(a + 0.34, -a - 0.34, k / 3); trunk(p(m - 0.17, 0.16), p(m + 0.17, 0.54), 0.04, 0x7d6c57); trunk(p(m + 0.17, 0.16), p(m - 0.17, 0.54), 0.04, 0x7d6c57); }
 }
 
+/** Low rail that keeps the cars off the lawn of the village hall: half a log on three posts, thin crossed boards, two sleepers at the foot (F1sfrJ). */
+function plankRail(x, z, yaw, length) {
+  const { ground } = getBuildingContext(), [c, s] = [Math.cos(yaw), -Math.sin(yaw)], y = (t) => ground(x + c * t, z + s * t), half = length / 2, slope = (y(half) - y(-half)) / length, p = (t, h, d = 0) => [x + c * t - s * d, y(0) + slope * t + h, z + s * t + c * d], wood = 0x9a8a76;
+  for (const [d, h, w] of [[0, 0.05, 0.2], [0.02, 0.2, 0.15]]) lath("timber", p(-half, h, d), p(half, h, d), w, 0.15, wood);
+  lath("timber", p(-half, 0.62), p(half, 0.62), 0.2, 0.1, 0xa89a86);
+  for (const t of [-half + 0.14, 0, half - 0.14]) lath("timber", p(t, 0.27), p(t, 0.57), 0.13, 0.1, 0x8b7a66);
+  for (const [a, b] of [[-half + 0.21, -0.07], [0.07, half - 0.21]]) for (const [k, [h, i]] of [[0.3, 0.55], [0.55, 0.3]].entries()) lath("timber", p(a, h, 0.012 - 0.024 * k), p(b, i, 0.012 - 0.024 * k), 0.02, 0.07, 0x7d6c57);
+}
+
 /** Table of thick boards and its two benches in one frame. */
 export function picnicTable(x, z, yaw) {
   const { ground } = getBuildingContext(), y = ground(x, z), wood = 0x9b968c, c = Math.cos(yaw), s = -Math.sin(yaw), p = (t, d) => [x + c * t - s * d, z + s * t + c * d];
@@ -292,7 +301,7 @@ function lanes() {
   logBench(256.3, 50.62, 0.4);
   logBench(260.85, 48.75, 0.4);
   logBench(295.0, 71.75, -0.82, 2.3);
-  logBench(244.5, 25.05, -0.66, 2.7);
+  plankRail(242.5, 21.3, 0.24, 2.15);
   picnicTable(252.1, 48.3, -0.94);
   picnicTable(254.3, 47.0, -0.94);
 
