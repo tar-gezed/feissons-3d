@@ -1,0 +1,119 @@
+// One blade of grass from its number alone (gl_VertexID): no vertex attributes. The object's matrix places its sector.
+{
+#ifdef GRASS_NEAR
+  int bladeId = gl_VertexID / 7, corner = gl_VertexID % 7;
+  vec2 aVert = vec2(corner == 6 ? 0. : float(corner & 1) * 2. - 1., float(corner / 2) / 3.);
+#else
+  int bladeId = gl_VertexID / 3, corner = gl_VertexID % 3;
+  vec2 aVert = corner == 2 ? vec2(0., 1.) : vec2(float(corner) * 2. - 1., 0.);
+#endif
+  vec2 origin = modelMatrix[3].xz;
+  uvec2 sector = uvec2(ivec2(round(origin / GRASS_SECTOR)) + 4096);
+  uint salt = sector.x * 8192u + sector.y;
+  vec3 r0 = grassRandom(uvec3(uint(bladeId), salt, 1u)), r1 = grassRandom(uvec3(uint(bladeId), salt, 2u));
+  // Most blades gather in tufts, whose height, tone and lean they share; the others fill in between.
+  uint tuftId = uint(r1.x * GRASS_SECTOR * GRASS_SECTOR * 7.);
+  vec3 tuft = grassRandom(uvec3(tuftId, salt, 3u)), tuftLook = grassRandom(uvec3(tuftId, salt, 4u));
+  bool gathered = r1.y < .72;
+  float around = r0.y * 6.2832;
+  vec2 outward = vec2(cos(around), sin(around));
+  vec2 local = gathered ? tuft.xy * GRASS_SECTOR + outward * sqrt(r0.x) * .15 : r0.xy * GRASS_SECTOR;
+  vec2 xz = origin + local;
+  float h0 = r0.z, h1 = r1.z, h2 = fract(r1.y * 41.7);
+  float dist = distance(xz, cameraPosition.xz);
+  // Blades kept: all up to GRASS_FULL metres, then as 1/distance. A blade fades in and out by its height.
+  float density = min(1., GRASS_FULL / max(dist, .01)), rank = (float(bladeId) + .5) / GRASS_COUNT;
+  float keep = clamp((density - rank) / (density * .25), 0., 1.) * uGrassShown;
+  float radial = 1. - smoothstep(GRASS_RADIUS * .72, GRASS_RADIUS, dist);
+  // Bake lookups: ground colour and cover, height and normal, blockers.
+  vec2 uv = vec2(xz.x - uGrassBake.x, uGrassBake.y + uGrassBake.z - xz.y) / uGrassBake.z;
+  vec4 albedo = textureLod(uGrassAlbedo, uv, 0.);
+  vec4 surface = textureLod(uGrassHeight, uv, 0.);
+  vec4 blocker = textureLod(uGrassBlock, vec2(1. - uv.x, uv.y), 0.);
+  float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
+  float free = 1. - blocker.g * step(blocker.r, surface.r + GRASS_BLOCK_HEIGHT);
+  // The baked cover is the share of blades kept: full in meadows, thinner on the forest floor and
+  // at the road edges, none on roads, rock or snow.
+  float amount = albedo.a;
+  float grown = step(fract(h1 * 17.3), amount) * smoothstep(.12, .3, amount) * step(.99, surface.a) * free * inside * keep * radial;
+  vec2 clump = swardClump(xz);
+  // The grass is highest along the roads, tracks and thickets, where the baked cover, averaged over a metre or two,
+  // falls. The lawns of the owner's house are cut, up to their edges.
+  float away = smoothstep(26., 36., distance(xz, vec2(-62., 197.)));
+  float verge = smoothstep(.97, .74, textureLod(uGrassAlbedo, uv, 3.6).a) * away;
+  float height = GRASS_HEIGHT * mix(mix(.17, .80, h0 * h0), mix(.26, 1., h0), verge) * (gathered ? mix(.70, 1.35, tuftLook.x) : .85);
+  height = mix(mix(.045, .085, h0), height, away) * mix(.62, 1.32, clump.x) * mix(.75, 1., amount) * grown;
+  // Unmown patches: tall straw-coloured stems above the green, as along the lanes in October.
+  vec2 patchP = xz * .19, patchI = floor(patchP), patchF = smoothstep(0., 1., fract(patchP));
+  float wild = mix(mix(gHash(patchI), gHash(patchI + vec2(1., 0.)), patchF.x), mix(gHash(patchI + vec2(0., 1.)), gHash(patchI + 1.), patchF.x), patchF.y);
+  wild = max(smoothstep(.80, .96, wild), smoothstep(.55, .85, wild) * verge) * away;
+  float stem = wild * step(.48, h2);
+  height += stem * (.10 + .18 * h1) * grown;
+  // Fewer blades far away, but wider: about two pixels each, so that the meadow keeps its grain to the end.
+  float width = mix(.0065, .0120, h1) * pow(max(1., dist / GRASS_FULL), .72);
+  float facing = h1 * 40.;
+  vec2 side = vec2(cos(facing), sin(facing));
+  // Far blades turn towards the eye: seen on edge, they would vanish between two pixels.
+  vec2 seen = normalize(xz - cameraPosition.xz + 1e-3);
+  float far = smoothstep(12., 26., dist);
+  side = normalize(mix(side, vec2(-seen.y, seen.x) * (dot(side, vec2(-seen.y, seen.x)) < 0. ? -1. : 1.), far * .75) + 1e-4);
+  vec2 lean = (gathered ? outward * .30 + (tuftLook.yz - .5) * .7 : vec2(-side.y, side.x) * (h2 - .5) * .9);
+  // Wind: a slow gust front crossing the meadow and a quicker flutter per blade. The far blades stand still: the
+  // temporal anti-aliasing can settle on them.
+  vec2 windDir = normalize(vec2(.83, .55));
+  float gust = sin(dot(xz, windDir) * .11 - uGrassTime * 1.3) * .5 + .5;
+  float flutter = sin(uGrassTime * (2.3 + h0 * 1.4) + h1 * 40.);
+  vec2 bend = lean + windDir * mix(gust * gust * .55 + .08 + flutter * (.05 + gust * .1), .24, far);
+  float t = aVert.y, bendT = t * t;
+  vec3 terrainN = normalize(vec3(surface.g, sqrt(max(.04, 1. - dot(surface.gb, surface.gb))), surface.b));
+  vec3 root = vec3(xz.x, surface.r + uGrassBake.w - .02, xz.y), at;
+  // Broad at the foot and curved close by, a plain triangle far away: the two meshes meet unseen.
+  float taper = mix((1. - t * t * .75) * step(t, .99), (1. - t) * 1.35, far);
+  at = root + vec3(side * aVert.x * width * taper, 0.).xzy + vec3(bend * mix(bendT, t, far) * height, 0.).xzy
+    + vec3(0., height * t * (1. - .35 * dot(bend, bend) * bendT), 0.);
+  float leafy = 0., fallen = 0., ownTone = 0.;
+#ifdef GRASS_NEAR
+  // Dandelions, plantains, clover: the blades of some 15 cm cells become the broad leaves of one plant.
+  vec2 cell = floor(xz / .15), along = vec2(-side.y, side.x);
+  float c0 = gHash(cell * 1.9 + .7), c1 = gHash(cell * 2.3 + 5.1);
+  ownTone = gHash(cell + 9.3);
+  leafy = step(1. - mix(.05 + .14 * smoothstep(.40, .80, clump.y), .30, verge), c0) * (1. - stem) * step(dist, 20.);
+  // Dead leaves lying in the sward, in drifts and along the edges.
+  float drift = smoothstep(.46, .80, scNoise(xz * .11 + 3.1)) * away;
+  fallen = step(1. - (.004 + .025 * drift + .04 * verge * (.3 + drift)), fract(h2 * 23.1 + h0)) * step(dist, 20.);
+  leafy *= 1. - fallen;
+  float oval = t < .1 ? .22 : t < .5 ? 1. : t < .9 ? .82 : 0., shrink = (1. - smoothstep(14., 20., dist)) * step(1e-4, height);
+  if (leafy > .5) {
+    float size = (.030 + .035 * c1 + .035 * verge) * (.65 + .7 * h2) * shrink;
+    vec2 heart = ((cell + .5 + (c1 - .5) * .5) * .15 - xz) * .85 + along * .012;
+    float rise = mix(.25, 1.1, h0) + .4 * verge * h0;
+    at = root + vec3(heart.x, .03 - dot(heart, terrainN.xz) / terrainN.y, heart.y) * shrink
+      + vec3(side * aVert.x * size * mix(.17, .26, c1) * oval, 0.).xzy
+      + vec3(along * t * size * cos(rise), 0.).xzy
+      + vec3(0., t * size * (sin(rise) + .30 * (1. - t)) - dot(along, terrainN.xz) / terrainN.y * t * size * cos(rise), 0.);
+  } else if (fallen > .5) {
+    float size = mix(.028, .048, h1) * shrink;
+    at = root + vec3(0., .05 + .04 * h0 + (t - .5) * (h2 - .5) * size, 0.)
+      + vec3(side * aVert.x * size * .30 * oval + along * (t - .5) * size, 0.).xzy;
+  }
+#endif
+  transformed = at - modelMatrix[3].xyz;
+  // Normal: the ground's, tilted towards each face of the blade for some roundness.
+  vec3 bladeN = normalize(vec3(-side.y, 0., side.x));
+  vNormal = normalize(normalMatrix * normalize(terrainN + bladeN * aVert.x * .35 * (1. - far) + vec3(bend.x, 0., bend.y) * .3 * (1. - fallen)));
+  // Colour of the ground under the blade, greener than the thatch it averages in; tufts differ, some dry and pale.
+  vec3 green = mix(albedo.rgb, vec3(.092, .108, .034), verge * .55);
+  float dry = smoothstep(.72 - .30 * clump.y, 1., gathered ? tuftLook.z : h2) * .55;
+  vGrassColor = green * vec3(1.02, 1.30, .68) * (.76 + .40 * h0) * mix(vec3(1.), vec3(1.60, 1.24, 1.05), dry)
+    * mix(.74, 1.12, clump.x) * (gathered ? mix(.80, 1.18, tuftLook.y) : .95)
+    * mix(vec3(.78, 1.05, .74), vec3(1.08, 1.04, .96), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
+  vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * .75);
+  if (leafy > .5) vGrassColor = green * mix(vec3(.62, 1.02, .38), vec3(1.0, 1.36, .54), ownTone) * (.66 + .60 * h2);
+  if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1);
+  // A far blade stands for ten: their tones average out, or the slopes across the valley would sparkle.
+  vGrassColor = mix(vGrassColor, albedo.rgb * vec3(1.0, 1.16, .80) * mix(.86, 1.06, clump.x), smoothstep(18., 60., dist) * .72 * (1. - stem));
+  // The last metres melt into the ground.
+  float melt = 1. - radial;
+  vGrassColor = mix(vGrassColor, albedo.rgb * vec3(.92, .95, .90), melt);
+  vGrassT = max(mix(mix(t, .30 + .56 * t, smoothstep(18., 60., dist)), 1., melt), max(leafy * (.35 + .65 * t), fallen));
+}
