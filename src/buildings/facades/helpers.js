@@ -10,11 +10,29 @@ export function facadeWindow(e, f, y, w, h, wood = 0x715343, shutters = false) {
   windowFrame(e, e.len * f, y, w, h, wood, shutters);
 }
 
+/** Leaf of slats slanting in their frame, a rail across the middle. */
+function louvredLeaf(e, c, y, w, h, off, shade) {
+  const bar = 0.065, inner = w - 2 * bar, d = 0.05 + off;
+  for (const s of [-1, 1]) {
+    fixtureBox(e, "timber", c + (s * (w - bar - 0.012)) / 2, y, d, bar, h, 0.045, shade);
+    const middle = y + (s * h) / 4, n = Math.max(3, Math.round((h / 2 - bar) / 0.062)), pitch = (h / 2 - bar) / n;
+    for (let k = 0; k < n; k++) {
+      const at = middle + (k - (n - 1) / 2) * pitch;
+      beam("timber", e.at(c - inner / 2, at, d), e.at(c + inner / 2, at, d), 0.034, color(shade).multiplyScalar(0.88 + 0.16 * (((k * 7) % 5) / 4)), false, pitch * 0.8);
+    }
+  }
+  for (const v of [-0.5, 0, 0.5]) fixtureBox(e, "timber", c, y + v * (h - bar), d, inner, bar, 0.045, shade);
+}
+
 /** Plank shutters closed over a window, on their battens; a timber lintel and a sill if asked; `off` in front of the wall. */
-export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null, sill = null, panels = false, off = 0 } = {}) {
+export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null, sill = null, panels = false, louvres = false, off = 0 } = {}) {
   const leaf = w / leaves;
   for (let i = 0; i < leaves; i++) {
     const c = u - w / 2 + leaf * (i + 0.5);
+    if (louvres) {
+      louvredLeaf(e, c, y, leaf, h, off, shade);
+      continue;
+    }
     if (panels) {
       fixtureBox(e, "paint", c, y, 0.045, leaf - 0.02, h, 0.05, shade);
       for (const v of [-0.48, -0.17, 0.17, 0.48]) fixtureBox(e, "paint", c, y + h * v * 0.98, 0.085, leaf - 0.02, 0.07, 0.035, shade);
@@ -35,11 +53,11 @@ export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null
  * Leaves of the window from `a` to `b`, folded back on the wall. Closed, they cover it exactly: every leaf has the height of
  * the window and an equal share of its width. `sides`: "both", "left" or "right"; `fold`: leaves folded on each other per side.
  */
-export function openShutters(e, a, b, foot, top, shade, { sides = "both", fold = 1, gap = 0.02 } = {}) {
+export function openShutters(e, a, b, foot, top, shade, { sides = "both", fold = 1, gap = 0.02, louvres = false } = {}) {
   const both = sides === "both", leaf = (b - a) / (fold * (both ? 2 : 1));
   for (const s of both ? [-1, 1] : [sides === "left" ? -1 : 1]) {
     const c = (s < 0 ? a : b) + s * (gap + leaf / 2);
-    for (let k = 0; k < fold; k++) closedShutters(e, c, (foot + top) / 2, leaf, top - foot, shade, { leaves: 1, off: 0.085 * k });
+    for (let k = 0; k < fold; k++) closedShutters(e, c, (foot + top) / 2, leaf, top - foot, shade, { leaves: 1, off: 0.085 * k, louvres });
   }
 }
 

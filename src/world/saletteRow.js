@@ -20,6 +20,9 @@ export const PLINTH = [[2.3], [0.15, 28.95]];
 /** Paving, level along the back wall, falling to the lane, `TOE` being its lower edge. */
 export const TOE = -0.9, apron = (u) => (u > 2 ? COURT : COURT - 0.47 * (2 - u));
 
+/** Porch 47 across the lane: u towards the east from its low wall, t towards the north from the road; level of its floor. */
+export const porchAt = (u, t) => [-109.6 + 0.9986 * u - 0.0535 * t, -52.4 - 0.0535 * u - 0.9986 * t], PORCH_FLOOR = 71.0;
+
 const lane = (...points) => points.map((p) => laneAt(...p));
 
 export const saletteRowEdits = [
@@ -34,5 +37,7 @@ export const saletteRowEdits = [
   { area: lane([-0.3, 0.3], [0.5, 0.3], [0.5, 1.5], [-0.3, 1.5]), level: () => 70.75, feather: 0.15 },
   { area: lane([-0.3, 4.1], [0.6, 4.1], [0.6, 5.3], [-0.3, 5.3]), level: () => 71.62, feather: 0.15 },
   { area: lane([-0.3, 8.1], [0.5, 8.1], [0.5, 9.2], [-0.3, 9.2]), level: () => 72.25, feather: 0.15 },
+  // Concrete floor of the porch, level behind its low wall.
+  { area: [[-0.17, 0.17], [-0.17, 5.5], [-3.6, 5.5], [-5.2, 0.17]].map((p) => porchAt(...p)), level: () => PORCH_FLOOR, feather: 0.02 },
 ];
-export const saletteRowPatches = [["saletteRow", [-110, -88, -98, -50], 0.25]];
+export const saletteRowPatches = [["saletteRow", [-116, -88, -98, -50], 0.25]];

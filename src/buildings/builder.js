@@ -216,7 +216,7 @@ export async function addBuildings(ctx = null, list = null) {
         const masonry=typeof facade?.masonry==="function"?facade.masonry(e):facade?.masonry??(typeof street?.masonry==="function"?street.masonry(e,i):oldWall);
         const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;
         const limed=typeof street?.limed==="function"?street.limed(e,i):street?.limed;
-        const lowerMaterial=concreteBlock?"block":masonry?"stone":limed?"limed":aged?"aged":"plaster";
+        const lowerMaterial=concreteBlock?"block":masonry?"stone":street?.roughcast?.(e,i)?"roughcast":limed?"limed":aged?"aged":"plaster";
         const lowerColor=masonry||concreteBlock?stone:typeof facade?.wall==="function"?color(facade.wall(e)):street?.wallOf?color(street.wallOf(e)):plaster;
         const useScanWall=detailedScan&&!reconstructed&&!roofProfile&&j===0;
         const roofA=useScanWall?scan.wall[i]:a[2];

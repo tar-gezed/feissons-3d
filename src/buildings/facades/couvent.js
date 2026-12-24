@@ -1,13 +1,15 @@
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
+import { PORCH_FLOOR } from "../../world/saletteRow.js";
 import {
   beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, gutterEdge, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
 } from "../primitives.js";
 import { logPile } from "../logPile.js";
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
 import { addGardenCorner } from "../landmarks/gardenCorner.js";
-import { boardWall, closedShutters, createFacadeHelpers, glazedShutters } from "./helpers.js";
+import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, openShutters } from "./helpers.js";
 import { addBalconyHouse } from "../landmarks/balconyHouse.js";
+import { addCartPorch } from "../landmarks/cartPorch.js";
 import { addDoubleHouse } from "../landmarks/doubleHouse.js";
 import { addRoadShed } from "../landmarks/roadShed.js";
 import { addCouventGarage } from "../landmarks/couventGarage.js";
@@ -147,20 +149,25 @@ export function buildCouventFacade(model, _site, _ctx) {
     const { edges } = _site;
     const { window, door, chimney, metalRail } = _h;
     const east=edges[2],north=segment([-114.71,-47.59],[-105.55,-47.32],1),ne=north.len;
-    const win=0x987b62;
-    for(const [f,y,w,h] of [[.16,74.48,.66,1.04],[.50,73.89,.72,1.08],[.56,70.89,.57,.77],[.81,70.40,.60,.81]])
-      window(east,f,y,w,h,win,true);
+    // Louvred shutters open on their pale dressed surrounds.
+    const win=0x9c7355,louvred=(e,f,y,w,h,shade=win)=>{
+      const u=e.len*f;
+      window(e,f,y,w,h,shade);
+      openShutters(e,u-w/2-.02,u+w/2+.02,y-h/2,y+h/2,shade,{louvres:true});
+    };
+    for(const [f,y,w,h,shade] of [[.16,74.48,.66,1.04,0xb79a74],[.50,73.89,.72,1.08],[.56,70.89,.57,.77],[.81,70.40,.60,.81]])
+      louvred(east,f,y,w,h,shade);
     const [dx,,dz]=east.at(east.len*.22,0,.08);
     door(east,.22,ground(dx,dz)+.064,.88,2.03,0x9b8061);
     // e720PZ0n (2024): the louvred double door sits in a broad white dressed-stone surround.
     fixtureBox(east,"plaster",east.len*.22,ground(dx,dz)+1.13,.025,1.28,2.3,.05,0xf3f1ea);
     window(east,.26,76.64,.44,.56,0xb49778);
-    window(north,.34,74.43,.69,.98,win,true);
-    window(north,.62,74.50,.70,.99,win,true);
+    louvred(north,.34,74.43,.69,.98);
+    louvred(north,.62,74.50,.70,.99);
     openGlazing(north,ne*.63,76.69,.58,.91,0x9b7860);
     const down=east.len-.17;
     const [x,,z]=east.at(down,0,.11);
-    beam("zinc",east.at(down,75.41,.09),east.at(down,ground(x,z)+.085,.09),.065,0x918e82,true);
+    beam("paint",east.at(down,75.41,.09),east.at(down,ground(x,z)+.085,.09),.05,0x858a8c,true);
     const south=segment([-117.34,-39.53],[-102.06,-36.16],-1),w=south.len;
     const shade=0x9c5d3f,railTint=0x555951;
     const rails=(a,b,y,d)=>{
@@ -206,54 +213,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     break;
   }
   case 47: {
-    const { edges } = _site;
-    const { sheet } = _h;
-    const south=edges[0],east=edges[1],w=south.len,d=east.len;
-    const sand=0xb7ae9e,timber=0x8b775e;
-    const grade=(e,u)=>{
-      const [x,,z]=e.at(u,0,.07);
-      return ground(x,z);
-    };
-    const railBase=grade(south,w*.62);
-    const curb=.59;
-    for(const [e,l,start,end] of [[south,w,.26,w-.08],[east,d,.03,d*.54]]){
-      const hi=railBase+curb;
-      facadePanel(e,"stone",start,end,grade(e,start)-.17,grade(e,end)-.17,hi,hi,color(sand),.08);
-      facadePanel(e,"stone",end,start,grade(e,end)-.17,grade(e,start)-.17,hi,hi,color(sand),-.10);
-      sheet("stone",e.at(start,hi,.085),e.at(end,hi,.085),e.at(end,hi,-.11),e.at(start,hi,-.11),0xb8b0a1);
-      const top1=e===south?74.64:74.33,top2=e===south?74.44:74.25;
-      beam("timber",e.at(.12,top1,.06),e.at(l-.10,top2,.06),.179,timber);
-      for(const f of [.06,.46,.94]){
-        const u=l*f,y=mix(top1,top2,f);
-        beam("timber",e.at(u,grade(e,u)-.03,.045),e.at(u,y,.045),f===.46?.139:.176,timber);
-        const near=u+(f<.5?.78:-.78);
-        beam("timber",e.at(u,y-.63,.032),e.at(near,y+.04,.032),.141,0xa3917b);
-      }
-    }
-    const under=(e,u,d,headroom)=>{
-      const [x,,z]=e.at(u,0,d);
-      return [x,76.4074-.39906*(x+112)-.13568*(z+56)-headroom,z];
-    };
-    const a=south.at(.16,74.76,.025),b=south.at(w-.09,74.46,.025);
-    const c=east.at(d-.07,74.27,.02);
-    for(const f of [.12,.36,.65,.88]){
-      const u=mix(.22,w-.18,f);
-      beam("timber",under(south,u,.14,.18),under(south,u,-2.36,.18),.113,0x8a725c);
-    }
-    beam("zinc",b,c,.071,0xb1ada1,true);
-    const p=east.at(.02,0,.113);
-    const bottom=ground(p[0],p[2])+.083;
-    beam("zinc",east.at(.02,bottom,.12),east.at(.02,74.15,.12),.064,0x8e9288,true);
-    beam("zinc",east.at(.02,74.15,.12),under(east,.02,.39,.10),.066,0x8e9288,true);
-    for(let j=1;j<=4;j++){
-      const u=w*j/5;
-      beam("timber",south.at(u,74.55,.107),under(south,u,-1.78,.23),.117,0x9a8872);
-      beam("timber",south.at(u-.58,74.55,.08),under(south,u,-.06,.22),.101,0x99846c);
-    }
-    beam("timber",a,b,.145,0xa18b75);
-    const rear=east.at(d*.82,0,.062),y=ground(rear[0],rear[2]);
-    facadePanel(east,"stone",d*.66,d,y-.27,y-.29,74.59,74.57,color(0xaaa191),-.15);
-    beam("timber",east.at(d*.68,y-.09,.04),east.at(d*.69,74.57,.04),.178,0x927e67);
+    addCartPorch();
     break;
   }
   case 17: {
@@ -283,6 +243,9 @@ export function buildCouventFacade(model, _site, _ctx) {
     }
     fixtureBox(front,"stone",u,shutter-.86,.146,1.93,.145,.34,0xa9a295);
     window(front,.88,groundY+1.46,.50,.78,0x837360);
+    // Boarded door of the porch, in the rubble below the boards.
+    const porch=edges[15];
+    door(porch,.68,PORCH_FLOOR+.02,2.4,2.2,0xf0c08c);
     const west=segment([-122.3,-73.0],[-127.9,-57.3],-1),m=west.len;
     const vent=m*.085;
     fixtureBox(west,"timber",vent,78.26,.02,1.0,.72,.06,0x807364);
