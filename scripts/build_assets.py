@@ -3,8 +3,7 @@
 Deterministic, standalone generator reading transitional M1 payloads
 (`assets/data/{geography.json.gz,reconstructed-roofs.json.gz,orthophotos.json,road-detail.json}`),
 existing raster textures (`assets/textures/*.png`, `assets/textures/meadowTone.rg.gz`),
-and runtime procedural recipes (`src/core/utils.js`, `src/materials/materials.js`,
-`src/foliage/treeGeometry.js`) to produce:
+and runtime procedural recipes (`src/core/utils.js`, `src/materials/materials.js`) to produce:
 
   1. Binary terrain grids in `assets/terrain/*.bin.gz` (gzipped 2-plane `grad` codec):
      - Stage 1 priority: `terrain.{far,mid,core,village,surfaceVillage,surfaceCore,cross,stone,chapel,home,crossDetail}.bin.gz`
@@ -18,7 +17,6 @@ and runtime procedural recipes (`src/core/utils.js`, `src/materials/materials.js
      - `roofs.bin.gz`: 136 reconstructed roofs + 1 patch (`Float32` parity, 9 audit keys stripped)
      - `metadata.json`: compact runtime metadata, headers & SHA-256 `assetHashes`
   3. Pre-baked WebP textures in `assets/textures/*.webp`:
-     - 6 `foliage_{0,1,2}_{0,1}.webp` (1536x1024 RGBA via headless Playwright Chromium)
      - 10 `{type}_albedo.webp` (512x512 RGB via headless Playwright Chromium)
      - 10 `{type}_normal.webp` & 10 `{type}_roughness.webp` (512x512 `NoColorSpace`, lossless WebP, periodic)
      - 8 lossless WebP masks (`forestFar`, `ignRoadCore`, `ignRoadVillage`, `landMid`, `landCore`,
@@ -133,7 +131,6 @@ TREE_CANOPY_HEADER = {
 }
 
 # Tunable WebP quality knobs (masks are always lossless=True)
-FOLIAGE_WEBP_QUALITY = 85
 ALBEDO_WEBP_QUALITY = 87
 MEADOW_WEBP_QUALITY = 90
 
@@ -886,7 +883,6 @@ def build_metadata_json(
 def _extract_js_recipes() -> str:
     utils_src = (ROOT / "src" / "core" / "utils.js").read_text(encoding="utf-8")
     mats_src = (ROOT / "src" / "materials" / "materials.js").read_text(encoding="utf-8")
-    tree_src = (ROOT / "src" / "foliage" / "treeGeometry.js").read_text(encoding="utf-8")
     legacy_path = ROOT / "Feissons-sur-Salins.html"
     legacy_src = legacy_path.read_text(encoding="utf-8") if legacy_path.exists() else ""
 
@@ -950,13 +946,6 @@ def _extract_js_recipes() -> str:
     )
     assert n_tex == 1, "Failed to inject __stoneHeightDataUrl into canvasMap"
 
-    # Extract foliageAtlas from src/foliage/treeGeometry.js, falling back to Feissons-sur-Salins.html
-    m_fa = re.search(r"(?:export\s+)?async\s+function\s+foliageAtlas\(.*?\n\}", tree_src, re.S)
-    if not m_fa and legacy_src:
-        m_fa = re.search(r"^async\s+function\s+foliageAtlas\(.*?\n\}", legacy_src, re.M | re.S)
-    assert m_fa, "Could not locate foliageAtlas in src/foliage/treeGeometry.js or Feissons-sur-Salins.html"
-    fa_src = re.sub(r"^export\s+async\s+function\s+foliageAtlas", "async function foliageAtlas", m_fa.group(0))
-
     stub = """
     const anisotropy = (n) => n;
     const T = {
@@ -967,7 +956,7 @@ def _extract_js_recipes() -> str:
       Vector3: class { constructor(x,y,z) { this.x=x;this.y=y;this.z=z; } },
     };
     """
-    return "\n".join([stub, utils_clean, cm_instrumented, fa_src])
+    return "\n".join([stub, utils_clean, cm_instrumented])
 
 
 def _psnr_rgb(arr_a: np.ndarray, arr_b: np.ndarray) -> float:
@@ -1101,7 +1090,8 @@ ALPINE_BAKE_STAMP = ROOT / "scripts" / "alpine-bake-stamp.json"
 # The same, for the other light baked offline (relief shade, clouds, tree impostors): see stamp_light_bake.
 LIGHT_BAKE_STAMP = ROOT / "scripts" / "light-bake-stamp.json"
 M4A_HTTP_BUDGET_BYTES = 10 * 1024 * 1024  # Historical M4a Brotli ceiling (before .bin.gz on GH Pages)
-M5E_WIRE_BUDGET_BYTES = 56 * 1024 * 1024  # 56 MB GH Pages wire ceiling (gzip text + .bin.gz + WebP)
+# Download ceilings, by family of profiles: `groundLayers` (pc-ultra, pc-high, pc-mid), and the others (phones, weak computers).
+WIRE_BUDGETS = {"rich": 75 * 1024 * 1024, "light": 32 * 1024 * 1024}
 M5E_DISK_BUDGET_BYTES = 100 * 1024 * 1024  # 100 MB lean dist/ disk ceiling (no .br/.gz sidecar bloat)
 ASSET_HASH_LEN = 10
 
@@ -1160,7 +1150,9 @@ def refresh_metadata_hashes() -> bytes:
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     meta["assetHashes"] = compute_asset_hashes()
     encoded = json.dumps(meta, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
-    meta_path.write_bytes(encoded)
+    # Left alone when nothing changed: the dev server watches it, and may hold it for a moment.
+    if meta_path.read_bytes() != encoded:
+        meta_path.write_bytes(encoded)
     print(f"  metadata.json assetHashes updated: {len(meta['assetHashes'])} assets, hash={short_sha256(encoded)}")
     return encoded
 
@@ -1460,43 +1452,7 @@ def bake_textures_webp() -> None:
         page.set_content("<!doctype html><title>bake</title>")
         page.add_script_tag(content=js_lib)
 
-        # 1. Bake 6 foliage atlases (1536x1024 RGBA)
-        for ftype in (0, 1, 2):
-            for variant in (0, 1):
-                data_url = page.evaluate(
-                    """async ([t, v]) => {
-                        const tex = await foliageAtlas(t, v);
-                        return tex.image.toDataURL("image/png");
-                    }""",
-                    [ftype, variant],
-                )
-                png_bytes = base64.b64decode(data_url.split(",", 1)[1])
-                src_img = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
-                assert src_img.size == (1536, 1024)
-                src_arr = np.asarray(src_img)
-                # Dilate nearest opaque RGB into alpha==0 pixels to prevent dark mipmap fringes and improve WebP chroma
-                pad_arr = src_arr.copy()
-                opaque_px = src_arr[:, :, 3] > 0
-                _, nn_idx = distance_transform_edt(~opaque_px, return_indices=True)
-                pad_arr[~opaque_px, :3] = src_arr[nn_idx[0][~opaque_px], nn_idx[1][~opaque_px], :3]
-                out_path = TEX_DIR / f"foliage_{ftype}_{variant}.webp"
-                Image.fromarray(pad_arr, mode="RGBA").save(
-                    out_path, "WEBP", quality=FOLIAGE_WEBP_QUALITY, alpha_quality=100, method=6
-                )
-
-                dec_img = Image.open(out_path).convert("RGBA")
-                dec_arr = np.asarray(dec_img)
-                # Alpha IoU at alphaTest = 0.38 (~97/255)
-                src_mask = src_arr[:, :, 3] >= 97
-                dec_mask = dec_arr[:, :, 3] >= 97
-                iou = np.sum(src_mask & dec_mask) / max(1, np.sum(src_mask | dec_mask))
-                full_psnr = _psnr_rgb(pad_arr[:, :, :3], dec_arr[:, :, :3])
-                masked_psnr = _psnr_rgb(src_arr[src_mask][:, :3], dec_arr[src_mask][:, :3])
-                assert iou > 0.998, f"{out_path.name} alpha IoU too low: {iou:.5f}"
-                assert masked_psnr > 32.5, f"{out_path.name} mask RGB PSNR too low: {masked_psnr:.2f} dB"
-                print(f"  {out_path.name}: {out_path.stat().st_size:,} B (q={FOLIAGE_WEBP_QUALITY}, aq=100, mask_PSNR={masked_psnr:.2f} dB, IoU={iou*100:.3f}%)")
-
-        # 2. Bake 10 canvasMap albedos + companion normal & roughness maps
+        # Bake 10 canvasMap albedos + companion normal & roughness maps
         for ctype in CANVAS_TYPES:
             res = page.evaluate(
                 """(ctype) => {
@@ -1768,11 +1724,19 @@ def _brotli_and_gzip_sizes(paths: list[Path]) -> tuple[int, int, dict[str, tuple
     return total_br, total_gz, details
 
 
-def measure_dist_budget() -> int:
+def profile_family(name: str) -> str | None:
+    """The family of profiles that alone downloads this file of dist/; None: every profile does."""
+    if "_half." in name or name in ("wall-shade-light.bin.gz", "sky_clouds_low.webp"):
+        return "light"
+    rich = ("tree_", "ground_", "relief_", "pane", "wall-shade-rich", "tree-models-near", "sky_clouds.")
+    return "rich" if name.startswith(rich) else None
+
+
+def measure_dist_budget() -> dict[str, int]:
     dist_dir = ROOT / "dist"
     if not dist_dir.exists():
         print("dist/ not found; skipping dist budget audit")
-        return -1
+        return {}
 
     shell_files = [dist_dir / "index.html"] + sorted((dist_dir / "chunks").glob("*.js"))
     worker_files = sorted((dist_dir / "assets").glob("*.js"))
@@ -1821,10 +1785,16 @@ def measure_dist_budget() -> int:
     b_tex = b_tex_m3 + b_tex_pbr + b_tex_alp
 
     disk_total = sum(p.stat().st_size for p in dist_dir.rglob("*") if p.is_file())
-    # Real wire transfer on static hosts with HTTP gzip on text (HTML/JS/JSON) & zero Content-Encoding on .bin.gz / .webp:
-    gh_pages_wire_gz = g_shell + g_workers + g_meta + raw_t1 + raw_t2 + raw_data_bin + b_tex
-    # Worst-case raw wire transfer (no server compression at all):
-    raw_wire_total = raw_shell + raw_workers + raw_meta + raw_t1 + raw_t2 + raw_data_bin + b_tex
+    # What a visitor downloads: static hosts gzip the text, .bin.gz and .webp travel as they are.
+    wire = dict.fromkeys(WIRE_BUDGETS, 0)
+    for p in dist_dir.rglob("*"):
+        if not p.is_file():
+            continue
+        packed = p.suffix in (".gz", ".webp", ".png", ".jpg", ".woff2")
+        size = p.stat().st_size if packed else len(gzip.compress(p.read_bytes(), 6))
+        for family in wire:
+            if profile_family(p.name) in (None, family):
+                wire[family] += size
 
     print("\n=== Active Dist Disk & GitHub Pages Wire Audit (.bin.gz + WebP) ===")
     print(f"  App Shell (index.html + chunks/*.js):       raw={raw_shell:>9,} B | gz={g_shell:>9,} B | br={b_shell:>9,} B")
@@ -1845,10 +1815,10 @@ def measure_dist_budget() -> int:
     print(f"  WebP Textures (M4a alpine/micro, {len(m4_alpine_webp)} files):{b_tex_alp:>10,} B ({b_tex_alp/1048576:.3f} MB)")
     print(f"  All Active WebP Textures ({len(all_webp)} files):      {b_tex:>10,} B ({b_tex/1048576:.3f} MB)")
     print(f"  TOTAL dist/ SIZE ON DISK:                   {disk_total:>10,} B ({disk_total/1048576:.3f} MB / {M5E_DISK_BUDGET_BYTES/1048576:.3f} MB)")
-    print(f"  TOTAL WIRE (0 server compression):          {raw_wire_total:>10,} B ({raw_wire_total/1048576:.3f} MB)")
-    print(f"  TOTAL WIRE (GH Pages gzip text + .bin.gz):  {gh_pages_wire_gz:>10,} B ({gh_pages_wire_gz/1048576:.3f} MB / {M5E_WIRE_BUDGET_BYTES/1048576:.3f} MB)")
+    for family, size in wire.items():
+        print(f"  DOWNLOAD, {family} profiles: {size:>38,} B ({size/1048576:.3f} MB / {WIRE_BUDGETS[family]/1048576:.3f} MB)")
     assert disk_total <= M5E_DISK_BUDGET_BYTES, f"dist/ disk size {disk_total} > {M5E_DISK_BUDGET_BYTES}!"
-    return gh_pages_wire_gz
+    return wire
 
 
 def rebuild_flight_surfaces_from_html() -> None:
@@ -1960,8 +1930,8 @@ def repack_existing_assets_to_gz() -> None:
 def main() -> None:
     args = set(sys.argv[1:])
     if "--audit-dist" in args:
-        total = measure_dist_budget()
-        assert total <= M5E_WIRE_BUDGET_BYTES, f"Active GH Pages wire transfer {total} > {M5E_WIRE_BUDGET_BYTES}!"
+        for family, size in measure_dist_budget().items():
+            assert size <= WIRE_BUDGETS[family], f"Download of the {family} profiles: {size} > {WIRE_BUDGETS[family]}!"
         return
 
     _ensure_heavy_deps()

@@ -1,6 +1,6 @@
 precision highp sampler2DArray;
 uniform sampler2DArray uImpostor;
-uniform float uA2c;
+uniform float uA2c, uSheetLod;
 uniform float uDither;
 varying vec2 vUv0, vUv1, vUv2;
 flat varying vec4 vCells;
@@ -14,7 +14,7 @@ flat varying int vTreeSpecies;
 const float CELL = 170., SHEET = 2048., SCALE = .75;
 
 vec4 view(vec2 uv, vec2 cell, float lod) {
-  return textureLod(uImpostor, vec3((cell + clamp(uv, .5, CELL - .5)) / SHEET, float(vTreeSpecies)), lod);
+  return textureLod(uImpostor, vec3((cell + clamp(uv, .5, CELL - .5)) / SHEET, float(vTreeSpecies)), max(0., lod - uSheetLod));
 }
 #ifdef TREE_SHADOW
 void main() {
@@ -47,7 +47,7 @@ void main() {
   } else if (alpha < .42) discard;
   int layer = vTreeSpecies / 3, channel = vTreeSpecies - layer * 3;
   vec2 uv = vWeights.x >= max(vWeights.y, vWeights.z) ? vUv0 + vCells.xy : vWeights.y >= vWeights.z ? vUv1 + vCells.zw : vUv2 + vCell2;
-  float sky = textureLod(uImpostorSky, vec3(uv / SHEET, float(layer)), max(vLod - 1., 0.))[channel];
+  float sky = textureLod(uImpostorSky, vec3(uv / SHEET, float(layer)), max(vLod - 1. - uSheetLod, 0.))[channel];
 
   float height = vTreeLight.w, crowd = vTreeTint.w;
   float sun = smoothstep(-.10, .12, height - vTreeLight.z) * vTreeLight.x;

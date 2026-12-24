@@ -11,9 +11,9 @@ Feissons-3D is a modular ES module + Vite web application built on **Three.js `0
 | `src/core/` | Quality profile definitions (`quality.js`), WebGL2 reversed-Z renderer setup (`renderer.js`), render loop & `ResizeObserver` management (`loop.js`), post-processing & `aoFade` settle (`postprocessing.js`), camera presets & C2 B-spline drone flights (`camera.js`, `flights.js`), input controls (`controls.js`), and utilities (`utils.js`: `smooth`, `smoother`, `softPlus`) |
 | `src/world/` | Terrain chunk meshing (`terrain.js`), `grad` grid decoding & height queries (`terrainMath.js`), binary `.bin.gz` / `DecompressionStream('gzip')` fetch & parsers (`fetchBinary.js`, `grids.js`), local terrain edits (`edits.js`), roads/rivers (`transport.js`), sky/lighting/IBL (`sky.js`, `lighting.js`, `environment.js`), ground sun-visibility bake (`sunBake.js`), and `#geographic-labels` anchors (`labels.js`) |
 | `src/buildings/` | Static batching & analytic vertex AO (`batch.js`), shared builder context (`context.js`), architectural primitives (`primitives.js`), building builder (`builder.js`), reconstructed roof/step repair (`roofs.js`), heritage/landmark modules (`landmarks/`), and bespoke building facades (`facades/`) |
-| `src/foliage/` | Instanced tree rendering (`trees.js`), cutout/detailed geometry & spherical crown normals (`treeGeometry.js`), and `InstancedMesh` LOD batching |
+| `src/foliage/` | Trees path-traced offline (`bakedTrees.js`): models close by, impostors beyond, on every profile; their placement (`forestLayout.js`, `gardenShrubs.js`, `surveyedCanopy.js`) and the grass (`grass.js`) |
 | `src/materials/` | Procedural/baked PBR material setup (`materials.js`), tangent-space normal/roughness/albedo WebP bindings, and Fresnel `glass` |
-| `src/shaders/` | Custom GLSL vertex/fragment shaders and shader chunks (`terrainDecl.glsl`, `terrainFrag.glsl`, `terrainFar.glsl`, `skyHorizon.glsl`, `sky.vert.glsl`, `sky.frag.glsl`, `haze.glsl`, `asphalt.glsl`, `treeFade.glsl`, `gtao.frag.glsl`, `aoBlur.frag.glsl`, `post*.glsl`) |
+| `src/shaders/` | Custom GLSL vertex/fragment shaders and shader chunks (`terrainDecl.glsl`, `terrainFrag.glsl`, `terrainFar.glsl`, `skyHorizon.glsl`, `sky.vert.glsl`, `sky.frag.glsl`, `haze.glsl`, `asphalt.glsl`, `gtao.frag.glsl`, `aoBlur.frag.glsl`, `post*.glsl`) |
 | `src/workers/` | Web Worker pool (`workerPool.js`), `terrainWorker.js`, and `forestWorker.js` for non-blocking binary parsing |
 | `src/ui/` | Loading progress UI (`loading.js`: `#loading` ridge SVG, altimeter, steps/quips), `#chrome` HUD (`chrome.js`), and `#credits` dialog (`credits.js`) |
 | `assets/` | Single source of truth data: `.bin.gz` terrain chunks (`assets/terrain/`), `buildings.bin.gz` / `roofs.bin.gz` / `trees.bin.gz` / `tree-canopy.bin.gz` / `metadata.json` (`assets/data/`), and `.webp` surface textures (`assets/textures/`) |
@@ -26,7 +26,7 @@ The root `stageGroup` (`scene.children[0]`, with `matrixWorldAutoUpdate = false`
 
 1. `stageGroup.children[0]` — **landscape:** multi-LOD `terrain` chunks, alpine backdrop shells (`alpine_core`, `alpine_mid`, `alpine_far`), and `road` surfaces (`renderOrder = 1`)
 2. `stageGroup.children[1]` — **architecture:** merged static `building`, `facade`, wall, and `roof` batches (`buildings/batch.js`, `renderOrder = 0`)
-3. `stageGroup.children[2]` — **foliage:** instanced Alpine `tree` and shrub meshes (`foliage/trees.js`, `renderOrder = 0`)
+3. `stageGroup.children[2]` — **foliage:** instanced tree and shrub models and impostors (`foliage/bakedTrees.js`, `renderOrder = 0`)
 4. `stageGroup.children[3]` — **groundCover:** boulders, grass tufts, roadside props, and fine ground clutter (`renderOrder = 2`)
 
 Sky (`renderOrder = 3` under reversed depth, `-1` otherwise) and dynamic objects are attached directly under `scene` after `stageGroup`.

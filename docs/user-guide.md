@@ -74,13 +74,13 @@ Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatical
 |---|---|---|
 | `pc-ultra` | RTX 3070+ / 40xx / 50xx, RX 6800 XT+, Arc A770 / B580, Apple M Max | Identical to `pc-high` for now, so auto-detection gives these GPUs `pc-high` until it gets costlier features (lightmaps, planar reflections) |
 | `pc-high` (alias `desktop`) | Mid-range dedicated GPU (GTX 1660, RTX 2060 / 3060 / 4050 Laptop, RX 6600, Apple M Pro) | `pixelRatio: 1.65`, shadow clipmap `4096`/`4096`/`2048` following the camera, sun bake `8192x4096`, `terrainShaderMode: "full"`, 3D grass, `msaa4` + still GTAO/Contact Shadows, full `lod` distances (`treeFar: 10000`) |
-| `pc-mid` | GTX 1650 / 1060, RTX 3050 Laptop, Radeon 780M / 890M, Arc A380, Intel Arc iGPU | `pixelRatio: 1.5`, clipmap `2048` (no fine level), no GTAO / grass, `smaa` / `fxaa`, distant tree geometry from 4 km, `treeFar: 9500` |
-| `pc-office` | Iris Xe, Radeon 680M / Vega iGPU, Apple M1 / M2 | `pixelRatio: 1.25` (motion frames from 0.75x), clipmap refreshed when the camera stops, `terrainShaderMode: "fast"`, `smaa` / `fxaa`, distant tree geometry from 2.6 km, `treeFar: 7500`, `contextBuildingsDistance: 4000` |
-| `pc-low` | UHD / HD Graphics, software rendering (SwiftShader, WARP, llvmpipe) | `pixelRatio: 1.0`, sun bake `4096x4096`, `fxaa` / `none`, distant tree geometry from 1.6 km, `treeFar: 6000`, `contextBuildingsDistance: 2500` |
-| `phone-ultra` | Snapdragon 8 Elite / Dimensity 9400-class phone, 8 GB | Same settings as `pc-high` (`pixelRatio: 1.65`, 4096 shadow clipmap, full terrain shader, grass blades, `msaa4` + GTAO), plus `releaseCpuCopies: true`; steps down to `phone-high` below about 38 fps |
+| `pc-mid` | GTX 1650 / 1060, RTX 3050 Laptop, Radeon 780M / 890M, Arc A380, Intel Arc iGPU | `pixelRatio: 1.5`, clipmap `2048` (no fine level), no GTAO / grass, `smaa` / `fxaa`, `bakedTrees` up to 130 m, `treeFar: 9500` |
+| `pc-office` | Iris Xe, Radeon 680M / Vega iGPU, Apple M1 / M2 | `pixelRatio: 1.25` (motion frames from 0.75x), clipmap refreshed when the camera stops, `terrainShaderMode: "fast"`, `smaa` / `fxaa`, half-size tree images, `treeFar: 7500`, `contextBuildingsDistance: 4000` |
+| `pc-low` | UHD / HD Graphics, software rendering (SwiftShader, WARP, llvmpipe) | `pixelRatio: 1.0`, sun bake `4096x4096`, `fxaa` / `none`, half-size tree images, `treeFar: 6000`, `contextBuildingsDistance: 2500` |
+| `phone-ultra` | Snapdragon 8 Elite / Dimensity 9400-class phone, 8 GB | `pixelRatio: 1.65`, 4096 shadow clipmap, full terrain shader, grass blades, GTAO, half-size tree images, no ground layers; `releaseCpuCopies: true`; steps down to `phone-high` below about 38 fps |
 | `phone-high` | Flagship mobile / tablet | `pixelRatio: 2.0`, shadow cascades `2048`/`2048`/`2048`, sun bake `8192x4096`, `terrainShaderMode: "fast"`, `msaa4` + GTAO/Contact Shadows, `releaseCpuCopies: true` |
 | `phone-mid` | Mid-range smartphone | `pixelRatio: 1.65`, shadow cascades `2048`/`1536`/`2048`, sun bake `4096x4096`, `smaa` / `fxaa`, AO disabled, `treeFar: 6500`, `contextBuildingsDistance: 3000` |
-| `phone-low` (alias `mobile`) | Entry-level / thermal-throttled phone | `pixelRatio: 1.35`, shadow cascades `2048`/`1024`/`2048`, sun bake `4096x4096`, `fxaa` / `none`, `contextBuildingsEnabled: false`, `treeNear: 200`, `treeFar: 5000` |
+| `phone-low` (alias `mobile`) | Entry-level / thermal-throttled phone | `pixelRatio: 1.35`, shadow cascades `2048`/`1024`/`2048`, sun bake `4096x4096`, `fxaa` / `none`, `contextBuildingsEnabled: false`, half-size tree images, `treeFar: 5000` |
 
 ## Automation & Inspection API (`window.alpine`)
 

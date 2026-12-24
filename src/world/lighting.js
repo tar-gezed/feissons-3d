@@ -35,7 +35,7 @@ import { createSunBaker, layoutSunBake, sunBakeUniforms } from "./sunBake.js";
 // The shadow maps are never rendered by the frame itself (renderer.shadowMap.autoUpdate is off):
 // flushShadows() renders them with a camera that sees no object but has a shadow-caster layer
 // enabled, because three.js tests the layers of shadow casters against the main camera. Tree
-// shadows come from dedicated casters (foliage/trees.js) that do not depend on the level of detail
+// shadows come from dedicated casters (foliage/bakedTrees.js) that do not depend on the level of detail
 // shown: cutout trees on the `coarse` layer for the fixed cascades, detailed trees on the
 // `detailed` layer for the clipmap levels.
 

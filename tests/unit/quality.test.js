@@ -268,7 +268,6 @@ describe("quality profiles", () => {
       fineShadowMapSize: 2048,
       detailShadowFollow: "continuous",
       groundLayers: true,
-      treeLiteDistance: Infinity,
       contextBuildingsDistance: Infinity,
       aaMode: "taa",
       motionAaMode: "taa",
@@ -279,7 +278,8 @@ describe("quality profiles", () => {
   it("keeps the desktop-only options off the phones and the light computers", () => {
     for (const name of [...QUALITY_LADDERS.mobile, "pc-office", "pc-low"]) {
       const profile = qualityProfiles[name];
-      expect([name, profile.bakedTrees, profile.groundLayers]).toEqual([name, undefined, undefined]);
+      // The same trees everywhere, from images of half the size there.
+      expect([name, profile.bakedTrees.half, profile.groundLayers]).toEqual([name, true, undefined]);
     }
     // phone-ultra has a budget of its own: changes to pc-high must not reach it.
     expect(qualityProfiles["phone-ultra"]).toMatchObject({
@@ -307,7 +307,9 @@ describe("quality profiles", () => {
       expect(lo.pixelRatio).toBeLessThanOrEqual(hi.pixelRatio);
       expect(lo.motionScale[0]).toBeLessThanOrEqual(hi.motionScale[0]);
       expect(lo.treeFar).toBeLessThanOrEqual(hi.treeFar);
-      expect(lo.treeLiteDistance).toBeLessThanOrEqual(hi.treeLiteDistance);
+      expect(lo.bakedTrees.near).toBeLessThanOrEqual(hi.bakedTrees.near);
+      expect(lo.bakedTrees.mid).toBeLessThanOrEqual(hi.bakedTrees.mid);
+      expect(lo.bakedTrees.forestStep).toBeGreaterThanOrEqual(hi.bakedTrees.forestStep);
       expect(lo.contextBuildingsDistance).toBeLessThanOrEqual(hi.contextBuildingsDistance);
       expect(lo.detailShadowMapSize).toBeLessThanOrEqual(hi.detailShadowMapSize);
       expect(lo.anisotropy).toBeLessThanOrEqual(hi.anisotropy);
@@ -323,8 +325,8 @@ describe("quality profiles", () => {
   });
 
   it("reads ?qset= overrides of known fields only", () => {
-    expect(parseQualityOverrides('?qset={"treeLiteDistance":2000,"bogus":1,"name":"x"}')).toEqual({
-      treeLiteDistance: 2000,
+    expect(parseQualityOverrides('?qset={"treeFar":2000,"bogus":1,"name":"x"}')).toEqual({
+      treeFar: 2000,
     });
     expect(parseQualityOverrides("?qset=not-json")).toEqual({});
   });

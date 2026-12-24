@@ -21,7 +21,6 @@ import { addWayside } from "./wayside.js";
 import { basin, crossPlatform, cupuleStones } from "./heritage.js";
 import { addCoveredBasins } from "./coveredBasins.js";
 import { addGardenFences } from "./fences.js";
-import { addShrubs } from "./planting.js";
 import { addLodgingFronts } from "./lodging.js";
 
 export function addMainRoadEdges(ctx = null) {
@@ -358,7 +357,6 @@ export function addFixtures(sites, ctx = null) {
   addWayside();
   addLodgingFronts(sites, ctx);
   addCoveredBasins(ctx);
-  addShrubs(ctx);
   addGardenFences(ctx);
   // Dry-stone wall holding the bank of barn 57 along the ruelle de la Chapelle.
   rubbleWall([[-83.1, 234.95], [-80.5, 233.5], [-77.0, 230.75], [-75.2, 230.0], [-74.9, 229.2]], { topAt: (x) => -6.2 + clamp((x + 83.1) / 8.2) * 0.75, width: 0.44, shade: 0xb9b4a8, cap: 0xb3aea2, seed: 57 });

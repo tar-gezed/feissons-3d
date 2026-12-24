@@ -1,15 +1,11 @@
-// Shrubs of the gardens and banks, placed from the street panoramas of October 2024. The profiles with
-// `bakedTrees` draw them as small path-traced trees (workers/forestWorker.js); the others as leafy
-// volumes of the "hedge" batch (buildings/landmarks/planting.js).
+// Shrubs of the gardens and banks, placed from the street panoramas of October 2024. Drawn as small
+// path-traced trees (workers/forestWorker.js).
 const EVERGREEN = 0x4b6433;
 const BOXY = 0x5b7038;
 const AUTUMN = 0x7b6b43;
 const GOLD = 0x7b7742;
 const RED = 0x6e5641;
 const BURGUNDY = 0x64403a;
-
-/** From this height, a shrub is a small tree for the light profiles. */
-export const TALL_SHRUB = 1.7;
 
 // x, z, radius, height, colour
 export const SHRUBS = [

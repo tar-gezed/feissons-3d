@@ -5,9 +5,9 @@
 
 Writes assets/textures/tree_impostor_<layer>.webp (12 x 12 views, colour = sRGB(radiance / SCALE), alpha),
 tree_impostor_sky_<n>.webp (share of that radiance that comes from the sky, three species per image),
-tree_card_<kind>[_normal].webp and assets/data/tree-models.bin.gz (close meshes and shadow casters).
+tree_card_<kind>[_normal].webp and assets/data/tree-models*.bin.gz (close meshes and shadow casters). Then run half_sheets.py.
 """
-import gzip, json, struct, sys
+import sys
 from pathlib import Path
 
 import cv2
@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import model_files  # noqa: E402
 import tree_models as tm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -175,14 +176,7 @@ def opaque_spots(count=24):
 
 
 def meshes():
-    head, blob = [], b""
-
-    def push(a):
-        nonlocal blob
-        blob += b"\0" * (-len(blob) % 4)
-        at = len(blob)
-        blob += a.tobytes()
-        return at
+    head = []
 
     spots = opaque_spots()
     for sp in tm.SPECIES[:FRUIT]:
@@ -195,54 +189,26 @@ def meshes():
             nv = len(m["p"])
             entry[lod] = dict(
                 vertices=nv, indices=int(m["f"].size),
-                position=push(steps(np.round(np.clip(m["p"] / 1.25, -1, 1) * 32767), "<i2")),
-                normal=push(steps(np.round(m["n"] * 127), "i1")),
-                uv=push(steps(np.round(np.clip(m["uv"], 0, 1) * 65535), "<u2")),
-                color=push(steps(np.round(np.clip(m["c"], 0, 1) * 255), "u1")),
-                index=push(steps(m["f"].ravel(), "<u2")))
+                position=steps(np.round(np.clip(m["p"] / 1.25, -1, 1) * 32767), "<i2"),
+                normal=steps(np.round(m["n"] * 127), "i1"),
+                uv=steps(np.round(np.clip(m["uv"], 0, 1) * 65535), "<u2"),
+                color=steps(np.round(np.clip(m["c"], 0, 1) * 255), "u1"),
+                index=steps(m["f"].ravel(), "<u2"))
             assert nv < 65536
         print(sp["name"], {k: entry[k]["indices"] // 3 for k in lods}, "ao", lods["near"]["c"][:, 0].min().round(2), lods["near"]["c"][:, 0].mean().round(2))
         head.append(entry)
-    h = json.dumps(dict(scale=1.25, steps=1, species=head), separators=(",", ":")).encode()
-    h += b" " * (-len(h) % 4)
-    raw = struct.pack("<I", len(h)) + h + blob
-    p = ROOT / "assets/data/tree-models.bin.gz"
-    p.write_bytes(gzip.compress(raw, 9, mtime=0))
-    print(p.name, len(raw) // 1024, "->", p.stat().st_size // 1024, "KB")
+    model_files.save(head)
 
 
 def steps(a, kind):
     """Each column apart, as the steps from one value to the next: they repeat along a branch, and pack much smaller."""
     a = a.astype(np.int64).reshape(len(a), -1)
-    return np.diff(a, axis=0, prepend=0).T.astype(kind)  # wraps round, as the sums of the page do
+    return np.diff(a, axis=0, prepend=0).T.astype(kind).tobytes()  # wraps round, as the sums of the page do
 
 
 def orchard():
     """Adds the meshes of orchard_models.py after those of the other trees, which stay as they are."""
-    p = ROOT / "assets/data/tree-models.bin.gz"
-    raw = gzip.decompress(p.read_bytes())
-    size = struct.unpack("<I", raw[:4])[0]
-    head, blob = json.loads(raw[4:4 + size]), raw[4 + size:]
-    old = head["species"][:FRUIT]
-    plain = not head.get("steps")
-    # Cut what an earlier run added.
-    blob = blob[:max(m["index"] + m["indices"] * 2 for sp in old for m in (sp["near"], sp["mid"], sp["cast"]))]
-
-    def push(a):
-        nonlocal blob
-        blob += b"\0" * (-len(blob) % 4)
-        at = len(blob)
-        blob += a.tobytes()
-        return at
-
-    if plain:
-        # A file from before steps(): the same values, stored as steps.
-        was, blob = blob, b""
-        for m in (sp[lod] for sp in old for lod in ("near", "mid", "cast")):
-            for key, kind, size in (("position", "<i2", 3), ("normal", "i1", 3), ("uv", "<u2", 2), ("color", "u1", 3), ("index", "<u2", 1)):
-                count = m["indices"] if key == "index" else m["vertices"]
-                m[key] = push(steps(np.frombuffer(was, kind, count * size, m[key]).reshape(count, size), kind))
-
+    species = model_files.load()[:FRUIT]
     for sp in tm.SPECIES[FRUIT:]:
         entry = dict(name=sp["name"], kind=sp["kind"])
         for lod in ("near", "mid", "cast"):
@@ -255,18 +221,14 @@ def orchard():
             grain = 8191 if lod == "near" else 4095
             entry[lod] = dict(
                 vertices=len(m["p"]), indices=int(index.size), wide=1,
-                position=push(steps(np.round(m["p"] / 1.25 * grain) * (32764 // grain), "<i2")),
-                uv=push(steps(np.round(np.where(m["c"][:, 2:3] > 0.9, np.clip(m["uv"] / UV_SCALE, 0, 1), m["uv"]) * 65535), "<u2")),
-                color=push(steps(np.round(np.round(np.clip(m["c"], 0, 1) * 63) * 255 / 63), "u1")),
-                wood=push(steps(np.round(np.clip(m["r"] / WOOD_MAX, 0, 1) ** 0.5 * 255), "u1")),
-                index=push(steps(index, "<i4")))
+                position=steps(np.round(m["p"] / 1.25 * grain) * (32764 // grain), "<i2"),
+                uv=steps(np.round(np.where(m["c"][:, 2:3] > 0.9, np.clip(m["uv"] / UV_SCALE, 0, 1), m["uv"]) * 65535), "<u2"),
+                color=steps(np.round(np.round(np.clip(m["c"], 0, 1) * 63) * 255 / 63), "u1"),
+                wood=steps(np.round(np.clip(m["r"] / WOOD_MAX, 0, 1) ** 0.5 * 255), "u1"),
+                index=steps(index, "<i4"))
         print(sp["name"], entry["width"], {k: entry[k]["indices"] // 3 for k in ("near", "mid", "cast")}, flush=True)
-        old.append(entry)
-    h = json.dumps(dict(scale=1.25, steps=1, species=old), separators=(",", ":")).encode()
-    h += b" " * (-len(h) % 4)
-    raw = struct.pack("<I", len(h)) + h + blob
-    p.write_bytes(gzip.compress(raw, 9, mtime=0))
-    print(p.name, len(raw) // 1024, "->", p.stat().st_size // 1024, "KB")
+        species.append(entry)
+    model_files.save(species)
 
 
 if "--orchard" in sys.argv:
@@ -277,7 +239,7 @@ else:
         impostors()
     cards()
     meshes()
-    print("The fruit trees are gone from tree-models.bin.gz: run again with --orchard.")
+    print("The fruit trees are gone from tree-models*.bin.gz: run again with --orchard.")
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_assets as ba  # noqa: E402

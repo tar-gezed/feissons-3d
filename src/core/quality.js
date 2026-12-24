@@ -7,12 +7,10 @@ import { probeGpu, probeScore } from "./gpuProbe.js";
 // entry-level discrete GPUs, integrated GPUs and very weak or software renderers. Phones:
 // "phone-high", "phone-mid" and "phone-low" ("mobile"). Force any profile with ?quality=<name>.
 //
-// Where a desktop frame's GPU time goes (tools/perf/profile_bench.py, docs/maintenance.md#quality-
-// profiles--adaptive-governor): mostly the geometry of the trees (some 100 k cutout trees in view),
-// then the shadow clipmap re-rendered while the camera moves, then the pixels. The lighter profiles
-// trade, cheapest visual loss first:
-//   treeLiteDistance   mega tiles beyond it draw their trees with the 8-triangle distant geometry
-//                      instead of the 42-48 of LOD0 (foliage/treeGeometry.js);
+// Where a frame's GPU time goes (tools/perf/profile_bench.py, docs/maintenance.md#quality-profiles--
+// adaptive-governor): the close trees and the buildings, then the shadow clipmap re-rendered while
+// the camera moves, then the pixels. The lighter profiles trade, cheapest visual loss first:
+//   bakedTrees         distance of the tree models, impostors beyond; `half`: images of half the size;
 //   detailShadowFollow "still": the clipmap levels wait for the camera to stop (no shadow-map
 //                      render during motion) and the cascades take one hardware 2x2 PCF fetch;
 //   motionScale / motionFloor: resolution of the frames drawn while the camera moves.
@@ -42,14 +40,12 @@ const PC_HIGH = {
   // Tiling ground and wall layers, carved mountain relief (scripts/bake_relief.py).
   groundLayers: true,
   // Path-traced trees (foliage/bakedTrees.js): full mesh up to `near` metres, light mesh up to `mid`,
-  // impostors beyond; `forestStep`: spacing of the forest around the surveyed area.
+  // impostors beyond; `forestStep`: spacing of the forest around the surveyed area; `half`: images of
+  // half the size (tools/foliage/half_sheets.py). `near: 0`: the light mesh up to the camera.
   bakedTrees: { near: 55, mid: 190, forestStep: 12.5 },
-  treeNear: 370,
   treeFade: [6300, 9300],
   treeFar: 10000,
-  coarseTreeFar: true,
   forestRadius: 10000,
-  treeLiteDistance: Infinity,
   contextBuildingsEnabled: true,
   contextBuildingsDistance: Infinity,
   contextBuildingsShadow: true,
@@ -89,12 +85,9 @@ export const qualityProfiles = {
     skyDetail: "high",
     bakedTrees: { near: 35, mid: 130, forestStep: 14 },
     groundLayers: true,
-    treeNear: 340,
     treeFade: [6000, 8800],
     treeFar: 9500,
-    coarseTreeFar: true,
     forestRadius: 9500,
-    treeLiteDistance: 4000,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 8000,
     contextBuildingsShadow: false,
@@ -105,7 +98,7 @@ export const qualityProfiles = {
     contactShadowsEnabled: true,
   },
   // Integrated GPUs (Iris Xe, Radeon 680M, Apple M1/M2): native resolution when still, lower while
-  // moving; clipmap shadows refreshed when the camera stops; distant tree geometry from 2.6 km.
+  // moving; clipmap shadows refreshed when the camera stops.
   "pc-office": {
     name: "pc-office",
     pixelRatio: 1.25,
@@ -122,12 +115,10 @@ export const qualityProfiles = {
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "fast",
     skyDetail: "low",
-    treeNear: 300,
+    bakedTrees: { near: 0, mid: 90, forestStep: 16, half: true },
     treeFade: [5000, 7000],
     treeFar: 7500,
-    coarseTreeFar: true,
     forestRadius: 7500,
-    treeLiteDistance: 2600,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 4000,
     contextBuildingsShadow: false,
@@ -154,12 +145,10 @@ export const qualityProfiles = {
     sunBakeSize: [4096, 4096],
     terrainShaderMode: "fast",
     skyDetail: "low",
-    treeNear: 240,
+    bakedTrees: { near: 0, mid: 60, forestStep: 18, half: true },
     treeFade: [4000, 5600],
     treeFar: 6000,
-    coarseTreeFar: true,
     forestRadius: 6000,
-    treeLiteDistance: 1600,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 2500,
     contextBuildingsShadow: false,
@@ -170,7 +159,7 @@ export const qualityProfiles = {
     contactShadowsEnabled: false,
   },
   // Flagship phones (Snapdragon 8 Elite, Dimensity 9400 and up): close to the desktop rendering, on a
-  // budget of its own. No baked trees or ground layers (texture memory); the CPU copies of the geometry are
+  // budget of its own. No ground layers (texture memory); the CPU copies of the geometry are
   // dropped once uploaded (a lost context then reloads).
   "phone-ultra": {
     name: "phone-ultra",
@@ -190,12 +179,10 @@ export const qualityProfiles = {
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "full",
     skyDetail: "high",
-    treeNear: 370,
+    bakedTrees: { near: 0, mid: 110, forestStep: 14, half: true },
     treeFade: [6300, 9300],
     treeFar: 10000,
-    coarseTreeFar: true,
     forestRadius: 10000,
-    treeLiteDistance: Infinity,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: Infinity,
     contextBuildingsShadow: true,
@@ -223,10 +210,9 @@ export const qualityProfiles = {
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "fast",
     skyDetail: "low",
-    treeNear: 310,
+    bakedTrees: { near: 0, mid: 85, forestStep: 16, half: true },
     treeFade: [5200, 7400],
     treeFar: 8000,
-    coarseTreeFar: true,
     forestRadius: 8000,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 4500,
@@ -254,10 +240,9 @@ export const qualityProfiles = {
     sunBakeSize: [4096, 4096],
     terrainShaderMode: "fast",
     skyDetail: "low",
-    treeNear: 260,
+    bakedTrees: { near: 0, mid: 65, forestStep: 18, half: true },
     treeFade: [4200, 5800],
     treeFar: 6500,
-    coarseTreeFar: true,
     forestRadius: 6500,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 3000,
@@ -285,10 +270,9 @@ export const qualityProfiles = {
     sunBakeSize: [4096, 4096],
     terrainShaderMode: "fast",
     skyDetail: "low",
-    treeNear: 200,
+    bakedTrees: { near: 0, mid: 50, forestStep: 20, half: true },
     treeFade: [3200, 4600],
     treeFar: 5000,
-    coarseTreeFar: true,
     forestRadius: 5000,
     contextBuildingsEnabled: false,
     contextBuildingsDistance: 0,

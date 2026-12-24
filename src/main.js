@@ -82,8 +82,7 @@ import { insetWalls } from "./buildings/wallInsets.js";
 import { carpentryWorkshopId, carpentryWorkshopRoof, repairReconstructedRoofs, repairRoofScans } from "./buildings/roofs.js";
 import { commitSigns, loadSignSheet } from "./buildings/signBoards.js";
 import { bindFacades, preloadFacades } from "./buildings/facades/index.js";
-import { preloadFoliageImages, freezeMatrices, createTreeSystem } from "./foliage/trees.js";
-import { createBakedTreeSystem } from "./foliage/bakedTrees.js";
+import { createBakedTreeSystem, freezeMatrices } from "./foliage/bakedTrees.js";
 import { getWorkerPool } from "./workers/workerPool.js";
 import { chargement } from "./ui/loading.js";
 import { showViewDetails, showViewText, viewLightingParams } from "./ui/chrome.js";
@@ -108,25 +107,7 @@ function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, 
   addMesh(terrainMat, true);
   addMesh(farMat, false);
   for (const mat of Object.values(mats)) addMesh(mat, true);
-  const { foliageMaterials, foliageMaterialsLow } = treeSystem.getMaterials();
-  const white = new T.Color(1, 1, 1);
-  for (const [group, recv] of [
-    [foliageMaterials, true],
-    [foliageMaterialsLow, false],
-  ]) {
-    if (!group) continue;
-    for (const pair of group) {
-      for (const mat of pair) {
-        if (!mat) continue;
-        const im = new T.InstancedMesh(triGeo, mat, 1);
-        im.setColorAt(0, white);
-        im.receiveShadow = recv;
-        im.frustumCulled = false;
-        foliageGroup.add(im);
-      }
-    }
-  }
-  for (const mesh of treeSystem.warmupMeshes?.() ?? []) {
+  for (const mesh of treeSystem.warmupMeshes()) {
     mesh.frustumCulled = false;
     foliageGroup.add(mesh);
   }
@@ -252,9 +233,7 @@ async function init() {
     await phaseStep("moteur");
     const renderer = createSceneRenderer();
     resolveAutoQuality(renderer.getContext());
-    // Baked trees (profiles with `bakedTrees`) or the leaf-card trees of the lighter ones.
-    const bakedForest = () =>
-      quality.bakedTrees ? { sun: sunDirection.toArray(), forestStep: quality.bakedTrees.forestStep } : null;
+    const forestOptions = { sun: sunDirection.toArray(), forestStep: quality.bakedTrees.forestStep };
     // `?debug&shade=live` leaves the stored shade of the walls aside and keeps a new one for scripts/bake_wall_shade.py;
     // `shade=none` leaves the walls whole and unshaded (tools/review/check_walls.py).
     const query = new URLSearchParams(location.search), debug = query.has("debug"), shadeMode = debug ? query.get("shade") : null;
@@ -262,13 +241,12 @@ async function init() {
     const groundSkyPromise = quality.groundLayers ? loadGroundSky() : null;
     const viewsLive = debug && query.get("views") === "live", paneViews = quality.groundLayers && !viewsLive ? loadPaneViews() : null;
     let wallShade = null, recordGround = null, recordViews = null;
-    const foliageImagesPromise = quality.bakedTrees ? null : metadataPromise.then(() => preloadFoliageImages());
     // Kick off forestWorker surveyed tree generation immediately so it overlaps Stage 1 CPU work.
     const surveyedPromise = gridsSyncedPromise.then(() =>
       activePool.runForest("buildSurveyed", {
         lowCanopy: geo.lowCanopy,
         cupules: geo.landmarks.cupules,
-        baked: bakedForest(),
+        ...forestOptions,
       })
     );
     // WebGL drawn on the CPU (hardware acceleration off, blocklisted driver, VM): no profile makes the
@@ -283,7 +261,7 @@ async function init() {
       activePool.runForest("buildMaskedForest", {
         forestFarUrl: absAssetUrl(forestFarPath),
         forestRadius: quality.forestRadius,
-        baked: bakedForest(),
+        ...forestOptions,
       })
     );
     // Prevent an early Stage 2 worker failure from emitting an unhandledrejection before Stage 2 awaits it.
@@ -396,18 +374,14 @@ async function init() {
     await captureEnvironment({ renderer, scene, sky, lighting, stageGroup });
 
     await phaseStep("batiments");
-    treeSystem = (quality.bakedTrees ? createBakedTreeSystem : createTreeSystem)({
+    treeSystem = createBakedTreeSystem({
       terrainUniforms: grassGround.uniforms,
       quality,
       anisotropy,
       foliage,
       geo,
-      textureURLs,
-      pool: activePool,
       renderer,
-      foliageImagesPromise,
       surveyedPromise,
-      maskedForestPromise,
     });
     const [mats] = await Promise.all([
       materials({ anisotropy, groundDetail, roadDetailUniforms, renderer }),
@@ -531,17 +505,13 @@ async function init() {
     treeSystem.ensureShadowCasters(WIDE_REGION, "coarse", SHADOW_CASTER_LAYERS.coarse);
     lighting.addShadowCasterRoot(treeSystem.shadowCasters);
     const { coarse, detailed } = SHADOW_CASTER_LAYERS;
-    if (treeSystem.bakedCasters) {
-      lighting.setDetailHook(
-        (region, pass) =>
-          pass === "near"
-            ? treeSystem.ensureShadowCasters(region, "detailed", detailed)
-            : treeSystem.ensureShadowCasters(region, "coarse", coarse),
-        { bake: coarse, mid: coarse }
-      );
-    } else {
-      lighting.setDetailHook((region) => treeSystem.ensureShadowCasters(region, "detailed", detailed));
-    }
+    lighting.setDetailHook(
+      (region, pass) =>
+        pass === "near"
+          ? treeSystem.ensureShadowCasters(region, "detailed", detailed)
+          : treeSystem.ensureShadowCasters(region, "coarse", coarse),
+      { bake: coarse, mid: coarse }
+    );
     freezeMatrices(foliage);
     const restoreStageBindings = () => {
       bindPrimitives({ batches, architecture, ground, anisotropy, physical });
@@ -585,7 +555,6 @@ async function init() {
       quality,
       geo,
       updateTreeLevels: treeSystem.updateTreeLevels,
-      stepTreePrewarm: treeSystem.stepPrewarm,
       updateContextBuildings: contextBuildings.updateContextBuildings,
       updateBearing,
       framedFov,
@@ -613,7 +582,6 @@ async function init() {
       showViewDetails: (view, target) => showViewDetails(view, target, lighting, sunDirection),
       updateBearing,
       onPoseApplied: contextBuildings.updateContextBuildings,
-      onFlightStart: (destPos) => treeSystem.queuePrewarm([destPos]),
       invalidate: loop.invalidate,
       onFinishExploration: () => controls?.finishExploration(),
     });
@@ -696,7 +664,6 @@ async function init() {
       roadside: false,
       context: false,
       forest: false,
-      prewarm: false,
     };
     const stage2InFlight = { roadside: null, context: null, forest: null };
     let stage2RunningPromise = null;
@@ -763,7 +730,7 @@ async function init() {
               await activePool.runForest("buildSurveyed", {
                 lowCanopy: geo.lowCanopy,
                 cupules: geo.landmarks.cupules,
-                baked: bakedForest(),
+                ...forestOptions,
               });
               treesLoadedInPool = true;
             }
@@ -813,7 +780,7 @@ async function init() {
               activePool.runForest("buildMaskedForest", {
                 forestFarUrl: absAssetUrl(forestFarPath),
                 forestRadius: quality.forestRadius,
-                baked: bakedForest(),
+                ...forestOptions,
               });
             await treeSystem.addMaskedForestStage2(overridePromise, stage2Slice);
           };
@@ -825,15 +792,6 @@ async function init() {
           ]);
           const firstFailure = results.find((r) => r.status === "rejected");
           if (firstFailure) throw firstFailure.reason;
-
-          if (!stage2Done.prewarm) {
-            await stage2Slice();
-            await treeSystem.prewarmTreeTilesAround(
-              viewpoints.map((v) => cameraPose(v, geo).position),
-              stage2Slice
-            );
-            stage2Done.prewarm = true;
-          }
 
           await stage2Slice();
           treeSystem.ensureShadowCasters(WIDE_REGION, "coarse", SHADOW_CASTER_LAYERS.coarse);

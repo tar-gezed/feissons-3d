@@ -12,7 +12,7 @@ import impostorVertexGLSL from "../shaders/impostor.vert.glsl?raw";
 import impostorFragmentGLSL from "../shaders/impostor.frag.glsl?raw";
 import treeMeshGLSL from "../shaders/treeMesh.vert.glsl?raw";
 
-// Trees modelled and path-traced offline (tools/foliage/), for the profiles with `bakedTrees`.
+// Trees modelled and path-traced offline (tools/foliage/). `quality.bakedTrees` tells how far each level reaches.
 //
 //  - Beyond quality.bakedTrees.mid metres, a tree is an impostor: one quad showing the three
 //    pre-rendered views (of 144) closest to the camera's direction, already lit by the scene's fixed
@@ -26,7 +26,6 @@ import treeMeshGLSL from "../shaders/treeMesh.vert.glsl?raw";
 //
 // The order of the instances never changes: per-tree data is explained in forestLayout.js.
 
-const LEVELS = ["near", "mid", "cast"];
 const KINDS = ["conifer", "broad", "larch", "cherry", "apple"];
 // Fruit trees (tools/foliage/orchard_models.py): modelled leaf by leaf, with a bark of their own. Colour of their last shoots.
 const ORCHARD = { cherry: "vec3(.165,.068,.044)", apple: "vec3(.135,.082,.055)" };
@@ -83,14 +82,14 @@ function surfaceNormals(position, index) {
   return normal;
 }
 
-// tree-models.bin: a JSON header (offsets, counts) and the vertex data of every model and level.
-function readModels(buffer) {
+// tree-models*.bin (tools/foliage/model_files.py): a JSON header (offsets, counts) and the vertex data of every model and level.
+function readModels(buffer, levels) {
   const length = new DataView(buffer).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
   const base = 4 + length;
   return head.species.map((species) =>
     Object.fromEntries(
-      LEVELS.map((level) => {
+      levels.map((level) => {
         const m = species[level];
         const g = new T.InstancedBufferGeometry();
         const attribute = (Type, at, count, size) =>
@@ -189,24 +188,35 @@ function createSelection(models, level, makeMesh) {
   });
 }
 
+// Nothing under the stage moves: matrices computed once, instead of 4-5 ms of each frame on a mid-range phone.
+export function freezeMatrices(root) {
+  root.traverse((o) => {
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
+  });
+}
+
 export function createBakedTreeSystem({
   quality,
   anisotropy,
   foliage,
   geo,
-  textureURLs,
-  pool,
   renderer,
   terrainUniforms,
   surveyedPromise,
-  maskedForestPromise,
 }) {
-  const settings = () => quality.bakedTrees ?? { near: 40, mid: 110 };
+  const settings = () => quality.bakedTrees;
+  // Images of half the size (tools/foliage/half_sheets.py), chosen once: the files stay when the profile changes.
+  const half = settings().half ? 1 : 0;
+  const suffix = half ? "_half" : "";
+  // `near: 0`: the light meshes come up to the camera, the full ones are not downloaded.
+  const withFull = settings().near > 0;
+  const nearReach = (profile) => (withFull ? Math.max(profile.bakedTrees.near, 0.01) : 0.01);
   const farBox = terrainGrids.get("far").box;
   const uniforms = {
     uSun: { value: sunDirection },
     uTreeSpecies: { value: TREE_SPECIES.map((s) => new T.Vector3(s.width, 0, 0)) },
-    uTreeLod: { value: new T.Vector4(settings().near, settings().mid, ...quality.treeFade) },
+    uTreeLod: { value: new T.Vector4(nearReach(quality), settings().mid, ...quality.treeFade) },
     uTreeEye: { value: new T.Vector3() },
     uTreeTime: { value: 0 },
     uGrove: { value: new T.Vector2(...geo.landmarks.cupules.slice(0, 2)) },
@@ -214,6 +224,7 @@ export function createBakedTreeSystem({
     uDither: foliageDither,
     uA2c: { value: 0 },
     uImpostor: { value: null },
+    uSheetLod: { value: half },
     uImpostorSky: { value: null },
     uAlpineCore: terrainUniforms.uAlpineCore,
     uAlpineMid: terrainUniforms.uAlpineMid,
@@ -300,7 +311,7 @@ export function createBakedTreeSystem({
           "vec4 tCard=texture2D(uTreeCard,vTreeUv);",
           "bool tBark=vTreeCard.z>.9;",
           // Mip levels average the leaves with the gaps: keep the cover of the card.
-          `vec2 tTexel=fwidth(vTreeUv)*${orchard ? "1024." : "2048."};`,
+          `vec2 tTexel=fwidth(vTreeUv)*${(orchard ? 1024 : 2048) >> half}.;`,
           "float tMip=max(0.,log2(max(tTexel.x,tTexel.y)));",
           "if(tBark)tCard.a=1.;else tCard.a*=1.+tMip*tMipCover;",
           // Bark: dark on the trunk, bleached on top of the limbs, red-brown on the last shoots (bake_trees.py, orchard_material).
@@ -369,7 +380,7 @@ export function createBakedTreeSystem({
         `uniform sampler2D uTreeCard;varying vec2 vTreeUv;varying vec3 vTreeCard;
         void main(){
           gl_FragColor=vec4(1.);
-          vec2 tTexel=fwidth(vTreeUv)*${orchard ? "1024." : "2048."};
+          vec2 tTexel=fwidth(vTreeUv)*${(orchard ? 1024 : 2048) >> half}.;
           float tMip=max(0.,log2(max(tTexel.x,tTexel.y))),tCover=texture2D(uTreeCard,vTreeUv).a;
           float tDraw=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
           if(vTreeCard.z<.9&&tCover<mix(.4,.05+.9*tDraw,smoothstep(.6,2.2,tMip)))discard;
@@ -381,21 +392,23 @@ export function createBakedTreeSystem({
   let assetsPromise = null;
   function ensureFoliageAssets() {
     return (assetsPromise ??= (async () => {
-      const [impostor, sky, modelBuffer, ...cards] = await Promise.all([
-        loadTextureArray(renderer, TREE_SPECIES.map((_, i) => `assets/textures/tree_impostor_${i}.webp`), {
+      const [impostor, sky, modelBuffer, nearBuffer, ...cards] = await Promise.all([
+        loadTextureArray(renderer, TREE_SPECIES.map((_, i) => `assets/textures/tree_impostor_${i}${suffix}.webp`), {
           colorSpace: T.SRGBColorSpace,
-          size: 2048,
+          size: 2048 >> half,
         }),
-        loadTextureArray(renderer, [0, 1, 2, 3, 4, 5].map((i) => `assets/textures/tree_impostor_sky_${i}.webp`), {
+        loadTextureArray(renderer, [0, 1, 2, 3, 4, 5].map((i) => `assets/textures/tree_impostor_sky_${i}${suffix}.webp`), {
           colorSpace: T.NoColorSpace,
-          size: 1024,
+          size: 1024 >> half,
         }),
         fetchArrayBuffer(assetUrl("assets/data/tree-models.bin.gz")),
-        ...KINDS.map((kind) => (ORCHARD[kind] ? orchardMaps : foliageCard)(kind, anisotropy, renderer)),
+        withFull ? fetchArrayBuffer(assetUrl("assets/data/tree-models-near.bin.gz")) : null,
+        ...KINDS.map((kind) => (ORCHARD[kind] ? orchardMaps : foliageCard)(kind, anisotropy, renderer, suffix)),
       ]);
       uniforms.uImpostor.value = impostor;
       uniforms.uImpostorSky.value = sky;
-      const models = readModels(modelBuffer);
+      const models = readModels(modelBuffer, ["mid", "cast"]);
+      const full = nearBuffer ? readModels(nearBuffer, ["near"]) : null;
       meshMaterials = cards.map((maps, k) => ({ near: makeMeshMaterial(maps, "near", KINDS[k]), mid: makeMeshMaterial(maps, "mid", KINDS[k]) }));
       meshShadowMaterials = cards.map(makeMeshShadowMaterial);
       const kindOf = (s) => KINDS.indexOf(TREE_SPECIES[s].kind);
@@ -407,7 +420,7 @@ export function createBakedTreeSystem({
         foliage.add(mesh);
         return mesh;
       };
-      near = createSelection(models, "near", shown("near"));
+      near = full ? createSelection(full, "near", shown("near")) : [];
       mid = createSelection(models, "mid", shown("mid"));
       casters = createSelection(models, "cast", (g, s) => {
         const mesh = new T.Mesh(g, meshMaterials[kindOf(s)].mid);
@@ -504,7 +517,7 @@ export function createBakedTreeSystem({
   const sphere = new T.Sphere();
   const drawingSize = new T.Vector2();
   function updateTreeLevels(camera) {
-    if (!near) return { built: 0, pending: 0 };
+    if (!mid) return;
     const eye = uniforms.uTreeEye.value.copy(camera.position);
     renderer.getDrawingBufferSize(drawingSize);
     uniforms.uPixelAngle.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, drawingSize.y);
@@ -533,37 +546,25 @@ export function createBakedTreeSystem({
       sphere.radius = h * 0.75;
       if (!frustum.intersectsSphere(sphere)) return;
       const s = (mega.traits[i * INSTANCE_BYTES] / SPECIES_STEP) | 0;
-      if (d < nearRange * size) near[s].push(mega, i);
+      if (near.length && d < nearRange * size) near[s].push(mega, i);
       if (d > nearRange * size * 0.86) mid[s].push(mega, i);
     }, inView);
     for (const list of near) list.commit();
     for (const list of mid) list.commit();
-    return { built: 0, pending: 0 };
   }
 
-  const baked = () => ({ sun: sunDirection.toArray(), forestStep: settings().forestStep ?? 24 });
   async function addTrees() {
-    const [, result] = await Promise.all([
-      ensureFoliageAssets(),
-      surveyedPromise ??
-        pool.runForest("buildSurveyed", { lowCanopy: geo.lowCanopy, cupules: geo.landmarks.cupules, baked: baked() }),
-    ]);
+    const [, result] = await Promise.all([ensureFoliageAssets(), surveyedPromise]);
     ingest(result.megas);
   }
 
   let forestReady = false;
   let forestInFlight = null;
-  function addMaskedForestStage2(overridePromise = null) {
+  function addMaskedForestStage2(forest) {
     if (forestReady) return Promise.resolve();
     return (forestInFlight ??= (async () => {
       await ensureFoliageAssets();
-      const result = await (overridePromise ??
-        maskedForestPromise ??
-        pool.runForest("buildMaskedForest", {
-          forestFarUrl: textureURLs.forestFar,
-          forestRadius: quality.forestRadius,
-          baked: baked(),
-        }));
+      const result = await forest;
       ingest(result.megas);
       picked = null;
       forestReady = true;
@@ -582,13 +583,11 @@ export function createBakedTreeSystem({
   }
 
   function syncQuality(next = quality) {
-    const { near: n, mid: m } = next.bakedTrees ?? settings();
-    uniforms.uTreeLod.value.set(n, m, ...next.treeFade);
+    uniforms.uTreeLod.value.set(nearReach(next), next.bakedTrees.mid, ...next.treeFade);
     setAlphaToCoverage(next.aaMode === "msaa4" && renderer.capabilities.maxSamples >= 2);
   }
 
   return {
-    bakedCasters: true,
     uniforms,
     ensureFoliageAssets,
     // Meshes that compile every program during the loading screen.
@@ -611,18 +610,14 @@ export function createBakedTreeSystem({
         make(impostorMaterial, quad),
         ...meshMaterials.flatMap((pair, k) => {
           const s = TREE_SPECIES.findIndex((species) => species.kind === KINDS[k]);
-          return [make(pair.near, near[s].geometry), make(pair.mid, mid[s].geometry)];
+          return [...(near.length ? [make(pair.near, near[s].geometry)] : []), make(pair.mid, mid[s].geometry)];
         }),
       ];
     },
-    getMaterials: () => ({ foliageMaterials: null, foliageMaterialsLow: null }),
     setAlphaToCoverage,
     syncQuality,
     addTrees,
     addMaskedForestStage2,
-    queuePrewarm: () => {},
-    stepPrewarm: () => 0,
-    prewarmTreeTilesAround: async () => {},
     updateTreeLevels,
     treeMegas: megas,
     ensureShadowCasters,
