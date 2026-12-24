@@ -18,11 +18,13 @@ def script(name: str) -> str:
 
 @contextlib.contextmanager
 def village(quality="pc-high", dist=ROOT / "dist", **options):
-    """The page once everything stands; `page.lines`: its console, `page.faults`: errors and warnings."""
+    """The page once everything stands; `page.lines`: its console, `page.faults`: errors and warnings, the
+    shaders a browser refuses among them (shader_faults.js)."""
     with open_target_url(str(dist)) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROME, headless=True, args=FLAGS)
         try:
             page = browser.new_page(viewport={"width": 640, "height": 400})
+            page.add_init_script(script("shader_faults"))
             page.lines, page.faults = [], []
             page.on("pageerror", lambda error: page.faults.append(str(error)[:300]))
             page.on("console", lambda message: (page.faults if message.type in ("error", "warning") else page.lines).append(message.text[:300]))

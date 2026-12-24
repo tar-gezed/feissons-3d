@@ -680,7 +680,7 @@ async function init() {
       }
     }
     await slice();
-    // Some mobile drivers draw nothing with the longest shader of the scene.
+    // A browser or a driver may refuse the longest shader of the scene.
     const groundPlace = { x: 0, z: 100, y: ground(0, 100) };
     const probeGround = groundProbe({ renderer, scene, stageGroup, landscape, material: terrainMat, ...groundPlace });
     const groundLevel = ensureGround({ probe: probeGround, material: terrainMat, simpler: simplerGrounds });

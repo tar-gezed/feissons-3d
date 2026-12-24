@@ -1,5 +1,5 @@
-"""Everything to pass before a commit, at once: lint, unit tests and build, then the built page (dist/) on four
-profiles: console, precomputed shade up to date, walls, plants, sun bake, size of dist/.
+"""Everything to pass before a commit, at once: lint, unit tests and build, then the built page (dist/) on six
+profiles: console, shaders, precomputed shade up to date, walls, plants, sun bake, size of dist/.
 
     python tools/review/check_all.py           checks only
     python tools/review/check_all.py --bake    first computes the shade of the walls and the views of the panes when the
@@ -17,7 +17,7 @@ import check_walls
 from pages import ROOT, village
 
 START = time.perf_counter()
-PROFILES = ("pc-low", "phone-low")
+PROFILES = ("pc-low", "phone-low", "phone-high", "phone-ultra", "pc-ultra")
 
 
 def run(name, command):
@@ -53,8 +53,10 @@ def full():
 
 
 def start(profile):
+    """Seen from the Maison du Villard, low enough for the 3D grass, whose shaders compile only then."""
     started = time.perf_counter()
-    with village(profile) as page:
+    with village(profile, view="house") as page:
+        page.wait_for_timeout(2500)
         return console(page), time.perf_counter() - started
 
 

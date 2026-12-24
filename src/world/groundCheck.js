@@ -1,8 +1,8 @@
 import * as T from "three";
 import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.js";
 
-// The ground has the longest shader of the scene and reads as many textures as a phone allows. Some mobile drivers accept
-// its program and then draw nothing with it, without a word: the village hangs in the sky. Drawing a few pixels of it and
+// The ground has the longest shader of the scene. When a browser or a driver refuses it (Chrome 161 did, for the textures it
+// declared without reading them), the village hangs in the sky and nothing says so. Drawing a few pixels of it and
 // reading them back is the only proof; a driver that fails gets a simpler ground.
 const SIZE = 16;
 

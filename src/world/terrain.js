@@ -227,7 +227,7 @@ export function terrainFarMaterial({
     glslNoise,
     groundLayers ? "#define GROUND_LAYERS\nuniform sampler2D uReliefFar,uReliefMid;" : "",
     groundTonesGLSL,
-    "uniform sampler2D uLand0,uLandFar,uWidePatches,uAlpineMid,uAlpineFar,uMicroRelief;",
+    `uniform sampler2D uLand0,uLandFar,uAlpineMid,uAlpineFar${isFast ? ",uWidePatches" : groundLayers ? "" : ",uMicroRelief"};`,
     "uniform vec4 uBox0,uBoxFar;",
     "float edge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}",
     "vec4 groundMask(sampler2D tex,vec2 x,vec4 b,vec2 dx,vec2 dy){",

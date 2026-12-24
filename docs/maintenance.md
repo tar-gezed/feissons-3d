@@ -248,16 +248,20 @@ To find where a frame goes, hide one family of meshes at a time and compare the 
 
 ### Proof That the Ground Is Drawn (`src/world/groundCheck.js`)
 
-The shader of the ground is the longest of the scene and reads 16 textures, the most a phone allows. A mobile driver may
-accept its program and then draw nothing with it, without an error: on 24 December 2026 the whole village hung in the sky on
-an Adreno 840. At the end of the loading, `groundProbe()` draws the ground in a 16 x 16 target with the lights of the scene and
-reads it back; if it is empty, `ensureGround()` tries `simplerGrounds` (`terrain.js`) in turn: without the shadow maps that
-follow the camera, the light shader of the other phones, the shader of the far relief. The PC emulation of a phone never shows
-such a failure.
+The shader of the ground is the longest of the scene and reads 14 textures out of the 16 a stage may have. **Since version
+161, Chrome counts the textures a shader declares, whether it reads them or not**, and refuses the shader above 16: "total
+sampler count is above the per-stage limit". The ground declared 18, four of them unused; from 24 December 2026 it was missing
+on an up-to-date phone, for this version and for 1.0.0 alike, while older browsers went on drawing it.
 
+- **Declare only what the variant reads** (`terrainDecl.glsl`): a `uniform sampler2D` goes inside the `#ifdef` of the code that
+  uses it. `check_all.py` counts them on six profiles as Chrome 161 does (`tools/review/shader_faults.js`) and fails above 16,
+  whatever the version of the browser of the machine. The three shadow maps and the environment map count too. The same script
+  reports any program that does not compile: Three.js keeps silent about them (`checkShaderErrors` is off).
+- **Safety net**: at the end of the loading, `groundProbe()` draws the ground in a 16 x 16 target with the lights of the scene
+  and reads it back; if it is empty, `ensureGround()` tries `simplerGrounds` (`terrain.js`) in turn: without the shadow maps that
+  follow the camera, the light shader of the other phones, the shader of the far relief (blurred roads, no detail).
 - **On the device**: open the page with `?debug=ground`. It draws the ground with one part of its shader removed at a time and
-  writes the result on the page; a screenshot tells which part the driver refuses.
-- Never add a texture to the ground of `phone-ultra`, and keep out of its source what it does not call.
+  writes the result and the messages of the driver on the page; a screenshot tells what is refused.
 
 ### Workers & Asset Baking (`src/workers/workerPool.js`, `scripts/build_assets.py`)
 
