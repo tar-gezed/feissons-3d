@@ -279,8 +279,8 @@ function memorial(front) {
     fixtureBox(front, "plaster", c + s * 0.4, box0 - 0.09, 0.08, 0.13, 0.06, 0.16, GREY);
   }
   for (let k = 0; k < 6; k++) {
-    const [x, y, z] = front.at(c - 0.42 + k * 0.17, box0 + 0.34, 0.19 + (k % 2) * 0.03);
-    pottedFlowers(x, y, z, 0.12, k % 2 ? [0xa9683a, 0x9a7b45] : [0xb98d52, 0xe6e2d6]);
+    const [x, y, z] = front.at(c - 0.42 + k * 0.17, box0 + 0.29, 0.19 + (k % 2) * 0.03);
+    pottedFlowers(x, y, z, k % 2 ? 0.1 : 0.13, [0x9a3a4a, 0xb86a62], { kind: k % 2 ? "heather" : "dry" });
   }
   return half;
 }

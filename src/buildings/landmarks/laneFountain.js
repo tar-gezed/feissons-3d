@@ -76,7 +76,7 @@ function fountain() {
   for (const [u, v, r] of [[2.92, 1.1, 0.13], [3.32, 1.2, 0.17]]) {
     const [x, , z] = at(u, v, 0), low = rim + 0.03;
     profile(x, low, z, [[r * 0.68, 0], [r * 0.95, r * 1.35], [r * 1.06, r * 1.36], [r * 1.06, r * 1.66], [r * 0.9, r * 1.62]], 0, "paint", 0x84533e, 16);
-    pottedFlowers(x, low + r * 1.8, z, r * 1.5, r > 0.15 ? [0xb01f2c, 0xcf3244] : [0x5a7a3a, 0x6c8a46]);
+    pottedFlowers(x, low + r * 1.55, z, r * 1.1, [0xc81a28, 0xdc3646], { kind: r > 0.15 ? "geranium" : "green" });
   }
   // Pillar of the drinking tap with its cast plate, spout over the first trough.
   box("aged", ...at(0.84, 0.94, 35.9), 0.38, 1.34, 0.44, YAW, 0xa8a69c);
@@ -87,7 +87,7 @@ function fountain() {
   fixtureBox(face, "paint", 0.17, 36.475, 0.006, 0.1, 0.075, 0.01, 0x2b5aa6);
   const [x, , z] = at(0.86, 1.0, 0);
   profile(x, 36.62, z, [[0.09, 0], [0.13, 0.15], [0.14, 0.15], [0.14, 0.18]], 0, "paint", 0x59665a, 14);
-  pottedFlowers(x, 36.84, z, 0.18, [0x6d7f3e, 0x93803f]);
+  pottedFlowers(x, 36.77, z, 0.15, undefined, { kind: "green" });
   for (let k = 1; k < tap.length; k++) beam("paint", tap[k - 1], tap[k], 0.026, 0x9a5b3a, true);
   waterJet([tap[2][0], 36.29, tap[2][2]], [tap[2][0], rim - 0.09, tap[2][2]]);
 }
@@ -106,27 +106,26 @@ function details() {
   fixtureBox(e, "paint", 0.24, 36.68, 0.114, 0.15, 0.24, 0.006, 0x2d3a57);
   fixtureBox(e, "paint", 0.43, 36.66, 0.114, 0.17, 0.24, 0.006, 0xe6e6e2);
   // Pots hung from the roof and from the post, zinc tub of flowers, old press turned into a planter.
-  const pot = (u, v, y, r, shade, blooms) => {
+  const pot = (u, v, y, r, shade) => {
     const [x, , z] = at(u, v, 0);
     profile(x, y, z, [[r * 0.72, 0], [r, r * 1.5], [r * 1.08, r * 1.5], [r * 1.08, r * 1.8]], 0, "paint", shade, 14);
-    pottedFlowers(x, y + r * 1.9, z, r * 1.5, blooms);
+    pottedFlowers(x, y + r * 1.65, z, r * 1.5, undefined, { kind: "green" });
     return [x, y + r * 1.8, z];
   };
-  const [x, y, z] = pot(2.1, 0.85, 36.72, 0.1, 0x7f8d8c, [0x5d7a45, 0xa9b27a]);
+  const [x, y, z] = pot(2.1, 0.85, 36.72, 0.1, 0x7f8d8c);
   beam("iron", [x, y, z], [x, roofAt(0.85) - 0.08, z], 0.01, 0x5a5c5a);
-  pot(5.3, 0.06, 36.8, 0.095, 0x7f4d3a, [0x5d7a45, 0x6d8a4c]);
-  pot(5.3, 0.06, 36.15, 0.09, 0x8b9090, [0x5d7a45, 0x6d8a4c]);
+  pot(5.3, 0.06, 36.8, 0.095, 0x7f4d3a);
+  pot(5.3, 0.06, 36.15, 0.09, 0x8b9090);
   const tub = at(4.2, 0.4, floorAt(4.2) - 0.02);
   profile(...tub, [[0.24, 0], [0.31, 0.3], [0.325, 0.31], [0.31, 0.33]], 0, "zinc", 0x8f9a98, 20);
-  pottedFlowers(tub[0], tub[1] + 0.36, tub[2], 0.36, [0x7a9440, 0xc9a93c]);
-  pottedFlowers(tub[0], tub[1] + 0.38, tub[2], 0.2, [0x7a9440, 0xc9a93c]);
+  pottedFlowers(tub[0], tub[1] + 0.26, tub[2], 0.31, undefined, { kind: "green" });
   const press = at(4.92, 0.42, floorAt(4.92) - 0.02);
   for (let k = 0; k < 18; k++) {
     const a = (k * Math.PI) / 9;
     beam("timber", [press[0] + 0.23 * Math.cos(a), press[1], press[2] + 0.23 * Math.sin(a)], [press[0] + 0.21 * Math.cos(a), press[1] + 0.52, press[2] + 0.21 * Math.sin(a)], 0.06, k % 3 ? 0x8f7a69 : 0x7a6455, false, 0.02);
   }
   for (const h of [0.08, 0.44]) profile(press[0], press[1] + h, press[2], [[0.255 - h * 0.05, 0], [0.255 - h * 0.05, 0.05]], 0, "paint", 0xa9a49c, 20);
-  pottedFlowers(press[0], press[1] + 0.56, press[2], 0.26, [0x6d8a4c, 0xb8503f]);
+  pottedFlowers(press[0], press[1] + 0.45, press[2], 0.24, undefined, { kind: "green", seed: 1 });
   // Meter cabinet by the road, storm drain.
   const [cx, , cz] = at(7.15, 0.35, 0);
   box("paint", cx, 35.05, cz, 0.5, 0.85, 0.32, YAW, 0xa9aba4);

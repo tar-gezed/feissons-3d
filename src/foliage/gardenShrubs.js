@@ -67,10 +67,8 @@ export const SHRUBS = [
   // Garden of 128: roses at the end of its wood stack; its flowers are in landmarks/roadChalet.js.
   [-49.0, 166.1, 0.5, 1.6, EVERGREEN], [-48.4, 165.1, 0.75, 1.3, GOLD], [-47.6, 163.4, 0.6, 1.0, BOXY],
   [-34.6, 165.6, 0.6, 1.0, BOXY], [-33.2, 165.2, 0.65, 1.1, BOXY], [-31.8, 164.6, 0.6, 1.0, EVERGREEN], [-36.4, 164.9, 0.5, 0.8, BOXY],
-  // Garden of 51 (Z48HXH, cNxKTe): dahlias under the court wall, phlox and iris at the fence, ivy behind the lean-to,
+  // Garden of 51 (Z48HXH, cNxKTe): phlox at the fence (its flowers are in landmarks/couventGarden.js), ivy behind the lean-to,
   // climbing roses along the concrete court, spindle trees to the east; laurel by the car port.
-  [-101.2, -114.4, 0.82, 1.14, BOXY], [-100.1, -115.0, 0.82, 1.16, EVERGREEN], [-99.0, -115.4, 0.82, 1.15, BOXY], [-97.9, -116.0, 0.82, 1.16, EVERGREEN], [-96.8, -116.5, 0.82, 1.14, BOXY],
-  [-100.3, -113.7, 0.82, 1.12, BOXY], [-99.0, -114.2, 0.82, 1.14, EVERGREEN], [-97.8, -114.7, 0.82, 1.14, BOXY], [-96.5, -115.2, 0.82, 1.13, EVERGREEN],
   [-95.4, -114.6, 0.6, 0.7, EVERGREEN], [-101.0, -113.1, 0.6, 0.7, EVERGREEN], [-99.8, -113.1, 0.5, 0.6, BOXY], [-98.4, -113.5, 0.5, 0.6, GOLD], [-95.6, -116.6, 0.6, 0.6, BOXY], [-102.4, -114.1, 0.7, 0.8, BOXY],
   [-102.6, -112.6, 0.6, 0.9, BOXY], [-101.6, -112.9, 0.5, 0.8, GOLD], [-103.9, -112.0, 1.0, 3.2, GOLD], [-103.3, -112.4, 0.8, 2.4, AUTUMN],
   [-91.6, -121.4, 0.8, 1.9, EVERGREEN], [-90.4, -121.6, 0.85, 2.0, EVERGREEN], [-89.2, -121.9, 0.8, 1.9, EVERGREEN], [-88.0, -122.1, 0.8, 1.7, BOXY], [-86.8, -122.0, 0.75, 1.5, AUTUMN],

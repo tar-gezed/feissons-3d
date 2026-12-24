@@ -5,7 +5,7 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { TERRACE } from "../../world/villageCorner.js";
 import { getBuildingContext } from "../context.js";
-import { floweringPlant } from "../flowerBeds.js";
+import { plantFlower } from "../planting.js";
 import { roofing } from "../houseKit.js";
 import { casement, door, jitter, leaf } from "../joinery.js";
 import { pierceWall, wallQuad } from "../openings.js";
@@ -250,11 +250,11 @@ function roof() {
 
 /** Weeds at the foot of the wall and against the terrace, dry in October. */
 function weeds() {
-  const green = [0x5f6b3a, 0x6f7a45, 0x4d5a33, 0x7d7f4c], dry = [0xa58d62, 0x8d7850, 0xb39c72, 0x77693f];
-  for (const [k, [x, z, high, wide, tones]] of [
-    [-96.6, 275.1, 0.34, 0.24, green], [-96.1, 275.08, 0.22, 0.2, green], [-95.3, 275.02, 0.16, 0.18, green], [-93.6, 274.9, 0.26, 0.12, dry], [-93.0, 274.86, 0.12, 0.2, green],
-    [-91.2, 274.7, 0.5, 0.16, dry], [-89.0, 274.35, 0.8, 0.26, dry], [-88.8, 274.8, 0.95, 0.3, dry], [-88.7, 275.4, 0.7, 0.28, dry], [-88.5, 276.2, 0.55, 0.3, green],
-  ].entries()) floweringPlant(x, z, high, wide, [0x8f7f5a], { heads: tones === dry ? 7 : 0, size: 0.02, core: false, leaves: Math.round(30 + wide * 170), seed: 60 + k, foliage: tones });
+  const { ground } = getBuildingContext();
+  for (const [k, [x, z, high, wide, kind]] of [
+    [-96.6, 275.1, 0.34, 0.24, "greens"], [-96.1, 275.08, 0.22, 0.2, "greens"], [-95.3, 275.02, 0.16, 0.18, "greens"], [-93.6, 274.9, 0.26, 0.12, "dry"], [-93.0, 274.86, 0.12, 0.2, "greens"],
+    [-91.2, 274.7, 0.5, 0.16, "dry"], [-89.0, 274.35, 0.8, 0.26, "dry"], [-88.8, 274.8, 0.95, 0.3, "dry"], [-88.7, 275.4, 0.7, 0.28, "dry"], [-88.5, 276.2, 0.55, 0.3, "greens"],
+  ].entries()) plantFlower(kind, x, ground(x, z) - 0.01, z, { size: kind === "dry" ? high / 0.34 : Math.max(high / 0.2, wide / 0.3), yaw: k * 2.4, seed: k });
 }
 
 export function addVillageCorner() {

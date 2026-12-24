@@ -200,8 +200,7 @@ function patio() {
   for (const [u, v, y, turned, seed] of [[-9.35, -0.2, 13.2, 0, 1], [-7.7, -0.2, 13.8, 0, 2], [-9.85, 4.2, PATIO, 1, 3], [-9.85, 5.9, PATIO, 1, 4]]) {
     const e = turned ? side([u, v - 0.6], [u, v + 0.6], -1) : side([u - 0.6, v], [u + 0.6, v], 1);
     fixtureBox(e, "paint", 0.6, y + 0.21, 0, 1.15, 0.42, 0.42, 0x4d5257);
-    flowerBox(e, 0.6, y + 0.4, 0, 1.1, seed === 4 ? [0x8f7a34, 0x7c7838] : [0x5f6e30, 0x74803c], { box: null, seed: seed * 31 });
-    flowerBox(e, 0.6, y + 0.46, 0.05, 0.9, [0x56682c, 0x667636], { box: null, seed: seed * 17 + 5 });
+    flowerBox(e, 0.6, y + 0.4, 0, 1.08, undefined, { box: null, seed: seed * 31, kind: seed === 4 ? "dry" : "green" });
   }
 }
 

@@ -4,7 +4,7 @@ import * as T from "three";
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { END_WALL, FORECOURT_WALL, LANE_WALL, RAIL_WALL, TRACK_WALL } from "../../world/churchYard.js";
 import { getBuildingContext } from "../context.js";
-import { chrysanthemum, flowerCushion, floweringPlant } from "../flowerBeds.js";
+import { plantFlower } from "../planting.js";
 import { jitter, lath } from "../joinery.js";
 import { beam, box, fixtureBox, groundPolygon, object, profile, sawnBoard, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
@@ -67,8 +67,8 @@ function grave([x, z, w, stone, kind, head, side, quarter], k) {
   for (const s of [-1, 1]) { put(wall, (s * (w - 0.1)) / 2, 0, base + rise - 0.25, 0.1, 0.5, long, edge); put(wall, 0, (s * (long - 0.1)) / 2, base + rise - 0.25, w - 0.2, 0.5, 0.1, edge); }
   if (kind === "slab") put("paint", 0, -side * 0.06, base + rise + 0.045, w - 0.06, 0.09, long - 0.2, tone.clone().multiplyScalar(1.08));
   else {
-    const fill = kind === "bare" ? color(0x8b8069) : color([0xc9c5bb, 0xb9ad98, 0xd6d3ca][k % 3]), inner = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const [px, pz] = at((i * (w - 0.18)) / 2, (j * (long - 0.18)) / 2); return [px, base + 0.05, pz]; });
-    batches.rock.quad(...(quarter ? inner : [inner[0], inner[3], inner[2], inner[1]]), fill, [[0, 0], [0, 2], [1, 2], [1, 0]]);
+    const bare = kind !== "gravel", fill = bare ? color(0x8b8069) : color([0xf4f1ea, 0xe4d8c2, 0xfbfaf6][k % 3]).multiplyScalar(1.3), inner = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const [px, pz] = at((i * (w - 0.18)) / 2, (j * (long - 0.18)) / 2); return [px, base + 0.05, pz]; });
+    batches[bare ? "dirt" : "gravelGround"].quad(...(quarter ? inner : [inner[0], inner[3], inner[2], inner[1]]), fill, [[0, 0], [0, 2], [1, 2], [1, 0]]);
   }
   // Headstone on its plinth.
   const tail = side * (long / 2 - 0.16);
@@ -79,15 +79,18 @@ function grave([x, z, w, stone, kind, head, side, quarter], k) {
   }
   // A plaque or two, and the pots of All Saints' day.
   const top = kind === "slab" ? base + rise + 0.09 : base + 0.05;
-  const flowers = [[0xa87d2c, 0xbd9a42], [0x8a3f4c, 0xa65b68], [0xbdb9ac, 0xd0cdc2], [0x643259, 0x824d77], [0x91482c, 0xa8653a]];
+  const flowers = [[0xe0a818, 0xf0c63a], [0x8e1c34, 0xa83248], [0xf0ece0, 0xfaf8f0], [0x9a4a90, 0xb870aa], [0xb4501c, 0xcc7434]];
   if (kind === "slab" && k % 3) for (let n = 0; n < 1 + (k % 2); n++) { const [px, pz] = at((random() - 0.5) * w * 0.5, tail * (0.45 - n * 0.35)); box("paint", px, top + 0.085, pz, 0.24, 0.17, 0.025, yaw + 0.3 * (random() - 0.5), n ? 0x8c8f92 : 0x3a3532); }
   const pots = kind === "plants" ? 0 : k % 4 === 0 ? 0 : 1 + (k % 2);
   for (let n = 0; n < pots; n++) {
     const [px, pz] = at((n ? 1 : -1) * w * 0.24, tail * (0.1 + 0.4 * random())), tones = flowers[(k + n * 2) % 5];
     profile(px, top, pz, [[0.055, 0], [0.085, 0.12], [0.08, 0.125]], 0, "paint", 0x7a4c38, 8);
-    chrysanthemum(px, top + 0.13, pz, 0.15, 0.13, tones, k * 5 + n);
+    plantFlower("mum", px, top + 0.09, pz, { size: 0.7 + 0.12 * ((k + n) % 3), yaw: k * 1.7 + n, tints: tones, seed: k + n });
   }
-  if (kind === "plants") { const [px, pz] = at(0, -tail * 0.2), [qx, qz] = at(w * 0.18, tail * 0.45); flowerCushion(px, pz, w * 0.33, 0.24 + base - ground(px, pz), [0x4c6a35, 0x68843f, ...flowers[k % 5]], k); floweringPlant(qx, qz, 0.4 + base - ground(qx, qz), 0.17, flowers[(k + 1) % 5], { heads: 7, seed: k }); }
+  if (kind === "plants") for (const [i, [a, b, what, size]] of [[-0.14, -0.3, "heather", 0.8], [0.16, -0.12, "heather", 0.7], [-0.12, 0.12, "geranium", 0.9], [0.16, 0.42, "mum", 0.85], [-0.2, 0.62, "daisies", 0.7]].entries()) {
+    const [px, pz] = at(a * w, tail * b);
+    plantFlower(what, px, base + 0.03, pz, { size, yaw: k + i * 2, tints: what === "heather" ? [0xc070a4, 0xdca0c6] : flowers[(k + i) % 5], seed: k + i });
+  }
 }
 
 /** Pale edging of the paths, a hand above the asphalt. */
@@ -121,7 +124,7 @@ function remembrance() {
   groundPolygon(ring(0.86), batches.rock, color(0xe9e7e0), 0.05);
   edging(ring(0.92), true, 0.12, 0xd9d6cc);
   box("rock", cx, y + 0.22, cz, 0.42, 0.34, 0.34, 0.5, 0xb9b7ae);
-  chrysanthemum(cx + 0.42, y + 0.1, cz + 0.4, 0.17, 0.16, [0xe4e0d2, 0xf2efe6], 3);
+  plantFlower("mum", cx + 0.42, y + 0.03, cz + 0.4, { size: 0.8, tints: [0xf0ece0, 0xfaf8f0], seed: 3 });
 }
 
 function cemetery() {

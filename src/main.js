@@ -44,7 +44,9 @@ import { addDerivedTerrainPatches, addFineTerrainPatches, applyTerrainEdits } fr
 import { addTerrain, addRoadsideTerrainStage2, loadGroundSky } from "./world/terrain.js";
 import { coverWithLeaves } from "./foliage/leafCover.js";
 import { createGrass } from "./foliage/grass.js";
+import { createFlowers, flowerWarmup, loadFlowers } from "./foliage/flowers.js";
 import { createLeafLitter } from "./foliage/leafLitter.js";
+import { takePlants } from "./buildings/planting.js";
 import { sunBakePages } from "./world/sunBake.js";
 import { createBounceBaker } from "./world/bounceBake.js";
 import { makeSky } from "./world/sky.js";
@@ -90,7 +92,7 @@ import { showViewDetails, showViewText, viewLightingParams } from "./ui/chrome.j
 import { updateCreditsStatistics } from "./ui/credits.js";
 import { createStage2Toast } from "./ui/stage2Toast.js";
 
-function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem, litter }) {
+function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem, litter, flowerModels }) {
   const triGeo = new T.BufferGeometry();
   triGeo.setAttribute("position", new T.BufferAttribute(new Float32Array([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0]), 3));
   triGeo.setAttribute("normal", new T.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
@@ -115,7 +117,7 @@ function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, 
   const leaf = new T.InstancedMesh(litter.geometry, litter.material, 1);
   leaf.setColorAt(0, new T.Color(1, 1, 1));
   leaf.receiveShadow = true;
-  foliageGroup.add(leaf);
+  foliageGroup.add(leaf, ...flowerWarmup(flowerModels));
   warmupGroup.add(foliageGroup);
   renderer.setRenderTarget(post.imageMsaa ?? post.image);
   const ready = renderer.compileAsync
@@ -387,14 +389,16 @@ async function init() {
       renderer,
       surveyedPromise,
     });
-    const [mats, litter] = await Promise.all([
+    const [mats, litter, flowerModels] = await Promise.all([
       materials({ anisotropy, groundDetail, roadDetailUniforms, renderer }),
       createLeafLitter({ geo, quality, anisotropy }),
+      loadFlowers({ anisotropy, renderer }),
       treeSystem.ensureFoliageAssets(),
     ]);
     foliage.add(litter);
     const batches = createArchitectureState(mats, architecture);
     addHouseMaterials({ mats, batches, architecture, Batch, renderer });
+    batches.plantSky = new Batch(null, null);
     const shaderWarmup = startShaderWarmup({
       renderer,
       scene,
@@ -405,6 +409,7 @@ async function init() {
       mats,
       treeSystem,
       litter,
+      flowerModels,
     });
 
     bindPrimitives({ batches, architecture, ground, anisotropy, physical });
@@ -454,6 +459,7 @@ async function init() {
       if (geometry) builtEntries.push({ key: k, batch, geometry });
     }
     await slice();
+    const planted = takePlants(builtEntries.find(({ key }) => key === "plantSky")?.geometry);
     // From here to the panes, everything comes from the stored file when it was made from these buildings and this ground.
     const started = performance.now(), upToDate = applyShade(await storedShade, builtEntries, ground);
     await slice();
@@ -489,9 +495,16 @@ async function init() {
     if (debug) console.info(`[pane views] ${mirrored} faces`);
     if (viewsLive) {
       const { recordViews: take } = await import("./bake/recordViews.js"), panes = builtEntries.filter(({ key }) => MIRRORS.includes(key));
-      recordViews = () => take({ entries: panes, renderer, scene, sky, lighting, trees: treeSystem, grass: window.alpine.grass });
+      recordViews = () => take({ entries: panes, renderer, scene, sky, lighting, trees: { updateTreeLevels: updatePlantLevels, uniforms: treeSystem.uniforms }, grass: window.alpine.grass });
     }
+    const flowers = createFlowers({ models: flowerModels, plants: planted.plants, skies: planted.skies() });
+    foliage.add(flowers.group);
+    const updatePlantLevels = (view) => {
+      treeSystem.updateTreeLevels(view);
+      flowers.update(view);
+    };
     for (const { key, batch, geometry } of builtEntries) {
+      if (key === "plantSky") continue;
       await slice();
       const shadow = !["water", "basin", "asphaltGround", "gravelGround", "asphalt", "dirt", "balustradeGlass", "leafCards"].includes(key);
       batch.commitGeometry(geometry, shadow, true);
@@ -511,6 +524,7 @@ async function init() {
     await treeSystem.addTrees();
     treeSystem.ensureShadowCasters(WIDE_REGION, "coarse", SHADOW_CASTER_LAYERS.coarse);
     lighting.addShadowCasterRoot(treeSystem.shadowCasters);
+    lighting.addShadowCasterRoot(flowers.casters);
     const { coarse, detailed } = SHADOW_CASTER_LAYERS;
     lighting.setDetailHook(
       (region, pass) =>
@@ -561,7 +575,7 @@ async function init() {
       post,
       quality,
       geo,
-      updateTreeLevels: treeSystem.updateTreeLevels,
+      updateTreeLevels: updatePlantLevels,
       updateContextBuildings: contextBuildings.updateContextBuildings,
       updateBearing,
       framedFov,
@@ -810,7 +824,7 @@ async function init() {
             .prewarm()
             .then(() => loop.invalidate())
             .catch(() => {});
-          treeSystem.updateTreeLevels(camera);
+          updatePlantLevels(camera);
           contextBuildings.updateContextBuildings(camera);
           activePool?.terminate();
           activePool = null;
@@ -844,7 +858,7 @@ async function init() {
       ground,
       render: () => {
         camera.updateMatrixWorld();
-        treeSystem.updateTreeLevels(camera);
+        updatePlantLevels(camera);
         contextBuildings.updateContextBuildings(camera);
         grass.update(camera);
         lighting.updateShadows(camera, cameraState.viewTarget);
@@ -855,7 +869,7 @@ async function init() {
       },
       capture: () => {
         camera.updateMatrixWorld();
-        treeSystem.updateTreeLevels(camera);
+        updatePlantLevels(camera);
         contextBuildings.updateContextBuildings(camera);
         grass.update(camera);
         lighting.updateShadows(camera, cameraState.viewTarget);
@@ -875,7 +889,7 @@ async function init() {
         camera.lookAt(cameraState.viewTarget);
         camera.updateMatrixWorld();
         updateBearing(camera);
-        treeSystem.updateTreeLevels(camera);
+        updatePlantLevels(camera);
         contextBuildings.updateContextBuildings(camera);
         grass.update(camera);
         lighting.updateShadows(camera, cameraState.viewTarget);

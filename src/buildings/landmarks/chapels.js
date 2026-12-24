@@ -190,7 +190,7 @@ export function addChapels(p, hamlet, ctx = null) {
       fixtureBox(e, "stone", w, y + 1.15, 0.065, 0.53, 0.7, 0.14, 0xd4a990);
       fixtureBox(e, "glass", w, y + 1.17, 0.143, 0.39, 0.55, 0.038, 0x424445);
       fixtureBox(e, "timber", w, y + 0.145, 0.48, 0.47, 0.21, 0.33, 0x83644b);
-      flowerBox(e, w, y + 0.19, 0.48, 0.42, [0xbd3035, 0xe35753], { box: null });
+      flowerBox(e, w, y + 0.19, 0.48, 0.42, undefined, { box: null });
     }
     archFace(e, mid, y + 2.15, 0.34, 0.65, "timber", 0xc49e8a, 0.13);
     for (const h of [y + 2.62, y + 2.71]) beam("paint", e.at(0.04, h, 0.084), e.at(e.len - 0.04, h, 0.084), 0.022, 0xa06d5c);

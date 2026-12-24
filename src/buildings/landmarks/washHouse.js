@@ -80,7 +80,7 @@ function fountain() {
   box("plaster", x, (base + head) / 2, z, 0.45, head - base, 0.45, YAW, WHITE);
   box("aged", x, head + 0.02, z, 0.6, 0.04, 0.58, YAW + 0.03, 0x90918a);
   profile(x, head + 0.04, z, [[0.1, 0], [0.13, 0.03], [0.17, 0.14]], 0, "paint", 0x4d5b52, 14);
-  pottedFlowers(x, head + 0.26, z, 0.27, [0xc0202c, 0xd63a48]);
+  pottedFlowers(x, head + 0.16, z, 0.22);
   for (let k = 1; k < spout.length; k++) beam("paint", spout[k - 1], spout[k], 0.026, 0x8a5136, true);
   waterJet(spout[3], [spout[3][0], rim - 0.07, spout[3][2]], 0.008);
   // Geraniums hung from the tie beam.
@@ -89,7 +89,7 @@ function fountain() {
     profile(bx, low, bz, [[0.1, 0], [0.105, 0.02], [0.145, 0.15], [0.16, 0.155], [0.16, 0.185]], 0, "paint", 0x1f5f4a, 16);
     for (let k = 0; k < 3; k++) beam("paint", [bx + 0.14 * Math.cos(k * 2.1), low + 0.18, bz + 0.14 * Math.sin(k * 2.1)], [bx, low + 0.52, bz], 0.008, 0x2c5a49);
     beam("paint", [bx, low + 0.52, bz], [bx, 56.36, bz], 0.009, 0x8c9090);
-    pottedFlowers(bx, low + 0.25, bz, 0.18, [0xc0202c, 0xd63a48]);
+    pottedFlowers(bx, low + 0.165, bz, 0.165);
   }
   const side = segment(plan(WIDE - 0.26, 0.45), plan(WIDE - 0.26, 1.5), 1);
   signBoard("eauPotable", side, 0.52, 55.26, 0.03, { thick: 0.026, scale: 0.95 });

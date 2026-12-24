@@ -94,7 +94,7 @@ function terrace() {
   facadePanel(segment(inner[1], inner[0], -1), "plaster", 0, link.len, TERRACE - 0.05, TERRACE - 0.05, parapet, parapet, white);
   polygonSurface([link.a, link.b, inner[1], inner[0]], batches.plaster, color(0xd2cfc6), () => parapet);
   facadePanel(segment(link.b, inner[1], 1), "plaster", 0, 0.24, TERRACE - 0.05, TERRACE - 0.05, parapet, parapet, white);
-  flowerBox(link, link.len / 2, parapet + 0.12, -0.12, Math.min(0.85, link.len), [0xc22f3a, 0xd8566f], { box: 0xb58a72, seed: 4 });
+  flowerBox(link, link.len / 2, parapet + 0.12, -0.12, Math.min(0.85, link.len), undefined, { box: 0xb58a72, seed: 4 });
   // Paving between both houses, up to the garden wall.
   const side = (z) => { const v = (z + 15.9 + 0.1921 * EAST) / 0.9814; return plan(EAST, v)[0]; };
   polygonSurface([[side(Z), Z], [GITE, Z], [GITE, back], [side(back), back]], batches.pavers ?? batches.plaster, color(0xa89c8c), () => TERRACE);

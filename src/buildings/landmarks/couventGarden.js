@@ -4,7 +4,8 @@ import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { aside, COURT_WALL, LOT_WALL } from "../../world/couventGarden.js";
 import { getBuildingContext } from "../context.js";
-import { ball, beam, box, facadePanel, groundPolygon, plank, polygonSurface, segment } from "../primitives.js";
+import { flowerBed } from "../flowerBeds.js";
+import { beam, box, facadePanel, groundPolygon, plank, polygonSurface, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { vegetableRow } from "./kitchenGardens.js";
 
@@ -53,15 +54,26 @@ function meshFence(line, height, lift = 0) {
   }
 }
 
-/** Dahlias: heads standing out of the bushes that gardenShrubs.js plants at the same places. */
-export const DAHLIAS = [[-101.2, -114.4], [-100.1, -115.0], [-99.0, -115.4], [-97.9, -116.0], [-96.8, -116.5], [-100.3, -113.7], [-99.0, -114.2], [-97.8, -114.7], [-96.5, -115.2]];
-function dahlias() {
-  const tints = [0x9e4f47, 0xa65d54, 0x8f3937, 0xa35c58, 0x7f282d];
-  for (const [i, [x, z]] of DAHLIAS.entries()) for (let k = 0; k < 17; k++) {
-    const a = noise(i * 17 + k * 3.1) * 6.283, r = 0.62 * Math.sqrt(noise(i * 5 + k * 7.7)), h = 0.72 + 0.4 * noise(i * 11 + k * 1.9) + 0.18 * (0.5 - r), s = 0.026 + 0.026 * noise(k * 9.1 + i);
-    const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-    ball("paint", px, ground(px, pz) + h, pz, s, s * 0.7, s, a, tints[(i + k) % 5]);
+/**
+ * The flower bed under the wall of the court, along the fence (Z48HXH, sDH9N-, cNxKTe): salmon dahlias, coral zinnias
+ * beyond them, crimson ones low by the fence, iris and crocosmia at both ends, a few lavender asters.
+ */
+function flowerGarden() {
+  // Four rows between the fence and the wall, the plants touching.
+  const salmon = [], coral = [], crimson = [], cream = [];
+  for (let k = 0; k < 48; k++) {
+    const row = k % 4, x = -101.7 + Math.floor(k / 4) * 0.55 + 0.27 * (row % 2) + 0.14 * noise(k * 3.7), deep = 0.16 + 0.24 * row + 0.05 * noise(k * 5.3);
+    const place = [x, -113.0 - 0.24 * (x + 101) - 2.6 * deep, 0.86 + 0.09 * row + 0.1 * noise(k * 1.9)];
+    if (row === 0) (k % 3 ? crimson : salmon).push([place[0], place[1], 0.72]);
+    else if (k === 7) cream.push(place);
+    else (x > -98.6 && k % 5 !== 2 ? coral : salmon).push(place);
   }
+  flowerBed("dahlia", salmon, [0xf08c84, 0xf9bdb2], { seed: 3 });
+  flowerBed("dahlia", cream, [0xf6e7b8, 0xfaf0d2]);
+  flowerBed("zinnia", coral, [0xea6a55, 0xf4a08e], { seed: 1 });
+  flowerBed("zinnia", crimson, [0xc8264a, 0xe0567a], { seed: 5 });
+  flowerBed("blades", [[-102.0, -113.6, 1.1], [-101.6, -114.6, 1.15], [-101.2, -113.2], [-100.5, -112.9, 0.95], [-99.8, -112.8], [-99.1, -112.95, 0.9], [-98.4, -113.2, 0.95], [-100.1, -116.0, 1.2], [-99.4, -116.2, 1.1]], [0xffffff, 0xffffff], { seed: 2 });
+  flowerBed("aster", [[-98.6, -116.4, 0.95], [-95.5, -116.2, 0.9], [-98.7, -113.7, 0.6]], [0x8a7ac0, 0xa89ad4], { seed: 4 });
 }
 
 function kitchenGarden() {
@@ -120,7 +132,7 @@ export function addCouventGarden() {
   copedWall(LOT_WALL, { material: "aged", shade: 0xb4b0a4, cap: 0x9b968a, width: 0.24, lip: 0, thick: 0.03 });
   meshFence(COURT_WALL.map(([x, z, top]) => [x - 0.03, z - 0.08, top]), 0.78);
   meshFence(aside(LOT_WALL, -0.03), 0.86);
-  dahlias();
+  flowerGarden();
   kitchenGarden();
   recess();
   laneSign();

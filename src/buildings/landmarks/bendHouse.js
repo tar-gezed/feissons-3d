@@ -63,7 +63,7 @@ function walls() {
   openGlazing(east, v(2.95), TERRACE + 1.03, 1.45, 2.02, FRAME, true);
   openGlazing(east, v(6.74), -19.78, 1.35, 1.15, FRAME);
   fixtureBox(east, "plaster", v(6.74), -20.4, 0.08, 1.6, 0.08, 0.22, 0xcfc3a8);
-  flowerBox(east, v(6.74), -20.2, 0.2, 1.15, [0xb8437a, 0xd87aa4, 0xc22f3a], { box: DARK, seed: 3 });
+  flowerBox(east, v(6.74), -20.2, 0.2, 1.15, [0xc83a78, 0xdc7aa4], { box: DARK, seed: 3 });
   // Striped awning on its two arms.
   const [a0, a1] = [v(4.85), v(8.5)], { batches } = getBuildingContext(), stripes = 22;
   for (let k = 0; k < stripes; k++) {

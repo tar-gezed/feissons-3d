@@ -6,7 +6,7 @@ import { ground } from "../../world/grids.js";
 import { FLOOR, GARDEN_SLAB, GARDEN_WALL, LEDGE_WALL, LOFT, roadChaletAt as plan, YARD } from "../../world/roadChalet.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
-import { floweringPlant, flowerCushion, groundCover, trailingPlant } from "../flowerBeds.js";
+import { flowerBed, groundCover, trailingBank } from "../flowerBeds.js";
 import { flight, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { headOf, pierceWall, wallQuad } from "../openings.js";
@@ -245,29 +245,33 @@ function garden() {
   castSlab((x, z, y) => [x, y, z], [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], () => level, level - 0.35, 0xb7b2a6);
 }
 
-const HEATHER = [0xb8639a, 0xcf7cae, 0x96507a, 0xa87468], ASTER = [0x9a78b8, 0xb08fc8, 0x8564a6], PALE = [0xfff6d8, 0xfffcf0, 0xffee9e], CRIMSON = [0xc22434, 0xd8304a, 0x9c1c2c];
-const RUSSET = [0x6b3f36, 0x7d4a3a, 0x56382f, 0x5a5a34], COTONEASTER = [0x3f5230, 0x4d5e36, 0x344527, 0x75493a], CREEPING = [0x5f7a3a, 0x74893f, 0x55702f], MUSTARD = [0x6d9a3e, 0x7fae48, 0x5b8636];
-
 /** Flowers above the wall in October (IibQbZ, 0O6tLN): heather beside the stair, dahlias along the fence, trailing cotoneaster. */
 function flowers() {
-  for (const [i, [x, z, r]] of [[-46.2, 168.95, 0.42], [-45.6, 168.8, 0.5], [-44.95, 168.75, 0.52], [-44.3, 168.65, 0.48], [-45.3, 168.35, 0.42]].entries()) flowerCushion(x, z, r, 0.36 + 0.06 * (i % 3), HEATHER, i);
-  flowerCushion(-46.72, 169.4, 0.24, 0.16, [0xc9c27a, 0x8c9a4e], 7);
-  for (const [i, [x, z, h]] of [[-43.75, 168.4, 1.15], [-43.3, 168.0, 1.4], [-42.8, 168.35, 1.05]].entries()) floweringPlant(x, z, h, 0.42, [0x7a3038, 0x8c4a40], { heads: 40, size: 0.035, leaves: 360, seed: i, foliage: RUSSET });
-  for (const [i, [x, z]] of [[-44.4, 167.2], [-43.5, 167.0], [-42.6, 167.3], [-43.0, 166.6]].entries()) floweringPlant(x, z, 1.35 + 0.12 * (i % 2), 0.34, ASTER, { heads: 60, size: 0.04, leaves: 200, seed: 10 + i });
+  // Heather: one band, its cushions touching.
+  const heather = [];
+  for (let k = 0; k < 14; k++) heather.push([-46.5 + k * 0.19, 168.98 - k * 0.028 - 0.42 * (k % 2), 1.65 + 0.2 * ((k * 5) % 3)]);
+  flowerBed("heather", heather, [0xc070a4, 0xdca0c6]);
+  flowerBed("heather", [[-46.72, 169.4, 0.6]], [0xd8cf8a, 0xe6dfae]);
+  flowerBed("aster", [[-43.75, 168.4, 0.95], [-43.3, 168.0, 1.1], [-42.8, 168.35, 0.9]], [0x8c4050, 0xa86a62], { seed: 1 });
+  flowerBed("aster", [[-44.4, 167.2, 1.15], [-43.9, 167.35, 1.1], [-43.5, 167.0, 1.22], [-42.9, 167.2, 1.12], [-42.6, 167.5, 1.18], [-43.0, 166.6, 1.15]], [0x9a80c4, 0xb8a4d8], { seed: 4 });
   const fence = [[-41.9, 167.75], [-38.0, 167.2], [-34.8, 165.75], [-31.8, 163.9]];
-  let k = 0;
+  const pale = [], crimson = [];
   for (let i = 1; i < fence.length; i++) {
-    const [p, q] = [fence[i - 1], fence[i]], n = Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.62);
-    for (let j = 0; j < n; j++, k++) {
-      const x = mix(p[0], q[0], (j + 0.5) / n), z = mix(p[1], q[1], (j + 0.5) / n) - 0.25 * (k % 2), red = k % 7 === 3 || k % 7 === 6 || (x > -34.5 && k % 3 === 0);
-      floweringPlant(x, z, 0.95 + 0.16 * ((k * 5) % 4), 0.42, red ? CRIMSON : PALE, { heads: 16 + (k % 7), size: 0.072, leaves: 300, seed: 30 + k });
+    const [p, q] = [fence[i - 1], fence[i]], n = Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.46);
+    for (let j = 0; j < n; j++) {
+      const k = pale.length + crimson.length, x = mix(p[0], q[0], (j + 0.5) / n), z = mix(p[1], q[1], (j + 0.5) / n) - 0.3 * (k % 2), red = k % 11 === 3 || (x > -34.5 && k % 3 === 0);
+      (red ? crimson : pale).push([x, z, 0.9 + 0.1 * ((k * 5) % 4)]);
     }
   }
+  flowerBed("dahlias", pale, [0xf4dc78, 0xfbf3dc]);
+  flowerBed("dahlias", crimson, [0xa8101e, 0xc82434], { seed: 1 });
   const on = (x) => { const i = Math.max(1, GARDEN_WALL.findIndex((p) => p[0] >= x)), [p, q] = [GARDEN_WALL[i - 1], GARDEN_WALL[i]], t = (x - p[0]) / (q[0] - p[0]); return [x, mix(p[1], q[1], t) + 0.1, mix(p[2], q[2], t)]; };
-  trailingPlant([-44.0, -42.6, -41.0].map(on), { high: 0.16, deep: 0.9, fall: 0.26, density: 420, tones: CREEPING, seed: 2 });
-  trailingPlant([-41.4, -39.5, -37.4].map(on), { high: 0.62, deep: 1.0, fall: 0.4, density: 640, tones: [...COTONEASTER, 0x7d4d3a, 0x6b4634], seed: 3 });
-  trailingPlant([-37.5, -36.5, -34.6, -33.0].map(on), { high: 0.5, deep: 0.9, fall: 0.46, density: 640, tones: COTONEASTER, seed: 4 });
-  groundCover([[-37.0, 156.0], [-30.2, 155.2], [-29.7, 160.4], [-31.4, 161.0], [-35.9, 162.4]], 0.34, 34, MUSTARD, 5);
+  const berries = [0xb01810, 0xcc3a20];
+  trailingBank([-44.0, -42.6, -41.0, -39.5, -38.0].map(on), { deep: 0.7, size: 0.5, pitch: 0.3, tints: berries, seed: 2 });
+  trailingBank([-38.0, -37.0, -36.3].map(on), { kind: "russet", deep: 0.9, size: 1.1, pitch: 0.38, tints: berries, seed: 3 });
+  trailingBank([-36.3, -35.4].map(on), { deep: 0.9, size: 1.1, pitch: 0.38, tints: berries, seed: 4 });
+  trailingBank([-35.4, -34.3, -33.0].map(on), { kind: "russet", deep: 0.9, size: 1.0, pitch: 0.38, tints: berries, seed: 5 });
+  groundCover([[-37.0, 156.0], [-30.2, 155.2], [-29.7, 160.4], [-31.4, 161.0], [-35.9, 162.4]], 9, 1.15, 5);
 }
 
 export function addRoadChalet() {

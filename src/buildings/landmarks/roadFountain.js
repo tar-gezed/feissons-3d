@@ -94,9 +94,9 @@ function planters() {
   wall([[184.92, 23.2], [185.14, 24.72]], 64.33, 17);
   wall([[185.0, 22.72], [187.62, 22.56]], 65.02, 23);
   wall([[185.6, 21.62], [187.92, 21.5]], 65.62, 29);
-  const white = [0xd8d4c6, 0xc9c3b4], lilac = [0x9d8fa8, 0xd2cdbf];
-  for (const [x, z, r, blooms] of [[183.5, 24.05, 0.3, white], [183.9, 24.3, 0.5, lilac], [183.3, 24.45, 0.3, white], [185.5, 23.6, 0.36, white], [186.2, 23.2, 0.4, white], [186.8, 22.95, 0.28, lilac], [186.3, 22.1, 0.34, white], [187.2, 22.05, 0.3, white], [187.0, 21.2, 0.24, lilac]])
-    pottedFlowers(x, ground(x, z) + 0.12, z, r, blooms);
+  const white = [0xf4f2ea, 0xfbfaf6], lilac = [0xb0a0cc, 0xd8cfe4];
+  for (const [x, z, r, tints] of [[183.5, 24.05, 0.3, white], [183.9, 24.3, 0.5, lilac], [183.3, 24.45, 0.3, white], [185.5, 23.6, 0.36, white], [186.2, 23.2, 0.4, white], [186.8, 22.95, 0.28, lilac], [186.3, 22.1, 0.34, white], [187.2, 22.05, 0.3, white], [187.0, 21.2, 0.24, lilac]])
+    pottedFlowers(x, ground(x, z) - 0.01, z, r * 0.95, tints, { kind: "daisies" });
 }
 
 /** Dead plum trunk left standing on the lawn, and the erratic block above it. */

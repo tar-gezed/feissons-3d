@@ -57,7 +57,7 @@ function front() {
   polygonSurface(ring(...slab), batches.plaster, color(0xa8a59b), () => 67.6, true);
   for (const [f, p, q] of [[south(-0.62), W - 0.06, 5.52], [east(5.52), GABLE, -0.62], [west(W - 0.06), GABLE, -0.62]]) f.panel("plaster", p, q, 67.6, 67.69, 0xb5b2a8);
   const edge = south(-0.8);
-  for (const [k, u] of [1.65, 3.05, 4.35].entries()) flowerBox(edge.e, edge.map(u), 67.77, 0, 0.85, [0xd22530, 0xe04450], { box: 0x9c5a40, seed: k * 41 });
+  for (const [k, u] of [1.65, 3.05, 4.35].entries()) flowerBox(edge.e, edge.map(u), 67.77, 0, 0.85, [0xd21a26, 0xe23a44], { box: 0x9c5a40, seed: k * 41 });
 
   // Gable: render below, red-brown boards above, the glazed bays of the loft under the slope.
   const g = south(GABLE), low = footOf(GABLE, 0.3), JOINT = 8.6, HIGH = 9.15, slot = { a: 4.7, b: 5.52, y0: 68.26, y1: 68.62, depth: 0.14 };

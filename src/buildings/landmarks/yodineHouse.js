@@ -71,7 +71,7 @@ function entrances() {
   const masonry = [99, "masonry", STONE], SLAB = 58.98, stone = wall([JOINT, FRONT], [EAST, FRONT], -1, () => SLAB + 0.05, all(masonry)), g = (x) => x - JOINT;
   wall([JOINT, DEEP], [JOINT, FRONT], -1, () => HEAD + 0.05, all(masonry));
   paneWindow(stone, g(5.31), 58.38, 1.2, 0.64, { columns: 2, frame: 0x6f4a35, pane: 0x4b5354, sill: 0x9d978b });
-  flowerBox(stone, g(5.31), 58.12, 0.15, 1.1, [0xc22f3a, 0xd8566f, 0xe0a040], { seed: 3 });
+  flowerBox(stone, g(5.31), 58.12, 0.15, 1.1, [0xd01522, 0xe2503c], { seed: 3 });
   fixtureBox(stone, "timber", g(5.45), 58.83, 0.05, 1.64, 0.2, 0.14, BROWN);
   sectionalDoor(stone, g(7.02), g(10.28), foot(8.6) + 0.02, 58.74);
   fixtureBox(stone, "timber", g(9), 58.86, 0.06, 4.2, 0.21, 0.16, BROWN);
@@ -132,7 +132,7 @@ function windows() {
     // Guard of turned bars between two rails, in the plane of the shutters.
     for (const [h, t] of [[0.07, 0.07], [0.22, 0.05], [0.98, 0.08]]) fixtureBox(front, "timber", m, sill + h, 0.13, wide, t, 0.07, BROWN);
     for (let k = 0; k < 12; k++) fixtureBox(front, "timber", m - wide / 2 + (wide * (k + 0.5)) / 12, sill + 0.6, 0.13, 0.055, 0.72, 0.035, 0x8a5b42);
-    flowerBox(front, m, sill + 1.08, 0.22, 0.62, [0xc22f3a, 0xd8566f], { box: 0x8b5a3e, seed });
+    flowerBox(front, m, sill + 1.08, 0.22, 0.62, undefined, { box: 0x8b5a3e, seed });
   }
   for (const x of [-5.12, -0.8]) bracket(x, FRONT, 60.6);
   const west = segment([WEST, BACK], [WEST, FRONT], -1), w = (z) => z - BACK;

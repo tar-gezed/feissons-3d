@@ -3,7 +3,7 @@
 import { color } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { HUT_FLOOR as FLOOR, LANE_STONES, hutAt, oratoryAt } from "../../world/wayside.js";
-import { chrysanthemum } from "../flowerBeds.js";
+import { plantFlower } from "../planting.js";
 import { roofing } from "../houseKit.js";
 import { leaf, slab } from "../joinery.js";
 import { pierceWall, wallQuad } from "../openings.js";
@@ -54,7 +54,7 @@ function oratory() {
 /** Bunch of flowers in a pot, at a given level. */
 function bouquet(x, y, z, height, tones) {
   profile(x, y, z, [[0.06, 0], [0.085, 0.13], [0.075, 0.14]], 0, "paint", 0x6d4a3c, 10);
-  chrysanthemum(x, y + 0.1, z, 0.15, height * 0.5, tones, Math.round(height * 90));
+  plantFlower("mum", x, y + 0.1, z, { size: 0.45 + height * 0.45, yaw: height * 40, tints: tones, seed: Math.round(height * 90) });
 }
 
 /** Boards under the edges of the roof, sawn in waves; those of the gable follow its slopes. */

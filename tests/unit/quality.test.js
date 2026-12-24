@@ -252,14 +252,16 @@ describe("phone-ultra and masked GPUs", () => {
 
 describe("quality profiles", () => {
   it("keeps pc-high as the reference; pc-ultra only adds geometry to it", () => {
-    const { name: _u, bakedTrees: trees, grassBlades: grass, ...ultra } = qualityProfiles["pc-ultra"];
+    const { name: _u, bakedTrees: trees, grassBlades: grass, flowers, ...ultra } = qualityProfiles["pc-ultra"];
     const high = qualityProfiles["pc-high"];
-    const { name: _h, bakedTrees: highTrees, grassBlades: highGrass, ...rest } = high;
+    const { name: _h, bakedTrees: highTrees, grassBlades: highGrass, flowers: highFlowers, ...rest } = high;
     expect(ultra).toEqual(rest);
     expect(trees.near).toBeGreaterThan(highTrees.near);
     expect(trees.mid).toBeGreaterThan(highTrees.mid);
     expect(trees.forestStep).toBeLessThan(highTrees.forestStep);
     expect(grass.density).toBeGreaterThan(highGrass.density);
+    expect(flowers.near).toBeGreaterThan(highFlowers.near);
+    expect(flowers.mid).toBeGreaterThan(highFlowers.mid);
     expect(high).toMatchObject({
       pixelRatio: 1.65,
       shadowMapSize: 4096,
@@ -280,6 +282,8 @@ describe("quality profiles", () => {
       const profile = qualityProfiles[name];
       // The same trees everywhere, from images of half the size there.
       expect([name, profile.bakedTrees.half, profile.groundLayers]).toEqual([name, true, undefined]);
+      // The same flowers too, without the file of the curved petals.
+      expect([name, profile.flowers.half, profile.flowers.near]).toEqual([name, true, 0]);
     }
     // phone-ultra has a budget of its own: changes to pc-high must not reach it.
     expect(qualityProfiles["phone-ultra"]).toMatchObject({
@@ -309,6 +313,8 @@ describe("quality profiles", () => {
       expect(lo.treeFar).toBeLessThanOrEqual(hi.treeFar);
       expect(lo.bakedTrees.near).toBeLessThanOrEqual(hi.bakedTrees.near);
       expect(lo.bakedTrees.mid).toBeLessThanOrEqual(hi.bakedTrees.mid);
+      expect(lo.flowers.near).toBeLessThanOrEqual(hi.flowers.near);
+      expect(lo.flowers.mid).toBeLessThanOrEqual(hi.flowers.mid);
       expect(lo.bakedTrees.forestStep).toBeGreaterThanOrEqual(hi.bakedTrees.forestStep);
       expect(lo.contextBuildingsDistance).toBeLessThanOrEqual(hi.contextBuildingsDistance);
       expect(lo.detailShadowMapSize).toBeLessThanOrEqual(hi.detailShadowMapSize);

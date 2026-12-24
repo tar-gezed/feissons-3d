@@ -4,7 +4,8 @@
 import { color } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { pierceWall, wallQuad } from "../openings.js";
-import { ball, beam, box, fixtureBox, segment, signedArea, windowFrame } from "../primitives.js";
+import { plantFlower } from "../planting.js";
+import { beam, box, fixtureBox, segment, signedArea, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { rubbleWall } from "../stonework.js";
 
@@ -65,10 +66,9 @@ export function addGardenCorner(site) {
 
   // Late roses, cream and pale pink, on the bush of the corner.
   const [bx, , bz] = front.at(0.62, 0, 0.42);
-  for (let k = 0; k < 15; k++) {
-    const a = k * 2.4, s = 0.16 + 0.07 * (k % 3), x = bx + s * Math.cos(a), z = bz + s * Math.sin(a);
-    const y = ground(x, z) + 0.75 + 0.95 * ((k * 0.618) % 1), r = 0.026 + 0.01 * (k % 3);
-    ball("paint", x, y, z, r, r * 0.8, r, a, [0x8f7650, 0x93635f, 0x978a72][k % 3]);
+  for (let k = 0; k < 11; k++) {
+    const a = k * 2.4, s = 0.12 + 0.06 * (k % 3), x = bx + s * Math.cos(a), z = bz + s * Math.sin(a);
+    plantFlower("rose", x, ground(x, z) + 0.45 + 0.95 * ((k * 0.618) % 1), z, { size: 0.95, yaw: -a, tints: k % 3 ? [0xf0cfc0, 0xf7e6d4] : [0xe9a8a8, 0xf2c8c2], seed: k });
   }
   // Sawn log for a seat.
   const [sx, , sz] = front.at(2.0, 0, 0.42), sy = ground(sx, sz);

@@ -68,14 +68,17 @@ function pavedYard(f) {
 }
 
 /** Square planter with its geraniums. */
-function planter(u, v, h, w, shade, blooms) {
+function planter(u, v, h, w, shade, tints) {
   const high = w * 0.82, t = 0.05;
   for (const s of [-1, 1]) {
     part("stone", u + s * (w - t) / 2, v, h + high / 2, t, w, high, shade);
     part("stone", u, v + s * (w - t) / 2, h + high / 2, w - 2 * t, t, high, shade);
   }
   part("aged", u, v, h + high * 0.44, w - 2 * t, w - 2 * t, high * 0.88, 0x4c3f33);
-  for (const [a, b] of [[-0.09, -0.06], [0.1, 0.03], [-0.02, 0.1]]) { const [x, z] = homeAt(u + a, v + b); pottedFlowers(x, h + high + 0.07, z, w * 0.38, blooms); }
+  for (const [i, [a, b]] of [[-0.1, -0.07], [0.11, -0.04], [0, 0.1]].entries()) {
+    const [x, z] = homeAt(u + a, v + b);
+    pottedFlowers(x, h + high * 0.87, z, w * (0.42 + 0.03 * i), tints, { seed: Math.round(u * 5) + i });
+  }
 }
 
 /** Garage door of upright planks between `u0` and `u1`, on its frame. */
@@ -214,10 +217,10 @@ function patio() {
   for (let i = 0; i < landing.length; i++) { const a = landing[i], b = landing[(i + 1) % landing.length], e = segment(a, b, -1); facadePanel(e, "aged", 0, e.len, h - 0.25, h - 0.25, h + 0.02, h + 0.02, color(0x9f8478)); }
   for (let k = 0; k < 15; k++) { const [u, v] = k < 8 ? [END + 0.26, 2.0 + k * 0.17] : [END + 0.3 + (k - 7) * 0.15, 3.24 + (k - 7) * 0.02], [x, z] = homeAt(u, v); rock(x, h + 0.03, z, 0.075, 0.055, 0.06, k * 1.7, color(0xe9e6de), k); }
   const [bx, bz] = homeAt(12.75, 2.75);
-  pottedFlowers(bx, h + 0.24, bz, 0.34, [0xe3b7bd, 0xf0dcd6]);
+  for (const [i, [a, b]] of [[-0.22, 0.02], [0.05, -0.16], [0.24, 0.1], [0, 0.18]].entries()) pottedFlowers(bx + a, h + 0.02, bz + b, 0.2, [0xe9a3b4, 0xf3cdd2], { seed: i });
   const [gx, gz] = homeAt(11.35, 2.25);
   profile(gx, h, gz, [[0, 0], [0.13, 0], [0.19, 0.3], [0.17, 0.3], [0, 0.27]], 0, "tiles", 0xb06a4c, 14);
-  pottedFlowers(gx, h + 0.42, gz, 0.26, [0xc92a22, 0xd9402c]);
+  pottedFlowers(gx, h + 0.26, gz, 0.24, [0xcc1a1c, 0xdc3a2c]);
   // Oval table and chairs.
   const [tx, tz] = homeAt(8.95, 2.95);
   const oval = Array.from({ length: 28 }, (_, i) => homeAt(8.95 + 0.86 * Math.cos((i * Math.PI) / 14), 2.95 + 0.55 * Math.sin((i * Math.PI) / 14)));
@@ -268,5 +271,5 @@ export function addVillardYard(front, west) {
   patio();
   parking();
   steps();
-  for (const u of [6.75, 7.3]) planter(u, 13.05, level(u, 13.05), 0.42, 0xdedbd2, [0xc92a22, 0xd9402c]);
+  for (const u of [6.75, 7.3]) planter(u, 13.05, level(u, 13.05), 0.42, 0xdedbd2, [0xcc1a1c, 0xdc3a2c]);
 }

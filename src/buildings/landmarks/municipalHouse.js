@@ -1,7 +1,7 @@
 import { color } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
 import { boardWall, closedShutters, plankGuard } from "../facades/helpers.js";
-import { ball, beam, box, fixtureBox, openGlazing, panelDoor, pottedFlowers, segment, setDoor, windowFrame } from "../primitives.js";
+import { ball, beam, box, fixtureBox, flowerBox, openGlazing, panelDoor, segment, setDoor, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 
@@ -125,8 +125,7 @@ function porch(mesh) {
   plankGuard(segment(xz(wall.at(end, 0, 0)), xz(wall.at(end, 0, out)), 1), 0.02, out, level + 0.06, 0, 0x6b4c3c, { height: 0.98, seed: 5 });
   for (const [u, w] of [[0.95, 0.34], [2.6, 0.55]]) {
     fixtureBox(wall, "stone", u, level + 0.9, out + 0.16, w, 0.17, 0.19, 0xb4694a);
-    const [x, y, z] = wall.at(u, level + 1.04, out + 0.16);
-    pottedFlowers(x, y, z, 0.2, [0xd9c9b8, 0xc9707a]);
+    flowerBox(wall, u, level + 0.965, out + 0.16, w - 0.04, [0xe08a98, 0xecc0c2], { box: null, seed: Math.round(u) });
   }
   fixtureBox(wall, "iron", 1.1, level + 2.35, 0.06, 0.16, 0.16, 0.06, 0x8c8a84);
   const lamp = wall.at(1.1, level + 2.35, 0.16);

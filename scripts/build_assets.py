@@ -1728,7 +1728,7 @@ def profile_family(name: str) -> str | None:
     """The family of profiles that alone downloads this file of dist/; None: every profile does."""
     if "_half." in name or name in ("wall-shade-light.bin.gz", "sky_clouds_low.webp"):
         return "light"
-    rich = ("tree_", "ground_", "relief_", "pane", "wall-shade-rich", "tree-models-near", "sky_clouds.")
+    rich = ("tree_", "ground_", "relief_", "pane", "wall-shade-rich", "tree-models-near", "flower-models-near", "flowers.", "flowers_normal.", "sky_clouds.")
     return "rich" if name.startswith(rich) else None
 
 

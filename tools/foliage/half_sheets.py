@@ -2,7 +2,7 @@
 
   python tools/foliage/half_sheets.py        (after pack_trees.py)
 
-Every tree_*.webp of assets/textures gives a tree_*_half.webp: a quarter of the video memory, a third of the download.
+Every tree_*.webp and flowers*.webp of assets/textures gives a *_half.webp: a quarter of the video memory, a third of the download.
 The views of the impostor sheets are 170 pixels wide, hence exactly 85 here.
 The stamp of the light bake and the hashes of the assets are brought up to date.
 """
@@ -27,7 +27,7 @@ def halve(a):
 
 if __name__ == "__main__":
     before = after = 0
-    for path in sorted(TEX.glob("tree_*.webp")):
+    for path in sorted([*TEX.glob("tree_*.webp"), *TEX.glob("flowers*.webp")]):
         if path.stem.endswith("_half") or path.stem.startswith("tree_card_broad"):  # hedges of the desktop profiles only
             continue
         image = Image.open(path)

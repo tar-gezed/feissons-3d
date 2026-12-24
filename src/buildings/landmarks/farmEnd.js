@@ -188,7 +188,7 @@ function balconyFront(south) {
   // White painted edge over the bench, row of slates over the veranda.
   fixtureBox(south, "plaster", u(266.9), DECK - 0.1, depth + 0.02, 3.5, 0.17, 0.04, 0xe4e1d8);
   slateCanopy(side([PARTY, 7.98], [EAST, 7.98], -1), 0.1, 4.1, DECK - 0.02, DECK - 0.26, 0.6, 0x9a978e);
-  for (const [x, w] of [[261.9, 1], [263.2, 0.85], [265.4, 1], [267.1, 1.35]]) flowerBox(south, u(x), DECK + 0.86, depth + 0.08, w, [0xc98a96, 0xd8b0b4], { box: 0x8a4a38, seed: x * 7 | 0 });
+  for (const [x, w] of [[261.9, 1], [263.2, 0.85], [265.4, 1], [267.1, 1.35]]) flowerBox(south, u(x), DECK + 0.86, depth + 0.08, w, [0xe08a9c, 0xefc0c6], { box: 0x8a4a38, seed: x * 7 | 0 });
   for (const x of [264.7, 268.55]) {
     beam("timber", south.at(u(x), DECK, depth - 0.06), south.at(u(x), chalet(0, 8.02) - 0.22, depth - 0.06), 0.17, BROWN);
     beam("timber", south.at(u(x), 80.35, depth - 0.06), south.at(u(x), 80.95, 0.1), 0.12, BROWN);

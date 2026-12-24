@@ -1,5 +1,6 @@
 import * as T from "three";
 import { mix, color, vector, up, noise, tint } from "../core/utils.js";
+import { plantFlower } from "./planting.js";
 
 export const boxGeometry = new T.BoxGeometry(1, 1, 1);
 export const sphereGeometry = new T.SphereGeometry(1, 10, 7);
@@ -57,41 +58,19 @@ export function ball(material, x, y, z, sx, sy, sz, yaw, shade) {
   object(sphereGeometry, material, x, y, z, sx, sy, sz, yaw, shade);
 }
 
-/** Leaf or flower: one small lozenge about (x, y, z), turned and tilted, seen from both sides. */
-function petal(at, size, turn, tilt, tone) {
-  const { batches } = assertBound(), s = Math.sin(tilt) * size, f = Math.cos(tilt) * size;
-  const p = (x, z, h) => at(x * Math.cos(turn) - z * Math.sin(turn), h, x * Math.sin(turn) + z * Math.cos(turn));
-  const quad = [p(0, -f, -s), p(size * 0.75, 0, 0.1 * size), p(0, f, s), p(-size * 0.75, 0, 0.1 * size)], uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  batches.hedge.quad(...quad, tone, uv);
-  batches.hedge.quad(...quad.reverse(), tone, uv);
-}
-const LEAVES = [0x567638, 0x6a8a45, 0x47662f];
-
-/** Geranium in its pot: rounded leaves about (x, y, z), flowers over them, a few stems hanging past the rim. */
-export function pottedFlowers(x, y, z, r, blooms = [0xc22f3a, 0xd8566f]) {
-  const n = Math.round(r * 560);
-  for (let k = 0; k < n; k++) {
-    const a = k * 2.399, t = (k * 0.618034) % 1, c = (k * 0.569841) % 1, bloom = k % 4 === 0, reach = r * Math.sqrt(t) * 1.1, hang = !bloom && t > 0.8;
-    const up = (bloom ? 0.06 : 0) + r * (0.8 - 0.8 * t) * (0.55 + 0.45 * c) - (hang ? r * 0.7 * c : 0);
-    const [cx, cy, cz] = [x + reach * Math.cos(a), y + up, z + reach * Math.sin(a)];
-    const tone = bloom ? color(blooms[(k / 4) % blooms.length | 0]).multiplyScalar(1.2) : color(LEAVES[k % 3]);
-    petal((dx, dy, dz) => [cx + dx, cy + dy, cz + dz], bloom ? 0.022 + 0.014 * c : 0.034 + 0.024 * c, k * 1.713, bloom ? 0.8 + 0.5 * c : hang ? 1.2 : 0.35 + 0.7 * t, tone);
-  }
+/** Plant of a pot: `soil`, level of its earth; `r`, half the width of what grows. `kind`: see planting.js. */
+export function pottedFlowers(x, soil, z, r, tints = [0xd01522, 0xe2303c], { kind = "geranium", seed = Math.round((x + z) * 37) } = {}) {
+  plantFlower(kind, x, soil, z, { size: r / 0.21, yaw: seed * 2.4, tints, seed });
 }
 
-/** Planter or window box: rounded leaves standing and hanging, flat flowers over them; `box` null leaves only the plants. */
-export function flowerBox(e, u, y, d, width, blooms = [0xc22f3a, 0xd8566f], { box = 0x6d4a31, seed = 0 } = {}) {
+/** Planter or window box along `e`, its plants a hand apart, the front ones spilling over; `box` null leaves only the plants, their earth at `y`. */
+export function flowerBox(e, u, y, d, width, tints = [0xd01522, 0xe2303c], { box = 0x6d4a31, seed = 0, kind = null } = {}) {
   if (box != null) fixtureBox(e, "timber", u, y, d, width, 0.15, 0.19, box);
-  const n = Math.round(width * 200);
+  const n = Math.max(1, Math.round(width / 0.21)), [ax, , az] = e.at(u, y, 0), [bx, , bz] = e.at(u, y, 1), out = Math.atan2(bx - ax, bz - az);
   for (let k = 0; k < n; k++) {
-    const i = k + seed, a = (i * 0.618034) % 1, b = (i * 0.754878) % 1, c = (i * 0.569841) % 1;
-    const bloom = k % 5 === 0, hang = b > 0.72, size = bloom ? 0.02 + 0.014 * c : 0.034 + 0.026 * c;
-    const at = u + (a - 0.5) * width * 0.98, out = d + (b - 0.4) * 0.26, rise = (i * 0.324718) % 1;
-    // From just under the rim, so that no wall shows between the box and its plants.
-    const up = y + (hang ? 0.09 - 0.2 * rise : 0.065 + 0.15 * rise) + (bloom ? 0.05 : 0);
-    const turn = i * 1.713 + a * 9, tilt = bloom ? 0.9 + 0.4 * c : hang ? 1.2 : 0.35 + 0.7 * a;
-    const tone = bloom ? color(blooms[(k / 5) % blooms.length | 0]).multiplyScalar(1.2) : color(LEAVES[k % 3]);
-    petal((x, h, z) => e.at(at + x, up + h, out + z), size, turn, tilt, tone);
+    const i = k + seed, [x, , z] = e.at(u + ((k + 0.5) / n - 0.5) * width, y, d + 0.02 * ((i % 3) - 1));
+    // Two upright plants for each one that hangs over the edge.
+    plantFlower(kind ?? (i % 3 === 1 ? "trailing" : "geranium"), x, y + (box == null ? 0 : 0.055), z, { size: 0.8 + 0.07 * ((i * 5) % 3), yaw: out + 0.5 * (((i * 7) % 5) / 2 - 1), tints: i % 4 === 3 ? [tints[1], tints[0]] : tints, seed: i });
   }
 }
 

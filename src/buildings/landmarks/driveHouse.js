@@ -7,7 +7,7 @@ import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
-import { beam, box, facadePanel, fixtureBox, flowerBox, object, paneWindow, plank, polygonSurface, pottedFlowers, ribbedDoor, sawnBoard, segment, setDoor } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, flowerBox, object, paneWindow, plank, polygonSurface, pottedFlowers, profile, ribbedDoor, sawnBoard, segment, setDoor } from "../primitives.js";
 import { satelliteDish } from "../roofFittings.js";
 import { rock, rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
@@ -45,7 +45,7 @@ function walls() {
   tongues(kitchen, 0, kitchen.len, BOARDS);
   opening(kitchen, k(3.05), k(4.25), 24.05, 25.28, { shutters: "both", pane: 0xb9bcb8 });
   fixtureBox(kitchen, "plaster", k(3.65), 24, 0.09, 1.34, 0.07, 0.2, SILL);
-  flowerBox(kitchen, k(3.65), 23.78, 0.21, 1.3, [0xc22f3a, 0xd8566f], { box: 0x8a5a3c, seed: 5 });
+  flowerBox(kitchen, k(3.65), 23.78, 0.21, 1.3, undefined, { box: 0x8a5a3c, seed: 5 });
   opening(kitchen, k(3.05), k(4.25), 20.88, 22.42, { shutters: "both", pane: 0x3b4347 });
   // Opening closed by a white panel, in the boards.
   fixtureBox(kitchen, "paint", k(2.83), 26.6, 0.02, 0.62, 0.68, 0.03, 0xc9c6bb);
@@ -69,11 +69,11 @@ function walls() {
   // East front, rough render: window of the kitchen, front door, two windows.
   const east = wall([E, N], [E, F], 1, under, plain), g = (v) => v - N;
   opening(east, g(-4.02), g(-3), 24.1, 25.25, { shutters: "both", pane: 0x3c4549, lintel: 0.22 });
-  flowerBox(east, g(-3.5), 23.9, 0.21, 1.15, [0xd8566f, 0xe07a8c], { box: 0x9a5a3c, seed: 31 });
+  flowerBox(east, g(-3.5), 23.9, 0.21, 1.15, [0xde4a68, 0xea8a9c], { box: 0x9a5a3c, seed: 31 });
   setDoor(east, g(-6), FLOOR + 0.04, 0.92, 2.12, color(FRAME));
   for (const [a, b, sides] of [[-8.02, -7.3, {}], [-9.62, -8.75, { shutters: "both" }]]) {
     opening(east, g(a), g(b), 24.1, 25.22, { pane: 0x3c4549, lintel: 0.16, ...sides });
-    flowerBox(east, g((a + b) / 2), 23.9, 0.21, b - a + 0.1, [0xc22f3a, 0xd8566f], { box: 0x9a5a3c, seed: Math.round(-a * 9) });
+    flowerBox(east, g((a + b) / 2), 23.9, 0.21, b - a + 0.1, undefined, { box: 0x9a5a3c, seed: Math.round(-a * 9) });
   }
   // West front: glazed door at the end of the balcony, level with the lawn. North gable, unseen: plain, boards under the ridge.
   const west = wall([W, N], [W, R], -1, under, plain);
@@ -234,7 +234,8 @@ function paths() {
   const flat = (x, z, y) => [x, y, z], pale = 0xa19a8e;
   castSlab(at, [[E, -6.75], [E, -5.3], [E + 1.05, -5.3], [E + 1.05, -6.75]], () => FLOOR + 0.02, FLOOR - 0.35, 0xbdb7aa);
   const [bx, bz] = plan(E + 0.35, -5.45);
-  pottedFlowers(bx, FLOOR + 0.02, bz, 0.13);
+  profile(bx, FLOOR + 0.02, bz, [[0.085, 0], [0.12, 0.17], [0.13, 0.17], [0.13, 0.2], [0.112, 0.19]], 0, "paint", 0x9a5a42, 14);
+  pottedFlowers(bx, FLOOR + 0.19, bz, 0.17);
   for (let k = 0; k < 6; k++) box("rock", -4.45 + k * 0.4, 22.975, 133.2 - k * 0.055 + 0.04 * (k % 2), 0.33, 0.07, 0.52 - 0.05 * (k % 3), 0.1 + 0.12 * ((k * 3) % 4 - 1.5), 0x9c978b);
   castSlab(flat, [[-2.35, 132.75], [-0.95, 132.72], [-0.92, 134.3], [-2.38, 134.32]], () => 23.0, 22.5, pale);
   for (let k = 0; k + 1 < PATH.length; k++) {

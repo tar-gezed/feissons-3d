@@ -186,6 +186,14 @@ A terrain edit is either a strip (`{ width, feather, points: [[x, z, level]] }`)
 - After `pack_trees.py`, run `python tools/foliage/half_sheets.py` (the `*_half.webp` copies, the stamp of the light bake and the hashes).
 - KTX2 was measured on these images and left aside: UASTC weighs 1.2 to 7 times the WebP for 33 to 40 dB, ETC1S weighs the same but falls to 27 to 31 dB. Half-size WebP gives the phones the same saving of video memory for a third of the download.
 
+### Flowers (`src/foliage/flowers.js`, `src/buildings/planting.js`)
+
+- **Planting one:** `plantFlower(kind, x, y, z, { size, yaw, tints, seed })`, or through `pottedFlowers()` and `flowerBox()` (`primitives.js`), `flowerBed()`, `trailingBank()` and `groundCover()` (`flowerBeds.js`). Never a ball, a lozenge or a flat card for a flower. Kinds: `geranium`, `trailing`, `green`, `mum`, `dahlia`, `dahlias` (small heads), `zinnia`, `hollyhock`, `aster`, `daisies`, `heather`, `blades`, `dry`, `rose`, `lavender`, `cotoneaster`, `russet`, `greens`. `y` is the level of the earth, not of the rim of the pot. `tints` are the two colours between which the flowers of the plant vary; leaves keep their own.
+- **Which flower where:** read it on the panoramas and the photographs of the owner; a bed is a mass of plants that touch, half a metre apart. No flowers scattered in the lawns.
+- **Changing a model:** `flower_textures.py` (leaves and petals, painted) → `blender -b --factory-startup -P tools/foliage/bake_flowers.py -- look OUT --textures DIR` to judge it → `… -- bake OUT` (light inside the plant; `--only 3,4` for some models) → `pack_flowers.py OUT` → `half_sheets.py`. Inside a model, take random numbers per flower with `own()`: the three levels must hold the same flowers.
+- **`quality.flowers`:** `near`, metres up to which petals are curved (the curve is smaller than a pixel beyond); `mid`, up to which each petal is drawn; `half`, images of half the size. `near: 0` does not download `flower-models-near.bin.gz`.
+- After adding or moving plants: `python tools/review/check_all.py --bake` (their share of the sky and their shadows come from the bakes).
+
 ### Mountains, Terrain & Snowy Peaks (`src/world/`, `src/shaders/`)
 
 - **Grids & Math:** `assets/terrain/terrain.*.bin.gz` stores 11 Stage 1 grids (`far` at ~90 m step, `mid`, `core`, `village`, `surfaceVillage`, `surfaceCore`, `cross`, `stone`, `chapel`, `home`, `crossDetail`) and Stage 2 `terrain.roadside.bin.gz` in gzipped lossless 2-plane `grad` encoding (decompressed via native `DecompressionStream('gzip')` in `src/world/fetchBinary.js`); `surfaceCore` and `surfaceVillage` carry `pooledFrom` flight ceiling metadata (rebuilt 1:1 from frozen `Feissons-sur-Salins.html` via `--rebuild-surfaces`). `src/world/terrainMath.js` (`decodeGradBytes`, `sampleGrid`, `ground`, `villageGround`, `roadsideGround`) evaluates elevations; `src/world/edits.js` (`applyTerrainEdits`, `addDerivedTerrainPatches`) applies survey grading.

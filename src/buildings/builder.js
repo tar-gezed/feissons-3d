@@ -447,7 +447,7 @@ export async function addBuildings(ctx = null, list = null) {
               windowFrame(e,w,y,wide,tall,shutterColor,wanted&&e.len/(columns+1)>(columns>1?2:1)*wide+.36);
               if(!evidence&&f===1&&balconySide&&random()<.44){
                 fixtureBox(e,"timber",w,y-.58,.22,.92,.20,.24,0x72513a);
-                flowerBox(e,w,y-.5,.22,.86,[0xaa3530,0xd96350],{box:null,seed:i*7});
+                flowerBox(e,w,y-.5,.22,.86,[0xc81a20,0xdc4a38],{box:null,seed:i*7});
               }
             }
           }
