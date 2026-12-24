@@ -1,68 +1,25 @@
 // House 99 « Les 4 Bassins »: see world/basinHouse.js for the sources and the plan. Rubble stone, white render and larch
 // boards under a broad roof of grey steel shingles; its terraces, workshops and shelter are in basinTerraces.js.
-import * as T from "three";
-import { color, mix, noise } from "../../core/utils.js";
+import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { basinHouseAt as plan, DECK, PAVED } from "../../world/basinHouse.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters } from "../facades/helpers.js";
-import { houseKit, roofing } from "../houseKit.js";
-import { pierceWall } from "../openings.js";
-import { beam, fixtureBox, object, polygonSurface, sawnBoard, segment } from "../primitives.js";
+import { roofing } from "../houseKit.js";
+import { beam, polygonSurface } from "../primitives.js";
+import { battens, carvedGuard, planSides, roller, sawn, shutters } from "../planSides.js";
 import { roofWindow, satelliteDish } from "../roofFittings.js";
 import { castSlab } from "../trough.js";
 
-export const { side } = houseKit(plan);
+export const { side, south, north, east, west } = planSides(plan, { across: [-12, 18], along: [16, -4] });
 export const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const local = (x, z) => [0.92193 * (x - 172.95) + 0.38736 * (z - 18.75), 0.38736 * (x - 172.95) - 0.92193 * (z - 18.75)];
 
 export const WHITE = 0xcfcec8, STONE = 0xc4c0b4, PALE_STONE = 0xd2d1c8, LARCH = 0xcc8a58, BOARDS = 0xb08058, DARK = 0x7a5844, TIMBER = 0x7d604e;
 
-/** Side of the house: `map` turns the plan into metres along the edge `e`, `back` the reverse. Openings are given in the plan, `a`, `b` along the side. */
-const face = (e, map, back) => ({
-  e, map,
-  /** Wall of one material from `a` to `b` between two levels or functions of the place; `cuts`: where the roof turns. */
-  panel(mat, a, b, low, high, shade, holes = [], cuts = []) {
-    const level = (f) => (typeof f === "function" ? (t) => f(back(t)) : () => f), order = (p, q) => [map(p), map(q)].sort((s, t) => s - t), [from, to] = order(a, b);
-    const openings = holes.map((h) => { const [u0, u1] = order(h.a, h.b); return { ...h, u0, u1, reveal: color(h.reveal ?? shade), arch: Array.isArray(h.arch) ? h.arch.map(([u, y]) => [map(u), y]) : h.arch }; });
-    pierceWall(e, mat, { from, to, low: level(low), high: level(high), cuts: cuts.map(map), shade: color(shade), openings });
-  },
-  /** Box centred at `a`, `y`, its middle `d` in front of the wall. */
-  put: (mat, a, y, d, sx, sy, sz, shade) => fixtureBox(e, mat, map(a), y, d, sx, sy, sz, shade),
-  point: (a, y, d) => e.at(map(a), y, d),
-});
-const lengthwise = (v, orient) => face(side([-12, v], [18, v], orient), (u) => u + 12, (t) => t - 12), across = (u, orient) => face(side([u, 16], [u, -4], orient), (v) => 16 - v, (t) => 16 - t);
-export const south = (v) => lengthwise(v, -1), north = (v) => lengthwise(v, 1), east = (u) => across(u, 1), west = (u) => across(u, -1);
-
 const RIDGE = 6.342, FRONT = -0.85, BACK = 11.55, W = 0.85, E = 11.4, N = 10.46, BLOCK = 0.58, WALL = 1.77, INNER = 5.38;
 /** Upper floor, and the foot of its boards. */
 const FLOOR = 68.92;
 const slope = (u) => (u < RIDGE ? 71.34 + 0.5 * u : 77.717 - 0.5055 * u), under = (u) => slope(u) - 0.06;
-
-/** Slatted shutter rolled down in its opening, under its box. */
-export function roller(f, a, b, foot, top, shade, box = null) {
-  const rows = Math.round((top - foot) / 0.085), u = (a + b) / 2, w = b - a;
-  f.put("paint", u, (foot + top) / 2, -0.085, w, top - foot, 0.02, color(shade).multiplyScalar(0.72));
-  for (let k = 0; k < rows; k++) f.put("paint", u, mix(foot, top, (k + 0.5) / rows), -0.066, w - 0.02, 0.07, 0.022, color(shade).multiplyScalar(0.95 + 0.08 * noise(k * 5.1)));
-  if (box !== null) f.put("paint", u, top + 0.095, 0.07, w + 0.16, 0.19, 0.17, box);
-}
-
-/** Boards with a cover strip on each joint, as far as the roof or a level. */
-export function battens(f, a, b, low, high, shade, pitch = 0.235, holes = []) {
-  const n = Math.round((b - a) / pitch), level = (h, t) => (typeof h === "function" ? h(t) : h);
-  for (let k = 0; k <= n; k++) {
-    const t = mix(a + 0.03, b - 0.03, k / n), tone = color(shade).multiplyScalar(0.8 + 0.34 * noise(k * 3.7 + a)), y0 = level(low, t), y1 = level(high, t) - 0.02;
-    const hole = holes.find((h) => t > h.a - 0.03 && t < h.b + 0.03);
-    for (const [p, q] of hole ? [[y0, hole.y0], [hole.y1, y1]] : [[y0, y1]]) if (q - p > 0.05) f.put("timber", t, (p + q) / 2, 0.014, 0.055, q - p, 0.028, tone);
-  }
-}
-
-/** Closed shutters with their long strap hinges, in the plane of the boards. */
-export function shutters(f, a, b, foot, top, shade, leaves = 2) {
-  closedShutters(f.e, f.map((a + b) / 2), (foot + top) / 2, b - a, top - foot, shade, { leaves });
-  const leaf = (b - a) / leaves;
-  for (let k = 0; k < leaves; k++) for (const y of [foot + 0.14, top - 0.14]) f.put("iron", a + leaf * (k + 0.5) + (k % 2 ? 0.05 : -0.05), y, 0.081, leaf * 0.82, 0.035, 0.012, 0x24211f);
-}
 
 function frontWalls() {
   // Stone block of the west half, a square window deep in it, boards above on a belt beam.
@@ -216,36 +173,9 @@ function roof() {
   roofWindow(plan, 7.15, 3.9, slope, 1.05, 0.8);
 }
 
-/** Sawn board from its right half [x, y], in a unit square. */
-function sawn(right) {
-  const s = new T.Shape();
-  s.moveTo(...right[0]);
-  for (const p of right.slice(1)) s.lineTo(...p);
-  for (const [x, y] of right.slice().reverse()) if (x > 0) s.lineTo(-x, y);
-  s.closePath();
-  return sawnBoard(s, 1);
-}
 /** Terrace: a belly over a narrow waist, a pointed foot. Balcony: longer belly, square head. */
 const TERRACE_BOARD = [[0, -0.5], [0.3, -0.45], [0.44, -0.4], [0.4, -0.355], [0.2, -0.32], [0.19, -0.26], [0.36, -0.12], [0.49, 0.02], [0.48, 0.12], [0.32, 0.28], [0.2, 0.36], [0.33, 0.4], [0.33, 0.44], [0.24, 0.47], [0.24, 0.5]];
 const BALCONY_BOARD = [[0, -0.5], [0.34, -0.46], [0.47, -0.4], [0.4, -0.35], [0.24, -0.32], [0.3, -0.2], [0.44, -0.04], [0.5, 0.1], [0.42, 0.24], [0.28, 0.33], [0.42, 0.37], [0.42, 0.5]];
-
-/** Rail along (u, v) points, outside on their right: sawn boards on two rails, a hand rail, posts. */
-export function carvedGuard(points, foot, top, board, { width, pitch, wood, rail, bays = 1.8, seed = 0 }) {
-  const tone = color(wood);
-  for (let i = 1; i < points.length; i++) {
-    const e = segment(plan(...points[i - 1]), plan(...points[i]), -1), parts = Math.max(1, Math.round(e.len / bays)), n = Math.max(1, Math.round(e.len / parts / pitch));
-    for (let b = 0; b < parts; b++) {
-      for (let k = 0; k < n; k++) {
-        const j = b * n + k, [x, , z] = e.at((e.len * (b + (k + 0.5) / n)) / parts, 0, 0.03);
-        object(board, "timber", x, (foot + top) / 2, z, width, top - foot, 0.028, e.yaw, color(wood).multiplyScalar(0.8 + 0.4 * (((j * 7 + i * 3 + seed) % 11) / 10)));
-      }
-      if (b) beam("timber", e.at((e.len * b) / parts, foot + 0.05, -0.035), e.at((e.len * b) / parts, top, -0.035), 0.08, tone);
-    }
-    for (const y of [foot + 0.17, top - 0.09]) beam("timber", e.at(0.02, y, -0.012), e.at(e.len - 0.02, y, -0.012), 0.05, tone, false, 0.08);
-    rail(e, i > 1, i < points.length - 1);
-  }
-  for (const [u, v] of points) beam("timber", at(u, v, foot + 0.05), at(u, v, top), 0.09, tone);
-}
 
 function guards() {
   // Balcony of the loggia, its white slab.
@@ -253,10 +183,10 @@ function guards() {
   castSlab((u, v, y) => at(u, v, y), slab, () => FLOOR, 68.72, 0xb3b0a7);
   polygonSurface(outline, batches.plaster, color(WHITE), () => 68.72, true);
   const upper = sawn(BALCONY_BOARD), lower = sawn(TERRACE_BOARD);
-  carvedGuard([[INNER + 0.05, out - 0.03], [right + 0.03, out - 0.03], [right + 0.03, WALL]], 68.76, 69.7, upper, { width: 0.142, pitch: 0.16, wood: 0x99654c, seed: 3,
+  carvedGuard(plan, [[INNER + 0.05, out - 0.03], [right + 0.03, out - 0.03], [right + 0.03, WALL]], 68.76, 69.7, upper, { width: 0.142, pitch: 0.16, wood: 0x99654c, seed: 3,
     rail: (e, before, after) => { beam("timber", e.at(before ? -0.02 : -0.05, 69.74, 0), e.at(e.len + (after ? 0.075 : 0), 69.74, 0), 0.16, 0x76543f, false, 0.055); beam("timber", e.at(0, 69.66, 0.052), e.at(e.len, 69.66, 0.052), 0.03, 0x76543f, false, 0.1); } });
   // Terrace: broad pale rail, a thin dark bar standing over it.
-  carvedGuard([[4.66, BLOCK], [4.66, -0.47], [12.73, -0.47], [12.73, 2.42]], DECK - 0.06, 67.02, lower, { width: 0.135, pitch: 0.178, wood: 0x94705a,
+  carvedGuard(plan, [[4.66, BLOCK], [4.66, -0.47], [12.73, -0.47], [12.73, 2.42]], DECK - 0.06, 67.02, lower, { width: 0.135, pitch: 0.178, wood: 0x94705a,
     rail: (e, before, after) => {
       const a = before ? 0.03 : 0, b = e.len + (after ? 0.1 : 0);
       beam("timber", e.at(a, 67.1, 0.055), e.at(b - (after ? 0.03 : 0), 67.1, 0.055), 0.045, 0xd09a68, false, 0.17);

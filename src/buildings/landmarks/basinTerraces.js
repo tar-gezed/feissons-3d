@@ -5,14 +5,14 @@ import { ground } from "../../world/grids.js";
 import { BANK_STAIR, basinHouseAt as plan, DECK, PAVED, PAVING, SHELTER, yardAt } from "../../world/basinHouse.js";
 import { getBuildingContext } from "../context.js";
 import { flight, roofing } from "../houseKit.js";
-import { headOf, wallQuad } from "../openings.js";
 import { ball, beam, box, polygonSurface, segment } from "../primitives.js";
+import { battens, stoneArch, throat } from "../planSides.js";
 import { roofStack } from "../roofFittings.js";
 import { shakeRoof } from "../shakes.js";
 import { signBoard } from "../signBoards.js";
 import { crazyPaving, renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
-import { at, battens, BOARDS, DARK, east, LARCH, north, PALE_STONE, side, south, STONE, TIMBER, west, WHITE } from "./basinHouse.js";
+import { at, BOARDS, DARK, east, LARCH, north, PALE_STONE, side, south, STONE, TIMBER, west, WHITE } from "./basinHouse.js";
 
 const SHAKES = 0xb3b0a8, PLANKS = 0xa87c60, STEEL = 0x30383e, ZINC = 0x393838;
 const tones = (shade, k) => color(shade).multiplyScalar(0.86 + 0.28 * (((k * 7 + 3) % 11) / 10));
@@ -36,28 +36,12 @@ function glazed(f, a, b, foot, top, d, { bar = 0.07, shade = LARCH, pane = 0x343
 function arch() {
   const FRONT = -0.43, BACK = 0.07, WALL = 1.77, W = 4.74, E = 12.69, SOFFIT = 65.95, low = (u) => yardAt(u) - 0.35;
   const inner = { a: 5.24, b: 11.34, y0: 62.5, y1: 65.68, rise: 0.66, arch: "flat" };
-  const line = headOf({ ...inner, u0: inner.a, u1: inner.b }), count = 34, ring = 0.38;
-  // Points of the arch and of the back of its stones, square to its curve.
-  const spot = (t, out) => {
-    const middle = (inner.a + inner.b) / 2, half = (inner.b - inner.a) / 2, x = t * half, slope = (-2 * inner.rise * t) / half, l = Math.hypot(1, slope);
-    return [middle + x - (slope / l) * out, inner.y1 - inner.rise * t * t + out / l];
-  };
-  const f = south(FRONT), outer = Array.from({ length: 13 }, (_, k) => spot(k / 6 - 1, ring));
-  const [first, last] = [outer[0], outer.at(-1)], foot = spot(-1, 0)[1];
+  const f = south(FRONT), { outer, foot } = stoneArch(f, inner, { ring: 0.38, count: 34, tones: (k) => tones(0xc3c1b8, k) });
   // The stones of the arch take their own place in the wall.
-  f.panel("stone", W, E, low, DECK, PALE_STONE, [{ a: first[0], b: last[0], y0: 62, y1: DECK, arch: outer, depth: 0 }]);
-  for (const [a, b] of [[first[0], inner.a], [inner.b, last[0]]]) f.panel("stone", a, b, low, foot, PALE_STONE);
-  const q = (points, d, mat, shade) => wallQuad(f.e, mat, points.map(([u, y]) => [f.map(u), y, d]), [f.map(8.3), 64, 2], color(shade));
-  for (const s of [-1, 1]) q([[s < 0 ? first[0] : inner.b, foot], [s < 0 ? inner.a : last[0], foot], spot(s, 0), spot(s, ring)], 0, "aged", 0xa9a69b);
-  for (let k = 0; k < count; k++) {
-    const [s, t] = [(2 * k) / count - 1, (2 * (k + 1)) / count - 1], gap = 0.0035, long = ring - 0.05 * (((k * 7) % 5) / 4);
-    q([spot(s, 0), spot(t, 0), spot(t, ring), spot(s, ring)], -0.012, "aged", 0x9b978b);
-    q([spot(s + gap, 0), spot(t - gap, 0), spot(t - gap, long), spot(s + gap, long)], 0.012, "rock", tones(0xc3c1b8, k));
-  }
+  f.panel("stone", W, E, low, DECK, PALE_STONE, [{ ...outer, y0: 62 }]);
+  for (const [a, b] of [[outer.a, inner.a], [inner.b, outer.b]]) f.panel("stone", a, b, low, foot, PALE_STONE);
   // Thickness of the wall: soffit of the arch, jambs, inner face.
-  const e = f.e, eye = [f.map(8.3), 64, -0.25], depth = BACK - FRONT;
-  for (let k = 1; k < line.length; k++) wallQuad(e, "aged", [[...line[k - 1], 0.012], [...line[k], 0.012], [...line[k], -depth], [...line[k - 1], -depth]].map(([u, y, d]) => [f.map(u), y, d]), eye, color(0xb7b4a9));
-  for (const u of [inner.a, inner.b]) wallQuad(e, "stone", [[u, 62.5, 0], [u, foot, 0], [u, foot, -depth], [u, 62.5, -depth]].map(([a, y, d]) => [f.map(a), y, d]), eye, color(PALE_STONE));
+  throat(f, inner, 62.5, BACK - FRONT, { shade: PALE_STONE });
   north(BACK).panel("plaster", 5.3, 12.3, low, SOFFIT, WHITE, [{ ...inner, depth: 0 }]);
   // Porch: stone to the left, white render behind and to the right.
   east(5.3).panel("stone", BACK, WALL, low, SOFFIT, STONE);
