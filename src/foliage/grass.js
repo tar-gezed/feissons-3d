@@ -90,17 +90,10 @@ function buildGeometry({ radius: RADIUS, density: DENSITY }) {
     tiles.push(...sector.tiles);
     start += count;
   }
-  // Five vertices per blade: two pairs and the tip, three triangles.
-  const VERTS = [
-    [-1, 0],
-    [1, 0],
-    [-1, 0.5],
-    [1, 0.5],
-    [0, 1],
-  ];
+  // Five vertices per blade: two pairs and the tip, three triangles. Side (-1, 0, 1), then height in halves.
+  const VERTS = [[-1, 0], [1, 0], [-1, 1], [1, 1], [0, 2]];
   const blade = new Float32Array(blades * 5 * 3);
-  const vert = new Float32Array(blades * 5 * 2);
-  const tile = new Float32Array(blades * 5 * 2);
+  const corner = new Int8Array(blades * 5 * 4); // side, height, tile
   const index = new Uint32Array(blades * 9);
   let b = 0;
   for (const [ti, tj, count] of tiles) {
@@ -109,8 +102,7 @@ function buildGeometry({ radius: RADIUS, density: DENSITY }) {
       for (let v = 0; v < 5; v++) {
         const o = b * 5 + v;
         blade.set([x, z, rank], o * 3);
-        vert.set(VERTS[v], o * 2);
-        tile.set([ti, tj], o * 2);
+        corner.set([...VERTS[v], ti, tj], o * 4);
       }
       const o = b * 5;
       index.set([o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4], b * 9);
@@ -118,8 +110,7 @@ function buildGeometry({ radius: RADIUS, density: DENSITY }) {
   }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.BufferAttribute(blade, 3));
-  g.setAttribute("aVert", new T.BufferAttribute(vert, 2));
-  g.setAttribute("aTile", new T.BufferAttribute(tile, 2));
+  g.setAttribute("aCorner", new T.BufferAttribute(corner, 4));
   g.setIndex(new T.BufferAttribute(index, 1));
   g.boundingSphere = new T.Sphere(new T.Vector3(), Infinity);
   return { geometry: g, blades, sectors };
@@ -139,8 +130,7 @@ function boxInSides(planes, min, max) {
 }
 
 const grassVertex = /* glsl */ `
-attribute vec2 aVert;
-attribute vec2 aTile;
+attribute vec4 aCorner;
 uniform vec2 uGrassOrigin;
 uniform vec4 uGrassBake;
 uniform sampler2D uGrassAlbedo, uGrassHeight, uGrassBlock;
@@ -153,7 +143,8 @@ ${swardClumpGLSL}`;
 const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /* glsl */ `
 {
   const float TILE = ${TILE.toFixed(1)};
-  vec2 tileId = floor(uGrassOrigin / TILE) + aTile;
+  vec2 aVert = aCorner.xy * vec2(1., .5);
+  vec2 tileId = floor(uGrassOrigin / TILE) + aCorner.zw;
   float th = gHash(tileId);
   vec2 local = position.xy;
   // One of eight mirrorings of the pattern per world tile hides its period.
@@ -178,21 +169,33 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   // at the road edges, none on roads, rock or snow.
   float amount = albedo.a;
   float cover = step(gHash(xz * 3.71 + 1.3), amount) * smoothstep(.12, .3, amount) * step(.99, surface.a) * free * inside;
-  float height = mix(${(HEIGHT * 0.27).toFixed(3)}, ${HEIGHT.toFixed(3)}, h0 * h0) * (.8 + .4 * h2) * mix(.75, 1., amount) * cover * keep * radial;
   vec2 clump = swardClump(xz);
+  // The meadows are mown or grazed short; the grass only grows along the roads, tracks and thickets, where the baked
+  // cover, averaged over a metre or two, falls. The lawns of the owner's house are cut up to their edges.
+  float away = smoothstep(26., 36., distance(xz, vec2(-62., 197.)));
+  float verge = smoothstep(.97, .74, textureLod(uGrassAlbedo, uv, 3.6).a) * away;
+  float height = mix(mix(.030, .092, h0 * h0) * mix(.80, 1.45, clump.y), mix(${(HEIGHT * 0.2).toFixed(3)}, ${(HEIGHT * 0.8).toFixed(3)}, h0 * h0), verge)
+    * (.8 + .4 * h2) * mix(.75, 1., amount) * cover * keep * radial;
   height *= mix(.60, 1.35, clump.x);
   // Far blades are few and wide: they shrink and melt into the ground instead of standing out as spikes.
   float melt = smoothstep(${(FULL * 1.2).toFixed(1)}, ${(RADIUS * 0.75).toFixed(1)}, dist);
   height *= 1. - .72 * melt;
-  // Unmown patches: tall straw-coloured stems above the green, as along the lanes in October. None
-  // around the owner's house, whose lawns are cut.
+  // Unmown patches: tall straw-coloured stems above the green, as along the lanes in October.
   vec2 patchP = xz * .19, patchI = floor(patchP), patchF = smoothstep(0., 1., fract(patchP));
   float wild = mix(mix(gHash(patchI), gHash(patchI + vec2(1., 0.)), patchF.x), mix(gHash(patchI + vec2(0., 1.)), gHash(patchI + 1.), patchF.x), patchF.y);
-  wild = smoothstep(.80, .95, wild) * smoothstep(26., 36., distance(xz, vec2(-62., 197.)));
+  wild = max(smoothstep(.84, .97, wild), smoothstep(.55, .85, wild) * verge) * away;
   float stem = wild * step(.48, h2);
-  height *= 1. + stem * (.8 + h1);
+  height += stem * (.10 + .16 * h1) * cover * keep * radial;
+  // Dandelions, plantains, clover: the blades of a 15 cm cell become the broad leaves of one plant, spread from its heart.
+  vec2 cell = floor(xz / .15);
+  float c0 = gHash(cell * 1.9 + .7), c1 = gHash(cell * 2.3 + 5.1);
+  float leafy = step(1. - mix(.07 + .30 * smoothstep(.40, .80, clump.y), .50, verge), c0) * (1. - stem);
+  // Dead leaves lying in the sward, in drifts and along the edges.
+  float drift = smoothstep(.46, .80, scNoise(xz * .11 + 3.1)) * away;
+  float fallen = step(1. - (.006 + .035 * drift + .05 * verge * (.3 + drift)), gHash(xz * 5.3 + 2.9)) * step(dist, 30.);
+  leafy *= 1. - fallen;
   // Width grows with the distance as the density falls, to keep the cover.
-  float width = mix(.008, .015, h1) * (1. + dist * .1);
+  float width = mix(.005, .010, h1) * (1. + dist * .13);
   float facing = h1 * 6.2832;
   vec2 side = vec2(cos(facing), sin(facing));
   vec2 lean = vec2(-side.y, side.x) * (h2 - .5) * .9;
@@ -206,20 +209,41 @@ const grassTransform = (alpineShadeAt, { radius: RADIUS, height: HEIGHT }) => /*
   vec3 terrainN = normalize(vec3(surface.g, sqrt(max(.04, 1. - dot(surface.gb, surface.gb))), surface.b));
   vec3 root = vec3(xz.x, surface.r + uGrassBake.w - .02, xz.y);
   transformed = root
-    + vec3(side * aVert.x * width * (1. - t * .85), 0.)  .xzy
+    + vec3(side * aVert.x * width * (1. - t * .85), 0.).xzy
     + vec3(bend * bendT * height, 0.).xzy
     + vec3(0., height * t * (1. - .35 * dot(bend, bend) * bendT), 0.);
+  vec2 along = vec2(-side.y, side.x);
+  // A leaf is widest in its middle, a blade at its foot.
+  float oval = t < .25 ? .22 : 1.;
+  if (leafy > .5) {
+    float grown = step(1e-4, height), size = (.026 + .030 * c1 + .035 * verge) * (.65 + .7 * h2) * grown;
+    vec2 heart = ((cell + .5 + (c1 - .5) * .5) * .15 - xz) * .85 + along * .012;
+    float rise = mix(.10, 1.05, h0 * h0) + .5 * verge * h0;
+    transformed = root + vec3(heart.x, .012 - dot(heart, terrainN.xz) / terrainN.y, heart.y) * grown
+      + vec3(side * aVert.x * size * mix(.17, .26, c1) * oval, 0.).xzy
+      + vec3(along * t * size * cos(rise), 0.).xzy
+      + vec3(0., t * size * (sin(rise) + .30 * (1. - t)) - dot(along, terrainN.xz) / terrainN.y * t * size * cos(rise), 0.);
+  } else if (fallen > .5) {
+    float size = mix(.028, .048, h1) * step(1e-4, height);
+    transformed = root + vec3(0., .035 + .03 * h0 + (t - .5) * (h2 - .5) * size, 0.)
+      + vec3(side * aVert.x * size * .34 * oval + along * (t - .5) * size, 0.).xzy;
+  }
   // Normal: the ground's, tilted towards each face of the blade for some roundness.
   vec3 bladeN = normalize(vec3(-side.y, 0., side.x));
-  vNormal = normalize(normalMatrix * normalize(terrainN + bladeN * aVert.x * .35 + vec3(bend.x, 0., bend.y) * .3));
+  vNormal = normalize(normalMatrix * normalize(terrainN + bladeN * aVert.x * .35 + vec3(bend.x, 0., bend.y) * .3 * (1. - fallen)));
   // Blade colour: the ground's, some drier and paler blades.
   // Living blades are greener and darker than the thatch the ground colour averages in.
   float dry = smoothstep(.72 - .30 * clump.y, 1., h2) * .45;
   vGrassColor = albedo.rgb * vec3(1.02, 1.30, .68) * (.76 + .40 * h0) * mix(vec3(1.), vec3(1.65, 1.22, 1.05), dry)
     * mix(.62, 1.14, clump.x) * mix(vec3(.74, 1.05, .70), vec3(1.08, 1.04, .96), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
   vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * .75);
-  vGrassColor = mix(vGrassColor, albedo.rgb * vec3(.92, .95, .90), melt);
-  vGrassT = mix(t, 1., melt);
+  // The ground of a verge is half grit: its grass is as green as elsewhere.
+  vec3 green = mix(albedo.rgb, vec3(.092, .108, .034), verge * .65);
+  vGrassColor = mix(vGrassColor, green * vec3(.86, 1.16, .56) * (.62 + .62 * h0), verge * .7 * (1. - stem));
+  if (leafy > .5) vGrassColor = green * mix(vec3(.52, .90, .32), vec3(.92, 1.28, .50), gHash(cell + 9.3)) * (.62 + .60 * h2);
+  if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1);
+  else vGrassColor = mix(vGrassColor, albedo.rgb * vec3(.92, .95, .90), melt);
+  vGrassT = max(mix(t, 1., melt), max(leafy * (.35 + .65 * t), fallen));
 }
 ${alpineShadeAt("transformed.xz")}
 `;
@@ -242,7 +266,8 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
     generateMipmaps: false,
     depthBuffer: true,
   };
-  const albedoRT = new T.WebGLRenderTarget(BAKE_SIZE, BAKE_SIZE, rtOptions);
+  // With its smaller levels: the cover around a blade tells whether it stands on a verge.
+  const albedoRT = new T.WebGLRenderTarget(BAKE_SIZE, BAKE_SIZE, { ...rtOptions, minFilter: T.LinearMipmapNearestFilter, generateMipmaps: true });
   const heightRT = new T.WebGLRenderTarget(BAKE_SIZE, BAKE_SIZE, rtOptions);
   const blockRT = new T.WebGLRenderTarget(BAKE_SIZE, BAKE_SIZE, rtOptions);
 
@@ -309,7 +334,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
       vertex: grassGround.alpineVertex + grassVertex,
       transform: grassTransform(grassGround.alpineShadeAt, options),
       declarations: grassGround.sunBakeDeclarations + "varying vec3 vGrassColor;\nvarying float vGrassT;\nvarying vec2 vAlpineShade;\n",
-      colorFragment: "diffuseColor.rgb=vGrassColor*mix(.38,1.,smoothstep(0.,.80,vGrassT));",
+      colorFragment: "diffuseColor.rgb=vGrassColor*mix(.26,1.08,smoothstep(0.,.85,vGrassT));",
       // Both faces take the blade's normal: three.js flips it on back faces.
       normalMaps: "normal=normalize(vNormal);",
       lightsEnd: [

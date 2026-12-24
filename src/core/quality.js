@@ -36,7 +36,7 @@ const PC_HIGH = {
   terrainShaderMode: "full",
   skyDetail: "high",
   // 3D grass blades around a camera near the ground (foliage/grass.js).
-  grassBlades: { radius: 60, density: 560, height: 0.34 },
+  grassBlades: { radius: 60, density: 900, height: 0.34 },
   // Tiling ground and wall layers, carved mountain relief (scripts/bake_relief.py).
   groundLayers: true,
   // Path-traced trees (foliage/bakedTrees.js): full mesh up to `near` metres, light mesh up to `mid`,
@@ -61,7 +61,7 @@ export const qualityProfiles = {
   "pc-ultra": {
     ...PC_HIGH,
     name: "pc-ultra",
-    grassBlades: { radius: 80, density: 800, height: 0.36 },
+    grassBlades: { radius: 80, density: 1300, height: 0.36 },
     bakedTrees: { near: 90, mid: 300, forestStep: 11.5 },
   },
   "pc-high": PC_HIGH,
