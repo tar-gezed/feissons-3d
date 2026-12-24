@@ -20,8 +20,21 @@ export function roofStack([x, z], foot, top, width, yaw = 0, shade = 0xcac3b4) {
   chimneyHead(x, top, z, width, yaw, shade);
 }
 
+/** Rows of folded steel stops that hold the snow, every other row shifted by half a step. `at(u, v, y)`: point, `slope(v)`: roof, `lines`: their places from eave to eave. */
+export function snowStops(at, slope, ridge, [from, to], lines) {
+  const { batches } = getBuildingContext(), shade = color(0x3f494e);
+  for (const [k, line] of lines.entries()) {
+    const front = line + (line < ridge ? -0.05 : 0.05);
+    for (let a = from + (k % 2) * 0.262; a < to; a += 0.524) {
+      const list = [at(a, line, slope(line) + 0.012), at(a + 0.25, line, slope(line) + 0.012), at(a + 0.25, front, slope(front) + 0.075), at(a, front, slope(front) + 0.075)];
+      const back = [at(a, front, slope(front)), at(a + 0.25, front, slope(front)), list[2], list[3]];
+      for (const q of [list, back]) { batches.paint.quad(...q, shade); batches.paint.quad(...q.slice().reverse(), shade); }
+    }
+  }
+}
+
 /** Solar panels side by side. `at(u, v, lift)`: point above the roof, v down the slope. */
-export function solarPanels(at, columns, rows, [width, height] = [1.1, 0.77]) {
+export function solarPanels(at, columns, rows, [width, height] = [1.1, 0.77], { cell = 0x343d57, frame = 0xb5bcc0 } = {}) {
   const { batches } = getBuildingContext();
   const patch = (a, b, c, d, shade, lift) => {
     const A = at(a, b, lift), B = at(c, b, lift), C = at(c, d, lift), D = at(a, d, lift);
@@ -30,8 +43,8 @@ export function solarPanels(at, columns, rows, [width, height] = [1.1, 0.77]) {
   };
   for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) {
     const u = i * width, v = j * height;
-    patch(u, v, u + width - 0.025, v + height - 0.03, color(0xb5bcc0), 0.104);
-    patch(u + 0.035, v + 0.028, u + width - 0.055, v + height - 0.056, color(0x343d57).multiplyScalar(0.84 + 0.25 * noise(i * 5 + j)), 0.109);
+    patch(u, v, u + width - 0.025, v + height - 0.03, color(frame), 0.104);
+    patch(u + 0.035, v + 0.028, u + width - 0.055, v + height - 0.056, color(cell).multiplyScalar(0.84 + 0.25 * noise(i * 5 + j)), 0.109);
     for (const a of [0.25, 0.5, 0.75]) beam("iron", at(u + a * (width / 1.1), v + 0.05, 0.114), at(u + a * (width / 1.1), v + height - 0.07, 0.114), 0.008, 0xabb3b9);
   }
 }

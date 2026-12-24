@@ -4,17 +4,16 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { carParkChaletAt as plan, ENTRANCE } from "../../world/carParkChalet.js";
-import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
 import { roofing } from "../houseKit.js";
 import { casement, door, leaf } from "../joinery.js";
-import { battens, planSides } from "../planSides.js";
+import { battens, plankDoor, planSides } from "../planSides.js";
 import { beam, box, fixtureBox, segment } from "../primitives.js";
-import { roofStack } from "../roofFittings.js";
+import { roofStack, snowStops } from "../roofFittings.js";
 
 const W = 2.42, E = 10.3, N = 0.92, S = 14.93, RIDGE = 10.5, ROOF = { w: 0, e: 11.15, n: 0, s: 16.35 };
 const BASE = 56.06, DECK = 53.38, YAW = Math.atan2(0.4155, 0.9096);
-const WHITE = 0xd3cfc2, BOARDS = 0xe39052, HONEY = 0xe0ac66, FRAME = 0x4b2c20, SHEET = 0x87949a, TIMBER = 0x8a5a3a;
+const WHITE = 0xd3cfc2, BOARDS = 0xcb8a58, HONEY = 0xe0ac66, FRAME = 0x4b2c20, SHEET = 0x87949a, TIMBER = 0x8a5a3a;
 const { south, north, east, west } = planSides(plan, { across: [W, E], along: [N, S] });
 const slope = (v) => (v < RIDGE ? 57 + 0.4035 * v : 61.237 - 0.418 * (v - RIDGE)), under = (v) => slope(v) - 0.07;
 const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
@@ -70,7 +69,7 @@ function valleyFronts() {
   f.panel("timber", N, S, DECK, under, BOARDS, attic, [RIDGE]);
   battens(f, N, S, DECK - 0.02, under, BOARDS, 0.23, doors);
   for (const h of attic) glaze(f, h, 2);
-  for (const h of bays) for (let k = 0; k < 11; k++) f.put("timber", mix(h.a, h.b, (k + 0.5) / 11), (h.y0 + h.y1) / 2, -0.08, (h.b - h.a) / 11 - 0.008, h.y1 - h.y0, 0.05, color(0x9a6238).multiplyScalar(0.92 + 0.05 * ((k * 5) % 4)));
+  for (const h of bays) plankDoor(f, h, 0x9a6238, 11);
   const g = south(S), below = (u) => meadow(u, S + 0.15), way = hole(2.75, 3.75, DECK + 0.06, 55.5), rooms = [hole(5.4, 6.6, 54.3, 55.5), hole(8.0, 9.2, 54.3, 55.5)], loft = [hole(4.2, 5.1, 57.0, 58.1), hole(7.4, 8.3, 57.0, 58.1)];
   g.panel("plaster", W, E, below, BASE, WHITE, [way, ...rooms]);
   g.panel("timber", W, E, BASE, () => under(S), BOARDS, loft);
@@ -103,21 +102,12 @@ function balcony() {
 }
 
 function roof() {
-  const { batches } = getBuildingContext(), v = (x, z) => 0.4155 * (x - 194) + 0.9096 * (z - 120.1), u = (x, z) => 0.9096 * (x - 194) - 0.4155 * (z - 120.1);
+  const v = (x, z) => 0.4155 * (x - 194) + 0.9096 * (z - 120.1), u = (x, z) => 0.9096 * (x - 194) - 0.4155 * (z - 120.1);
   const ring = (v0, v1) => [[ROOF.w, v0], [ROOF.e, v0], [ROOF.e, v1], [ROOF.w, v1]].map((p) => plan(...p)), on = (x, z) => slope(v(x, z));
   roofing([[ring(ROOF.n, RIDGE), on, "zinc", SHEET], [ring(RIDGE, ROOF.s), on, "zinc", SHEET]], ([x, , z]) => [u(x, z), v(x, z)], { fascia: 0x9a938a, timber: TIMBER });
   // Ridge cap, then the rows of folded stops that hold the snow.
   for (const s of [-1, 1]) beam("paint", at(ROOF.w, RIDGE + s * 0.09, slope(RIDGE) - 0.015), at(ROOF.e, RIDGE + s * 0.09, slope(RIDGE) - 0.015), 0.2, 0x8f999c, false, 0.025);
-  const hook = color(0x3f494e), row = (line, turned) => {
-    const s = line < RIDGE ? -1 : 1, front = line + s * 0.05;
-    for (let k = 0; k < 20; k++) {
-      const a = ROOF.w + 0.42 + (k + (turned ? 0.5 : 0)) * 0.524;
-      if (a > ROOF.e - 0.3) continue;
-      const list = [at(a, line, slope(line) + 0.012), at(a + 0.25, line, slope(line) + 0.012), at(a + 0.25, front, slope(front) + 0.075), at(a, front, slope(front) + 0.075)], back = [at(a, front, slope(front)), at(a + 0.25, front, slope(front)), list[2], list[3]];
-      for (const q of [list, back]) { batches.paint.quad(...q, hook); batches.paint.quad(...q.slice().reverse(), hook); }
-    }
-  };
-  for (const [k, line] of [0.5, 2.1, 3.75, 5.4, 7.05, 8.7, 12.0, 13.4, 14.7, 15.8].entries()) row(line, k % 2 === 1);
+  snowStops(at, slope, RIDGE, [ROOF.w + 0.42, ROOF.e - 0.3], [0.5, 2.1, 3.75, 5.4, 7.05, 8.7, 12.0, 13.4, 14.7, 15.8]);
   for (const [a, b, wide, top] of [[4.25, 4.8, 0.52, 60.42], [6.4, 9.35, 0.72, 62.0]]) roofStack(plan(a, b), slope(b) - 0.25, top, wide, YAW, 0xc2baa9);
 }
 

@@ -40,13 +40,20 @@ export function roller(f, a, b, foot, top, shade, box = null) {
 }
 
 /** Boards with a cover strip on each joint, as far as the roof or a level. */
-export function battens(f, a, b, low, high, shade, pitch = 0.235, holes = []) {
+export function battens(f, a, b, low, high, shade, pitch = 0.235, holes = [], wide = 0.055) {
   const n = Math.round((b - a) / pitch), level = (h, t) => (typeof h === "function" ? h(t) : h);
   for (let k = 0; k <= n; k++) {
     const t = mix(a + 0.03, b - 0.03, k / n), tone = color(shade).multiplyScalar(0.8 + 0.34 * noise(k * 3.7 + a)), y0 = level(low, t), y1 = level(high, t) - 0.02;
-    const hole = holes.find((h) => t > h.a - 0.03 && t < h.b + 0.03);
-    for (const [p, q] of hole ? [[y0, hole.y0], [hole.y1, y1]] : [[y0, y1]]) if (q - p > 0.05) f.put("timber", t, (p + q) / 2, 0.014, 0.055, q - p, 0.028, tone);
+    const hole = holes.find((h) => t > h.a - wide / 2 - 0.0025 && t < h.b + wide / 2 + 0.0025);
+    for (const [p, q] of hole ? [[y0, hole.y0], [hole.y1, y1]] : [[y0, y1]]) if (q - p > 0.05) f.put("timber", t, (p + q) / 2, 0.014, wide, q - p, 0.028, tone);
   }
+}
+
+/** Garage door of `n` upright planks at the back of the opening `h`, on a dark panel that closes their joints. */
+export function plankDoor(f, h, shade, n) {
+  const y = (h.y0 + h.y1) / 2, w = (h.b - h.a) / n;
+  f.put("paint", (h.a + h.b) / 2, y, -0.105, h.b - h.a, h.y1 - h.y0, 0.02, 0x1d1713);
+  for (let k = 0; k < n; k++) f.put("timber", h.a + w * (k + 0.5), y, -0.08, w - 0.008, h.y1 - h.y0, 0.05, color(shade).multiplyScalar(0.9 + 0.05 * ((k * 5) % 5)));
 }
 
 /** Closed shutters with their long strap hinges, in the plane of the boards. */
