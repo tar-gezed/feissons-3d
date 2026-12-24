@@ -770,6 +770,11 @@ async function init() {
             }
           }
 
+          // A resting camera averages its frames: without a restart it kept a ghost of the first, coarser terrain.
+          const redraw = () => {
+            post.restart();
+            loop.invalidate();
+          };
           const buildContextBuildingsStage2 = async () => {
             if (!near0BuildingsCache) {
               near0BuildingsCache = await parseBuildingsNear0Async(
@@ -835,7 +840,7 @@ async function init() {
           grass.invalidate();
           grass
             .prewarm()
-            .then(() => loop.invalidate())
+            .then(redraw)
             .catch(() => {});
           updatePlantLevels(camera);
           contextBuildings.updateContextBuildings(camera);
@@ -843,7 +848,7 @@ async function init() {
           activePool = null;
           window.alpine.stage2Ready = true;
           stage2Toast.hide();
-          loop.invalidate();
+          redraw();
         } catch (err) {
           console.error("Stage 2 streaming failed:", err);
           stage2Toast.show("Détails lointains indisponibles.");

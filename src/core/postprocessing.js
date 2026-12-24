@@ -391,6 +391,10 @@ export function makePostProcessing({ renderer, scene, camera, sky, quality = nul
         this.render(renderCamera, target);
       }
     },
+    /** To call when the scene changes under a resting camera: the frames gathered so far no longer count. */
+    restart() {
+      taa.still = 0;
+    },
     isSettling() {
       if (stillAa === "taa") return !this.moving && taa.still < TAA_STILL_FRAMES;
       return hasAo && !this.moving && this.scale === 1 && aoFade < 1.0;
