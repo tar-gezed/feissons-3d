@@ -12,6 +12,7 @@ import { rubbleWall } from "../stonework.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 import { vegetableRow } from "./kitchenGardens.js";
 import { crib } from "./logShelters.js";
+import { DRAINS } from "../../world/roadIron.js";
 
 const CREAM = 0xddd5c5, CEMENT = 0xaaa396, LOFT = 0x7c5440, BROWN = 0x6d4330, SHUTTER = 0x8c6a50, IRON = 0x7e3b30, DARK = 0x2c251f, GREY_WOOD = [0x98938a, 0xae937b], LOG = 0x9a604c, TILE = 0xb27f64, SHEET = 0xb8c8d0;
 const { side, wall } = houseKit((x, z) => [x, z]);
@@ -260,7 +261,7 @@ function garden() {
     if (turn > 0) crib(e, 0.33, base(0.3), top(0.3), 0, 1.15, 1143);
   }
   // Slotted channel that takes the water of the lane.
-  const channel = segment([9.35, 93.75], [13.6, 94.25], 1), level = (u) => { const [x, , z] = channel.at(u, 0, 0); return ground(x, z); };
+  const channel = segment(...DRAINS.gardenDrive, 1), level = (u) => { const [x, , z] = channel.at(u, 0, 0); return ground(x, z); };
   for (let k = 0; k < 40; k++) { const u = ((k + 0.5) / 40) * channel.len; fixtureBox(channel, "paint", u, level(u) + 0.012, 0, 0.055, 0.02, 0.24, 0x8c9092); }
   for (const d of [-0.13, 0.13]) for (let k = 0; k < 6; k++) { const [a, b] = [k / 6, (k + 1) / 6].map((t) => t * channel.len); plank("paint", channel.at(a, level(a) + 0.01, d), channel.at(b, level(b) + 0.01, d), 0.03, 0.03, 0x8c9092); }
 }

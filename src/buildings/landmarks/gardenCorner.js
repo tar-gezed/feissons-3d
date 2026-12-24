@@ -8,6 +8,7 @@ import { plantFlower } from "../planting.js";
 import { beam, box, fixtureBox, segment, signedArea, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { rubbleWall } from "../stonework.js";
+import { DRAINS } from "../../world/roadIron.js";
 
 const THICK = 0.35, LEDGE = 65.64, UNDER_BALCONY = 66.2, RECESS_END = 3.4;
 const CEMENT = 0x72716b, IRON = 0x2f3331, SIGN_WOOD = 0x6a3d27;
@@ -108,7 +109,7 @@ export function addGardenWall() {
   fixtureBox(plate, "paint", 0.98, y + 1.27, 0.036, 0.2, 0.2, 0.012, 0x9a1f22);
   signBoard("chevronLeft", plate, 0.98, y + 1.27, 0.044, { thick: 0.014 });
   // Drain grate at the edge of the road.
-  const [gx, gz] = [112.83, -0.43], gy = ground(gx, gz);
+  const [gx, gz] = DRAINS.gardenCorner[0], gy = ground(gx, gz);
   box("iron", gx, gy + 0.004, gz, 0.5, 0.012, 0.34, 0.72, 0x101010);
   for (let k = 0; k < 7; k++) {
     const d = (k - 3) * 0.07;

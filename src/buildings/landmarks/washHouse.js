@@ -8,6 +8,7 @@ import { beam, box, facadePanel, fixtureBox, plank, pottedFlowers, profile, segm
 import { signBoard } from "../signBoards.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab, drainGrate, trough, waterJet } from "../trough.js";
+import { DRAINS } from "../../world/roadIron.js";
 
 const WIDE = 6.15, BACK = 3.0, RIDGE = 3.08, WHITE = 0xd6d3c9, LARCH = 0xd39a6c, YAW = Math.atan2(0.682, 0.731);
 /** Along the front from its west corner, then into the bank. */
@@ -93,7 +94,7 @@ function fountain() {
   }
   const side = segment(plan(WIDE - 0.26, 0.45), plan(WIDE - 0.26, 1.5), 1);
   signBoard("eauPotable", side, 0.52, 55.26, 0.03, { thick: 0.026, scale: 0.95 });
-  const [gx, , gz] = at(0.9, 1.35, 0);
+  const [gx, gz] = DRAINS.washHouse[0];
   drainGrate(gx, floorAt(0.9, 1.35), gz, YAW);
 }
 

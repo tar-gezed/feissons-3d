@@ -7,6 +7,7 @@ import { aside } from "../../world/couventGarden.js";
 import { getBuildingContext } from "../context.js";
 import { beam, box, facadePanel, polygonSurface, segment } from "../primitives.js";
 import { ripRap } from "../stonework.js";
+import { DRAINS } from "../../world/roadIron.js";
 
 const CONCRETE = 0xa29f95;
 
@@ -46,17 +47,13 @@ function bendWall() {
   }
 }
 
-/** Steel grating across the top of the lane, in its concrete frame, and the square gully in front of the wall. */
+/** Steel grating across the top of the lane, in its concrete frame. */
 function drains() {
-  const e = segment([6.05, 163.05], [4.15, 163.5], 1), w = e.len, level = (u, d) => { const [x, , z] = e.at(u, 0, d); return ground(x, z) + 0.012; };
+  const e = segment(...DRAINS.bendLane, 1), w = e.len, level = (u, d) => { const [x, , z] = e.at(u, 0, d); return ground(x, z) + 0.012; };
   const at = (u, d, h = 0) => e.at(u, level(u, d) + h, d);
   for (const d of [-0.15, 0.15]) beam("plaster", at(-0.04, d), at(w + 0.04, d), 0.06, 0x8d877a);
   for (const u of [-0.04, w + 0.04]) beam("plaster", at(u, -0.18), at(u, 0.18), 0.06, 0x8d877a);
   for (let u = 0.03; u < w; u += 0.05) beam("paint", at(u, -0.13), at(u, 0.13), 0.022, 0x5d6266);
-  for (let k = 0; k < 9; k++) {
-    const x = 4.85 + k * 0.06;
-    beam("paint", [x, ground(x, 161.85) + 0.004, 161.85], [x, ground(x, 162.35) + 0.004, 162.35], 0.03, 0x4a4744);
-  }
 }
 
 function lawnSteps() {

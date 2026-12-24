@@ -10,6 +10,7 @@ import { beam, box, fixtureBox, groundPolygon, object, profile, sawnBoard, segme
 import { signBoard } from "../signBoards.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { drainGrate } from "../trough.js";
+import { DRAINS } from "../../world/roadIron.js";
 
 /** Rows of graves: their long side runs along B, 21 degrees off the axes. */
 const TURN = 0.3665, A = [Math.cos(TURN), -Math.sin(TURN)], B = [Math.sin(TURN), Math.cos(TURN)];
@@ -159,7 +160,8 @@ function cemetery() {
   profile(at[0], y + 1.15, at[2], [[0.2, 0], [0.17, 0.06], [0.08, 0.1], [0, 0.11]], wall.yaw, "aged", 0x85888a, 12);
   fixtureBox(wall, "paint", 3.15, y + 0.78, 0.6, 0.33, 0.6, 0.014, 0xc9c9c4);
   fixtureBox(wall, "paint", 3.15, y + 0.27, 0.6, 0.33, 0.16, 0.014, 0xb9b9b4);
-  drainGrate(247.95, ground(247.75, 62.4) + 0.012, 62.45, -1.19);
+  const [gx, gz] = DRAINS.churchTrough[0];
+  drainGrate(gx, ground(247.75, 62.4) + 0.012, gz, -1.19);
 }
 
 /** Level along a wall whose points carry their tops. */

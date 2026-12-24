@@ -7,6 +7,7 @@ import { roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, plank, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { castSlab, drainGrate, trough, waterJet } from "../trough.js";
+import { DRAINS } from "../../world/roadIron.js";
 
 const LONG = 11.27, DEEP = 4.15, DAMP = 0x6f7064, BLOCK = 0x8d8b83, WHITE = 0xc9c6bc, CONCRETE = 0x76746c, STEEL = 0x5b463c;
 /** Along the eave from its west end, then towards the back. */
@@ -81,7 +82,8 @@ function fountain() {
   // Slab along the lane, the grating of its drain.
   castSlab((u, v, y) => [-48.4 + u, y, -52.92 - v], [[0, 0], [4.2, 0.2], [4.2, 0.72], [4.2, 1.45], [-0.85, 1.2], [-0.85, 0.62], [-0.35, 0.55]], slabTop, 67.9, 0x86837a);
   // Grating of the drain in the slab.
-  drainGrate(-45.5, slabTop(2.9, 0.44), -53.36, yaw);
+  const [gx, gz] = DRAINS.couventFountain[0];
+  drainGrate(gx, slabTop(2.9, 0.44), gz, yaw);
 }
 
 export function addCouventFountain() {

@@ -8,6 +8,7 @@ import { getBuildingContext } from "../context.js";
 import { ball, beam, box, fixtureBox, groundPolygon, segment } from "../primitives.js";
 import { ripRap, rock } from "../stonework.js";
 import { stillWater, waterJet } from "../trough.js";
+import { DRAINS } from "../../world/roadIron.js";
 
 const OLD_WOOD = 0x857a6a, GREY_WOOD = 0x9a9282;
 
@@ -133,7 +134,7 @@ function fenceAndDrain() {
     const n = Math.floor((e.len - 0.12) / 0.16);
     for (let k = 1; k < n; k++) { const u = (e.len * k) / n; beam("timber", e.at(u, y(u) + 0.21, 0), e.at(u, y(u) + 0.97, 0), 0.042, color(GREY_WOOD).multiplyScalar(0.85 + 0.3 * noise(k * 3.3 + i)), false, 0.032); }
   }
-  const d = [[-96.25, 251.85], [-93.35, 255.2]], l = Math.hypot(2.9, 3.35), n = [3.35 / l, -2.9 / l];
+  const d = DRAINS.fountainLane, l = Math.hypot(2.9, 3.35), n = [3.35 / l, -2.9 / l];
   const strip = (from, to, half, tint, lift) => {
     const p = (s, k) => [mix(d[0][0], d[1][0], s) + n[0] * half * k, mix(d[0][1], d[1][1], s) + n[1] * half * k];
     groundPolygon([p(from, -1), p(to, -1), p(to, 1), p(from, 1)], batches.iron, color(tint), lift, 0.5);

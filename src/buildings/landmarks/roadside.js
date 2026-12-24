@@ -24,6 +24,7 @@ import { basin, crossPlatform, cupuleStones } from "./heritage.js";
 import { addCoveredBasins } from "./coveredBasins.js";
 import { addGardenFences } from "./fences.js";
 import { addLodgingFronts } from "./lodging.js";
+import { DRAINS } from "../../world/roadIron.js";
 
 export function addMainRoadEdges(ctx = null) {
   const { batches, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
@@ -63,10 +64,7 @@ export function addMainRoadEdges(ctx = null) {
   };
   const random=seedRandom(98601);
   // Two transverse drains at the thresholds visible in the Salette panoramas.
-  const drains=[
-    [[-111.65,-75.75],[-109.00,-75.94]],
-    [[-112.42,-99.38],[-109.80,-99.57]]
-  ];
+  const drains=[DRAINS.saletteSouth,DRAINS.saletteNorth];
   for(const [start,end] of drains){
     const e=segment(start,end,1);
     const n=Math.ceil(e.len/.14);
@@ -184,7 +182,7 @@ export function addRoadsideWalls(ctx = null) {
   addCouventKerb();
   addFountainCorner();
   // Cross-drain at the north end of the old Villard street.
-  const drain=segment([-103.25,285.62],[-97.46,284.43],1);
+  const drain=segment(...DRAINS.villardStreet,1);
   // Use the same vertex heights and diagonal as the 2 m village terrain mesh.
   const village=terrainGrids.get("village"),[xMin,zMin,xMax,zMax]=village.box;
   const dx=(xMax-xMin)/Math.ceil((xMax-xMin)/2),dz=(zMax-zMin)/Math.ceil((zMax-zMin)/2);
