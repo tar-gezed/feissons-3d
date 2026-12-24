@@ -2,7 +2,7 @@ import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { PORCH_FLOOR } from "../../world/saletteRow.js";
 import {
-  beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, gutterEdge, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
+  beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, shapedBaluster, signedArea, sphereGeometry, surveyWalls, topTri, windowFrame,
 } from "../primitives.js";
 import { logPile } from "../logPile.js";
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
@@ -13,7 +13,6 @@ import { addCartPorch } from "../landmarks/cartPorch.js";
 import { addDoubleHouse } from "../landmarks/doubleHouse.js";
 import { addRoadShed } from "../landmarks/roadShed.js";
 import { addCouventGarage } from "../landmarks/couventGarage.js";
-import { addOrangeHouse } from "../landmarks/orangeHouse.js";
 import { addLimeBarn } from "../landmarks/limeBarn.js";
 import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
@@ -722,63 +721,6 @@ export function buildCouventFacade(model, _site, _ctx) {
   case 174:
     addCouventGarage(_site,_ctx);
     break;
-  case 154: {
-    const { edges } = _site;
-    const { sheet } = _h;
-    const e=edges[0],w=e.len,wood=0xa57a55;
-    for(const [f,width,height] of [[.245,2.61,2.20],[.57,.78,1.94]]){
-      const u=w*f,[x,,z]=e.at(u,0,.21),base=ground(x,z)+.034;
-      const h=Math.min(height,70.92-base);
-      fixtureBox(e,"timber",u,base+h*.5,.056,width,h,.107,0xa2866e);
-      const n=Math.ceil(width/.14);
-      for(let j=0;j<n;j++)fixtureBox(e,"timber",u+width*((j+.5)/n-.5),base+h*.5,.122,width/n-.010,h,.038,
-        [0xa39783,0x9e8a72,0xab9d88][j%3]);
-      fixtureBox(e,"timber",u,base+h+.080,.107,width+.13,.116,.147,wood);
-      if(width>2){
-        for(const d of [-1,1])beam("timber",e.at(u+d*width*.47,base+.07,.154),e.at(u+d*width*.09,base+h-.16,.154),.073,0x756856);
-      }
-    }
-    const hatch=w*.429;
-    fixtureBox(e,"timber",hatch,68.86,.051,.58,.52,.08,0x9b8b76);
-    fixtureBox(e,"timber",hatch,69.116,.118,.64,.066,.11,0x79715e);
-    beam("timber",e.at(hatch-.229,68.999,.106),e.at(hatch+.22,68.676,.106),.061,0x7e735e);
-    for(const u of [w*.492,w*.520]){
-      fixtureBox(e,"iron",u,68.63,.16,.244,.326,.232,0x766f65);
-      fixtureBox(e,"paint",u,68.69,.287,.187,.039,.036,0x504c42);
-      beam("zinc",e.at(u-.127,68.813,.37),e.at(u+.127,68.813,.37),.038,0x898a7f);
-    }
-    fixtureBox(e,"paint",w*.342,69.93,.042,.27,.37,.052,0x654f41);
-    const roofRise=(x,z)=>73.655+(z-(-42.083-.065*(x+34.321)))*.572-.0042*(x+34.321);
-    for(const [x,z] of [[-22.86,-44.08],[-30.96,-43.83]]){
-      const y=roofRise(x,z);
-      box("plaster",x,y+.42,z,.47,1.21,.41,-.068,0xb1a896);
-      for(const a of [-.153,.153])box("iron",x+a,y+1.06,z,.046,.24,.28,-.068,0x66665a);
-      box("zinc",x,y+1.2,z,.61,.078,.56,-.068,0x727770);
-    }
-    addOrangeHouse(e,u=>{const [x,,z]=e.at(u,0,.03);return roofRise(x,z)-.12;});
-    const roofEdge=[[-19.09,-47.93],[-34.29,-47.02]];
-    gutterEdge(...roofEdge,roofRise,0x777d77);
-    for(const z of [-46.36,-45.39,-44.56])for(let k=0;k<20;k++){
-      const x=-33.82+k*.746+(z===-45.39?.25:0);
-      beam("iron",[x,roofRise(x,z)+.043,z],[x+.10,roofRise(x+.1,z)+.048,z],.047,0x59605e);
-    }
-    const front=edges[5],fx=front.at(front.len*.46,0,.17),floor=ground(fx[0],fx[2]);
-    windowFrame(front,front.len*.41,floor+1.07,.58,.63,0x765846,false);
-    const plane=(x,z)=>73.655-(z-(-42.083-.065*(x+34.321)))*.555-.0042*(x+34.321);
-    for(const [x,z,w,l,n,rows] of [[-32.04,-41.62,5.12,2.84,5,3],[-26.82,-42.10,4.54,1.83,5,2]]){
-      const K=(u,v,h=.071)=>{
-        const X=x+u,Z=z-.056*u+v;
-        return [X,plane(X,Z)+h,Z];
-      };
-      sheet("iron",K(0,0),K(w,0),K(w,l),K(0,l),0x737977);
-      for(let c=0;c<n;c++)for(let r=0;r<rows;r++){
-        const a=w*c/n+.017,b=w*(c+1)/n-.017,d=l*r/rows+.016,e=l*(r+1)/rows-.016;
-        const h=.097;
-        sheet("glass",K(a,d,h),K(b,d,h),K(b,e,h),K(a,e,h),0x364652);
-      }
-    }
-    break;
-  }
   case 59: {
     const { ring } = _site;
     const { door } = _h;

@@ -4,10 +4,11 @@ import { getBuildingContext } from "./context.js";
 /**
  * Upright boards whose colour runs from the foot to the eaves: rain reaches the foot, the roof keeps the top dry.
  * `low` and `high` give the levels at u; `holes` are windows, [left, right, bottom, top];
+ * `batch`: "freshTimber" shows the colours as they are;
  * `dry` is the share of the upper colour already reached at the lower third.
  */
-export function weatheredBoards(e, from, to, low, high, [foot, top], { width = 0.2, depth = 0.02, seed = 0, holes = [], dry = 0.22 } = {}) {
-  const { timber } = getBuildingContext().batches, n = Math.max(1, Math.round((to - from) / width)), pitch = (to - from) / n;
+export function weatheredBoards(e, from, to, low, high, [foot, top], { width = 0.2, depth = 0.02, seed = 0, holes = [], dry = 0.22, batch = "timber" } = {}) {
+  const timber = getBuildingContext().batches[batch], n = Math.max(1, Math.round((to - from) / width)), pitch = (to - from) / n;
   const along = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0;
   for (let k = 0; k < n; k++) {
     const chance = (s) => (Math.abs(Math.sin((k + seed) * 127.1 + s * 311.7) * 4375.85)) % 1;

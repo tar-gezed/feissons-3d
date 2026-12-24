@@ -60,6 +60,8 @@ export { addBoardAnnexe } from "./boardAnnexe.js";
 export { addOldBarn } from "./oldBarn.js";
 export { addBarnTerrace } from "./barnTerrace.js";
 export { addLongHouse } from "./longHouse.js";
+export { addOrangeHouse } from "./orangeHouse.js";
+export { addPicketGarden } from "./picketGarden.js";
 export { addSaletteLane } from "./saletteLane.js";
 export { addSaletteRoad } from "./saletteRoad.js";
 export { addSaletteRoofs } from "./saletteRoofs.js";

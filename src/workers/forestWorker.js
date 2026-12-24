@@ -184,7 +184,7 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
         const wide = known?.crown ?? crown, tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known?.type ?? late(x, z, type * 10), wide, wide);
         planted.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
       }
-      for (const [x, z, radius, h] of rowsOf(CANOPY_SHRUBS, 4)) planted.push(describeShrub(x, z, ground(x, z) - 0.1, radius * 1.12, h * 1.05, wildTone(x, z)));
+      for (const [x, z, radius, h] of rowsOf(CANOPY_SHRUBS, 4)) if (!(recognizedTree(x, z)?.type < 0)) planted.push(describeShrub(x, z, ground(x, z) - 0.1, radius * 1.12, h * 1.05, wildTone(x, z)));
       workerCanopy = createCanopyMap();
       for (const tree of planted) workerCanopy.add(tree);
       const { megas, transfer } = packForest(planted, workerCanopy, sun);

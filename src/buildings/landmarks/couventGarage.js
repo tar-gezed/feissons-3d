@@ -58,7 +58,7 @@ function letterbox() {
   beam("timber", [x - 1.0, ground(x - 1, z + 0.1) + 0.08, z + 0.1], [x - 0.1, foot + 0.16, z + 0.02], 0.13, 0x9a9284, false, 0.07);
 }
 
-/** Low shelter of planks along the road: wall of blocks, corrugated sheets, planks laid on top, gas bottles. */
+/** Low shelter of planks along the road: wall of blocks, corrugated sheets, planks laid on top. */
 function lumberShelter(batches) {
   const front = segment([-16.1, -48.95], [-11.0, -48.85], 1), out = front.normal[1] < 0 ? 1 : -1;
   const S = out > 0 ? front : segment([-16.1, -48.95], [-11.0, -48.85], -1), depth = 1.25;
@@ -83,11 +83,6 @@ function lumberShelter(batches) {
   for (let k = 0; k < 13; k++) {
     const u = 1.0 + (k * 0.618034 % 1) * 2.6, d = 0.05 - (k % 6) * 0.23, y = top(u, d) + 0.03 + 0.042 * (k % 3), half = 0.9 + 0.5 * ((k * 0.37) % 1), turn = 0.07 * Math.sin(k * 2.7);
     beam("timber", S.at(u - half, y, d - turn), S.at(u + half, y + 0.02, d + turn), 0.035, tones[(k * 2 + 1) % 5], false, 0.17);
-  }
-  for (const [u, tint] of [[-0.45, 0x263247], [-0.85, 0x20293a]]) {
-    const [x, , z] = S.at(u, 0, -0.1), y = foot(u, -0.1);
-    beam("paint", [x, y - 0.03, z], [x, y + 0.5, z], 0.15, tint, true);
-    beam("paint", [x, y + 0.5, z], [x, y + 0.6, z], 0.045, 0xc77a2a, true);
   }
   facadePanel(S, "timber", 3.92, 5.0, foot(4.4, -depth), foot(5, -depth), top(4, -depth) - 0.1, top(5, -depth) - 0.1, color(0x6b5f52), -depth + 0.06);
 }

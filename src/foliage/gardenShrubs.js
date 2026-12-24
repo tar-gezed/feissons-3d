@@ -9,6 +9,7 @@ const BURGUNDY = 0x64403a;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  [-23.7, -36.9, 1.5, 3.0, BOXY], [-31.6, -37.4, 1.1, 2.0, GOLD], // before the balconies of 154 (LqfyHs)
   // Great lilac in front of 149, four stools grown into one (UvUQ2P, n21lfl, PCRS).
   [-43.0, -4.2, 2.1, 5.0, BOXY], [-41.7, -3.6, 1.9, 4.8, GOLD], [-43.7, -3.2, 1.6, 4.3, GOLD],
   // Ivy and nettles on the bank behind the hydrant (UvUQ2P).
@@ -131,6 +132,9 @@ const RECOGNIZED = [
   [195.3, 112.8, 1, 0.84, 0.9], [191.8, 113, 1, 0.8, 0.85], [184.6, 128.6, -1, 0, 0], // orange cherries before the terrace of 121, golden ash on the drive of 31 (BGK_W6, PCRS): see GARDEN_TREES
   [240.6, 97.4, -1, 0, 0], [246.6, 108.6, -1, 0, 0], [250.6, 98.6, 1, 0.56, 0.95, 6], // end of the car park of the church (8mpWlK, PCRS): see GARDEN_TREES
   [-29.4, -3.4, -1, 0, 0], [-28.6, -11.4, 1, 0.6, 0.9, 5.4], [7.4, 11.4, -1, 0, 0], // golden cherry on the wall before the town hall, thicket of ashes below its car park: see GARDEN_TREES
+  // Orchard between the town hall and 154 (LqfyHs, n21lfl, PCRS): old apple trees turning gold; no birch in it nor in the garden.
+  [-33.4, -34.6, 1, 0.66, 0.9, 6], [-33.4, -27.4, 1, 0.68, 0.95, 6], [-28.8, -23.4, 1, 0.7, 0.95, 5.4], [-27.8, -19.8, -1, 0, 0], [-27.8, -33.6, -1, 0, 0], [-22.8, -34.9, -1, 0, 0],
+  [-18.2, -34.8, -1, 0, 0], [-17.2, -32.8, -1, 0, 0], [-13.2, -30.2, -1, 0, 0], [-24.8, -15.2, -1, 0, 0], [-17.8, -37.2, -1, 0, 0], [-11.8, -29.8, -1, 0, 0], [-7.8, -30.2, -1, 0, 0],
   [-41.4, -1.4, -1, 0, 0], // great lilac in front of 149, no tree: see SHRUBS
   [-36.75, -55.75, -1, 0, 0], // on the gravel in front of the block shed, Route du Couvent
   [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
@@ -175,6 +179,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-28.4, -27.4, 8, 5.4, 0.7, 0.95], [-29.5, -29.8, 7.4, 5, 0.66, 0.9], [-31, -33, 6.6, 4.6, 0.7, 0.9], // orchard below 154, see RECOGNIZED
   [-30.4, -4.3, 9.4, 8.2, 0.6, 0.9, 9], [9.6, 9.3, 5.6, 3.8, 0.7, 0.95], [7.2, 8.4, 4.6, 3.0, 0.66, 0.9], [4.4, 7.9, 4.2, 2.8, 0.72, 0.9], // golden cherry on the wall before the town hall; ashes below its car park (LqfyHs, 2iQTcb, V0HAc4)
   [183.4, 126.2, 10, 8.8, 0.85, 1], // golden ash below the drive of the car-park chalet (BGK_W6, PCRS)
   [243, 95, 10, 9, 0.62, 1], [247, 107.4, 6.4, 6, 0.52, 0.85], [253.4, 108, 6.6, 5.6, 0.68, 0.85], // ashes and elder below the presbytery
