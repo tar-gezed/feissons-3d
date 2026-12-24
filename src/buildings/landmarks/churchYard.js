@@ -5,14 +5,12 @@ import { color, mix, seedRandom } from "../../core/utils.js";
 import { END_WALL, FORECOURT_WALL, LANE_WALL, RAIL_WALL, TRACK_WALL } from "../../world/churchYard.js";
 import { getBuildingContext } from "../context.js";
 import { chrysanthemum, flowerCushion, floweringPlant } from "../flowerBeds.js";
-import { beam, box, fixtureBox, groundPolygon, object, plank, profile, sawnBoard, segment } from "../primitives.js";
+import { jitter, lath } from "../joinery.js";
+import { beam, box, fixtureBox, groundPolygon, object, profile, sawnBoard, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { drainGrate } from "../trough.js";
 
-/** Board or iron from `a` to `b`: `width` level, `height` upright, an upright one being square to the axes. */
-const lath = (material, a, b, width, height, shade) => (Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 ? beam(material, a, b, width, shade, false, height) : plank(material, a, b, width, height, shade));
-const jitter = (k, wide = 0.2) => 1 - wide / 2 + wide * (((k * 7 + 3) % 11) / 10);
 /** Rows of graves: their long side runs along B, 21 degrees off the axes. */
 const TURN = 0.3665, A = [Math.cos(TURN), -Math.sin(TURN)], B = [Math.sin(TURN), Math.cos(TURN)];
 const OLD_LIME = 0x8f938b, GRANITE = { grey: 0x73767a, pale: 0x93958f, white: 0xaeada7, dark: 0x3b3f44, blue: 0x59636d, pink: 0x94786e, sand: 0xb5a98f };

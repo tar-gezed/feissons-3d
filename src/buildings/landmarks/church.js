@@ -5,6 +5,7 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { flight, roofing } from "../houseKit.js";
+import { jitter, lath } from "../joinery.js";
 import { headOf, pierceWall, wallQuad } from "../openings.js";
 import { ball, beam, box, facadePanel, fixtureBox, plank, profile, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
@@ -25,9 +26,6 @@ const BELFRY = 82.95, SILL = 83.6, CROWN = 86.2, DOME = 87.93;
 const WHITE = color(0xbebbb3), BEIGE = color(0xd3cabb), LIME = color(0xe9ebdc), BASE = color(0xd2cfc7), STONE = color(0xb5b3ac);
 const RED = color(0x8c675c), RED_DARK = color(0x4d322c), OCHRE = color(0x8f6d3f), GOLD = color(0xbf8d40), OAK = 0x8a6547, OLD = 0x7d5f49, IRON = 0x2f2c2b, PIPE = 0x43352e, SHEET = 0xa5b1bd, FOLD = 0x666e76, DARK = color(0x1d1b1a);
 
-/** Board or iron from `a` to `b`: `width` level, `height` upright, an upright one being square to the axes. */
-const lath = (material, a, b, width, height, shade) => (Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 ? beam(material, a, b, width, shade, false, height) : plank(material, a, b, width, height, shade));
-const jitter = (k, wide = 0.2) => 1 - wide / 2 + wide * (((k * 7 + 3) % 11) / 10);
 /** How far the north wall stands out at the level `y`: one slope from the eave to the ground, shared by both its corners. */
 const batter = (y) => (78.86 - y) * 0.0448;
 const foot = (e, d = 0.15) => (u) => { const [x, , z] = e.at(u, 0, d); return ground(x, z) - 0.3; };
