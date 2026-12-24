@@ -214,6 +214,25 @@ Edit `qualityProfiles` (`pc-ultra`, `pc-high`, `pc-mid`, `pc-office`, `pc-low`, 
 - **Temporal AA (`src/shaders/taa.frag.glsl`):** jittered frames reprojected by depth, 48 of them accumulated once the camera stops. On every profile, at rest and in motion (without half-float targets: MSAA or SMAA, then FXAA); it costs 0.1 to 0.2 ms more than none on a RTX 4060 Ti and halves the shimmer of balusters and edges on the light profiles. What sways in the wind writes alpha 0 (`sways: true`); `post.settle()` gives the final image at once (captures).
 - **Colour (`src/shaders/postFinal.frag.glsl`, exposure in `postprocessing.js`):** the AgX look is fitted on the drone photos' luminance percentiles. It applies to every profile: check a phone tier too after touching it.
 
+### Shade: the same on walls, wood and ground
+
+A wall in the shade and the ground at its foot must lose the same share of light, or the picture looks fake. Ratios of
+displayed luminance (sRGB decoded), read on the owner's drone photos and on those of the church:
+
+| Pair | Photos | Village (26 views, `pc-high`) |
+| :--- | :--- | :--- |
+| Pale render, sun ÷ shade | 4 to 8 | 4.9 |
+| Boards, sun ÷ shade | 5 to 12 | 8.0 |
+| Grass, sun ÷ shade | 6 to 16 | 8.9 |
+| Pale wall ÷ grass, both in the shade | 4.7 to 9 | 5.1 |
+
+- `wallShade` and `surfaceBounce` (`materials.js`) set the light of the walls in the shade; `toe` (`postFinal.frag.glsl`) sets how
+  deep the darkest tones go, on every material at once. To lighten or darken the shade, change `toe`, never the walls alone.
+- What eaves and balconies send back is already in the baked share of the sky (`recordShade.js`). Adding light under them
+  counts it twice.
+- After a change: the Maison du Villard framed as on the owner's photo, the house below it from above, the church and the town
+  hall, then the light profiles, whose walls have their own path (`plainUnderside`). Then bake the pane views again.
+
 ### PBR Materials & Analytic Vertex AO (`src/materials/materials.js`, `src/buildings/architectureAO.js`)
 
 - All 10 architectural `ALBEDO_TYPES` (`plaster`, `stone`, `block`, `timber`, `freshTimber`, `zinc`, `slate`, `asphalt`, `dirt`, `sandstone`) load `{type}_albedo.webp` (`SRGBColorSpace`), `{type}_normal.webp` (`NoColorSpace`), and `{type}_roughness.webp` (`NoColorSpace`). Adjust `normalScale` and `roughness` in `materials()`.

@@ -16,8 +16,8 @@ import { bounceGLSL, bounceUniforms } from "../world/bounceBake.js";
 import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
 
-// Light in the shade, on the desktop profiles at the level measured on Street View: about a seventh of
-// the sunlit ground (light bounces between the slopes and the walls, which the sky map does not hold).
+// Light in the shade, on the desktop profiles at the level measured on Street View: about a seventh of the sunlit
+// ground. Upright faces keep less of it (surfaceBounce).
 const shadeBalance = quality.groundLayers ? "vec3(1.80,1.54,1.18)" : "vec3(1.24,1.02,.74)";
 
 // The sky seen past the eaves and the houses around: diffuse light by its share, reflections a little more.
@@ -696,13 +696,20 @@ const roughGlint = "reflectedLight.directSpecular*=mix(1.,.22,smoothstep(.35,.75
 
 // The environment is captured over a sunlit meadow: under the balconies and the eaves its lower half is far too
 // yellow. Faces turned down keep a share of it, nearly grey; `bDown` says how much a face is turned down.
-const neutralUnderside = `vec3 bSky=reflectedLight.indirectDiffuse/max(material.diffuseColor,vec3(1e-3));
-bSky=mix(bSky,vec3(dot(bSky,vec3(.2126,.7152,.0722)))*vec3(1.05,1.,.94)*.6,bDown);
+const neutralUnderside = (share) => `vec3 bSky=reflectedLight.indirectDiffuse/max(material.diffuseColor,vec3(1e-3));
+bSky=mix(bSky,vec3(dot(bSky,vec3(.2126,.7152,.0722)))*vec3(1.05,1.,.94)*${share},bDown);
 reflectedLight.indirectDiffuse=bSky*material.diffuseColor;
 `;
 // The profiles without ground layers have no baked bounce: their walls keep the light of the environment as it is.
 const plainUnderside = `float bDown=smoothstep(-.3,-.8,inverseTransformDirection(normal,viewMatrix).y);
-` + neutralUnderside;
+` + neutralUnderside(".6");
+// A wall sees half of the sky and the ground in front of it once: in the shade it receives .12 of the full beam of the sun,
+// whatever the material (.09 in Blender Cycles with the same walls, ground, sun and sky, where it looks dull on the
+// screen). On the photos (church, Maison du Villard) a pale wall is 4 to 8 times brighter in the sun than in the shade.
+// What the eaves and the balconies send back is already in the baked share of the sky (recordShade.js): never add it
+// here again.
+const wallShade = `reflectedLight.indirectDiffuse*=mix(vec3(.60,.70,.86),vec3(1.),smoothstep(.15,.85,abs(bN.y)));
+`;
 const surfaceBounce = roughGlint + `
 #ifdef SURFACE_DETAIL
 reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
@@ -711,12 +718,12 @@ reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
 vec3 bN=inverseTransformDirection(normal,viewMatrix);
 // The baked bounce below already holds the light of the meadow.
 float bDown=smoothstep(.3,-.6,bN.y);
-${neutralUnderside}// The meadows are green and gold, the light they send back much less so.
+${wallShade}${neutralUnderside(".45")}// The meadows are green and gold, the light they send back much less so.
 vec3 bBounce=groundBounce(vWorld,bN);bBounce=mix(bBounce,vec3(dot(bBounce,vec3(.33,.45,.22))),.68);
 #ifdef USE_COLOR_ALPHA
 bBounce*=.45+.55*vColor.a;
 #endif
-reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*(bBounce*(.80-.60*bN.y)+vec3(.128,.130,.132)*(1.-.45*abs(bN.y)));
+reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*bBounce*(.62-.42*bN.y);
 #endif`;
 function surfaceDetail(kind) {
   if (!quality.groundLayers) return { key: "plain surface", lightsEnd: plainUnderside };

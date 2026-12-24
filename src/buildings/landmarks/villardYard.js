@@ -236,7 +236,7 @@ function patio() {
 
 /** Parking in front of the garage: its bare concrete wall, the fence on it. */
 function parking() {
-  const V = 5.5, T = 0.36, END = 12.06, e = edge([EAST, V], [END, V], 0, -1), n = 6, grey = color(0x96948e);
+  const V = 5.5, T = 0.36, END = 12.06, e = edge([EAST, V], [END, V], 0, -1), n = 6, grey = color(0xbfc1c4);
   for (let k = 0; k < n; k++) facadePanel(e, "plaster", (e.len * k) / n, (e.len * (k + 1)) / n, 7.7, 7.7, PARKING, PARKING, grey);
   const end = edge([END, V], [END, V + T], 1, 0);
   facadePanel(end, "plaster", 0, end.len, 7.6, 7.6, PARKING, PARKING, grey);
