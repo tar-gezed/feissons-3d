@@ -5,7 +5,7 @@ import * as T from "three";
 import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.js";
 import { MIRRORS, VIEW_COLUMNS, VIEW_TILE, viewCells, viewRange, viewRows } from "../world/paneViews.js";
 
-const VILLAGE = 450, FACE = 1024, TAPS = 3, TOGETHER = 4, SMALLEST = 0.12, WIDE = 2;
+const VILLAGE = 450, FACE = 1024, TAPS = 3, TOGETHER = 4, SMALLEST = 0.12, WIDE = 2, AHEAD = 6;
 const OUT = 0.25; // the views are taken a little in front of the pane, past its frame
 
 /** Faces of the panes, gathered by wall: centre, normal and area of each group. */
@@ -76,11 +76,12 @@ export async function recordViews({ entries, renderer, scene, sky, lighting, tre
   flat.add(quad);
   camera.matrixAutoUpdate = false;
   enableCameraReversedDepth(camera, reversed);
-  const kept = [], tiles = [], tone = renderer.toneMapping, clear = renderer.autoClear;
+  // Read back while the next views are drawn: the card never waits for the processor.
+  const reading = [], tone = renderer.toneMapping, clear = renderer.autoClear;
   renderer.toneMapping = T.NoToneMapping;
   const F = [[0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]], U = [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
   for (const [k, { at, normal, wide }] of groups.entries()) {
-    const tile = targets[+wide], { width: w, height: h } = tile, floats = new Float32Array(w * h * 4), level = normal.y > 0.7, range = viewRange(level, wide), X = level ? new T.Vector3(1, 0, 0) : new T.Vector3(normal.z, 0, -normal.x).normalize(), Y = new T.Vector3().crossVectors(normal, X);
+    const tile = targets[+wide], { width: w, height: h } = tile, level = normal.y > 0.7, range = viewRange(level, wide), X = level ? new T.Vector3(1, 0, 0) : new T.Vector3(normal.z, 0, -normal.x).normalize(), Y = new T.Vector3().crossVectors(normal, X);
     const world = ([a, b, c]) => new T.Vector3().addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(normal, c);
     renderer.setRenderTarget(tile);
     renderer.setClearColor(0, 0);
@@ -113,15 +114,20 @@ export async function recordViews({ entries, renderer, scene, sky, lighting, tre
       renderer.setRenderTarget(tile);
       renderer.render(flat, camera);
     }
-    renderer.readRenderTargetPixels(tile, 0, 0, w, h, floats);
-    let open = 0;
-    // The inner side of a pane: nothing is seen beyond the room.
-    for (let i = 3; i < floats.length; i += 4) if (floats[i] > 0.25 + (0.75 * 25) / 31) open++;
-    if (open > w * h * 0.004) {
-      kept.push([...[...at.toArray(), ...normal.toArray()].map((v) => +v.toFixed(3)), ...(wide ? [1] : [])]);
-      tiles.push(Uint8Array.from(floats, (v) => Math.round(Math.min(1, v) * 255)));
-    }
-    if (k % 10 === 9) await new Promise((done) => setTimeout(done));
+    reading.push(renderer.readRenderTargetPixelsAsync(tile, 0, 0, w, h, new Float32Array(w * h * 4)).then((floats) => {
+      let open = 0;
+      // The inner side of a pane: nothing is seen beyond the room.
+      for (let i = 3; i < floats.length; i += 4) if (floats[i] > 0.25 + (0.75 * 25) / 31) open++;
+      return open > w * h * 0.004 ? Uint8Array.from(floats, (v) => Math.round(Math.min(1, v) * 255)) : null;
+    }));
+    if (k >= AHEAD) await reading[k - AHEAD];
+  }
+  const kept = [], tiles = [];
+  for (const [k, data] of (await Promise.all(reading)).entries()) {
+    if (!data) continue;
+    const { at, normal, wide } = groups[k];
+    kept.push([...[...at.toArray(), ...normal.toArray()].map((v) => +v.toFixed(3)), ...(wide ? [1] : [])]);
+    tiles.push(data);
   }
   renderer.autoClear = clear;
   renderer.toneMapping = tone;
