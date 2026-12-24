@@ -3,6 +3,7 @@ import { addRoadFountain } from "./roadFountain.js";
 import { addFountainCorner } from "./fountainCorner.js";
 import { addCouventKerb } from "./couventKerb.js";
 import { addChurchYard } from "./churchYard.js";
+import { addStreetIron } from "./streetIron.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { YARD_WALL } from "../../world/hayBarn.js";
 import { LANE_WALL } from "../../world/lowerLane.js";
@@ -350,12 +351,13 @@ export function addVillardBendFixtures(ctx = null) {
 }
 
 export function addFixtures(sites, ctx = null) {
-  const { geo, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
+  const { geo, ground, batches } = ctx ? bindBuildings(ctx) : getBuildingContext();
   addChurchYard();
   addChapels(sites.get("chapel"), sites.get("villardChapel"), ctx);
   addCivicCampus(ctx);
   addVillageHall(ctx);
   addWayside();
+  addStreetIron(batches);
   addLodgingFronts(sites, ctx);
   addCoveredBasins(ctx);
   addGardenFences(ctx);
