@@ -192,6 +192,21 @@ const mirrorLightsEnd = [
 ].join("\n");
 // Behind the pane: a dark room and, in most windows, net curtains. The boxes that make the windows carry
 // texture coordinates from 0 to 1, so the centre of the window, hence its draw, is known everywhere on it.
+// What one sees through the pane: walls, floor and ceiling of a room lit by this window alone, a door in the back wall.
+const roomBox = `float gSill=gH>1.7?.06:.92,gDeep=2.6+1.4*gQ,gHigh=max(2.45,gSill+gH+.15);
+    float gWide=max(gW+.9,2.6+1.8*gR),gLeft=(gWide-gW)*fract(gR*91.7);
+    vec3 gO=vec3(gV.x*gW+gLeft,gV.y*gH+gSill,0.),gT=(vec3(gD.x>0.?gWide:0.,gD.y>0.?gHigh:0.,gDeep)-gO)/(abs(gD)*vec3(sign(gD.xy),1.)+1e-5);
+    float gHit=min(gT.x,min(gT.y,gT.z));
+    vec3 gAt=gO+gD*gHit,gRoom=mix(vec3(.62,.57,.48),vec3(.58,.60,.60),step(.5,fract(gR*13.1)));
+    if(gHit==gT.y)gRoom=gD.y>0.?vec3(.68,.66,.62):vec3(.30,.19,.11)*(.8+.2*step(.5,fract(gAt.x*3.6)));
+    else if(gHit==gT.z){
+      vec2 gM=gAt.xy-vec2(gWide*mix(.25,.75,gQ),0.);
+      if(abs(gM.x)<.42&&gM.y<2.04)gRoom=vec3(.27,.17,.10);
+    }
+    // Light of the window: falls with the depth, the wall round the window itself stays dark.
+    gRoom*=.05+.34*exp(-gAt.z*.55)*smoothstep(-.35,.7,gAt.z);`;
+const roomFlat = "vec3 gRoom=mix(vec3(.022,.020,.018),vec3(.060,.052,.044),smoothstep(.9,.1,gU.y)*gQ);";
+const roomDepth = quality.groundLayers ? roomBox : roomFlat;
 const roomFragment = `
 float gSunlit=1.;
 vec2 gU=vUv,gX=dFdx(vUv),gY=dFdy(vUv);
@@ -203,6 +218,10 @@ if(abs(gDet)>1e-12&&max(gHue.r,max(gHue.g,gHue.b))-min(gHue.r,min(gHue.g,gHue.b)
   vec3 gC=floor((vWorld+gA*(.5-gU.x)+gB*(.5-gU.y))*2.+.5);
   float gR=fract(sin(dot(gC,vec3(12.9898,78.233,37.719)))*43758.5453),gQ=fract(gR*57.31);
   if(gW>.35&&gH>.35){
+    // The curtain hangs 8 cm behind the pane, the room is a box behind it: both slide as the eye moves.
+    vec3 gE=normalize(vWorld-cameraPosition),gP=normalize(cross(gA,gB));
+    vec3 gD=vec3(dot(gE,gA)/gW,dot(gE,gB)/gH,max(abs(dot(gE,gP)),.05));
+    vec2 gV=gU;gU+=clamp(gD.xy/gD.z*.08,-.3,.3)/vec2(gW,gH);
     float gSide=abs(gU.x-.5)*2.;
     // Drawn aside, half open or closed; a short valance in the kitchens.
     float gOpen=gR<.38?1.1:gR<.50?.0:mix(.45,.85,gQ);
@@ -210,7 +229,7 @@ if(abs(gDet)>1e-12&&max(gHue.r,max(gHue.g,gHue.b))-min(gHue.r,min(gHue.g,gHue.b)
     float gNet=smoothstep(gOpen-.03,gOpen+.03,gSide+gFold*.03);
     if(gR>.86)gNet=max(gNet,smoothstep(.70,.72,gU.y+.03*sin(gU.x*gW*24.)));
     float gFine=1.-smoothstep(.004,.03,fwidth(gU.x)*gW);
-    vec3 gRoom=mix(vec3(.022,.020,.018),vec3(.060,.052,.044),smoothstep(.9,.1,gU.y)*gQ);
+    ${roomDepth}
     diffuseColor.rgb=mix(gRoom,vec3(.36,.355,.335)*mix(.86,.74+.26*gFold,gFine),gNet*.72)/max(vColor.rgb,vec3(.02));
     // The sun lights the curtain, not the back of the room: no shadow of the eaves drawn across a dark pane.
     gSunlit=mix(.12,1.,gNet);
