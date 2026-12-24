@@ -195,9 +195,9 @@ def verify_surface_box(target=None):
             raise SystemExit(f"villageSurfaceBox in {path} does not match BOX ({box} != {expected})")
         return [str(path)]
     if mode == "dist":
-        chunks = sorted((path / "chunks").glob("index-*.js"))
+        chunks = sorted((path / "chunks").glob("*.js"))
         if not chunks:
-            raise SystemExit(f"No index-*.js bundle found in {path / 'chunks'}")
+            raise SystemExit(f"No .js bundle found in {path / 'chunks'}")
         matched = False
         for chunk in chunks:
             raw = chunk.read_text(encoding="utf8", errors="ignore")
