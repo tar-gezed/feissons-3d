@@ -853,9 +853,29 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
     {
       key: "gravel apron",
       uniforms: detailUniform,
-      declarations: detailSampler,
+      // Pebbles one to three centimetres across, each with its own tone and its round top; they melt into the grain
+      // of the detail texture before they get smaller than a pixel.
+      declarations: `${detailSampler}
+      vec2 gStone=vec2(0.);float gNear=0.;
+      vec3 gHash(vec2 c){vec3 q=fract(vec3(c.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}
+      vec3 gravelStones(vec2 p){
+        vec2 cell=floor(p),f=p-cell;float first=9.,second=9.;vec3 kept=vec3(0.);
+        for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+          vec3 h=gHash(cell+vec2(i,j));vec2 d=vec2(i,j)+h.xy-f;float r=dot(d,d)*(.55+1.1*h.z);
+          if(r<first){second=first;first=r;gStone=-d;kept=h;}else second=min(second,r);
+        }
+        return vec3(sqrt(second)-sqrt(first),kept.zx);
+      }`,
       fragment: `float aggregate=texture2D(uGroundDetail,vWorld.xz*.42).b-.5;
-      diffuseColor.rgb*=.37*(1.+aggregate*1.28);`,
+      vec3 gCover=vec3(1.+aggregate*1.28);
+      vec2 gAt=vWorld.xz*52.;
+      gNear=1.-smoothstep(.30,.85,max(length(dFdx(gAt)),length(dFdy(gAt))));
+      if(gNear>0.){
+        vec3 stones=gravelStones(gAt);
+        gCover=mix(gCover,(.46+.66*smoothstep(-.04,.34,stones.x))*(.58+.72*stones.y)*mix(vec3(1.06,1.,.92),vec3(.95,1.,1.05),stones.z),gNear);
+      }
+      diffuseColor.rgb*=.37*gCover;`,
+      normalMaps: "if(gNear>0.)normal=normalize(normal+(viewMatrix*vec4(gStone.x,0.,gStone.y,0.)).xyz*1.1*gNear);",
     }
   );
   const hedgeConfig = quality.groundLayers
