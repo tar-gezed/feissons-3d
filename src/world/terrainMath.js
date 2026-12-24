@@ -21,6 +21,7 @@ import { lowerLaneEdits, lowerLanePatches } from "./lowerLane.js";
 import { saletteRowEdits, saletteRowPatches } from "./saletteRow.js";
 import { laneHouseEdits, laneHousePatches } from "./laneHouses.js";
 import { churchYardEdits, churchYardPatches } from "./churchYard.js";
+import { schoolStreetEdits, schoolStreetPatches } from "./schoolStreet.js";
 import { villageCornerEdits, villageCornerPatches } from "./villageCorner.js";
 import { slopeHouseEdits, slopeHousePatches } from "./slopeHouse.js";
 import { laneRowEdits, laneRowPatches } from "./laneRow.js";
@@ -408,6 +409,7 @@ export const terrainEdits = [
   ...roadChaletEdits,
   churchParking,
   ...churchYardEdits,
+  ...schoolStreetEdits,
   ...presbyteryEdits,
   ...carParkChaletEdits,
   ...loggiaChaletEdits,
@@ -478,6 +480,7 @@ export const finePatches = [
   ...lowerLanePatches,
   ...evenGroundPatches,
   ...churchYardPatches,
+  ...schoolStreetPatches,
   ...presbyteryPatches,
   ...villageCornerPatches,
   ...laneRowPatches,

@@ -10,7 +10,9 @@ const BURGUNDY = 0x64403a;
 // x, z, radius, height, colour
 export const SHRUBS = [
   // Great lilac in front of 149, four stools grown into one (UvUQ2P, n21lfl, PCRS).
-  [-43.0, -4.1, 2.3, 4.9, BOXY], [-41.2, -3.2, 2.2, 4.6, BOXY], [-44.2, -2.6, 1.9, 3.8, BOXY], [-42.3, -1.9, 1.9, 3.7, GOLD],
+  [-43.0, -4.2, 2.1, 5.0, BOXY], [-41.7, -3.6, 1.9, 4.8, GOLD], [-43.7, -3.2, 1.6, 4.3, GOLD],
+  // Ivy and nettles on the bank behind the hydrant (UvUQ2P).
+  [-39.4, -0.6, 0.9, 0.8, EVERGREEN], [-38.5, -0.3, 0.85, 0.75, EVERGREEN], [-37.7, -0.6, 0.8, 0.8, EVERGREEN], [-40.5, -0.3, 0.7, 0.7, EVERGREEN],
   // Presbytery: clipped firs of the bank, hydrangea; dwarf fir on the lawn of the church (drone panorama).
   [280.5, 111.5, 0.95, 1.5, EVERGREEN], [283.0, 115.5, 1.0, 1.6, EVERGREEN], [278.5, 107.5, 0.65, 0.95, BURGUNDY], [271.3, 86.5, 0.5, 0.75, EVERGREEN],
   // Crossroads below the church: nettles and brambles of the banks, bush beside the garden house (IHmXat, 6ysgMG).
@@ -128,6 +130,7 @@ export const shrubTone = (shade) =>
 const RECOGNIZED = [
   [195.3, 112.8, 1, 0.84, 0.9], [191.8, 113, 1, 0.8, 0.85], [184.6, 128.6, -1, 0, 0], // orange cherries before the terrace of 121, golden ash on the drive of 31 (BGK_W6, PCRS): see GARDEN_TREES
   [240.6, 97.4, -1, 0, 0], [246.6, 108.6, -1, 0, 0], [250.6, 98.6, 1, 0.56, 0.95, 6], // end of the car park of the church (8mpWlK, PCRS): see GARDEN_TREES
+  [-29.4, -3.4, -1, 0, 0], [-28.6, -11.4, 1, 0.6, 0.9, 5.4], [7.4, 11.4, -1, 0, 0], // golden cherry on the wall before the town hall, thicket of ashes below its car park: see GARDEN_TREES
   [-41.4, -1.4, -1, 0, 0], // great lilac in front of 149, no tree: see SHRUBS
   [-36.75, -55.75, -1, 0, 0], // on the gravel in front of the block shed, Route du Couvent
   [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
@@ -172,6 +175,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-30.4, -4.3, 9.4, 8.2, 0.6, 0.9, 9], [9.6, 9.3, 5.6, 3.8, 0.7, 0.95], [7.2, 8.4, 4.6, 3.0, 0.66, 0.9], [4.4, 7.9, 4.2, 2.8, 0.72, 0.9], // golden cherry on the wall before the town hall; ashes below its car park (LqfyHs, 2iQTcb, V0HAc4)
   [183.4, 126.2, 10, 8.8, 0.85, 1], // golden ash below the drive of the car-park chalet (BGK_W6, PCRS)
   [243, 95, 10, 9, 0.62, 1], [247, 107.4, 6.4, 6, 0.52, 0.85], [253.4, 108, 6.6, 5.6, 0.68, 0.85], // ashes and elder below the presbytery
   [221.7, 26.7, 11.8, 8.4, 0.33, 0.6, 0], // second spruce above the stone wall of the crossroads (Z56dnu, LiDAR)

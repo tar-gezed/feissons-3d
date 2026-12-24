@@ -4,7 +4,7 @@ import { color, mix } from "../../core/utils.js";
 import { paintedWheelchair } from "./hallYard.js";
 import { getBuildingContext } from "../context.js";
 import { BAY_WALL } from "../../world/carPark.js";
-import { pierceWall } from "../openings.js";
+import { pierceWall, wallQuad } from "../openings.js";
 import { flag } from "./townHall.js";
 import { beam, box, facadePanel, fixtureBox, polygonSurface, roofSurface, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
@@ -141,9 +141,16 @@ export function addSchoolWing(roof, hall) {
   for (const [a, b] of [[2, 3], [3, 4], [4, 0], [0, 1]]) {
     const [p, q] = [eave[a], eave[b]], out = segment(p, q, -1), inside = segment(q, p, -1);
     const top = (c) => height(...c) + 0.03;
-    facadePanel(out, "paint", 0, out.len, top(p) - 0.42, top(q) - 0.42, top(p), top(q), color(0x4d514b), 0.03);
+    facadePanel(out, "paint", 0, out.len, top(p) - 0.42, top(q) - 0.42, top(p), top(q), color(0x5f635d), 0.03);
     facadePanel(inside, "paint", 0, inside.len, top(q) - 0.42, top(p) - 0.42, top(q) - 0.12, top(p) - 0.12, color(0x4d514b), 0);
   }
+
+  // Half-round gutter on the street with its hooks, downpipe at the corner of the town hall.
+  const lip = segment(eave[0], eave[1], 1), drop = (u) => height(...flat(lip.at(u, 0, 0))) - 0.1, steel = 0x8f9591;
+  beam("zinc", lip.at(-0.04, drop(0), 0.1), lip.at(lip.len, drop(lip.len), 0.1), 0.068, steel, true);
+  for (let u = 0.25; u < lip.len; u += 0.6) beam("zinc", lip.at(u, drop(u) + 0.075, 0.03), lip.at(u, drop(u) + 0.075, 0.17), 0.012, steel, false, 0.02);
+  const pipe = [[lip.len - 0.12, drop(lip.len) - 0.05, 0.1], [lip.len - 0.14, drop(lip.len) - 0.3, 0.06], [lip.len - 0.18, drop(lip.len) - 0.55, -0.2], [lip.len - 0.18, 55.7, -0.2]];
+  for (let k = 1; k < pipe.length; k++) beam("zinc", lip.at(...pipe[k - 1]), lip.at(...pipe[k]), 0.045, steel, true);
 
   // Street side: a porch of corrugated sheet comes out to the eave, its door on the west flank; red-brown boards set
   // back on a corrugated skirt before it, open bay of the bicycles after it.
@@ -159,10 +166,14 @@ export function addSchoolWing(roof, hall) {
     }
   };
   const corrugated = (e, u0, u1, low, high, shift = 0.02) => {
-    facadePanel(e, "zinc", u0, u1, low, low, high, high, color(0xb3b9b8), shift);
-    for (let u = u0 + 0.05; u < u1; u += 0.1) fixtureBox(e, "zinc", u, (low + high) / 2, shift + 0.008, 0.045, high - low, 0.016, 0xc3c8c7);
+    // Galvanised waves of 9 cm, eight faces each.
+    const n = Math.max(1, Math.round((u1 - u0) / 0.09)), steps = 6, tone = color(0xa9b0ae), d = (k) => shift + 0.011 * (1 + Math.cos((2 * Math.PI * k) / steps));
+    for (let k = 0; k < n * steps; k++) {
+      const [a, b] = [mix(u0, u1, k / (n * steps)), mix(u0, u1, (k + 1) / (n * steps))];
+      wallQuad(e, "paint", [[a, low, d(k)], [b, low, d(k + 1)], [b, high, d(k + 1)], [a, high, d(k)]], [(a + b) / 2, (low + high) / 2, 5], tone);
+    }
   };
-  const boards = color(0x9a5636);
+  const boards = color(0xc27a52);
   const entry = segment(corner(0.13, -setback), corner(4.0, -setback), 1), flankWest = segment(corner(4.0, -setback), corner(4.0, 0), 1);
   strips(entry, "timber", 0, entry.len, skirt, boards, 0, true);
   strips(street, "timber", 4.0, bay, 58.2, boards);
@@ -191,7 +202,7 @@ export function addSchoolWing(roof, hall) {
     const [gx, , gz] = back.at((x0 + x1) / 2, 0, 0.1), floor = ground(gx, gz) + 0.04;
     fixtureBox(back, "plaster", (x0 + x1) / 2, floor - 0.2, -recess / 2 + 0.05, x1 - x0 + 0.3, 0.4, recess + 0.1, 0x8f8e8a);
     const rows = Math.ceil((58.2 - floor - 0.3) / 0.16);
-    for (let k = 0; k < rows; k++) fixtureBox(back, "timber", (x0 + x1) / 2, floor + 0.38 + k * 0.16, d, x1 - x0, 0.15, 0.03, color(0x87492e).multiplyScalar(0.85 + 0.25 * (((k * 7) % 5) / 4)));
+    for (let k = 0; k < rows; k++) fixtureBox(back, "timber", (x0 + x1) / 2, floor + 0.38 + k * 0.16, d, x1 - x0, 0.15, 0.03, color(0xb06a45).multiplyScalar(0.85 + 0.25 * (((k * 7) % 5) / 4)));
     corrugated(back, x0, x1, floor, floor + 0.3, d + 0.01);
     for (const [u, y] of [[8.2, floor + 1.95], [8.75, floor + 1.0], [9.5, floor + 1.25]]) {
       for (const [r, off, tint] of [[0.29, 0.04, 0x3a3936], [0.235, 0.055, 0x15171a]]) beam("iron", back.at(u, y, d), back.at(u, y, d + off), r, tint, true);
@@ -221,24 +232,8 @@ export function addSchoolWing(roof, hall) {
     fixtureBox(flank, "paint", 0.82, post + 1.23, 0.15, 0.42, 0.28, 0.3, 0x2c5a44);
   }
   fixtureBox(back, "iron", 2.1, 58.1, 0.1, 0.22, 0.1, 0.12, 0x2f3130);
-  for (let k = 0; k <= 70; k++) {
-    const u = 0.5 + ((L - 0.6) * k) / 70;
-    const [x, , z] = back.at(u, 0, 1.45);
-    if (u > 9.3) break;
-    const g = ground(x, z);
-    box("timber", x, g + 0.5 + (k % 2) * 0.04, z, 0.09, 1.0 + (k % 2) * 0.08, 0.025, back.yaw, 0x8c8172);
-  }
-  for (const hh of [0.3, 0.8]) {
-    beam(
-      "timber",
-      back.at(0.5, ground(...[back.at(0.5, 0, 1.47)].map((p) => [p[0], p[2]])[0]) + hh, 1.47),
-      back.at(9.3, ground(...[back.at(9.3, 0, 1.47)].map((p) => [p[0], p[2]])[0]) + hh, 1.47),
-      0.04,
-      0x7a6f60
-    );
-  }
   strips(reveal, "timber", 0, reveal.len, 58.2, boards);
-  // Picket fence along the parking.
+  // Picket fence along the parking, on its kerb.
   const pickets = 60;
   for (let k = 0; k <= pickets; k++) {
     const [x, , z] = street.at(0.5 + (8.8 * k) / pickets, 0, 1.45);
@@ -250,6 +245,10 @@ export function addSchoolWing(roof, hall) {
       return [x, ground(x, z) + h, z];
     };
     beam("timber", at(0.5), at(9.3), 0.04, 0x7a6f60);
+  }
+  for (let k = 0; k < 8; k++) {
+    const [a, b] = [0.4 + 1.125 * k, 0.4 + 1.125 * (k + 1)].map((u) => { const [x, , z] = street.at(u, 0, 1.47); return [x, ground(x, z) + 0.02, z]; });
+    beam("aged", a, b, 0.16, 0xaeaca4, false, 0.12);
   }
 
   // West side: rough slabs of trunk over the skirt, two windows and a narrow door on the terrace.

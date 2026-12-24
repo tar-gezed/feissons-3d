@@ -56,7 +56,7 @@ export function plasticTunnel([x, z], along, length = 3.6, r = 0.82) {
 }
 
 /** Wire fence on thin posts round a garden. */
-function wireFence(line, { height = 1.05, shade = 0x7c7363 } = {}) {
+export function wireFence(line, { height = 1.05, shade = 0x7c7363 } = {}) {
   const { ground } = getBuildingContext();
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1], line[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.1)), at = (t, h) => { const x = mix(a[0], b[0], t), z = mix(a[1], b[1], t); return [x, ground(x, z) + h, z]; };

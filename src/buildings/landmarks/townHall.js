@@ -6,10 +6,28 @@ import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
 import { pierceWall, wallQuad } from "../openings.js";
+import { signBoard } from "../signBoards.js";
 import { beam, box, chimneyHead, facadePanel, fixtureBox, pottedFlowers, segment, topTri } from "../primitives.js";
 
 const EAVE = 62.87, WALL_TOP = 62.5, OVERHANG = 0.8;
-const RENDER = 0xe8b792, GREY = 0xa3aab1, REVEAL = 0xb9bfc3, WOOD = 0xb8764a, SHUTTER = 0xb0714e;
+const RENDER = 0xf9d8b2, GREY = 0xc9cfd6, REVEAL = 0xd6dad9, WOOD = 0xb8764a, SHUTTER = 0xb0714e;
+
+/** Two branches of laurel tied at the foot, around (x, y). */
+function laurel(g, x, y, r, leaf, tint) {
+  g.fillStyle = tint;
+  for (const s of [-1, 1]) for (let k = 0; k < 15; k++) {
+    const a = Math.PI * 0.5 + s * (0.18 + k * 0.155);
+    for (const side of [-1, 1]) {
+      g.save();
+      g.translate(x + Math.cos(a) * (r + side * leaf * 0.48), y + Math.sin(a) * (r + side * leaf * 0.48));
+      g.rotate(a + s * (Math.PI / 2 - side * 0.5));
+      g.beginPath();
+      g.ellipse(0, 0, leaf, leaf * 0.35, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  }
+}
 
 /** Painted board or slab cut to `outline` [u, y], its picture drawn on a canvas that covers its bounding box. */
 function drawnPanel(edge, outline, depth, rim, draw, size = 512) {
@@ -68,17 +86,12 @@ function shutter(edge, u0, u1, y0, y1) {
   fixtureBox(edge, "iron", u, lock, 0.071, 0.14, 0.022, 0.01, 0x2c2320);
 }
 
-function noticeBoard(edge, u0, u1, y0, y1, doors) {
-  const frame = 0xc9cdcd, w = (u1 - u0) / doors;
+/** Glazed case of the notices, its papers in the sheet of the signs. */
+function noticeBoard(edge, u0, u1, y0, y1, doors, name) {
+  const frame = 0xc9cdcd;
   for (const y of [y0 + 0.02, y1 - 0.02]) fixtureBox(edge, "zinc", (u0 + u1) / 2, y, 0.035, u1 - u0, 0.04, 0.07, frame);
   for (let k = 0; k <= doors; k++) fixtureBox(edge, "zinc", mix(u0 + 0.02, u1 - 0.02, k / doors), (y0 + y1) / 2, 0.035, k && k < doors ? 0.055 : 0.04, y1 - y0 - 0.08, 0.07, frame);
-  facadePanel(edge, "paint", u0 + 0.03, u1 - 0.03, y0 + 0.03, y0 + 0.03, y1 - 0.03, y1 - 0.03, color(0xe4e2d8), 0.03);
-  const sheets = [[-0.24, 0.78], [0.02, 0.78], [0.25, 0.78], [-0.24, 0.45], [0.06, 0.42], [-0.12, 0.16], [0.2, 0.17]];
-  for (let d = 0; d < doors; d++) sheets.forEach(([x, f], k) => {
-    if ((k * 5 + d * 3 + Math.round(u0)) % 7 === 0) return;
-    const c = u0 + w * (d + 0.5) + x * w * 1.15, y = mix(y0 + 0.02, y1 - 0.02, f), big = (k + d) % 4 === 1;
-    fixtureBox(edge, "paint", c, y, 0.034, big ? 0.2 : 0.16, big ? 0.29 : 0.23, 0.004, [0xf7f7f3, 0xf4f5fa, 0xf6f1df, 0xdfe6f1][(k + d * 2) % 4]);
-  });
+  signBoard(name, edge, (u0 + u1) / 2, (y0 + y1) / 2, 0.034);
 }
 
 /** Flag hanging still from a leaning pole: bands along the fly, narrow and folded. */
@@ -90,10 +103,20 @@ export function flag(edge, foot, head, bands, stars) {
     const u = mix(hoist[0], mix(foot[0], head[0], 0.75) + (s - 0.5) * width, gather);
     return [u, hoist[1] - t * (0.62 + 0.24 * s), mix(hoist[2], head[2] - 0.08, gather) + Math.sin(s * 10 + t * 2.4) * 0.04 * gather];
   };
-  for (let i = 0; i < 10; i++) for (let j = 0; j < 9; j++) {
-    const p = [at(i / 10, j / 9), at((i + 1) / 10, j / 9), at((i + 1) / 10, (j + 1) / 9), at(i / 10, (j + 1) / 9)];
-    const shade = color(stars && (i * 3 + j * 5) % 17 === 0 ? 0xd9b530 : bands[Math.floor((j / 9) * bands.length)]);
-    for (const side of [1, -1]) wallQuad(edge, "paint", p, [p[0][0], p[0][1], p[0][2] + side], shade);
+  const N = 18, M = 9, both = (p, shade) => { for (const side of [1, -1]) wallQuad(edge, "paint", p, [p[0][0], p[0][1], p[0][2] + side], shade); };
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+    // The hollows of the folds are darker.
+    const fold = 0.86 + 0.14 * Math.sin(((i + 0.5) / N) * 10 + ((j + 0.5) / M) * 2.4) * Math.min(1, ((j + 0.5) / M) * 2.2);
+    both([at(i / N, j / M), at((i + 1) / N, j / M), at((i + 1) / N, (j + 1) / M), at(i / N, (j + 1) / M)], color(bands[Math.floor((j / M) * bands.length)]).multiplyScalar(fold));
+  }
+  if (!stars) return;
+  // Circle of twelve stars, each two crossed lozenges just off the cloth on both sides.
+  for (let k = 0; k < 12; k++) {
+    const s = 0.5 + 0.34 * Math.cos((k * Math.PI) / 6), t = 0.5 + 0.27 * Math.sin((k * Math.PI) / 6);
+    for (const lift of [0.005, -0.005]) for (const [a, b] of [[0.07, 0.018], [0.025, 0.05]]) {
+      const p = [[-a, 0], [0, -b], [a, 0], [0, b]].map(([x, y]) => { const q = at(s + x, t + y); return [q[0], q[1], q[2] + lift]; });
+      wallQuad(edge, "paint", p, [p[0][0], p[0][1], p[0][2] + Math.sign(lift)], color(0xe6bd2c));
+    }
   }
 }
 
@@ -116,7 +139,7 @@ function streetFront(front, low, floor) {
   const ledge = (u0, u1, y, shade) => fixtureBox(front, "plaster", (u0 + u1) / 2, y - 0.055, 0.04, u1 - u0, 0.11, 0.08, shade);
   for (const u of windows) {
     casement(front, u - w, u + w, sill, head, 0.24, { transom: 0.7 });
-    ledge(u - w - 0.07, u + w + 0.07, sill, 0xc6cbce);
+    ledge(u - w - 0.07, u + w + 0.07, sill, 0xd0cfc9);
     shutter(front, u + w + 0.01, u + w + 0.51, sill + 0.01, head - 0.03);
     shutter(front, u - w - 0.51, u - w - 0.01, sill + 0.01, head - 0.03);
     // Low iron rail, with the holder of the flower boxes.
@@ -124,20 +147,20 @@ function streetFront(front, low, floor) {
     for (const x of [-0.38, -0.13, 0.13, 0.38]) beam("iron", front.at(u + x, sill, -0.06), front.at(u + x, sill + 0.27, -0.06), 0.009, 0x2f2a27, true);
   }
   // Ground floor: two openings walled up behind grey panels, the window of the office.
-  facadePanel(front, "paint", blindWindow.u0, blindWindow.u1, blindWindow.y0, blindWindow.y0, blindWindow.y1, blindWindow.y1, color(0x9ba1a7), -blindWindow.depth);
+  facadePanel(front, "paint", blindWindow.u0, blindWindow.u1, blindWindow.y0, blindWindow.y0, blindWindow.y1, blindWindow.y1, color(0xb0b0ac), -blindWindow.depth);
   ledge(blindWindow.u0 - 0.2, blindWindow.u1 + 0.2, blindWindow.y0, GREY);
   casement(front, office.u0, office.u1, office.y0, office.y1, office.depth - 0.03, { wood: 0xc07a4a, rail: 0.075 });
   ledge(office.u0 - 0.2, office.u1 + 0.2, office.y0, GREY);
   const c = (blindArch.u0 + blindArch.u1) / 2, r = (blindArch.u1 - blindArch.u0) / 2, spring = blindArch.y1 - r;
   const back = [[blindArch.u0, blindArch.y0], [blindArch.u1, blindArch.y0]];
   for (let k = 0; k <= 14; k++) back.push([c + r * Math.cos((Math.PI * k) / 14), spring + r * Math.sin((Math.PI * k) / 14)]);
-  for (let k = 2; k < back.length; k++) wallQuad(front, "paint", [back[0], back[k - 1], back[k], back[k]].map((p) => [...p, -blindArch.depth]), [c, spring, 1], color(0x9ba1a7));
+  for (let k = 2; k < back.length; k++) wallQuad(front, "paint", [back[0], back[k - 1], back[k], back[k]].map((p) => [...p, -blindArch.depth]), [c, spring, 1], color(0xb0b0ac));
   fixtureBox(front, "plaster", c, spring - 0.04, -0.09, r * 2, 0.07, 0.14, GREY);
   ledge(blindArch.u0 - 0.16, blindArch.u1 + 0.16, blindArch.y0, GREY);
   entrance(front, doorway);
-  noticeBoard(front, 3.09, 4.51, 56.48, 57.48, 2);
-  noticeBoard(front, 8.94, 10.4, 56.46, 57.54, 2);
-  noticeBoard(front, 12.33, 13.08, 56.64, 57.62, 1);
+  noticeBoard(front, 3.09, 4.51, 56.48, 57.48, 2, "noticesDoor");
+  noticeBoard(front, 8.94, 10.4, 56.46, 57.54, 2, "noticesOffice");
+  noticeBoard(front, 12.33, 13.08, 56.64, 57.62, 1, "noticesCorner");
   memorial(front);
   nameBoard(front);
   // Shield and three flags over the name board.
@@ -149,11 +172,7 @@ function streetFront(front, low, floor) {
     }
     g.fillStyle = "#b8362f";
     g.fillRect(W * 0.9, 0, W * 0.1, H);
-    g.strokeStyle = "#6f7a3c";
-    g.lineWidth = W * 0.05;
-    g.beginPath();
-    g.arc(W * 0.5, H * 0.5, W * 0.27, 0.2 * Math.PI, 1.8 * Math.PI);
-    g.stroke();
+    laurel(g, W * 0.5, H * 0.5, W * 0.29, W * 0.07, "#8d8436");
     g.fillStyle = "#3a3a30";
     g.font = `700 ${W * 0.3}px Georgia, serif`;
     g.textAlign = "center";
@@ -237,19 +256,7 @@ function memorial(front) {
     g.font = `600 ${W * 0.04}px Georgia, serif`;
     g.fillText("MORTS POUR LA FRANCE", W / 2, H * 0.44);
     // Wreath of two laurel branches with the helmet at its foot.
-    g.fillStyle = dark;
-    for (const s of [-1, 1]) for (let k = 0; k < 15; k++) {
-      const a = Math.PI * 0.5 + s * (0.18 + k * 0.155);
-      for (const side of [-1, 1]) {
-        g.save();
-        g.translate(W / 2 + Math.cos(a) * W * (0.125 + side * 0.013), H * 0.27 + Math.sin(a) * W * (0.135 + side * 0.013));
-        g.rotate(a + s * (Math.PI / 2 - side * 0.5));
-        g.beginPath();
-        g.ellipse(0, 0, W * 0.027, W * 0.0095, 0, 0, Math.PI * 2);
-        g.fill();
-        g.restore();
-      }
-    }
+    laurel(g, W / 2, H * 0.27, W * 0.13, W * 0.027, dark);
     g.beginPath();
     g.ellipse(W / 2, H * 0.345, W * 0.055, W * 0.035, 0, 0, Math.PI * 2);
     g.fill();
@@ -271,7 +278,7 @@ function memorial(front) {
     g.strokeRect(W * 0.13, H * 0.36, W * 0.74, H * 0.54);
   }, 640);
   const box0 = 57.46;
-  fixtureBox(front, "plaster", c, box0 + 0.255, 0.19, 1.29, 0.09, 0.38, 0xaab0b8);
+  fixtureBox(front, "plaster", c, box0 + 0.255, 0.19, 1.29, 0.09, 0.38, 0xbfbeb8);
   fixtureBox(front, "plaster", c, box0 + 0.155, 0.17, 1.22, 0.11, 0.34, GREY);
   fixtureBox(front, "plaster", c, box0 + 0.06, 0.15, 1.12, 0.08, 0.3, GREY);
   for (const s of [-1, 1]) {
@@ -299,10 +306,10 @@ function nameBoard(front) {
       g.fillStyle = k % 3 ? "rgba(60,26,12,.16)" : "rgba(190,120,78,.16)";
       g.fillRect(0, (H * k) / 42 + Math.sin(k * 2.3) * 2, W, 1 + (k % 4));
     }
-    g.font = `900 ${H * 0.56}px "Trebuchet MS", Arial, sans-serif`;
+    g.font = `900 ${H * 0.62}px "Trebuchet MS", Arial, sans-serif`;
     g.textBaseline = "middle";
     g.textAlign = "center";
-    const letters = [["M", 0.235, "#4f82e6"], ["A", 0.37, "#4f82e6"], ["I", 0.47, "#ffffff"], ["R", 0.56, "#ffffff"], ["I", 0.655, "#e8683c"], ["E", 0.745, "#e8683c"]];
+    const letters = [["M", 0.235, "#5b82ea"], ["A", 0.37, "#5b82ea"], ["I", 0.47, "#ffffff"], ["R", 0.56, "#ffffff"], ["I", 0.655, "#e2703f"], ["E", 0.745, "#e2703f"]];
     for (const [letter, x, tint] of letters) {
       const y = H * (0.44 + 0.9 * (x - 0.49) ** 2);
       g.fillStyle = "#3d1f10";
@@ -371,7 +378,7 @@ function hippedRoof(survey, at) {
   for (let k = 0; k < boards; k++) {
     const inner = line(k ? k + 0.03 : -0.4), outer = line(k + 0.97);
     for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4, shade = color(0xb8714b).multiplyScalar(0.88 + 0.24 * (((k * 5 + i * 3) % 7) / 6));
+      const j = (i + 1) % 4, shade = color(0xd2875c).multiplyScalar(0.88 + 0.24 * (((k * 5 + i * 3) % 7) / 6));
       const quad = [inner[i], inner[j], outer[j], outer[i]];
       // Seen from below: the normal looks down.
       const n = (quad[1][2] - quad[0][2]) * (quad[2][0] - quad[0][0]) - (quad[1][0] - quad[0][0]) * (quad[2][2] - quad[0][2]);
