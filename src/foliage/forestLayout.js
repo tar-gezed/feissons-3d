@@ -7,30 +7,30 @@ export const TREE_MEGA = 4;
 // Order of tools/foliage/tree_models.py SPECIES. `width`: crown diameter over height. `gain`: light added to the leaves of the
 // views, so that they match the meshes in the sun (measured one against the other).
 export const TREE_SPECIES = [
-  { kind: "conifer", width: 0.48 },
-  { kind: "conifer", width: 0.41 },
-  { kind: "conifer", width: 0.56 },
-  // Grown trees (GROWN in shaders/bakedTree.glsl): a bark and leaves of their own. Those of the lanes are tinted by `hue`.
-  { kind: "ash", width: 0.647, gain: 1.36 },
-  { kind: "birch", width: 0.461, gain: 1.24 },
-  { kind: "ash", width: 0.908, gain: 1.5 }, // walnut
-  { kind: "maple", width: 0.634, gain: 1.52 },
-  { kind: "larch", width: 0.44 },
-  { kind: "larch", width: 0.5 },
+  { kind: "spruce", width: 0.411, gain: 2.2, reach: 0.5 },
+  { kind: "spruce", width: 0.292, gain: 2.05, reach: 0.5 },
+  { kind: "spruce", width: 0.506, gain: 2.6, reach: 0.5 },
+  // Broadleaves of the lanes, tinted by `hue`.
+  { kind: "ash", width: 0.647, gain: 1.75 },
+  { kind: "birch", width: 0.461, gain: 1.55 },
+  { kind: "ash", width: 0.908, gain: 1.75 }, // walnut
+  { kind: "maple", width: 0.634, gain: 1.95 },
+  { kind: "larch", width: 0.362, gain: 1.65, reach: 0.5 },
+  { kind: "larch", width: 0.414, gain: 1.65, reach: 0.5 },
   { kind: "maple", width: 0.959, gain: 1.32 }, // bush: hazel
   { kind: "ash", width: 0.664, gain: 1.12 }, // ash with its last leaves
   // From here on, the real colours of their leaves too.
-  { kind: "willow", width: 0.843, gain: 1.24 }, // tools/foliage/wild_models.py
+  { kind: "willow", width: 0.843, gain: 1.4 }, // tools/foliage/wild_models.py
   // Old fruit trees (tools/foliage/orchard_models.py).
   { kind: "cherry", width: 0.896 },
   { kind: "cherry", width: 0.946 },
   { kind: "apple", width: 0.966 },
   { kind: "apple", width: 0.979 },
   // Scots pines, beech and young beech of a wood (tools/foliage/wild_models.py).
-  { kind: "pine", width: 0.593, gain: 1.3 },
-  { kind: "pine", width: 0.775, gain: 1.3 },
-  { kind: "beech", width: 0.471 },
-  { kind: "beech", width: 0.473 },
+  { kind: "pine", width: 0.591, gain: 1.95, reach: 0.5 },
+  { kind: "pine", width: 0.769, gain: 1.95, reach: 0.5 },
+  { kind: "beech", width: 0.488, gain: 1.25, reach: 0.55 },
+  { kind: "beech", width: 0.469 },
 ];
 const BY_TYPE = [
   [0, 1, 2], // spruce, fir

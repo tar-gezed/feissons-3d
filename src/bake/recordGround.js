@@ -24,7 +24,7 @@ export function crowns(megas, region) {
     if (tx < region.minX - REACH || tx > region.maxX + REACH || tz < region.minZ - REACH || tz > region.maxZ + REACH) continue;
     const { kind, width } = TREE_SPECIES[Math.round(traits[i * INSTANCE_BYTES] / SPECIES_STEP)];
     const r = (width * (traits[i * INSTANCE_BYTES + 1] / 255) * WIDTH_RANGE * h) / 2;
-    if (kind !== "conifer" && kind !== "larch") {
+    if (kind !== "spruce" && kind !== "larch") {
       const foot = h > 3.5 ? 0.24 : 0.04;
       lathe(out, tx, y, tz, [[0, foot], [0.62, foot + 0.1], [0.92, foot + 0.32], [0.8, 0.8], [0, 0.99]].map(([a, b]) => [a * r, b * h]));
     } else lathe(out, tx, y, tz, [[0, 0.07], [0.9, 0.1], [0.62, 0.42], [0, 1]].map(([a, b]) => [a * r, b * h]));

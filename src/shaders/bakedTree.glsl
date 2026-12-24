@@ -4,10 +4,8 @@
 attribute vec4 aPlace;  // x, y, z (relative to the mesh), height
 attribute vec4 aTraitA; // species, width ratio, yaw, brightness
 attribute vec4 aTraitB; // hue, height hidden from the sun by the neighbours, crowding, mirror
-// Species with a bark and leaves of their own, all but the conifers (forestLayout.js). Also in impostor.frag.glsl.
-#define GROWN(s) (s > 8 || (s > 2 && s < 7))
 uniform vec3 uSun;
-uniform vec3 uTreeSpecies[20]; // x: crown width of each model, y: light added to the leaves of its views
+uniform vec3 uTreeSpecies[20]; // x: crown width of each model, y: light added to the leaves of its views, z: share of the reach of the near and light meshes
 uniform vec4 uTreeLod; // near/mid switch, mid/impostor switch, fade start, fade end (metres)
 uniform float uTreeLight; // switch from the light mesh to the lightest one, the one of the shadows (metres)
 uniform vec3 uTreeEye; // camera the levels are chosen for: the shadow passes use the view camera
@@ -36,8 +34,6 @@ mat3 treeAxes(float yaw, float mirror) {
   return mat3(c, 0., n, 0., 1., 0., -n, 0., c) * m;
 }
 float treeMeshRange(float h) { return uTreeLod.y * clamp(h * .055 + .12, .3, 1.12); }
-float treeLightRange(float h) { return uTreeLight * clamp(h * .055 + .12, .3, 1.12); }
-float treeNearRange(float h) { return uTreeLod.x * clamp(h * .055 + .12, .3, 1.12); }
 
 uniform sampler2D uAlpineCore, uAlpineMid, uAlpineFar;
 uniform vec4 uBox0, uBox1, uBoxFar;
@@ -52,13 +48,14 @@ vec3 treeTint(int species) {
   float light = mix(.62, 1.10, aTraitA.w);
   float hue = aTraitB.x;
   tBright = mix(.86, 1.12, aTraitA.w);
-  // From the willow on, trees were painted with the real colours of their leaves.
-  if (species > 10) return mix(vec3(.94, 1.03, .96), vec3(1.06, .97, .94), hue) * tBright;
+  // Spruces: from the blue green of the shade to the yellow green of the edges.
+  if (species < 3) return mix(vec3(.72, .82, .88), vec3(.92, .86, .70), hue) * light;
+  // From the willow on, and for the larches, trees were painted with the real colours of their leaves. Pines a little darker.
+  if (species == 16 || species == 17) return mix(vec3(.74, .84, .78), vec3(.88, .82, .70), hue) * tBright;
+  if (species > 10 || species == 7 || species == 8) return mix(vec3(.94, 1.03, .96), vec3(1.06, .97, .94), hue) * tBright;
   // The others were painted light, for clean bounces; these are the tones of the drone photos.
   vec3 t;
   if (species == 10) hue = mix(.62, .92, hue); // the last leaves of an ash are yellow
-  if (species < 3) t = mix(vec3(.29, .32, .34), vec3(.42, .36, .31), hue);
-  else if (GROWN(species)) t = mix(mix(vec3(.424, .543, .493), vec3(.880, .834, .613), smoothstep(.10, .74, hue)), mix(vec3(1.248, .697, .493), vec3(.960, .389, .508), smoothstep(.993, .999, hue)), smoothstep(.78, 1., hue));
-  else t = mix(vec3(.42, .50, .46), vec3(.60, .43, .36), hue);
+  t = mix(mix(vec3(.424, .543, .493), vec3(.880, .834, .613), smoothstep(.10, .74, hue)), mix(vec3(1.248, .697, .493), vec3(.960, .389, .508), smoothstep(.993, .999, hue)), smoothstep(.78, 1., hue));
   return t * light;
 }

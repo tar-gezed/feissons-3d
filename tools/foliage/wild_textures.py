@@ -106,40 +106,201 @@ class Sheet:
 
 
 # ---------------------------------------------------------------- sprays
-def pine_spray(k):
-    """Shoot of Scots pine, 20 x 11.5 cm: pairs of twisted needles of five to six centimetres. 4, 5: end tufts; 6, 7: third year."""
-    rng = np.random.default_rng(500 + k)
-    s = Sheet(0.132, 0.205, 6400)
-    end, old = k in (4, 5), k >= 6
-    axis = lambda t: np.array([0.066 + 0.004 * np.sin(t * 3 + k), 0.002 + t * 0.205])
-    top = 0.40 if end else 0.99
-    count = 250 if end else 120 if old else 190
-    t = rng.uniform(0.0, 1, count) ** (0.8 if end else 1) * top
-    depth = np.sort(rng.uniform(-1, 1, count))  # back to front
-    twig = [axis(u) for u in np.linspace(0, top, 14)]
+# ---------------------------------------------------------------- spruce and larch
+class Shoot:
+    """Needles and wood of one shoot, drawn opaque on a sheet several times finer than the picture: the reduction smooths them."""
+
+    def __init__(self, sheet, rng):
+        self.s, self.rng = sheet, rng
+        self.c, self.n, self.a = np.zeros_like(sheet.c), np.zeros_like(sheet.n), np.zeros_like(sheet.a)
+
+    def stroke(self, a, b, r, colour, tilt):
+        p, q = (tuple(int(round(v * self.s.ppm * 8)) for v in e) for e in (a, b))
+        w = max(1, int(round(2 * r * self.s.ppm)))
+        cv2.line(self.c, p, q, tuple(float(v) for v in colour), w, cv2.LINE_8, 3)
+        cv2.line(self.n, p, q, tuple(float(v) for v in tilt), w, cv2.LINE_8, 3)
+        cv2.line(self.a, p, q, 1.0, w, cv2.LINE_8, 3)
+
+    def wood(self, pts, r0, r1, colour):
+        for i in range(len(pts) - 1):
+            t = i / max(1, len(pts) - 1)
+            r = r0 + (r1 - r0) * t
+            d = norm2(pts[i + 1] - pts[i])
+            for side, light in ((0, 0.86), (-0.45, 1.12), (0.45, 0.62)):
+                o = np.array([-d[1], d[0]]) * side * r
+                self.stroke(pts[i] + o, pts[i + 1] + o, r if side == 0 else r * 0.35, colour * light * self.rng.uniform(0.85, 1.12), (side, 0))
+
+    def done(self, shade=0.55):
+        self.s.lay(self.c, self.a, self.n, shade)
+
+
+norm2 = lambda v: v / max(np.hypot(*v), 1e-9)
+
+
+def bent(foot, angle, long, bend, n=12):
+    """A line in the picture from `foot`, `angle` from the way down, that turns by `bend` radians."""
+    a = angle + bend * np.linspace(0, 1, n)
+    return foot + np.concatenate([[[0, 0]], np.cumsum(np.stack([np.sin(a), np.cos(a)], 1)[:-1] * long / (n - 1), 0)])
+
+
+def along(pts, t):
+    x = np.clip(t, 0, 1) * (len(pts) - 1)
+    i = min(int(x), len(pts) - 2)
+    return pts[i] + (pts[i + 1] - pts[i]) * (x - i), norm2(pts[i + 1] - pts[i])
+
+
+def spruce_shoot(s, rng, pts, r, fresh, old, thick=1.0):
+    """Needles all round the twig, most on its upper side, pointing forward: 13 to 19 mm, four-sided, stiff."""
+    long = np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()
+    m = max(10, int(long * (1500 if not old else 950) * thick))
+    t = (np.arange(m) + rng.random(m)) / m
+    turn = rng.uniform(-np.pi, np.pi, m) * 0.93
+    k = Shoot(s, rng)
+    order = np.argsort(np.cos(turn))
     drawn = False
-    for i in range(count):
-        if depth[i] > 0 and not drawn:
-            s.line(twig, 0.0030 if old else 0.0025, 0.0016, rgb(104, 82, 52) if old else rgb(126, 104, 60), 0.4)
+    wood = rgb(118, 84, 54) if not old else rgb(98, 82, 68)
+    for i in order:
+        deep = np.cos(turn[i])
+        if deep > -0.15 and not drawn:
+            k.wood(pts, r, r * 0.6, wood)
             drawn = True
-        around = np.arcsin(np.clip(depth[i], -1, 1)) + (np.pi if rng.random() < 0.5 else 0)
-        open_ = np.radians(np.clip(rng.normal(50 if not old else 62, 15), 12, 88)) * (1 - 0.75 * max(0, t[i] / top - 0.75) / 0.25 * end)
-        out = np.cos(around) * np.sin(open_)  # to the side; the rest comes towards the eye or away
-        long = rng.normal(0.054, 0.006) * (0.85 if old else 1)
-        foot = axis(t[i])
-        d = np.array([out, np.cos(open_)])
-        n = 5
-        u = np.linspace(0, 1, n)[:, None]
-        bow = np.array([-d[1], d[0]]) * rng.normal() * 0.005
+        o, d = along(pts, t[i])
+        side = np.array([-d[1], d[0]])
+        open_ = np.radians(rng.normal(54, 8)) * (1 - 0.72 * max(0, (t[i] - 0.86) / 0.14))
+        n = rng.uniform(0.0125, 0.0185) * (1 - 0.25 * max(0, (t[i] - 0.9) / 0.1))
+        v = d * np.cos(open_) + side * np.sin(turn[i]) * np.sin(open_)
+        bow = d * 0.12 * n
+        light = (0.46 + 0.54 * (deep + 1) / 2) * rng.uniform(0.80, 1.20)
+        green = rgb(72, 92, 58) if rng.random() < 0.55 else rgb(62, 86, 60)
+        tip = np.clip((t[i] - 0.55) / 0.45, 0, 1) * fresh
+        c = green * (1 - tip) + rgb(112, 132, 72) * tip
+        if old:
+            c = (c + rgb(92, 92, 54)) / 2 if rng.random() < 0.8 else rgb(134, 96, 56)
+        elif rng.random() < 0.012:
+            c = rgb(140, 102, 58)
+        tilt = (np.sin(turn[i]) * 0.75 * side[0] + rng.normal() * 0.2, -np.sin(turn[i]) * 0.75 * side[1])
+        half = o + v * n * 0.6
+        k.stroke(o, half, 0.00058, c * light * 0.9, tilt)
+        k.stroke(half, o + v * n + bow, 0.00042, c * light * 1.12, tilt)
+    k.done(0.50 if not old else 0.35)
+
+
+def spruce_spray(k):
+    """Side branch of Norway spruce, 42 x 24 cm, seen from above: a twig, its shoots by pairs, shorter towards the end.
+    4, 5: ends of the boughs, pale; 6, 7: the shaded side, thin and brown."""
+    rng = np.random.default_rng(1500 + k)
+    s = Sheet(0.24, 0.42, 512 * 4 / 0.42)
+    end, old = k in (4, 5), k >= 6
+    axis = bent(np.array([0.12, 0.002]), rng.normal() * 0.03, 0.392, rng.normal() * 0.10, 24)
+    axis[:, 0] += 0.12 - axis[:, 0].mean()
+    t, side = 0.05 + 0.03 * rng.random(), rng.choice((-1, 1))
+    while t < 0.90:
+        side = -side
+        long = (0.128 * (1 - t) ** 0.62 * min(1, 0.62 + t * 2.4) + 0.012) * rng.uniform(0.72, 1.12)
+        if old and rng.random() < 0.25:
+            long *= 0.4
+        o, d = along(axis, t)
+        angle = np.arctan2(d[0], d[1]) + side * np.radians(rng.normal(53, 5))
+        p = bent(o, angle, long, -side * rng.uniform(0.10, 0.34))
+        for u in np.arange(0.28, 0.80, 0.030 / max(long, 0.03)):
+            if long < 0.062 or rng.random() < 0.22:
+                continue
+            q, e = along(p, u + rng.normal() * 0.03)
+            w = rng.choice((-1, 1))
+            spruce_shoot(s, rng, bent(q, np.arctan2(e[0], e[1]) + w * np.radians(rng.normal(48, 6)), long * rng.uniform(0.22, 0.38) * (1.2 - u), -w * 0.2, 6), 0.0007, 0.5 + 0.4 * end, old, 0.9)
+        spruce_shoot(s, rng, p, 0.0010, 0.42 + 0.45 * end, old)
+        t += rng.uniform(0.026, 0.046) * (1.35 if old else 1)
+    spruce_shoot(s, rng, axis, 0.0019, 0.30 + 0.45 * end, old, 0.85)
+    return s.done()
+
+
+def pine_spray(k):
+    """Shoot of Scots pine, 21 x 9.5 cm: a round brush of stiff paired needles of four to five centimetres that point forward,
+    darker towards the wood. 4, 5: ends with their orange buds; 6, 7: third year, thin and yellowish."""
+    rng = np.random.default_rng(1700 + k)
+    s = Sheet(0.095, 0.21, 512 * 4 / 0.21)
+    end, old = k in (4, 5), k >= 6
+    axis = bent(np.array([0.0475, 0.001]), rng.normal() * 0.02, 0.168 if end else 0.206, rng.normal() * 0.05, 24)
+    axis[:, 0] += 0.0475 - axis[:, 0].mean()
+    m = 330 if old else 620
+    t = rng.uniform(-0.16, 1, m)
+    turn = rng.uniform(-np.pi, np.pi, m)
+    b = Shoot(s, rng)
+    drawn = False
+    for i in np.argsort(np.cos(turn)):
+        deep = np.cos(turn[i])
+        if deep > -0.1 and not drawn:
+            b.wood(axis, 0.0021, 0.0015, rgb(150, 116, 74))
+            drawn = True
+        o, d = along(axis, max(t[i], 0))
+        o = o + d * min(t[i], 0) * 0.2
+        side = np.array([-d[1], d[0]])
+        open_ = np.radians(rng.normal(40 if not old else 52, 9)) * (1 - 0.55 * np.clip((t[i] - 0.8) / 0.2, 0, 1) * end)
+        n = rng.normal(0.044, 0.004) * (0.85 if old else 1)
+        v = d * np.cos(open_) + side * np.sin(turn[i]) * np.sin(open_)
+        light = (0.42 + 0.58 * (deep + 1) / 2) * rng.uniform(0.80, 1.20)
+        c = rgb(78, 104, 70) if rng.random() < 0.6 else rgb(88, 110, 62)
+        if old:
+            c = rgb(108, 112, 60) if rng.random() < 0.8 else rgb(150, 112, 60)
+        elif rng.random() < 0.015:
+            c = rgb(150, 116, 62)
+        tilt = (np.sin(turn[i]) * 0.8 * side[0] + rng.normal() * 0.18, -np.sin(turn[i]) * 0.8 * side[1])
+        bow = side * rng.normal() * 0.0035
         for pair in (-1, 1):
-            q = foot + d * long * u + bow * np.sin(u * np.pi * 0.5) + np.array([-d[1], d[0]]) * pair * 0.0016 * u
-            lit = 0.62 + 0.30 * (depth[i] + 1) / 2 + rng.normal() * 0.09
-            c = rgb(104, 124, 74) if not old else rgb(116, 120, 62)
-            if rng.random() < (0.02 if not old else 0.16):
-                c = rgb(158, 124, 62)
-            s.line(q, 0.00072, 0.00045, c * lit, 0.25 if i % 8 == 0 else 0, rng.normal(size=2) * 0.30 + (out * 0.5, 0))
+            q = o + side * pair * 0.0003
+            half = q + v * n * 0.5 + bow * 0.6
+            tip = q + v * n + np.array([-v[1], v[0]]) * pair * 0.0014
+            b.stroke(o, half, 0.00046, c * light * 0.72, tilt)
+            b.stroke(half, tip, 0.00036, c * light * 1.18, tilt)
     if end:
-        s.line([axis(top - 0.01), axis(top + 0.035)], 0.0017, 0.0009, rgb(128, 96, 62), 0.3)
+        o, d = along(axis, 1)
+        for j in range(3):
+            a = np.arctan2(d[0], d[1]) + (j - 1) * 0.32
+            b.stroke(o, o + np.array([np.sin(a), np.cos(a)]) * (0.012 if j == 1 else 0.010), 0.0010, rgb(176, 112, 62) * rng.uniform(0.9, 1.1), (0, 0))
+    b.done(0.45)
+    return s.done()
+
+
+def larch_spray(k):
+    """Side branch of larch late in October, 42 x 24 cm: thin straw-coloured twigs, a rosette of soft needles on each spur.
+    0 to 5: gold, more or less green; 6, 7: half bare."""
+    rng = np.random.default_rng(1600 + k)
+    s = Sheet(0.24, 0.42, 512 * 4 / 0.42)
+    bare, green = k >= 6, (0.15, 0.35, 0.05, 0.25, 0.10, 0.45, 0.05, 0.05)[k]
+    axis = bent(np.array([0.12, 0.002]), rng.normal() * 0.04, 0.392, rng.normal() * 0.18, 24)
+    axis[:, 0] += 0.12 - axis[:, 0].mean()
+    twigs = []
+    t, side = 0.08, rng.choice((-1, 1))
+    while t < 0.88:
+        side = side if rng.random() < 0.25 else -side
+        o, d = along(axis, t)
+        long = (0.125 * (1 - t) ** 0.6 + 0.02) * rng.uniform(0.45, 1.1)
+        twigs.append((bent(o, np.arctan2(d[0], d[1]) + side * np.radians(rng.normal(50, 9)), long, -side * rng.uniform(0, 0.5)), 0.0009))
+        t += rng.uniform(0.045, 0.095)
+    twigs.append((axis, 0.0017))
+    for p, r in twigs:
+        long = np.linalg.norm(np.diff(p, axis=0), axis=1).sum()
+        at = np.arange(0.008, long, 0.0125) / long
+        w = Shoot(s, rng)
+        w.wood(p, r, r * 0.55, rgb(176, 140, 92))
+        w.done(0.3)
+        for u in list(at) + [1.0]:
+            if rng.random() < (0.55 if bare else 0.05):
+                continue
+            o, d = along(p, u + rng.normal() * 0.2 * 0.0125 / long)
+            g = np.clip(green + rng.normal() * 0.18, 0, 1)
+            tone = (rgb(214, 158, 52) * (1 - g) + rgb(168, 160, 66) * g) * rng.uniform(0.80, 1.10)
+            if rng.random() < 0.12:
+                tone = rgb(186, 116, 44)
+            f = Shoot(s, rng)
+            m = rng.integers(20, 32)
+            for a, deep in zip(rng.uniform(0, 2 * np.pi, m), np.sort(rng.uniform(0, 1, m))):
+                n = rng.uniform(0.016, 0.027) * (0.35 + 0.65 * np.sqrt(1 - (deep * 0.95) ** 2))
+                v = np.array([np.sin(a), np.cos(a)]) + d * 0.35 + np.array([0, 0.25])
+                v = norm2(v)
+                c = tone * (0.55 + 0.50 * deep) * rng.uniform(0.85, 1.15)
+                f.stroke(o, o + v * n, 0.00042, c, (v[0] * 0.7, -v[1] * 0.7))
+            f.done(0.30)
     return s.done()
 
 
@@ -410,6 +571,38 @@ def pine_bark():
     return lichen(rng, col, height - 1.2 * gap, 0.025, rgb(130, 134, 118), rgb(112, 120, 84))
 
 
+def spruce_bark():
+    """Thin round scales that lift at their edge, grey-brown and reddish under them; grey lichen."""
+    rng = np.random.default_rng(53)
+    warp = (9 * noise(rng, 12, 14) + 4 * noise(rng, 60, 80), 12 * noise(rng, 12, 14) + 5 * noise(rng, 60, 80))
+    d, v = cells(rng, 620, 1.0, 1.35, warp)
+    d2, v2 = cells(rng, 2600, 1.0, 1.2, warp)
+    gap, fine = 1 - ss(0.5, 9, d), 1 - ss(0.3, 4, d2)
+    grain = noise(rng, 170, 210)
+    height = 1.5 * ss(0, 16, d) + 0.9 * v + 0.35 * ss(0, 5, d2) + 0.12 * grain
+    col = mix(np.broadcast_to(rgb(112, 98, 86), (H, W, 3)), np.broadcast_to(rgb(94, 76, 64), (H, W, 3)), v)
+    col = mix(col, np.broadcast_to(rgb(126, 90, 70), col.shape), ss(0.70, 0.98, v2) * 0.6)
+    col = col * (1 + 0.07 * grain + 0.06 * noise(rng, 30, 40))[..., None]
+    col = col * (1 - 0.55 * gap)[..., None] * (1 - 0.22 * fine)[..., None]
+    return lichen(rng, col, height - gap, 0.13, rgb(140, 142, 130), rgb(116, 122, 96))
+
+
+def larch_bark():
+    """Thick reddish plates between long furrows."""
+    rng = np.random.default_rng(59)
+    warp = (14 * noise(rng, 10, 12) + 5 * noise(rng, 50, 70), 24 * noise(rng, 10, 12) + 7 * noise(rng, 50, 70))
+    d, v = cells(rng, 150, 1.0, 2.3, warp)
+    d2, v2 = cells(rng, 1500, 1.0, 1.7, warp)
+    gap, fine = 1 - ss(2, 20, d), 1 - ss(0.6, 5, d2)
+    grain = noise(rng, 180, 220)
+    height = 2.2 * ss(0, 32, d) + 0.9 * v2 + 0.4 * ss(0, 7, d2) + 0.12 * grain
+    col = mix(np.broadcast_to(rgb(124, 104, 92), (H, W, 3)), np.broadcast_to(rgb(100, 82, 72), (H, W, 3)), v)
+    col = mix(col, np.broadcast_to(rgb(148, 98, 82), col.shape), ss(0.6, 0.95, v2) * 0.7)
+    col = col * (1 + 0.07 * grain)[..., None] * (1 - 0.60 * gap)[..., None] * (1 - 0.30 * fine)[..., None]
+    col = mix(col, np.broadcast_to(rgb(78, 46, 38), col.shape), gap * 0.35)
+    return lichen(rng, col, height - 1.1 * gap, 0.08, rgb(138, 140, 124), rgb(118, 124, 88))
+
+
 def beech_bark():
     """Smooth and grey, finely grained across, a few folds under old limbs, pale crusts and a green film."""
     rng = np.random.default_rng(43)
@@ -438,12 +631,13 @@ def willow_bark():
 
 
 KINDS = dict(ash=(ash_spray, ash_bark, 6.0), birch=(birch_spray, birch_bark, 5.0), maple=(maple_spray, maple_bark, 5.0),
-             pine=(pine_spray, pine_bark, 6.0), beech=(beech_spray, beech_bark, 5.0), willow=(willow_spray, willow_bark, 6.0))
+             pine=(pine_spray, pine_bark, 6.0), beech=(beech_spray, beech_bark, 5.0), willow=(willow_spray, willow_bark, 6.0),
+             spruce=(spruce_spray, spruce_bark, 6.0), larch=(larch_spray, larch_bark, 6.0))
 
 
 # The tones above are those of leaves seen in the light: share of that light that a leaf sends back, against the meadow around.
 ALBEDO = dict(ash=(0.60, 0.60, 0.70), birch=(0.60, 0.60, 0.70), maple=(0.60, 0.60, 0.70),
-              pine=(0.56, 0.58, 0.66), beech=(0.60, 0.62, 0.74), willow=(0.42, 0.40, 0.46))
+              pine=(0.56, 0.58, 0.66), beech=(0.60, 0.62, 0.74), willow=(0.42, 0.40, 0.46), spruce=(0.95, 0.90, 0.80), larch=(0.88, 0.88, 0.80))
 
 
 def darker(rgb, share):

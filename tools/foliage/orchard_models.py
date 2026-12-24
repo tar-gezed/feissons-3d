@@ -264,8 +264,8 @@ def varieties():
 def tree(name):
     import wild_models as wm
     v = varieties()[name]
-    if v["kind"] == "willow" or v.get("form") == "bush":
-        return dict((wm.bush if v.get("form") else wm.willow)(v), name=name)
+    if v["kind"] == "willow" or v.get("form"):
+        return dict((getattr(wm, v["form"]) if v.get("form") else wm.willow)(v), name=name)
     fruit = v["kind"] in ("cherry", "apple")
     g = (wm.Pine if v["kind"] == "pine" else Growth)(v).grow()
     rng = np.random.default_rng(v["seed"] + 1000)
@@ -519,7 +519,9 @@ def tube(out, l, sides, tol, ring, lumps, rng, buried=0.30):
     if k <= 4:
         # The thinnest wood shows no seam: its rings close on their first point.
         c, nxt = k, (q + 1) % k
-        V, N, U, S = V[:, :k], N[:, :k], np.broadcast_to(U[:, :1], (m, k)), S[:, :k]
+        V, N, S = V[:, :k], N[:, :k], S[:, :k]
+        # There and back across the bark: the same picture on both sides of the last edge.
+        U = np.broadcast_to(U[:, :1] + around * np.array([0, 0.33, 0.67] if k == 3 else [0, 0.25, 0.5, 0.25]), (m, k))
         C = C.reshape(m, k + 1, 4)[:, :k].reshape(-1, 4)
     F = np.stack([q, q + c, nxt + c, q, nxt + c, nxt], 1).reshape(-1, 3)
     F = (np.arange(m - 1)[:, None, None] * c + F[None]).reshape(-1, 3)
@@ -538,7 +540,7 @@ def blades(out, L, lod, share=1.0, grow=1.0):
     """Leaves cut in the atlas (4 x 2 cells), folded along the midrib and curled; the stalk is part of the picture."""
     m = int(len(L["foot"]) * share)
     foot, way, face, size, fold, curl, cell = (L[k][:m] for k in ("foot", "way", "face", "size", "fold", "curl", "cell"))
-    size = size * grow
+    size = size * (1 + (grow - 1) * (L["fine"][:m] if "fine" in L else 1))
     rows = L.get("rows") or LEAF_ROWS[lod]
     t = np.linspace(0, 1, rows)
     side = np.cross(way, face)
@@ -552,11 +554,12 @@ def blades(out, L, lod, share=1.0, grow=1.0):
     mid = np.concatenate([np.zeros((m, 1, 3)), np.cumsum((along[:, 1:] + along[:, :-1]) / 2, 1)], 1) / (rows - 1) * full[:, None, None] + seat[:, None]
     up = np.cross(side[:, None], along)
     up = norm(up) * np.sign((up * face[:, None]).sum(-1, keepdims=True) + 1e-9)
-    columns = (-1, 0, 1) if lod != "cast" else (-1, 1)
+    level = L.get("level", lod == "cast")  # without a fold
+    columns = (-1, 1) if level else (-1, 0, 1)
     V, UV, N = [], [], []
     for s in columns:
-        f = fold[:, None] * (1 if lod != "cast" else 0)
-        V.append(mid + side[:, None] * (s * wide * 0.5 * np.cos(fold * abs(s)))[:, None, None] + up * (abs(s) * wide * 0.5 * np.sin(fold))[:, None, None] * (lod != "cast"))
+        f = fold[:, None] * (not level)
+        V.append(mid + side[:, None] * (s * wide * 0.5 * np.cos(fold * abs(s)))[:, None, None] + up * (abs(s) * wide * 0.5 * np.sin(fold))[:, None, None] * (not level))
         n = norm(up - side[:, None] * (s * np.sin(f))[..., None])
         if L.get("round"):
             # A leafy crown takes the light as a whole, its sprays only ruffle it.
@@ -592,12 +595,17 @@ def mesh(name, lod):
     wild = wm.levels(T)
     if wild:
         least, share, grow = wild["least"][lod], wild["keep"][lod], wild["grow"][lod]
+        if lod in wild.get("tol", {}):
+            # Hundreds of straight boughs under their needles: three or four sides are enough.
+            tol, many = wild["tol"][lod], sides
+            sides = lambda r: many(r) if r > 0.05 else 4 if r > 0.018 else 3
     rng = np.random.default_rng(T["seed"] + 5)
     if "vis" not in T["leaves"]:
         # Share of the sky seen from the wood and the leaves, once for every level.
         points = np.concatenate([l["p"] for l in T["lines"]] + [T["leaves"]["foot"]]) / h
         fine = np.concatenate([l["r"] < 0.02 for l in T["lines"]] + [np.ones(len(T["leaves"]["foot"]), bool)])
-        vis = 0.30 + 0.70 * tm.visibility(points, points[fine], extent=0.80, density=3.2)
+        low = wild["low"] if wild and "low" in wild else 0.30
+        vis = low + (1 - low) * tm.visibility(points, points[fine], extent=0.80, density=3.2)
         at = 0
         for l in T["lines"]:
             l["vis"] = vis[at:at + len(l["p"])]
@@ -610,9 +618,14 @@ def mesh(name, lod):
             continue
         tube(out, l, sides, tol, dict(hero=0.6, near=1.9, mid=4.0, cast=8.0)[lod], lumps, rng, 0.30 if lod != "hero" else 0.04)
     order = rng.permutation(len(T["leaves"]["foot"]))
+    if "fine" in T["leaves"]:
+        # The small shoots of a spire come first: more of them stay in the light levels.
+        order = order[np.argsort(rng.random(len(order)) * T["leaves"]["fine"][order] ** 0.6, kind="stable")]
     L = {k: x[order] if np.ndim(x) else x for k, x in T["leaves"].items()}
     if wild:
         middle = np.array([0, 0.45 * h, 0])
+        if lod in wild.get("flat", ()):
+            L["level"] = True
         L.update(rows=wild.get("rows", {}).get(lod), round=wild["round"], out=norm((L["seat"] - middle) * (1, 0.8, 1)))
     blades(out, L, lod, share, grow)
     m = out.done()

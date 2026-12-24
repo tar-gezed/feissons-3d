@@ -98,10 +98,7 @@ def material(name, diffuse, trans=None, trans_mix=0.0, rough=0.5, spec=0.25, var
 
 MATS = dict(
     bark=material("bark", (0.115, 0.092, 0.070), rough=0.95, spec=0.1),
-    barkSpruce=material("barkSpruce", (0.120, 0.082, 0.060), rough=0.95, spec=0.1),
     broad=material("broad", (0.064, 0.074, 0.021), (0.150, 0.162, 0.026), 0.32, 0.62, 0.10, vary=1),
-    conifer=material("conifer", (0.030, 0.050, 0.022), (0.045, 0.072, 0.020), 0.16, 0.62, 0.08, vary=1),
-    larch=material("larch", (0.270, 0.155, 0.030), (0.350, 0.200, 0.032), 0.30, 0.65, 0.06, vary=1),
 )
 
 
@@ -127,16 +124,6 @@ def mesh_object(name, V, F, mat, tint=None, smooth=False, link=True):
     if link:
         scene.collection.objects.link(ob)
     return ob
-
-
-def leaf_quads(c, axis, n, length, width, fold=0.0):
-    """Leaves as pointed quads (base, right, tip, left), slightly folded along the midrib."""
-    ax = tm.norm(axis - n * (axis * n).sum(-1, keepdims=True))
-    side = np.cross(n, ax)
-    L, W = length[:, None] / 2, width[:, None] / 2
-    lift = n * W * fold
-    v = np.stack([c - ax * L, c + side * W - ax * L * 0.15 + lift, c + ax * L, c - side * W - ax * L * 0.15 + lift], 1)
-    return v.reshape(-1, 3), np.arange(len(c) * 4).reshape(-1, 4)
 
 
 def leaf_shapes(c, axis, n, length, width, fold):
@@ -214,7 +201,8 @@ def orchard_material(kind, part):
         c = blend("MULTIPLY", col.outputs[0], at.outputs["Color"], 1.0)
         link(c, bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 0.55
-        bsdf.inputs["Specular IOR Level"].default_value = 0.25
+        # Needles are round: a flat card would mirror the sun in whole white plates.
+        bsdf.inputs["Specular IOR Level"].default_value = 0.06 if kind in ("spruce", "larch", "pine") else 0.25
         tr = nt.nodes.new("ShaderNodeBsdfTranslucent")
         link(blend("MULTIPLY", c, (1.0, 0.92, 0.5), 1.0), tr.inputs[0])
         mx, cut, no = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeBsdfTransparent")
@@ -231,12 +219,12 @@ def orchard_material(kind, part):
 
 
 TEX = Path(opt("textures", str(HERE.parents[1] / "assets/textures")))
-YOUNG = dict(ash=(0.150, 0.130, 0.095), birch=(0.085, 0.048, 0.036), maple=(0.150, 0.105, 0.070), cherry=(0.165, 0.068, 0.044), apple=(0.135, 0.082, 0.055), willow=(0.230, 0.190, 0.060), pine=(0.170, 0.110, 0.055), beech=(0.110, 0.072, 0.052))  # linear
+YOUNG = dict(ash=(0.150, 0.130, 0.095), birch=(0.085, 0.048, 0.036), maple=(0.150, 0.105, 0.070), cherry=(0.165, 0.068, 0.044), apple=(0.135, 0.082, 0.055), willow=(0.230, 0.190, 0.060), pine=(0.170, 0.110, 0.055), beech=(0.110, 0.072, 0.052), spruce=(0.150, 0.085, 0.040), larch=(0.300, 0.190, 0.080))  # linear
 # Bark of the limbs: share of grey, then its colour. Bleached fruit trees, orange upper bark of the pine (as in bakedTrees.js).
-LIMB = dict(ash=(0.40, (1.25, 1.24, 1.18)), birch=(0.40, (0.62, 0.56, 0.50)), maple=(0.35, (1.10, 1.08, 1.04)), cherry=(0.55, (2.75, 2.78, 2.86)), apple=(0.55, (2.75, 2.78, 2.86)), willow=(0.30, (1.35, 1.32, 1.20)), pine=(0.45, (2.70, 1.72, 1.10)), beech=(0.30, (1.15, 1.15, 1.13)))
+LIMB = dict(ash=(0.40, (1.25, 1.24, 1.18)), birch=(0.40, (0.62, 0.56, 0.50)), maple=(0.35, (1.10, 1.08, 1.04)), cherry=(0.55, (2.75, 2.78, 2.86)), apple=(0.55, (2.75, 2.78, 2.86)), willow=(0.30, (1.35, 1.32, 1.20)), pine=(0.55, (1.95, 1.55, 1.20)), beech=(0.30, (1.15, 1.15, 1.13)), spruce=(0.45, (1.15, 1.12, 1.05)), larch=(0.40, (1.20, 1.10, 1.00)))
 
 
-def make_orchard(sp):
+def make(sp):
     m = np.load(Path(opt("meshes", str(OUT))) / f"{sp['name']}_{opt('lod', 'hero')}.npz")
     bark = m["c"][:, 2] > 0.9
     young = np.clip((1 - m["c"][:, 2]) / 0.09, 0, 1)
@@ -254,52 +242,6 @@ def make_orchard(sp):
         # The pictures are read from their top row, as on the page.
         uv.data.foreach_set("uv", np.stack([c[:, 0], 1 - c[:, 1]], 1).astype(np.float32).ravel())
         ob.data.normals_split_custom_set_from_vertices(toB(m["n"][used]).astype(np.float32).tolist())
-
-
-def make(sp):
-    (make_orchard if sp["kind"] in tm.GROWN else make_conifer)(sp)
-
-
-PROTOS = {}
-
-
-def proto_mesh(p, larch):
-    key = (p, larch)
-    if key not in PROTOS:
-        nd, seg = tm.branch_proto(p, larch)
-        rng = np.random.default_rng(p)
-        n = tm.norm(rng.normal(size=(len(nd), 3)) * 0.8 + np.array([0, 0.8, 0]))
-        V, F = leaf_quads(nd[:, :3], nd[:, 3:6], n, nd[:, 6], nd[:, 7])
-        # Pale young shoots at the tips.
-        tip = np.clip((np.abs(nd[:, 2:3]) + nd[:, 0:1] - 0.55) * 1.1, 0, 0.5)
-        tint = np.clip(rng.normal(1, 0.20, (len(nd), 1)), 0.5, 1.6) * (1 + tip * np.array([[0.9, 0.9, 0.35]]))
-        needles = mesh_object(f"n{p}{larch}", V, F, "larch" if larch else "conifer", np.repeat(tint, 4, 0), link=False)
-        a = np.array([s[0] for s in seg]); b = np.array([s[1] for s in seg]); r = np.array([s[2] for s in seg])
-        V, _, F = tm.tubes(a, b, r, r * 0.8, 4)
-        wood = mesh_object(f"w{p}{larch}", V, F, "barkSpruce", link=False)
-        PROTOS[key] = (needles.data, wood.data)
-    return PROTOS[key]
-
-
-def make_conifer(sp):
-    from mathutils import Matrix
-    larch = sp["kind"] == "larch"
-    ys = np.linspace(0, 1, 30)
-    lean = np.random.default_rng(sp["seed"] + 1).normal(size=2) * 0.008
-    ax = np.stack([lean[0] * np.sin(ys * 3), ys, lean[1] * np.sin(ys * 2.4)], 1)
-    r = 0.0125 * (1 - ys) ** 0.9 + 0.0008
-    r[0] *= 1.35
-    V, _, F = tm.tubes(ax[:-1], ax[1:], r[:-1], r[1:], 8)
-    mesh_object("trunk", V, F, "barkSpruce", smooth=True)
-    S = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # scene -> Blender
-    for y, az, pitch, L, p in tm.conifer_branches(sp):
-        M = S @ (tm.branch_frame(az, pitch) * L) @ S.T
-        o = S @ np.array([np.interp(y, ys, ax[:, 0]), y, np.interp(y, ys, ax[:, 2])])
-        m = Matrix([[*M[0], o[0]], [*M[1], o[1]], [*M[2], o[2]], [0, 0, 0, 1]])
-        for me in proto_mesh(p, larch):
-            ob = bpy.data.objects.new("b", me)
-            ob.matrix_world = m
-            scene.collection.objects.link(ob)
 
 
 def lighting(kind):
@@ -394,7 +336,7 @@ def clear():
     for o in list(scene.objects):
         bpy.data.objects.remove(o)
     for m in list(bpy.data.meshes):
-        if m.users == 0 and m.name[0] not in "nw":
+        if m.users == 0:
             bpy.data.meshes.remove(m)
 
 
@@ -458,7 +400,7 @@ if MODE == "look":
 
 
 if MODE == "cards":
-    # Flat albedo and tangent-space normals of the foliage cards used by the close, real-time trees.
+    # Flat albedo and tangent-space normals of the leaf clumps of the hedges.
     SIZE = opt("size", 2048)
 
     def flat(kind):
@@ -539,12 +481,4 @@ if MODE == "cards":
         mesh_object("lv", V, F, "broad", np.repeat(k * (1 + rng.normal(0, 0.10, (n, 1)) * np.array([[1.4, 0.4, 0.0]])), 8, 0))
         w = SIZE // 2
         shot(f"broad_{cell}", w, w * 15 // 16, 0, 0, 2 * R)
-    for larch in (False, True) if not opt("broadonly", 0) else ():
-        for proto in range(6):
-            clear()
-            for me in proto_mesh(proto, larch):
-                scene.collection.objects.link(bpy.data.objects.new("b", me))
-            x0, x1, hw = tm.FROND
-            w = SIZE // 2
-            shot(f"{'larch' if larch else 'conifer'}_{proto}", w, SIZE * 5 // 16, (x0 + x1) / 2, 0, x1 - x0)
     print("DONE cards", flush=True)

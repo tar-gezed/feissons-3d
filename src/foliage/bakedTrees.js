@@ -1,6 +1,6 @@
 import { foliageDither } from "./dither.js";
 import * as T from "three";
-import { foliageCard, orchardMaps } from "./foliageCards.js";
+import { orchardMaps } from "./foliageCards.js";
 import { loadTextureArray } from "../core/textureArray.js";
 import { lambert } from "../materials/materials.js";
 import { sunDirection, terrainGrids } from "../world/grids.js";
@@ -27,20 +27,22 @@ import treeMeshGLSL from "../shaders/treeMesh.vert.glsl?raw";
 //
 // The order of the instances never changes: per-tree data is explained in forestLayout.js.
 
-const KINDS = ["conifer", "larch", "ash", "birch", "maple", "cherry", "apple", "willow", "pine", "beech"];
 // Trees grown year by year, with leaves and a bark of their own (tools/foliage/orchard_models.py, wild_models.py).
 // `shoot`: colour of the last shoots; `grey`, `limb`: what the bark of the trunk becomes on the limbs (LIMB of bake_trees.py).
 const FRUIT = { grey: ".55", limb: "vec3(2.75,2.78,2.86)" };
 const GROWN = {
+  spruce: { shoot: "vec3(.150,.085,.040)", grey: ".45", limb: "vec3(1.15,1.12,1.05)", needles: true },
+  larch: { shoot: "vec3(.300,.190,.080)", grey: ".40", limb: "vec3(1.20,1.10,1.00)", needles: true },
   ash: { shoot: "vec3(.150,.130,.095)", grey: ".40", limb: "vec3(1.25,1.24,1.18)" },
   birch: { shoot: "vec3(.085,.048,.036)", grey: ".40", limb: "vec3(.62,.56,.50)" },
   maple: { shoot: "vec3(.150,.105,.070)", grey: ".35", limb: "vec3(1.10,1.08,1.04)" },
   cherry: { shoot: "vec3(.165,.068,.044)", ...FRUIT },
   apple: { shoot: "vec3(.135,.082,.055)", ...FRUIT },
   willow: { shoot: "vec3(.230,.190,.060)", grey: ".30", limb: "vec3(1.35,1.32,1.20)" },
-  pine: { shoot: "vec3(.170,.110,.055)", grey: ".45", limb: "vec3(2.70,1.72,1.10)" },
+  pine: { shoot: "vec3(.170,.110,.055)", grey: ".55", limb: "vec3(1.95,1.55,1.20)", needles: true },
   beech: { shoot: "vec3(.110,.072,.052)", grey: ".30", limb: "vec3(1.15,1.15,1.13)" },
 };
+const KINDS = Object.keys(GROWN);
 // Written by tools/foliage/pack_trees.py: repeats of the bark in one unit of uv, radius of the wood at 255.
 const BARK_REPEAT = 16;
 const WOOD_MAX = 0.06;
@@ -182,7 +184,7 @@ export function createBakedTreeSystem({
   const farBox = terrainGrids.get("far").box;
   const uniforms = {
     uSun: { value: sunDirection },
-    uTreeSpecies: { value: TREE_SPECIES.map((s) => new T.Vector3(s.width, s.gain ?? 1, 0)) },
+    uTreeSpecies: { value: TREE_SPECIES.map((s) => new T.Vector3(s.width, s.gain ?? 1, s.reach ?? 1)) },
     uTreeLod: { value: new T.Vector4(nearReach(quality), settings().mid, ...quality.treeFade) },
     uTreeLight: { value: lightReach(quality) },
     uTreeEye: { value: new T.Vector3() },
@@ -238,16 +240,16 @@ export function createBakedTreeSystem({
   shadowCasters.matrixAutoUpdate = false;
 
   const meshVertex =
-    "#define TREE_MESH\n" + bakedTreeGLSL + "attribute vec4 color;\nuniform float uTreeTime;\nvarying vec2 vTreeUv;\nvarying vec3 vTreeLeaf;\n#define TREE_UNIT 1.25\n";
+    "#define TREE_MESH\n" + bakedTreeGLSL + "attribute vec4 color;\nattribute float treeWood;\nuniform float uTreeTime, uPixelAngle;\nvarying vec2 vTreeUv, vTreeWood;\nvarying vec3 vTreeLeaf;\n" +
+    `#define TREE_UNIT 1.25\n#define TREE_WOOD_MAX ${WOOD_MAX}\n#define TREE_WOOD_LOST ${WOOD_LOST}\n`;
   // Reach of each level (TREE_FROM, TREE_TO, TREE_LEAVE of treeMesh.vert.glsl); the impostors take over from the last one.
   const reach = {
-    near: "#define TREE_FROM 0.\n#define TREE_TO uTreeLod.x\n#define TREE_LEAVE .86\n",
-    mid: "#define TREE_FROM uTreeLod.x\n#define TREE_TO uTreeLight\n#define TREE_LEAVE .86\n",
-    light: "#define TREE_FROM uTreeLight\n#define TREE_TO uTreeLod.y\n#define TREE_LEAVE .88\n",
+    near: "#define TREE_FROM 0.\n#define TREE_TO uTreeLod.x*uTreeSpecies[species].z\n#define TREE_LEAVE .86\n",
+    mid: "#define TREE_FROM uTreeLod.x*uTreeSpecies[species].z\n#define TREE_TO uTreeLight*uTreeSpecies[species].z\n#define TREE_LEAVE .86\n",
+    light: "#define TREE_FROM uTreeLight*uTreeSpecies[species].z\n#define TREE_TO uTreeLod.y\n#define TREE_LEAVE .88\n",
   };
-  const orchardVertex = `#define TREE_ORCHARD\n#define TREE_WOOD_MAX ${WOOD_MAX}\n#define TREE_WOOD_LOST ${WOOD_LOST}\nattribute float treeWood;\nuniform float uPixelAngle;\nvarying vec2 vTreeWood;\n`;
   function makeMeshMaterial(maps, level, kind) {
-    const orchard = GROWN[kind];
+    const wood = GROWN[kind];
     const material = lambert(
       { normalMap: maps.normal, side: T.DoubleSide, alphaTest: 0.4, alphaToCoverage },
       {
@@ -255,20 +257,19 @@ export function createBakedTreeSystem({
         uniforms: {
           ...uniforms,
           uTreeCard: { value: maps.albedo },
-          ...(orchard && { uTreeBark: { value: maps.bark }, uTreeBarkNormal: { value: maps.barkNormal } }),
+          uTreeBark: { value: maps.bark },
+          uTreeBarkNormal: { value: maps.barkNormal },
         },
-        vertex: (orchard ? orchardVertex : "") + reach[level] + meshVertex,
+        vertex: reach[level] + meshVertex,
         transform: treeMeshGLSL,
         declarations: [
           "#define ALPINE_SHADOW_HARD",
           // The wood only steps out of its own shadow.
-          ...(orchard ? ["#define ALPINE_SHADOW_SCATTER treeScatter(gl_FragCoord.xy)*(vTreeLeaf.y>.9?.10:.35)"] : []),
-          ...(orchard ? ["uniform sampler2D uTreeBark,uTreeBarkNormal;", "varying vec2 vTreeWood;"] : []),
-          "uniform sampler2D uTreeCard;",
+          "#define ALPINE_SHADOW_SCATTER treeScatter(gl_FragCoord.xy)*(vTreeLeaf.y>.9?.10:.35)",
+          "uniform sampler2D uTreeCard,uTreeBark,uTreeBarkNormal;",
+          "varying vec2 vTreeWood;",
           "uniform float uA2c, uDither;",
-          "const float tMipCover=.09;",
-          // Close to the tone of the impostors that take over further away.
-          `const vec3 tNearTone=${orchard ? "vec3(1.)" : kind === "conifer" ? "vec3(.72,.76,.60)" : "vec3(.86,.72,.42)"};`,
+          `const float tMipCover=${wood.needles && level !== "light" ? ".0" : ".09"};`, // sprays of needles stay loose: closed, they look like broad leaves
           // Same coordinates as those of the normal map: sent once.
           "#define vTreeUv vNormalMapUv",
           "varying vec3 vTreeLeaf;", // baked visibility, part of the tree (wood over .9), height
@@ -286,24 +287,20 @@ export function createBakedTreeSystem({
           "vec4 tCard=texture2D(uTreeCard,vTreeUv);",
           "bool tBark=vTreeLeaf.y>.9;",
           // Mip levels average the leaves with the gaps: keep the cover of the card.
-          `vec2 tTexel=fwidth(vTreeUv)*${(orchard ? 1024 : 2048) >> half}.;`,
+          `vec2 tTexel=fwidth(vTreeUv)*${1024 >> half}.;`,
           "float tMip=max(0.,log2(max(tTexel.x,tTexel.y)));",
           "if(tBark)tCard.a=1.;else tCard.a*=1.+tMip*tMipCover;",
           // Bark: dark on the trunk, bleached on top of the limbs, red-brown on the last shoots (bake_trees.py, orchard_material).
-          orchard
-            ? [
-                `vec3 tWood=texture2D(uTreeBark,vTreeUv*${BARK_REPEAT}.).rgb;`,
-                "if(tBark){",
-                `tWood=mix(tWood,mix(tWood,vec3(dot(tWood,vec3(.2126,.7152,.0722))),${orchard.grey})*${orchard.limb},vTreeWood.x);`,
-                `tCard=vec4(mix(tWood,${orchard.shoot},saturate((1.-vTreeLeaf.y)*11.1)),1.);`,
-                "if(vTreeWood.y<fract(tNoise*5.17+.21))discard;",
-                "}else tCard.rgb*=(.72+1.24*(vTreeLeaf.y-.02))*vec3(1.02,1.,.92);",
-              ].join("\n")
-            : "",
+          `vec3 tWood=texture2D(uTreeBark,vTreeUv*${BARK_REPEAT}.).rgb;`,
+          "if(tBark){",
+          `tWood=mix(tWood,mix(tWood,vec3(dot(tWood,vec3(.2126,.7152,.0722))),${wood.grey})*${wood.limb},vTreeWood.x);`,
+          `tCard=vec4(mix(tWood,${wood.shoot},saturate((1.-vTreeLeaf.y)*11.1)),1.);`,
+          "if(vTreeWood.y<fract(tNoise*5.17+.21))discard;",
+          "}else tCard.rgb*=(.72+1.24*(vTreeLeaf.y-.02))*vec3(1.02,1.,.92);",
           // Once the gaps between the leaves are smaller than a pixel, their share is drawn at random:
           // a fixed threshold would close them and turn each card into one giant leaf.
           "float tLoose=tBark?0.:smoothstep(.6,2.2,tMip);",
-          orchard ? "diffuseColor=vec4(tCard.rgb*(tBark?vec3(tLight.w):tTint.rgb),tCard.a);" : "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):tTint.rgb*tNearTone*mix(vec3(1.08,.93,.88),vec3(.98,1.17,1.10),vTreeLeaf.y*2.)),tCard.a);",
+          "diffuseColor=vec4(tCard.rgb*(tBark?vec3(tLight.w):tTint.rgb),tCard.a);",
         ].join("\n"),
         alphaTestChunk: [
           "if(uA2c>.5){diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);diffuseColor.a=mix(diffuseColor.a,saturate(tCard.a),tLoose);if(diffuseColor.a<=0.)discard;}",
@@ -312,7 +309,7 @@ export function createBakedTreeSystem({
         // The leaf's own relief over the roundness of the crown. The lights chunk then gets the sun's
         // direction as normal, so that every leaf looks its shadow up, those seen from behind too.
         normalMaps: [
-          orchard ? `if(tBark)mapN=texture2D(uTreeBarkNormal,vTreeUv*${BARK_REPEAT}.).xyz*2.-1.;` : "",
+          `if(tBark)mapN=texture2D(uTreeBarkNormal,vTreeUv*${BARK_REPEAT}.).xyz*2.-1.;`,
           "vec3 tLeaf=normalize(vNormal+(tbn[0]*mapN.x+tbn[1]*mapN.y)*1.15);",
           "normal=directionalLights[0].direction;",
         ].join("\n"),
@@ -330,28 +327,28 @@ export function createBakedTreeSystem({
           "tDirect+=(tBark?0.:.045)*pow(saturate(dot(tLeaf,tHalf)),14.)*vec3(1.);",
           "reflectedLight.directDiffuse=directionalLights[0].color*RECIPROCAL_PI*tDirect*tSun;",
           "float tUp=dot(tLeaf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.5+.5;",
-          "float tOpen=mix(.34,1.,smoothstep(-.62,.12,tHeight-tTint.w))*mix(.55,1.,smoothstep(.45,.90,tLight.y));",
+          "float tOpen=mix(.48,1.,smoothstep(-.62,.12,tHeight-tTint.w))*mix(.55,1.,smoothstep(.45,.90,tLight.y));",
           "vec3 tSky=mix(vec3(.105,.120,.060),vec3(.250,.330,.480),tUp);",
-          "reflectedLight.indirectDiffuse=tAlb*tSky*1.25*tOpen*mix(vec3(.40,.47,.60),vec3(1.),tLight.x)*mix(.24,1.2,tVis);",
+          // Needles and leaves mirror a little of the sky: most of what a dark spruce sends back in the shade.
+          "reflectedLight.indirectDiffuse=(tAlb*1.25+(tBark?0.:.013*min(1.,tCard.g*13.)))*tSky*tOpen*mix(vec3(.40,.47,.60),vec3(1.),tLight.x)*mix(.36,1.2,tVis);",
         ].join("\n"),
       }
     );
     return material;
   }
-  function makeMeshShadowMaterial(maps, k) {
-    const orchard = GROWN[KINDS[k]];
+  function makeMeshShadowMaterial(maps) {
     return new T.ShaderMaterial({
       name: "tree mesh shadows",
       uniforms: { ...uniforms, uTreeCard: { value: maps.albedo } },
       defines: { TREE_SHADOW: 1 },
-      vertexShader: (orchard ? orchardVertex : "") + meshVertex + "void main(){\nvec3 transformed;\n" + treeMeshGLSL + "\ngl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}",
+      vertexShader: meshVertex + "void main(){\nvec3 transformed;\n" + treeMeshGLSL + "\ngl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}",
       fragmentShader:
         // Where a texel of the shadow map spans several leaves, their share is drawn at random: a fixed threshold
         // turned the cards of the sparse trees into leaves half a metre wide.
         `uniform sampler2D uTreeCard;varying vec2 vTreeUv;varying vec3 vTreeLeaf;
         void main(){
           gl_FragColor=vec4(1.);
-          vec2 tTexel=fwidth(vTreeUv)*${(orchard ? 1024 : 2048) >> half}.;
+          vec2 tTexel=fwidth(vTreeUv)*${1024 >> half}.;
           float tMip=max(0.,log2(max(tTexel.x,tTexel.y))),tCover=texture2D(uTreeCard,vTreeUv).a;
           float tDraw=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
           if(vTreeLeaf.y<.9&&tCover<mix(.4,.05+.9*tDraw,smoothstep(.6,2.2,tMip)))discard;
@@ -374,7 +371,7 @@ export function createBakedTreeSystem({
         }),
         plantModels.trees.then(treeGeometries),
         plantModels.fullTrees?.then(treeGeometries),
-        ...KINDS.map((kind) => (GROWN[kind] ? orchardMaps : foliageCard)(kind, anisotropy, renderer, suffix)),
+        ...KINDS.map((kind) => orchardMaps(kind, anisotropy, renderer, suffix)),
       ]);
       uniforms.uImpostor.value = impostor;
       uniforms.uImpostorSky.value = sky;
@@ -516,9 +513,10 @@ export function createBakedTreeSystem({
       if (!frustum.intersectsSphere(sphere)) return;
       const s = (mega.traits[i * INSTANCE_BYTES] / SPECIES_STEP) | 0;
       const away = d / h;
-      if (near && d < nearRange * size) near.push(s, mega, i, away);
-      if (d > nearRange * size * 0.86 && d < lightRange * size) mid.push(s, mega, i, away);
-      if (d > lightRange * size * 0.86) light.push(s, mega, i, away);
+      const own = size * (TREE_SPECIES[s].reach ?? 1);
+      if (near && d < nearRange * own) near.push(s, mega, i, away);
+      if (d > nearRange * own * 0.86 && d < lightRange * own) mid.push(s, mega, i, away);
+      if (d > lightRange * own * 0.86) light.push(s, mega, i, away);
     }, inView);
     for (const level of levels) level.commit(uniforms.uPixelAngle.value / 2);
   }

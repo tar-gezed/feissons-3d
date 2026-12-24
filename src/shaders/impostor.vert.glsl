@@ -72,10 +72,8 @@ void main() {
   weight = weight * weight;
   weight /= (weight.x + weight.y + weight.z);
   // Bare branches blur when three views are laid over one another: keep to the nearest one, with a short blend.
-  if (GROWN(species)) {
-    vec3 near = weight * weight * weight * weight;
-    weight = near / (near.x + near.y + near.z);
-  }
+  vec3 near = weight * weight * weight * weight;
+  weight = near / (near.x + near.y + near.z);
   vUv0 = frameUv(octDir(cell), eye, p);
   vUv1 = frameUv(octDir(c1), eye, p);
   vUv2 = frameUv(octDir(c2), eye, p);

@@ -11,7 +11,6 @@ vec3 tFlutter = vec3(sin(uTreeTime * 2.7 + position.y * 21. + tBase.x), cos(uTre
 transformed = tAxes * (tPoint * vec3(tW, tH, tW)) + aPlace.xyz;
 transformed += (vec3(tWind.x, 0., tWind.y) * tPoint.y * tPoint.y * .10 + tFlutter * .018) * color.y;
 vec3 tNormal = normalize(tAxes * (normal / vec3(tW, tH, tW)));
-#ifdef TREE_ORCHARD
 // A shoot thinner than a pixel is drawn one pixel wide, and covers only its share of it: it neither breaks up nor twinkles.
 vTreeWood = vec2(color.w, 1.);
 if (color.z > .9) {
@@ -25,7 +24,6 @@ if (color.z > .9) {
   }
 #endif
 }
-#endif
 #ifndef TREE_SHADOW
 vNormal = normalize(normalMatrix * tNormal);
 #endif

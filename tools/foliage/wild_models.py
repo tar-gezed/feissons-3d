@@ -25,25 +25,34 @@ VARIETIES = dict(
     birch=dict(TREE, kind="birch", cells=(0, 8), seed=27, height=12.5, crown=6.2, fork=2.3, stem=7.6, limbs=22, pitch=(30, 58), years=16, reach=0.52, trunk=0.105, sag=24, tip=0.0015, card=0.31, slim=0.50, leaves=8200, hang=-0.55, flat=1.0),
     maple=dict(TREE, kind="maple", cells=(0, 4), seed=11, height=11.5, crown=7.8, fork=2.4, stem=4.8, limbs=12, pitch=(26, 60), years=18, reach=0.58, trunk=0.165, card=0.36, slim=0.72, leaves=6400, hang=-0.10, flat=0.42),
     hazel=dict(kind="maple", cells=(4, 8), form="bush", seed=9, height=3.3, crown=3.3, stems=26, trunk=0.020, tip=0.0016, card=0.27, slim=0.70, leaves=3000, levels=dict(keep=dict(mid=0.5), grow=dict(mid=1.35)), hang=0.0, flat=0.55),
-    pine_a=dict(kind="pine", seed=5, height=10.6, crown=6.0, years=24, shade=0.62, reach=0.42, fade=22, up=0.050, wander=0.075, sag=7, tip=0.0030, pipe=2.25, trunk=0.150,
-                whorl=(4, 6), pitch=(8, 34), clear=0.10, lean=0.05, card=0.200, slim=0.66, pace=0.088, needles=3),
-    pine_b=dict(kind="pine", seed=19, height=8.8, crown=6.2, years=22, shade=0.55, reach=0.44, fade=20, up=0.060, wander=0.105, sag=9, tip=0.0030, pipe=2.25, trunk=0.140,
-                whorl=(3, 5), pitch=(4, 30), clear=0.09, lean=0.14, card=0.200, slim=0.66, pace=0.088, needles=3),
+    pine_a=dict(kind="pine", seed=5, height=10.6, crown=6.0, years=24, shade=0.62, reach=0.42, fade=22, up=0.050, wander=0.075, sag=7, tip=0.0026, pipe=2.50, trunk=0.150,
+                whorl=(4, 6), pitch=(8, 34), clear=0.10, lean=0.05, card=0.21, slim=0.45, pace=0.080, needles=4),
+    pine_b=dict(kind="pine", seed=19, height=8.8, crown=6.2, years=22, shade=0.55, reach=0.44, fade=20, up=0.060, wander=0.105, sag=9, tip=0.0026, pipe=2.50, trunk=0.140,
+                whorl=(3, 5), pitch=(4, 30), clear=0.09, lean=0.14, card=0.21, slim=0.45, pace=0.080, needles=4),
     beech_a=dict(kind="beech", seed=4, height=15.5, crown=8.4, fork=4.4, stem=7.0, limbs=17, pitch=(24, 58), shade=0.23, years=19, reach=0.62, fade=13, lean=0.04, leader=True,
                  acrotony=(2, 4), angle=(38, 62), abort=0.05, up=0.030, wander=0.070, spur=0.0, water=0.0, sag=9, tip=0.0019, pipe=2.15, trunk=0.150, clear=0.17, sway=0.007,
                  card=0.30, slim=0.62, leaves=11500),
     beech_b=dict(kind="beech", seed=12, height=9.0, crown=4.3, fork=2.3, stem=4.6, limbs=13, pitch=(26, 60), shade=0.24, years=13, reach=0.44, fade=11, lean=0.09, leader=True,
                  acrotony=(2, 3), angle=(40, 64), abort=0.06, up=0.030, wander=0.080, spur=0.0, water=0.0, sag=8, tip=0.0018, pipe=2.15, trunk=0.062, clear=0.15, sway=0.016,
                  card=0.27, slim=0.62, leaves=3600),
+    # Norway spruces and larches: `conifer()`. `whorl`: height between two whorls at the top and at the foot; `pitch`: of the
+    # boughs, from the foot to the top; `fall`: how far their side branches hang.
+    spruce_a=dict(kind="spruce", form="conifer", seed=11, height=15.0, crown=7.2, base=0.05, trunk=0.175, tip=0.0022, card=0.42, slim=0.57, whorl=(0.27, 0.40), boughs=(5, 7), pitch=(-22, 38), fall=0.34, power=0.76),
+    spruce_b=dict(kind="spruce", form="conifer", seed=23, height=16.0, crown=5.8, base=0.08, trunk=0.170, tip=0.0022, card=0.42, slim=0.57, whorl=(0.29, 0.42), boughs=(5, 6), pitch=(-32, 34), fall=0.60, power=0.70),
+    spruce_c=dict(kind="spruce", form="conifer", seed=37, height=12.0, crown=7.4, base=0.02, trunk=0.165, tip=0.0022, card=0.42, slim=0.57, whorl=(0.24, 0.37), boughs=(5, 7), pitch=(-14, 42), fall=0.20, power=0.80),
+    larch_a=dict(kind="larch", form="conifer", seed=53, height=15.0, crown=6.2, base=0.10, trunk=0.180, tip=0.0018, card=0.44, slim=0.57, whorl=(0.34, 0.50), boughs=(4, 6), pitch=(-10, 36), fall=0.55, power=0.70),
+    larch_b=dict(kind="larch", form="conifer", seed=67, height=12.0, crown=5.8, base=0.06, trunk=0.165, tip=0.0018, card=0.44, slim=0.57, whorl=(0.30, 0.46), boughs=(4, 6), pitch=(-6, 40), fall=0.45, power=0.74),
     willow=dict(kind="willow", seed=8, height=11.0, crown=10.4, card=0.52, slim=0.215, trunk=0.26, tip=0.0016),
 )
 # Per kind: thinnest wood drawn at each level (the cards carry the last shoots), share of the cards and their growth, roundness
 # of the light on the crown.
 BROAD = dict(least=dict(hero=0.0, near=0.0135, mid=0.028, cast=0.040), keep=dict(hero=1, near=1, mid=0.25, cast=0.12), grow=dict(hero=1, near=1, mid=1.80, cast=2.6), rows=dict(near=2), round=0.50)
+NEEDLES = dict(low=0.52, least=dict(hero=0.0, near=0.0085, mid=0.020, cast=0.030), tol=dict(near=1.3, mid=5.0), keep=dict(hero=1, near=1, mid=0.34, cast=0.15), grow=dict(hero=1, near=1, mid=1.66, cast=2.3), rows=dict(near=2), flat=("mid", "cast"), round=0.45)
 LEVELS = dict(
+    spruce=NEEDLES, larch=dict(NEEDLES, least=dict(hero=0.0, near=0.0060, mid=0.016, cast=0.026)),
     ash=BROAD, birch=dict(BROAD, least=dict(hero=0.0, near=0.0085, mid=0.022, cast=0.035)), maple=BROAD,
-    pine=dict(least=dict(hero=0.0, near=0.0105, mid=0.018, cast=0.022), keep=dict(hero=1, near=1, mid=0.34, cast=0.15), grow=dict(hero=1, near=1, mid=1.62, cast=2.3), round=0.45),
-    beech=dict(least=dict(hero=0.0, near=0.0072, mid=0.018, cast=0.022), keep=dict(hero=1, near=1, mid=0.36, cast=0.16), grow=dict(hero=1, near=1, mid=1.55, cast=2.2), round=0.40),
+    pine=dict(least=dict(hero=0.0, near=0.0075, mid=0.018, cast=0.024), tol=dict(near=1.3, mid=5.0), keep=dict(hero=1, near=0.80, mid=0.26, cast=0.10), grow=dict(hero=1, near=1.10, mid=1.80, cast=2.75), rows=dict(near=2), flat=("mid", "cast"), round=0.45),
+    beech=dict(least=dict(hero=0.0, near=0.0072, mid=0.018, cast=0.022), tol=dict(near=1.3, mid=4.0), rows=dict(near=2), keep=dict(hero=1, near=1, mid=0.36, cast=0.16), grow=dict(hero=1, near=1, mid=1.55, cast=2.2), round=0.40),
     willow=dict(least=dict(hero=0.0, near=0.0050, mid=0.012, cast=0.022), keep=dict(hero=1, near=1, mid=0.42, cast=0.75), grow=dict(hero=1, near=1, mid=1.0, cast=1.0), round=0.40),
 )
 
@@ -172,6 +181,109 @@ def sprays(lines, v, rng):
     face = UP + rng.normal(size=(m, 3)) * v.get("flat", 0.42)
     L = cards(seat[pick], way, face, v["card"] * rng.uniform(0.70, 1.20, m), rng.integers(*v.get("cells", (0, 8)), size=m), rng, rng.uniform(0.05, 0.45, m), rng.normal(0.35, 0.30, m))
     return dict(L, slim=v["slim"])
+
+
+def conifer(v):
+    """Spruce and larch: a straight stem, a whorl of boughs each year and weaker ones between, side branches in a comb on each
+    bough, that hang more or less. The boughs of the foot sag and turn up at their end; the inside of the crown is bare."""
+    rng = np.random.default_rng(v["seed"])
+    H, R, larch = v["height"], v["crown"] / 2, v["kind"] == "larch"
+    small = lambda h: min(v["card"], 0.15 + 0.17 * (H - h))  # shoots of the year at the top, whole side branches below
+    lines, seat, way, face, size, cell, tone = [], [], [], [], [], [], []
+
+    def add(p, r, age, root, depth, parent_r):
+        lines.append(dict(p=p, r=r, age=np.full(len(p), float(age)), spur=False, depth=depth, root=root, own=1, parent_r=parent_r))
+
+    y = np.linspace(0, H * 0.985, 60)
+    lean = rng.normal(size=2) * 0.010 * H
+    axis = lambda h: np.stack([lean[0] * np.sin(h / H * 3), h, lean[1] * np.sin(h / H * 2.4)], -1)
+    girth = lambda h: v["trunk"] * (1 - h / H) ** 0.92 + 0.004
+    add(axis(y), girth(y) * (1 + 0.28 * np.exp(-y / 0.45)), 40, -1, 0, 0)
+
+    def bough(h, az, long, strong):
+        """One branch with its comb. Its shape is that of its age: up at the top of the tree, level, then sagging."""
+        t = h / H
+        n = max(6, int(long / 0.09))
+        s = np.linspace(0, 1, n)
+        pitch = np.radians(np.interp(t, [0, 0.30, 0.70, 0.95], [v["pitch"][0], v["pitch"][0] * 0.45, 10, v["pitch"][1]]) + rng.normal() * 5)
+        sag = np.interp(t, [0, 0.35, 0.8], [0.30, 0.20, 0.03]) * rng.uniform(0.7, 1.3)
+        # Angle along the bough: it leaves level, bends down under its weight, its end turns to the light.
+        a = pitch * (0.55 + 0.45 * s) - sag * np.sin(np.pi * np.clip(s * 1.05, 0, 1)) + (0.55 + 0.5 * sag) * np.clip(s - 0.60, 0, 1) ** 1.3 * (1 if not larch else 0.6)
+        turn = az + np.cumsum(rng.normal(size=n)) * 0.022
+        d = np.stack([np.cos(turn) * np.cos(a), np.sin(a), np.sin(turn) * np.cos(a)], 1)
+        r0 = girth(h)
+        foot = axis(np.array(h)) + d[0] * r0 * 0.5
+        p = foot + np.concatenate([[[0, 0, 0]], np.cumsum(d[:-1] * long / (n - 1), 0)])
+        thick = min(0.0062 * long ** 1.15 + 0.004, r0 * 0.45) * (0.8 + 0.2 * strong)
+        add(p, thick * (1 - s) ** 0.8 + v["tip"], 6, 0, 1, r0)
+        bare = np.interp(t, [0, 0.4, 0.9], [0.30, 0.20, 0.06]) * long
+        reach = lambda u: long * 0.40 * np.clip((u - bare / long) / 0.22, 0.25, 1) * (1 - u) ** 0.62 + 0.10
+        at, side, pace = bare + rng.uniform(0, 0.08), rng.choice((-1, 1)), 0.076 if not larch else 0.080
+        shade = np.interp(t, [0, 0.5], [1, 0.3])
+        while at < long * 0.97:
+            u = at / long
+            i = min(int(u * (n - 1)), n - 2)
+            o, e = p[i] + (p[i + 1] - p[i]) * (u * (n - 1) - i), d[i]
+            flat = norm(np.cross(e, UP))
+            up = np.cross(flat, e)
+            side = -side
+            out = min(reach(u) * min(1, small(o[1]) / v["card"] + 0.25) * rng.uniform(0.70, 1.15), 1.0)
+            open_ = np.radians(rng.uniform(46, 64)) * (1 - 0.30 * u)
+            drop = v["fall"] * rng.uniform(0.5, 1.4) * (0.35 + 0.65 * (1 - t))
+            go = norm(e * np.cos(open_) + flat * side * np.sin(open_) - UP * drop * 0.6 + up * rng.normal() * 0.10)
+            m = max(3, int(out / 0.10) + 2)
+            q = np.linspace(0, 1, m)[:, None]
+            line = o + go * out * q - UP * drop * out * 0.45 * q ** 2
+            add(line, np.linspace(0.0014 + 0.0032 * out, 0.0010, m), 3, 0, 2, thick)
+            # Cards end to end along the side branch, the last one closes it.
+            c = small(o[1])
+            starts = np.arange(max(0.0, out - c * 0.92), -0.01, -c * 0.62)
+            for w, b in enumerate(starts):
+                x = b / max(out, 1e-6)
+                k = min(int(x * (m - 1)), m - 2)
+                seat.append(line[k] + (line[k + 1] - line[k]) * (x * (m - 1) - k)); way.append(norm(line[k + 1] - line[k]))
+                face.append(norm(up + UP * 0.35 + rng.normal(size=3) * 0.26))
+                size.append(min(c, max(out * 1.10, min(c, 0.24))) * rng.uniform(0.90, 1.12))
+                old = rng.random() < 0.55 * shade * (1 - u) * (w + 0.6)
+                cell.append(rng.integers(6, 8) if old else rng.integers(4, 6) if w == 0 and u > 0.45 and rng.random() < 0.7 else rng.integers(0, 4))
+                tone.append(np.clip(0.30 + 0.45 * u + 0.18 * rng.normal(), 0, 1))
+            at += pace * rng.uniform(0.7, 1.35) * (1 + 0.5 * (out > 0.45))
+        # The end of the bough, and shoots on its back that hide the wood from above.
+        for b in list(np.arange(max(bare, 0.05), long - 0.30, 0.17 if not larch else 0.22)) + [max(0.0, long - small(h) * 0.80)]:
+            i = min(int(b / long * (n - 1)), n - 2)
+            seat.append(p[i]); way.append(norm(d[i] + UP * 0.10 + rng.normal(size=3) * 0.12)); face.append(norm(np.cross(np.cross(d[i], UP), d[i]) + rng.normal(size=3) * 0.35))
+            size.append(small(h) * rng.uniform(0.85, 1.05) * min(1, 0.45 + long * 0.6)); cell.append(rng.integers(4, 6) if b > long * 0.5 else rng.integers(0, 4)); tone.append(np.clip(0.45 + 0.2 * rng.normal(), 0, 1))
+
+    h, turn = v["base"] * H, 0.0
+    lop = rng.uniform(0, 6.28)
+    while h < H * 0.972:
+        t = (h / H - v["base"]) / (1 - v["base"])
+        wide = R * (1 - t) ** v["power"] * (0.78 + 0.22 * min(1, t / 0.12)) * rng.uniform(0.88, 1.08)
+        turn += 0.9 + rng.normal() * 0.3
+        many = rng.integers(v["boughs"][0], v["boughs"][1] + 1) - (t > 0.8)
+        for j in range(many):
+            az = turn + 2 * np.pi * j / many + rng.normal() * 0.16
+            long = wide * rng.uniform(0.78, 1.12) * (1 + 0.07 * np.cos(az - lop))
+            if rng.random() < 0.10 * (1 - t):
+                long *= rng.uniform(0.4, 0.7)
+            bough(h + rng.normal() * 0.025, az, max(long, 0.16), 1)
+        gap = np.interp(t, [0, 1], v["whorl"][::-1]) * rng.uniform(0.85, 1.15)
+        # Weaker boughs between two whorls.
+        for _ in range(rng.integers(3, 6) if t < 0.9 else 1):
+            bough(h + gap * rng.uniform(0.25, 0.8), rng.uniform(0, 6.28), max(wide * rng.uniform(0.40, 0.85), 0.14), 0)
+        h += gap
+    # The leader.
+    top = axis(np.array(H * 0.985))
+    for b in (0.78, 0.62, 0.46, 0.30, 0.17):
+        seat.append(top - UP * b); way.append(UP + rng.normal(size=3) * 0.04); face.append(rng.normal(size=3)); size.append(0.19); cell.append(4); tone.append(0.6)
+    seat, way, face = (np.array(x) for x in (seat, way, face))
+    m = len(seat)
+    L = cards(seat, way, face, np.array(size), np.array(cell), rng, rng.uniform(0.15, 0.60, m), rng.normal(0.30, 0.22, m))
+    L["tone"] = np.array(tone)
+    # The light levels keep most of the shoots of the spire, at their size: fewer and larger ones would make it a round head.
+    L["fine"] = np.clip((H * 0.97 - seat[:, 1]) / (0.30 * H), 0.12, 1)
+    P = np.concatenate([l["p"] for l in lines])
+    return dict(v, lines=lines, leaves=dict(L, slim=v["slim"]), width=float(2 * np.percentile(np.hypot(P[:, 0], P[:, 2]), 99) / H), nodes=len(P))
 
 
 def bush(v):
