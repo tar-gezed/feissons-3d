@@ -116,6 +116,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583928"){landmarks.addAboveD89bChalet(resolved);continue;}
     if(fid==="BATIMENT0000000295082921"){landmarks.addStepChalet();continue;}
     if(fid==="BATIMENT0000000216586931"){landmarks.addCouventFountain();continue;}
+    if(landmark==="chapel"){landmarks.addSalette();continue;}
     if(fid==="BATIMENT0000000216583932"){landmarks.addBlockBarn();continue;}
     if(fid==="BATIMENT0000000216583855"){landmarks.addFarmEnd();continue;}
     if(fid==="BATIMENT0000000012689489"){landmarks.addYodineHouse();continue;}
@@ -162,30 +163,26 @@ export async function addBuildings(ctx = null, list = null) {
     const name=lodging==="next"?"yodineNeighbor":lodging;
     const roofProfile=name&&geo.roofProfiles?.[name]?roofProfileShape(geo.roofProfiles[name],...(PROFILE_ROOFS[lodging]??[.54])):null;
     const solar=fid==="BATIMENT0000000216583862";
-    const isChapel=landmark==="chapel",isMairie=landmark==="mairie";
+    const isMairie=landmark==="mairie";
     const isVillardChapel=fid==="BATIMENT0000000334738825";
     const roofMin=reconstructed?.minHeight??Math.min(...ring.map(p=>p[2]));
     const roofTop=reconstructed?.maxHeight??Math.max(...ring.map(p=>p[2]));
-    const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(isVillardChapel?0xf4f2ec:isChapel?0xe8cfc6:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
+    const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(isVillardChapel?0xf4f2ec:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
     const timber=color(facade?.wood||street?.wood||evidence?.wood||timberColors[Math.floor(random()*timberColors.length)]);
     const stone=color(facade?.stone||street?.stone||0xb1a18f).multiplyScalar(facade?.stone||street?.stone?1:.84+random()*.24);
     // The village rubble is grey gneiss and schist: keep each tint's value but take 60 % of its
     // beige cast out, which the warm evening light would otherwise push to tan (Street View 2024).
     {const l=(stone.r+stone.g+stone.b)/3;stone.r=mix(stone.r,l,.6);stone.g=mix(stone.g,l,.6);stone.b=mix(stone.b,l*1.02,.6);}
     const isBarn=facade?.balcony?false:evidence?Boolean(evidence.simple):style===1||random()<.14;
-    const oldWall=street?.masonry??(evidence?Boolean(evidence.stone):close&&!isChapel&&!isMairie&&!isVillardChapel&&random()<.35);
-    const woodUpper=facade?.wood?true:street?Boolean(street.wood):evidence?Boolean(evidence.wood):!isChapel&&!isMairie&&!isVillardChapel&&(isBarn||random()<.70);
+    const oldWall=street?.masonry??(evidence?Boolean(evidence.stone):close&&!isMairie&&!isVillardChapel&&random()<.35);
+    const woodUpper=facade?.wood?true:street?Boolean(street.wood):evidence?Boolean(evidence.wood):!isMairie&&!isVillardChapel&&(isBarn||random()<.70);
     const roofColor=pcrsRoofTint[fid]!=null?color(pcrsRoofTint[fid]):reconstructed?.color!=null?color(reconstructed.color):street?.roof?color(street.roof):evidence?color(evidence.roof):new T.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,T.SRGBColorSpace);
-    const metal=isMairie||(!isChapel&&random()<.72);
+    const metal=isMairie||random()<.72;
     const roofType=pcrsRoofMaterial[fid]??reconstructed?.material??street?.roofType??(street?.rust||evidence?.rust?"rustedZinc":street||evidence||metal||solar?"zinc":"slate");
     const edges=[];
     const verandas=facade?.balcony??(evidence?Boolean(evidence.balcony):close&&!isBarn&&!landmark&&!isVillardChapel&&random()<.58);
-    const eaveBoards=(woodUpper||metal||isChapel)&&street?.number!==40&&street?.number!==27&&street?.number!==46&&street?.number!==54&&street?.number!==89&&street?.number!==93&&!street?.plainRoof;
-    const chapelHeight=(u,v)=>239.953-.47249*Math.max(0,-.0543-u)-.48302*Math.max(0,u+.0543)-.00277*v;
-    const chapelAt=(u,v,h=chapelHeight(u,v))=>[-45.28+.892*u+.453*v,h,-525.39-.453*u+.892*v];
-    const chapelRing=[[-1.86,.49],[-.0543,.49],[1.85,.49],[1.85,5.73],[-.0543,5.73],[-1.86,5.73]]
-      .map(([u,v])=>{const [x,y,z]=chapelAt(u,v);return [x,z,y-.11];});
-    const wallRings=reconstructed?(reconstructed.rings??rings):isChapel?[chapelRing]:roofProfile?[roofProfile.ring]:scan?.wallRing?[scan.wallRing]:rings;
+    const eaveBoards=(woodUpper||metal)&&street?.number!==40&&street?.number!==27&&street?.number!==46&&street?.number!==54&&street?.number!==89&&street?.number!==93&&!street?.plainRoof;
+    const wallRings=reconstructed?(reconstructed.rings??rings):roofProfile?[roofProfile.ring]:scan?.wallRing?[scan.wallRing]:rings;
     // 162 (covered terrace) and 163 (loggia) of chalet 120 are open structures built in its branch.
     const openStructure=fid==="BATIMENT0000000216583856"||fid==="BATIMENT0000000216583859";
     for(const [j,r] of openStructure?[]:wallRings.entries()){
@@ -195,7 +192,6 @@ export async function addBuildings(ctx = null, list = null) {
         const a=r[i],b=r[(i+1)%r.length];
         if(Math.hypot(a[0]-b[0],a[1]-b[1])<.035)continue;
         const e=segment(a,b,orientation);
-        const chapelMasonry=isChapel&&(e.normal[0]*.453+e.normal[1]*.892<.80);
         if(j===0)edges.push(e);
         if(j===0&&(drawnApart[street?.number]?.includes(i)||street?.number===111&&e.normal[0]>.78&&e.normal[1]>.28))continue;
         if(j===0&&fid===STONE_PORCH_HOUSE&&i===6){
@@ -340,7 +336,7 @@ export async function addBuildings(ctx = null, list = null) {
               facadePanel(e,"timber",x0,x1,splitA,splitB,ta,tb,timber,0,street?.horizontal);
             }
           }else{
-            facadePanel(e,chapelMasonry?"stone":lowerMaterial,x0,x1,lowA,lowB,ta,tb,chapelMasonry?stone:lowerColor);
+            facadePanel(e,lowerMaterial,x0,x1,lowA,lowB,ta,tb,lowerColor);
           }
           if(street?.number===120&&(i===8||i===9)){
             const inEdge=segment(e.b,e.a,orientation);
@@ -390,16 +386,6 @@ export async function addBuildings(ctx = null, list = null) {
               const b0=[bx0,ground(bx0,bz0)+.08,bz0],b1=[bx1,ground(bx1,bz1)+.08,bz1];
               topTri(batches.paint,f0,f1,b1,dark);
               topTri(batches.paint,f0,b1,b0,dark);
-            }
-          }
-        }
-        if(close&&eaveBoards&&e.len>1.1){
-          // Church: no rafter stubs; they stood out of the wall top under the soffit (owner's rule on hooks).
-          if(isChapel){
-            const count=Math.floor(e.len/.89);
-            for(let n=0;n<=count;n++){
-              const f=(n+.25)/(count+1),h=mix(upperA,upperB,f)-.105;
-              beam("timber",e.at(e.len*f,h,-.12),e.at(e.len*f,h,.47),.105,0x80684d);
             }
           }
         }
@@ -465,7 +451,7 @@ export async function addBuildings(ctx = null, list = null) {
       }
     }
     const fall=[-axis[1],axis[0]];
-    const overhang=close?(street?.overhang??(isVillardChapel?.63:isChapel?.43:isMairie?.16:.38)):.03;
+    const overhang=close?(street?.overhang??(isVillardChapel?.63:isMairie?.16:.38)):.03;
     const roofUv=(p)=>[(p[0]*axis[0]+p[2]*axis[1])*.28,(p[0]*fall[0]+p[2]*fall[1])*.25+p[1]*.14];
     const expand=(x,z,y)=>{
       const r=Math.hypot(x-center[0],z-center[1]);
@@ -474,24 +460,6 @@ export async function addBuildings(ctx = null, list = null) {
     };
     if(isVillardChapel){
       // Its separate eaves and open bell gable are built in finishSaintJoseph.
-    }else if(isChapel){
-      const material=batches.slate,shade=color(0x777b7d),oak=color(0xb99370);
-      for(const [u0,u1] of [[-2.70,-.0543],[-.0543,2.82]]){
-        const v0=-.15,v1=6.49, a=chapelAt(u0,v0),b=chapelAt(u1,v0),c=chapelAt(u1,v1),d=chapelAt(u0,v1);
-        topTri(material,a,b,c,shade,[[0,0],[1,0],[1,2]]);
-        topTri(material,a,c,d,shade,[[0,0],[1,2],[0,2]]);
-        const under=(u,v)=>chapelAt(u,v,chapelHeight(u,v)-.085);
-        bottomTri(batches.timber,under(u0,v0),under(u1,v0),under(u1,v1),oak,[[0,0],[1,0],[1,2]]);
-        bottomTri(batches.timber,under(u0,v0),under(u1,v1),under(u0,v1),oak,[[0,0],[1,2],[0,2]]);
-        for(const v of [v0,v1]){
-          beam("zinc",chapelAt(u0,v,chapelHeight(u0,v)-.036),chapelAt(u1,v,chapelHeight(u1,v)-.036),.105,0x939b9e);
-          for(let i=1;i<=5;i++){
-            const u=mix(u0,u1,i/6),inner=v<0?.79:5.55;
-            beam("timber",chapelAt(u,v,chapelHeight(u,v)-.16),chapelAt(u,inner,chapelHeight(u,inner)-.16),.090,0x947150);
-          }
-        }
-      }
-      for(const u of [-2.70,2.82])beam("zinc",chapelAt(u,-.14,chapelHeight(u,-.14)-.09),chapelAt(u,6.49,chapelHeight(u,6.49)-.09),.07,0x9ba09c,true);
     }else if(reconstructed){
       const fascia=street?.fascia?color(street.fascia):roofColor;
       reconstructed.pcrsTint=pcrsRoofTint[fid]!=null;

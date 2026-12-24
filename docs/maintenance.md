@@ -76,7 +76,8 @@ A house whose photographs differ too much from `streetFacadesData.js` gets its o
 2. **Draw.** `planSides(at, { across, along })` gives `south/north/east/west(v)`, each with `panel(material, a, b, low, high, shade, holes, cuts)` and `put()`. `low` and `high` may be functions; they are only read at the ends and at `cuts`. A `solid` hole has no back: draw the door, the glazing or a rear wall, or one sees through the house.
 3. **Wire it.** In `builder.js`: `if (fid === …) { landmarks.addX(); continue; }`; then delete the old entry, its `case`, its insets and its roof tints. Buildings unknown to the IGN go in `addWayside()`.
 4. **Ground.** Edits and fine patches are spread into `terrainMath.js`. The box of a patch sits on lines of 2 m, never on the edge of a survey grid nor over another patch. A later edit wins; `feather: 0` switches an edit off (use `0.01`).
-5. **Check** as above, bake, then `python tools/foliage/survey_canopy.py` when a building or a yard is new.
+5. **A painted wall** (fresco, lettering, measured stones) gets one sheet drawn by a script from measures, never a photograph: `python scripts/bake_salette.py [preview folder]` paints the front, the side and the foot paths of the chapel of La Salette; `PAINTED` in `src/world/salette.js` holds the plan of its sheet, read by `pierceWall()` through the material `fresco`. Save normals at quality 100: below, their blocks show on smooth lime.
+6. **Check** as above, bake, then `python tools/foliage/survey_canopy.py` when a building or a yard is new.
 
 Traps met on the way:
 

@@ -6,7 +6,7 @@ const GAP_MIN = 0.08, GAP_MAX = 1.6; // higher edges belong to jetties, passages
 const BURIED = 0.16;
 const REACH = 450; // the visited village; the hamlets across the valley are seen from kilometres away
 const OFFSETS = [0, 0.1, -0.1, 0.2, -0.2]; // a piece as thick as a wall may stand a little in front or behind
-const walls = new Set(["plaster", "aged", "limed", "roughcast", "stone", "masonry", "block", "boards", "homePlaster"]);
+const walls = new Set(["plaster", "aged", "limed", "roughcast", "stone", "masonry", "block", "boards", "homePlaster", "fresco"]);
 const cellKey = (x, y, z) => ((x + 4096) * 1024 + (y + 512)) * 8192 + z + 4096;
 
 /** Squared distance from a point to the triangle (a, b, c), corners given as offsets in `pos`. */

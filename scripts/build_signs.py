@@ -854,6 +854,23 @@ def _(pen):
     pen.text(0.37, 0.155, "À CUPULES", "arialbold", 0.068, "#211f19", track=0.003, fit=0.36)
 
 
+@board("salettePost", 0.55, 0.235, 640)
+def _(pen):
+    pen.grain("#553b2a", 11, 0.2)
+    pen.shape([(0.095, 0.062), (0.147, 0.12), (0.095, 0.178), (0.043, 0.12)], "#c0645a")
+    for k, words in enumerate(("CHAPELLE", "N.D. DE LA", "SALETTE")):
+        pen.text(0.355, 0.055 + k * 0.064, words, "arialbold", 0.052, "#1d1713", track=0.004)
+
+
+@board("saletteInfo", 0.32, 0.215, 760)
+def _(pen):
+    pen.fill("#d6d5cf")
+    pen.text(0.16, 0.036, "CHAPELLE NOTRE-DAME DE LA SALETTE", "bold", 0.0135, "#2d3a33", fit=0.29)
+    for k, words in enumerate(("Bâtie en 1779 à l'entrée de Pré Benoît,", "réparée en 1875, puis restaurée en 2016", "par les bénévoles de la commune.")):
+        pen.text(0.16, 0.075 + k * 0.022, words, "medium", 0.0125, "#3a3f3c", fit=0.28)
+    pen.box(0, 0.203, 0.32, 0.012, "#4d9a63")
+
+
 @board("lePariou", 0.6, 0.16, 520)
 def _(pen):
     pen.grain("#a9683d", 12, 0.12)

@@ -1,5 +1,5 @@
 import { color, mix } from "../../core/utils.js";
-import { archFace, ball, beam, bottomTri, box, facadePanel, faceToward, fixtureBox, flowerBox, groundPolygon, profile, topTri } from "../primitives.js";
+import { archFace, ball, beam, bottomTri, facadePanel, faceToward, fixtureBox, profile, topTri } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { getBuildingContext } from "../context.js";
 
@@ -176,34 +176,8 @@ export function finishSaintJoseph(e, m, y, roofTop, ctx = null) {
   }
 }
 
-export function addChapels(p, hamlet, ctx = null) {
-  const { batches, ground } = getBuildingContext(ctx);
-  if (p) {
-    const e = faceToward(p, [0.453, 0.892]);
-    const mid = e.len * 0.51;
-    const point = e.at(mid, 0, 0.18);
-    const y = ground(point[0], point[2]) + 0.07;
-    fixtureBox(e, "timber", mid, y + 0.98, 0.13, 0.86, 1.92, 0.11, 0x98755d);
-    fixtureBox(e, "stone", mid, y + 0.023, 0.27, 1.06, 0.075, 0.44, 0xc8baa7);
-    for (const side of [-1, 1]) {
-      const w = mid + side * 0.9;
-      fixtureBox(e, "stone", w, y + 1.15, 0.065, 0.53, 0.7, 0.14, 0xd4a990);
-      fixtureBox(e, "glass", w, y + 1.17, 0.143, 0.39, 0.55, 0.038, 0x424445);
-      fixtureBox(e, "timber", w, y + 0.145, 0.48, 0.47, 0.21, 0.33, 0x83644b);
-      flowerBox(e, w, y + 0.19, 0.48, 0.42, undefined, { box: null });
-    }
-    archFace(e, mid, y + 2.15, 0.34, 0.65, "timber", 0xc49e8a, 0.13);
-    for (const h of [y + 2.62, y + 2.71]) beam("paint", e.at(0.04, h, 0.084), e.at(e.len - 0.04, h, 0.084), 0.022, 0xa06d5c);
-    for (const side of [-1, 1]) {
-      beam("paint", e.at(mid, y + 3.36, 0.08), e.at(mid + side * (e.len * 0.5 - 0.06), y + 2.7, 0.08), 0.034, 0xa06d5c);
-    }
-    const gravel = [e.at(0.02, 0, 0.11), e.at(e.len - 0.02, 0, 0.11), e.at(e.len + 0.59, 0, 2.28), e.at(-0.77, 0, 2.06)].map(([x, , z]) => [x, z]);
-    groundPolygon(gravel, batches.stone, color(0xc2bdb1), 0.024);
-    const marker = e.at(0.06, 0, 1.43);
-    const markerY = ground(marker[0], marker[2]);
-    box("timber", marker[0], markerY + 0.66, marker[2], 0.093, 1.31, 0.1, e.yaw, 0x7d6146);
-    box("timber", marker[0], markerY + 1.1, marker[2], 0.52, 0.15, 0.052, e.yaw, 0x8e745b);
-  }
+export function addChapels(hamlet, ctx = null) {
+  const { ground } = getBuildingContext(ctx);
   if (hamlet) {
     const e = faceToward(hamlet, [0.21, 0.98]);
     const m = e.len * 0.409;

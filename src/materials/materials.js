@@ -7,6 +7,7 @@ import { foliageCard } from "../foliage/foliageCards.js";
 import { groundLayersUniform, loadDecodedTexture } from "../core/textureArray.js";
 import { patchShaderSource } from "../core/threeCompat.js";
 import { sunDirection } from "../world/grids.js";
+import { PAINTED } from "../world/salette.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
@@ -818,10 +819,24 @@ reflectedLight.directDiffuse+=directionalLights[0].color*alpineSunShadow*diffuse
     }
   );
 
+/** Painted front and rubble sides of the chapel of La Salette (scripts/bake_salette.py), read by the place on the wall. */
+async function paintedChapel(anisotropy, renderer) {
+  const light = quality.groundLayers ? {} : { resizeWidth: 1770, resizeHeight: 980 };
+  const [map, normalMap] = await Promise.all([loadDecodedTexture("assets/textures/salette_albedo.webp", light), loadDecodedTexture("assets/textures/salette_normal.webp")]);
+  map.colorSpace = T.SRGBColorSpace;
+  for (const texture of [map, normalMap]) {
+    // facadePanel() writes 0.44 u and 0.39 y.
+    texture.repeat.set(1 / (0.44 * PAINTED.wide), 1 / (0.39 * PAINTED.high));
+    texture.offset.set(0, -PAINTED.foot / PAINTED.high);
+    texture.anisotropy = anisotropy(8);
+    renderer?.initTexture(texture);
+  }
+  return physical({ map, normalMap, roughness: 0.94, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, { ...paintedSurface(), key: "painted chapel" });
+}
+
 export async function materials({ anisotropy, groundDetail, roadDetailUniforms, renderer = null }) {
-  const maps = Object.fromEntries(
-    await Promise.all(ALBEDO_TYPES.map((n) => loadMaterialTextures(n, anisotropy, renderer)))
-  );
+  const [painted, ...loaded] = await Promise.all([paintedChapel(anisotropy, renderer), ...ALBEDO_TYPES.map((n) => loadMaterialTextures(n, anisotropy, renderer))]);
+  const maps = Object.fromEntries(loaded);
   const mapped = (key, base = 0xffffff, nScale = 0.85, roughness = 1.0, metalness = 0, kind = "mineral") =>
     physical({
       color: base,
@@ -956,6 +971,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     ...(leaves && { leafCards: leafMaterial(leaves) }),
     plaster: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "plaster"),
     stone: mapped("stone", 0xffffff, 1.0, 1.0, 0, quality.groundLayers ? "dressed" : "mineral"),
+    fresco: painted,
     ...(quality.groundLayers && {
       aged: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "aged"),
       limed: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "limed"),

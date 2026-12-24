@@ -8,7 +8,7 @@ const COVER_AREA = 0.12; // smaller faces (boards, frames, stones) never replace
 const FACE_AREA = 0.015;
 const opaque = new Set([
   "plaster", "aged", "limed", "roughcast", "stone", "masonry", "block", "rock", "timber", "boards", "paint", "iron",
-  "zinc", "slate", "rustedZinc", "streakedZinc", "tiles", "homeTimber", "homePlaster",
+  "zinc", "slate", "rustedZinc", "streakedZinc", "tiles", "homeTimber", "homePlaster", "fresco",
 ]);
 
 const cellKey = (x, y, z) => ((x + 4096) * 1024 + (y + 512)) * 8192 + z + 4096;

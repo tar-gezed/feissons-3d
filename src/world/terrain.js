@@ -16,6 +16,7 @@ import {
   assetUrl,
   terrainGrids,
   detailAreas,
+  nestedGrids,
   villageSurfaceBox,
 } from "./grids.js";
 import { loadImage } from "./fetchBinary.js";
@@ -776,7 +777,6 @@ export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAre
   const mid = grids.get("mid");
   const core = grids.get("core");
   const housePatch = grids.get("home");
-  const crossPatch = grids.get("crossDetail");
   const patches = areas.map((k) => grids.get(k));
 
   const jobs = [];
@@ -818,7 +818,7 @@ export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAre
   for (const key of areas) {
     const p = grids.get(key);
     const step = key === "village" ? 2 : key === "stone" || key === "cross" ? 0.5 : 1;
-    const nested = key === "village" ? housePatch : key === "cross" ? crossPatch : null;
+    const nested = key === "village" ? housePatch : grids.get(nestedGrids[key]);
     const holes = nested ? [nested.box] : [];
     // Keep Stage 1 village unholed for roadside patches; Stage 2 swaps to holed village + roadside meshes.
     const tag = key === "village" ? "swappable" : null;
@@ -836,16 +836,8 @@ export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAre
       tag: "swappable",
     });
   }
-  if (crossPatch) {
-    jobs.push({
-      id: nextId(),
-      kind: "mesh",
-      box: crossPatch.box,
-      steps: 0.2,
-      sampler: "ground",
-      holes: [],
-      options: {},
-    });
+  for (const fine of areas.map((key) => grids.get(nestedGrids[key]))) {
+    if (fine) jobs.push({ id: nextId(), kind: "mesh", box: fine.box, steps: 0.2, sampler: "ground", holes: [], options: {} });
   }
   return jobs;
 }

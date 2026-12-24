@@ -245,7 +245,7 @@ function logBench(x, z, yaw, length = 2.4) {
 }
 
 /** Table of thick boards and its two benches in one frame. */
-function table(x, z, yaw) {
+export function picnicTable(x, z, yaw) {
   const { ground } = getBuildingContext(), y = ground(x, z), wood = 0x9b968c, c = Math.cos(yaw), s = -Math.sin(yaw), p = (t, d) => [x + c * t - s * d, z + s * t + c * d];
   const board = (d, h, w, k) => { const [bx, bz] = p(0, d); box("timber", bx, y + h, bz, 2.0, 0.045, w, yaw, color(wood).multiplyScalar(jitter(k, 0.2))); };
   for (let k = 0; k < 5; k++) board(-0.3 + k * 0.15, 0.74, 0.14, k);
@@ -275,8 +275,8 @@ function lanes() {
   logBench(260.85, 48.75, 0.4);
   logBench(295.0, 71.75, -0.82, 2.3);
   logBench(244.5, 25.05, -0.66, 2.7);
-  table(252.1, 48.3, -0.94);
-  table(254.3, 47.0, -0.94);
+  picnicTable(252.1, 48.3, -0.94);
+  picnicTable(254.3, 47.0, -0.94);
 
   // Bays of the car park; the cross-strokes on the side of the road are worn away on the first ones.
   const line = (a, b, w = 0.05) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(-(b[1] - a[1]) / l) * w, ((b[0] - a[0]) / l) * w]; groundPolygon([[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]], batches.paint, color(0xb5b4ad), 0.012); };

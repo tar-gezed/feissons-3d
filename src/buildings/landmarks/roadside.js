@@ -352,7 +352,7 @@ export function addVillardBendFixtures(ctx = null) {
 export function addFixtures(sites, ctx = null) {
   const { geo, ground, batches } = ctx ? bindBuildings(ctx) : getBuildingContext();
   addChurchYard();
-  addChapels(sites.get("chapel"), sites.get("villardChapel"), ctx);
+  addChapels(sites.get("villardChapel"), ctx);
   addCivicCampus(ctx);
   addVillageHall(ctx);
   addWayside();

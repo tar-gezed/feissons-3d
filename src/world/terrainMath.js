@@ -37,6 +37,7 @@ import { virageBasinEdits, virageBasinPatches } from "./virageBasin.js";
 import { roadFountainEdits } from "./roadFountain.js";
 import { logShedEdits } from "./logShedYard.js";
 import { rockWallEdits } from "./rockWall.js";
+import { SALETTE_GRID, saletteEdits } from "./salette.js";
 
 export const clamp = (value, lower = 0, upper = 1) => Math.min(upper, Math.max(lower, value));
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -135,6 +136,8 @@ export function sampleGrid(grid, x, z) {
 }
 
 export const detailAreas = ["village", "cross", "stone", "chapel"];
+/** Areas with a finer grid in their middle, drawn every 20 cm. */
+export const nestedGrids = { cross: "crossDetail", chapel: "chapelDetail" };
 
 export function edgeSmoothing(inner, spacing, x, z, sample, outerSample) {
   const edge = edgeDist(inner, x, z);
@@ -297,10 +300,9 @@ export function surveyGround(x, z) {
       }
     }
   }
-  const cross = terrainGrids.get("crossDetail");
-  if (cross && inBox(cross.box, x, z)) {
-    const broad = terrainGrids.get("cross");
-    if (broad) return mix(sampleGrid(broad, x, z), sampleGrid(cross, x, z), smooth(0, 1.2, edgeDist(cross.box, x, z)));
+  for (const key in nestedGrids) {
+    const fine = terrainGrids.get(nestedGrids[key]), broad = terrainGrids.get(key);
+    if (fine && broad && inBox(fine.box, x, z)) return mix(sampleGrid(broad, x, z), sampleGrid(fine, x, z), smooth(0, 1.2, edgeDist(fine.box, x, z)));
   }
   const home = terrainGrids.get("home");
   if (home && inBox(home.box, x, z)) return villageGround(x, z);
@@ -321,6 +323,7 @@ export function surveyGround(x, z) {
 }
 
 export const terrainEdits = [
+  ...saletteEdits,
   ...rockWallEdits,
   ...carParkEdits,
   ...logShedEdits,
@@ -498,6 +501,12 @@ export function addFineTerrainPatches(geo) {
     added.push([key, { box, w, h, heights, fine: cell }]);
   }
   for (const [key, grid] of added) terrainGrids.set(key, grid);
+  const [name, around, [x0, z0, x1, z1], cell] = SALETTE_GRID, w = Math.round((x1 - x0) / cell) + 1, h = Math.round((z1 - z0) / cell) + 1;
+  const broad = terrainGrids.get(around);
+  if (broad && !terrainGrids.has(name)) {
+    const heights = Float32Array.from({ length: w * h }, (_, k) => sampleGrid(broad, x0 + (k % w) * cell, z0 + Math.floor(k / w) * cell));
+    terrainGrids.set(name, { box: [x0, z0, x1, z1], w, h, heights });
+  }
   // First in the list: they win over the grid around them.
   geo.roadsideTerrain = [...added.map(([key]) => key), ...(geo.roadsideTerrain || [])];
   setGridContext(geo);

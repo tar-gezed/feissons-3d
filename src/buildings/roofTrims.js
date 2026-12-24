@@ -12,7 +12,7 @@ const CHIMNEY = 1.6;   // widest stack
 const REACH = 0.6;     // a wall stops at most this far under the roof it carries
 const CELL = 1;
 const coverings = new Set(["zinc", "slate", "tiles", "rustedZinc", "streakedZinc", "copperShingles"]);
-const walls = new Set(["plaster", "aged", "limed", "roughcast", "masonry", "block", "stone", "homePlaster"]);
+const walls = new Set(["plaster", "aged", "limed", "roughcast", "masonry", "block", "stone", "homePlaster", "fresco"]);
 const wood = new Set(["timber", "boards", "homeTimber"]);
 
 const cellKey = (x, z) => (x + 4096) * 8192 + z + 4096;
