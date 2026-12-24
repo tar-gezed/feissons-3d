@@ -113,11 +113,13 @@ After adding, moving or removing a basin, or changing what stands around one:
 2. look at it from three sides, one low against the light, one from above: the bottom shows, the rings are centred on the jet, no blue sheet, no line across the water;
 3. compare it with the other basins side by side, on pc-high and on a phone profile.
 
-On the desktop profiles with `groundLayers`, the windows and the basins mirror small views taken in front of them once and for all: `assets/textures/pane_views.webp` (about 640 views of 128 x 64) and `assets/data/pane-views.json` (their places). Phones and light computers download nothing of it.
+On the desktop profiles with `groundLayers`, the windows and the basins mirror small views taken in front of them once and for all: `assets/textures/pane_views.webp` (about 660 views: 256 x 128 in front of the 250 large panes and basins, more than 2 m², 128 x 64 for the others) and `assets/data/pane-views.json` (their places). Phones and light computers download nothing of it.
 
-- Take them again after a change that shows from the windows (building, tree, ground, sun): `npm run build && python scripts/bake_pane_views.py && npm run build`, about a minute. Old views are not wrong, only old: a pane without a view in front of it mirrors the sky and the mountains.
+- Take them again after a change that shows from the windows (building, tree, ground, sun): `npm run build && python scripts/bake_pane_views.py && npm run build`, about two and a half minutes. Always **last**, after the shade: the views show the shaded walls. Old views are not wrong, only old: a pane without a view in front of it mirrors the sky and the mountains.
+- The views are taken with the profile pc-ultra, each image 1024 pixels wide before it is reduced. `recordViews()` sets the levels of the trees, the grass and the shadow maps for each pane, as the loop does for the camera of a visitor: without that the trees were those of the starting camera, dark blurs, and the ground had no grass.
+- What stands behind a pane (`roomFragment`) takes little of the sun: a dark room lit like a wall showed the shadow of the eaves as a line across the glass, and a brown band under it. The curtains keep the full light.
 - Files: `src/bake/recordViews.js` (views, in the page), `src/world/paneViews.js` (loading, choice of a view per face, shader), `mirrorLightsEnd` and `basinWater` in `src/materials/materials.js`.
-- Cost, measured on and off in turn in one page at 2560 x 1440 (RTX 4060 Ti): 0 to 0.04 ms per frame, a pane filling the screen included; 2 MB to download (the distance channel is stored without loss: its steps drew lines on the water), 21 MB of video memory. Views of 192 x 96 took 48 MB and looked the same: do not enlarge them.
+- Cost, measured on and off in turn in one page at 2560 x 1440 (RTX 4060 Ti): 0 to 0.04 ms per frame, a pane filling the screen included; 3.8 MB to download (the distance channel is stored without loss: its steps drew lines on the water), 47 MB of video memory. The small views stay small: enlarged, they looked the same behind a window of one metre.
 
 ## Photographs over LiDAR — the ground follows what is seen
 

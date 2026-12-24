@@ -507,7 +507,7 @@ async function init() {
     if (debug) console.info(`[pane views] ${mirrored} faces`);
     if (viewsLive) {
       const { recordViews: take } = await import("./bake/recordViews.js"), panes = builtEntries.filter(({ key }) => MIRRORS.includes(key));
-      recordViews = () => take({ entries: panes, renderer, scene, sky, lighting });
+      recordViews = () => take({ entries: panes, renderer, scene, sky, lighting, trees: treeSystem, grass: window.alpine.grass });
     }
     for (const { key, batch, geometry } of builtEntries) {
       await slice();

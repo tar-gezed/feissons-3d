@@ -6,7 +6,18 @@ import { assetUrl, fetchJson } from "./grids.js";
 import { loadImage } from "./fetchBinary.js";
 
 export const VIEW_TILE = [128, 64];
-export const VIEW_COLUMNS = 21;
+export const VIEW_COLUMNS = 22;
+/** Large panes and basins have a view twice as wide and high, as four tiles: they come first, two rows of tiles at a time. */
+const WIDE_CODE = 4096;
+/** Directions that a view covers, along the pane and up it, as sines. */
+export const viewRange = (level, wide) => (level ? [[-0.985, -0.985], [0.985, 0.985]] : wide ? [[-0.985, -0.93], [0.985, 0.93]] : [[-0.985, -0.6], [0.985, 0.8]]);
+const wideRows = (views) => 2 * Math.ceil(views.filter((v) => v[6]).length / (VIEW_COLUMNS / 2));
+export const viewRows = (views) => wideRows(views) + Math.ceil(views.filter((v) => !v[6]).length / VIEW_COLUMNS);
+/** Place of each view in the image: its number among the large ones, or its tile. */
+export function viewCells(views) {
+  const first = wideRows(views) * VIEW_COLUMNS, count = [0, 0];
+  return views.map((v) => (v[6] ? { wide: true, cell: count[1]++ } : { wide: false, cell: first + count[0]++ }));
+}
 const REACH = 6, OFF_PLANE = 0.6;
 export const MIRRORS = ["glass", "homeGlass", "basin"];
 
@@ -14,15 +25,18 @@ export const viewUniforms = { uViews: { value: null }, uViewGrid: { value: new T
 export const viewVertex = "attribute vec4 aView;varying vec4 vView;\n";
 export const viewTransform = "vView=aView;";
 
+const glsl = (pair) => `vec2(${pair.map((v) => v.toFixed(3)).join()})`;
 /** `viewSeen(R, N)`: light and closeness seen from this point of the pane in the direction R. */
 export const viewGLSL = `
 uniform sampler2D uViews;uniform vec2 uViewGrid;varying vec4 vView;
 const vec2 vTile=vec2(${VIEW_TILE.map((v) => v.toFixed(1)).join()});
 vec4 viewAt(vec3 L,bool level){
-  vec2 low=level?vec2(-.985):vec2(-.985,-.5),high=level?vec2(.985):vec2(.985,.77);
-  vec2 q=clamp((L.xy-low)/(high-low),.5/vTile,1.-.5/vTile);
-  float i=floor(-vView.w-.5);
-  return texture2D(uViews,(vec2(mod(i,uViewGrid.x),floor(i/uViewGrid.x))+q)/uViewGrid);
+  float i=floor(-vView.w-.5);bool wide=i>${WIDE_CODE - 1}.5;
+  vec2 grid=uViewGrid,low=${glsl(viewRange(false, false)[0])},high=${glsl(viewRange(false, false)[1])},texel=.5/vTile;
+  if(wide){i-=${WIDE_CODE}.;grid*=.5;texel*=.5;low=${glsl(viewRange(false, true)[0])};high=${glsl(viewRange(false, true)[1])};}
+  if(level){low=${glsl(viewRange(true)[0])};high=${glsl(viewRange(true)[1])};}
+  vec2 q=clamp((L.xy-low)/(high-low),texel,1.-texel);
+  return texture2D(uViews,(vec2(mod(i,grid.x),floor(i/grid.x))+q)/grid);
 }
 vec4 viewSeen(vec3 R,vec3 N){
   bool level=N.y>.7;
@@ -47,17 +61,18 @@ export async function loadPaneViews() {
     tex.generateMipmaps = false;
     tex.needsUpdate = true;
     viewUniforms.uViews.value = tex;
-    viewUniforms.uViewGrid.value.set(VIEW_COLUMNS, Math.ceil(views.length / VIEW_COLUMNS));
+    viewUniforms.uViewGrid.value.set(VIEW_COLUMNS, viewRows(views));
     return views;
   } catch {
     return null; // the panes go on mirroring the sky and the mountains
   }
 }
 
-/** Gives each face of the panes the view taken in front of it: offset from its centre, and -1 - its number. */
+/** Gives each face of the panes the view taken in front of it: offset from its centre, and -1 - its place in the image. */
 export function assignPaneViews(entries, views) {
   if (!views) return 0;
   let count = 0;
+  const code = viewCells(views).map(({ wide, cell }) => -1 - cell - (wide ? WIDE_CODE : 0));
   for (const { key, geometry } of entries) {
     if (!MIRRORS.includes(key)) continue;
     const p = geometry.attributes.position.array, n = geometry.attributes.normal.array, ix = geometry.index.array;
@@ -82,7 +97,7 @@ export function assignPaneViews(entries, views) {
       for (const v of corners) {
         if (chosen[v] > -2) continue;
         chosen[v] = best;
-        if (best >= 0) mark.set([p[v * 3] - views[best][0], p[v * 3 + 1] - views[best][1], p[v * 3 + 2] - views[best][2], -1 - best], v * 4);
+        if (best >= 0) mark.set([p[v * 3] - views[best][0], p[v * 3 + 1] - views[best][1], p[v * 3 + 2] - views[best][2], code[best]], v * 4);
       }
     }
     geometry.setAttribute("aView", new T.BufferAttribute(mark, 4));

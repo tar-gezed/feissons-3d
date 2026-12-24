@@ -3,7 +3,7 @@ assets/textures/pane_views.webp and assets/data/pane-views.json (src/bake/record
 
     npm run build && python scripts/bake_pane_views.py && npm run build
 
-Run it after a change that shows from the windows: a building, a tree, the ground, the sun. About a minute. Views out of
+Run it after a change that shows from the windows: a building, a tree, the ground, the sun, and after the shade of the walls. Two to three minutes. Views out of
 date are not wrong, only old: each pane takes the nearest one that faces the same way, or the sky and the mountains.
 """
 import base64
@@ -38,7 +38,7 @@ def main() -> int:
         page = browser.new_page(viewport={"width": 640, "height": 400})
         page.set_default_timeout(900000)
         page.on("pageerror", lambda error: print("ERROR", str(error)[:300]))
-        page.goto(with_query_params(base, quality="pc-high", debug="1", views="live"), timeout=120000)
+        page.goto(with_query_params(base, quality="pc-ultra", debug="1", views="live"), timeout=120000)
         page.wait_for_function("window.alpine?.ready && window.alpine?.stage2Ready", timeout=300000)
         made = page.evaluate(RECORD)
         browser.close()
@@ -46,7 +46,7 @@ def main() -> int:
     image = ROOT / "assets" / "textures" / "pane_views.webp"
     Image.fromarray(pixels, "RGBA").save(image, "WEBP", quality=82, alpha_quality=100, method=6, exact=True)
     (ROOT / "assets" / "data" / "pane-views.json").write_text(json.dumps(made["views"], separators=(",", ":")), encoding="utf8", newline="\n")
-    print(f"{len(made['views'])} views of {made['groups']} groups of panes, {made['width']} x {made['height']}, {image.stat().st_size / 1e6:.2f} MB")
+    print(f"{len(made['views'])} views of {made['groups']} groups of panes ({made['wide']} large), {made['width']} x {made['height']}, {image.stat().st_size / 1e6:.2f} MB")
     build_assets.refresh_metadata_hashes()
     return 0
 

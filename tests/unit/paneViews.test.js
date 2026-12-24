@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as T from "three";
-import { assignPaneViews } from "../../src/world/paneViews.js";
+import { assignPaneViews, VIEW_COLUMNS, viewCells, viewRows } from "../../src/world/paneViews.js";
 
 /** A square facing +z at (x, y, z), or lying flat. */
 function square(x, y, z, flat = false) {
@@ -32,6 +32,21 @@ describe("views mirrored by the panes", () => {
     assignPaneViews([{ key: "basin", geometry: still }, { key: "basin", geometry: falling }], views);
     expect(chosen(still)).toEqual([-4]);
     expect(chosen(falling)).toEqual([-4]);
+  });
+
+  it("places the large views first, two rows at a time, and the others after them", () => {
+    const mixed = [[...views[0], 1], views[1]], [large, small] = [square(0, 1, 0), square(5, 1, 0)];
+    assignPaneViews([{ key: "glass", geometry: large }, { key: "glass", geometry: small }], mixed);
+    expect(chosen(large)).toEqual([-1 - 4096]);
+    expect(chosen(small)).toEqual([-1 - 2 * VIEW_COLUMNS]);
+    expect(viewRows(mixed)).toBe(3);
+    // No two views share a tile.
+    const many = Array.from({ length: 60 }, (_, i) => (i < 25 ? [...views[0], 1] : views[0])), used = new Set();
+    for (const { wide, cell } of viewCells(many)) {
+      const half = VIEW_COLUMNS / 2, tiles = wide ? [0, 1, VIEW_COLUMNS, VIEW_COLUMNS + 1].map((k) => Math.floor(cell / half) * 2 * VIEW_COLUMNS + (cell % half) * 2 + k) : [cell];
+      for (const t of tiles) used.add(t);
+    }
+    expect(used.size).toBe(25 * 4 + 35);
   });
 
   it("does nothing without the stored views", () => expect(assignPaneViews([{ key: "glass", geometry: square(0, 1, 0) }], null)).toBe(0));

@@ -188,11 +188,12 @@ const mirrorLightsEnd = [
   "vec3 gSky=min(textureCube(uMirror,gReflectW).rgb,vec3(4.));",
   "if(vView.w<-.5){vec4 gSeen=viewSeen(gReflectW,inverseTransformDirection(geometryNormal,viewMatrix));gSky=mix(gSeen.rgb,gSky,smoothstep(.95,.985,gSeen.a));}",
   "reflectedLight.indirectSpecular=mix(gSky,vec3(dot(gSky,vec3(.33))),.30)*gFresnel*1.25;",
-  "reflectedLight.indirectDiffuse*=.80;",
+  "reflectedLight.indirectDiffuse*=.80;reflectedLight.directDiffuse*=gSunlit;",
 ].join("\n");
 // Behind the pane: a dark room and, in most windows, net curtains. The boxes that make the windows carry
 // texture coordinates from 0 to 1, so the centre of the window, hence its draw, is known everywhere on it.
 const roomFragment = `
+float gSunlit=1.;
 vec2 gU=vUv,gX=dFdx(vUv),gY=dFdy(vUv);
 float gDet=gX.x*gY.y-gX.y*gY.x;
 vec3 gHue=vColor.rgb;
@@ -211,6 +212,8 @@ if(abs(gDet)>1e-12&&max(gHue.r,max(gHue.g,gHue.b))-min(gHue.r,min(gHue.g,gHue.b)
     float gFine=1.-smoothstep(.004,.03,fwidth(gU.x)*gW);
     vec3 gRoom=mix(vec3(.022,.020,.018),vec3(.060,.052,.044),smoothstep(.9,.1,gU.y)*gQ);
     diffuseColor.rgb=mix(gRoom,vec3(.36,.355,.335)*mix(.86,.74+.26*gFold,gFine),gNet*.72)/max(vColor.rgb,vec3(.02));
+    // The sun lights the curtain, not the back of the room: no shadow of the eaves drawn across a dark pane.
+    gSunlit=mix(.12,1.,gNet);
   }
 }`;
 const mirror = (key) => ({
