@@ -41,10 +41,11 @@ const PC_HIGH = {
   leafLitter: 110000,
   // Tiling ground and wall layers, carved mountain relief (scripts/bake_relief.py).
   groundLayers: true,
-  // Path-traced trees (foliage/bakedTrees.js): full mesh up to `near` metres, light mesh up to `mid`,
-  // impostors beyond; `forestStep`: spacing of the forest around the surveyed area; `half`: images of
-  // half the size (tools/foliage/half_sheets.py). `near: 0`: the light mesh up to the camera.
-  bakedTrees: { near: 55, mid: 190, forestStep: 12.5 },
+  // Path-traced trees (foliage/bakedTrees.js): full mesh up to `near` metres, light mesh up to `light`, the lightest one
+  // up to `mid` (no `light`: the light mesh all the way), impostors beyond; `forestStep`: spacing of the forest around
+  // the surveyed area; `half`: images of half the size (tools/foliage/half_sheets.py). `near: 0`: the light mesh up to
+  // the camera.
+  bakedTrees: { near: 55, light: 125, mid: 190, forestStep: 12.5 },
   // Flowers (foliage/flowers.js): every petal curved up to `near` metres, flat up to `mid`, flower heads beyond;
   // `half`: images of half the size.
   flowers: { near: 5, mid: 18 },
@@ -67,7 +68,7 @@ export const qualityProfiles = {
     ...PC_HIGH,
     name: "pc-ultra",
     grassBlades: { radius: 130, density: 900, full: 6, height: 0.32 },
-    bakedTrees: { near: 90, mid: 300, forestStep: 11.5 },
+    bakedTrees: { near: 90, light: 190, mid: 300, forestStep: 11.5 },
     flowers: { near: 8, mid: 30 },
   },
   "pc-high": PC_HIGH,
@@ -91,7 +92,7 @@ export const qualityProfiles = {
     skyDetail: "high",
     grassBlades: { radius: 45, density: 380, full: 3.5, height: 0.28 },
     leafLitter: 60000,
-    bakedTrees: { near: 35, mid: 130, forestStep: 14 },
+    bakedTrees: { near: 35, light: 85, mid: 130, forestStep: 14 },
     flowers: { near: 3.5, mid: 14 },
     groundLayers: true,
     treeFade: [6000, 8800],

@@ -186,7 +186,8 @@ A terrain edit is either a strip (`{ width, feather, points: [[x, z, level]] }`)
 ### Trees & Forests (`src/foliage/`, `assets/data/trees.bin.gz`)
 
 - `assets/data/trees.bin.gz` encodes `137,346` trees at 6 bytes/record (`Int16 x, z`, `Uint8 h, type`), with their measured crowns in `assets/data/tree-canopy.bin.gz`. `src/workers/forestWorker.js` turns them into species, sizes and tints (`src/foliage/forestLayout.js`), adds the shrubs and garden trees, and fills the forest beyond the survey.
-- One tree system for every profile, `src/foliage/bakedTrees.js`: models and views path-traced in Blender (`tools/foliage/`). `quality.bakedTrees` sets the reach of the full models (`near`) and of the light ones (`mid`), impostors beyond, and `half: true` takes images of half the size. With `near: 0` the light models come up to the camera and `tree-models-near.bin.gz` is not downloaded: phones, `pc-office` and `pc-low`.
+- One tree system for every profile, `src/foliage/bakedTrees.js`: models and views path-traced in Blender (`tools/foliage/`). `quality.bakedTrees` sets the reach of the full models (`near`) and of the light ones (`mid`), impostors beyond, and `half: true` takes images of half the size. `light`, optional, hands the far part of the light models over to the lightest ones (`cast`, those of the shadows): five times bigger on the screen, the two can hardly be told apart. Each level melts into the next pixel by pixel. With `near: 0` the light models come up to the camera and `tree-models-near.bin.gz` is not downloaded: phones, `pc-office` and `pc-low`.
+- Wood is drawn from the thickest to the thinnest (`sortWood()`): the trees of a species are drawn by bands of distance, and each band stops at the twigs that cover less than `WOOD_LOST` of a pixel, after they have faded out.
 - After `pack_trees.py`, run `python tools/foliage/half_sheets.py` (the `*_half.webp` copies, the stamp of the light bake and the hashes).
 - KTX2 was measured on these images and left aside: UASTC weighs 1.2 to 7 times the WebP for 33 to 40 dB, ETC1S weighs the same but falls to 27 to 31 dB. Half-size WebP gives the phones the same saving of video memory for a third of the download.
 
@@ -230,6 +231,16 @@ Edit `qualityProfiles` (`pc-ultra`, `pc-high`, `pc-mid`, `pc-office`, `pc-low`, 
 - **Shadows & Filtering:** `shadowMapSize` (village cascade, `2048`–`4096`), the shadow clipmap levels `detailShadowMapSize` + `nearShadowHalf` (`1024`–`4096`, ±24–40 m), `midShadowMapSize` + `midShadowHalf` (`1024`–`4096`, ±96–160 m) and, on pc-ultra / pc-high, `fineShadowMapSize` + `fineShadowHalf` (`2048`, ±12 m), `wideShadowMapSize` (`2048`), `detailShadowFollow` (`"continuous"` on pc-ultra / pc-high / pc-mid, `"still"` on pc-office, pc-low and phones: the clipmap levels are only re-rendered once the camera stops, and the shadow lookups use a single PCF tap during motion), `sunBakeSize` (ground sun-visibility atlas, `[8192, 4096]` or `[4096, 4096]`), and `anisotropy` (`2`–`16`). See [Precomputed Lighting & Shadows](#precomputed-lighting--shadows--mandatory-check).
 - **LOD & Culling Thresholds:** `bakedTrees` (`near`, `mid`, `forestStep`, `half`), `treeFade` (`[min, max]`), `treeFar` (`5000`–`10000`), `forestRadius`, `contextBuildingsEnabled`, `contextBuildingsDistance`, and `contextBuildingsShadow`.
 - **Shader, AA & Memory Flags:** `terrainShaderMode` (`"full"` vs `"fast"` using `wide_patches.webp`), `groundLayers` (tiling layers and carved relief on the ground, walls and roofs), `bakedTrees` (`{ near, far, spacing }`: path-traced trees), `grassBlades` (`true` or `{ radius, density, full, height }`), `leafLitter` (how many fallen beech leaves lie around the cupule stone, `src/foliage/leafLitter.js`), `aaMode` (`"taa"` / `"msaa4"` / `"smaa"` / `"fxaa"`), `motionAaMode` (`"taa"` / `"smaa"` / `"fxaa"` / `"none"`), `gtaoEnabled`, `contactShadowsEnabled`, and `releaseCpuCopies` (`true` on mobile to drop JS geometry/image arrays after GPU upload).
+
+### What a Vertex Hands Over
+
+Measured on the RTX 4060 Ti (24 December 2026): the trees around the camera cost 5 to 7 ms of a 12 ms frame, and neither their pixels (a sixteenth of the pixels only saved a fifth) nor the arithmetic of the vertex shader (no change without the wind, the tints and the light of the valley) made that cost. The varyings did: thirty numbers per vertex, half of them the same for the whole tree. Sent as three packed integers, the same picture costs half as much. So, in any shader with many vertices:
+
+- what belongs to a whole instance goes in `flat` integers, eight bits per value (`treePack()` in `bakedTree.glsl`, `treeUnpack()` in the fragment shader);
+- what can be found again from another varying is not sent: `vWorld` is a macro over `vViewPosition` in every `alpineMaterial()`, and the three maps of a surface share `vMapUv` (`leanVaryings()`);
+- count triangles smaller than a pixel before anything else: they are paid in full and show nothing.
+
+To find where a frame goes, hide one family of meshes at a time and compare the GPU timer frame by frame, then do it again at a quarter of the resolution: what does not get cheaper is vertex work.
 
 ### Workers & Asset Baking (`src/workers/workerPool.js`, `scripts/build_assets.py`)
 

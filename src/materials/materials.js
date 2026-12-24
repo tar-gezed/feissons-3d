@@ -26,6 +26,22 @@ reflectedLight.indirectDiffuse*=vColor.a;reflectedLight.indirectSpecular*=vColor
 #endif
 `;
 
+// A vertex costs what it hands over to the pixels, far more than what it computes (docs/maintenance.md). The place in the
+// world is found again from the place in the view, and the three maps of a surface share one set of coordinates.
+const VIEW = "varying vec3 vViewPosition;";
+const leanHaze = hazeGLSL.replace("varying vec3 vWorld;", VIEW + "\n#define vWorld (cameraPosition-vViewPosition*mat3(viewMatrix))");
+const sharedUv = /varying vec2 (vNormalMapUv|vRoughnessMapUv);/g;
+function leanVaryings(shader, material) {
+  const lambertian = "#include <lights_lambert_pars_fragment>";
+  shader.fragmentShader = shader.fragmentShader
+    .replace(VIEW, "")
+    .replace(lambertian, () => T.ShaderChunk.lights_lambert_pars_fragment.replace(VIEW, ""));
+  if (!material.map || (material.normalMap?.channel ?? 0) || (material.roughnessMap?.channel ?? 0)) return;
+  shader.vertexShader = shader.vertexShader.replace("#include <uv_pars_vertex>", () => T.ShaderChunk.uv_pars_vertex.replace(sharedUv, "vec2 $1;"));
+  shader.fragmentShader =
+    "#define vNormalMapUv vMapUv\n#define vRoughnessMapUv vMapUv\n" +
+    shader.fragmentShader.replace("#include <uv_pars_fragment>", () => T.ShaderChunk.uv_pars_fragment.replace(sharedUv, ""));
+}
 function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = "alpine-fog") {
   const mat = new MaterialCtor(options);
   const {
@@ -45,7 +61,8 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
   if (defines) mat.defines = { ...mat.defines, ...defines };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uSun: { value: sunDirection } }, uniforms);
-    shader.vertexShader = "varying vec3 vWorld;\n" + vertex + shader.vertexShader;
+    leanVaryings(shader, mat);
+    shader.vertexShader = "vec3 vWorld;\n" + vertex + shader.vertexShader;
     shader.vertexShader = patchShaderSource(
       shader.vertexShader,
       "#include <begin_vertex>",
@@ -60,7 +77,7 @@ function alpineMaterial(MaterialCtor, options, customization = {}, defaultKey = 
       ].join("\n"),
       "alpineMaterial:begin_vertex"
     );
-    shader.fragmentShader = skyHorizonGLSL + "\n" + hazeGLSL + "\n" + declarations + "\n" + shader.fragmentShader;
+    shader.fragmentShader = skyHorizonGLSL + "\n" + leanHaze + "\n" + declarations + "\n" + shader.fragmentShader;
     if (normalMaps) {
       shader.fragmentShader = patchShaderSource(
         shader.fragmentShader,

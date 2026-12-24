@@ -43,6 +43,8 @@ const GROWN = {
 // Written by tools/foliage/pack_trees.py: repeats of the bark in one unit of uv, radius of the wood at 255.
 const BARK_REPEAT = 16;
 const WOOD_MAX = 0.06;
+// Wood that covers less than this share of a pixel is not drawn; from there to twice as much it fades in.
+const WOOD_LOST = 0.07;
 const UNIT = 1.25 / 32767; // positions of the models: heights of the tree in one step
 
 // Columns stored one after the other, as the steps from one value to the next (steps() of pack_trees.py). The sums wrap round.
@@ -102,6 +104,29 @@ function surfaceNormals(position, index, color, round = 0) {
   return normal;
 }
 
+// Puts the leaves first, then the wood from the thickest to the thinnest, so that a draw can stop before the twigs that
+// cover next to nothing of a pixel. Returns, for each stored radius (a byte), the indices to draw to keep the wood from it up.
+function sortWood(index, color, wood) {
+  const count = new Uint32Array(258);
+  const classOf = (i) => {
+    const a = index[i];
+    return color[a * 4 + 2] < 230 ? 0 : 256 - (Math.max(wood[a], wood[index[i + 1]], wood[index[i + 2]]) & 252);
+  };
+  for (let i = 0; i < index.length; i += 3) count[classOf(i) + 1] += 3;
+  for (let c = 0; c < 257; c++) count[c + 1] += count[c];
+  const ends = count.slice(1), from = index.slice();
+  const keys = new Uint16Array(index.length / 3);
+  for (let i = 0; i < index.length; i += 3) keys[i / 3] = classOf(i);
+  for (let i = 0; i < from.length; i += 3) {
+    const to = count[keys[i / 3]];
+    count[keys[i / 3]] += 3;
+    index[to] = from[i];
+    index[to + 1] = from[i + 1];
+    index[to + 2] = from[i + 2];
+  }
+  return (radius) => ends[256 - (radius & 252)];
+}
+
 // tree-models*.bin (tools/foliage/model_files.py): a JSON header (offsets, counts) and the vertex data of every model and level.
 function readModels(buffer, levels) {
   const length = new DataView(buffer).getUint32(0, true);
@@ -127,6 +152,7 @@ function readModels(buffer, levels) {
             : attribute(Int8Array, m.normal, m.vertices, 3)
         );
         g.setIndex(index);
+        if (m.wide) g.userData.wood = sortWood(index.array, g.attributes.color.array, g.attributes.treeWood.array);
         g.boundingSphere = new T.Sphere(new T.Vector3(), Infinity);
         g.userData.unit = head.scale;
         return [level, g];
@@ -148,13 +174,15 @@ function instanceAttributes(geometry, place, traits, usage = T.StaticDrawUsage) 
 
 // Trees picked on the CPU, one instance list per species.
 function createSelection(models, level, makeMesh) {
-  return TREE_SPECIES.map((_, s) => {
+  const lists = [];
+  // Trees of one species at about the same distance, in their own height: `near` is the closest of them.
+  const add = (s, band) => {
     const g = new T.InstancedBufferGeometry();
     const model = models[s][level];
     for (const name of Object.keys(model.attributes)) g.setAttribute(name, model.attributes[name]);
     g.setIndex(model.index);
     g.boundingSphere = model.boundingSphere;
-    const list = { geometry: g, count: 0, capacity: 0, buffers: null, mesh: null };
+    const list = { geometry: g, count: 0, capacity: 0, buffers: null, mesh: null, near: Infinity };
     list.reserve = (n) => {
       if (n <= list.capacity) return;
       const capacity = Math.max(256, Math.ceil(n * 1.5));
@@ -186,8 +214,13 @@ function createSelection(models, level, makeMesh) {
       const t = list.buffers.traits.array;
       for (let b = 0; b < INSTANCE_BYTES; b++) t[k * INSTANCE_BYTES + b] = mega.traits[i * INSTANCE_BYTES + b];
     };
-    list.commit = () => {
+    list.commit = (pixel = 0) => {
       list.geometry.instanceCount = list.count;
+      if (model.userData.wood && list.count) {
+        const thinnest = Math.sqrt((list.near * pixel * WOOD_LOST) / WOOD_MAX) * 255;
+        list.geometry.setDrawRange(0, model.userData.wood(Math.min(255, Math.floor(thinnest))));
+      }
+      list.near = Infinity;
       list.mesh.visible = list.count > 0;
       if (!list.count) return;
       const { place, traits } = list.buffers;
@@ -202,10 +235,25 @@ function createSelection(models, level, makeMesh) {
     list.mesh.frustumCulled = false;
     list.mesh.matrixAutoUpdate = false;
     list.mesh.visible = false;
-    list.reserve(256);
+    list.reserve(band ? 16 : 256);
     g.instanceCount = 0;
+    lists.push(list);
     return list;
-  });
+  };
+  const table = TREE_SPECIES.map((_, s) => [add(s, 0)]);
+  return {
+    push(s, mega, i, away = 0) {
+      // Bands of half an octave.
+      const band = away && models[s][level].userData.wood ? Math.max(0, Math.min(12, Math.floor(Math.log2(away) * 2))) : 0;
+      const list = (table[s][band] ??= add(s, band));
+      if (away < list.near) list.near = away;
+      list.push(mega, i);
+    },
+    clear() { for (const list of lists) list.count = 0; },
+    commit(pixel) { for (const list of lists) list.commit(pixel); },
+    each(visit) { lists.forEach(visit); },
+    first: (s) => table[s][0],
+  };
 }
 
 // Nothing under the stage moves: matrices computed once, instead of 4-5 ms of each frame on a mid-range phone.
@@ -231,11 +279,13 @@ export function createBakedTreeSystem({
   // `near: 0`: the light meshes come up to the camera, the full ones are not downloaded.
   const withFull = settings().near > 0;
   const nearReach = (profile) => (withFull ? Math.max(profile.bakedTrees.near, 0.01) : 0.01);
+  const lightReach = (profile) => profile.bakedTrees.light ?? profile.bakedTrees.mid;
   const farBox = terrainGrids.get("far").box;
   const uniforms = {
     uSun: { value: sunDirection },
     uTreeSpecies: { value: TREE_SPECIES.map((s) => new T.Vector3(s.width, s.gain ?? 1, 0)) },
     uTreeLod: { value: new T.Vector4(nearReach(quality), settings().mid, ...quality.treeFade) },
+    uTreeLight: { value: lightReach(quality) },
     uTreeEye: { value: new T.Vector3() },
     uTreeTime: { value: 0 },
     uPixelAngle: { value: 0.001 },
@@ -281,6 +331,7 @@ export function createBakedTreeSystem({
   let meshShadowMaterials = null; // [kind]
   let near = null;
   let mid = null;
+  let light = null;
   let casters = null;
   const megas = [];
   const shadowCasters = new T.Group();
@@ -288,8 +339,14 @@ export function createBakedTreeSystem({
   shadowCasters.matrixAutoUpdate = false;
 
   const meshVertex =
-    bakedTreeGLSL + "attribute vec4 color;\nuniform float uTreeTime;\nvarying vec2 vTreeUv, vTreeLod;\nvarying vec3 vTreeCard;\n#define TREE_UNIT 1.25\n";
-  const orchardVertex = `#define TREE_ORCHARD\n#define TREE_WOOD_MAX ${WOOD_MAX}\nattribute float treeWood;\nuniform float uPixelAngle;\nvarying vec2 vTreeWood;\n`;
+    "#define TREE_MESH\n" + bakedTreeGLSL + "attribute vec4 color;\nuniform float uTreeTime;\nvarying vec2 vTreeUv;\nvarying vec3 vTreeLeaf;\n#define TREE_UNIT 1.25\n";
+  // Reach of each level (TREE_FROM, TREE_TO, TREE_LEAVE of treeMesh.vert.glsl); the impostors take over from the last one.
+  const reach = {
+    near: "#define TREE_FROM 0.\n#define TREE_TO uTreeLod.x\n#define TREE_LEAVE .86\n",
+    mid: "#define TREE_FROM uTreeLod.x\n#define TREE_TO uTreeLight\n#define TREE_LEAVE .86\n",
+    light: "#define TREE_FROM uTreeLight\n#define TREE_TO uTreeLod.y\n#define TREE_LEAVE .88\n",
+  };
+  const orchardVertex = `#define TREE_ORCHARD\n#define TREE_WOOD_MAX ${WOOD_MAX}\n#define TREE_WOOD_LOST ${WOOD_LOST}\nattribute float treeWood;\nuniform float uPixelAngle;\nvarying vec2 vTreeWood;\n`;
   function makeMeshMaterial(maps, level, kind) {
     const orchard = GROWN[kind];
     const material = lambert(
@@ -301,33 +358,34 @@ export function createBakedTreeSystem({
           uTreeCard: { value: maps.albedo },
           ...(orchard && { uTreeBark: { value: maps.bark }, uTreeBarkNormal: { value: maps.barkNormal } }),
         },
-        vertex: (orchard ? orchardVertex : "") + meshVertex,
+        vertex: (orchard ? orchardVertex : "") + reach[level] + meshVertex,
         transform: treeMeshGLSL,
         declarations: [
           "#define ALPINE_SHADOW_HARD",
           // The wood only steps out of its own shadow.
-          ...(orchard ? ["#define ALPINE_SHADOW_SCATTER treeScatter(gl_FragCoord.xy)*(vTreeCard.z>.9?.10:.35)"] : []),
+          ...(orchard ? ["#define ALPINE_SHADOW_SCATTER treeScatter(gl_FragCoord.xy)*(vTreeLeaf.y>.9?.10:.35)"] : []),
           ...(orchard ? ["uniform sampler2D uTreeBark,uTreeBarkNormal;", "varying vec2 vTreeWood;"] : []),
           "uniform sampler2D uTreeCard;",
           "uniform float uA2c, uDither;",
           "const float tMipCover=.09;",
           // Close to the tone of the impostors that take over further away.
           `const vec3 tNearTone=${orchard ? "vec3(1.)" : kind === "conifer" ? "vec3(.72,.76,.60)" : "vec3(.86,.72,.42)"};`,
-          "varying vec2 vTreeUv, vTreeLod;",
-          "varying vec3 vTreeCard;",
-          "varying vec4 vTreeTint, vTreeLight;",
-          "varying float vTreeBright;",
+          // Same coordinates as those of the normal map: sent once.
+          "#define vTreeUv vNormalMapUv",
+          "varying vec3 vTreeLeaf;", // baked visibility, part of the tree (wood over .9), height
+          "flat varying uvec3 vTreeWhole;",
+          "vec4 treeUnpack(uint v){return vec4(v&255u,v>>8&255u,v>>16&255u,v>>24)/255.;}",
           "vec3 treeScatter(vec2 p){vec3 r=fract(52.9829189*fract(vec3(dot(p,vec2(.06711056,.00583715)),dot(p,vec2(.00583715,.06711056)),dot(p,vec2(.0431,.0717)))+uDither*vec3(.618,.755,.570)));return (r-.5)*.9+normalize(uSun)*.45;}",
           "float treeDither(vec2 p){return fract(52.9829189*fract(dot(p+uDither*5.588238,vec2(.06711056,.00583715))));}",
         ].join("\n"),
         fragment: [
           "float tNoise=treeDither(gl_FragCoord.xy);",
-          "float tNear=smoothstep(vTreeLod.x*.86,vTreeLod.x,vTreeCard.y);",
-          level === "near"
-            ? "if(tNoise<tNear)discard;"
-            : "if(tNoise>=tNear||tNoise<=smoothstep(vTreeLod.y*.88,vTreeLod.y,vTreeCard.y))discard;",
+          "vec4 tTint=treeUnpack(vTreeWhole.x)*vec4(2.,2.,2.,1.2),tLight=treeUnpack(vTreeWhole.y)*vec4(1.,1.,1.2,2.);",
+          // One level melts into the next, pixel by pixel, over a seventh of its reach.
+          "vec4 tFade=treeUnpack(vTreeWhole.z);",
+          "if(tNoise>=tFade.x||tNoise<tFade.y)discard;",
           "vec4 tCard=texture2D(uTreeCard,vTreeUv);",
-          "bool tBark=vTreeCard.z>.9;",
+          "bool tBark=vTreeLeaf.y>.9;",
           // Mip levels average the leaves with the gaps: keep the cover of the card.
           `vec2 tTexel=fwidth(vTreeUv)*${(orchard ? 1024 : 2048) >> half}.;`,
           "float tMip=max(0.,log2(max(tTexel.x,tTexel.y)));",
@@ -338,15 +396,15 @@ export function createBakedTreeSystem({
                 `vec3 tWood=texture2D(uTreeBark,vTreeUv*${BARK_REPEAT}.).rgb;`,
                 "if(tBark){",
                 `tWood=mix(tWood,mix(tWood,vec3(dot(tWood,vec3(.2126,.7152,.0722))),${orchard.grey})*${orchard.limb},vTreeWood.x);`,
-                `tCard=vec4(mix(tWood,${orchard.shoot},saturate((1.-vTreeCard.z)*11.1)),1.);`,
+                `tCard=vec4(mix(tWood,${orchard.shoot},saturate((1.-vTreeLeaf.y)*11.1)),1.);`,
                 "if(vTreeWood.y<fract(tNoise*5.17+.21))discard;",
-                "}else tCard.rgb*=(.72+1.24*(vTreeCard.z-.02))*vec3(1.02,1.,.92);",
+                "}else tCard.rgb*=(.72+1.24*(vTreeLeaf.y-.02))*vec3(1.02,1.,.92);",
               ].join("\n")
             : "",
           // Once the gaps between the leaves are smaller than a pixel, their share is drawn at random:
           // a fixed threshold would close them and turn each card into one giant leaf.
           "float tLoose=tBark?0.:smoothstep(.6,2.2,tMip);",
-          orchard ? "diffuseColor=vec4(tCard.rgb*(tBark?vec3(vTreeBright):vTreeTint.rgb),tCard.a);" : "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):vTreeTint.rgb*tNearTone*mix(vec3(1.08,.93,.88),vec3(.98,1.17,1.10),vTreeCard.z*2.)),tCard.a);",
+          orchard ? "diffuseColor=vec4(tCard.rgb*(tBark?vec3(tLight.w):tTint.rgb),tCard.a);" : "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):tTint.rgb*tNearTone*mix(vec3(1.08,.93,.88),vec3(.98,1.17,1.10),vTreeLeaf.y*2.)),tCard.a);",
         ].join("\n"),
         alphaTestChunk: [
           "if(uA2c>.5){diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);diffuseColor.a=mix(diffuseColor.a,saturate(tCard.a),tLoose);if(diffuseColor.a<=0.)discard;}",
@@ -361,9 +419,9 @@ export function createBakedTreeSystem({
         ].join("\n"),
         lightsEnd: [
           "vec3 tSunDir=directionalLights[0].direction;",
-          "float tHeight=vTreeLight.w,tVis=vTreeCard.x;",
-          "float tNeighbours=smoothstep(-.10,.12,tHeight-vTreeLight.z);",
-          "float tSun=mix(tNeighbours*vTreeLight.x*mix(.55,1.,tVis),alpineSunShadow,alpineShadowCover);",
+          "float tHeight=vTreeLeaf.z,tVis=vTreeLeaf.x;",
+          "float tNeighbours=smoothstep(-.10,.12,tHeight-tLight.z);",
+          "float tSun=mix(tNeighbours*tLight.x*mix(.55,1.,tVis),alpineSunShadow,alpineShadowCover);",
           "float tNl=dot(tLeaf,tSunDir);",
           "vec3 tAlb=diffuseColor.rgb;",
           // Light reflected by the lit side, light seen through the leaf from the other.
@@ -373,9 +431,9 @@ export function createBakedTreeSystem({
           "tDirect+=(tBark?0.:.045)*pow(saturate(dot(tLeaf,tHalf)),14.)*vec3(1.);",
           "reflectedLight.directDiffuse=directionalLights[0].color*RECIPROCAL_PI*tDirect*tSun;",
           "float tUp=dot(tLeaf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.5+.5;",
-          "float tOpen=mix(.34,1.,smoothstep(-.62,.12,tHeight-vTreeTint.w))*mix(.55,1.,smoothstep(.45,.90,vTreeLight.y));",
+          "float tOpen=mix(.34,1.,smoothstep(-.62,.12,tHeight-tTint.w))*mix(.55,1.,smoothstep(.45,.90,tLight.y));",
           "vec3 tSky=mix(vec3(.105,.120,.060),vec3(.250,.330,.480),tUp);",
-          "reflectedLight.indirectDiffuse=tAlb*tSky*1.25*tOpen*mix(vec3(.40,.47,.60),vec3(1.),vTreeLight.x)*mix(.24,1.2,tVis);",
+          "reflectedLight.indirectDiffuse=tAlb*tSky*1.25*tOpen*mix(vec3(.40,.47,.60),vec3(1.),tLight.x)*mix(.24,1.2,tVis);",
         ].join("\n"),
       }
     );
@@ -391,13 +449,13 @@ export function createBakedTreeSystem({
       fragmentShader:
         // Where a texel of the shadow map spans several leaves, their share is drawn at random: a fixed threshold
         // turned the cards of the sparse trees into leaves half a metre wide.
-        `uniform sampler2D uTreeCard;varying vec2 vTreeUv;varying vec3 vTreeCard;
+        `uniform sampler2D uTreeCard;varying vec2 vTreeUv;varying vec3 vTreeLeaf;
         void main(){
           gl_FragColor=vec4(1.);
           vec2 tTexel=fwidth(vTreeUv)*${(orchard ? 1024 : 2048) >> half}.;
           float tMip=max(0.,log2(max(tTexel.x,tTexel.y))),tCover=texture2D(uTreeCard,vTreeUv).a;
           float tDraw=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-          if(vTreeCard.z<.9&&tCover<mix(.4,.05+.9*tDraw,smoothstep(.6,2.2,tMip)))discard;
+          if(vTreeLeaf.y<.9&&tCover<mix(.4,.05+.9*tDraw,smoothstep(.6,2.2,tMip)))discard;
         }`,
       side: T.DoubleSide,
     });
@@ -423,7 +481,7 @@ export function createBakedTreeSystem({
       uniforms.uImpostorSky.value = sky;
       const models = readModels(modelBuffer, ["mid", "cast"]);
       const full = nearBuffer ? readModels(nearBuffer, ["near"]) : null;
-      meshMaterials = cards.map((maps, k) => ({ near: makeMeshMaterial(maps, "near", KINDS[k]), mid: makeMeshMaterial(maps, "mid", KINDS[k]) }));
+      meshMaterials = cards.map((maps, k) => Object.fromEntries(["near", "mid", "light"].map((level) => [level, makeMeshMaterial(maps, level, KINDS[k])])));
       meshShadowMaterials = cards.map(makeMeshShadowMaterial);
       const kindOf = (s) => KINDS.indexOf(TREE_SPECIES[s].kind);
       const shown = (level) => (g, s) => {
@@ -434,8 +492,9 @@ export function createBakedTreeSystem({
         foliage.add(mesh);
         return mesh;
       };
-      near = full ? createSelection(full, "near", shown("near")) : [];
+      near = full ? createSelection(full, "near", shown("near")) : null;
       mid = createSelection(models, "mid", shown("mid"));
+      light = createSelection(models, "cast", shown("light"));
       casters = createSelection(models, "cast", (g, s) => {
         const mesh = new T.Mesh(g, meshMaterials[kindOf(s)].mid);
         mesh.name = `tree caster ${s}`;
@@ -512,17 +571,15 @@ export function createBakedTreeSystem({
     if (!casters) return 0;
     if (picked && region.minX >= picked.minX && region.maxX <= picked.maxX && region.minZ >= picked.minZ && region.maxZ <= picked.maxZ) return 0;
     picked = { ...region };
-    for (const list of casters) list.count = 0;
+    casters.clear();
     forEachTree(region.minX, region.maxX, region.minZ, region.maxZ, (mega, i) => {
       const x = mega.place[i * 4] + mega.x;
       const z = mega.place[i * 4 + 2] + mega.z;
       if (x < region.minX || x > region.maxX || z < region.minZ || z > region.maxZ) return;
-      casters[(mega.traits[i * INSTANCE_BYTES] / SPECIES_STEP) | 0].push(mega, i);
+      casters.push((mega.traits[i * INSTANCE_BYTES] / SPECIES_STEP) | 0, mega, i);
     });
-    for (const list of casters) {
-      list.mesh.layers.set(layer);
-      list.commit();
-    }
+    casters.each((list) => list.mesh.layers.set(layer));
+    casters.commit();
     return 1;
   }
 
@@ -540,8 +597,9 @@ export function createBakedTreeSystem({
     const [nearRange, midRange] = [uniforms.uTreeLod.value.x, uniforms.uTreeLod.value.y];
     const limit = quality.treeFar;
     for (const mega of megas) mega.mesh.visible = Math.hypot(eye.x - mega.x, eye.z - mega.z) - mega.reach < limit;
-    for (const list of near) list.count = 0;
-    for (const list of mid) list.count = 0;
+    const lightRange = uniforms.uTreeLight.value;
+    const levels = [near, mid, light].filter(Boolean);
+    for (const level of levels) level.clear();
     const R = midRange * 1.12;
     const inView = (tile) => {
       sphere.center.set(tile.cx, (tile.minY + tile.maxY) / 2, tile.cz);
@@ -560,11 +618,12 @@ export function createBakedTreeSystem({
       sphere.radius = h * 0.75;
       if (!frustum.intersectsSphere(sphere)) return;
       const s = (mega.traits[i * INSTANCE_BYTES] / SPECIES_STEP) | 0;
-      if (near.length && d < nearRange * size) near[s].push(mega, i);
-      if (d > nearRange * size * 0.86) mid[s].push(mega, i);
+      const away = d / h;
+      if (near && d < nearRange * size) near.push(s, mega, i, away);
+      if (d > nearRange * size * 0.86 && d < lightRange * size) mid.push(s, mega, i, away);
+      if (d > lightRange * size * 0.86) light.push(s, mega, i, away);
     }, inView);
-    for (const list of near) list.commit();
-    for (const list of mid) list.commit();
+    for (const level of levels) level.commit(uniforms.uPixelAngle.value / 2);
   }
 
   async function addTrees() {
@@ -593,10 +652,11 @@ export function createBakedTreeSystem({
     alphaToCoverage = next;
     uniforms.uA2c.value = next ? 1 : 0;
     impostorMaterial.alphaToCoverage = next;
-    for (const pair of meshMaterials ?? []) pair.near.alphaToCoverage = pair.mid.alphaToCoverage = next;
+    for (const pair of meshMaterials ?? []) for (const material of Object.values(pair)) material.alphaToCoverage = next;
   }
 
   function syncQuality(next = quality) {
+    uniforms.uTreeLight.value = lightReach(next);
     uniforms.uTreeLod.value.set(nearReach(next), next.bakedTrees.mid, ...next.treeFade);
     setAlphaToCoverage(next.aaMode === "msaa4" && renderer.capabilities.maxSamples >= 2);
   }
@@ -624,7 +684,7 @@ export function createBakedTreeSystem({
         make(impostorMaterial, quad),
         ...meshMaterials.flatMap((pair, k) => {
           const s = TREE_SPECIES.findIndex((species) => species.kind === KINDS[k]);
-          return [...(near.length ? [make(pair.near, near[s].geometry)] : []), make(pair.mid, mid[s].geometry)];
+          return Object.entries({ near, mid, light }).flatMap(([level, lists]) => (lists ? [make(pair[level], lists.first(s).geometry)] : []));
         }),
       ];
     },

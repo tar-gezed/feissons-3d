@@ -304,6 +304,10 @@ describe("quality profiles", () => {
     for (const [name, profile] of Object.entries(qualityProfiles)) expect([name, profile.aaMode, profile.motionAaMode]).toEqual([name, "taa", "taa"]);
   });
 
+  it("hands the trees over from one model to the next in order", () => {
+    for (const [name, { bakedTrees: { near, mid, light = mid } }] of Object.entries(qualityProfiles)) expect([name, near < light, light <= mid]).toEqual([name, true, true]);
+  });
+
   it("lightens monotonically down the desktop ladder", () => {
     const ladder = QUALITY_LADDERS.desktop.map((name) => qualityProfiles[name]);
     for (let i = 1; i < ladder.length; i++) {

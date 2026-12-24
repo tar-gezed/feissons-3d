@@ -1,10 +1,6 @@
 varying vec3 vWorld;
 varying vec2 vUv0, vUv1, vUv2;
-flat varying vec4 vCells; // frames 0 and 1 (origin in the sheet)
-flat varying vec3 vWeights;
-flat varying vec2 vCell2;
-flat varying float vLod;
-varying float vTreeFade;
+varying float vTreeHeight; // of the crown's surface, for its shade
 uniform float uPixelAngle; // size of a pixel at one metre
 #include <common>
 const float GRID = 12., CELL = 170., SHEET = 2048., EXTENT = 1.16;
@@ -31,19 +27,17 @@ vec2 frameUv(vec3 d, vec3 eye, vec3 p) {
 
 void main() {
   int species = int(aTraitA.x * 255. / 8. + .5);
-  vTreeSpecies = species;
   float h = aPlace.w, w = h * aTraitA.y * 2.55;
   vec3 base = (modelMatrix * vec4(aPlace.xyz, 1.)).xyz;
   float dist = distance(uTreeEye, base + vec3(0., h * .5, 0.));
   float range = treeMeshRange(h);
 #ifdef TREE_SHADOW
   float shrink = 1.;
-  vTreeFade = 1.;
 #else
   float shrink = 1. - smoothstep(uTreeLod.z, uTreeLod.w, dist);
   // Share of the pixels the impostor takes from the mesh.
-  vTreeFade = smoothstep(range * .88, range, dist);
-  if (vTreeFade <= 0. || shrink <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  float fade = smoothstep(range * .88, range, dist);
+  if (fade <= 0. || shrink <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; }
 #endif
   mat3 axes = treeAxes(aTraitA.z, aTraitB.w);
   vec3 size = vec3(w, h, w) * shrink;
@@ -76,18 +70,16 @@ void main() {
   weight = vec3(1., 0., 0.);
 #endif
   weight = weight * weight;
-  vWeights = weight / (weight.x + weight.y + weight.z);
+  weight /= (weight.x + weight.y + weight.z);
   // Bare branches blur when three views are laid over one another: keep to the nearest one, with a short blend.
-  if (GROWN(vTreeSpecies)) {
-    vec3 near = vWeights * vWeights * vWeights * vWeights;
-    vWeights = near / (near.x + near.y + near.z);
+  if (GROWN(species)) {
+    vec3 near = weight * weight * weight * weight;
+    weight = near / (near.x + near.y + near.z);
   }
   vUv0 = frameUv(octDir(cell), eye, p);
   vUv1 = frameUv(octDir(c1), eye, p);
   vUv2 = frameUv(octDir(c2), eye, p);
-  vCells = vec4(cell, c1) * CELL;
-  vCell2 = c2 * CELL;
-  vLod = clamp(log2(EXTENT * h / CELL / max(dist * uPixelAngle, 1e-5)) * -1., 0., 4.);
+  float lod = clamp(log2(EXTENT * h / CELL / max(dist * uPixelAngle, 1e-5)) * -1., 0., 4.);
 
   vec3 world = base + axes * (p * size);
 #ifndef TREE_SHADOW
@@ -95,7 +87,18 @@ void main() {
   world += normalize(cameraPosition - world) * w * .22;
 #endif
   vWorld = world;
-  vTreeTint = vec4(treeTint(species) * uTreeSpecies[species].y, aTraitB.z * 1.2);
-  vTreeLight = vec4(treeValleyLight(base.xz), aTraitB.y * 1.2, p.y + d.y * crown * .42);
+  // The first view, which neighbour is the second one (the third is always the opposite corner), the species.
+  uint views = uint(cell.x) | uint(cell.y) << 4 | (f.x > f.y ? 256u : 0u) | uint(species) << 9;
+#ifdef TREE_SHADOW
+  vTreeWhole = uvec4(0u, 0u, views, 0u);
+#else
+  vec3 tint = treeTint(species) * uTreeSpecies[species].y;
+  vTreeHeight = p.y + d.y * crown * .42;
+  vTreeWhole = uvec4(
+    treePack(vec4(tint * .5, aTraitB.z)),
+    treePack(vec4(treeValleyLight(base.xz), aTraitB.y, tBright * .5)),
+    views,
+    treePack(vec4(weight.xy, lod * .25, fade)));
+#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
 }
