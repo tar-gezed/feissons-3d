@@ -77,7 +77,7 @@
   float taper = mix((1. - t * t * .75) * step(t, .99), (1. - t) * 1.35, far);
   at = root + vec3(side * aVert.x * width * taper, 0.).xzy + vec3(bend * mix(bendT, t, far) * height, 0.).xzy
     + vec3(0., height * t * (1. - .35 * dot(bend, bend) * bendT), 0.);
-  float leafy = 0., fallen = 0., ownTone = 0.;
+  float leafy = 0., fallen = 0., ownTone = 0., gold = 0.;
 #ifdef GRASS_NEAR
   // Dandelions, plantains, clover: the blades of some 15 cm cells become the broad leaves of one plant.
   vec2 cell = floor(xz / .15), along = vec2(-side.y, side.x);
@@ -85,7 +85,8 @@
   ownTone = gHash(cell + 9.3);
   leafy = step(1. - mix(.05 + .14 * smoothstep(.40, .80, clump.y), .30, verge), c0) * (1. - stem) * step(dist, 20.);
   // Dead leaves lying in the sward, in drifts and along the edges.
-  float drift = smoothstep(.46, .80, scNoise(xz * .11 + 3.1)) * away, gold = leafFall(xz);
+  float drift = smoothstep(.46, .80, scNoise(xz * .11 + 3.1)) * away;
+  gold = leafFall(xz);
   fallen = step(1. - (.004 + .025 * drift + .04 * verge * (.3 + drift) + .95 * gold), fract(h2 * 23.1 + h0)) * step(dist, 20.);
   leafy *= 1. - fallen;
   float oval = t < .1 ? .22 : t < .5 ? 1. : t < .9 ? .82 : 0., shrink = (1. - smoothstep(14., 20., dist)) * step(1e-4, height);
