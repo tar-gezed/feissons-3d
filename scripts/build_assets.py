@@ -851,7 +851,6 @@ def build_metadata_json(
         "landmarks": geo["landmarks"],
         "statistics": geo["statistics"],
         "targetHouse": geo["targetHouse"],
-        "stoneSurvey": geo["stoneSurvey"],
         "residentialPalette": geo["residentialPalette"],
         "roofScans": cleaned_scans,
         "civicSurvey": geo["civicSurvey"],

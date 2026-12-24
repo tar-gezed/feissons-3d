@@ -15,8 +15,8 @@ export async function loadBitmap(path, options = {}) {
  * A texture whose image is decoded before it is handed to the GPU: an <img> is decoded again while it is uploaded, up to
  * 0.3 s of a frozen page for the largest. `flipY` is settled here, WebGL does not turn an ImageBitmap over.
  */
-export async function loadDecodedTexture(path, { flipY = true } = {}) {
-  const texture = new T.Texture(await loadBitmap(path, { imageOrientation: flipY ? "flipY" : "from-image" }));
+export async function loadDecodedTexture(path, { flipY = true, ...options } = {}) {
+  const texture = new T.Texture(await loadBitmap(path, { imageOrientation: flipY ? "flipY" : "from-image", ...options }));
   texture.flipY = flipY;
   texture.needsUpdate = true;
   return texture;

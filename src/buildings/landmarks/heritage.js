@@ -1,9 +1,10 @@
 import * as T from "three";
 import { trough, waterJet } from "../trough.js";
-import { clamp, color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
+import { clamp, color, mix, noise, seedRandom } from "../../core/utils.js";
 import { ball, beam, benchAt, bottomTri, box, facadePanel, fixtureBox, groundPolygon, rectEdge, segment, topTri } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { getBuildingContext } from "../context.js";
+import { cupuleSite } from "../cupuleStone.js";
 
 export function makeCrossFence(points, context = null) {
   const { ground } = getBuildingContext(context);
@@ -115,129 +116,15 @@ export function crossPlatform(context = null) {
   }
 }
 
-/** Frame of the cupule stone: its survey coordinates, its outline in the world, and the ground under its beeches. */
-export function cupuleSite(geo, grid) {
-  const [cx,cz]=geo.landmarks.cupules,theta=-.79,c=Math.cos(theta),s=Math.sin(theta);
-  const toWorld=(u,v)=>[cx+c*u-s*v,cz+s*u+c*v];
-  // The traced engravings keep the coordinates of the survey while the front edge is shaped.
-  const slab=(u,v)=>{
-    const front=smooth(-.39,.45,v)*(.23-.52*smooth(.08,.88,u)-.22*smooth(.38,.92,-u));
-    const [x,z]=toWorld(u,v+front);
-    return {x,z,front};
-  };
-  function forestFloor(x,z){
-    // Interpolate the same half-metre triangles used by the Charpine terrain mesh.
-    const [ax,az]=grid.box;
-    const i=Math.floor((x-ax)*2),j=Math.floor((z-az)*2);
-    const f=(x-ax)*2-i,g=(z-az)*2-j,k=i+j*grid.w;
-    const h=grid.heights,w=grid.w;
-    const a=h[k],b=h[k+1],d=h[k+w],e=h[k+w+1];
-    if(Math.abs(a-e)<Math.abs(d-b)){
-      return f<g?a+g*(d-a)+f*(e-d):a+f*(b-a)+g*(e-b);
-    }
-    return f+g<1?a+f*(b-a)+g*(d-a):e+(1-f)*(d-e)+(1-g)*(b-e);
-  }
-  const edge=geo.stoneSurvey.outline.map(([u,v])=>slab(u,v));
-  const onStone=(x,z)=>{
-    let inside=false;
-    for(let i=0,j=edge.length-1;i<edge.length;j=i++){
-      const a=edge[i],b=edge[j];
-      if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)inside=!inside;
-    }
-    return inside;
-  };
-  return {theta,toWorld,slab,forestFloor,onStone};
-}
-
-export function cupuleStones(context = null) {
-  const { geo, batches, terrainGrids } = getBuildingContext(context);
-  const [cx,cz]=geo.landmarks.cupules;
-  const {outline,pits,grooves}=geo.stoneSurvey;
-  const {theta,toWorld,slab,forestFloor}=cupuleSite(geo,terrainGrids.get("stone"));
-  const rockDatum=forestFloor(cx,cz);
-  const rawMarks=grooves.flatMap(path=>path.map((p,i)=>[p[0],p[1],path[(i+1)%path.length][0],path[(i+1)%path.length][1]]));
-  const markData=new Float64Array(rawMarks.length*5);
-  for(let i=0;i<rawMarks.length;i++){
-    const [ax,az,bx,bz]=rawMarks[i];
-    const dx=bx-ax,dz=bz-az;
-    const o=i*5;
-    markData[o]=ax;markData[o+1]=az;markData[o+2]=dx;markData[o+3]=dz;markData[o+4]=dx*dx+dz*dz||1;
-  }
-  const markLen=markData.length;
-  const lichenTarget=color(0xe1dccb);
-  const shadeScratch=color(0x74777c);
-  function stoneNoise(x,z){
-    const a=Math.floor(x),b=Math.floor(z);
-    const f=smooth(0,1,x-a),g=smooth(0,1,z-b);
-    const n=(i,j)=>noise(i*31+j*81.17);
-    return mix(mix(n(a,b),n(a+1,b),f),mix(n(a,b+1),n(a+1,b+1),f),g);
-  }
-  function rockPoint(u,v,r){
-    // Preserve the traced engravings in the survey coordinates while shaping the front edge.
-    const {x,z,front}=slab(u,v);
-    const surface=rockDatum+.135+.063*u+.159*(v+front);
-    let y=Math.max(surface,forestFloor(x,z)+.059)+.009*Math.sin(u*11+v*4)+.005*Math.sin(v*24+u*10)-.025*r**10;
-    let stain=1;
-    for(let pi=0;pi<pits.length;pi++){
-      const pit=pits[pi];
-      const f=Math.hypot(pit[0]-u,pit[1]-v)/pit[2];
-      if(f<1){y-=pit[2]*.46*(1-f*f)**1.55;stain=Math.min(stain,.69+.31*f);}
-    }
-    let d=Infinity;
-    for(let m=0;m<markLen;m+=5){
-      const a=markData[m],b=markData[m+1],dx=markData[m+2],dz=markData[m+3];
-      const f=clamp(((u-a)*dx+(v-b)*dz)/markData[m+4]);
-      const dist=Math.hypot(u-a-f*dx,v-b-f*dz);
-      if(dist<d)d=dist;
-    }
-    if(d<.007){y-=.0032*(1-d/.007);stain*=.89+.11*d/.007;}
-    const grit=stoneNoise(u*83,v*87);
-    const lichen=smooth(.69,.77,stoneNoise(u*29,v*27)*.52+stoneNoise(u*11,v*13)*.48);
-    shadeScratch.setHex(0x74777c).lerp(lichenTarget,lichen*.80+grit*.07).multiplyScalar(stain);
-    return {p:[x,y,z],shade:{r:shadeScratch.r,g:shadeScratch.g,b:shadeScratch.b},uv:[u*.66,v*.66]};
-  }
-  const bands=77,sides=176,rows=[];
-  for(let j=0;j<=bands;j++){
-    const row=[];
-    for(let i=0;i<sides;i++){
-      const a=i/sides*outline.length,k=Math.floor(a),t=a-k,f=j/bands;
-      const p=outline[k],q=outline[(k+1)%outline.length];
-      row.push(rockPoint(f*mix(p[0],q[0],t),f*mix(p[1],q[1],t),f));
-    }
-    rows.push(row);
-  }
-  for(let j=0;j<bands;j++)for(let i=0;i<sides;i++){
-    const k=(i+1)%sides,a=rows[j][i],b=rows[j+1][i],c=rows[j+1][k],d=rows[j][k];
-    topTri(batches.sandstone,a.p,b.p,c.p,b.shade,[a.uv,b.uv,c.uv]);
-    if(j>0)topTri(batches.sandstone,a.p,c.p,d.p,d.shade,[a.uv,c.uv,d.uv]);
-  }
-  const rim=rows[bands];
-  const foot=rim.map(({p:[x,_y,z]},i)=>{
-    const shrink=.016+noise(i*.19)*.021;
-    const fx=mix(x,cx,shrink),fz=mix(z,cz,shrink);
-    return [fx,forestFloor(fx,fz)-.09,fz];
-  });
-  for(let i=0;i<sides;i++){
-    const j=(i+1)%sides;
-    const a=rim[i].p,b=rim[j].p;
-    const shade=color(0x64665f).lerp(color(0x484a42),noise(i*.31)*.70);
-    const av=[mix(a[0],foot[i][0],.46),mix(a[1],foot[i][1],.39),mix(a[2],foot[i][2],.46)];
-    const bv=[mix(b[0],foot[j][0],.46),mix(b[1],foot[j][1],.39),mix(b[2],foot[j][2],.46)];
-    batches.sandstone.quad(a,b,bv,av,shade,[rim[i].uv,rim[j].uv,[rim[j].uv[0],rim[j].uv[1]+.035],[rim[i].uv[0],rim[i].uv[1]+.035]]);
-    batches.sandstone.quad(av,bv,foot[j],foot[i],shade.clone().multiplyScalar(.93));
-  }
-  const [signX,signZ]=toWorld(-.02,-1.11),signY=forestFloor(signX,signZ);
+/** Finger post behind the cupule stone (buildings/cupuleStone.js). */
+export function cupuleSign(context = null) {
+  const { geo, terrainGrids } = getBuildingContext(context);
+  const {theta,toWorld,forestFloor}=cupuleSite(geo,terrainGrids.get("stone"));
+  const [signX,signZ]=toWorld(.66,-1.42),signY=forestFloor(signX,signZ);
   const signEdge=rectEdge(signX,signZ,.60,-theta);
   box("timber",signX,signY+.49,signZ,.094,1.08,.095,-theta,0x826345);
   box("timber",...signEdge.at(.30,signY+.99,.073),.60,.245,.044,-theta,0x8e806b);
   signBoard("cupules",signEdge,.30,signY+.99,.097);
-  // Mossy stones around it.
-  for(const [u,v,w,h,yaw] of [[.57,-1.01,.29,.21,.62],[-.9,-.64,.21,.09,.6],[1.25,-1.55,.25,.11,2.2],
-      [-1.37,-.74,.22,.09,1.6],[-1.52,.43,.24,.09,2.6],[1.06,.68,.14,.05,-.3],[.48,-2.21,.23,.12,1.2]]){
-    const [x,z]=toWorld(u,v),gy=forestFloor(x,z);
-    ball("sandstone",x,gy-.028,z,w,h,w*.70,yaw,0x707d48);
-  }
-
 }
 
 import { coveredBasins } from "./ids.js";

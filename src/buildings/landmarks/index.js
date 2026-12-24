@@ -12,7 +12,7 @@ export { lodgingIds, lodgingById, addLodgingFronts } from "./lodging.js";
 export {
   makeCrossFence,
   crossPlatform,
-  cupuleStones,
+  cupuleSign,
   coveredBasins,
   addVillardWoodShed,
   basin,

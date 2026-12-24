@@ -59,6 +59,7 @@ import {
   WIDE_REGION,
 } from "./world/lighting.js";
 import { captureEnvironment } from "./world/environment.js";
+import { createCupuleStone } from "./buildings/cupuleStone.js";
 import { addTransport } from "./world/transport.js";
 import { updateBearing, setupGeographicLabels } from "./world/labels.js";
 import { physical, materials, addHouseMaterials } from "./materials/materials.js";
@@ -395,13 +396,14 @@ async function init() {
       plantModels,
     });
     // Images are decoded and sent while the driver builds the programs of the capture.
-    const [mats, litter, flowerModels] = await Promise.all([
+    const [mats, [stone, litter], flowerModels] = await Promise.all([
       materials({ anisotropy, groundDetail, roadDetailUniforms, renderer }),
-      createLeafLitter({ geo, quality, anisotropy }),
+      createCupuleStone({ geo, grid: terrainGrids.get("stone"), quality, anisotropy }).then(async (made) => [made, await createLeafLitter({ stone: made, quality, anisotropy })]),
       loadFlowers({ anisotropy, renderer, plantModels }),
       treeSystem.ensureFoliageAssets(),
     ]);
     foliage.add(litter);
+    architecture.add(stone.group);
     const batches = createArchitectureState(mats, architecture);
     addHouseMaterials({ mats, batches, architecture, Batch, renderer });
     batches.plantSky = new Batch(null, null);

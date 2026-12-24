@@ -1,8 +1,6 @@
 import * as T from "three";
-import { cupuleSite } from "../buildings/landmarks/heritage.js";
 import { seedRandom } from "../core/utils.js";
 import { physical } from "../materials/materials.js";
-import { terrainGrids } from "../world/grids.js";
 import { loadCard } from "./foliageCards.js";
 
 // Fallen beech leaves around the cupule stone (photograph of valleedebozel.com, autumn): a carpet that hides the earth
@@ -11,6 +9,11 @@ import { loadCard } from "./foliageCards.js";
 const REACH = 11;
 const FAR = 90; // hidden beyond, where the ground has their colour
 const ALL = 9; // all of them up to this distance, then fewer
+// Caught in the deep cups or left on the slab: place on the frame of the stone, light of the leaf.
+const ON_STONE = [
+  [0.325, 0.468, 1], [0.348, 0.478, 0.8], [0.53, -0.438, 1], [0.516, -0.412, 0.9], [0.545, -0.455, 0.8], [0.665, -0.442, 1.1],
+  [0.752, -0.452, 1.2], [0.64, -0.185, 0.7], [0.66, -0.17, 0.5], [0.12, 0.05, 0.9],
+];
 
 /** A leaf of one metre lying along z, its edges and its tip raised. */
 function leafGeometry() {
@@ -32,7 +35,7 @@ function leafGeometry() {
   return g;
 }
 
-export async function createLeafLitter({ geo, quality, anisotropy }) {
+export async function createLeafLitter({ stone, quality, anisotropy }) {
   const count = quality.leafLitter ?? 20000;
   const [map, normalMap] = await Promise.all([
     loadCard("assets/textures/leaf_litter.webp", T.SRGBColorSpace, anisotropy(4)),
@@ -50,28 +53,33 @@ export async function createLeafLitter({ geo, quality, anisotropy }) {
   mesh.name = "leaf litter";
   mesh.castShadow = false;
   mesh.receiveShadow = true;
-  const { toWorld, forestFloor, onStone } = cupuleSite(geo, terrainGrids.get("stone"));
+  const { toWorld, forestFloor, onStone } = stone;
   const rng = seedRandom(362013);
   const dummy = new T.Object3D(), tone = new T.Color(), up = new T.Vector3(0, 1, 0), slope = new T.Vector3(), lean = new T.Quaternion();
   dummy.rotation.order = "YXZ";
   let n = 0;
-  for (let tries = 0; n < count && tries < count * 3; tries++) {
-    const angle = rng() * Math.PI * 2, far = REACH * rng() ** 0.7;
-    const [x, z] = toWorld(Math.cos(angle) * far, Math.sin(angle) * far);
-    // A few leaves have fallen on the slab: its cups hold some, the wind has cleared the rest.
-    if (onStone(x, z)) continue;
-    const y = forestFloor(x, z), size = 0.058 + rng() * 0.034;
-    // Leaves lie on one another: the lowest are flat and dark, the last to fall stand out.
-    const layer = rng();
-    slope.set(forestFloor(x - 0.2, z) - forestFloor(x + 0.2, z), 0.4, forestFloor(x, z - 0.2) - forestFloor(x, z + 0.2)).normalize();
-    dummy.rotation.set((rng() - 0.5) * 1.5 * layer, rng() * Math.PI * 2, (rng() - 0.5) * 1.5 * layer + (rng() < 0.35 ? Math.PI : 0));
+  const lay = (x, y, z, size, lift, light, slopeOf) => {
+    slope.set(slopeOf(x - 0.2, z) - slopeOf(x + 0.2, z), 0.4, slopeOf(x, z - 0.2) - slopeOf(x, z + 0.2)).normalize();
+    dummy.rotation.set((rng() - 0.5) * 1.5 * lift, rng() * Math.PI * 2, (rng() - 0.5) * 1.5 * lift + (rng() < 0.35 ? Math.PI : 0));
     dummy.quaternion.premultiply(lean.setFromUnitVectors(up, slope));
-    dummy.position.set(x, y + 0.004 + layer * 0.026, z);
+    dummy.position.set(x, y, z);
     dummy.scale.set(size * (0.85 + rng() * 0.3), size, size);
     dummy.updateMatrix();
     mesh.setMatrixAt(n, dummy.matrix);
-    const light = (0.42 + 0.62 * layer) * (0.8 + rng() * 0.4);
     mesh.setColorAt(n++, tone.setRGB(light * (0.95 + rng() * 0.1), light, light * (0.88 + rng() * 0.24)));
+  };
+  for (const [u, v, light] of ON_STONE) {
+    const [x, z] = toWorld(u, v);
+    lay(x, onStone(x, z) + 0.006, z, 0.045 + rng() * 0.02, 0.4, light, forestFloor);
+  }
+  for (let tries = 0; n < count && tries < count * 3; tries++) {
+    const angle = rng() * Math.PI * 2, far = REACH * rng() ** 0.7;
+    const [x, z] = toWorld(Math.cos(angle) * far, Math.sin(angle) * far);
+    // The wind has cleared the slab, but for the few above.
+    if (onStone(x, z) !== null) continue;
+    // Leaves lie on one another: the lowest are flat and dark, the last to fall stand out.
+    const layer = rng();
+    lay(x, forestFloor(x, z) + 0.004 + layer * 0.026, z, 0.058 + rng() * 0.034, layer, (0.25 + 0.8 * layer) * (0.8 + rng() * 0.4), forestFloor);
   }
   const shown = n;
   mesh.count = shown;
