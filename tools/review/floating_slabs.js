@@ -40,7 +40,7 @@
     return false;
   };
   const places = {};
-  for (const { f, n, name, area } of walls) for (const w of [[0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8], [0.34, 0.33, 0.33]]) {
+  for (const { f, name, area } of walls) for (const w of [[0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8], [0.34, 0.33, 0.33]]) {
     const p = [0, 1, 2].map((k) => f[0][k] * w[0] + f[1][k] * w[1] + f[2][k] * w[2]), gap = p[1] - ground(p[0], p[2]);
     if (gap < 0.05 || gap > 0.7) continue;
     if (touches([p[0], p[1] - 0.05, p[2]], 0.045)) continue;

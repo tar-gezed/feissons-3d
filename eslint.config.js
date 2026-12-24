@@ -28,6 +28,18 @@ export default [
     },
   },
   {
+    // Run in the page by the checks of tools/review/, see pages.py.
+    files: ["tools/review/*.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      globals: {
+        ...globals.browser,
+        alpine: "readonly",
+        REACH: "readonly",
+      },
+    },
+  },
+  {
     files: ["src/workers/**/*.js"],
     languageOptions: {
       ecmaVersion: "latest",
@@ -38,7 +50,7 @@ export default [
     },
   },
   {
-    files: ["tests/unit/**/*.js", "vite.config.js", "vitest.config.js", "eslint.config.js", "scripts/**/*.mjs"],
+    files: ["tests/unit/**/*.js", "vite.config.js", "vitest.config.js", "eslint.config.js", "scripts/**/*.mjs", "tools/**/*.mjs"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",

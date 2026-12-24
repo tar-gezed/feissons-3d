@@ -10,9 +10,10 @@ All Node scripts are defined in `package.json`:
 npm run dev          # Start Vite dev server with HMR (http://localhost:5173/)
 npm run build        # Bundle client + workers + compressed assets into dist/
 npm run preview      # Serve dist/ locally (http://localhost:4173/)
-npm run lint         # Run ESLint across src/, tests/unit/, scripts/*.mjs, configs
+npm run lint         # Run ESLint across src/, tests/unit/, scripts/*.mjs, tools/, configs
 npm test             # Run Vitest unit tests (tests/unit/)
 npm run audit:assets # Verify dist/ disk <= 100 MB, GH Pages wire <= 56 MB & assetHashes
+python tools/review/check_all.py --bake   # Everything to pass before a commit, bakes included (see below)
 ```
 
 `vite.config.js` reads `VITE_BASE` (defaulting to `"./"` for portable relative `./chunks/...` output in `dist/index.html`), injects `__METADATA_HASH__` (10-char SHA-256 of `assets/data/metadata.json`) so all runtime asset fetches carry `?v=<hash>` cache-busting query parameters, and keeps `dist/` lean on disk (~11.6 MB) with `.bin.gz` payloads decoded natively via `DecompressionStream('gzip')`. Set `VITE_PRECOMPRESS=1` if you also need `.gz`/`.br` sidecar files for custom static servers.
@@ -77,6 +78,15 @@ One surface per wall and per slope, nothing laid over a wrong piece to hide it: 
 | `bakeArchitectureAO()` (`architectureAO.js`) | Stores the shade; large walls are divided where it ends, or it would look like dirt from top to bottom |
 | `cutOpenings()` (`wallCuts.js`) | Cuts the walls round the windows and doors, after the shade so that their corners do not darken whole panels |
 
+### Everything at once: `check_all.py`
+
+`python tools/review/check_all.py --bake` is the check to pass before a commit: lint, unit tests and build side by side, then the bakes whose sources have changed, then the built page on pc-high, pc-low and phone-low (console, stored shade up to date, sun bake), the walls, the plants and the size of `dist/`. It exits with 1 when something fails.
+
+- **Time** (16 threads, RTX 4060 Ti): 76 s when no source of a bake has changed, about 2 min 40 s after a change to a building. The same steps took 14 min one after the other.
+- **What makes it fast, to be kept:** one Chrome per check, all at once (`pages.py`); the rays of the sky on the graphics card (`skyTrace.wgsl`); gzip on every core (`bake_tools.pack()`); a grid of the triangles in the scripts that shoot rays (`blind_windows.js`: 75 s to 2 s) instead of `THREE.Raycaster` on whole meshes; WebP `method=5` (the last step of effort took 50 s for 2 % of the size).
+- **Skipped bakes:** `scripts/village-bake-stamp.json` holds the hash of the files that each bake was made from, `--if-needed` compares it. Commit it with the baked files.
+- A check that becomes slow is a fault to correct, like any other: time each script before adding to it.
+
 After any change to a building:
 
 1. `python tools/review/check_walls.py` on the built page: stacked walls, walls that end in the air, pieces through a roof, chimneys above theirs, windows behind a wall, shade that jumps in the middle of a wall (pale or dark columns under the windows, diagonals), pieces that go on far under the ground. The limits are the reviewed present state: lower them, never raise them. The two on the shade are metres of upright cuts where the brightness of one wall jumps: from 3.5 %, an early warning that is hardly ever visible, and from 10 %, the jumps an eye could catch (even the largest of them were looked at in December 2026: none shows). When they grow, refine the division of the walls (`FINEST` in `src/bake/recordShade.js`, tighter on dark walls) and bake again.
@@ -115,7 +125,7 @@ After adding, moving or removing a basin, or changing what stands around one:
 
 On the desktop profiles with `groundLayers`, the windows and the basins mirror small views taken in front of them once and for all: `assets/textures/pane_views.webp` (about 660 views: 256 x 128 in front of the 250 large panes and basins, more than 2 m², 128 x 64 for the others) and `assets/data/pane-views.json` (their places). Phones and light computers download nothing of it.
 
-- Take them again after a change that shows from the windows (building, tree, ground, sun): `npm run build && python scripts/bake_pane_views.py && npm run build`, about two and a half minutes. Always **last**, after the shade: the views show the shaded walls. Old views are not wrong, only old: a pane without a view in front of it mirrors the sky and the mountains.
+- Take them again after a change that shows from the windows (building, tree, ground, sun): `npm run build && python scripts/bake_pane_views.py && npm run build`, about a minute. Always **last**, after the shade: the views show the shaded walls. Old views are not wrong, only old: a pane without a view in front of it mirrors the sky and the mountains.
 - The views are taken with the profile pc-ultra, each image 1024 pixels wide before it is reduced. `recordViews()` sets the levels of the trees, the grass and the shadow maps for each pane, as the loop does for the camera of a visitor: without that the trees were those of the starting camera, dark blurs, and the ground had no grass.
 - What stands behind a pane (`roomFragment`) takes little of the sun: a dark room lit like a wall showed the shadow of the eaves as a line across the glass, and a brown band under it. The curtains keep the full light.
 - Files: `src/bake/recordViews.js` (views, in the page), `src/world/paneViews.js` (loading, choice of a view per face, shader), `mirrorLightsEnd` and `basinWater` in `src/materials/materials.js`.
@@ -239,7 +249,7 @@ Walls, roofs, trees and props get their sun shadows from the shadow maps (the gr
 2. **Sun direction changed:** change both `sunDirection` (`src/world/grids.js`) and `SUN_DIRECTION` (`scripts/build_assets.py`), then re-run `--bake-alpine`, `bake_relief.py`, `bake_sky.py` and the Blender tree bake. `npm test` fails if they disagree or if one of these bakes was made for another sun.
 3. **New or moved shadow casters** (buildings, landmarks, props, trees): `castShadow = true`, placed under `stageGroup`, and visible whatever the camera position (shadow maps and the bake only see visible objects; trees use LOD-independent casters from `treeSystem.ensureShadowCasters()`). Add them before the first frame (Stage 1) or call `lighting.invalidateShadows()` afterwards, as Stage 2 and `contextBuildings.onBuilt` do; otherwise the bake and the fixed cascades keep the old shadows.
 4. **Coverage:** every detailed building must lie in `VILLAGE_REGION` ([`src/world/lighting.js`](../src/world/lighting.js)) or a site page of `sunBakePages()` (`npm test` checks the 176 `near=1` buildings). A new remote site needing fine ground shadows gets its own page (at most `SUN_BAKE_MAX_PAGES = 5`, the shader's loop bound); the test also checks that every profile's atlas still holds all pages with a village texel ≤ 0.31 m.
-5. **Buildings, or the ground beside them, changed:** `npm run build && python scripts/bake_wall_shade.py && npm run build`, then commit `assets/data/wall-shade-{rich,light}.bin.gz`, `assets/textures/ground_sky.webp` and `metadata.json` (3 to 4 minutes; `rich` after the script redoes the desktop files only). Do the same after trees or shrubs moved: they dim the sky of the ground. `?debug` says `[wall shade] stored` when the files match the geometry; otherwise the page computes the shade itself, correct but 4 s longer on a desktop (`--check` tests both files).
+5. **Buildings, or the ground beside them, changed:** `npm run build && python scripts/bake_wall_shade.py && npm run build`, then commit `assets/data/wall-shade-{rich,light}.bin.gz`, `assets/textures/ground_sky.webp` and `metadata.json` (80 s, needs a browser with WebGPU; `rich` after the script redoes the desktop files only). Do the same after trees or shrubs moved: they dim the sky of the ground. `?debug` says `[wall shade] stored` when the files match the geometry; otherwise the page computes the shade itself, correct but 4 s longer on a desktop (`--check` tests both files).
 6. **New ground receivers:** only the terrain meshes (`material === terrainMat`, `setBakeSource()` in `src/main.js`) read the bake; any other receiver uses the realtime cascades.
 7. **Verify:** `npm test`; open `?debug` and read the console line `[sun bake] N tiles, village texel X m, T ms`; take before/after captures on `pc-high` and `phone-low` of at least the village, house, church, chapel (La Salette), cross and cupule-stone views, and check there are no missing, floating or misplaced shadows.
 

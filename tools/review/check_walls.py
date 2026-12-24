@@ -10,14 +10,10 @@ building is redrawn; never raise them to let a stacked piece through.
 """
 import json
 import sys
-from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools"))
-from http_target import open_target_url, with_query_params  # noqa: E402
-from playwright.sync_api import sync_playwright  # noqa: E402
+from pages import script, village
 
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 WALLS = {"plaster", "aged", "limed", "roughcast", "masonry", "block", "boards", "stone", "cleanPlaster"}
 VILLAGE = 420
 LIMITS = {
@@ -33,28 +29,20 @@ LIMITS = {
 }
 
 
-def main() -> int:
-    here = Path(__file__).parent
-    stacked = (here / "hidden_surfaces.js").read_text(encoding="utf8").replace("})(REACH)", "})(0.45)")
-    hanging = (here / "hanging_walls.js").read_text(encoding="utf8")
-    with open_target_url(str(ROOT / "dist")) as base, sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
-        page = browser.new_page(viewport={"width": 640, "height": 400})
+def bare():
+    """Walls in one piece: the shade divides them, and the pieces would each count."""
+    with village(shade="none") as page:
+        stacked = script("hidden_surfaces").replace("})(REACH)", "})(0.45)")
+        return json.loads(page.evaluate(stacked))["places"], *(json.loads(page.evaluate(script(name))) for name in ("hanging_walls", "through_roofs", "floating_stacks"))
 
-        def load(**options):
-            page.goto(with_query_params(base, quality="pc-high", debug="1", **options), timeout=120000)
-            page.wait_for_function("window.alpine?.ready && window.alpine?.stage2Ready", timeout=180000)
 
-        # Walls in one piece: the shade divides them, and the pieces would each count.
-        load(shade="none")
-        places = json.loads(page.evaluate(stacked))["places"]
-        edges = json.loads(page.evaluate(hanging))
-        pierced, lifted = [json.loads(page.evaluate((here / f"{name}.js").read_text(encoding="utf8"))) for name in ("through_roofs", "floating_stacks")]
-        load()
-        blind = json.loads(page.evaluate((here / "blind_windows.js").read_text(encoding="utf8")))
-        seams = json.loads(page.evaluate((here / "shade_seams.js").read_text(encoding="utf8")))
-        buried = page.evaluate((here / "buried_pieces.js").read_text(encoding="utf8"))["list"]
-        browser.close()
+def shaded(page):
+    return *(json.loads(page.evaluate(script(name))) for name in ("blind_windows", "shade_seams")), page.evaluate(script("buried_pieces"))["list"]
+
+
+def report(without, with_shade, near=None) -> bool:
+    """Prints each count beside its limit; True when all are within them."""
+    (places, edges, pierced, lifted), (blind, seams, buried) = without, with_shade
     found = {name: [] for name in LIMITS}
     for name, area, gap, y, x, z, *_ in places:
         side, pair = name.split(" @ ")[0].split(" ", 1)
@@ -79,7 +67,6 @@ def main() -> int:
     for e in buried:
         x, y, z = e["at"]
         found["buried pieces"].append((e["area"], f"{e['place'].split(',')[2]}, {e['deep']:.1f} m deep, at {x:.0f},{y:.0f},{z:.0f}"))
-    near = [float(v) for v in sys.argv[1].split(",")] if len(sys.argv) > 1 else None
     failed = False
     for name, items in found.items():
         total = sum(size for size, _ in items)
@@ -93,7 +80,18 @@ def main() -> int:
         elif total > LIMITS[name]:
             for size, text in sorted(items, reverse=True)[:12]:
                 print(f"         {size:6.1f}  {text}")
-    return int(failed)
+    return not failed
+
+
+def look():
+    with village() as page:
+        return shaded(page)
+
+
+def main() -> int:
+    with ThreadPoolExecutor() as pool:
+        halves = [pool.submit(job) for job in (bare, look)]
+        return int(not report(*(half.result() for half in halves), [float(v) for v in sys.argv[1].split(",")] if len(sys.argv) > 1 else None))
 
 
 if __name__ == "__main__":

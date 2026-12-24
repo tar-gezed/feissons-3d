@@ -13,7 +13,7 @@
     const v = new alpine.THREE.Vector3(), at = (i) => v.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(m).toArray();
     for (let i = from; i + 2 < to; i += 3) {
       const a = at(i), b = at(i + 1), c = at(i + 2);
-      const u = b.map((q, k) => q - a[k]), w = c.map((q, k) => q - a[k]);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n);
       if (l < 0.06) continue;
       faces.push({ a, u, w, n: n.map((q) => q / l), area: l / 2, name: names.get(o.material) });
@@ -24,8 +24,7 @@
     const lo = [0, 1, 2].map((k) => Math.floor(Math.min(f.a[k], f.a[k] + f.u[k], f.a[k] + f.w[k]) / CELL));
     const hi = [0, 1, 2].map((k) => Math.floor(Math.max(f.a[k], f.a[k] + f.u[k], f.a[k] + f.w[k]) / CELL));
     for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
-      const centre = [x + 0.5, y + 0.5, z + 0.5];
-      if (Math.abs(f.n.reduce((s, q, k) => s + q * (centre[k] - f.a[k]), 0)) > 0.9 * CELL) continue;
+      if (Math.abs(f.n[0] * (x + 0.5 - f.a[0]) + f.n[1] * (y + 0.5 - f.a[1]) + f.n[2] * (z + 0.5 - f.a[2])) > 0.9 * CELL) continue;
       const k = key(x, y, z), cell = cells.get(k);
       if (cell) cell.push(id);
       else cells.set(k, [id]);
@@ -34,12 +33,12 @@
   // Distance to face `f` along `n`, when it looks the same way (side 1) or the opposite way (side -1).
   const hit = (p, n, f, side = 1) => {
     if (side * (n[0] * f.n[0] + n[1] * f.n[1] + n[2] * f.n[2]) < 0.94) return null;
-    const d = f.n[0] * n[0] + f.n[1] * n[1] + f.n[2] * n[2], r = f.a.map((q, k) => q - p[k]);
-    const t = (r[0] * f.n[0] + r[1] * f.n[1] + r[2] * f.n[2]) / d;
+    const d = f.n[0] * n[0] + f.n[1] * n[1] + f.n[2] * n[2];
+    const t = ((f.a[0] - p[0]) * f.n[0] + (f.a[1] - p[1]) * f.n[1] + (f.a[2] - p[2]) * f.n[2]) / d;
     if (t < 0.0015 || t > reach) return null;
-    const q = p.map((v, k) => v + n[k] * t - f.a[k]);
-    const uu = f.u.reduce((s, v) => s + v * v, 0), ww = f.w.reduce((s, v) => s + v * v, 0), uw = f.u.reduce((s, v, k) => s + v * f.w[k], 0);
-    const qu = q.reduce((s, v, k) => s + v * f.u[k], 0), qw = q.reduce((s, v, k) => s + v * f.w[k], 0), det = uu * ww - uw * uw;
+    const { u, w } = f, x = p[0] + n[0] * t - f.a[0], y = p[1] + n[1] * t - f.a[1], z = p[2] + n[2] * t - f.a[2];
+    const uu = u[0] * u[0] + u[1] * u[1] + u[2] * u[2], ww = w[0] * w[0] + w[1] * w[1] + w[2] * w[2], uw = u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
+    const qu = x * u[0] + y * u[1] + z * u[2], qw = x * w[0] + y * w[1] + z * w[2], det = uu * ww - uw * uw;
     const s1 = (ww * qu - uw * qw) / det, s2 = (uu * qw - uw * qu) / det;
     return s1 >= 0 && s2 >= 0 && s1 + s2 <= 1 ? t : null;
   };

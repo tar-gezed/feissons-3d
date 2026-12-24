@@ -3,6 +3,12 @@
 (() => {
   const LIMIT = 1.5, ground = alpine.ground, places = {}, v = new alpine.THREE.Vector3();
   let buried = 0;
+  // Most pieces stand well above the ground around them: one reading per square metre, and a margin, settles those.
+  const level = new Map(), near = (x, z) => {
+    const i = Math.round(x), j = Math.round(z), key = (i + 1024) * 2048 + j + 1024;
+    if (!level.has(key)) level.set(key, Math.max(...[-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => ground(i + a * 0.5, j + b * 0.5)))) + 1);
+    return level.get(key);
+  };
   alpine.scene.traverse((o) => {
     const g = o.geometry;
     if (!o.isMesh || o.isInstancedMesh || !g?.index || !g.attributes.color || !g.attributes.position || !o.castShadow) return;
@@ -12,6 +18,7 @@
     for (let i = from; i + 2 < to; i += 3) {
       const f = [at(i), at(i + 1), at(i + 2)];
       if (f.some((q) => Math.abs(q[0]) > 420 || Math.abs(q[2]) > 420)) continue;
+      if (f.every((q) => near(q[0], q[2]) - q[1] < LIMIT)) continue;
       const depth = f.map((q) => ground(q[0], q[2]) - q[1]), deep = Math.max(...depth);
       if (deep < LIMIT) continue;
       const u = f[1].map((q, k) => q - f[0][k]), w = f[2].map((q, k) => q - f[0][k]);
