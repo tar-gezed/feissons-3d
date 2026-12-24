@@ -108,7 +108,6 @@ export const streetFacades = {
   BATIMENT0000000216586872:{number:66, wall:0xb8aa95, wood:0x745544, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000000216586871:{number:91, wall:0xbdab94, wood:0x755a45, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000002331805692:{number:104, wall:0xb9b2a3, wood:0x7a6048, roof:0x8c9ca6, roofType:"zinc"},
-  BATIMENT0000000216586900:{number:149, wall:0xf3f2ee, stone:0xbcb6a8, wood:0xc4945e, masonry:()=>false, split:66.1},
   BATIMENT0000000216583896:{number:129, wall:0xd7b592, stone:0xb7ab98, wood:0x664a3b, masonry:()=>false, plainFoot:true,
     // One ochre render all round: the south front only looks cream on the photos taken into the
     // sun (tD2nWTwU shows its shaded strips). Dark boards on the west wall (l5l04WEE, cBqVvCkF, Oct. 2024) and on the school side, above the porch (n21lfl, LqfyHsav).
@@ -164,11 +163,8 @@ export const streetFacades = {
   BATIMENT0000000216586879:{number:69,wall:0xd4bfa6,stone:0xcfc7b6,wood:0x967456,
     split:(e,i)=>i>=13?81.75:i>=3&&i<=8?77.6:i===9||i===10?90:80.41,
     masonry:(e,i)=>i<2||i>=11,limed:(e,i)=>i===2,roofType:"zinc",plainRoof:true},
-  BATIMENT0000002223236621:{number:58,wall:0xbbae9a,stone:0xb4a994,wood:0xa27355,
+  BATIMENT0000002223236621:{number:58,wall:0xbbae9a,stone:0xb4a994,wood:0xcf8a68,
     split:59.12,horizontal:true,masonry:()=>true,roof:0x747d83,plainRoof:true},
-  BATIMENT0000000216583852:{number:29,wall:0xdfd4bf,stone:0xb9b1a0,wood:0xc2a78d,
-    split:(e,i)=>i===29?61.18:i>=23&&i<=28?63.49:i===30?62.78:i>=17&&i<=22?65.31:65.48,
-    masonry:(e,i)=>i>=14&&i<=23,plainRoof:true},
   BATIMENT0000000216583920:{number:135,wall:0xd5cab7,stone:0xb2ad9b,wood:0x8d6850,
     split:(e,i)=>i===0?40.83:i===1||i===2?40.52:41.63,masonry:(e,i)=>i<=2,
     roofType:"zinc",roof:0x747b7f,plainRoof:true},

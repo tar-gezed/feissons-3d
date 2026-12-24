@@ -1,4 +1,4 @@
-import { clamp, color, mix, seedRandom } from "../../core/utils.js";
+import { mix, seedRandom } from "../../core/utils.js";
 import {
   ball,
   beam,
@@ -6,12 +6,8 @@ import {
   faceToward,
   fittedBalcony,
   fixtureBox,
-  object,
   openGlazing,
   piercedBaluster,
-  segment,
-  sphereGeometry,
-  windowFrame,
 } from "../primitives.js";
 import { carpentryWorkshopId } from "../roofs.js";
 import { addMunicipalHouse } from "./municipalHouse.js";
@@ -95,86 +91,6 @@ export function addLodgingFronts(sites, ctx = null) {
     carving.dispose();
   }
   if(sites.has("schoolWest"))addMunicipalHouse();
-  const nw=sites.get("schoolNorthwest");
-  if(nw){
-    const e=faceToward(nw,[.2,.99]),w=e.len;
-    // South front from Street View n21lflZk (2024): columns projected on the wall, heights scaled on the
-    // ground-to-apex span. Low cellar storey with an arched door and a woodpile, a gallery at 2.85 m with
-    // outside stairs at both ends, a shorter balcony at 5.1 m, brown plank shutters, white render.
-    {
-      const F=segment([-31.9,-14.2],[-50.3,-9.0],1),g=u=>{const [x,,z]=F.at(u,0,.5);return ground(x,z);},gStair=u=>{const [x,,z]=F.at(u,0,1.25);return ground(x,z);};
-      const y0=58.5,rail=0x8a7a68,sh=0x8b6448;
-      const shutterPair=(u,yc,ww,hh)=>{
-        fixtureBox(F,"timber",u,yc,.045,ww+.12,hh+.12,.06,0x5a402c);
-        fixtureBox(F,"glass",u,yc,.08,ww,hh,.04,0x2e3842);
-        fixtureBox(F,"timber",u,yc,.105,.045,hh,.03,0x5a402c);
-        for(const s of [-1,1])fixtureBox(F,"timber",u+s*(ww*.75+.11),yc,.09,ww*.5+.06,hh+.1,.05,sh);
-      };
-      fittedBalcony(F,6.3,y0+2.85,4.6,1.15,rail);
-      fittedBalcony(F,6.35,y0+5.1,3.7,1.0,rail);
-      fittedBalcony(F,9.2,y0+2.75,1.6,.9,0xe8e4da);
-      fittedBalcony(F,9.2,y0+5.0,1.6,.9,0xe8e4da);
-      openGlazing(F,9.2,y0+2.75+.98,.88,1.96,0x5c4636,true);
-      openGlazing(F,9.2,y0+5.0+.98,.88,1.96,0x5c4636,true);
-      shutterPair(6.6,y0+5.95,.9,1.8);shutterPair(6.6,y0+3.6,.9,1.5);
-      shutterPair(4.0,y0+3.75,.85,1.8);shutterPair(2.0,y0+3.95,1.0,1.1);
-      shutterPair(3.9,y0+6.55,.9,.95);shutterPair(11.4,y0+8.4,.6,.7);shutterPair(10.0,y0+8.4,.6,.7);
-      const ad=6.2,ab=g(ad);
-      fixtureBox(F,"timber",ad,ab+.6,.05,.9,1.2,.08,0x8a5e3e);
-      for(let k=0;k<=6;k++){const t=Math.PI*k/6;fixtureBox(F,"plaster",ad+Math.cos(t)*.52,ab+1.2+Math.sin(t)*.42,.06,.2,.16,.1,0xd8d2c4);}
-      for(let r=0;r<6;r++)for(let c=0;c<5;c++){
-        const [x,,z]=F.at(4.25+c*.3,0,.45);
-        object(sphereGeometry,"timber",x,g(4.8)+.15+r*.27,z,.14,.13,.4,F.yaw+Math.PI/2,color(0x9a7652).multiplyScalar(.85+.3*((r*7+c*3)%5)/5));
-      }
-      fixtureBox(F,"timber",3.5,g(3.5)+.975,.06,.95,1.95,.10,0x6b4a33);
-      const flight=(u0,u1,top)=>{
-        const g0=gStair(u0),n=Math.max(4,Math.round((top-g0)/.19));
-        for(let i=0;i<=n;i++){
-          const u=mix(u0,u1,i/n),yy=mix(g0,top,i/n);
-          fixtureBox(F,"timber",u,yy-.03,1.25,Math.abs(u1-u0)/n+.04,.05,.95,0x8f7b63);
-        }
-        for(const d of [.85,1.65]){
-          beam("timber",F.at(u0,g0-.06,d),F.at(u1,top-.06,d),.10,0x6e553f);
-          const [px,,pz]=F.at(u1,0,d);
-          beam("timber",[px,ground(px,pz)-.05,pz],F.at(u1,top-.03,d),.09,0x6e553f);
-        }
-        beam("timber",F.at(u0,g0+.95,1.7),F.at(u1,top+.95,1.7),.04,rail);
-        for(let i=0;i<=4;i++){const u=mix(u0,u1,i/4),yy=mix(g0,top,i/4);beam("timber",F.at(u,yy,1.7),F.at(u,yy+.95,1.7),.035,rail);}
-      };
-      flight(1.2,3.9,y0+2.85);flight(11.2,8.6,y0+2.75);
-      // West half, hidden by the bush in n21lfl, from UvUQ2P (columns projected, u 13.4-18.3 m).
-      fittedBalcony(F,15.85,y0+5.1,4.9,1.15,rail);
-      fittedBalcony(F,15.9,y0+2.85,4.8,1.15,rail);
-      fixtureBox(F,"timber",14.0,y0+6.05,.06,.9,1.9,.10,0x7b5134);
-      shutterPair(16.4,y0+6.2,.8,1.2);shutterPair(15.4,y0+3.8,.7,1.0);shutterPair(13.2,y0+8.4,.6,.7);
-      fixtureBox(F,"timber",17.6,y0+3.85,.06,.85,1.9,.10,0x7b5134);
-      flight(18.7,16.6,y0+2.85);
-    }
-    const p=e.at(w*.5,0,.13);ground(p[0],p[2]);
-    const projection=([x,z])=>(x-e.a[0])*e.along[0]+(z-e.a[1])*e.along[1];
-    const front=nw.edges.filter(q=>q.normal[0]*e.normal[0]+q.normal[1]*e.normal[1]>.995);
-    const bands=front.map(q=>[projection(q.a),projection(q.b),q.a[2],q.b[2]])
-      .map(([a,b,ha,hb])=>a<=b?[a,b,ha,hb]:[b,a,hb,ha]);
-    const roofAt=(u)=>{
-      const span=bands.find(([a,b])=>u>=a-.025&&u<=b+.025);
-      return span?mix(span[2],span[3],clamp((u-span[0])/(span[1]-span[0]))):nw.roofTop-3.9;
-    };
-    const peak=bands.flatMap(([a,b,ha,hb])=>[[a,ha],[b,hb]]).sort((a,b)=>b[1]-a[1])[0];
-    const bottom=peak[1]-2.61;
-    const u=peak[0];
-    for(const [offset,width] of [[-1.35,.65],[0,.79],[1.30,.64]]){
-      const w=u+offset;
-      const h=Math.min(peak[1]-1.55,roofAt(w-width*.5)-.53,roofAt(w+width*.5)-.53);
-      if(h>bottom+.42)windowFrame(e,w,h,width,.68,color(0x937457),false);
-    }
-    for(const d of [-2.06,-.60,.66,2.08]){
-      const w=u+d,top=Math.min(roofAt(w-.10),roofAt(w+.10))-.17;
-      if(top>bottom+.14)fixtureBox(e,"timber",w,(top+bottom)*.5,.092,.12,top-bottom,.13,0xa17c54);
-    }
-    const left=Math.max(.17,u-2.37),right=Math.min(e.len-.17,u+2.37);
-    beam("timber",e.at(left,bottom,.084),e.at(right,bottom,.084),.10,0xa38057);
-    beam("timber",e.at(u,bottom,.105),e.at(u,roofAt(u)-.15,.105),.14,0x99704f);
-  }
   const workshop=sites.get("schoolSoutheast");
   if(workshop)addWorkshop(workshop,geo.reconstructedRoofs[carpentryWorkshopId].trim);
 }

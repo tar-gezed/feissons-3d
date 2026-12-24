@@ -13,6 +13,8 @@ export const TALL_SHRUB = 1.7;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Great lilac in front of 149, four stools grown into one (UvUQ2P, n21lfl, PCRS).
+  [-43.0, -4.1, 2.3, 4.9, BOXY], [-41.2, -3.2, 2.2, 4.6, BOXY], [-44.2, -2.6, 1.9, 3.8, BOXY], [-42.3, -1.9, 1.9, 3.7, GOLD],
   // Presbytery: clipped firs of the bank, hydrangea; dwarf fir on the lawn of the church (drone panorama).
   [280.5, 111.5, 0.95, 1.5, EVERGREEN], [283.0, 115.5, 1.0, 1.6, EVERGREEN], [278.5, 107.5, 0.65, 0.95, BURGUNDY], [271.3, 86.5, 0.5, 0.75, EVERGREEN],
   // Crossroads below the church: nettles and brambles of the banks, bush beside the garden house (IHmXat, 6ysgMG).
@@ -88,7 +90,7 @@ export const SHRUBS = [
   // Garden of 18: hornbeam hedge under the large panes (vhLdBV).
   [-85.83, -42.94, 0.75, 2.3, GOLD], [-85.4, -42.03, 0.85, 2.5, AUTUMN], [-85.21, -41.04, 0.8, 2.3, GOLD], [-84.78, -40.13, 0.85, 2.4, AUTUMN], [-84.58, -39.14, 0.8, 2.2, GOLD], [-84.16, -38.23, 0.8, 2.1, AUTUMN], [-83.96, -37.24, 0.75, 2.0, GOLD], [-83.54, -36.33, 0.7, 1.8, AUTUMN],
   // Yard of 49: geranium pots left out; vines and shrubs on the bank in front of its cellars, spruce and red shrubs of the border.
-  [-78.6, -11.6, 0.6, 1.5, BOXY], [-77.4, -11.8, 0.65, 1.7, GOLD], [-76.2, -12.0, 0.6, 1.4, BOXY], [-75.1, -12.2, 0.55, 1.3, GOLD], [-81.2, 0.7, 0.8, 1.6, RED], [-79.0, -0.4, 1.0, 2.5, RED], [-77.6, -0.5, 1.1, 2.8, RED], [-76.3, -0.8, 0.9, 2.3, AUTUMN],
+  [-78.6, -11.6, 0.6, 1.5, BOXY], [-77.4, -11.8, 0.65, 1.7, GOLD], [-76.2, -12.0, 0.6, 1.4, BOXY], [-75.1, -12.2, 0.55, 1.3, GOLD], [-81.2, 0.7, 0.8, 1.6, EVERGREEN], [-79.0, -0.4, 1.0, 2.5, EVERGREEN], [-77.6, -0.5, 1.1, 2.8, EVERGREEN], [-76.3, -0.8, 0.9, 2.3, EVERGREEN],
   // Garden of 57: holly by the post, currant bushes and weeds along the wire.
   // Chalet 105: hedge above the garden wall, thicket of the bank along the lane.
   [-134.5, 191.2, 0.8, 1.2, EVERGREEN], [-133.2, 191.6, 0.8, 1.3, EVERGREEN], [-133.0, 193.8, 1.05, 2.1, EVERGREEN], [-132.3, 194.6, 1.05, 2.3, EVERGREEN], [-131.7, 195.4, 1.05, 2.5, EVERGREEN], [-131.0, 196.2, 1.05, 2.1, EVERGREEN], [-130.4, 197.0, 1.05, 2.3, EVERGREEN], [-129.7, 197.8, 1.05, 2.5, EVERGREEN],
@@ -128,6 +130,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-41.4, -1.4, -1, 0, 0], // great lilac in front of 149, no tree: see SHRUBS
   [-36.75, -55.75, -1, 0, 0], // on the gravel in front of the block shed, Route du Couvent
   [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
   [-63.4, 304.6, 6, 0.62, 0.55, 5.6], [-70.6, 300.6, -1, 0, 0], // apple tree above the reed fence of 41; the cherry stood in the roof of the shelter: see GARDEN_TREES

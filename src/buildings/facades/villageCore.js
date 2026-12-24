@@ -4,14 +4,12 @@ import { addRoadBarn } from "../landmarks/roadBarn.js";
 import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { ROCK_WALL, ROCK_WALL_FENCE } from "../../world/rockWall.js";
 import { balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, openGlazing, piercedBaluster, polygonSurface, segment, signedArea, topTri, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
-import { curvedEdge, ripRap } from "../stonework.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 29, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 74, 76, 89, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 74, 76, 89, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -772,7 +770,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const { window, door } = _h;
     const front=segment([-66.50,7.90],[-72.30,10.20],1),w=front.len;
     const ridge=w*.37,floor=59.18,cross=61.71,cap=63.56;
-    const oak=0x9f6e4b,board=0xa27451;
+    const oak=0xc08a64,board=0xc48c66;
     door(front,.68,floor,.91,1.88,0xb08d71);
     fixtureBox(front,"timber",w*.68,floor+1.98,.106,1.26,.11,.15,0xc2a48b);
     window(front,.29,60.58,.67,.83,0xb8906a);
@@ -845,93 +843,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       for(const f of [0,.5,1])beam("timber",e.at(l*f,y(l*f)-.02),e.at(l*f,y(l*f)+.76),.095,0x817765);
       for(const h of [.34,.72])beam("timber",e.at(0,y(0)+h),e.at(l,y(l)+h),.092,0xa9a28e);
     }
-    break;
-  }
-  case 29: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window } = _h;
-    const front=edges[29],u=front.len*.49;
-    const wood=0x9c7960,trim=0x87624a;
-    const deck=61.78;
-    fittedBalcony(front,u,deck,front.len*.88,1.83,wood);
-    for(const f of [.11,.86]){
-      const s=front.len*f,p=front.at(s,0,1.69),y=ground(p[0],p[2]);
-      beam("timber",front.at(s,y-.14,1.69),front.at(s,deck-.11,1.69),.18,0x80634e);
-      beam("timber",front.at(s,y+.34,1.69),front.at(s+.44,deck-.14,1.69),.105,wood);
-    }
-    openGlazing(front,u,62.79,1.46,1.91,trim,true);
-    openGlazing(front,u,64.88,1.58,.65,trim,true);
-    for(let j=0;j<8;j++)fixtureBox(front,"timber",u+(j/7-.5)*1.49,64.67,.23,.067,.305,.083,wood);
-    facadePanel(front,"glass",u-.76,u+.78,66.12,66.12,66.35,66.65,color(0x52616a),.11);
-    beam("timber",front.at(u-.79,66.09,.15),front.at(u+.79,66.09,.15),.106,trim);
-    beam("timber",front.at(u-.79,66.36,.15),front.at(u+.79,66.68,.15),.115,trim);
-    const arch=edges[28],s=arch.len*.57;
-    const floor=58.72;
-    const spring=60.27,depth=-.46,r=.71,rise=.65;
-    const stone=color(0xb0a99a);
-    const point=(t,x,y,d)=>arch.at(s+x*Math.cos(t),spring+y*Math.sin(t),d);
-    const flip=arch.along[1]*arch.normal[0]-arch.along[0]*arch.normal[1]>0;
-    const stoneQuad=(a,b,c,d,tint,rev)=>{
-      if(rev)batches.stone.quad(d,c,b,a,tint);
-      else batches.stone.quad(a,b,c,d,tint);
-    };
-    for(let i=0;i<14;i++){
-      const a=i*Math.PI/14,b=(i+1)*Math.PI/14;
-      stoneQuad(point(a,r,rise,.019),point(b,r,rise,.019),point(b,r+.17,rise+.17,.036),
-        point(a,r+.17,rise+.17,.036),stone.clone().multiplyScalar(.84+noise(i*.71)*.26),!flip);
-      stoneQuad(point(a,r,rise,.018),point(b,r,rise,.018),point(b,r,rise,depth),
-        point(a,r,rise,depth),color(0x8b8070),flip);
-      facadePanel(arch,"timber",s+r*Math.cos(b),s+r*Math.cos(a),floor-.09,floor-.09,
-        spring+rise*Math.sin(b),spring+rise*Math.sin(a),color(0x695646),depth+.012);
-    }
-    for(const side of [-1,1]){
-      const u=s+r*side, p=arch.at(u,floor,0);
-      const y=Math.min(floor,ground(p[0],p[2]));
-      stoneQuad(arch.at(u,y,.018),arch.at(u,y,depth),arch.at(u,spring,depth),
-        arch.at(u,spring,.018),stone,flip?side<0:side>0);
-    }
-    fixtureBox(arch,"stone",s,floor-.09,depth*.46,r*2,.20,-depth+.11,0xa29a87);
-    window(arch,.62,62.40,.57,.77,0x9a816a);
-    const side=edges[26];
-    fittedBalcony(side,side.len*.57,61.05,side.len*.78,1.08,0x9f6a50);
-    const deckFoot=side.at(side.len*.57,0,.82),sideBase=ground(deckFoot[0],deckFoot[2])-.15;
-    fixtureBox(side,"stone",side.len*.57,(sideBase+61.02)*.5,.50,side.len*.78,61.02-sideBase,1.00,0xb9b3a6);
-    fixtureBox(side,"plaster",side.len*.57,60.84,.52,side.len*.80,.26,1.06,0xc4c1b2);
-    for(const [e,f,y,w,h] of [[side,.54,62.02,.56,1.31],[edges[25],.52,62.03,.54,.72],
-      [edges[30],.72,64.42,.54,.56],[edges[0],.58,63.38,.54,.65]]){
-      window(e,f,y,w,h,trim);
-    }
-    for(const i of [25,26,28,30]){
-      const e=edges[i],count=Math.ceil(e.len/.65),h=[65.44,65.44,66.23,68.44][[25,26,28,30].indexOf(i)];
-      for(let j=0;j<count;j++){
-        const u=e.len*(j+.5)/count;
-        const y=i===30?mix(68.52,68.34,j/count):h;
-        beam("timber",e.at(u,y-.14,-.04),e.at(u,y-.22,.42),.105,trim);
-      }
-    }
-    // Boulder wall that holds the garden over the crossroads (MRh4PN, b4DaA_, UvUQ2P, Oct. 2024), its foot at the
-    // edge of the asphalt as on the PCRS orthophoto; the ground on both sides is set in terrainEdits.
-    const wall=curvedEdge(ROCK_WALL,-1);
-    const top=u=>wall.value(ROCK_WALL.map(p=>p[2]),u);
-    const low=u=>{const [x,,z]=wall.at(u,0,.35);return ground(x,z)-.12;};
-    ripRap(wall,low,top,{shade:0xdadbd6,seed:2901,largest:.54,batter:.13});
-    const plate=segment([-55.2,9.85],[-53.4,8.75],-1);
-    signBoard("rueAncienFour",plate,plate.len/2,57.95,-.02);
-    // Grey pickets of uneven heights along its top, down to the corner of the log house.
-    const fence=curvedEdge(ROCK_WALL_FENCE,-1);
-    const foot=u=>{const [x,,z]=fence.at(u,0);return ground(x,z);};
-    const slats=Math.ceil(fence.len/.19);
-    for(let j=0;j<slats;j++){
-      const u=fence.len*(j+.5)/slats,h=.95+noise(j*1.7+3)*.3,[x,y,z]=fence.at(u,foot(u)+h/2-.06,.04),q=fence.at(u+.05,0,.04);
-      box("timber",x,y,z,.135,h,.03,-Math.atan2(q[2]-z,q[0]-x),noise(j*3.1)>.75?0x8c9094:0xa6abb0);
-    }
-    for(let u=0;u<fence.len;u+=1.6)beam("timber",fence.at(u,foot(u)-.3,-.05),fence.at(u,foot(u)+1,-.05),.09,0x7f8386);
-    for(const h of [.25,.72])for(let j=0,n=Math.ceil(fence.len/1.6);j<n;j++){
-      const [a,b]=[j,j+1].map(k=>fence.len*k/n);
-      beam("timber",fence.at(a,foot(a)+h,-.005),fence.at(b,foot(b)+h,-.005),.05,0x7f8386);
-    }
-
     break;
   }
   case 45: {

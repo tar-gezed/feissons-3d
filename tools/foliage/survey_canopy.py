@@ -162,8 +162,8 @@ def survey(planted, preview=None):
         # The rim of a crown is no hedge: its cells and a margin around them are taken, except in a tall thicket.
         filled |= np.hypot(xx - x, zz - z) < crown / 2 * 1.02
     for x, z, height, crown, source, _ in planted:
-        if source in (1, 2):
-            filled |= np.hypot(xx - x, zz - z) < crown / 2 + 0.2
+        if source in (1, 2, 3):  # low canopy, garden trees and shrubs already placed by hand
+            filled |= np.hypot(xx - x, zz - z) < crown / 2 + (0.8 if source == 3 else 0.2)
     # What is left: hedges, thickets and bushes.
     kept = np.zeros(len(seeds) + 1, bool)
     kept[1:] = [n >= 0 or 2 * np.sqrt(a / np.pi) >= 1.5 for n, a in zip(owner, area[1:])]

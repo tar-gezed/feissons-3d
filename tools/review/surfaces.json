@@ -540,6 +540,9 @@
     {"kind": "grass", "final": true, "note": "49: border south of the yard (LazO7P, PCRS)", "points": [[-81.3, -0.8], [-79, -1.4], [-76.9, -1.9], [-75.5, -1.5], [-74.6, -0.5], [-74.1, 0], [-74.6, 0.4], [-82.2, 2.0]]},
     {"kind": "concrete", "final": true, "note": "18: slab along the north wall (38nlbr, 6iLYAr)", "points": [[-99.85, -42.88], [-100.54, -44.97], [-96.89, -46.69], [-92.02, -47.86], [-88.88, -47.94], [-88.45, -46.61]]},
     {"kind": "concrete", "final": true, "note": "18: forecourt of the vault and its ramp to the lane (vZoXp2, zhV1Ej)", "points": [[-95.87, -36.18], [-97.49, -35.65], [-96.67, -32.98], [-97.04, -31.38], [-96.33, -28.88], [-93.7, -29.53]]},
-    {"kind": "concrete", "final": true, "note": "18: court of the lane side (vZoXp2)", "points": [[-99.92, -42.75], [-98.21, -43.31], [-96.47, -37.99], [-97.89, -37.52]]}
+    {"kind": "concrete", "final": true, "note": "18: court of the lane side (vZoXp2)", "points": [[-99.92, -42.75], [-98.21, -43.31], [-96.47, -37.99], [-97.89, -37.52]]},
+    {"kind": "concrete", "final": true, "note": "Paved terrace between barn 29 and 149 (PCRS)", "points": [[-56.77, -11.93], [-51.67, -13.38], [-50.47, -9.2], [-55.57, -7.74]]},
+    {"kind": "soil", "final": true, "note": "Bare ground under the deck of the annexe of 29", "points": [[-58.05, 5.76], [-52.71, 3.03], [-51.89, 4.63], [-57.23, 7.37]]},
+    {"kind": "grass", "final": true, "note": "Garden of 29 up to the foot of the barn (PCRS)", "points": [[-66.9, 0.6], [-60.3, -1.7], [-57.0, 4.8], [-58, 9], [-67, 8.4], [-67.6, 3]]}
   ]
 }

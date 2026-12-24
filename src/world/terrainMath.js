@@ -13,6 +13,7 @@ import { driveHouseEdits, driveHousePatches } from "./driveHouse.js";
 import { presbyteryEdits, presbyteryPatches } from "./presbytery.js";
 import { roadChaletEdits, roadChaletPatches } from "./roadChalet.js";
 import { basinHouseEdits, basinHousePatches } from "./basinHouse.js";
+import { barnRowEdits, barnRowPatches } from "./barnRow.js";
 import { laneHouseEdits, laneHousePatches } from "./laneHouses.js";
 import { churchYardEdits, churchYardPatches } from "./churchYard.js";
 import { villageCornerEdits, villageCornerPatches } from "./villageCorner.js";
@@ -325,6 +326,7 @@ export const terrainEdits = [
   ...virageBasinEdits,
   ...basinHouseEdits,
   ...laneHouseEdits,
+  ...barnRowEdits,
   ...roadFountainEdits,
   ...terraceHouseEdits,
   // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
@@ -430,7 +432,6 @@ export function addDerivedTerrainPatches(geo) {
 export const finePatches = [
   ["roadsideCarPark", [-58, 28, -26, 42.5], 0.2],
   ["roadsideSchoolBay", [-44, 8, -34, 18], 0.1],
-  ["roadsideRockWall", [-64.5, 0, -48.5, 14], 0.2],
   ["roadsideGardenWall", [113.5, -11, 132, 6], 0.2],
   ["roadsideCouventBend", [-76, 35.5, -50.4, 50.7], 0.2],
   ["roadsideTerraceHouse", [-122, 244, -90, 254], 0.2],
@@ -459,6 +460,7 @@ export const finePatches = [
   ...roadChaletPatches,
   ...basinHousePatches,
   ...laneHousePatches,
+  ...barnRowPatches,
   ...evenGroundPatches,
   ...churchYardPatches,
   ...presbyteryPatches,
