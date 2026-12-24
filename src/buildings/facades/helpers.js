@@ -81,15 +81,15 @@ export function boardWall(e, from, to, low, high, shade, { width = 0.2, depth = 
   if (back != null) facadePanel(e, "paint", from, to, low(from), low(to), high(from), high(to), color(back), depth - 0.018);
 }
 
-/** Guard of upright planks nailed on two rails under a flat handrail, `d` in front of the wall. */
-export function plankGuard(e, u0, u1, floor, d, shade, { height = 1.03, width = 0.105, pitch = 0.165, seed = 0 } = {}) {
+/** Guard of upright planks nailed on two rails under a flat handrail, `d` in front of the wall; `planks`: tone of planks bleached by the sun. */
+export function plankGuard(e, u0, u1, floor, d, shade, { height = 1.03, width = 0.105, pitch = 0.165, seed = 0, planks = null } = {}) {
   const middle = (u0 + u1) / 2, span = u1 - u0;
   for (const h of [0.2, 0.83 * height]) fixtureBox(e, "timber", middle, floor + h, d - 0.04, span, 0.07, 0.05, shade);
   fixtureBox(e, "timber", middle, floor + height, d - 0.02, span + 0.04, 0.05, 0.12, shade);
   const n = Math.max(1, Math.round(span / pitch));
   for (let i = 0; i < n; i++) {
-    const tone = color(shade).multiplyScalar(0.8 + 0.34 * (((i * 7 + seed) % 5) / 4));
-    fixtureBox(e, "timber", u0 + (span * (i + 0.5)) / n, floor + height / 2 + 0.01, d, width, height - 0.1, 0.025, tone);
+    const tone = planks ? color(planks).multiplyScalar(0.92 + 0.12 * (((i * 7 + seed) % 5) / 4)) : color(shade).multiplyScalar(0.8 + 0.34 * (((i * 7 + seed) % 5) / 4));
+    fixtureBox(e, planks ? "freshTimber" : "timber", u0 + (span * (i + 0.5)) / n, floor + height / 2 + 0.01, d, width, height - 0.1, 0.025, tone);
   }
 }
 

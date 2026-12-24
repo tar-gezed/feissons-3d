@@ -191,7 +191,7 @@ function terrace() {
   polygonSurface([[STORE, S], [E, S], [E, BALCONY], [STORE, BALCONY]].map(plan), batches.plaster, color(SALMON), () => TERRACE - 0.2, true);
   const front = side([STORE, BALCONY], corner, -1), flank = side(corner, stairTop, -1), end = side([STORE, S], [STORE, BALCONY], -1);
   const edge = (e) => facadePanel(e, "plaster", 0, e.len, TERRACE - 0.2, TERRACE - 0.2, TERRACE, TERRACE, color(WHITE), 0.0);
-  for (const e of [front, flank, end]) { edge(e); plankGuard(e, 0.02, e.len - 0.02, TERRACE + 0.03, -0.05, GUARD, { height: 1, width: 0.12, pitch: 0.165 }); }
+  for (const e of [front, flank, end]) { edge(e); plankGuard(e, 0.02, e.len - 0.02, TERRACE + 0.03, -0.05, GUARD, { height: 1, width: 0.12, pitch: 0.165, planks: e === front ? 0xcdc8bd : null }); }
   // Garage under it: white side and flank, three board leaves on their rail, dark steel edge.
   const foot = (e, u) => { const [x, , z] = e.at(u, 0, 0.2); return ground(x, z) - 0.25; }, tone = color(WHITE), G = 1.2 + 0.05, u = (x) => x - STORE;
   const inner = side([-G, S], [-G, BALCONY - 0.02], -1);
