@@ -20,10 +20,14 @@ python tools/review/check_all.py --bake   # Everything to pass before a commit, 
 
 ## GitHub Pages Deployment
 
-The repository includes [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) to publish `dist/` automatically on pushes to `master` or `main` (or manual `workflow_dispatch`):
+The repository includes [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) to publish the site automatically on pushes to `master`, `main` or a feature branch `feat/*` (or manual `workflow_dispatch`):
 
 - Builds with `VITE_BASE="/${{ github.event.repository.name }}/"` so all chunk and asset URLs resolve cleanly under the repository subpath on **GitHub Pages** (`https://tar-gezed.github.io/feissons-3d/`).
-- Uploads `dist` via `actions/upload-pages-artifact@v3` and deploys via `actions/deploy-pages@v4`.
+- Every feature branch gets its own address, to try it on several devices: `feat/photoreal` is at `https://tar-gezed.github.io/feissons-3d/preview/photoreal/`, and `…/preview/` lists them. The main site at the root does not change. `?quality=phone-low` (or any profile) and `?debug` work there too.
+- Pages replaces the whole site at each deployment: `scripts/build-pages.mjs` builds `master` at the root and the five latest `feat/*` branches under `preview/<name>/` (about 100 MB each, Pages accepts 1 GB). A preview is marked `noindex`; it is still public to anyone who has the address. A deleted branch leaves the site at the next deployment.
+- **Settings -> Environments -> github-pages -> Deployment branches** must allow `feat/*` beside `master`, or the deployment of a feature branch is refused.
+- Until this workflow is merged into `master`, a push to `master` publishes the main site alone; the previews come back at the next push of a feature branch.
+- Uploads `site` via `actions/upload-pages-artifact@v3` and deploys via `actions/deploy-pages@v4`.
 - To wire up the GitHub repository and trigger deployment:
   ```sh
   git remote add origin https://github.com/tar-gezed/feissons-3d.git

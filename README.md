@@ -88,7 +88,7 @@ git tag archive/monolith-v1
 
 ## GitHub Pages Deployment
 
-Builds default to `base: "./"` for portable relative paths inside `dist/`. The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) automatically builds `dist/` with `VITE_BASE="/${{ github.event.repository.name }}/"` and publishes it to **GitHub Pages** on pushes to `master` or `main` (and via manual `workflow_dispatch`).
+Builds default to `base: "./"` for portable relative paths inside `dist/`. The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) automatically builds `dist/` with `VITE_BASE="/${{ github.event.repository.name }}/"` and publishes it to **GitHub Pages** on pushes to `master` or `main` (and via manual `workflow_dispatch`). Feature branches (`feat/*`) are published beside it, each at its own address: `https://tar-gezed.github.io/feissons-3d/preview/<name>/`.
 
 To configure the GitHub `origin` remote and trigger deployment (`https://tar-gezed.github.io/feissons-3d/`):
 
