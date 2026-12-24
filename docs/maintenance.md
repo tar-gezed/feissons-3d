@@ -288,4 +288,13 @@ All active tools in `tools/review/` and `tools/perf/` target the modular `src/` 
 5. Verify all nine `?quality=` profiles (`pc-ultra`, `pc-high`, `pc-mid`, `pc-office`, `pc-low`, `phone-ultra`, `phone-high`, `phone-mid`, `phone-low`) load with zero console, page, or WebGL errors after shader, `lod`, or `post` edits.
 6. After any change to the terrain, buildings, trees, landmarks or the sun, run the [Precomputed Lighting & Shadows checklist](#precomputed-lighting--shadows--mandatory-check): precomputed shadows that no longer match the geometry are a bug.
 7. **Photographs prevail over the LiDAR**, everything is checked from at least three viewpoints, and passing clutter is not modelled, nor street lamps, poles or overhead lines ([details](#photographs-over-lidar--the-ground-follows-what-is-seen)).
-8. **Commit every stable step.** Before moving on, and after each significant step, commit the state that passes lint, `npm test` and `npm run build` and that was checked on screen: one topic per commit, a [Conventional Commits](https://www.conventionalcommits.org/) header (`type(scope): summary`) and a full body (what, why, systems touched, checks run, known limits).
+8. **Commit every stable step.** Before moving on, and after each significant step, commit the state that passes lint, `npm test` and `npm run build` and that was checked on screen: one topic per commit, a [Conventional Commits](https://www.conventionalcommits.org/) header (`type(scope): summary`) and a full body (what, why, systems touched, checks run, known limits). Follow [Commits](#commits).
+
+### Commits
+
+1. **When:** as soon as a building, a yard, a fix or a tool is finished and checked, not at the end of the day. A finished state never waits for the next task; long work is cut into finished pieces.
+2. **Read the whole diff first** (`git status`, `git diff --stat`, then the hunks): nothing half done, no leftover or wrong comment, no file of somebody else, no reference photograph, no secret.
+3. **Cut it by topic:** shared code first (`refactor`), then each feature or place (`feat`), each correction on its own (`fix`), documentation (`docs`). Every commit builds, passes lint and `npm test` by itself. Files that change together stay together: a place, its ground, its surfaces and its baked shade are one commit.
+4. **Baked files** (`wall-shade-*`, `pane_views.webp`, `ground_sky.webp`, `metadata.json`) are computed again before the commit of the geometry they describe, never left for later.
+5. **Message:** `type(scope): summary` in the imperative or as a plain statement, then a full body: what changed place by place, why, how (sources, method), systems and files touched, checks run with their figures, known limits.
+6. **Other branches:** say so when shared files moved. The branch that comes in is rebased on this one, its baked files are computed again, and it is merged only once the checks pass.
