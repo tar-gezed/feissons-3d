@@ -74,8 +74,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583921: 0x96705f, // 9: same sheets
   // Fifth batch, from the sheets of buildings 121-176.
   BATIMENT0000000216586923: 0x6c7777, // 152: grey sheet (drawn brown)
-  BATIMENT0000000216583856: 0x50575b, // 162: anthracite, same chalet as 120/83 (Z56dnu, BGK_W6; PCRS glint)
-  BATIMENT0000000216583859: 0x50575b, // 163: anthracite, same chalet as 120/83 (Z56dnu, IHmXat; PCRS glint)
   BATIMENT0000000216586904: 0xc9cbcd, // 172: light grey sheet
   BATIMENT0000000216583918: 0x94a8b0, // 133: light blue-grey sheet
   BATIMENT0000002331805700: 0x667073, // 156: dark grey sheet
@@ -93,9 +91,7 @@ export const pcrsRoofTint = {
   BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
   BATIMENT0000000216583871: 0xdae3e4, // 61: tint a2afb4 (palette), PCRS dae3e4, dv +0.19
   BATIMENT0000000334738770: 0x697579, // 72: tint 4d5358 (street), PCRS 697579, dv +0.13
-  BATIMENT0000000216583857: 0x50575b, // 83: anthracite, same roof as 120
   BATIMENT0000002331805702: 0xa9b3b5, // 105: tint 80878a (street), PCRS a9b3b5, dv +0.17
-  BATIMENT0000000216583858: 0x50575b, // 120 (its roof also covers 83): anthracite in Street View Z56dnu / IHmXat; the light PCRS median was a sun glint
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
   BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
   BATIMENT0000000216586926: 0xbcc2ca, // 22: east slope of new pale sheets, PCRS b9bfcb
@@ -130,8 +126,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216586924: "zinc",
   BATIMENT0000000012689856: "rustedZinc",
   BATIMENT0000000216586923: "zinc",
-  BATIMENT0000000216583856: "zinc",
-  BATIMENT0000000216583859: "zinc",
 };
 
 // Parts of a roof covered otherwise than the rest, read on the PCRS. `faces`: horizontal direction of the slope;

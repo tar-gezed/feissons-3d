@@ -95,11 +95,8 @@ export const streetFacades = {
   BATIMENT0000000216586924:{number:97, wall:0xe6dcc0, stone:0xb2ab9c, wood:0x8a5f40, masonry:()=>false, split:78.6,
     roof:0x6f5d50, roofType:"slate", plainRoof:true},
   // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.
-  // 121 (Wikimedia aerial view, Savoie PCRS 5 cm, LiDAR): white render, boards only in the gables.
   BATIMENT0000000216586903:{number:20, wall:0xc0aa91, wood:0x876048, roof:0xc3c6c3, roofType:"zinc"},
   BATIMENT0000000012689456:{number:109, wall:0xb9b2a3, roof:0xc8cbc8, roofType:"zinc"},
-  BATIMENT0000000216583862:{number:121, wall:0xeceae3, wood:0x95603a, roof:0xaeb4b3, roofType:"zinc",
-    split:e=>Math.abs(e.normal[0])>.8?55.25:99},
   BATIMENT0000000216583880:{number:165, wall:0xd9c7b1, wood:0x8f5d3f, roof:0xa3abaf, roofType:"zinc"},
   BATIMENT0000000216586872:{number:66, wall:0xb8aa95, wood:0x745544, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000000216586871:{number:91, wall:0xbdab94, wood:0x755a45, roof:0xc0c5c6, roofType:"zinc"},
@@ -192,14 +189,6 @@ export const streetFacades = {
     masonry:()=>true, split:-16.09, plainRoof:true},
   BATIMENT0000000216583832:{number:117, wall:0xa29d8d, stone:0xa3a18e, wood:0x8c7864, roof:0x869491,
     masonry:()=>true, split:e=>e.normal[0]>.48&&e.normal[1]<-.45?-15.35:-15.58, roofType:"zinc", plainRoof:true},
-  // One chalet in four BD TOPO pieces (120, 83, 162, 163; Z56dnu, BGK_W6, Oct. 2024): white render on
-  // the whole ground storey and up to the first-floor sills, dark brown boards above, same on every
-  // piece so the fronts read as one building.
-  BATIMENT0000000216583858:{number:120, wall:0xeae8dd, stone:0xbcb9a4, wood:0x85593c, roof:0x80928c,
-    split:(e,i)=>i===7?64.5:e.len>8?65.75:64.84, roofType:"zinc", plainRoof:true},
-  BATIMENT0000000216583857:{number:83, wall:0xeae8dd, wood:0x6f4c34, masonry:false, split:e=>e.len>8?65.75:64.84, roofType:"zinc", plainRoof:true},
-  BATIMENT0000000216583856:{number:162, wall:0xeae8dd, wood:0x6f4c34, masonry:false, split:e=>e.len>8?65.75:64.84, roofType:"zinc", plainRoof:true},
-  BATIMENT0000000216583859:{number:163, wall:0xeae8dd, wood:0x6f4c34, masonry:false, split:e=>e.len>8?65.75:64.84, roofType:"zinc", plainRoof:true},
   BATIMENT0000000216583866:{number:122, wall:0xd6c4a7, stone:0xb0a28b, wood:0x825e45, roof:0x6f8188,
     split:e=>e.normal[0]>.35&&e.normal[1]<-.86?67.16:65.14, roofType:"zinc", plainRoof:true}
 };

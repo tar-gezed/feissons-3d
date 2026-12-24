@@ -179,7 +179,10 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
         planted.push({ ...describeTree(x, z, ground(x, z) - 0.12, h, type, crown, crown), hue, bright });
       }
       for (const [x, z, h, crown, type] of rowsOf(CANOPY_TREES, 5)) {
-        if (recognizedTree(x, z)?.type !== -1) planted.push(describeTree(x, z, ground(x, z) - 0.12, h * 1.035, late(x, z, type * 10), crown, crown));
+        const known = recognizedTree(x, z);
+        if (known?.type < 0) continue;
+        const wide = known?.crown ?? crown, tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known?.type ?? late(x, z, type * 10), wide, wide);
+        planted.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
       }
       for (const [x, z, radius, h] of rowsOf(CANOPY_SHRUBS, 4)) planted.push(describeShrub(x, z, ground(x, z) - 0.1, radius * 1.12, h * 1.05, wildTone(x, z)));
       workerCanopy = createCanopyMap();
