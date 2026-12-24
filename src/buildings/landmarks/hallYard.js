@@ -1,4 +1,4 @@
-// Back yard of the village hall: canopy of folded sheet on the south front, white wing wall with the service door,
+// Back yard of the village hall: canopy of seamed sheet on the south wall, white wing wall with the service door,
 // bay reserved for the disabled (Street View 8mpWlK, PCRS; plan in world/hallYard.js).
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
@@ -7,7 +7,7 @@ import { getBuildingContext } from "../context.js";
 import { beam, box, facadePanel, fixtureBox, groundPolygon, segment } from "../primitives.js";
 
 /** Length of the wall hidden between the front and the door. */
-const EXTRA = 1.05;
+const EXTRA = 0.5;
 const RENDER = 0xd6d5cd, SHEET = 0xa9b1b2, GALVANISED = 0x8e9698;
 
 /** White pictogram painted flat on the asphalt, read from the side of +z once turned by (c, s). */
@@ -27,12 +27,12 @@ export function paintedWheelchair([cx, cz], c, s) {
   paint(Array.from({ length: 9 }, (_, k) => put(-0.05 + 0.1 * Math.cos(k * 0.698), -0.78 + 0.1 * Math.sin(k * 0.698))));
 }
 
-/** Sheet folded in trapezes, fixed to the front and sloping away from it; its gutter and the pipe at the wall. */
+/** Sheet with standing seams, fixed to the wall and sloping away from it; its gutter and the pipe at the wall. */
 function canopy() {
   const { batches } = getBuildingContext();
-  const inner = [[277.0, 41.0], [268.0, 44.55]], outer = [[277.75, 43.5], [268.75, 47.1]], high = 74.0, low = 73.55, folds = 36;
+  const inner = [[276.95, 41.37], [268.1, 45.13]], outer = [[277.75, 43.5], [268.75, 47.1]], high = 74.05, low = 73.55, folds = 17;
   const at = (t, d, y) => { const x0 = mix(inner[0][0], inner[1][0], t), z0 = mix(inner[0][1], inner[1][1], t), x1 = mix(outer[0][0], outer[1][0], t), z1 = mix(outer[0][1], outer[1][1], t); return [mix(x0, x1, d), mix(high, low, d) + y, mix(z0, z1, d)]; };
-  const profile = [[0, 0], [0.28, 0], [0.38, 0.06], [0.9, 0.06], [1, 0]];
+  const profile = [[0, 0], [0.955, 0], [0.96, 0.032], [0.995, 0.032], [1, 0]];
   for (let i = 0; i < folds; i++) for (let k = 1; k < profile.length; k++) {
     const [p, y] = profile[k - 1], [q, h] = profile[k], a = (i + p) / folds, b = (i + q) / folds;
     const quad = [at(a, 0, y), at(b, 0, h), at(b, 1, h), at(a, 1, y)];
@@ -50,13 +50,13 @@ function wingWall() {
   const { from, to, width, top } = WING, front = segment(from, to, 1), yard = front.normal[0] < 0 ? front : segment(from, to, -1), bank = segment(to, from, yard === front ? 1 : -1);
   const n = 8, half = width / 2;
   for (const [e, deep] of [[yard, 0.3], [bank, 0.3]]) for (let k = 0; k < n; k++) {
-    const a = (e.len * k) / n, b = (e.len * (k + 1)) / n, foot = (u) => { const [x, , z] = e.at(u, 0, half + 0.08); return ground(x, z) - deep; };
+    const a = (e.len * k) / n, b = (e.len * (k + 1)) / n, foot = (u) => { return Math.min(...[0, half + 0.08, half + 0.4].map((d) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); })) - deep; };
     facadePanel(e, "plaster", a, b, foot(a), foot(b), top, top, color(RENDER), half);
   }
   const [ex, , ez] = yard.at(yard.len - 0.01, 0, 0), low = ground(ex, ez) - 0.4;
   box("plaster", ex, (low + top) / 2, ez, 0.02, top - low, width, yard.yaw, RENDER);
   const [mx, , mz] = yard.at(yard.len / 2, 0, 0);
-  box("zinc", mx, top + 0.015, mz, yard.len + 0.06, 0.03, width + 0.08, yard.yaw, 0xb4b7b4);
+  box("paint", mx, top + 0.015, mz, yard.len + 0.06, 0.03, width + 0.08, yard.yaw, 0x8b8f90);
   // Service door under the canopy, meter cabinet beside it, red-brown letter box, downpipe.
   const u = (v) => (yard.along[1] > 0 ? v + EXTRA : yard.len - v - EXTRA);
   fixtureBox(yard, "timber", u(0.95), YARD + 1.05, half + 0.02, 1.08, 2.12, 0.07, 0x8d5f38);

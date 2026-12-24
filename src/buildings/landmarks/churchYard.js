@@ -269,6 +269,7 @@ function lanes() {
   logBench(256.3, 50.62, 0.4);
   logBench(260.85, 48.75, 0.4);
   logBench(295.0, 71.75, -0.82, 2.3);
+  logBench(244.5, 25.05, -0.66, 2.7);
   table(252.1, 48.3, -0.94);
   table(254.3, 47.0, -0.94);
 
@@ -282,8 +283,17 @@ function lanes() {
   }
 }
 
+/** Grey stele with a pointed head on the lawn beside the chancel, and the ring of stones round its dwarf fir. */
+function stele() {
+  const { ground } = getBuildingContext(), [x, z] = [270.75, 87.05], y = ground(x, z), shade = 0x9c9c97;
+  box("aged", x, y + 0.08, z, 0.72, 0.24, 0.5, -0.42, 0xa8a69e);
+  profile(x, y + 0.19, z, [[0.3, 0], [0.3, 0.1], [0.245, 0.16], [0.225, 0.95], [0.29, 1.0], [0.29, 1.06], [0.05, 1.24], [0.035, 1.28], [0.06, 1.33], [0.03, 1.39], [0, 1.41]], Math.PI / 4 - 0.42, "aged", shade, 4);
+  for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, px = 271.3 + 0.62 * Math.cos(a), pz = 86.5 + 0.62 * Math.sin(a); box("aged", px, ground(px, pz) + 0.03, pz, 0.16, 0.16, 0.4, -a, color(0xaaa79c).multiplyScalar(jitter(k, 0.2))); }
+}
+
 export function addChurchYard() {
   cemetery();
   forecourt();
   lanes();
+  stele();
 }

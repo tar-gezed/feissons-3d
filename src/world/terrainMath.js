@@ -10,6 +10,7 @@ import { fireStationEdits } from "./fireStation.js";
 import { terraceChaletEdits, terraceChaletPatches } from "./terraceChalet.js";
 import { condaminesEdits, condaminesPatches } from "./condamines.js";
 import { driveHouseEdits, driveHousePatches } from "./driveHouse.js";
+import { presbyteryEdits, presbyteryPatches } from "./presbytery.js";
 import { roadChaletEdits, roadChaletPatches } from "./roadChalet.js";
 import { churchYardEdits, churchYardPatches } from "./churchYard.js";
 import { villageCornerEdits, villageCornerPatches } from "./villageCorner.js";
@@ -23,6 +24,8 @@ import { hayBarnEdits, hayBarnPatches } from "./hayBarn.js";
 import { villardGardenEdits, villardGardenPatches } from "./villardGarden.js";
 import { couventGardenEdits } from "./couventGarden.js";
 import { hallYardEdits } from "./hallYard.js";
+import { villageHallEdits } from "./villageHall.js";
+import { waysideEdits, waysidePatches } from "./wayside.js";
 import { terraceHouseEdits } from "./terraceHouseYard.js";
 import { fountainEdits } from "./fountainCorner.js";
 import { virageBasinEdits, virageBasinPatches } from "./virageBasin.js";
@@ -363,7 +366,9 @@ export const terrainEdits = [
   { width: 5.0, feather: 1.0, points: [[-138.42, 238.43, -14.98], [-137.5, 237.58, -14.76], [-135.68, 235.88, -14.36]] },
   ...villardYardEdits,
   ...virageYardEdits,
+  ...villageHallEdits,
   ...hallYardEdits,
+  ...waysideEdits,
   ...barnYardEdits,
   ...couventGardenEdits,
   ...bendCornerEdits,
@@ -380,6 +385,7 @@ export const terrainEdits = [
   ...roadChaletEdits,
   churchParking,
   ...churchYardEdits,
+  ...presbyteryEdits,
   ...villageCornerEdits,
   ...laneRowEdits,
   ...terraceChaletEdits,
@@ -425,7 +431,8 @@ export const finePatches = [
   ["roadsideBreadOven", [-50, 256, -36, 266], 0.2],
   ["roadsideLogShed", [126, 174, 146, 207], 0.2],
   ["roadsideVirageYard", [140, 22, 164, 31], 0.2],
-  ["roadsideHallYard", [262, 38, 284, 50.5], 0.2],
+  ["roadsideHallYard", [248, 16, 284, 50.5], 0.125],
+  ...waysidePatches,
   ["roadsideCouventGarden", [-110.5, -123, -78, -108], 0.2],
   ["roadsideBendCorner", [0, 160, 26, 180], 0.2],
   ["roadsideGarageTerrace", [-112, 264, -98, 278], 0.2],
@@ -442,6 +449,7 @@ export const finePatches = [
   ...roadChaletPatches,
   ...evenGroundPatches,
   ...churchYardPatches,
+  ...presbyteryPatches,
   ...villageCornerPatches,
   ...laneRowPatches,
   ...terraceChaletPatches,

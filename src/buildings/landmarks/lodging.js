@@ -1,6 +1,5 @@
 import { clamp, color, mix, seedRandom } from "../../core/utils.js";
 import {
-  archFace,
   ball,
   beam,
   box,
@@ -178,39 +177,4 @@ export function addLodgingFronts(sites, ctx = null) {
   }
   const workshop=sites.get("schoolSoutheast");
   if(workshop)addWorkshop(workshop,geo.reconstructedRoofs[carpentryWorkshopId].trim);
-}
-
-export function addPhotoVerifiedBuildings(sites, ctx = null) {
-  const { ground } = getBuildingContext(ctx);
-  const presbytery=sites.get("presbytery");
-  if(presbytery){
-    const north=faceToward(presbytery,[-.39,-.92]);
-    const south=faceToward(presbytery,[.39,.92]);
-    const west=faceToward(presbytery,[-.92,.39]);
-    const base=presbytery.base;
-    const wood=color(0x493a31);
-    if(north){
-      for(const f of [.25,.50,.75])windowFrame(north,north.len*f,base+5.25,.87,1.21,wood,true);
-      archFace(north,north.len*.38,base+.14,.94,2.02,"timber",0xa5a08e,.18);
-      
-    }
-    if(west){
-      for(let row=0;row<2;row++)for(const f of [.12,.28,.47,.65,.86]){
-        const y=base+2.83+row*2.55;
-        windowFrame(west,west.len*f,y,.69,1.08,wood,row===1||f<.8);
-      }
-      for(const f of [.08,.40,.74,.93]){
-        const p=west.at(west.len*f,0,.08);const low=ground(p[0],p[2]);
-        if(low+.66<base+1.95)windowFrame(west,west.len*f,low+.62,.83,.79,wood,false);
-      }
-    }
-    if(south){
-      for(const f of [.25,.74])for(const h of [base+2.77,base+5.25])windowFrame(south,south.len*f,h,.74,1.13,wood,true);
-    }
-    for(const [dx,dz] of [[-.31,-.24],[.30,-.10],[.31,.27]]){
-      const x=presbytery.center[0]+dx*10,z=presbytery.center[1]+dz*12;
-      box("plaster",x,presbytery.roofTop+.195,z,.68,2,.68,-Math.atan2(presbytery.axis[1],presbytery.axis[0]),0xe8e6dc);
-      box("slate",x,presbytery.roofTop+1.24,z,.82,.10,.82,-Math.atan2(presbytery.axis[1],presbytery.axis[0]),0x686764);
-    }
-  }
 }

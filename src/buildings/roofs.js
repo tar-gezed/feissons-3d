@@ -41,7 +41,6 @@ const SCHIST = 0x949aa2; // stone slabs
 // dark navy). Applied before every other roof colour source, but not to material runs.
 export const pcrsRoofTint = {
   BATIMENT0000000216586881: 0x82868a, // 171: flat grey tiles shared with 46, PCRS and Street View 46:2
-  BATIMENT0000000216583860: SCHIST, // 30: stone slabs
   // Clay tiles: greyer when covered with lichen.
   BATIMENT0000000216583910: 0xb07c60, // 8
   BATIMENT0000000216583876: 0xbc7d5e, // 36
@@ -122,7 +121,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000002331805688: "tiles", // 103
   BATIMENT0000000216583913: "tiles", // 65
   BATIMENT0000000216583914: "tiles", // 132
-  BATIMENT0000000216583860: "tiles", // 30: stone slabs
   BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
   BATIMENT0000000216583834: "rustedZinc",
   BATIMENT0000000216586892: "rustedZinc",

@@ -13,6 +13,10 @@ export const TALL_SHRUB = 1.7;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Presbytery: clipped firs of the bank, hydrangea; dwarf fir on the lawn of the church (drone panorama).
+  [280.5, 111.5, 0.95, 1.5, EVERGREEN], [283.0, 115.5, 1.0, 1.6, EVERGREEN], [278.5, 107.5, 0.65, 0.95, BURGUNDY], [271.3, 86.5, 0.5, 0.75, EVERGREEN],
+  // Crossroads below the church: nettles and brambles of the banks, bush beside the garden house (IHmXat, 6ysgMG).
+  [223.0, 27.2, 0.75, 0.8, BOXY], [224.4, 26.3, 0.8, 0.9, BOXY], [225.9, 25.3, 0.75, 0.8, BOXY], [227.4, 24.4, 0.65, 0.7, BOXY], [227.7, 34.4, 0.7, 0.75, EVERGREEN], [228.6, 32.2, 0.8, 0.85, EVERGREEN], [228.6, 30.0, 0.7, 0.7, BOXY], [222.0, 27.9, 0.7, 0.75, BOXY], [223.6, 27.0, 0.75, 0.95, EVERGREEN], [225.1, 26.1, 0.8, 1.0, EVERGREEN], [226.6, 24.9, 0.7, 0.85, EVERGREEN], [228.4, 18.0, 0.9, 1.6, GOLD],
   // Thicket in the garden of the bassin du virage, above its wall (OwuV7a, qK-6YK, C7anFV): lilac, laurel, hazel, brambles.
   [76.6, -37.8, 0.76, 1.82, EVERGREEN], [77.3, -37.2, 0.81, 1.84, EVERGREEN], [77.9, -36.5, 0.77, 1.93, EVERGREEN], [78.6, -36.0, 0.71, 1.91, GOLD], [79.3, -35.5, 0.75, 1.7, EVERGREEN], [80.0, -35.0, 0.79, 1.59, EVERGREEN], [80.8, -34.9, 0.83, 1.84, EVERGREEN], [81.7, -35.1, 0.8, 1.35, GOLD], [82.5, -35.0, 0.65, 1.3, EVERGREEN], [83.1, -34.5, 0.67, 1.45, EVERGREEN], [83.7, -34.0, 0.82, 1.5, EVERGREEN], [84.4, -33.4, 0.74, 1.77, EVERGREEN], [85.0, -32.8, 0.66, 1.98, EVERGREEN], [85.6, -32.3, 0.84, 1.93, EVERGREEN], [86.4, -31.8, 0.62, 1.59, EVERGREEN], [87.1, -31.8, 0.68, 0.92, EVERGREEN], [87.5, -32.5, 0.76, 1.08, EVERGREEN], [87.9, -33.2, 0.69, 1.12, EVERGREEN], [88.2, -34.0, 0.78, 0.86, GOLD], [88.5, -34.8, 0.78, 0.8, EVERGREEN], [88.8, -35.7, 0.84, 0.93, GOLD], [89.1, -36.6, 0.62, 1.11, EVERGREEN], [89.4, -37.2, 0.71, 1.13, EVERGREEN], [77.6, -38.9, 0.78, 2.38, EVERGREEN], [78.3, -38.3, 0.8, 2.45, AUTUMN], [79.0, -37.6, 0.85, 2.55, GOLD], [79.6, -37.1, 0.95, 2.31, GOLD], [80.5, -36.5, 0.97, 2.24, EVERGREEN], [80.3, -36.3, 0.82, 2.71, EVERGREEN], [81.1, -36.5, 0.98, 2.54, EVERGREEN], [83.5, -36.2, 0.84, 2.52, EVERGREEN], [84.2, -35.5, 0.95, 2.83, GOLD], [85.0, -34.8, 1.0, 2.36, EVERGREEN], [85.9, -34.1, 0.79, 2.8, AUTUMN], [86.6, -33.5, 0.78, 2.94, GOLD], [86.6, -33.3, 0.96, 2.66, AUTUMN], [85.9, -32.8, 0.8, 1.91, EVERGREEN], [86.4, -33.6, 0.95, 1.52, EVERGREEN], [86.7, -34.3, 0.8, 1.76, EVERGREEN], [87.0, -35.2, 0.91, 1.79, EVERGREEN], [87.4, -36.2, 0.81, 1.54, EVERGREEN], [87.7, -37.1, 0.96, 1.5, AUTUMN], [81.25, -32.45, 0.22, 0.4, EVERGREEN], [87.6, -30.5, 0.2, 0.32, EVERGREEN], [88.35, -31.7, 0.22, 0.35, EVERGREEN],
   // Church: laurels of the cemetery wall, thuja and rosemary among the graves, small fir in a pot, nettles and brambles of the bank (8mpWlK, BGK_W6, PCRS).
@@ -133,7 +137,7 @@ const RECOGNIZED = [
   [273.4, 13.4, 3, 0.75, 0.5], // ash by the workshop of 119
   [238.8, 63.8, -1, 0, 0], [272.8, 59.2, 0, 0.35, 0.6], // not a tree but a lamp on the church bank; fir of the cemetery
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
-  [217, 29, 1, 0.66, 0.8], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
+  [217.4, 28.6, 0, 0.33, 0.62], [212, 29.2, -1], [225.75, 33.75, -1], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
   [31.4, 56.6, -1, 0, 0], // over the drive of 124, a row of low maples: see GARDEN_TREES
   [-78.6, -117.4, 0, 0.5, 0.7, 6.4], [-105.4, -111.4, -1, 0, 0], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
@@ -162,6 +166,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [221.7, 26.7, 11.8, 8.4, 0.33, 0.6, 0], // second spruce above the stone wall of the crossroads (Z56dnu, LiDAR)
   [9.6, 140.2, 15.5, 11, 0.62, 0.8], // great ash east of the gravel lane beside 81 (qzf7yZ)
   [26.2, -20.3, 4.6, 3.6, 0.92, 0.45], [37.2, -18.4, 7.4, 4.2, 0.74, 0.6, 3], [35.6, -17, 4.2, 2.8, 0.88, 0.5], // garden above the containers (KS8TqF)
   [-134.3, 203.3, 7.2, 1.7, 0.5, 0.9, 3], [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160

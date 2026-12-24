@@ -13,12 +13,14 @@ import { copingStones, rock, rubbleWall } from "../stonework.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 import { addCellarRuin } from "./cellarRuin.js";
 import { addChapels } from "./chapels.js";
-import { addCivicCampus, addVillageHall } from "./civic.js";
+import { addCivicCampus } from "./civic.js";
+import { addVillageHall } from "./villageHall.js";
+import { addWayside } from "./wayside.js";
 import { basin, crossPlatform, cupuleStones } from "./heritage.js";
 import { addCoveredBasins } from "./coveredBasins.js";
 import { addGardenFences } from "./fences.js";
 import { addShrubs } from "./planting.js";
-import { addLodgingFronts, addPhotoVerifiedBuildings } from "./lodging.js";
+import { addLodgingFronts } from "./lodging.js";
 
 export function addMainRoadEdges(ctx = null) {
   const { batches, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
@@ -349,7 +351,7 @@ export function addFixtures(sites, ctx = null) {
   addChapels(sites.get("chapel"), sites.get("villardChapel"), ctx);
   addCivicCampus(ctx);
   addVillageHall(ctx);
-  addPhotoVerifiedBuildings(sites, ctx);
+  addWayside();
   addLodgingFronts(sites, ctx);
   addCoveredBasins(ctx);
   addShrubs(ctx);

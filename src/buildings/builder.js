@@ -132,6 +132,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583887"){landmarks.addRoadChalet();continue;}
     if(fid==="BATIMENT0000000216583903"){landmarks.addVillageCorner();continue;}
     if(fid==="BATIMENT0000000216583853"){landmarks.addChurch();continue;}
+    if(fid==="BATIMENT0000000216583860"){landmarks.addPresbytery();continue;}
     if(fid==="BATIMENT0000000216583884"){landmarks.addLanternHouse();continue;}
     if(fid==="BATIMENT0000002493159819"){landmarks.addLoftHouse();continue;}
     if(fid==="BATIMENT0000000216583886")continue; // eave and landing of 127, drawn with it
@@ -156,24 +157,22 @@ export async function addBuildings(ctx = null, list = null) {
     const solar=fid==="BATIMENT0000000216583862";
     const isChapel=landmark==="chapel",isMairie=landmark==="mairie";
     const isVillardChapel=fid==="BATIMENT0000000334738825";
-    const presbytery=fid==="BATIMENT0000000216583860";
-    const modernHall=fid==="BATIMENT0000000295082975";
     const roofMin=reconstructed?.minHeight??Math.min(...ring.map(p=>p[2]));
     const roofTop=reconstructed?.maxHeight??Math.max(...ring.map(p=>p[2]));
-    const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(presbytery?0xf2f1e8:modernHall?0xe8e5d9:isVillardChapel?0xf4f2ec:isChapel?0xe8cfc6:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
+    const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(isVillardChapel?0xf4f2ec:isChapel?0xe8cfc6:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
     const timber=color(facade?.wood||street?.wood||evidence?.wood||timberColors[Math.floor(random()*timberColors.length)]);
     const stone=color(facade?.stone||street?.stone||0xb1a18f).multiplyScalar(facade?.stone||street?.stone?1:.84+random()*.24);
     // The village rubble is grey gneiss and schist: keep each tint's value but take 60 % of its
     // beige cast out, which the warm evening light would otherwise push to tan (Street View 2024).
     {const l=(stone.r+stone.g+stone.b)/3;stone.r=mix(stone.r,l,.6);stone.g=mix(stone.g,l,.6);stone.b=mix(stone.b,l*1.02,.6);}
     const isBarn=facade?.balcony?false:evidence?Boolean(evidence.simple):style===1||random()<.14;
-    const oldWall=street?.masonry??(evidence?Boolean(evidence.stone):close&&!isChapel&&!isMairie&&!isVillardChapel&&!presbytery&&!modernHall&&random()<.35);
-    const woodUpper=facade?.wood?true:street?Boolean(street.wood):evidence?Boolean(evidence.wood):!isChapel&&!isMairie&&!isVillardChapel&&!presbytery&&!modernHall&&(isBarn||random()<.70);
+    const oldWall=street?.masonry??(evidence?Boolean(evidence.stone):close&&!isChapel&&!isMairie&&!isVillardChapel&&random()<.35);
+    const woodUpper=facade?.wood?true:street?Boolean(street.wood):evidence?Boolean(evidence.wood):!isChapel&&!isMairie&&!isVillardChapel&&(isBarn||random()<.70);
     const roofColor=pcrsRoofTint[fid]!=null?color(pcrsRoofTint[fid]):reconstructed?.color!=null?color(reconstructed.color):street?.roof?color(street.roof):evidence?color(evidence.roof):new T.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,T.SRGBColorSpace);
     const metal=isMairie||(!isChapel&&random()<.72);
-    const roofType=pcrsRoofMaterial[fid]??reconstructed?.material??street?.roofType??(street?.rust||evidence?.rust?"rustedZinc":modernHall?"dirt":presbytery?"slate":street||evidence||metal||solar?"zinc":"slate");
+    const roofType=pcrsRoofMaterial[fid]??reconstructed?.material??street?.roofType??(street?.rust||evidence?.rust?"rustedZinc":street||evidence||metal||solar?"zinc":"slate");
     const edges=[];
-    const verandas=facade?.balcony??(evidence?Boolean(evidence.balcony):close&&!isBarn&&!landmark&&!isVillardChapel&&!presbytery&&!modernHall&&random()<.58);
+    const verandas=facade?.balcony??(evidence?Boolean(evidence.balcony):close&&!isBarn&&!landmark&&!isVillardChapel&&random()<.58);
     const eaveBoards=(woodUpper||metal||isChapel)&&street?.number!==40&&street?.number!==27&&street?.number!==46&&street?.number!==54&&street?.number!==89&&street?.number!==93&&!street?.plainRoof;
     const chapelHeight=(u,v)=>239.953-.47249*Math.max(0,-.0543-u)-.48302*Math.max(0,u+.0543)-.00277*v;
     const chapelAt=(u,v,h=chapelHeight(u,v))=>[-45.28+.892*u+.453*v,h,-525.39-.453*u+.892*v];
@@ -398,7 +397,7 @@ export async function addBuildings(ctx = null, list = null) {
           }
         }
         const customFront=street&&(street.number!==132||e.normal[1]>.85);
-        if(!close||landmark||isVillardChapel||presbytery||modernHall||lodging||customFront||j>0||e.len<2.2)continue;
+        if(!close||landmark||isVillardChapel||lodging||customFront||j>0||e.len<2.2)continue;
         const low=Math.max(ground(e.at(e.len*.5,0,.3)[0],e.at(e.len*.5,0,.3)[2]),base);
         const edgeHeight=roofJoins?.length?Math.max(...spans.flatMap(span=>span.slice(2))):Math.min(a[2],b[2]);
         const h=edgeHeight-low;
@@ -459,7 +458,7 @@ export async function addBuildings(ctx = null, list = null) {
       }
     }
     const fall=[-axis[1],axis[0]];
-    const overhang=close?(street?.overhang??(isVillardChapel?.63:isChapel?.43:modernHall?.65:isMairie?.16:.38)):.03;
+    const overhang=close?(street?.overhang??(isVillardChapel?.63:isChapel?.43:isMairie?.16:.38)):.03;
     const roofUv=(p)=>[(p[0]*axis[0]+p[2]*axis[1])*.28,(p[0]*fall[0]+p[2]*fall[1])*.25+p[1]*.14];
     const expand=(x,z,y)=>{
       const r=Math.hypot(x-center[0],z-center[1]);
@@ -576,7 +575,7 @@ export async function addBuildings(ctx = null, list = null) {
     }
     if(street)addStreetFacade(street, { edges, center, roofTop, ring, fid }, resolved);
     if(solar)addSolarArray(resolved);
-    if(landmark||isVillardChapel||presbytery||modernHall||lodging)accent.set(lodging||landmark||(presbytery?"presbytery":modernHall?"modernHall":"villardChapel"),{edges,roofTop,base,axis,center,ring});
+    if(landmark||isVillardChapel||lodging)accent.set(lodging||landmark||"villardChapel",{edges,roofTop,base,axis,center,ring});
   }
   return accent;
 }

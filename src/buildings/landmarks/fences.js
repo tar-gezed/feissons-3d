@@ -28,7 +28,7 @@ function makePointedPale() {
 
 const STYLES = {
   // Posts, five horizontal wires and one upright out of three: what is left of a mesh at a few metres.
-  mesh(line, { height = 1.2, post = 0x6b5444, wood = true, step = 2.4 }, ground, random) {
+  mesh(line, { height = 1.2, post = 0x6b5444, wood = true, step = 2.4, wire = WIRE }, ground, random) {
     const posts = stations(line, step, ground);
     for (const [x, y, z] of posts) {
       const lean = (random() - 0.5) * 0.12;
@@ -37,8 +37,8 @@ const STYLES = {
     for (let i = 1; i < posts.length; i++) {
       const [ax, ay, az] = posts[i - 1], [bx, by, bz] = posts[i];
       const at = (t, h) => [ax + (bx - ax) * t, ay + (by - ay) * t + h - Math.sin(t * Math.PI) * 0.04, az + (bz - az) * t];
-      for (let k = 0; k <= 5; k++) beam("iron", at(0, 0.06 + (k * (height - 0.12)) / 5), at(1, 0.06 + (k * (height - 0.12)) / 5), 0.008, WIRE, true);
-      for (let k = 1; k < 9; k++) beam("iron", at(k / 9, 0.06), at(k / 9, height - 0.06), 0.006, WIRE, true);
+      for (let k = 0; k <= 5; k++) beam("iron", at(0, 0.06 + (k * (height - 0.12)) / 5), at(1, 0.06 + (k * (height - 0.12)) / 5), 0.008, wire, true);
+      for (let k = 1; k < 9; k++) beam("iron", at(k / 9, 0.06), at(k / 9, height - 0.06), 0.006, wire, true);
     }
   },
   // Pointed or flat pales on two rails.
@@ -73,6 +73,7 @@ const STYLES = {
 
 // [style, polyline (x, z), options]
 export const FENCES = [
+  ["mesh", [[207.4, 31.35], [210.4, 30.75], [213.85, 29.95], [216.3, 29.3], [218.4, 28.75], [220.6, 28.0], [223.0, 26.1], [225.6, 24.0], [227.5, 22.65]], { height: 1.05, post: 0x2f6b4c, wood: false, step: 2.2, wire: 0x3f7a5c }],
   // One weathered rail in front of the thicket of 154 (rIJnm9).
   ["rails", [[-46.4, -49.3], [-41.6, -49.15], [-37.2, -49]], { height: 0.72, count: 1, thick: 0.12, shade: 0x8a7d6c }],
   // Kitchen garden of 57, on the wall along the lane (57:5).

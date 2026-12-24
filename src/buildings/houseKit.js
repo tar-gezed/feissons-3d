@@ -40,14 +40,14 @@ export function houseKit(at) {
 export const all = (...bands) => [[99, bands]];
 
 /** Roof covering from outlines in plan, each with its height, material and shade, its eaves and gutters under it. */
-export function roofing(pieces, uv, { fascia, timber, overhang = true }) {
+export function roofing(pieces, uv, { fascia, timber, overhang = true, gutters = true }) {
   const { batches } = getBuildingContext(), mesh = [], materialRuns = [], wood = color(timber);
   for (const [outline, height, material, shade] of pieces) {
     for (let k = 1; k < outline.length - 1; k++) for (const [x, z] of [outline[0], outline[k], outline[k + 1]]) mesh.push(x, z, height(x, z));
     materialRuns.push([mesh.length / 9, material, shade]);
   }
   addReconstructedRoof({ mesh, materialRuns }, pieces[0][2], color(pieces[0][3]), color(fascia), wood, uv);
-  if (overhang) eaveCarpentry(batches, mesh, meshOutline(mesh), wood, true, (_a, _b, level) => level, () => false);
+  if (overhang) eaveCarpentry(batches, mesh, meshOutline(mesh), wood, gutters, (_a, _b, level) => level, () => false);
 }
 
 /** Straight flight going down: treads, risers and both flanks in one skin, nothing hidden between two steps. Both flanks keep one tone.

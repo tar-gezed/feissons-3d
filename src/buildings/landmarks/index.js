@@ -1,11 +1,14 @@
 export { addCarPark } from "./carPark.js";
 export { addChurch } from "./church.js";
+export { addVillageHall } from "./villageHall.js";
+export { addWayside } from "./wayside.js";
+export { addPresbytery } from "./presbytery.js";
 export { finishSaintJoseph, addChapels } from "./chapels.js";
-export { civicParts, addCivicCampus, addVillageHall } from "./civic.js";
+export { civicParts, addCivicCampus } from "./civic.js";
 export { addVillardComplex } from "./villardComplex.js";
 export { addJosephBarn, addSaintJosephBarnFront } from "./josephBarn.js";
 export { highlightedHouseId, addSurveyHouse } from "./surveyHouse.js";
-export { lodgingIds, lodgingById, addLodgingFronts, addPhotoVerifiedBuildings } from "./lodging.js";
+export { lodgingIds, lodgingById, addLodgingFronts } from "./lodging.js";
 export {
   makeCrossFence,
   addCrossPines,
