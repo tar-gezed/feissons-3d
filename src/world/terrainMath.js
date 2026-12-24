@@ -52,10 +52,10 @@ export const terrainGrids = new Map();
 
 let currentGeo = null;
 // Box and spatial grid around the roadside patches: points outside it skip their loop, and points
-// inside only check patches overlapping their 64 m cell (preserving exact roadsideTerrain order).
+// inside only check patches overlapping their 16 m cell (preserving exact roadsideTerrain order).
 let roadsideBounds = null;
 let roadsideGrid = null;
-const ROADSIDE_CELL = 64;
+const ROADSIDE_CELL = 16;
 
 export function setGridContext(geo) {
   currentGeo = geo;
@@ -210,9 +210,18 @@ export const groundFloors = [
   return { ...f, n, box: [Math.min(...xs) - r, Math.min(...zs) - r, Math.max(...xs) + r, Math.max(...zs) + r] };
 });
 
+/** The floors near each cell of 16 m: most places have none. */
+const floorCells = new Map();
+const floorKey = (x, z) => Math.floor(x / ROADSIDE_CELL) * 4096 + Math.floor(z / ROADSIDE_CELL);
+for (const f of groundFloors) {
+  const [x0, z0, x1, z1] = f.box.map((v) => Math.floor(v / ROADSIDE_CELL));
+  for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) floorCells.set(i * 4096 + j, [...(floorCells.get(i * 4096 + j) ?? []), f]);
+}
+
 export function ground(x, z) {
-  const h = surveyGround(x, z);
-  for (const f of groundFloors) {
+  const h = surveyGround(x, z), near = floorCells.get(floorKey(x, z));
+  if (!near) return h;
+  for (const f of near) {
     if (h <= f.level || !inBox(f.box, x, z)) continue;
     const dx = x - f.a[0];
     const dz = z - f.a[1];

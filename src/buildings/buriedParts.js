@@ -23,16 +23,33 @@ function footPlane(p, a, b, c, ground) {
   return [-sx, 1, -sz, FOOT - under];
 }
 
+const CELL = 8, SAMPLES = 4, SURE = 0.9; // metres; readings along a cell; what may stand up between two readings
+/** Height that the ground does not pass around a place, from one reading every two metres: nearly every piece stands
+ *  above it, and the exact ground, a slow question, is asked for the others only. */
+function ceilingOf(ground) {
+  const size = Math.ceil((2 * REACH) / CELL) + 2, tops = new Float32Array(size * size).fill(-Infinity), step = CELL / SAMPLES, at = (v) => (v + REACH) / CELL + 1;
+  for (let j = 0; j <= (size - 2) * SAMPLES; j++) for (let i = 0; i <= (size - 2) * SAMPLES; i++) {
+    const height = ground(i * step - REACH, j * step - REACH) + SURE;
+    // On the side of a cell, a reading belongs to both.
+    for (let r = Math.floor((j - 1) / SAMPLES) + 1; r <= Math.floor(j / SAMPLES) + 1; r++) for (let c = Math.floor((i - 1) / SAMPLES) + 1; c <= Math.floor(i / SAMPLES) + 1; c++) tops[r * size + c] = Math.max(tops[r * size + c], height);
+  }
+  return (x, z) => tops[Math.floor(at(z)) * size + Math.floor(at(x))] ?? Infinity;
+}
+
 /** Ends the pieces of the buildings a little under the ground; returns the number of faces cut and the area taken away. */
 export function trimUnderGround(entries, ground) {
   let count = 0, area = 0;
+  const ceiling = ceilingOf(ground);
   for (const { geometry } of entries) {
     const p = geometry.attributes.position.array, ix = geometry.index.array, edits = [];
     for (let i = 0; i < ix.length; i += 3) {
       const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3;
       if (Math.abs(p[a]) > REACH || Math.abs(p[a + 2]) > REACH) continue;
       let deep = -Infinity;
-      for (const v of [a, b, c]) deep = Math.max(deep, ground(p[v], p[v + 2]) - p[v + 1]);
+      for (let k = 0; k < 3; k++) {
+        const v = ix[i + k] * 3;
+        if (ceiling(p[v], p[v + 2]) - p[v + 1] >= DEEP) deep = Math.max(deep, ground(p[v], p[v + 2]) - p[v + 1]);
+      }
       if (deep < DEEP) continue;
       const plane = footPlane(p, a, b, c, ground);
       if ([a, b, c].every((v) => plane[0] * p[v] + p[v + 1] + plane[2] * p[v + 2] + plane[3] > -0.05)) continue;
