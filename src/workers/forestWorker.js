@@ -121,17 +121,19 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
 
       // At the end of October one garden tree in six has shed nearly all its leaves.
       const late = (x, z, type) => (type === 1 && Math.hypot(x + 36, z - 35) < 700 && noise(x * 0.613 + z * 2.137) < 0.16 ? 3 : type);
+      const [rockX, rockZ] = cupules;
+      // The cupule stone lies in a beech wood.
+      const wooded = (x, z, type) => (Math.hypot(x - rockX, z - rockZ) < (type ? 45 : 26) ? 8 : type);
       const place = (x, z, h, rawType, major, minor) => {
         const known = recognizedTree(x, z);
         if (known?.type < 0) return;
         const wide = known?.crown ? 0 : measuredCrown(x, z);
         if (wide) major = minor = wide;
-        const tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known ? known.type : late(x, z, treeType(x, z, rawType)), known?.crown ?? major, known?.crown ?? minor);
+        const tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known ? known.type : wooded(x, z, late(x, z, treeType(x, z, rawType))), known?.crown ?? major, known?.crown ?? minor);
         planted.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
       };
 
       const crownOccupancy = new Set();
-      const [rockX, rockZ] = cupules;
       const treesLen = workerTrees.length;
       const records = workerTrees.slice().sort((a, b) => b[2] - a[2]);
       records.push(...lowCanopy);

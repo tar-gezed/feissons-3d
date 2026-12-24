@@ -32,44 +32,6 @@ export function makeCrossFence(points, context = null) {
   }
 }
 
-export function addCrossPines(context = null) {
-  const { batches, ground } = getBuildingContext(context);
-  const random=seedRandom(129106);
-  for(const [x,z,h,r] of [[-489.12,-673.62,10.3,2.6],[-484.75,-672.40,9.4,2.23],
-    [-485.28,-683.05,8.8,2.62],[-484.72,-678.8,6.5,2.1]]){
-    const y=ground(x,z);
-    const lean=[.27*(random()-.5),.37*(random()-.5)];
-    const point=(t)=>[x+lean[0]*t,y+t*h,z+lean[1]*t];
-    for(let i=0;i<8;i++)beam("timber",point(i/8),point((i+1)/8),(.20+h*.013)*(1-.83*i/8),i<4?0x675446:0x78513a,true);
-    for(let i=0;i<18;i++){
-      const t=.37+i*.033,base=point(t),a=i*2.39+random()*.44;
-      const len=r*(1-.74*(t-.32))*(.54+random()*.57);
-      const tip=[base[0]+Math.cos(a)*len,base[1]+.25+random()*.54,base[2]+Math.sin(a)*len];
-      beam("timber",base,tip,.073*(1-t*.65),0x6b5440,true);
-      for(let j=0;j<5;j++){
-        const q=(j+1)/6;
-        const P=base.map((n,k)=>mix(n,tip[k],q));
-        for(const sign of [-1,1]){
-          const b=a+sign*(.33+random()*.7),w=(.37+random()*.38)*(1-q*.50);
-          const end=[P[0]+Math.cos(b)*w,P[1]+.16+random()*.20,P[2]+Math.sin(b)*w];
-          beam("timber",P,end,.014,0x6e6047);
-          for(let k=0;k<17;k++){
-            const t=random()*.90+.18;
-            const root=P.map((v,i)=>mix(v,end[i],t));
-            const c=b+(random()-.5)*2.3, l=.07+random()*.17;
-            const wide=.012+random()*.025,cs=Math.cos(c),sn=Math.sin(c);
-            const mid=[root[0]+cs*l*.5,root[1]+.04,root[2]+sn*l*.5];
-            const needle=[root[0]+cs*l,root[1]+.08+random()*.05,root[2]+sn*l];
-            const shade=color([0x455732,0x65734a,0x4e6240,0x607448,0x384c2c][k%5]);
-            batches.paintThin.tri(root,[mid[0]-sn*wide,mid[1],mid[2]+cs*wide],needle,shade,[[0,0],[.5,1],[1,0]]);
-            batches.paintThin.tri(root,needle,[mid[0]+sn*wide,mid[1]+wide,mid[2]-cs*wide],shade,[[0,0],[1,0],[.5,1]]);
-          }
-        }
-      }
-    }
-  }
-}
-
 export function crossPlatform(context = null) {
   const { geo, batches, architecture, ground, physical } = getBuildingContext(context);
   const [x,z]=geo.landmarks.cross,y=ground(x,z);
@@ -151,28 +113,47 @@ export function crossPlatform(context = null) {
   for(const h of [.29,.53,.77]){
     beam("timber",[-485.11,ground(-485.11,-669.88)+h,-669.88],[-485.50,ground(-485.50,-671.26)+h,-671.26],.072,0xa9977d);
   }
-  addCrossPines(context);
 }
 
-export function cupuleStones(context = null) {
-  const { geo, batches, terrainGrids } = getBuildingContext(context);
-  const [cx,cz]=geo.landmarks.cupules;
-  const {outline,pits,grooves}=geo.stoneSurvey;
-  const rng=seedRandom(362013),theta=-.79,c=Math.cos(theta),s=Math.sin(theta);
+/** Frame of the cupule stone: its survey coordinates, its outline in the world, and the ground under its beeches. */
+export function cupuleSite(geo, grid) {
+  const [cx,cz]=geo.landmarks.cupules,theta=-.79,c=Math.cos(theta),s=Math.sin(theta);
   const toWorld=(u,v)=>[cx+c*u-s*v,cz+s*u+c*v];
-  const stoneGrid=terrainGrids.get("stone");
+  // The traced engravings keep the coordinates of the survey while the front edge is shaped.
+  const slab=(u,v)=>{
+    const front=smooth(-.39,.45,v)*(.23-.52*smooth(.08,.88,u)-.22*smooth(.38,.92,-u));
+    const [x,z]=toWorld(u,v+front);
+    return {x,z,front};
+  };
   function forestFloor(x,z){
     // Interpolate the same half-metre triangles used by the Charpine terrain mesh.
-    const [ax,az]=stoneGrid.box;
+    const [ax,az]=grid.box;
     const i=Math.floor((x-ax)*2),j=Math.floor((z-az)*2);
-    const f=(x-ax)*2-i,g=(z-az)*2-j,k=i+j*stoneGrid.w;
-    const h=stoneGrid.heights,w=stoneGrid.w;
+    const f=(x-ax)*2-i,g=(z-az)*2-j,k=i+j*grid.w;
+    const h=grid.heights,w=grid.w;
     const a=h[k],b=h[k+1],d=h[k+w],e=h[k+w+1];
     if(Math.abs(a-e)<Math.abs(d-b)){
       return f<g?a+g*(d-a)+f*(e-d):a+f*(b-a)+g*(e-b);
     }
     return f+g<1?a+f*(b-a)+g*(d-a):e+(1-f)*(d-e)+(1-g)*(b-e);
   }
+  const edge=geo.stoneSurvey.outline.map(([u,v])=>slab(u,v));
+  const onStone=(x,z)=>{
+    let inside=false;
+    for(let i=0,j=edge.length-1;i<edge.length;j=i++){
+      const a=edge[i],b=edge[j];
+      if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)inside=!inside;
+    }
+    return inside;
+  };
+  return {theta,toWorld,slab,forestFloor,onStone};
+}
+
+export function cupuleStones(context = null) {
+  const { geo, batches, terrainGrids } = getBuildingContext(context);
+  const [cx,cz]=geo.landmarks.cupules;
+  const {outline,pits,grooves}=geo.stoneSurvey;
+  const {theta,toWorld,slab,forestFloor}=cupuleSite(geo,terrainGrids.get("stone"));
   const rockDatum=forestFloor(cx,cz);
   const rawMarks=grooves.flatMap(path=>path.map((p,i)=>[p[0],p[1],path[(i+1)%path.length][0],path[(i+1)%path.length][1]]));
   const markData=new Float64Array(rawMarks.length*5);
@@ -184,7 +165,7 @@ export function cupuleStones(context = null) {
   }
   const markLen=markData.length;
   const lichenTarget=color(0xe1dccb);
-  const shadeScratch=color(0x9fa1a4);
+  const shadeScratch=color(0x74777c);
   function stoneNoise(x,z){
     const a=Math.floor(x),b=Math.floor(z);
     const f=smooth(0,1,x-a),g=smooth(0,1,z-b);
@@ -193,8 +174,7 @@ export function cupuleStones(context = null) {
   }
   function rockPoint(u,v,r){
     // Preserve the traced engravings in the survey coordinates while shaping the front edge.
-    const front=smooth(-.39,.45,v)*(.23-.52*smooth(.08,.88,u)-.22*smooth(.38,.92,-u));
-    const [x,z]=toWorld(u,v+front);
+    const {x,z,front}=slab(u,v);
     const surface=rockDatum+.135+.063*u+.159*(v+front);
     let y=Math.max(surface,forestFloor(x,z)+.059)+.009*Math.sin(u*11+v*4)+.005*Math.sin(v*24+u*10)-.025*r**10;
     let stain=1;
@@ -212,8 +192,8 @@ export function cupuleStones(context = null) {
     }
     if(d<.007){y-=.0032*(1-d/.007);stain*=.89+.11*d/.007;}
     const grit=stoneNoise(u*83,v*87);
-    const lichen=smooth(.58,.76,stoneNoise(u*33,v*30)*.50+stoneNoise(u*11,v*13)*.39+grit*.11);
-    shadeScratch.setHex(0x9fa1a4).lerp(lichenTarget,lichen*.73+grit*.12).multiplyScalar(stain);
+    const lichen=smooth(.69,.77,stoneNoise(u*29,v*27)*.52+stoneNoise(u*11,v*13)*.48);
+    shadeScratch.setHex(0x74777c).lerp(lichenTarget,lichen*.80+grit*.07).multiplyScalar(stain);
     return {p:[x,y,z],shade:{r:shadeScratch.r,g:shadeScratch.g,b:shadeScratch.b},uv:[u*.66,v*.66]};
   }
   const bands=77,sides=176,rows=[];
@@ -240,7 +220,7 @@ export function cupuleStones(context = null) {
   for(let i=0;i<sides;i++){
     const j=(i+1)%sides;
     const a=rim[i].p,b=rim[j].p;
-    const shade=color(0x9a9a8e).lerp(color(0x65675e),noise(i*.31)*.70);
+    const shade=color(0x64665f).lerp(color(0x484a42),noise(i*.31)*.70);
     const av=[mix(a[0],foot[i][0],.46),mix(a[1],foot[i][1],.39),mix(a[2],foot[i][2],.46)];
     const bv=[mix(b[0],foot[j][0],.46),mix(b[1],foot[j][1],.39),mix(b[2],foot[j][2],.46)];
     batches.sandstone.quad(a,b,bv,av,shade,[rim[i].uv,rim[j].uv,[rim[j].uv[0],rim[j].uv[1]+.035],[rim[i].uv[0],rim[i].uv[1]+.035]]);
@@ -251,59 +231,13 @@ export function cupuleStones(context = null) {
   box("timber",signX,signY+.49,signZ,.094,1.08,.095,-theta,0x826345);
   box("timber",...signEdge.at(.30,signY+.99,.073),.60,.245,.044,-theta,0x8e806b);
   signBoard("cupules",signEdge,.30,signY+.99,.097);
+  // Mossy stones around it.
   for(const [u,v,w,h,yaw] of [[.57,-1.01,.29,.21,.62],[-.9,-.64,.21,.09,.6],[1.25,-1.55,.25,.11,2.2],
       [-1.37,-.74,.22,.09,1.6],[-1.52,.43,.24,.09,2.6],[1.06,.68,.14,.05,-.3],[.48,-2.21,.23,.12,1.2]]){
     const [x,z]=toWorld(u,v),gy=forestFloor(x,z);
-    ball("sandstone",x,gy-.028,z,w,h,w*.70,yaw,0x8d9386);
+    ball("sandstone",x,gy-.028,z,w,h,w*.70,yaw,0x707d48);
   }
-  const root=[[.31,.98],[.44,.83],[.56,.83],[.71,.96],[.86,1.17],[1.06,1.34]];
-  for(let i=1;i<root.length;i++){
-    const [x,z]=toWorld(...root[i-1]),[X,Z]=toWorld(...root[i]);
-    beam("timber",[x,forestFloor(x,z)+.012,z],[X,forestFloor(X,Z)+.010,Z],.041-i*.003,0x746553,true);
-  }
-  // Representative bare stems seen beyond the sign; the forest outside the clearing uses the survey.
-  for(let i=0;i<19;i++){
-    const u=(rng()-.5)*(i<7?6.2:13.1),v=-2.6-rng()*(i<7?2.8:8.0);
-    const [x,z]=toWorld(u,v),y=forestFloor(x,z),h=2.9+rng()*4.2;
-    const leanX=(rng()-.5)*.8,leanZ=(rng()-.5)*.8,diameter=.051+rng()*.082;
-    const at=f=>[x+leanX*f,y+h*f,z+leanZ*f];
-    const bark=[0xaba99e,0xb4b1a4,0x9e9d8f,0x898a82][i%4];
-    let base=[x,y-.06,z];
-    for(let j=0;j<4;j++){
-      const top=at((j+1)*.25);
-      beam("timber",base,[top[0],top[1]+.025,top[2]],diameter*(1-j*.17),bark,true);
-      base=top;
-    }
-    for(const f of [.40,.64,.82]){
-      const a=rng()*Math.PI*2,l=.34+rng()*.74,b=at(f);
-      beam("timber",b,[b[0]+Math.cos(a)*l,b[1]+l*.77,b[2]+Math.sin(a)*l],diameter*.25,bark,true);
-    }
-  }
-  const rockOutline=rim.filter((p,i)=>i%4===0).map(({p})=>p);
-  const onRock=(x,z)=>{
-    let inside=false;
-    for(let i=0,j=rockOutline.length-1;i<rockOutline.length;j=i++){
-      const [a,,b]=rockOutline[i],[c,,d]=rockOutline[j];
-      if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside;
-    }
-    return inside;
-  };
-  for(let i=0;i<15600;i++){
-    const angle=rng()*Math.PI*2,radius=.40+rng()**1.48*(i<10400?4.9:9.0);
-    const [x,z]=toWorld(Math.cos(angle)*radius,Math.sin(angle)*radius);
-    if(onRock(x,z))continue;
-    const gy=forestFloor(x,z);
-    const size=.014+rng()*.024,width=size*(.40+rng()*.30),turn=rng()*Math.PI*2;
-    const dx=Math.cos(turn),dz=Math.sin(turn);
-    const point=(length,across,h)=>[x+dx*length-dz*across,gy+h,z+dz*length+dx*across];
-    const a=point(-size,0,.005),b=point(0,-width,.009),c=point(size,0,.015),d=point(0,width,.007);
-    const shade=color([0xb78253,0x8e603c,0xc79b66,0x8b684c,0xa5744c,0xcaaa7e][i%6]);
-    const fold=point(.15*size,0,.015+rng()*.008);
-    topTri(batches.paint,a,b,fold,shade,[[0,.5],[.5,0],[.5,.5]]);
-    topTri(batches.paint,b,c,fold,shade,[[.5,0],[1,.5],[.5,.5]]);
-    topTri(batches.paint,a,fold,d,shade.clone().multiplyScalar(.79),[[0,.5],[.5,.5],[.5,1]]);
-    topTri(batches.paint,fold,c,d,shade.clone().multiplyScalar(.79),[[.5,.5],[1,.5],[.5,1]]);
-  }
+
 }
 
 import { coveredBasins } from "./ids.js";

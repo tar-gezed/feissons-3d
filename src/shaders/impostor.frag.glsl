@@ -11,6 +11,7 @@ varying float vTreeFade;
 varying vec4 vTreeTint;
 varying vec4 vTreeLight;
 flat varying int vTreeSpecies;
+const int GROWN = 11;
 const float CELL = 170., SHEET = 2048., SCALE = .75;
 
 vec4 view(vec2 uv, vec2 cell, float lod) {
@@ -19,7 +20,7 @@ vec4 view(vec2 uv, vec2 cell, float lod) {
 #ifdef TREE_SHADOW
 void main() {
   // Bare shoots are thinner than a texel: their share of it is drawn at random.
-  float cut = vTreeSpecies >= 12 ? .06 + .88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) : .42;
+  float cut = vTreeSpecies >= GROWN ? .06 + .88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) : .42;
   if (view(vUv0, vCells.xy, 0.).a < cut) discard;
   gl_FragColor = vec4(1.);
 }
@@ -32,7 +33,7 @@ void main() {
   float alpha = dot(vWeights, vec3(a.a, b.a, c.a));
   vec3 radiance = (a.rgb * w.x + b.rgb * w.y + c.rgb * w.z) / (w.x + w.y + w.z) * SCALE;
   // Small in the distance: the mips thin the crown out, give it its cover back.
-  bool bare = vTreeSpecies >= 12;
+  bool bare = vTreeSpecies >= GROWN;
   // Wood (grey) and leaves (saturated), each measured against the meshes, which take over closer.
   float leaf = smoothstep(.30, .55, 1. - min(radiance.r, min(radiance.g, radiance.b)) / max(max(radiance.r, max(radiance.g, radiance.b)), 1e-4));
   vec3 gain = mix(vec3(1.58, 1.46, 1.40), vec3(1.90, 1.93, 2.05), leaf);

@@ -239,7 +239,7 @@ if(roads){
 float grove=(1.-smoothstep(4.5,11.5,distance(xz,uRockXz)))*(1.-roadCover);
 if(grove>0.){
   float grit=n2(xz*14.6)*.35+n2(xz*2.9)*.65;
-  vec3 litter=mix(vec3(.080,.047,.022),vec3(.244,.147,.071),grit);
+  vec3 litter=mix(vec3(.040,.023,.013),vec3(.125,.070,.036),grit);
   vec3 ivy=mix(vec3(.036,.064,.028),vec3(.137,.203,.081),grit);
   float moss=smoothstep(.58,.78,fbm2(xz*2.1));
   surface=mix(surface,mix(litter,ivy,moss*.52),grove*.96);

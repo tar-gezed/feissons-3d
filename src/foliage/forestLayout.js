@@ -17,12 +17,18 @@ export const TREE_SPECIES = [
   { kind: "larch", width: 0.5 },
   { kind: "broad", width: 1.02 }, // bush
   { kind: "broad", width: 0.8 }, // almost leafless
-  { kind: "broad", width: 0.92 }, // weeping willow
+  // From here on, grown leaf by leaf or spray by spray, with the real colours of their bark (GROWN in shaders/bakedTree.glsl).
+  { kind: "willow", width: 0.843 }, // tools/foliage/wild_models.py
   // Old fruit trees (tools/foliage/orchard_models.py).
   { kind: "cherry", width: 0.896 },
   { kind: "cherry", width: 0.946 },
   { kind: "apple", width: 0.966 },
   { kind: "apple", width: 0.979 },
+  // Scots pines, beech and young beech of a wood (tools/foliage/wild_models.py).
+  { kind: "pine", width: 0.593 },
+  { kind: "pine", width: 0.775 },
+  { kind: "beech", width: 0.471 },
+  { kind: "beech", width: 0.473 },
 ];
 const BY_TYPE = [
   [0, 1, 2], // spruce, fir
@@ -32,11 +38,13 @@ const BY_TYPE = [
   [11], // weeping willow
   [12, 13], // cherry tree, nearly bare
   [14, 15], // apple tree, nearly bare
+  [16, 17], // Scots pine
+  [18, 19], // beech, copper leaves
 ];
 const BUSH = 9;
 // Bytes 0-7 of an instance: species, width ratio, yaw, brightness, hue, sun height, crowding, mirror.
 export const INSTANCE_BYTES = 8;
-export const SPECIES_STEP = 17; // also in shaders/treeMesh.vert.glsl and impostor.vert.glsl
+export const SPECIES_STEP = 8; // also in shaders/treeMesh.vert.glsl and impostor.vert.glsl
 export const WIDTH_RANGE = 2.55;
 
 const hash = (x, z, k) => {

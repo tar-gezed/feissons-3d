@@ -37,6 +37,8 @@ const PC_HIGH = {
   skyDetail: "high",
   // 3D grass blades around a camera near the ground (foliage/grass.js).
   grassBlades: { radius: 90, density: 620, full: 5, height: 0.3 },
+  // Fallen leaves around the cupule stone (foliage/leafLitter.js).
+  leafLitter: 110000,
   // Tiling ground and wall layers, carved mountain relief (scripts/bake_relief.py).
   groundLayers: true,
   // Path-traced trees (foliage/bakedTrees.js): full mesh up to `near` metres, light mesh up to `mid`,
@@ -84,6 +86,7 @@ export const qualityProfiles = {
     terrainShaderMode: "full",
     skyDetail: "high",
     grassBlades: { radius: 45, density: 380, full: 3.5, height: 0.28 },
+    leafLitter: 60000,
     bakedTrees: { near: 35, mid: 130, forestStep: 14 },
     groundLayers: true,
     treeFade: [6000, 8800],

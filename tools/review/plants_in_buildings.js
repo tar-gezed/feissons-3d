@@ -42,7 +42,7 @@
   for (const mega of alpine.treeMegas) for (let i = 0; i < mega.count; i++) {
     const x = mega.place[i * 4] + mega.x, z = mega.place[i * 4 + 2] + mega.z, y = mega.place[i * 4 + 1], h = mega.place[i * 4 + 3];
     if (Math.abs(x) > BOX - 5 || Math.abs(z) > BOX - 5) continue;
-    const species = Math.round(mega.traits[i * 8] / 17), radius = (WIDTH[species] * (mega.traits[i * 8 + 1] / 100) * h) / 2, bush = species === BUSH;
+    const species = Math.round(mega.traits[i * 8] / 8), radius = (WIDTH[species] * (mega.traits[i * 8 + 1] / 100) * h) / 2, bush = species === BUSH;
     const add = (what, size) => found.push([what, size, h, x, y, z]);
     if (crossed(x, z).some((q) => q > y + 0.45 && q < y + h)) { add("roof", 1); continue; }
     const levels = bush ? [0.4] : [0.4, 0.9, Math.min(1.6, h * 0.3)];

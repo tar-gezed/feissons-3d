@@ -20,13 +20,20 @@ SPECIES = [
     dict(name="bush", kind="broad", form="shrub", seed=71, width=1.02, base=0.0, leaves=42000, leaf=0.0205),
     # Late October in the orchards: old fruit trees and ashes with a few leaves left on fine twigs.
     dict(name="bare", kind="broad", seed=83, width=0.80, base=0.14, top=0.52, leaves=2600, leaf=0.0085, twigs=3),
-    dict(name="willow", kind="broad", form="willow", seed=97, width=0.92, base=0.16, leaves=78000, leaf=0.0130),
+    dict(name="willow", kind="willow"),  # wild_models.py
     # Fruit trees grown by orchard_models.py: `width` is the one their meshes are stored with.
     dict(name="cherry_a", kind="cherry"),
     dict(name="cherry_b", kind="cherry"),
     dict(name="apple_a", kind="apple"),
     dict(name="apple_b", kind="apple"),
+    # Trees of sprays, wild_models.py.
+    dict(name="pine_a", kind="pine"),
+    dict(name="pine_b", kind="pine"),
+    dict(name="beech_a", kind="beech"),
+    dict(name="beech_b", kind="beech"),
 ]
+# Kinds grown by orchard_models.py and wild_models.py, with a bark and leaves of their own.
+GROWN = ("cherry", "apple", "willow", "pine", "beech")
 
 
 def norm(v):

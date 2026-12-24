@@ -234,7 +234,7 @@ def orchard_material(kind, part):
         # green: tone of orchard_models.py, from the dark trunk to the bleached top of the limbs (same sums as BARK_GLSL)
         grey = nt.nodes.new("ShaderNodeRGBToBW")
         link(col.outputs[0], grey.inputs[0])
-        pale = blend("MULTIPLY", blend("MIX", col.outputs[0], grey.outputs[0], 0.55), (2.75, 2.78, 2.86), 1.0)
+        pale = blend("MULTIPLY", blend("MIX", col.outputs[0], grey.outputs[0], LIMB[kind][0]), LIMB[kind][1], 1.0)
         c = blend("MIX", blend("MIX", col.outputs[0], pale, sep.outputs[1]), YOUNG[kind], sep.outputs[0])
         link(c, bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 0.72
@@ -261,8 +261,10 @@ def orchard_material(kind, part):
     return name
 
 
-TEX = HERE.parents[1] / "assets/textures"
-YOUNG = dict(cherry=(0.165, 0.068, 0.044), apple=(0.135, 0.082, 0.055))  # linear
+TEX = Path(opt("textures", str(HERE.parents[1] / "assets/textures")))
+YOUNG = dict(cherry=(0.165, 0.068, 0.044), apple=(0.135, 0.082, 0.055), willow=(0.230, 0.190, 0.060), pine=(0.170, 0.110, 0.055), beech=(0.110, 0.072, 0.052))  # linear
+# Bark of the limbs: share of grey, then its colour. Bleached fruit trees, orange upper bark of the pine (as in bakedTrees.js).
+LIMB = dict(cherry=(0.55, (2.75, 2.78, 2.86)), apple=(0.55, (2.75, 2.78, 2.86)), willow=(0.30, (1.35, 1.32, 1.20)), pine=(0.45, (2.70, 1.72, 1.10)), beech=(0.30, (1.15, 1.15, 1.13)))
 
 
 def make_orchard(sp):
@@ -286,7 +288,7 @@ def make_orchard(sp):
 
 
 def make(sp):
-    (make_orchard if sp["kind"] in ("cherry", "apple") else make_broad if sp["kind"] == "broad" else make_conifer)(sp)
+    (make_orchard if sp["kind"] in tm.GROWN else make_broad if sp["kind"] == "broad" else make_conifer)(sp)
 
 
 PROTOS = {}

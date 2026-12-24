@@ -30,7 +30,7 @@ vec2 frameUv(vec3 d, vec3 eye, vec3 p) {
 }
 
 void main() {
-  int species = int(aTraitA.x * 255. / 17. + .5);
+  int species = int(aTraitA.x * 255. / 8. + .5);
   vTreeSpecies = species;
   float h = aPlace.w, w = h * aTraitA.y * 2.55;
   vec3 base = (modelMatrix * vec4(aPlace.xyz, 1.)).xyz;
@@ -78,7 +78,7 @@ void main() {
   weight = weight * weight;
   vWeights = weight / (weight.x + weight.y + weight.z);
   // Bare branches blur when three views are laid over one another: keep to the nearest one, with a short blend.
-  if (vTreeSpecies >= 12) {
+  if (vTreeSpecies >= GROWN) {
     vec3 near = vWeights * vWeights * vWeights * vWeights;
     vWeights = near / (near.x + near.y + near.z);
   }

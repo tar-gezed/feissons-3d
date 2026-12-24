@@ -11,7 +11,6 @@ export { highlightedHouseId, addSurveyHouse } from "./surveyHouse.js";
 export { lodgingIds, lodgingById, addLodgingFronts } from "./lodging.js";
 export {
   makeCrossFence,
-  addCrossPines,
   crossPlatform,
   cupuleStones,
   coveredBasins,

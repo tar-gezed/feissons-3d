@@ -3,8 +3,10 @@
   python tools/foliage/half_sheets.py        (after pack_trees.py)
 
 Every tree_*.webp of assets/textures gives a tree_*_half.webp: a quarter of the video memory, a third of the download.
-The views of the impostor sheets are 170 pixels wide, hence exactly 85 here. Then refresh the asset hashes (build_assets.py).
+The views of the impostor sheets are 170 pixels wide, hence exactly 85 here.
+The stamp of the light bake and the hashes of the assets are brought up to date.
 """
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -35,3 +37,8 @@ if __name__ == "__main__":
         before += path.stat().st_size
         after += out.stat().st_size
     print(f"{before / 1e6:.1f} MB -> {after / 1e6:.1f} MB")
+    sys.path.insert(0, str(TEX.parents[1] / "scripts"))
+    import build_assets as ba
+    ba._ensure_heavy_deps()
+    ba.stamp_light_bake("trees", list(TEX.glob("tree_impostor_*.webp")), "tools/foliage/bake_trees.py then pack_trees.py")
+    ba.refresh_metadata_hashes()

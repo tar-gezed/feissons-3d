@@ -3,7 +3,7 @@ import { loadBitmap } from "../core/textureArray.js";
 
 const cards = new Map();
 
-async function loadCard(path, colorSpace, anisotropy, wrap = T.ClampToEdgeWrapping) {
+export async function loadCard(path, colorSpace, anisotropy, wrap = T.ClampToEdgeWrapping) {
   const texture = new T.Texture(await loadBitmap(path));
   texture.flipY = false;
   texture.colorSpace = colorSpace;
@@ -31,7 +31,7 @@ export function foliageCard(kind, anisotropy, renderer, suffix = "") {
   return cards.get(kind);
 }
 
-/** Leaves and bark of a fruit tree, "cherry" or "apple" (tools/foliage/orchard_textures.py). */
+/** Leaves and bark of a grown tree (tools/foliage/orchard_textures.py, wild_textures.py). */
 export async function orchardMaps(kind, anisotropy, renderer, suffix = "") {
   const path = `assets/textures/tree_${kind}`;
   const [albedo, normal, bark, barkNormal] = await Promise.all([

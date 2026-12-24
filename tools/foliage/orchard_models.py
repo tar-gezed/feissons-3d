@@ -132,15 +132,16 @@ class Growth:
         # Trunk, then the limbs kept by the first pruning.
         az = rng.uniform(0, 2 * np.pi)
         lean = np.array([np.cos(az), 0, np.sin(az)]) * v["lean"]
-        top = v["fork"] + (0.55 if not v.get("leader") else 1.6)
+        stem = v.get("stem", 1.6)
+        top = v["fork"] + (0.55 if not v.get("leader") else stem)
         ys = np.arange(0, top, 0.05)
         last = -1
         sway = rng.uniform(0, 6.28, 2)
         for y in ys:
-            last = self.node(lean * y + np.array([np.sin(y * 2.1 + sway[0]), 0, np.sin(y * 1.7 + sway[1])]) * 0.060 * y + UP * y, last, 0, 0)
+            last = self.node(lean * y + np.array([np.sin(y * 2.1 + sway[0]), 0, np.sin(y * 1.7 + sway[1])]) * v.get("sway", 0.060) * y + UP * y, last, 0, 0)
         for i in range(v["limbs"]):
             t = i / max(1, v["limbs"] - 1)
-            y = v["fork"] + (0.42 * ((i * 0.618) % 1) if not v.get("leader") else 1.45 * t)
+            y = v["fork"] + (0.42 * ((i * 0.618) % 1) if not v.get("leader") else stem * 0.9 * t)
             at = int(np.argmin(abs(ys - y)))
             a = az + i * (2.39996 if v.get("leader") else 2 * np.pi / v["limbs"]) + rng.normal() * 0.22
             pitch = np.radians(rng.uniform(*v["pitch"]) + (10 * t if v.get("leader") else 0))
@@ -254,10 +255,19 @@ def settle(P, parent, r, order, sag):
     return Q
 
 
+def varieties():
+    import wild_models as wm
+    return {**VARIETIES, **wm.VARIETIES}
+
+
 @lru_cache(maxsize=None)
 def tree(name):
-    v = VARIETIES[name]
-    g = Growth(v).grow()
+    import wild_models as wm
+    v = varieties()[name]
+    if v["kind"] == "willow":
+        return dict(wm.willow(v), name=name)
+    fruit = v["kind"] in ("cherry", "apple")
+    g = (wm.Pine if v["kind"] == "pine" else Growth)(v).grow()
     rng = np.random.default_rng(v["seed"] + 1000)
     P, parent, born = np.array(g.P), np.array(g.parent), np.array(g.born)
     axis = np.array(g.axis)
@@ -292,15 +302,17 @@ def tree(name):
             area[i] = (v["tip"] * (0.8 if spur[axis[i]] else 1.0)) ** q * (0.35 if spur[axis[i]] else 1)
         area[parent[i]] += area[i] + (v["years"] - born[i]) * (v["tip"] * 0.16) ** q
     r = area ** (1 / q)
-    r *= (v["trunk"] / r[min(12, n - 1)]) ** np.clip(np.log(r / v["tip"]) / np.log(r[min(12, n - 1)] / v["tip"]), 0, 1)
+    breast = r[np.flatnonzero(axis == 0)[12]]  # trunk, 60 cm above the ground
+    r *= (v["trunk"] / breast) ** np.clip(np.log(r / v["tip"]) / np.log(breast / v["tip"]), 0, 1)
     r[spur[axis]] = np.maximum(r[spur[axis]], 0.0031)
     # The trunk tapers up to the crotch and swells there.
-    t = np.clip(P[:, 1] / v["fork"], 0, 1.4)
-    r[axis == 0] *= (1.16 - 0.30 * np.sin(np.pi * np.clip(t, 0, 1) * 0.62) + 0.16 * np.exp(-((t - 1.05) / 0.22) ** 2))[axis == 0]
+    t = np.clip(P[:, 1] / v.get("fork", 1.0), 0, 1.4)
+    if fruit:
+        r[axis == 0] *= (1.16 - 0.30 * np.sin(np.pi * np.clip(t, 0, 1) * 0.62) + 0.16 * np.exp(-((t - 1.05) / 0.22) ** 2))[axis == 0]
     P = settle(P, parent, r, order[axis], v["sag"])
     # Mower and sheep: nothing hangs in the grass.
     ok = np.ones(n, bool)
-    floor = 0.21 * np.percentile(P[:, 1], 99.95)
+    floor = v.get("clear", 0.21) * np.percentile(P[:, 1], 99.95)
     reach = np.hypot(P[:, 0], P[:, 2])
     for i in range(1, n):
         ok[i] = ok[parent[i]] and (axis[i] == 0 or P[i, 1] > floor + 0.04 * reach[i])
@@ -312,7 +324,7 @@ def tree(name):
     scale = v["height"] / high
     P, r = P * scale, r * scale
     lines = polylines(P, parent, axis, r, born, order, spur, v)
-    leaves = foliage(lines, v, rng)
+    leaves = (foliage if fruit else wm.needles if v["kind"] == "pine" else wm.sprays)(lines, v, rng)
     return dict(v, name=name, P=P, r=r, lines=lines, leaves=leaves, width=float(2 * np.percentile(np.hypot(P[:, 0], P[:, 2]), 99.0) / v["height"]), nodes=n)
 
 
@@ -545,7 +557,11 @@ def blades(out, L, lod, share=1.0, grow=1.0):
     for s in columns:
         f = fold[:, None] * (1 if lod != "cast" else 0)
         V.append(mid + side[:, None] * (s * wide * 0.5 * np.cos(fold * abs(s)))[:, None, None] + up * (abs(s) * wide * 0.5 * np.sin(fold))[:, None, None] * (lod != "cast"))
-        N.append(norm(up - side[:, None] * (s * np.sin(f))[..., None]))
+        n = norm(up - side[:, None] * (s * np.sin(f))[..., None])
+        if L.get("round"):
+            # A leafy crown takes the light as a whole, its sprays only ruffle it.
+            n = norm(n * np.sign((n * L["out"][:m, None]).sum(-1, keepdims=True) + 1e-9) * (1 - L["round"]) + L["out"][:m, None] * L["round"])
+        N.append(n)
         cu, cv = cell % 4, cell // 4
         UV.append(np.stack([np.broadcast_to(((cu + 0.5 + s * 0.47) / 4)[:, None], (m, rows)), (cv[:, None] + 0.02 + 0.96 * t[None]) / 2], -1))
     c = len(columns)
@@ -572,6 +588,10 @@ def mesh(name, lod):
     T = tree(name)
     h = T["height"]
     sides, tol, least, spurs, share, grow = LODS[lod]
+    import wild_models as wm
+    wild = wm.LEVELS.get(T["kind"])
+    if wild:
+        least, share, grow = wild["least"][lod], wild["keep"][lod], wild["grow"][lod]
     rng = np.random.default_rng(T["seed"] + 5)
     if "vis" not in T["leaves"]:
         # Share of the sky seen from the wood and the leaves, once for every level.
@@ -586,11 +606,14 @@ def mesh(name, lod):
     lumps = value_noise(T["seed"]) if lod != "cast" else None
     out = Out()
     for l in T["lines"]:
-        if not spurs and (l["spur"] or len(l["p"]) < 5):
+        if not spurs and (l["spur"] or len(l["p"]) < 5) or least and l["root"] >= 0 and np.percentile(l["r"], 75) < least:
             continue
         tube(out, l, sides, tol, dict(hero=0.6, near=1.9, mid=4.0, cast=8.0)[lod], lumps, rng, 0.30 if lod != "hero" else 0.04)
     order = rng.permutation(len(T["leaves"]["foot"]))
     L = {k: x[order] if np.ndim(x) else x for k, x in T["leaves"].items()}
+    if wild:
+        middle = np.array([0, 0.45 * h, 0])
+        L.update(round=wild["round"], out=norm((L["seat"] - middle) * (1, 0.8, 1)))
     blades(out, L, lod, share, grow)
     m = out.done()
     # Every face turns its front to the side of its normals.
@@ -624,7 +647,7 @@ if __name__ == "__main__":
     from pathlib import Path
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     lods = sys.argv[sys.argv.index("--lods") + 1].split(",") if "--lods" in sys.argv else list(LODS)
-    names = [a for a in args[1:] if a in VARIETIES] or list(VARIETIES)
+    names = [a for a in args[1:] if a in varieties()] or list(varieties())
     Path(args[0]).mkdir(parents=True, exist_ok=True)
     with Pool(min(8, len(names) * len(lods))) as p:
         p.map(dump, [(n, l, args[0]) for l in lods for n in names], chunksize=1)

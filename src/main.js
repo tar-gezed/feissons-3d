@@ -44,6 +44,7 @@ import { addDerivedTerrainPatches, addFineTerrainPatches, applyTerrainEdits } fr
 import { addTerrain, addRoadsideTerrainStage2, loadGroundSky } from "./world/terrain.js";
 import { coverWithLeaves } from "./foliage/leafCover.js";
 import { createGrass } from "./foliage/grass.js";
+import { createLeafLitter } from "./foliage/leafLitter.js";
 import { sunBakePages } from "./world/sunBake.js";
 import { createBounceBaker } from "./world/bounceBake.js";
 import { makeSky } from "./world/sky.js";
@@ -89,7 +90,7 @@ import { showViewDetails, showViewText, viewLightingParams } from "./ui/chrome.j
 import { updateCreditsStatistics } from "./ui/credits.js";
 import { createStage2Toast } from "./ui/stage2Toast.js";
 
-function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem }) {
+function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem, litter }) {
   const triGeo = new T.BufferGeometry();
   triGeo.setAttribute("position", new T.BufferAttribute(new Float32Array([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0]), 3));
   triGeo.setAttribute("normal", new T.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
@@ -111,6 +112,10 @@ function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, 
     mesh.frustumCulled = false;
     foliageGroup.add(mesh);
   }
+  const leaf = new T.InstancedMesh(litter.geometry, litter.material, 1);
+  leaf.setColorAt(0, new T.Color(1, 1, 1));
+  leaf.receiveShadow = true;
+  foliageGroup.add(leaf);
   warmupGroup.add(foliageGroup);
   renderer.setRenderTarget(post.imageMsaa ?? post.image);
   const ready = renderer.compileAsync
@@ -379,14 +384,15 @@ async function init() {
       quality,
       anisotropy,
       foliage,
-      geo,
       renderer,
       surveyedPromise,
     });
-    const [mats] = await Promise.all([
+    const [mats, litter] = await Promise.all([
       materials({ anisotropy, groundDetail, roadDetailUniforms, renderer }),
+      createLeafLitter({ geo, quality, anisotropy }),
       treeSystem.ensureFoliageAssets(),
     ]);
+    foliage.add(litter);
     const batches = createArchitectureState(mats, architecture);
     addHouseMaterials({ mats, batches, architecture, Batch, renderer });
     const shaderWarmup = startShaderWarmup({
@@ -398,6 +404,7 @@ async function init() {
       farMat,
       mats,
       treeSystem,
+      litter,
     });
 
     bindPrimitives({ batches, architecture, ground, anisotropy, physical });

@@ -1,7 +1,8 @@
 """Packs the Blender renders of bake_trees.py for the page (src/foliage/impostors.js, treeModels.js).
 
   python tools/foliage/pack_trees.py IMPOSTOR_DIR CARD_DIR
-  python tools/foliage/pack_trees.py IMPOSTOR_DIR MESH_DIR --orchard   (the fruit trees only, beside the files of the others)
+  python tools/foliage/pack_trees.py IMPOSTOR_DIR MESH_DIR --grown [names]   (trees of orchard_models.py and wild_models.py:
+                                                                             all of them or those named; the others stay)
 
 Writes assets/textures/tree_impostor_<layer>.webp (12 x 12 views, colour = sRGB(radiance / SCALE), alpha),
 tree_impostor_sky_<n>.webp (share of that radiance that comes from the sky, three species per image),
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TEX = ROOT / "assets/textures"
 IMP, CARDS = Path(sys.argv[1]), Path(sys.argv[2])
 GRID, CELL, SIZE, SCALE = 12, 170, 2048, 0.75
-FRUIT = next(k for k, sp in enumerate(tm.SPECIES) if sp["kind"] in ("cherry", "apple"))
+GROWN = next(k for k, sp in enumerate(tm.SPECIES) if sp["kind"] in tm.GROWN)  # they are the last ones
 UV_SCALE, WOOD_MAX = 16.0, 0.06  # bark coordinates and radius of the wood (share of the height), as in bakedTrees.js
 
 
@@ -61,16 +62,17 @@ def u8(x):
     return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def impostors(first=0):
-    ratios = []
-    for k, sp in list(enumerate(tm.SPECIES))[first:]:
+def impostors(layers):
+    skies = {}
+    for k in layers:
+        sp, grown = tm.SPECIES[k], k >= GROWN
         sheet = np.zeros((SIZE, SIZE, 4), np.float32)
         ratio = np.full((SIZE, SIZE), 0.5, np.float32)
         for j in range(GRID):
             for i in range(GRID):
                 sun, sky = (read(IMP / f"{sp['name']}_{s}_{i:02d}_{j:02d}.png") for s in ("sun", "sky"))
                 a = sky[..., 3]
-                if first:
+                if grown:
                     # These trees keep the real light of the bake: Blender writes its PNGs with the sRGB curve.
                     for p in (sun, sky):
                         p[..., :3] = linear(p[..., :3])
@@ -84,14 +86,15 @@ def impostors(first=0):
                 ratio[y:y + CELL, x:x + CELL] = r
         img = np.dstack([srgb(sheet[..., :3] / SCALE), sheet[..., 3]])
         p = TEX / f"tree_impostor_{k}.webp"
-        Image.fromarray(u8(img), "RGBA").save(p, quality=70 if first else 80, method=6, alpha_quality=60 if first else 80, exact=True)
+        Image.fromarray(u8(img), "RGBA").save(p, quality=70 if grown else 80, method=6, alpha_quality=60 if grown else 80, exact=True)
         cov = sheet[..., 3] > 0.5
         print(p.name, p.stat().st_size // 1024, "KB  p99 radiance", np.percentile(sheet[..., :3][cov], 99).round(3), "mean", sheet[..., :3][cov].mean(0).round(3), "sky", ratio[cov].mean().round(2), flush=True)
-        ratios.append(cv2.resize(ratio, (SIZE // 2, SIZE // 2), interpolation=cv2.INTER_AREA))
-    while len(ratios) % 3:
-        ratios.append(np.zeros_like(ratios[0]))
-    for n in range(0, len(ratios), 3):
-        Image.fromarray(u8(np.dstack(ratios[n:n + 3])), "RGB").save(TEX / f"tree_impostor_sky_{(first + n) // 3}.webp", quality=72, method=6)
+        path = TEX / f"tree_impostor_sky_{k // 3}.webp"
+        if path not in skies:
+            skies[path] = np.array(Image.open(path)) if path.exists() else np.zeros((SIZE // 2, SIZE // 2, 3), np.uint8)
+        skies[path][..., k % 3] = u8(cv2.resize(ratio, (SIZE // 2, SIZE // 2), interpolation=cv2.INTER_AREA))
+    for path, sky in skies.items():
+        Image.fromarray(sky, "RGB").save(path, quality=72, method=6)
 
 
 def willow_lock(w, h, k=4):
@@ -179,7 +182,7 @@ def meshes():
     head = []
 
     spots = opaque_spots()
-    for sp in tm.SPECIES[:FRUIT]:
+    for sp in tm.SPECIES[:GROWN]:
         entry = dict(name=sp["name"], kind={"conifer": "conifer", "broad": "broad", "larch": "larch"}[sp["kind"]], width=sp["width"])
         if sp["kind"] == "broad":
             lods = dict(near=tm.realtime_broad(sp, 4400, 0.50, 5, 0.0013, spots), mid=tm.realtime_broad(sp, 1700, 0.74, 3, 0.0026, spots), cast=tm.realtime_broad(sp, 210, 1.55, 3, 0.0040, spots))
@@ -206,11 +209,16 @@ def steps(a, kind):
     return np.diff(a, axis=0, prepend=0).T.astype(kind).tobytes()  # wraps round, as the sums of the page do
 
 
-def orchard():
-    """Adds the meshes of orchard_models.py after those of the other trees, which stay as they are."""
-    species = model_files.load()[:FRUIT]
-    for sp in tm.SPECIES[FRUIT:]:
+def grown(layers):
+    """Writes the meshes of orchard_models.py and wild_models.py at their place, the other trees stay as they are."""
+    from wild_models import LEVELS
+    species = model_files.load()
+    species += [None] * (len(tm.SPECIES) - len(species))
+    for k in layers:
+        sp = tm.SPECIES[k]
         entry = dict(name=sp["name"], kind=sp["kind"])
+        if sp["kind"] in LEVELS:
+            entry["round"] = LEVELS[sp["kind"]]["round"]
         for lod in ("near", "mid", "cast"):
             m = np.load(CARDS / f"{sp['name']}_{lod}.npz")
             entry["width"] = round(float(m["width"]), 3)
@@ -227,19 +235,21 @@ def orchard():
                 wood=steps(np.round(np.clip(m["r"] / WOOD_MAX, 0, 1) ** 0.5 * 255), "u1"),
                 index=steps(index, "<i4"))
         print(sp["name"], entry["width"], {k: entry[k]["indices"] // 3 for k in ("near", "mid", "cast")}, flush=True)
-        species.append(entry)
+        species[k] = entry
     model_files.save(species)
 
 
-if "--orchard" in sys.argv:
-    impostors(FRUIT)
-    orchard()
+if "--grown" in sys.argv:
+    names = sys.argv[sys.argv.index("--grown") + 1:]
+    layers = [k for k in range(GROWN, len(tm.SPECIES)) if not names or tm.SPECIES[k]["name"] in names]
+    impostors(layers)
+    grown(layers)
 else:
     if "--skip-impostors" not in sys.argv:
-        impostors()
+        impostors(range(GROWN))
     cards()
     meshes()
-    print("The fruit trees are gone from tree-models*.bin.gz: run again with --orchard.")
+    print("The grown trees are gone from tree-models*.bin.gz: run again with --grown.")
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_assets as ba  # noqa: E402

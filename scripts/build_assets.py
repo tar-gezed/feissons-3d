@@ -1091,8 +1091,8 @@ ALPINE_BAKE_STAMP = ROOT / "scripts" / "alpine-bake-stamp.json"
 LIGHT_BAKE_STAMP = ROOT / "scripts" / "light-bake-stamp.json"
 M4A_HTTP_BUDGET_BYTES = 10 * 1024 * 1024  # Historical M4a Brotli ceiling (before .bin.gz on GH Pages)
 # Download ceilings, by family of profiles: `groundLayers` (pc-ultra, pc-high, pc-mid), and the others (phones, weak computers).
-WIRE_BUDGETS = {"rich": 75 * 1024 * 1024, "light": 32 * 1024 * 1024}
-M5E_DISK_BUDGET_BYTES = 100 * 1024 * 1024  # 100 MB lean dist/ disk ceiling (no .br/.gz sidecar bloat)
+WIRE_BUDGETS = {"rich": 125 * 1024 * 1024, "light": 45 * 1024 * 1024}
+M5E_DISK_BUDGET_BYTES = 150 * 1024 * 1024  # 150 MB lean dist/ disk ceiling (no .br/.gz sidecar bloat)
 ASSET_HASH_LEN = 10
 
 

@@ -26,12 +26,21 @@ import treeMeshGLSL from "../shaders/treeMesh.vert.glsl?raw";
 //
 // The order of the instances never changes: per-tree data is explained in forestLayout.js.
 
-const KINDS = ["conifer", "broad", "larch", "cherry", "apple"];
-// Fruit trees (tools/foliage/orchard_models.py): modelled leaf by leaf, with a bark of their own. Colour of their last shoots.
-const ORCHARD = { cherry: "vec3(.165,.068,.044)", apple: "vec3(.135,.082,.055)" };
+const KINDS = ["conifer", "broad", "larch", "cherry", "apple", "willow", "pine", "beech"];
+// Trees grown year by year, with leaves and a bark of their own (tools/foliage/orchard_models.py, wild_models.py).
+// `shoot`: colour of the last shoots; `grey`, `limb`: what the bark of the trunk becomes on the limbs (LIMB of bake_trees.py).
+const FRUIT = { grey: ".55", limb: "vec3(2.75,2.78,2.86)" };
+const GROWN = {
+  cherry: { shoot: "vec3(.165,.068,.044)", ...FRUIT },
+  apple: { shoot: "vec3(.135,.082,.055)", ...FRUIT },
+  willow: { shoot: "vec3(.230,.190,.060)", grey: ".30", limb: "vec3(1.35,1.32,1.20)" },
+  pine: { shoot: "vec3(.170,.110,.055)", grey: ".45", limb: "vec3(2.70,1.72,1.10)" },
+  beech: { shoot: "vec3(.110,.072,.052)", grey: ".30", limb: "vec3(1.15,1.15,1.13)" },
+};
 // Written by tools/foliage/pack_trees.py: repeats of the bark in one unit of uv, radius of the wood at 255.
 const BARK_REPEAT = 16;
 const WOOD_MAX = 0.06;
+const UNIT = 1.25 / 32767; // positions of the models: heights of the tree in one step
 
 // Columns stored one after the other, as the steps from one value to the next (steps() of pack_trees.py). The sums wrap round.
 function readSteps(Type, buffer, at, count, size) {
@@ -41,8 +50,9 @@ function readSteps(Type, buffer, at, count, size) {
   return to;
 }
 
-// Smooth normals of a fruit tree, not worth their download: the mean of the faces around each vertex.
-function surfaceNormals(position, index) {
+// Smooth normals of a grown tree, not worth their download: the mean of the faces around each vertex. `round`: share of the
+// roundness of the crown in the normals of its sprays, as in blades() of orchard_models.py.
+function surfaceNormals(position, index, color, round = 0) {
   const sum = new Float32Array(position.length);
   for (let i = 0; i < index.length; i += 3) {
     const a = index[i] * 3,
@@ -77,7 +87,14 @@ function surfaceNormals(position, index) {
     const long = Math.hypot(sum[k], sum[k + 1], sum[k + 2]);
     // A vertex whose faces have no area still needs a direction.
     if (!long) normal[k + 1] = 127;
-    else for (let c = 0; c < 3; c++) normal[k + c] = Math.round((sum[k + c] * 127) / long);
+    else if (round && color[(k / 3) * 4 + 2] < 230) {
+      const out = [position[k] * UNIT, (position[k + 1] * UNIT - 0.45) * 0.8, position[k + 2] * UNIT];
+      const far = Math.hypot(...out) || 1;
+      const own = ((sum[k] * out[0] + sum[k + 1] * out[1] + sum[k + 2] * out[2] < 0 ? -1 : 1) * (1 - round)) / long;
+      const n = out.map((v, c) => sum[k + c] * own + (v / far) * round);
+      const size = Math.hypot(...n) || 1;
+      for (let c = 0; c < 3; c++) normal[k + c] = Math.round((n[c] * 127) / size);
+    } else for (let c = 0; c < 3; c++) normal[k + c] = Math.round((sum[k + c] * 127) / long);
   }
   return normal;
 }
@@ -103,7 +120,7 @@ function readModels(buffer, levels) {
         g.setAttribute(
           "normal",
           m.wide
-            ? new T.BufferAttribute(surfaceNormals(g.attributes.position.array, index.array), 3, true)
+            ? new T.BufferAttribute(surfaceNormals(g.attributes.position.array, index.array, g.attributes.color.array, species.round), 3, true)
             : attribute(Int8Array, m.normal, m.vertices, 3)
         );
         g.setIndex(index);
@@ -200,7 +217,6 @@ export function createBakedTreeSystem({
   quality,
   anisotropy,
   foliage,
-  geo,
   renderer,
   terrainUniforms,
   surveyedPromise,
@@ -219,7 +235,6 @@ export function createBakedTreeSystem({
     uTreeLod: { value: new T.Vector4(nearReach(quality), settings().mid, ...quality.treeFade) },
     uTreeEye: { value: new T.Vector3() },
     uTreeTime: { value: 0 },
-    uGrove: { value: new T.Vector2(...geo.landmarks.cupules.slice(0, 2)) },
     uPixelAngle: { value: 0.001 },
     uDither: foliageDither,
     uA2c: { value: 0 },
@@ -270,10 +285,10 @@ export function createBakedTreeSystem({
   shadowCasters.matrixAutoUpdate = false;
 
   const meshVertex =
-    bakedTreeGLSL + "attribute vec4 color;\nuniform float uTreeTime;\nuniform vec2 uGrove;\nvarying vec2 vTreeUv, vTreeLod;\nvarying vec3 vTreeCard;\n#define TREE_UNIT 1.25\n";
+    bakedTreeGLSL + "attribute vec4 color;\nuniform float uTreeTime;\nvarying vec2 vTreeUv, vTreeLod;\nvarying vec3 vTreeCard;\n#define TREE_UNIT 1.25\n";
   const orchardVertex = `#define TREE_ORCHARD\n#define TREE_WOOD_MAX ${WOOD_MAX}\nattribute float treeWood;\nuniform float uPixelAngle;\nvarying vec2 vTreeWood;\n`;
   function makeMeshMaterial(maps, level, kind) {
-    const orchard = ORCHARD[kind];
+    const orchard = GROWN[kind];
     const material = lambert(
       { normalMap: maps.normal, side: T.DoubleSide, alphaTest: 0.4, alphaToCoverage },
       {
@@ -319,8 +334,8 @@ export function createBakedTreeSystem({
             ? [
                 `vec3 tWood=texture2D(uTreeBark,vTreeUv*${BARK_REPEAT}.).rgb;`,
                 "if(tBark){",
-                "tWood=mix(tWood,mix(tWood,vec3(dot(tWood,vec3(.2126,.7152,.0722))),.55)*vec3(2.75,2.78,2.86),vTreeWood.x);",
-                `tCard=vec4(mix(tWood,${orchard},saturate((1.-vTreeCard.z)*11.1)),1.);`,
+                `tWood=mix(tWood,mix(tWood,vec3(dot(tWood,vec3(.2126,.7152,.0722))),${orchard.grey})*${orchard.limb},vTreeWood.x);`,
+                `tCard=vec4(mix(tWood,${orchard.shoot},saturate((1.-vTreeCard.z)*11.1)),1.);`,
                 "if(vTreeWood.y<fract(tNoise*5.17+.21))discard;",
                 "}else tCard.rgb*=(.72+1.24*(vTreeCard.z-.02))*vec3(1.02,1.,.92);",
               ].join("\n")
@@ -368,7 +383,7 @@ export function createBakedTreeSystem({
     return material;
   }
   function makeMeshShadowMaterial(maps, k) {
-    const orchard = ORCHARD[KINDS[k]];
+    const orchard = GROWN[KINDS[k]];
     return new T.ShaderMaterial({
       name: "tree mesh shadows",
       uniforms: { ...uniforms, uTreeCard: { value: maps.albedo } },
@@ -397,13 +412,13 @@ export function createBakedTreeSystem({
           colorSpace: T.SRGBColorSpace,
           size: 2048 >> half,
         }),
-        loadTextureArray(renderer, [0, 1, 2, 3, 4, 5].map((i) => `assets/textures/tree_impostor_sky_${i}${suffix}.webp`), {
+        loadTextureArray(renderer, Array.from({ length: Math.ceil(TREE_SPECIES.length / 3) }, (_, i) => `assets/textures/tree_impostor_sky_${i}${suffix}.webp`), {
           colorSpace: T.NoColorSpace,
           size: 1024 >> half,
         }),
         fetchArrayBuffer(assetUrl("assets/data/tree-models.bin.gz")),
         withFull ? fetchArrayBuffer(assetUrl("assets/data/tree-models-near.bin.gz")) : null,
-        ...KINDS.map((kind) => (ORCHARD[kind] ? orchardMaps : foliageCard)(kind, anisotropy, renderer, suffix)),
+        ...KINDS.map((kind) => (GROWN[kind] ? orchardMaps : foliageCard)(kind, anisotropy, renderer, suffix)),
       ]);
       uniforms.uImpostor.value = impostor;
       uniforms.uImpostorSky.value = sky;
