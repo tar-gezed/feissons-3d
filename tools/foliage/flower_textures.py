@@ -2,7 +2,7 @@
 
   python tools/foliage/flower_textures.py [OUT_DIR]     (default: assets/textures)
 
-flowers.webp: 4 x 4 cells with alpha, flowers_normal.webp: their relief. What takes the colour of the flower is painted
+flowers.webp: 4 columns of 5 cells with alpha, flowers_normal.webp: their relief. What takes the colour of the flower is painted
 in grey, everything else in full colours: the page tints the greys alone (src/foliage/flowers.js). Seen on the panoramas
 of October 2024: geraniums l5l04W and V0HAc4, dahlias and zinnias Z48HXH and sDH9N-, hollyhocks _gWUoN, asters IibQbZ.
 """
@@ -213,6 +213,51 @@ def heather(seed):
     return sheet_cell(s)
 
 
+def broad_leaf(seed, tone, rib_tone, rib=0.050, frill=0.05, fat=0.92, low=0.10, bloom=0.0, puffy=1.0, flush=None):
+    """Leaf of a kitchen garden, foot at the top: thick rib, veins that fork towards a wavy edge, blistered blade. `flush`: second colour near the veins."""
+    rng = np.random.default_rng(seed)
+    t = np.clip((Y + 0.97) / 1.94, 0, 1)
+    wave = np.sin(t * 19 + seed) * 0.6 + np.sin(t * 43 + 2 * seed) * 0.4
+    side = np.where(X > 0, 1.0, -1.0)
+    half = fat * (low + (1 - low) * np.sin(np.pi * np.clip(t ** 0.80 * 0.56, 0, 1)) ** 1.25) * np.sqrt(np.clip(1 - np.clip((t - 0.62) / 0.38, 0, 1) ** 2.6, 0, 1))
+    half = half * (1 + frill * wave * side + frill * 0.45 * np.sin(t * 61 + side * 3 + 2.5 * np.sin(t * 11 + side))) + 0.012
+    inside = np.where((Y > -0.97) & (Y < 0.97), half - np.abs(X), -1)
+    middle = np.exp(-(X / (rib * (1.12 - t))) ** 4) * (t < 0.95)
+    veins = np.zeros((N, N), np.float32)
+    for k in range(7):
+        for s in (-1, 1):
+            foot, slope = 0.10 + 0.115 * k + 0.02 * s + rng.normal() * 0.012, 0.62 - 0.05 * k
+            along = np.clip(X * s, 0, 1)
+            line = foot + slope * along ** 0.85 * 0.62
+            veins = np.maximum(veins, np.exp(-((t - line) / (0.0085 * (1.2 - along))) ** 2) * (X * s > 0))
+            for fork in (0.28, 0.52):
+                q = np.clip(along - fork, 0, 1)
+                for d in (-0.45, 0.55):
+                    veins = np.maximum(veins, 0.6 * np.exp(-((t - line - d * q) / 0.0055) ** 2) * (along > fork) * (q < 0.3))
+    net = np.abs(grain(rng, 16, 16))
+    veins = np.maximum(veins, 0.35 * np.exp(-(net / 0.10) ** 2))
+    broad, fine = grain(rng, 3, 3), grain(rng, 60, 60)
+    col = flat(rgb(*tone)) * (1 + 0.10 * broad + 0.04 * fine)[..., None]
+    if flush:
+        col = mix(col, flat(rgb(*flush)), np.clip(0.75 * np.exp(-np.abs(X) / 0.30) * (1.1 - t) + 0.25 * broad, 0, 0.8))
+    col = mix(col, flat(rgb(186, 198, 186)), bloom * (0.35 + 0.35 * np.clip(broad, 0, 1)))
+    col = mix(col, flat(rgb(150, 146, 74)), ss(0.75, 1.0, 1 - inside / 0.10 + 0.3 * broad) * 0.30)
+    col = mix(col, flat(rgb(*rib_tone)), np.clip(veins * 0.60 + middle, 0, 1) * 0.86)
+    return col, ss(-0.004, 0.006, inside), puffy * np.clip(net, 0, 1) - 1.3 * veins * (1 - middle) + 1.6 * middle + 0.15 * fine
+
+
+def strap(seed):
+    """Leaf of a leek, foot at the top: parallel veins, blue-green under its wax, pale at the foot."""
+    rng = np.random.default_rng(seed)
+    t = np.clip((Y + 1) / 2, 0, 1)
+    threads = grain(rng, 42, 1.5) + 0.5 * np.sin(X * 70)
+    half = 0.92 * np.clip((1 - t) * 3.2, 0, 1) ** 0.6 + 0.02
+    col = mix(flat(rgb(186, 200, 148)), flat(rgb(96, 128, 108)), ss(0.0, 0.22, t)) * (1 + 0.07 * threads + 0.06 * grain(rng, 3, 3))[..., None]
+    col = mix(col, flat(rgb(172, 184, 152)), np.exp(-(X / 0.06) ** 2) * 0.5)
+    col = mix(col, flat(rgb(176, 160, 104)), ss(0.80, 1.0, t + 0.06 * grain(rng, 8, 8)) * 0.7)
+    return col, ss(-0.01, 0.02, half - np.abs(X)), 0.6 * threads
+
+
 CELLS = [
     lambda: geranium_leaf(3, 0.62), lambda: petal(5), lambda: stem(7), dahlia_leaf,
     lambda: blade(11, ((132, 146, 62), (170, 146, 70), 0.24), 5, 0.62), lambda: blade(13, ((96, 122, 66), (136, 128, 66), 0.12), 3, 0.26),
@@ -221,12 +266,15 @@ CELLS = [
     lambda: heather(19), lambda: umbel(21), lambda: head(23, [(13, 0.97, 0.1), (13, 0.86, 0.1), (13, 0.74, 0.1), (13, 0.62, 0.1), (13, 0.48, 0.05), (13, 0.34, 0.0), (8, 0.20, 0.0)], 0, 0.19),
     lambda: head(25, [(17, 0.97, 0.2), (16, 0.93, 0.2)], 0.27, 0.10),
     lambda: disc(27), lambda: blade(29, ((140, 112, 66), (108, 78, 50), 0.6), 4, 0.5), lambda: geranium_leaf(31, 0.25), lambda: head(33, [(16, 0.97, 0.2), (14, 0.80, 0.2), (10, 0.60, 0.15)], 0.22, 0.17),
+    lambda: broad_leaf(35, (98, 128, 96), (190, 202, 168), 0.055, 0.035, 0.94, 0.16, 0.35), lambda: strap(37),
+    lambda: broad_leaf(39, (78, 122, 50), (158, 34, 66), 0.050, 0.05, 0.62, 0.07, 0.0, 1.0, (84, 78, 48)), lambda: broad_leaf(41, (126, 156, 70), (184, 200, 126), 0.040, 0.055, 0.90, 0.14, 0.0, 1.2),
 ]
+ROWS = 5
 STRENGTH = {1: 0.8, 2: 1.0}
 
 if __name__ == "__main__":
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "assets/textures"
-    colour, relief = np.zeros((4 * C, 4 * C, 4), np.float32), np.zeros((4 * C, 4 * C, 3), np.float32)
+    colour, relief = np.zeros((ROWS * C, 4 * C, 4), np.float32), np.zeros((ROWS * C, 4 * C, 3), np.float32)
     small = lambda i: cv2.resize(i.astype(np.float32), (C, C), interpolation=cv2.INTER_AREA)
     for k, cell in enumerate(CELLS):
         c, a, h = cell()

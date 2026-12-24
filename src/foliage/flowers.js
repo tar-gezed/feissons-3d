@@ -51,7 +51,7 @@ const fragment = `{
   float fPetal=vFlower.z*(1.-smoothstep(.15,.40,(fHigh-fLow)/max(fHigh,.02)));
   diffuseColor.rgb=mix(fTexel,fTexel*vFlowerTint*1.12,fPetal);
   // Small pieces far away: the picture loses its coverage in the lower mip levels.
-  vec2 fStep=fwidth(vMapUv)*2048.;
+  vec2 fStep=fwidth(vMapUv)*vec2(2048.,2560.);
   float fMip=max(0.,log2(max(fStep.x,fStep.y)));
   diffuseColor.a=sampledDiffuseColor.a*(1.+fMip*.14);
 }`;

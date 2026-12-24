@@ -12,7 +12,8 @@ Vertex data: position, normal, uv (atlas of flower_textures.py), `tint` 0 or 1 (
 import numpy as np
 
 GOLDEN = 2.399963
-GERANIUM, PETAL, STEM, DAHLIA, ZINNIA, NARROW, MUM_LEAF, MALLOW, HEATHER, UMBEL, FULL_HEAD, DAISY, DISC, DRY, PLAIN, HALF_HEAD = range(16)
+GERANIUM, PETAL, STEM, DAHLIA, ZINNIA, NARROW, MUM_LEAF, MALLOW, HEATHER, UMBEL, FULL_HEAD, DAISY, DISC, DRY, PLAIN, HALF_HEAD, CABBAGE, LEEK, BEET, LETTUCE = range(20)
+ROWS = 5  # of the atlas, four cells wide
 UP = np.array([0.0, 1.0, 0.0])
 
 
@@ -41,7 +42,7 @@ class Plant:
         pts = np.asarray(pts, float)
         uv = inset + np.asarray(uv, float) * (1 - 2 * inset)
         self.p.append(pts)
-        self.uv.append(np.stack([(cell % 4 + uv[:, 0]) / 4, (cell // 4 + uv[:, 1]) / 4], 1))
+        self.uv.append(np.stack([(cell % 4 + uv[:, 0]) / 4, (cell // 4 + uv[:, 1]) / ROWS], 1))
         self.t.append(np.asarray(tris, int) + self.count)
         s = np.clip(pts[:, 1], 0, None) if sway is None else np.full(len(pts), float(sway))
         self.extra.append(np.stack([np.full(len(pts), float(tint)), np.full(len(pts), float(rnd)), s], 1))
@@ -141,6 +142,26 @@ class Plant:
                + (long * U * np.sin(bend * 0.5) + fold * np.abs(w))[..., None] * n + (w * np.cos(fold))[..., None] * x)
         uv = np.stack([span[0] + part * (0.5 + 0.5 * V), U], -1)
         self.add(pts.reshape(-1, 3), uv.reshape(-1, 2), self.grid(nu, nv), cell, 0, rnd)
+
+    def blade(self, foot, out, long, wide, cell, rise=0.6, curl=-0.6, cup=0.3, ripple=0.0, rnd=0.5, fold=0.0, fine=(7, 6)):
+        """Large leaf of a vegetable: leaves the ground at the angle `rise`, bent by `curl` at its tip; `cup`: hollow across, `fold`: V along the rib, `ripple`: wavy edge."""
+        nu, nv = (fine, (4, 2), (2, 2))[self.lod]
+        o = unit((out[0], 0, out[2]))
+        x = np.cross(UP, o)
+        u, v = np.linspace(0, 1, nu + 1), np.linspace(-1, 1, nv + 1)
+        angle = rise + curl * u
+        step = np.diff(u, prepend=0)
+        mean = np.concatenate([[rise], (angle[1:] + angle[:-1]) / 2])
+        line = np.asarray(foot) + np.cumsum(long * step * np.cos(mean))[:, None] * o + np.cumsum(long * step * np.sin(mean))[:, None] * UP
+        n = -np.sin(angle)[:, None] * o + np.cos(angle)[:, None] * UP
+        U, V = np.meshgrid(u, v, indexing="ij")
+        half = wide * 0.5
+        high = half * (cup * V ** 2 + fold * np.abs(V)) + ripple * half * np.sin(U * 15 + rnd * 40 + V * 2) * V ** 2 * np.sin(np.pi * np.clip(U, 0, 1)) ** 0.5
+        reach = half * V * (1 - 0.22 * cup * V ** 2) / np.sqrt(1 + fold ** 2)
+        pts = line[:, None] + reach[..., None] * x + high[..., None] * n[:, None]
+        pts[..., 1] = np.maximum(pts[..., 1], 0.006)
+        uv = np.stack([0.5 + 0.5 * V, U], -1)
+        self.add(pts.reshape(-1, 3), uv.reshape(-1, 2), self.grid(nu, nv), cell, 0, rnd, 0.0)
 
     def dome(self, at, n, r, high, cell, tint=1, rnd=0.5, sides=6):
         """The picture of a whole flower head on a low cap."""
@@ -571,6 +592,56 @@ def greens(p, leaves=26):
         p.leaf(foot + out * 0.11, out, unit(UP + out * 0.2 + (j[3:6] - 0.5) * 0.5), 0.17 * (0.7 + 0.5 * j[2]) * (1.35 if p.lod == 2 else 1), MUM_LEAF if k % 3 else ZINNIA, 1.0, 0.2, 0.9, j[3], (0.12, 0.88))
 
 
+def way(a):
+    return np.array([np.cos(a), 0.0, np.sin(a)])
+
+
+def cabbage(p, open_=11, heart=9, size=1.0):
+    """Cabbage 50 cm across in October: spread outer leaves, the next ones cupped round a closed heart."""
+    rng = p.rng
+    for k in range(open_ + heart):
+        j, a = rng.random(5), k * GOLDEN
+        t = k / (open_ + heart - 1)
+        if k < open_:
+            s = k / open_
+            p.blade(way(a) * 0.025 + UP * (0.02 + 0.05 * s), way(a), size * (0.27 - 0.05 * s) * (0.88 + 0.24 * j[0]), size * (0.27 - 0.03 * s) * (0.9 + 0.2 * j[1]), CABBAGE, 0.50 + 0.54 * s, -0.75 + 0.95 * s, 0.34 + 0.35 * s, 0.16, j[2])
+        else:
+            # Tight ball: each leaf goes up one side and over the top.
+            s = (k - open_) / heart
+            p.blade(way(a) * (0.075 - 0.018 * s) * size + UP * 0.055, way(a), size * 0.21, size * 0.20, CABBAGE, 1.35, 1.75, 0.75, 0.03, j[2], 0.0, (7, 4))
+
+
+def leek(p, leaves=9):
+    """Leek: white shaft, straps in a fan on either side, the outer ones bent over."""
+    rng = p.rng
+    lean = way(1.1) * 0.012
+    p.stem(np.array([[0, -0.02, 0], lean * 0.5 + UP * 0.07, lean + UP * 0.15]), 0.016, 0.018, 7, 0.5)
+    for k in range(leaves):
+        j = rng.random(5)
+        t = k / (leaves - 1)  # 0: outermost
+        a = (0.0 if k % 2 else np.pi) + (j[0] - 0.5) * 0.7
+        p.blade(lean * (0.4 + 0.6 * t) + UP * (0.07 + 0.09 * t) + way(a) * 0.012, way(a), (0.40 + 0.14 * np.sin(np.pi * (0.25 + 0.6 * t))) * (0.85 + 0.3 * j[1]), 0.052 - 0.014 * t, LEEK, 1.12 + 0.36 * t, -(1.75 - 1.45 * t) * (0.7 + 0.6 * j[2]), 0.0, 0.0, j[3], 0.75 - 0.3 * t, (8, 2))
+
+
+def beet(p, leaves=15):
+    """Beetroot: red stalks, upright leaves with crimson veins, a few lying on the ground."""
+    rng = p.rng
+    for k in range(leaves):
+        j, a = rng.random(6), k * GOLDEN
+        t = k / (leaves - 1)
+        rise = 0.60 + 0.75 * t
+        p.blade(way(a) * 0.012 + UP * 0.015, way(a), 0.30 * (0.75 + 0.35 * j[1]) * (1 - 0.15 * t), 0.155 * (0.8 + 0.4 * j[2]), BEET, rise, -0.9 + 0.35 * t, 0.12, 0.30, j[3], 0.25)
+
+
+def lettuce(p, leaves=24, size=1.0):
+    """Winter lettuce or lamb's lettuce: frilled rosette 24 cm across."""
+    rng = p.rng
+    for k in range(leaves):
+        j, a = rng.random(5), k * GOLDEN
+        t = k / (leaves - 1)
+        p.blade(way(a) * 0.008 + UP * (0.008 + 0.02 * t), way(a), size * 0.135 * (1 - 0.45 * t) * (0.85 + 0.3 * j[0]), size * 0.125 * (1 - 0.35 * t), LETTUCE, 0.25 + 1.0 * t, -0.35 + 0.5 * t, 0.45, 0.30, j[1], 0.0, (5, 4))
+
+
 MODELS = [
     ("geranium", 11, geranium, {}), ("geranium", 12, geranium, dict(umbels=6, leaves=54)), ("geranium", 13, geranium, dict(umbels=10, leaves=80)),
     ("trailing", 14, geranium, dict(umbels=9, hang=0.24, leaves=74)), ("trailing", 15, geranium, dict(umbels=8, hang=0.18, leaves=70, cell=PLAIN)),
@@ -583,6 +654,8 @@ MODELS = [
     ("aster", 61, aster, {}), ("daisies", 62, aster, dict(heads=80, height=0.40, small=0.019, radius=0.22, leaf=0.060)),
     ("heather", 71, heather, {}), ("blades", 81, blades, {}), ("dry", 91, dry, {}),
     ("rose", 101, rose, {}), ("lavender", 111, lavender, {}), ("cotoneaster", 121, cotoneaster, {}), ("russet", 122, cotoneaster, dict(high=0.62, brown=0.6)), ("greens", 131, greens, {}),
+    ("cabbage", 141, cabbage, {}), ("cabbage", 142, cabbage, dict(open_=9, heart=7, size=0.86)), ("leek", 151, leek, {}), ("leek", 152, leek, dict(leaves=7)),
+    ("beet", 161, beet, {}), ("lettuce", 171, lettuce, {}), ("lettuce", 172, lettuce, dict(leaves=17, size=0.8)),
 ]
 
 
