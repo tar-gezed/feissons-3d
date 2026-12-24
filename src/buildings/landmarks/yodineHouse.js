@@ -13,7 +13,7 @@ import { signBoard } from "../signBoards.js";
 import { deck } from "./timberDecks.js";
 
 const WEST = -5.72, EAST = 13.42, FRONT = -9.12, BACK = -19.67, JOINT = 3.9;
-const BEIGE = 0xcbbb96, LIME = 0xe6e2d8, STONE = 0xb4b0a6, LARCH = 0xa87049, HONEY = 0xb98452, OLD = 0x7c4f36, BROWN = 0x7c523b, SHEET = 0xc0c7cb;
+const BEIGE = 0xd2c4a2, WHITE = 0xe4e2dc, SEAM = 59.24, LIME = 0xe6e2d8, STONE = 0xc9c5bb, LARCH = 0xa87049, HONEY = 0xb98452, OLD = 0x7c4f36, BROWN = 0x7c523b, SHEET = 0xc0c7cb;
 const at = (x, z, y) => [x, y, z], { wall } = houseKit((x, z) => [x, z]);
 
 export function addYodineHouse() {
@@ -31,7 +31,7 @@ export function addYodineHouse() {
   annex();
 }
 
-/** Outer walls: beige render and white render meet at the first post east of the doors, granite under the loggia. */
+/** Outer walls: white ground floor up to the foot of the shutters, beige above it (V0HAc4, well exposed), white sides, granite under the loggia. */
 function shell(roof) {
   const ridge = 3.66, crest = roof(ridge, FRONT), left = ridge - (72.06 - 0.06 - crest) / 0.4424, right = ridge + (72.06 - 0.06 - crest) / 0.4189;
   const boards = [99, "timber", OLD], render = (level, shade = BEIGE) => [level, "plaster", shade];
@@ -39,9 +39,9 @@ function shell(roof) {
   const DOORS = 1.4, ends = [WEST, DOORS, left, JOINT, right, EAST].sort((a, b) => a - b);
   for (let k = 1; k < ends.length; k++) {
     const [a, b] = [ends[k - 1], ends[k]], middle = (a + b) / 2, foot = middle < DOORS ? null : middle < JOINT ? 58.74 : 61.95;
-    wall([a, FRONT], [b, FRONT], -1, roof, all(...(middle < JOINT ? [render(61.95)] : []), boards), { foot, ridge: a < ridge && ridge < b ? ridge : null });
+    wall([a, FRONT], [b, FRONT], -1, roof, all(...(middle < JOINT ? [render(SEAM, WHITE), render(61.95)] : []), boards), { foot, ridge: a < ridge && ridge < b ? ridge : null });
   }
-  wall([WEST, BACK], [WEST, FRONT], -1, roof, all(render(61.35), [99, "timber", 0x5f4131]));
+  wall([WEST, BACK], [WEST, FRONT], -1, roof, all(render(61.35, LIME), [99, "timber", 0x5f4131]));
   wall([EAST, BACK], [EAST, FRONT], 1, roof, all(render(62.1, LIME), [99, "timber", 0x9a6a44]));
   wall([WEST, BACK], [EAST, BACK], 1, roof, all(render(61.03, LIME), [99, "timber", 0x7a523a]), { ridge });
 }
@@ -53,9 +53,9 @@ function entrances() {
   panelDoor(front, u(DOOR), sill, 2.24, 58.7 - sill, 0x83563d, { pane: 0xb9aeab });
   // Recess: chamfered jamb, back wall, underside of the storey above.
   const DEEP = FRONT - 0.45, JAMB = 1.72, HEAD = 58.74, step = Math.max(56.47, foot(2.4) + 0.12), recess = () => HEAD + 0.05;
-  wall([1.4, FRONT], [JAMB, DEEP], -1, recess, all([99, "plaster", BEIGE]));
-  const inner = wall([JAMB, DEEP], [JOINT, DEEP], -1, recess, all([99, "plaster", BEIGE])), s = (x) => x - JAMB;
-  polygonSurface([[1.4, FRONT], [JOINT, FRONT], [JOINT, DEEP], [JAMB, DEEP]], batches.plaster, color(BEIGE), () => HEAD, true);
+  wall([1.4, FRONT], [JAMB, DEEP], -1, recess, all([99, "plaster", WHITE]));
+  const inner = wall([JAMB, DEEP], [JOINT, DEEP], -1, recess, all([99, "plaster", WHITE])), s = (x) => x - JAMB;
+  polygonSurface([[1.4, FRONT], [JOINT, FRONT], [JOINT, DEEP], [JAMB, DEEP]], batches.plaster, color(WHITE), () => HEAD, true);
   polygonSurface([[1.6, FRONT + 0.12], [JOINT, FRONT + 0.12], [JOINT, DEEP], [JAMB, DEEP]], batches.plaster, color(0xa49e92), () => step);
   for (const [a, b, o] of [[[1.6, FRONT + 0.12], [JOINT, FRONT + 0.12], -1], [[JAMB, DEEP], [1.6, FRONT + 0.12], -1], [[JOINT, FRONT], [JOINT, FRONT + 0.12], 1]]) wall(a, b, o, () => step + 0.05, all([99, "plaster", 0xa49e92]));
   entry(inner, s(2.38), step);
@@ -243,11 +243,11 @@ function stair() {
   const LOW = -2.98, HIGH = -7.02, Z = -8.55, half = 0.47, foot = ground(LOW + 0.2, Z), count = 17, rise = (TERRACE - foot) / count, wide = (LOW - HIGH) / (count - 1);
   for (let k = 0; k < count - 1; k++) {
     const x = LOW - wide * (k + 0.5), y = foot + rise * (k + 1);
-    fixtureBox(segment([x - wide / 2, Z], [x + wide / 2, Z], -1), "timber", wide / 2, y - 0.025, 0, wide + 0.03, 0.05, 2 * half, 0x8a6a50);
+    fixtureBox(segment([x - wide / 2, Z], [x + wide / 2, Z], -1), "timber", wide / 2, y - 0.025, 0, wide + 0.03, 0.05, 2 * half, 0xa58a6e);
   }
-  for (const z of [Z - half, Z + half]) plank("timber", at(LOW + 0.12, z, foot - 0.02), at(HIGH - 0.02, z, TERRACE - 0.2), 0.05, 0.26, 0x6a4632);
+  for (const z of [Z - half, Z + half]) plank("timber", at(LOW + 0.12, z, foot - 0.02), at(HIGH - 0.02, z, TERRACE - 0.2), 0.05, 0.26, 0x8f6d54);
   const edge = Z + half + 0.05, n = 18, level = (t) => mix(foot + rise, TERRACE, t);
-  for (let k = 0; k <= n; k++) { const t = k / n, x = mix(LOW, HIGH + 0.06, t); beam("timber", at(x, edge, level(t) - 0.22), at(x, edge, level(t) + 0.92), 0.1, color(0x6d4836).multiplyScalar(0.88 + 0.07 * ((k * 5) % 4)), false, 0.03); }
+  for (let k = 0; k <= n; k++) { const t = k / n, x = mix(LOW, HIGH + 0.06, t); beam("timber", at(x, edge, level(t) - 0.22), at(x, edge, level(t) + 0.92), 0.1, color(0x9c7a62).multiplyScalar(0.88 + 0.07 * ((k * 5) % 4)), false, 0.03); }
   beam("timber", at(LOW + 0.05, edge - 0.03, level(0) + 0.95), at(HIGH, edge - 0.03, TERRACE + 0.95), 0.075, 0xa08a6c, true);
 }
 

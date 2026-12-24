@@ -28,7 +28,7 @@ FACES = {
     "stencil": "STENCIL.TTF",
     "medium": "Montserrat-Medium.ttf", "semi": "Montserrat-SemiBold.ttf", "bold": "Montserrat-Bold.ttf", "italic": "Montserrat-MediumItalic.ttf",
     "regular": "Montserrat-Regular.ttf", "arial": "arial.ttf", "arialbold": "arialbd.ttf", "arialnarrow": "ARIALNB.TTF", "black": "ariblk.ttf", "road": "bahnschrift.ttf",
-    "poster": "BebasNeue-Regular.ttf", "posterbold": "BebasNeue Bold.ttf", "hand": "segoeprb.ttf", "georgia": "georgiab.ttf", "georgiaitalic": "georgiaz.ttf",
+    "poster": "BebasNeue-Regular.ttf", "posterbold": "BebasNeue Bold.ttf", "hand": "segoeprb.ttf", "frenchscript": "FRSCRIPT.TTF", "georgia": "georgiab.ttf", "georgiaitalic": "georgiaz.ttf",
 }
 SMOOTH, WIDTH, GAP = 2, 4096, 6
 BOARDS: dict[str, tuple] = {}
@@ -267,6 +267,31 @@ def _(pen):
 @board("noParking", 0.6, 0.6, 420)
 def _(pen):
     no_parking(pen, 0.3, 0.3, 0.297)
+
+
+def defibrillator(pen, side):
+    """Green board: arrow, letters, heart with its flash."""
+    pen.box(0, 0, 0.44, 0.17, "#dfe3df", 0.02)
+    pen.box(0.012, 0.012, 0.416, 0.146, "#12804c", 0.014)
+    put = (lambda x: x) if side < 0 else (lambda x: 0.44 - x)
+    pen.line([(put(0.05), 0.085), (put(0.125), 0.085)], "#f2f5f2", 0.013)
+    pen.shape([(put(0.035), 0.085), (put(0.068), 0.055), (put(0.068), 0.115)], "#f2f5f2")
+    pen.text(put(0.2), 0.085, "DAE", "arialbold", 0.062, "#f2f5f2")
+    x = put(0.345)
+    for s in (-1, 1):
+        pen.disc(x + s * 0.02, 0.071, 0.0225, "#f2f5f2")
+    pen.shape([(x - 0.0405, 0.08), (x + 0.0405, 0.08), (x, 0.128)], "#f2f5f2")
+    pen.line([(x + 0.006, 0.058), (x - 0.008, 0.085), (x + 0.008, 0.085), (x - 0.004, 0.112)], "#12804c", 0.006)
+
+
+@board("defibLeft", 0.44, 0.17, 620)
+def _(pen):
+    defibrillator(pen, -1)
+
+
+@board("defibRight", 0.44, 0.17, 620)
+def _(pen):
+    defibrillator(pen, 1)
 
 
 @board("roofForbidden", 0.54, 0.54, 520)
@@ -879,6 +904,60 @@ def _(pen):
     pen.box(0, 0.203, 0.32, 0.012, "#4d9a63")
 
 
+def notices(pen, wide, high, doors, seed):
+    """Papers pinned behind the panes of a case of the town hall: only grey lines, a stamp, a poster; nothing that can be read."""
+    pen.fill("#d9dad4")
+    rng = np.random.default_rng(seed)
+    span = wide / doors
+    for d in range(doors):
+        for r in range(3 if high > 1 else 2):
+            for c in range(3 if span > 0.7 else 2):
+                if rng.random() < 0.14:
+                    continue
+                columns, rows = (3 if span > 0.7 else 2), (3 if high > 1 else 2)
+                w = 0.17 if columns == 3 else 0.21
+                h = w * 1.41
+                x = d * span + 0.07 + (span - 0.14) * (c + 0.5) / columns - w / 2 + rng.uniform(-0.012, 0.012)
+                y = 0.04 + (high - 0.08) * (r + 0.5) / rows - h / 2 + rng.uniform(-0.02, 0.02)
+                kind = rng.integers(8)
+                pen.box(x + 0.004, y + 0.005, w, h, "#b9bab4")
+                pen.box(x, y, w, h, ["#f6f6f2", "#f4f5f8", "#f6f2e2", "#f7f7f4"][rng.integers(4)])
+                if kind == 0:
+                    pen.box(x + 0.008, y + 0.008, w - 0.016, h * 0.62, "#3d4650")
+                    pen.box(x + 0.02, y + h * 0.18, w * 0.4, h * 0.32, "#8b8478")
+                    top = 0.68
+                elif kind == 1:
+                    pen.box(x + 0.014, y + 0.014, w - 0.028, h * 0.2, "#5a6db2")
+                    pen.box(x + 0.02, y + h * 0.42, w * 0.35, h * 0.16, "#c98a55")
+                    top = 0.62
+                else:
+                    pen.line([(x + w * 0.25, y + h * 0.09), (x + w * 0.75, y + h * 0.09)], "#4b4d50", 0.0045)
+                    pen.box(x + 0.014, y + 0.012, 0.022, 0.026, "#7f8fb8" if kind % 2 else "#b36a62")
+                    top = 0.18
+                for q in np.arange(top, 0.92, 0.052):
+                    if rng.random() < 0.86:
+                        pen.line([(x + w * 0.1, y + h * q), (x + w * rng.uniform(0.55, 0.9), y + h * q)], "#9b9d9f", 0.0022)
+                for s in (0.12, 0.88):
+                    pen.disc(x + w * s, y + 0.008, 0.0045, ["#b33a36", "#3f62a8", "#cfcfcf"][rng.integers(3)])
+    for d in range(1, doors):
+        pen.box(d * span - 0.02, 0, 0.04, high, "#a9adad")
+
+
+@board("noticesDoor", 1.36, 0.94, 460)
+def _(pen):
+    notices(pen, 1.36, 0.94, 2, 3)
+
+
+@board("noticesOffice", 1.4, 1.02, 460)
+def _(pen):
+    notices(pen, 1.4, 1.02, 2, 8)
+
+
+@board("noticesCorner", 0.69, 0.92, 460)
+def _(pen):
+    notices(pen, 0.69, 0.92, 1, 5)
+
+
 @board("lePariou", 0.6, 0.16, 520)
 def _(pen):
     pen.grain("#a9683d", 12, 0.12)
@@ -887,9 +966,8 @@ def _(pen):
 
 @board("auFour", 1.05, 0.5, 420)
 def _(pen):
-    pen.grain("#a88c6c", 14, 0.12)
-    pen.box(0.025, 0.025, 1.0, 0.45, None, 0.02, "#4a3826", 0.01)
-    pen.text(0.525, 0.25, "Au Four", "hand", 0.22, "#3d2d1d", fit=0.86)
+    pen.grain("#c9ab80", 14, 0.10)
+    pen.text(0.5, 0.26, "Au Four", "frenchscript", 0.34, "#5d3417", fit=0.8)
 
 
 @board("aparicio", 3.7, 1.15, 300)

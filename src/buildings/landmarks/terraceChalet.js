@@ -11,7 +11,7 @@ import { roofStack, roofWindow, solarPanels } from "../roofFittings.js";
 // u along the front from the ridge side to the terrace, v towards the road.
 const plan = (u, v) => [-21.4 + 0.9814 * u + 0.1921 * v, -15.9 - 0.1921 * u + 0.9814 * v];
 const WEST = 0.6, EAST = 9.8, FRONT = 8.56, FIRST = 59.5, LOFT = 61.8;
-const STEEL = 0x6c7e90, WOOD = 0x6e452f, WHITE = 0xe9e7e0, BLIND = 0x7d6d62, GREY = 0xb2aea4;
+const STEEL = 0x4d5b69, WOOD = 0x8a5a40, WHITE = 0xe9e7e0, BLIND = 0x7d6d62, GREY = 0xb2aea4;
 
 /** Steel guard: doubled rail, thin bars. `front`: distance to the wall, `cheeks`: closed on its sides. */
 function guard(e, a, b, floor, front) {
@@ -42,8 +42,8 @@ function chalet() {
   // Garage with its ribbed door, blue door with a pane.
   const [g0, g1, top] = [2.45, 7.35, 58.95], low = Math.min(foot(g0), foot(g1)), gm = s((g0 + g1) / 2);
   fixtureBox(e, "timber", gm, (low + top) / 2 + 0.05, 0.02, g1 - g0 + 0.24, top - low + 0.12, 0.07, 0x64503f);
-  fixtureBox(e, "paint", gm, (low + top) / 2, 0.06, g1 - g0, top - low, 0.05, 0x6d5648);
-  for (let k = 1; k < 8; k++) fixtureBox(e, "paint", gm, low + ((top - low) * k) / 8, 0.09, g1 - g0, 0.02, 0.01, 0x4a3a31);
+  fixtureBox(e, "paint", gm, (low + top) / 2, 0.06, g1 - g0, top - low, 0.05, 0x6b594f);
+  for (let k = 1; k < 8; k++) fixtureBox(e, "paint", gm, low + ((top - low) * k) / 8, 0.09, g1 - g0, 0.02, 0.01, 0x4c4039);
   const d = s(8.52), dl = foot(8.52) + 0.02;
   fixtureBox(e, "timber", d, dl + 1.12, 0.03, 1.06, 2.28, 0.08, 0x54443b);
   fixtureBox(e, "paint", d, dl + 1.08, 0.07, 0.9, 2.14, 0.05, 0x55586f);
@@ -66,11 +66,11 @@ function chalet() {
   const under = (u) => 64.7 - Math.max(0.49 * Math.abs(u - 5.02), 0) - 0.36;
   for (const u of [1.05, 2.9, 5.02, 7.1, 8.95]) beam("timber", e.at(s(u), under(u), -0.05), e.at(s(u), under(u) - 0.03, u === 5.02 ? 0.85 : 1.3), 0.13, 0x7a4c36, true);
   beam("timber", e.at(s(5.02), LOFT, 0.8), e.at(s(5.02), under(5.02) - 0.1, 0.8), 0.11, WOOD);
-  signBoard("auFour", e, s(8.72), 61.9, 0.05, { thick: 0.025 });
+  signBoard("auFour", e, s(8.72), 61.9, 0.05);
 }
 
 /** Boards of the terrace, upright between two points at the deck level. */
-function boards(from, to, level, tone = 0xa58b72) {
+function boards(from, to, level, tone = 0xc9ae92) {
   const e = segment(from, to, 1), n = Math.max(2, Math.round(e.len / 0.17));
   for (let k = 0; k < n; k++) fixtureBox(e, "timber", (e.len * (k + 0.5)) / n, level + 0.4, 0, 0.115, 1.06, 0.025, color(tone).multiplyScalar(0.86 + 0.24 * (((k * 7) % 5) / 4)));
   for (const h of [0.16, 0.78]) beam("timber", e.at(0, level + h, -0.045), e.at(e.len, level + h, -0.045), 0.06, 0x70513b);
@@ -87,7 +87,8 @@ function terrace() {
   facadePanel(front, "plaster", wide, front.len, foot(front, wide) - 0.25, foot(front, front.len) - 0.25, high, high, white);
   facadePanel(front, "plaster", 0, front.len, high, high, TERRACE, TERRACE, white);
   const low = Math.min(foot(front, 0), foot(front, wide));
-  for (let k = 0; k < 18; k++) fixtureBox(front, "timber", (wide * (k + 0.5)) / 18, (low + high) / 2, -0.03, wide / 18 - 0.008, high - low, 0.06, color(0x8a583c).multiplyScalar(0.9 + 0.05 * ((k * 7) % 5)));
+  for (let k = 0; k < 18; k++) fixtureBox(front, "timber", (wide * (k + 0.5)) / 18, (low + high) / 2, -0.03, wide / 18 - 0.008, high - low, 0.06, color(0xa8704c).multiplyScalar(0.9 + 0.05 * ((k * 7) % 5)));
+  signBoard("noParking", front, wide * 0.55, low + 1.62, 0.02, { scale: 0.62 });
   fixtureBox(front, "timber", wide / 2, high + 0.05, 0.03, wide + 0.16, 0.12, 0.09, 0x5e4433);
   // Inner face and top of the parapet, with its flower box.
   const n = [link.normal[0] * 0.24, link.normal[1] * 0.24], inner = [[link.a[0] - n[0], link.a[1] - n[1]], [link.b[0] - n[0], link.b[1] - n[1]]];
@@ -136,7 +137,7 @@ function roofFittings() {
   solarPanels((a, b, lift) => main.lifted(u + b, v - a, lift), 2, 4, [1.3, 1.6]);
   rear.stack(-1.7, -24.2, 70.6, 0.45, 0xc3b8a6);
   rear.stack(-0.1, -24.7, 71.12, 0.55, 0xb5a794);
-  next.stack(-15.7, -9.55, 65.8, 0.5, 0x77736d);
+  next.stack(-15.7, -9.55, 65.8, 0.42, 0x34363a);
   for (const [x, z] of [[-20.2, -14.05], [-18.4, -13.6], [-19.5, -12.2], [-13.2, -14.5]]) next.pane(x, z, 0.75, 0.75);
 }
 

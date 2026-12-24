@@ -14,7 +14,8 @@ const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const local = (x, z) => [0.89 * (x + 56.67) - 0.456 * (z - 4.945), 0.456 * (x + 56.67) + 0.89 * (z - 4.945)];
 const ring = (...points) => points.map((p) => plan(...p));
 
-export const LARCH = 0xe3ad78, WHITE = 0xcfcdc5, SHEET = 0x75797c;
+const LARCH = 0xea9c5c;
+export const WHITE = 0xcfcdc5, SHEET = 0x75797c;
 const FRAME = 0xd09058, DARK = 0x8a6750, GREY = 0x8f8a82, RED = 0xa8623f, E = 5.8, N = -8.7;
 const EAVES = { u: [-0.65, 8.3], v: [N - 0.05, 0.65] };
 export const annexeRoof = (u, v) => 68.706 - 0.4171 * u - 0.0275 * v;
@@ -30,7 +31,7 @@ function strips(f, a, b, low, high, holes = []) {
     let from = low;
     const cuts = holes.filter((h) => t > h.a - 0.035 && t < h.b + 0.035).sort((p, q) => p.y0 - q.y0).map((h) => [h.y0, typeof h.y1 === "function" ? h.y1(t) : h.y1]);
     for (const [y0, y1] of [...cuts, [high(t) - 0.02, 0]]) {
-      if (y0 - from > 0.05) f.put("timber", t, (from + y0) / 2, 0.012, 0.07, y0 - from, 0.024, tone);
+      if (y0 - from > 0.05) f.put("freshTimber", t, (from + y0) / 2, 0.012, 0.07, y0 - from, 0.024, tone);
       from = y1;
     }
   }
@@ -47,7 +48,7 @@ function southGable() {
   const f = south(0), LOW = 60.05, head = (u) => mix(66.75, 65.78, (u - 1.8) / 2.4), roof = (u) => under(u, 0);
   const slit = { a: 1.8, b: 4.2, y0: 65.72, y1: 66.75, arch: [[1.8, 66.75], [4.2, 65.78]] }, window = { a: 2.6, b: 4.5, y0: 63.5, y1: 64.65 }, bay = { a: 1.0, b: 4.2, y0: DECK + 0.02, y1: 62.35, solid: true };
   f.panel("plaster", 0, E, (u) => foot(u, 0.3), LOW, WHITE);
-  f.panel("timber", 0, E, LOW, roof, LARCH, [slit, window, bay].map((h) => ({ ...h, depth: 0.25, reveal: FRAME })));
+  f.panel("freshTimber", 0, E, LOW, roof, LARCH, [slit, window, bay].map((h) => ({ ...h, depth: 0.25, reveal: FRAME })));
   strips(f, 0, E, LOW - 0.03, roof, [{ ...slit, y1: head }, window, bay]);
   // Slanted pane under the roof, its frame along the slope.
   f.put("glass", 3, 66.23, -0.24, 2.4, 1.1, 0.012, 0x4a5a66);
@@ -64,7 +65,7 @@ function southGable() {
 function westSide() {
   const f = west(0), LEDGE = 64.8, roof = (v) => under(0, v), windows = [{ a: -6.95, b: -5.05, y0: 65.95, y1: 67.02 }, { a: -2.5, b: -1.95, y0: 66.2, y1: 67.22 }];
   f.panel("plaster", N, 0, (v) => foot(-0.3, v), LEDGE, WHITE);
-  f.panel("timber", N, 0, LEDGE, roof, LARCH, windows.map((h) => ({ ...h, depth: 0.28, reveal: FRAME })));
+  f.panel("freshTimber", N, 0, LEDGE, roof, LARCH, windows.map((h) => ({ ...h, depth: 0.28, reveal: FRAME })));
   strips(f, N, 0, LEDGE - 0.02, roof, windows);
   f.put("paint", N / 2, LEDGE - 0.02, 0.03, -N, 0.03, 0.08, 0x4d5154);
   glazing(f, -6.95, -5.05, 65.95, 67.02, { wood: 0x9c6b46, bars: [-6.2, -5.55], depth: 0.24 });
@@ -84,8 +85,8 @@ function streetSide() {
   const windows = [{ a: -2.35, b: -1.5, y0: 63.85, y1: 64.9 }, { a: -6.1, b: -5.45, y0: 63.85, y1: 65.0 }, { a: -7.95, b: -7.1, y0: 63.3, y1: 65.0 }];
   // The boards of the gable are as thick as this strip, down to the base.
   f.panel("plaster", CORNER, 0, low, 60.05, WHITE);
-  f.panel("timber", CORNER, 0, 60.05, roof, LARCH);
-  f.panel("timber", N, CORNER, LEDGE, roof, LARCH, windows.map((h) => ({ ...h, depth: 0.28, reveal: FRAME })));
+  f.panel("freshTimber", CORNER, 0, 60.05, roof, LARCH);
+  f.panel("freshTimber", N, CORNER, LEDGE, roof, LARCH, windows.map((h) => ({ ...h, depth: 0.28, reveal: FRAME })));
   strips(f, N, CORNER, LEDGE - 0.04, roof, windows);
   for (const { a, b, y0, y1 } of windows) glazing(f, a, b, y0, y1, { wood: 0x9c6b46, depth: 0.24 });
   guard(f, windows[2].a, windows[2].b, 63.4, 64.05);
@@ -103,7 +104,7 @@ function streetSide() {
   glazing(f, -1.7, -1.12, 61.2, 62.25, { wood: 0xb58a60, depth: 0.26, bar: 0.05 });
   glazing(f, -3.2, -2.4, 60.4, 62.36, { wood: 0xb58a60, depth: 0.28 });
   glazing(f, -5.65, -4.8, BLOCK + 0.02, 62.2, { wood: 0xb58a60, depth: 0.26, bar: 0.09 });
-  north(N).panel("timber", 0, E, 62, (u) => under(u, N), LARCH);
+  north(N).panel("freshTimber", 0, E, 62, (u) => under(u, N), LARCH);
 }
 
 /** Grey boards nailed outside the rails, some still showing the red of the wood. */

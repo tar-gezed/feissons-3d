@@ -7,7 +7,7 @@ import plan from "./signSheet.json" with { type: "json" };
 
 // Boards that are not rectangles, on a square from -1 to 1.
 const disc = Array.from({ length: 28 }, (_v, k) => [0.985 * Math.cos((k * Math.PI) / 14), 0.985 * Math.sin((k * Math.PI) / 14)]);
-const OUTLINES = { noParking: disc, noEntry: disc, roofForbidden: disc, children: [[-0.88, -0.93], [0.88, -0.93], [0.93, -0.84], [0.04, 0.9], [-0.04, 0.9], [-0.93, -0.84]] };
+const OUTLINES = { noParking: disc, noEntry: disc, roofForbidden: disc, auFour: [[-1, -0.55], [-0.72, -0.86], [0.1, -0.93], [0.9, -0.72], [0.97, 0.2], [0.84, 0.93], [0.2, 0.8], [-0.5, 0.95], [-0.93, 0.7]], children: [[-0.88, -0.93], [0.88, -0.93], [0.93, -0.84], [0.04, 0.9], [-0.04, 0.9], [-0.93, -0.84]] };
 
 let sheet = null, parts = { position: [], normal: [], uv: [] };
 

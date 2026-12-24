@@ -8,7 +8,7 @@ import { logPile } from "../logPile.js";
 import { battens, planSides, shutters, stoneArch, throat } from "../planSides.js";
 import { beam } from "../primitives.js";
 import { roofStack } from "../roofFittings.js";
-import { LARCH, SHEET, WHITE } from "./boardAnnexe.js";
+import { SHEET, WHITE } from "./boardAnnexe.js";
 import { glazing } from "./rowHouse.js";
 
 const { south, north, east, west } = planSides(plan, { across: [-6, 21], along: [-10, 3] });
@@ -20,7 +20,7 @@ const ring = (...points) => points.map((p) => plan(...p)), foot = (u, v) => grou
 export const FRONT = -0.68;
 const BACK = -8.0, E = 18.45, RIDGE = 7.44, FOLD = 15, BEAM = 65.55, LOFT = 13.3;
 export const DARK = 0x7f5b49, BROWN = 0x97695a;
-const PALE = 0xbd9a72, STONE = 0xb5afa2;
+const LARCH = 0xe6b27a, PALE = 0xbd9a72, STONE = 0xb5afa2;
 export const roofAt = (u) => (u < RIDGE ? 67.06 + 0.35 * u : u < FOLD ? 72.93 - 0.4386 * u : 66.351 - 0.533 * (u - FOLD));
 const under = (u) => roofAt(u) - 0.06;
 export const tones = (shade, k) => color(shade).multiplyScalar(0.86 + 0.28 * noise(k * 4.7));
@@ -80,8 +80,8 @@ function front() {
 function gable() {
   const f = south(FRONT - 0.12), LOW = BEAM + 0.1, windows = [{ a: 5.5, b: 6.52, y0: 66.0, y1: 66.95 }, { a: 7.35, b: 8.38, y0: 66.0, y1: 66.95 }, { a: 9.65, b: 10.75, y0: 65.75, y1: 66.83 }];
   const head = (u) => roofAt(u) - 0.62, bays = [[0.75, 4.2], [11.3, 13.15]].map(([a, b]) => ({ a, b, y0: LOW + 0.06, y1: Math.max(head(a), head(b)), arch: [[a, head(a)], [b, head(b)]], depth: 0 }));
-  f.panel("timber", 0, LOFT, LOW, under, LARCH, [...bays, ...windows.map((h) => ({ ...h, depth: 0.14 }))], [RIDGE]);
-  battens(f, 4.45, LOFT - 2.1, LOW, under, LARCH, 0.23, windows);
+  f.panel("freshTimber", 0, LOFT, LOW, under, LARCH, [...bays, ...windows.map((h) => ({ ...h, depth: 0.14 }))], [RIDGE]);
+  battens(f, 4.45, LOFT - 2.1, LOW, under, LARCH, 0.23, windows, 0.055, "freshTimber");
   for (const { a, b, y0 } of bays) glazing(f, a, b, y0, head, { wood: 0x87563c, bars: a < 1 ? [2.0, 3.1] : [], pane: 0x46545b });
   for (const h of windows) glazing(f, h.a, h.b, h.y0, h.y1, { wood: 0x7a4c3a, bars: [(h.a + h.b) / 2], depth: 0.1, bar: 0.055 });
   const [, , last] = windows;

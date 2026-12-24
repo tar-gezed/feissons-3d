@@ -40,12 +40,12 @@ export function roller(f, a, b, foot, top, shade, box = null) {
 }
 
 /** Boards with a cover strip on each joint, as far as the roof or a level. */
-export function battens(f, a, b, low, high, shade, pitch = 0.235, holes = [], wide = 0.055) {
+export function battens(f, a, b, low, high, shade, pitch = 0.235, holes = [], wide = 0.055, batch = "timber") {
   const n = Math.round((b - a) / pitch), level = (h, t) => (typeof h === "function" ? h(t) : h);
   for (let k = 0; k <= n; k++) {
     const t = mix(a + 0.03, b - 0.03, k / n), tone = color(shade).multiplyScalar(0.8 + 0.34 * noise(k * 3.7 + a)), y0 = level(low, t), y1 = level(high, t) - 0.02;
     const hole = holes.find((h) => t > h.a - wide / 2 - 0.0025 && t < h.b + wide / 2 + 0.0025);
-    for (const [p, q] of hole ? [[y0, hole.y0], [hole.y1, y1]] : [[y0, y1]]) if (q - p > 0.05) f.put("timber", t, (p + q) / 2, 0.014, wide, q - p, 0.028, tone);
+    for (const [p, q] of hole ? [[y0, hole.y0], [hole.y1, y1]] : [[y0, y1]]) if (q - p > 0.05) f.put(batch, t, (p + q) / 2, 0.014, wide, q - p, 0.028, tone);
   }
 }
 
