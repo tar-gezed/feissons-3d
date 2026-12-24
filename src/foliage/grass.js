@@ -182,9 +182,10 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
         "float tSunVis=mix(vAlpineShade.r,1.0,tInSunShadow);",
         "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,vAlpineShade.g)),1.0,tInSunShadow*0.85)*mix(alpineGroundSky,1.,.25*vGrassT);",
         "reflectedLight.directDiffuse*=tSunVis;",
-        "reflectedLight.directSpecular*=tSunVis;",
+        "reflectedLight.directSpecular*=tSunVis*.3;",
         "reflectedLight.indirectDiffuse*=tValleyAo;",
-        "reflectedLight.indirectSpecular*=tValleyAo;",
+        // The faces of a blade point everywhere: seen flat, a meadow does not whiten like one smooth sheet.
+        "reflectedLight.indirectSpecular*=tValleyAo*.3;",
         // Sunlight through the blades, seen against the sun.
         "#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )",
         "float gBack=pow(saturate(dot(-geometryViewDir,directionalLights[0].direction)),4.);",

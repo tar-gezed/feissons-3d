@@ -103,7 +103,9 @@
   vec3 bladeN = normalize(vec3(-side.y, 0., side.x));
   vNormal = normalize(normalMatrix * normalize(terrainN + bladeN * aVert.x * .35 * (1. - far) + vec3(bend.x, 0., bend.y) * .3 * (1. - fallen)));
   // Colour of the ground under the blade, greener than the thatch it averages in; tufts differ, some dry and pale.
-  vec3 green = mix(albedo.rgb, vec3(.092, .108, .034), verge * .55);
+  // On the edge of a road the picture of the ground is grey: no blade takes the colour of the asphalt or of the gravel.
+  float bare = smoothstep(.48, .74, albedo.b / max(albedo.g, 1e-3));
+  vec3 green = mix(albedo.rgb, vec3(.074, .106, .028), max(verge * .55, bare));
   float dry = smoothstep(.72 - .30 * clump.y, 1., gathered ? tuftLook.z : h2) * .55;
   vGrassColor = green * vec3(1.02, 1.30, .68) * (.76 + .40 * h0) * mix(vec3(1.), vec3(1.60, 1.24, 1.05), dry)
     * mix(.74, 1.12, clump.x) * (gathered ? mix(.80, 1.18, tuftLook.y) : .95)
@@ -112,9 +114,9 @@
   if (leafy > .5) vGrassColor = green * mix(vec3(.62, 1.02, .38), vec3(1.0, 1.36, .54), ownTone) * (.66 + .60 * h2);
   if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1);
   // A far blade stands for ten: their tones average out, or the slopes across the valley would sparkle.
-  vGrassColor = mix(vGrassColor, albedo.rgb * vec3(1.0, 1.16, .80) * mix(.86, 1.06, clump.x), smoothstep(18., 60., dist) * .72 * (1. - stem));
+  vGrassColor = mix(vGrassColor, green * vec3(1.0, 1.16, .80) * mix(.86, 1.06, clump.x), smoothstep(18., 60., dist) * .72 * (1. - stem));
   // The last metres melt into the ground.
   float melt = 1. - radial;
-  vGrassColor = mix(vGrassColor, albedo.rgb * vec3(.92, .95, .90), melt);
+  vGrassColor = mix(vGrassColor, green * vec3(.92, .95, .90), melt);
   vGrassT = max(mix(mix(t, .30 + .56 * t, smoothstep(18., 60., dist)), 1., melt), max(leafy * (.35 + .65 * t), fallen));
 }
