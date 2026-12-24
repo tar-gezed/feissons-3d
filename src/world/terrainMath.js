@@ -10,6 +10,7 @@ import { fireStationEdits } from "./fireStation.js";
 import { terraceChaletEdits, terraceChaletPatches } from "./terraceChalet.js";
 import { condaminesEdits, condaminesPatches } from "./condamines.js";
 import { driveHouseEdits, driveHousePatches } from "./driveHouse.js";
+import { carParkChaletEdits } from "./carParkChalet.js";
 import { presbyteryEdits, presbyteryPatches } from "./presbytery.js";
 import { roadChaletEdits, roadChaletPatches } from "./roadChalet.js";
 import { basinHouseEdits, basinHousePatches } from "./basinHouse.js";
@@ -406,6 +407,7 @@ export const terrainEdits = [
   churchParking,
   ...churchYardEdits,
   ...presbyteryEdits,
+  ...carParkChaletEdits,
   ...villageCornerEdits,
   ...laneRowEdits,
   ...terraceChaletEdits,

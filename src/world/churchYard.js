@@ -24,7 +24,16 @@ const strip = (width, points, feather = 0.25) => ({ width, feather, points });
 /** Ground kept level up to the middle of a wall, on its left hand (`side` 1) or its right: the step then hides inside the masonry. */
 const foot = (line, side, levels) => strip(0.8, beside(line, side * (side > 0 ? 0.5 : 0.45), levels), 0.1);
 const track = [LANE_WALL[0], ...TRACK_WALL];
-const LANES = { north: [70.74, 70.66, 70.52, 70.24, 69.72, 68.95, 68.28], west: [68.24, 68.4, 68.64, 68.98, 69.34], yard: [67.25, 66.98, 66.82, 66.92, 67.28, 67.3, 67.62, 67.3], rail: [68.1, 67.88, 67.62, 67.32] };
+/** The ramp before the gate, one even slope from the lane to the forecourt: level at a point, read along the cemetery wall. */
+const RAMP = [[-3, 68.12], [0, 68.28], [3, 68.46], [5, 68.61], [7, 68.83], [9.1, 69.09], [11.2, 69.37], [12.2, 69.46]];
+const rampAt = (x, z) => {
+  const s = 0.375 * (x - 247.42) + 0.927 * (z - 59.3), k = Math.max(1, Math.min(RAMP.length - 1, RAMP.findIndex(([d]) => d >= s))), [a, b] = [RAMP[k - 1], RAMP[k]];
+  return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (s - a[0]) / (b[0] - a[0])));
+};
+const ramp = (line) => line.map(([x, z]) => rampAt(x, z));
+/** Kerb of the pavement across the lane from the cemetery, with the level of the lane. */
+export const KERB = [[239.05, 54.6, 67.06], [240.7, 55.7, 67.38], [242.7, 56.0, 67.72], [244.3, 55.8, 68.08], [246.8, 55.1, 68.62], [248.8, 54.2, 69.02], [251, 53, 69.44], [253.8, 51.8, 69.9], [257.9, 50.1, 70.36], [262.1, 48.35, 70.62]];
+const LANES = { north: [70.74, 70.66, 70.52, 70.24, 69.72, 68.95, 68.28], west: ramp(west), yard: [67.25, 66.98, 66.82, 66.92, 67.28, 67.3, 67.62, 67.3], rail: [68.1, 67.88, 67.62, 67.32] };
 
 export const churchYardEdits = [
   // Lanes at the foot of the walls, then the ground of the cemetery above them.
@@ -40,10 +49,13 @@ export const churchYardEdits = [
   // Foot of the front, which the survey raises by 25 cm against the wall.
   strip(3.4, [[-6.2, 69.53], [-3, 69.5], [0.5, 69.44], [3, 69.42], [7.2, 69.4]].map(([v, y]) => [255 + 0.4044 * v, 80 + 0.9146 * v, y]), 0.5),
   strip(1.1, beside(RAIL_WALL, -0.85, LANES.rail), 0.4),
-  strip(1.4, [...beside(RAIL_WALL, 0.72, [68.62, 68.87, 69.12, 69.38]).slice(0, 3), [248.4, 70.6, 69.36]], 0.35),
+  { area: [[247.05, 60.6], [251.55, 70.35], [248.3, 71.4], [247.55, 70.7], [246.65, 69.05], [245.0, 65.5], [244.6, 62.9]], level: rampAt, feather: 0.45 },
+  // Along the kerb of the pavement: an even fall, where the survey keeps the shoulders of the old coats.
+  strip(1.9, KERB.map(([x, z, y]) => [x - 0.35, z - 1, y + 0.05]), 0.5),
+  strip(1.7, KERB, 0.6),
   // Last, the narrow strips along both faces of the walls.
   foot(FORECOURT_WALL, 1, FORECOURT - 0.02),
-  foot(RAIL_WALL, 1, [68.62, 68.87, 69.12, 69.38]),
+  foot(RAIL_WALL, 1, ramp(RAIL_WALL)),
   foot(FORECOURT_WALL, -1, LANES.yard),
   foot(RAIL_WALL, -1, LANES.rail),
   foot(west, -1, LANES.west),

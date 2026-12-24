@@ -10,6 +10,7 @@ import { roofing } from "../houseKit.js";
 import { casement, door, jitter, lath, leaf } from "../joinery.js";
 import { logPile } from "../logPile.js";
 import { pierceWall, wallQuad } from "../openings.js";
+import { plantFlower } from "../planting.js";
 import { beam, box, facadePanel, fixtureBox, polygonSurface, profile, segment } from "../primitives.js";
 import { roofWindow } from "../roofFittings.js";
 import { crazyPaving } from "../stonework.js";
@@ -147,9 +148,11 @@ function lane() {
 
 /** Front on the churchyard: the entrance in its recess of stone, three windows, the lantern. */
 function churchyard() {
-  const e = wallOf([WALL.w, WALL.n], [WALL.step, WALL.n], 1), p = (u) => u - WALL.w, top = (u) => roofAt(u + WALL.w, WALL.n) - SLAB, step = Math.max(...[3.3, 4.3].map((u) => ground(...at(u, WALL.n - 0.4)))) + 0.05;
-  const holes = [0.08, 1.85, 3.55].map((u) => window(p(u), 74.02)), entry = { u0: p(3.42), u1: p(4.26), y0: step, y1: step + 2.02, arch: "flat", rise: 0.3, depth: 0.3, reveal: color(0x9d988c), solid: true };
-  pierceWall(e, "roughcast", { low: foot(e), high: top, openings: [...holes, entry], shade: RENDER });
+  const e = wallOf([WALL.w, WALL.n], [WALL.step, WALL.n], 1), p = (u) => u - WALL.w, top = (u) => roofAt(u + WALL.w, WALL.n) - SLAB, step = Math.max(...[4.6, 5.6].map((u) => ground(...at(u, WALL.n - 0.4)))) + 0.05;
+  const holes = [0.47, 2.8, 5.13].map((u) => ({ ...window(p(u), 74.1, 0.58, 1.14), band: 0.09, bandShade: color(0xd8d3c6) })), entry = { u0: p(4.72), u1: p(5.56), y0: step, y1: step + 2.02, arch: "flat", rise: 0.3, depth: 0.3, reveal: color(0x9d988c), solid: true };
+  // Since 2024 the stones show in an ochre pointing, dressed grey ones at the corner; the lane keeps its white render.
+  pierceWall(e, "limed", { from: 0, to: 0.42, low: foot(e), high: top, shade: color(0xb3ab99) });
+  pierceWall(e, "limed", { from: 0.42, low: foot(e), high: top, openings: [...holes, entry], shade: color(0xe8d6b0) });
   for (const o of holes) closing(e, o, 1);
   const { u0, u1, y0, y1 } = entry, mid = (u0 + u1) / 2;
   wallQuad(e, "aged", [[u0, y0, 0], [u1, y0, 0], [u1, y0, -0.3], [u0, y0, -0.3]], [mid, y0 + 1, -0.1], color(0xa7a397));
@@ -158,18 +161,32 @@ function churchyard() {
   for (const y of [0.5, 1.3]) fixtureBox(e, "timber", mid, y0 + y, -0.23, u1 - u0 - 0.24, 0.6, 0.02, 0x5a4132);
   fixtureBox(e, "paint", u1 - 0.12, y0 + 0.95, -0.21, 0.03, 0.14, 0.03, 0x8a7a55);
   // Flagstone before the door.
-  const [fx, fz] = at(3.84, WALL.n - 0.52);
+  const [fx, fz] = at(5.14, WALL.n - 0.52);
   box("aged", fx, y0 - 0.14, fz, 1.5, 0.24, 1.0, TURN_YAW, 0xa7a397);
   // Lantern, small notice frame, white meter box and its duct.
-  const lamp = p(3.12);
+  const lamp = p(4.42);
   beam("paint", e.at(lamp, y0 + 1.66, 0), e.at(lamp, y0 + 1.66, 0.2), 0.011, 0x2c2927, true);
   const [lx, , lz] = e.at(lamp, 0, 0.2);
   profile(lx, y0 + 1.2, lz, [[0.03, 0], [0.075, 0.02]], 0, "paint", 0x2c2927, 4);
   profile(lx, y0 + 1.22, lz, [[0.07, 0], [0.115, 0.27]], 0, "glass", 0x9aa0a0, 4);
   profile(lx, y0 + 1.49, lz, [[0.15, 0], [0.07, 0.09], [0.03, 0.12], [0.012, 0.17]], 0, "paint", 0x2c2927, 4);
-  fixtureBox(e, "timber", p(2.55), y0 + 1.3, 0.015, 0.16, 0.36, 0.03, 0x5e4a35);
+  fixtureBox(e, "timber", p(4.2), y0 + 1.42, 0.015, 0.16, 0.3, 0.03, 0x5e4a35);
   fixtureBox(e, "paint", p(0.15), y0 + 1.15, 0.03, 0.11, 0.13, 0.05, 0xc5c4be);
   beam("paint", e.at(p(0.15), y0 + 1.08, 0.015), e.at(p(0.15), y0 - 0.1, 0.015), 0.012, 0x3b3835, true);
+  // Eave carried by a new beam on three old posts and their braces; firewood against the wall, long trough of boards.
+  const line = EAVE.n + 0.12, under = (u) => roofAt(u, line) - 0.17, timber = (a, b, w, tone, material = "timber") => beam(material, put(a, a[2]), put(b, b[2]), w, tone);
+  beam("freshTimber", put([EAVE.w + 0.1, line], under(EAVE.w + 0.1) - 0.09), put([EAVE.step, line], under(EAVE.step) - 0.09), 0.14, 0xc88a52, false, 0.18);
+  for (const [k, u] of [-0.62, 3.72, 7.3].entries()) {
+    const low = ground(...at(u, line)), high = under(u) - 0.18, [x, z] = at(u, line);
+    box("timber", x, (low + high) / 2 - 0.06, z, 0.17, high - low + 0.12, 0.17, TURN_YAW, 0xa3937f);
+    box("aged", x, low + 0.02, z, 0.32, 0.18, 0.32, TURN_YAW, 0x9d9a90);
+    for (const s of [-1, 1]) if ((k > 0 || s > 0) && (k < 2 || s < 0)) timber([u + s * 0.08, line, high - 0.95], [u + s * 0.98, line, under(u + s * 0.98) - 0.18], 0.1, 0x9b8a75);
+  }
+  logPile(e, p(2.62), p(3.5), (u) => ground(...at(u + WALL.w, WALL.n - 0.3)) - 0.02, () => 70.44, 0.42, 51);
+  const trough = [0.0, 2.1], stand = Math.max(...trough.map((u) => ground(...at(u, WALL.n - 0.35)))), [tx, tz] = at((trough[0] + trough[1]) / 2, WALL.n - 0.33);
+  box("timber", tx, stand + 0.22, tz, trough[1] - trough[0], 0.62, 0.4, TURN_YAW, 0x5b5348);
+  box("dirt", tx, stand + 0.52, tz, trough[1] - trough[0] - 0.08, 0.04, 0.32, TURN_YAW, 0x6b5a45);
+  for (let k = 0; k < 6; k++) { const [px, pz] = at(0.2 + k * 0.34, WALL.n - 0.33); plantFlower(k % 3 ? "greens" : "mum", px, stand + 0.54, pz, { size: 0.75, yaw: k * 1.9, tints: [0xb4501c, 0xd89a3c], seed: k }); }
   // Return of the wall and the part behind it.
   const back = wallOf([WALL.step, WALL.n], [WALL.step, WALL.back], 1), rear = wallOf([WALL.step, WALL.back], [WALL.e, WALL.back], 1);
   pierceWall(back, "roughcast", { low: foot(back), high: (u) => roofAt(WALL.step, u + WALL.n) - SLAB, shade: RENDER });

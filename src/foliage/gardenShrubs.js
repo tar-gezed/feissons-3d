@@ -19,7 +19,7 @@ export const SHRUBS = [
   [76.6, -37.8, 0.76, 1.82, EVERGREEN], [77.3, -37.2, 0.81, 1.84, EVERGREEN], [77.9, -36.5, 0.77, 1.93, EVERGREEN], [78.6, -36.0, 0.71, 1.91, GOLD], [79.3, -35.5, 0.75, 1.7, EVERGREEN], [80.0, -35.0, 0.79, 1.59, EVERGREEN], [80.8, -34.9, 0.83, 1.84, EVERGREEN], [81.7, -35.1, 0.8, 1.35, GOLD], [82.5, -35.0, 0.65, 1.3, EVERGREEN], [83.1, -34.5, 0.67, 1.45, EVERGREEN], [83.7, -34.0, 0.82, 1.5, EVERGREEN], [84.4, -33.4, 0.74, 1.77, EVERGREEN], [85.0, -32.8, 0.66, 1.98, EVERGREEN], [85.6, -32.3, 0.84, 1.93, EVERGREEN], [86.4, -31.8, 0.62, 1.59, EVERGREEN], [87.1, -31.8, 0.68, 0.92, EVERGREEN], [87.5, -32.5, 0.76, 1.08, EVERGREEN], [87.9, -33.2, 0.69, 1.12, EVERGREEN], [88.2, -34.0, 0.78, 0.86, GOLD], [88.5, -34.8, 0.78, 0.8, EVERGREEN], [88.8, -35.7, 0.84, 0.93, GOLD], [89.1, -36.6, 0.62, 1.11, EVERGREEN], [89.4, -37.2, 0.71, 1.13, EVERGREEN], [77.6, -38.9, 0.78, 2.38, EVERGREEN], [78.3, -38.3, 0.8, 2.45, AUTUMN], [79.0, -37.6, 0.85, 2.55, GOLD], [79.6, -37.1, 0.95, 2.31, GOLD], [80.5, -36.5, 0.97, 2.24, EVERGREEN], [80.3, -36.3, 0.82, 2.71, EVERGREEN], [81.1, -36.5, 0.98, 2.54, EVERGREEN], [83.5, -36.2, 0.84, 2.52, EVERGREEN], [84.2, -35.5, 0.95, 2.83, GOLD], [85.0, -34.8, 1.0, 2.36, EVERGREEN], [85.9, -34.1, 0.79, 2.8, AUTUMN], [86.6, -33.5, 0.78, 2.94, GOLD], [86.6, -33.3, 0.96, 2.66, AUTUMN], [85.9, -32.8, 0.8, 1.91, EVERGREEN], [86.4, -33.6, 0.95, 1.52, EVERGREEN], [86.7, -34.3, 0.8, 1.76, EVERGREEN], [87.0, -35.2, 0.91, 1.79, EVERGREEN], [87.4, -36.2, 0.81, 1.54, EVERGREEN], [87.7, -37.1, 0.96, 1.5, AUTUMN], [81.25, -32.45, 0.22, 0.4, EVERGREEN], [87.6, -30.5, 0.2, 0.32, EVERGREEN], [88.35, -31.7, 0.22, 0.35, EVERGREEN],
   // Church: laurels of the cemetery wall, thuja and rosemary among the graves, small fir in a pot, nettles and brambles of the bank (8mpWlK, BGK_W6, PCRS).
   [260.35, 53.6, 0.55, 0.85, BOXY], [262.6, 52.95, 0.72, 1.05, EVERGREEN], [264.5, 52.1, 0.7, 1.35, EVERGREEN], [265.9, 51.75, 0.62, 1.5, EVERGREEN], [267.7, 51.15, 0.6, 1.9, EVERGREEN],
-  [255.55, 72.55, 0.5, 2.7, EVERGREEN], [252.75, 69.25, 0.75, 1.2, BOXY], [271, 86.5, 0.34, 1.2, EVERGREEN],
+  [246.4, 91.3, 1.7, 2.6, GOLD], [239.4, 91.6, 1.5, 2.2, BOXY], [255.45, 72.45, 0.5, 3.0, EVERGREEN], [255.6, 72.6, 0.54, 2.2, EVERGREEN], [252.75, 69.25, 0.75, 1.2, BOXY], [271, 86.5, 0.34, 1.2, EVERGREEN],
   [239.0, 59.4, 0.8, 0.75, EVERGREEN], [240.1, 60.6, 0.95, 0.85, EVERGREEN], [241.1, 61.9, 0.8, 0.7, BOXY], [238.1, 60.6, 0.85, 0.7, EVERGREEN], [239.4, 61.9, 0.9, 0.8, EVERGREEN], [237.4, 58.9, 0.7, 0.6, BOXY], [241.4, 63.4, 0.7, 0.6, EVERGREEN], [240.3, 63.6, 0.8, 0.7, EVERGREEN],
   // Overgrown hedge between the information boards and the garden of the spruce.
   [89.7, -0.5, 1.01, 1.95, EVERGREEN], [90.6, 0.05, 1.08, 2.21, EVERGREEN], [92.9, 0.75, 1.15, 2.47, EVERGREEN], [94.7, 0.95, 1.08, 2.21, EVERGREEN], [95.8, 0.8, 1.08, 2.34, EVERGREEN], [97.1, 0.75, 1.01, 2.08, EVERGREEN], [98.5, 1, 1.08, 2.08, EVERGREEN], [99.9, 1.3, 1.08, 1.95, EVERGREEN],
@@ -126,6 +126,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [240.6, 97.4, -1, 0, 0], [246.6, 108.6, -1, 0, 0], [250.6, 98.6, 1, 0.56, 0.95, 6], // end of the car park of the church (8mpWlK, PCRS): see GARDEN_TREES
   [-41.4, -1.4, -1, 0, 0], // great lilac in front of 149, no tree: see SHRUBS
   [-36.75, -55.75, -1, 0, 0], // on the gravel in front of the block shed, Route du Couvent
   [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
@@ -170,6 +171,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [243, 95, 10, 9, 0.62, 1], [247, 107.4, 6.4, 6, 0.52, 0.85], [253.4, 108, 6.6, 5.6, 0.68, 0.85], // ashes and elder below the presbytery
   [221.7, 26.7, 11.8, 8.4, 0.33, 0.6, 0], // second spruce above the stone wall of the crossroads (Z56dnu, LiDAR)
   [9.6, 140.2, 15.5, 11, 0.62, 0.8], // great ash east of the gravel lane beside 81 (qzf7yZ)
   [26.2, -20.3, 4.6, 3.6, 0.92, 0.45], [37.2, -18.4, 7.4, 4.2, 0.74, 0.6, 3], [35.6, -17, 4.2, 2.8, 0.88, 0.5], // garden above the containers (KS8TqF)

@@ -460,6 +460,17 @@ diffuseColor.rgb*=mix(vec3(1.),vec3(1.08,1.01,.90),smoothstep(.50,.80,sTone.b)*.
 float gWet=smoothstep(.42,.92,sDrip.a)*(sFlat?0.:1.);
 diffuseColor.rgb*=1.-gWet*${WEAR.aged.rain}*smoothstep(.25,.65,sTone.r);
 diffuseColor.rgb*=1.-${WEAR.aged.lichen}*smoothstep(.60,.78,gC.r*.55+gB.a*.45)*smoothstep(.35,.6,gB.r);
+// A tint a shade greener than grey: coats of old lime left to the rain. White where they hold, grey where they are worn to the mortar,
+// black streaks of algae below the coping.
+float gLime=smoothstep(1.02,1.03,sTint.g/max(sTint.r,.01))*(sFlat?0.:1.);
+if(gLime>0.){
+  vec4 gW=texture(uGroundLayers,vec3(sUV*vec2(.62,.24)+.13,1.)),gX=texture(uGroundLayers,vec3(sUV*.47+.71,5.));
+  float gHeld=smoothstep(.40,.62,gB.r*.45+gX.r*.30+gC.r*.25+(sTone.g-.5)*.25),gRun=smoothstep(.50,.74,gW.r*.62+gX.r*.20+sDrip.a*.26);
+  vec3 gCoat=mix(diffuse*vec3(.58,.60,.585),diffuse*vec3(.86,.865,.845),gHeld);
+  gCoat=mix(gCoat,diffuse*vec3(.24,.265,.24),gRun*.50);
+  gCoat*=mix(1.,.72+.5*gC.r,.8);
+  diffuseColor.rgb=mix(diffuseColor.rgb,gCoat,gLime);
+}
 float gSeen=1.-smoothstep(.006,.030,max(fwidth(sUV.x),fwidth(sUV.y)));
 // A crack is a level line of a slow noise: divided by its slope it keeps one width, 1.5 mm, all along.
 float gLevel=texture(uGroundLayers,vec3(sUV*vec2(.075,.052)+.61,1.),1.5).g-.5;

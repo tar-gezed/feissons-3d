@@ -2,7 +2,7 @@
 // Plan of the graves, paths, walls and bays: PCRS orthophoto (5 cm). Shapes: panoramas 8mpWlK and BGK_W6 (October 2024). The stones bear no name.
 import * as T from "three";
 import { color, mix, seedRandom } from "../../core/utils.js";
-import { END_WALL, FORECOURT_WALL, LANE_WALL, RAIL_WALL, TRACK_WALL } from "../../world/churchYard.js";
+import { KERB, END_WALL, FORECOURT_WALL, LANE_WALL, RAIL_WALL, TRACK_WALL } from "../../world/churchYard.js";
 import { getBuildingContext } from "../context.js";
 import { plantFlower } from "../planting.js";
 import { jitter, lath } from "../joinery.js";
@@ -14,7 +14,7 @@ import { DRAINS } from "../../world/roadIron.js";
 
 /** Rows of graves: their long side runs along B, 21 degrees off the axes. */
 const TURN = 0.3665, A = [Math.cos(TURN), -Math.sin(TURN)], B = [Math.sin(TURN), Math.cos(TURN)];
-const OLD_LIME = 0x8f938b, GRANITE = { grey: 0x73767a, pale: 0x93958f, white: 0xaeada7, dark: 0x3b3f44, blue: 0x59636d, pink: 0x94786e, sand: 0xb5a98f };
+const OLD_LIME = 0xa2a59c, GRANITE = { grey: 0x73767a, pale: 0x93958f, white: 0xaeada7, dark: 0x3b3f44, blue: 0x59636d, pink: 0x94786e, sand: 0xb5a98f };
 
 /** Upright stones: square, rounded, shouldered, waved, and a cross. */
 let stones = null;
@@ -137,7 +137,7 @@ function cemetery() {
     const e = segment(a, b, 1), high = (u) => mix(a[2], b[2], u / e.len);
     for (let u = from, k = 0; u < e.len - to - 0.01; k++) {
       const left = e.len - to - u, wish = [0.92, 0.74, 1.1, 0.83, 0.98][k % 5], long = left < wish + 0.45 ? left : wish, p = e.at(u + 0.004, high(u) + 0.045, 0), q = e.at(u + long - 0.004, high(u + long) + 0.045, 0);
-      lath("rock", p, q, 0.56 * jitter(k, 0.05), 0.1 * jitter(k * 5, 0.14), color(0x85867b).multiplyScalar(jitter(k * 3, 0.24)));
+      lath("rock", p, q, 0.56 * jitter(k, 0.05), 0.1 * jitter(k * 5, 0.14), color(0x666860).multiplyScalar(jitter(k * 3, 0.24)));
       u += long;
     }
   }
@@ -160,8 +160,21 @@ function cemetery() {
   profile(at[0], y + 1.15, at[2], [[0.2, 0], [0.17, 0.06], [0.08, 0.1], [0, 0.11]], wall.yaw, "aged", 0x85888a, 12);
   fixtureBox(wall, "paint", 3.15, y + 0.78, 0.6, 0.33, 0.6, 0.014, 0xc9c9c4);
   fixtureBox(wall, "paint", 3.15, y + 0.27, 0.6, 0.33, 0.16, 0.014, 0xb9b9b4);
+  weeds();
   const [gx, gz] = DRAINS.churchTrough[0];
   drainGrate(gx, ground(247.75, 62.4) + 0.012, gz, -1.19);
+}
+
+/** Grass and dandelions that grow at the foot of the wall, on the lanes. */
+function weeds() {
+  const { ground } = getBuildingContext(), random = seedRandom(4177);
+  for (const [from, to, near] of [[LANE_WALL[6], LANE_WALL.at(-1), 0.32], [LANE_WALL[0], LANE_WALL[6], 0.9]]) {
+    const e = segment(from, to, 1), out = e.at(1, 0, 1), away = Math.hypot(out[0] - 256, out[2] - 63) > Math.hypot(from[0] - 256, from[1] - 63) ? 1 : -1;
+    for (let u = 0.5; u < e.len - 0.3; u += near * (0.7 + 0.9 * random())) {
+      const [x, , z] = e.at(u, 0, away * (0.29 + 0.1 * random()));
+      plantFlower("greens", x, ground(x, z) - 0.02, z, { size: 0.35 + 0.55 * random() ** 2, yaw: random() * 6.28, seed: Math.floor(random() * 99), high: 0.1 });
+    }
+  }
 }
 
 /** Level along a wall whose points carry their tops. */
@@ -174,7 +187,7 @@ const lineLevel = (line) => (x, z) => {
   return best[1];
 };
 
-/** Two concrete posts and a black iron gate of two leaves, their spears and lozenges. */
+/** Two concrete posts and a black iron gate of two leaves, the wide one towards the lane; plates cut as four-pointed stars. */
 function gate() {
   const { ground } = getBuildingContext(), p = [251.95, 70.45], q = [248.3, 71.42], e = segment(p, q, 1), iron = 0x24272a, y = Math.max(ground(...p), ground(...q), ground((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) + 0.07;
   for (const [x, z] of [p, q]) {
@@ -183,32 +196,39 @@ function gate() {
     box("aged", x, high + 0.045, z, 0.56, 0.09, 0.56, e.yaw, 0x8f908b);
     profile(x, high + 0.09, z, [[0.39, 0], [0.3, 0.04], [0, 0.1]], e.yaw + Math.PI / 4, "aged", 0x8f908b, 4);
   }
-  const a = 0.27, b = e.len - 0.27, middle = e.len / 2, bar = (u0, y0, u1, y1, w = 0.028) => beam("paint", e.at(u0, y + y0, 0), e.at(u1, y + y1, 0), w, iron);
+  const a = 0.27, b = e.len - 0.27, middle = 0.27 + 0.69 * (e.len - 0.54), bar = (u0, y0, u1, y1, w = 0.028) => beam("paint", e.at(u0, y + y0, 0), e.at(u1, y + y1, 0), w, iron);
   for (const [u0, u1] of [[a, middle - 0.015], [middle + 0.015, b]]) {
     for (const h of [0.03, 0.3, 1.12]) bar(u0, h, u1, h, 0.034);
     for (const u of [u0 + 0.018, u1 - 0.018]) bar(u, 0, u, 1.3, 0.04);
     fixtureBox(e, "paint", (u0 + u1) / 2, y + 0.165, 0, u1 - u0 - 0.05, 0.24, 0.008, iron);
-    const n = 11, centre = (u0 + u1) / 2;
+    const n = Math.round((u1 - u0) / 0.125);
     for (let k = 1; k < n; k++) {
-      const u = mix(u0, u1, k / n), lozenge = Math.abs(u - centre) < 0.01 + (u1 - u0) / n / 1.9;
+      const u = mix(u0, u1, k / n);
       bar(u, 0.3, u, 1.24, 0.016);
       const [x, , z] = e.at(u, 0, 0);
       profile(x, y + 1.24, z, [[0.008, 0], [0.024, 0.035], [0, 0.12]], e.yaw, "paint", iron, 4);
-      if (lozenge && k % 2) { bar(u, 0.6, u + 0.07, 0.74, 0.014); bar(u + 0.07, 0.74, u, 0.88, 0.014); bar(u, 0.88, u - 0.07, 0.74, 0.014); bar(u - 0.07, 0.74, u, 0.6, 0.014); }
     }
   }
-  fixtureBox(e, "paint", middle, y + 0.74, 0, 0.09, 0.16, 0.05, iron);
+  const point = (k) => { const t = (k * Math.PI) / 4, r = k % 2 ? 0.17 : 0.5; return new T.Vector2(r * Math.cos(t), r * Math.sin(t)); };
+  const star = sawnBoard(new T.Shape(Array.from({ length: 8 }, (_, k) => point(k)))), put = (u, wide, high, up) => object(star, "paint", ...e.at(u, y + up, 0), wide, high, 0.03, e.yaw, iron);
+  put(middle, 0.34, 0.5, 0.74);
+  put(mix(a, b, 0.2), 0.26, 0.36, 0.76);
+  star.dispose();
+  bar(middle, 0, middle, 1.36, 0.05);
+  const [tx, , tz] = e.at(middle, 0, 0);
+  profile(tx, y + 1.34, tz, [[0.012, 0], [0.036, 0.05], [0, 0.17]], e.yaw, "paint", iron, 4);
   // Notice under its small copper roof, on the post of the lane.
   const n = e.normal, [x, z] = q, sign = n[1] < 0 ? 1 : -1;
-  box("paint", x + n[0] * 0.235 * sign, y + 1.08, z + n[1] * 0.235 * sign, 0.24, 0.3, 0.02, e.yaw, 0xb9a860);
-  box("paint", x + n[0] * 0.26 * sign, y + 1.26, z + n[1] * 0.26 * sign, 0.32, 0.025, 0.09, e.yaw, 0x6d4632);
+  box("paint", x + n[0] * 0.235 * sign, y + 1.08, z + n[1] * 0.235 * sign, 0.3, 0.42, 0.03, e.yaw, 0x8b6d45);
+  box("paint", x + n[0] * 0.252 * sign, y + 1.09, z + n[1] * 0.252 * sign, 0.21, 0.29, 0.006, e.yaw, 0xd2d1ca);
+  box("paint", x + n[0] * 0.26 * sign, y + 1.32, z + n[1] * 0.26 * sign, 0.36, 0.025, 0.09, e.yaw, 0x6d4632);
 }
 
 function forecourt() {
   const drop = [...RAIL_WALL, ...FORECOURT_WALL];
-  rubbleWall(drop.map(([x, z]) => [x, z]), { topAt: lineLevel(drop), width: 0.5, shade: 0x9d998d, flat: 0xa5a297, seed: 71 });
+  rubbleWall(drop.map(([x, z]) => [x, z]), { topAt: lineLevel(drop), width: 0.5, shade: 0x92918b, flat: 0x9fa09a, seed: 71 });
   // Galvanised guard over the drop, from the gate down to the log rail.
-  const zinc = 0x7f8588, line = RAIL_WALL.map(([x, z, y]) => [x, y, z]).reverse(), up = (p, h) => [p[0], p[1] + h, p[2]];
+  const zinc = 0x646b70, line = RAIL_WALL.map(([x, z, y]) => [x, y, z]).reverse(), up = (p, h) => [p[0], p[1] + h, p[2]];
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1], line[i]], len = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.round(len / 0.115), at = (t, h) => [mix(a[0], b[0], t), mix(a[1], b[1], t) + h, mix(a[2], b[2], t)];
     beam("paint", at(0, 1.0), at(1, 1.0), 0.026, zinc, true);
@@ -230,11 +250,11 @@ function logRail(line, step = 2.1, high = 0.78) {
   }
   const top = feet.map(([x, z], k) => { const near = [feet[Math.max(0, k - 1)], feet[Math.min(feet.length - 1, k + 1)]].map((p) => ground(...p)); return (ground(x, z) * 2 + near[0] + near[1]) / 4 + high; });
   feet.forEach(([x, z], k) => {
-    trunk([x, ground(x, z) - 0.25, z], [x, top[k] - 0.05, z], 0.062, color(0xa08f78).multiplyScalar(jitter(k, 0.2)));
-    if (k) trunk([feet[k - 1][0], top[k - 1], feet[k - 1][1]], [x, top[k], z], 0.066, color(0xb3a48d).multiplyScalar(jitter(k + 4, 0.16)));
+    trunk([x, ground(x, z) - 0.25, z], [x, top[k] - 0.05, z], 0.062, color(0xa39175).multiplyScalar(jitter(k, 0.2)), "freshTimber");
+    if (k) trunk([feet[k - 1][0], top[k - 1], feet[k - 1][1]], [x, top[k], z], 0.066, color(0xb8a687).multiplyScalar(jitter(k + 4, 0.16)), "freshTimber");
   });
 }
-const trunk = (a, b, r, shade) => beam("timber", a, b, r, shade, true);
+const trunk = (a, b, r, shade, material = "timber") => beam(material, a, b, r, shade, true);
 
 /** Low bench of two logs, crossed struts between them: three of them line the lanes. */
 function logBench(x, z, yaw, length = 2.4) {
@@ -262,14 +282,12 @@ function lanes() {
   const { batches, ground } = getBuildingContext();
   logRail([[242.2, 64.4], [244.55, 70.5], [246.75, 76.5]]);
   logRail([[240.3, 53.75], [241.8, 54.3], [243.3, 54.2], [245.4, 53.6], [249.1, 52.2], [254.2, 50.35]], 1.95);
-  // Kerb of the pavement, raised along the lane.
-  const kerb = [[239.05, 54.6], [240.7, 55.7], [242.7, 56.0], [244.3, 55.8], [246.8, 55.1], [248.8, 54.2], [251, 53], [253.8, 51.8], [257.9, 50.1], [262.1, 48.35]];
-  for (let i = 1; i < kerb.length; i++) {
-    const [a, b] = [kerb[i - 1], kerb[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1])));
-    for (let k = 0; k < n; k++) {
-      const p = [mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)], q = [mix(a[0], b[0], (k + 1) / n), mix(a[1], b[1], (k + 1) / n)];
-      lath("plaster", [p[0], ground(...p), p[1]], [q[0], ground(...q), q[1]], 0.13, 0.24, color(0xaaa79d).multiplyScalar(jitter(k + i * 3, 0.14)));
-    }
+  // Kerb of the pavement, worn and hardly raised above the lane.
+  const spline = new T.CatmullRomCurve3(KERB.map(([x, z]) => new T.Vector3(x, 0, z)), false, "centripetal");
+  const count = Math.round(spline.getLength() / 0.5), kerb = spline.getSpacedPoints(count), levels = kerb.map((p) => ground(p.x, p.z)), level = (k) => { const near = levels.slice(Math.max(0, k - 1), k + 2); return near.reduce((s, y) => s + y, 0) / near.length - (k < 1 || k >= count ? 0.12 : 0.015); };
+  for (let k = 0; k < count; k++) {
+    const [p, q] = [kerb[k], kerb[k + 1]];
+    lath("plaster", [p.x, level(k), p.z], [mix(p.x, q.x, 0.992), mix(level(k), level(k + 1), 0.992), mix(p.z, q.z, 0.992)], 0.14, 0.16, color(0xaaa79d).multiplyScalar(jitter(k, 0.14)));
   }
   logBench(256.3, 50.62, 0.4);
   logBench(260.85, 48.75, 0.4);

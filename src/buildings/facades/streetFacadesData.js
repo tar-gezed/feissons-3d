@@ -95,10 +95,7 @@ export const streetFacades = {
   BATIMENT0000000216586924:{number:97, wall:0xe6dcc0, stone:0xb2ab9c, wood:0x8a5f40, masonry:()=>false, split:78.6,
     roof:0x6f5d50, roofType:"slate", plainRoof:true},
   // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.
-  // 31 and 121 (Wikimedia aerial view, Savoie PCRS 5 cm, LiDAR): white render, boards only in the
-  // gables (31: from the first floor on its west-south-west front).
-  BATIMENT0000000216583861:{number:31, wall:0xece9e1, wood:0x8f5a38, roof:0xb9bdbc, roofType:"zinc",
-    split:e=>e.normal[0]<-.8?53.65:e.normal[0]>.8?56.8:99},
+  // 121 (Wikimedia aerial view, Savoie PCRS 5 cm, LiDAR): white render, boards only in the gables.
   BATIMENT0000000216586903:{number:20, wall:0xc0aa91, wood:0x876048, roof:0xc3c6c3, roofType:"zinc"},
   BATIMENT0000000012689456:{number:109, wall:0xb9b2a3, roof:0xc8cbc8, roofType:"zinc"},
   BATIMENT0000000216583862:{number:121, wall:0xeceae3, wood:0x95603a, roof:0xaeb4b3, roofType:"zinc",
