@@ -2,10 +2,12 @@
 
   python scripts/bake_relief.py            # everything (about five minutes)
   python scripts/bake_relief.py --layers   # only the tiling layers
+  python scripts/bake_relief.py --relief   # only the relief: other sun, other clouds
 
 assets/textures/relief_{far,mid}.webp   4096 x 4096 over the far (88 km) and mid (11 km) grids. The far grid
     has one height every 90 m: gullies and ribs that follow the slope are added to it, then R, G = relief
-    gradient missing from the mesh (x, z; 0.5 = none, slope 1 = 0.5), B = sun visibility.
+    gradient missing from the mesh (x, z; 0.5 = none, slope 1 = 0.5), B = sun visibility,
+    shadows of the clouds included (scripts/bake_sky.py).
 assets/textures/ground_layer_{0..8}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
     0 micro relief (gradient x, z, occlusion, tussocks)   1 large-scale tones (four independent noises)
     2 rock (tone, gradient u, v, occlusion)               3 forest canopy from above (tone, gradient x, z, height)
@@ -479,12 +481,14 @@ def relief():
             s = cv2.remap(T, xx + np.float32(sx * d / cell), yy + np.float32(sz * d / cell), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
             top = np.maximum(top, (s - T) / d)
             d = d * 1.10 + cell * 0.35
-        vis = np.clip((climb - top + 0.02) / 0.05, 0, 1)
+        px, pz = np.meshgrid(x0 + (np.arange(res) + 0.5) * cell, z0 + (np.arange(res) + 0.5) * (z1 - z0) / res)
+        vis = np.clip((climb - top + 0.02) / 0.05, 0, 1) * ba.cloud_light(px, pz, H, meta["far"]["box"])
         save(f"relief_{name}.webp", [0.5 + (gx - mx) * 0.5, 0.5 + (gz - mz) * 0.5, vis], quality)
 
 
 if __name__ == "__main__":
-    layers()
+    if "--relief" not in sys.argv:
+        layers()
     if "--layers" not in sys.argv:
         relief()
         ba.stamp_light_bake("relief", [TEX / f"relief_{k}.webp" for k in ("far", "mid")], "python scripts/bake_relief.py", ("far", "mid"))

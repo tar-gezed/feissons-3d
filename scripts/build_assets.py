@@ -1305,6 +1305,21 @@ def bake_terrain_micro_relief() -> Path:
     return out_path
 
 
+def cloud_light(x: np.ndarray, z: np.ndarray, height: np.ndarray, box: list[float]) -> np.ndarray:
+    """Sunlight left by the clouds of the sky (scripts/bake_sky.py) at points of the terrain; `box`: far grid."""
+    light = np.asarray(Image.open(ROOT / "scripts/cloud-shadow.png")).astype(np.float32) / 255.0
+    res = light.shape[0]
+    # The map lies on y = 0: follow the sun's ray down or up to it.
+    u = (x - SUN_DIRECTION[0] / SUN_DIRECTION[1] * height - box[0]) / (box[2] - box[0]) * res - 0.5
+    v = (z - SUN_DIRECTION[2] / SUN_DIRECTION[1] * height - box[1]) / (box[3] - box[1]) * res - 0.5
+    u, v = np.clip(u, 0, res - 1.001), np.clip(v, 0, res - 1.001)
+    i, j = u.astype(int), v.astype(int)
+    fu, fv = u - i, v - j
+    lit = (light[j, i] * (1 - fu) + light[j, i + 1] * fu) * (1 - fv) + (light[j + 1, i] * (1 - fu) + light[j + 1, i + 1] * fu) * fv
+    # The highest summits stand in the clouds' own layer (base 1900 m above the village).
+    return 1.0 - (1.0 - lit) * 0.86 * np.clip((2700.0 - height) / 800.0, 0.0, 1.0)
+
+
 def bake_alpine_maps() -> list[Path]:
     """Bake 512x512 alpine_{core,mid,far}.webp (R=sun_vis, G=valley_ao, B=128) + micro-relief."""
     TEX_DIR.mkdir(parents=True, exist_ok=True)
@@ -1354,7 +1369,7 @@ def bake_alpine_maps() -> list[Path]:
             tan_h = (hs - h0) / d
             max_tan = np.maximum(max_tan, tan_h)
             d = d * 1.18 + step_base * 0.25
-        sun_vis = np.clip((sun_slope - max_tan + 0.03) / 0.06, 0.0, 1.0)
+        sun_vis = np.clip((sun_slope - max_tan + 0.03) / 0.06, 0.0, 1.0) * cloud_light(X, Z, h0, far_g["box"])
 
         # 8-azimuth macro valley sky-view factor AO
         ao_sum = np.zeros_like(h0)

@@ -175,6 +175,10 @@ A terrain edit is either a strip (`{ width, feather, points: [[x, z, level]] }`)
 - For targeted geometry/step/eave/wallJoin repairs on `roofs.bin.gz` buildings (`#27`, `#29`, `#126`), update `repairReconstructedRoofs()` in `src/buildings/roofs.js` rather than hand-patching binary payloads.
 - For full LiDAR/photo roof pipeline regeneration, run `scripts/reconstruct_roofs.py`, `scripts/refine_surveyed_roofs.py`, `scripts/photographed_roofs.py`, and re-pack `assets/data/roofs.bin.gz` + SHA-256 hashes via `scripts/build_assets.py`. Verify roof geometry with `tools/review/audit_steps.py`, `audit_roofs.py`, and `audit_walls.py`.
 
+### Clouds and Their Shadows
+
+`python scripts/bake_sky.py` draws the clouds once (`sky_clouds*.webp`) and the sunlight that passes them (`scripts/cloud-shadow.png`). The shadows are part of the baked sun visibility of the relief, so after any change of the clouds run, in this order: `bake_sky.py`, `build_assets.py --bake-alpine`, `bake_relief.py --relief`, then `check_all.py --bake` (the panes mirror the sky). Keep the quality of the files: below 95 the smooth undersides break up into squares. No cloud may shade the village, whose walls and ground have their own bake: `heap()` leaves 7 km free around it.
+
 ### Trees & Forests (`src/foliage/`, `assets/data/trees.bin.gz`)
 
 - `assets/data/trees.bin.gz` encodes `137,346` trees at 6 bytes/record (`Int16 x, z`, `Uint8 h, type`), paired with `assets/data/tree-canopy.bin.gz` and 6 pre-baked `1536x1024` `foliage_{0..2}_{0..1}.webp` atlases.

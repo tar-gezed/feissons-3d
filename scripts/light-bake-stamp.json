@@ -1,8 +1,8 @@
 {
   "relief": {
     "maps": {
-      "relief_far.webp": "636ef33b876c5830873dfb100ae7d8947a8be90163b6de4396cafbcdf9430322",
-      "relief_mid.webp": "6b38d9b813c694eb844b73e24132a9a79cd05c16f805640971b85774b49ec859"
+      "relief_far.webp": "6d01b347b860636672273f54a81afdd698c9e04f8b6fb8810fd5fc17bb73575c",
+      "relief_mid.webp": "e5778961e9d55181c900967a686a4060176fe7dfd8d6b5dc69e109f702b04dd8"
     },
     "redo": "python scripts/bake_relief.py",
     "sun": [
@@ -17,8 +17,8 @@
   },
   "sky": {
     "maps": {
-      "sky_clouds.webp": "f8ad83ce18292042c3e5d6c0a3c426b48cf907a17543e58f07690ad913173a12",
-      "sky_clouds_low.webp": "4a82e89712ad5a5866a5c8f4aa98af219dd7a191e990962ee530d0dfbc4d237c"
+      "sky_clouds.webp": "2621fd81defea5c360c69d143262fd51d52cfcccb4c79b13cb7f0668cf215553",
+      "sky_clouds_low.webp": "7301b438f9476b5b0f0e60dfff8db228239d323f23ef39b3ae193c85b449570c"
     },
     "redo": "python scripts/bake_sky.py",
     "sun": [
