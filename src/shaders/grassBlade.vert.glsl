@@ -42,7 +42,7 @@
   // round the chapel of La Salette is kept short.
   float away = smoothstep(26., 36., distance(xz, vec2(-62., 197.))) * mix(.55, 1., smoothstep(8., 19., distance(xz, vec2(-43., -519.))));
   float verge = smoothstep(.97, .74, textureLod(uGrassAlbedo, uv, 3.6).a) * away;
-  float height = GRASS_HEIGHT * mix(mix(.17, .80, h0 * h0), mix(.26, 1., h0), verge) * (gathered ? mix(.70, 1.35, tuftLook.x) : .85);
+  float height = GRASS_HEIGHT * mix(mix(.17, .80, h0 * h0), mix(.24, .86, h0), verge) * (gathered ? mix(.70, 1.35, tuftLook.x) : .85);
   height = mix(mix(.045, .085, h0), height, away) * mix(.62, 1.32, clump.x) * mix(.75, 1., amount) * grown;
   // Unmown patches: tall straw-coloured stems above the green, as along the lanes in October.
   vec2 patchP = xz * .19, patchI = floor(patchP), patchF = smoothstep(0., 1., fract(patchP));
@@ -105,12 +105,12 @@
   // Colour of the ground under the blade, greener than the thatch it averages in; tufts differ, some dry and pale.
   // On the edge of a road the picture of the ground is grey: no blade takes the colour of the asphalt or of the gravel.
   float bare = smoothstep(.48, .74, albedo.b / max(albedo.g, 1e-3));
-  vec3 green = mix(albedo.rgb, vec3(.074, .106, .028), max(verge * .55, bare));
-  float dry = smoothstep(.72 - .30 * clump.y, 1., gathered ? tuftLook.z : h2) * .55;
+  vec3 green = mix(albedo.rgb, vec3(.056, .088, .023), max(verge * .55, bare));
+  float dry = smoothstep(.72 - .30 * clump.y, 1., gathered ? tuftLook.z : h2) * mix(.55, .28, verge);
   vGrassColor = green * vec3(1.02, 1.30, .68) * (.76 + .40 * h0) * mix(vec3(1.), vec3(1.60, 1.24, 1.05), dry)
     * mix(.74, 1.12, clump.x) * (gathered ? mix(.80, 1.18, tuftLook.y) : .95)
     * mix(vec3(.78, 1.05, .74), vec3(1.08, 1.04, .96), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
-  vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * .75);
+  vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * mix(.75, .45, verge));
   if (leafy > .5) vGrassColor = green * mix(vec3(.62, 1.02, .38), vec3(1.0, 1.36, .54), ownTone) * (.66 + .60 * h2);
   if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1);
   // A far blade stands for ten: their tones average out, or the slopes across the valley would sparkle.
