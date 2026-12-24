@@ -23,7 +23,7 @@ const roofAt = (u, v) => Math.min(south(u, v), north(u, v), hip(u)), lean = (v) 
 /** Springing of the belfry, its opening, the edge of the dome. */
 const BELFRY = 82.95, SILL = 83.6, CROWN = 86.2, DOME = 87.93;
 
-const WHITE = color(0xbebbb3), BEIGE = color(0xd3cabb), LIME = color(0xe9ebdc), BASE = color(0xd2cfc7), STONE = color(0xb5b3ac);
+const WHITE = color(0xbdbcb6), BEIGE = color(0xe8ddc4), LIME = color(0xe9ebdc), BASE = color(0xe3e1d8), STONE = color(0xb5b3ac);
 const RED = color(0x8c675c), RED_DARK = color(0x4d322c), OCHRE = color(0x8f6d3f), GOLD = color(0xbf8d40), OAK = 0x8a6547, OLD = 0x7d5f49, IRON = 0x2f2c2b, PIPE = 0x43352e, SHEET = 0xa5b1bd, FOLD = 0x666e76, DARK = color(0x1d1b1a);
 
 /** How far the north wall stands out at the level `y`: one slope from the eave to the ground, shared by both its corners. */
@@ -413,7 +413,7 @@ function roof() {
     [[[VERGE, EAVES[0]], [VERGE, RIDGE], [u0, RIDGE], [step, RIDGE], [step, CHOIR_EAVES[0]], [step, EAVES[0]]], north],
   ];
   const uv = ([x, , z], _i, three) => { const c = three.reduce((s, p) => [s[0] + p[0] / three.length, s[1] + p[2] / three.length], [0, 0]), [cu, cv] = local(...c), [u, v] = local(x, z), end = hip(cu) < Math.min(south(cu, cv), north(cu, cv)) - 0.001; return end ? [v * 0.28, u * 0.33] : [u * 0.28, v * 0.33]; };
-  const look = { fascia: 0x9aa8b0, timber: 0xa87e5c, overhang: false };
+  const look = { fascia: 0x9aa8b0, timber: 0xdba77a, overhang: false };
   roofing(pieces.map(([outline, h]) => [world(outline), over(h), "slate", SHEET]), uv, look);
   const shed = [[u1, CHOIR[1] + 0.02], [TAIL + 0.05, CHOIR[1] + 0.02], [TAIL + 0.05, 11.1], [u1, 11.1]];
   roofing([[world(shed), over((_u, v) => lean(v)), "slate", SHEET]], uv, look);
@@ -444,7 +444,7 @@ function roof() {
 
 /** Old timbers under the wide overhangs: purlins on their brackets, rafters over them. */
 function carpentry() {
-  const tone = (k) => color(0x86604a).multiplyScalar(jitter(k, 0.3)), rafter = (a, b, h, k) => lath("timber", up(...a, h(...a) - 0.19), up(...b, h(...b) - 0.19), 0.11, 0.13, tone(k));
+  const tone = (k) => color(0xa3765a).multiplyScalar(jitter(k, 0.3)), rafter = (a, b, h, k) => lath("timber", up(...a, h(...a) - 0.19), up(...b, h(...b) - 0.19), 0.11, 0.13, tone(k));
   for (const [k, u] of [VERGE + 0.16, -0.38, 0.22, 0.78].entries()) { rafter([u, RIDGE], [u, EAVES[1] - 0.08], south, k); rafter([u, RIDGE], [u, EAVES[0] + 0.08], north, k + 5); }
   for (const [k, v] of [-4.75, -2.7, -0.6, RIDGE, 3.4, 5.4, 7.4].entries()) {
     const y = roofAt(0, v) - 0.255 - 0.15 - (v === RIDGE ? 0.03 : 0);

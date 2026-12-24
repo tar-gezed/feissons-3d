@@ -695,7 +695,7 @@ vec4 cBig=texture(uGroundLayers,vec3(sUV*.93+.17,5.)),cMid=texture(uGroundLayers
 float cHigh=cBig.r*.55+cMid.r*.45,cHeld=(1.-smoothstep(.16,.44,cHigh))*smoothstep(.25,.75,cWide.g*.6+sTone.r*.4);
 diffuseColor.rgb=diffuse*.65*(.92+.16*cHigh)*(.94+.12*cWide.g)*mix(vec3(1.),vec3(.66,.57,.45),cHeld*.42);
 diffuseColor.rgb*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.40,.85,sTone.r)*(sFlat?0.:.10);
-sSlope=(cBig.gb-.5)*2.1+(cMid.gb-.5).yx*1.5;`,
+sSlope=(cBig.gb-.5)*1.45+(cMid.gb-.5).yx*1.15;`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Concrete blocks, 50 x 20 cm, left bare: each its own grey, smears of mortar along the joints.

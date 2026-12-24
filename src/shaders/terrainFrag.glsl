@@ -186,6 +186,10 @@ float wear=0.;
 if(roads||verges||screeArea)wear=n2(xz*1.15);
 // One mipmapped sample gives each surface a different grain at the same metre scale.
 vec4 grains=groundGrains(xz,wide,patches);
+// Lawn between the church and the presbytery: short, half burnt by the summer, bald in places.
+float yard=1.-smoothstep(9.,13.,distance(xz,vec2(269.,86.5))),burnt=yard;
+if(yard>0.)burnt*=.35+.65*smoothstep(.35,.75,n2(xz*1.7)*.6+n2(xz*.45)*.4);
+surface=mix(surface,vec3(.270,.240,.128)*(.8+.4*sward.g),burnt*.78);
 vec3 roadSurface=surface;
 #ifdef GROUND_LAYERS
 vec2 stoneSlope=vec2(0.);
@@ -222,6 +226,8 @@ if(roads){
   vec3 dirt=mix(vec3(.140,.122,.098),vec3(.222,.200,.165),g1.r)*(.72+.36*g0.a);
   float weeds=smoothstep(.60,.90,tones2.r*.55+tones1.g*.45)*smoothstep(.55,.1,g0.a);
   gravel=mix(mix(stone,dirt,fines*.55),grass*.8,weeds*.7);
+  // Pale sand along the wall of the church.
+  gravel=mix(gravel,vec3(.405,.360,.292)*(.62+.42*g1.a)*(.80+.26*g0.a),yard*.8);
   trail=mix(mix(stone,dirt,.45+fines*.45),roadSurface,margin*(.18+.35*wear));
   vec3 soil=mix(vec3(.098,.074,.050),vec3(.205,.158,.108),g1.r*.55+wear*.25+g0.r*.2)*(.50+.62*g0.a)*(.80+.34*patches);
   concrete*=.80+.40*groundLayer(7.,xz*.6,dx*.6,dy*.6).r;
@@ -256,7 +262,7 @@ float tMicroDetail=detail;
 float tMicroAO=1.;
 #ifdef TERRAIN_ALBEDO_BAKE
 // 3D grass bake (foliage/grass.js): the ground colour under the blades and where they grow.
-float bladeCover=(1.-forest*.55)*(1.-cliffs)*(1.-roadCover)*(1.-alpine)*(1.-snow)*(1.-grove);
+float bladeCover=(1.-burnt*.55)*(1.-forest*.55)*(1.-cliffs)*(1.-roadCover)*(1.-alpine)*(1.-snow)*(1.-grove);
 if(verges)bladeCover*=1.-roadWear.b*.69;
 gl_FragColor=vec4(diffuseColor.rgb,bladeCover);
 return;
