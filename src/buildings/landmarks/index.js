@@ -49,6 +49,8 @@ export { addCondaminesHouse } from "./condaminesHouse.js";
 export { addSlopeHouse } from "./slopeHouse.js";
 export { addDriveHouse } from "./driveHouse.js";
 export { addRoadChalet } from "./roadChalet.js";
+export { addBasinHouse } from "./basinHouse.js";
+export { addBasinTerraces } from "./basinTerraces.js";
 export { addVillageCorner } from "./villageCorner.js";
 export { addLanternHouse } from "./lanternHouse.js";
 export { addLimeBarn } from "./limeBarn.js";

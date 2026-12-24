@@ -130,6 +130,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583918"){landmarks.addSlopeHouse();continue;}
     if(fid==="BATIMENT0000000012689458"){landmarks.addDriveHouse();continue;}
     if(fid==="BATIMENT0000000216583887"){landmarks.addRoadChalet();continue;}
+    if(fid==="BATIMENT0000000334738925"){landmarks.addBasinHouse();landmarks.addBasinTerraces();continue;}
     if(fid==="BATIMENT0000000216583903"){landmarks.addVillageCorner();continue;}
     if(fid==="BATIMENT0000000216583853"){landmarks.addChurch();continue;}
     if(fid==="BATIMENT0000000216583860"){landmarks.addPresbytery();continue;}
@@ -251,10 +252,10 @@ export async function addBuildings(ctx = null, list = null) {
         const openBarn142=j===0&&street?.number===142&&i===1;
         // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
         const garage114=j===0&&street?.number===114&&(i===4||i===5);
-        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===99&&i===5||street?.number===68&&(i===2||i===3))||terrace120;
+        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===68&&(i===2||i===3))||terrace120;
         const annexPorch=j===0&&street?.number===34&&i===6;
         const logShed=j===0&&street?.number===155&&(i===4||i===5);
-        const openBayBuilding=j===0&&street&&[34,42,47,68,98,99,114,122,142,155].includes(street.number);
+        const openBayBuilding=j===0&&street&&[34,42,47,68,98,114,122,142,155].includes(street.number);
         const terraceArch=street?.number===29&&i===28;
         const arches=j!==0?[]:terraceArch?[[e.len*.57,.71,60.27,.65]]:[];
         const stoneArch=arches.length>0;

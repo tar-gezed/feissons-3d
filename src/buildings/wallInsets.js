@@ -39,14 +39,6 @@ const MEASURED = {
     inward: [0, 1],
     corners: { 0: [100.7, -22.6], 1: [102.8, -26.1], 2: [105.9, -24.2], 3: [103.7, -20.9] },
   },
-  // 99: the footprint is the roof edge; the front wall stands 2.1 m behind it, a loggia over the arch
-  // (views 99:0 and 99:1 crossed).
-  BATIMENT0000000334738925: {
-    origin: [184.6, 24],
-    along: [-0.924, -0.382],
-    inward: [0.382, -0.924],
-    corners: { 0: [11.9, 2.1], 1: [12.4, 12.1], 7: [0.9, 9.66], 8: [1, 2.1], 9: [6.69, 2.1] },
-  },
   // 105: footprint and LiDAR roof reach 1 m further than the wall of view 105:0.
   BATIMENT0000002331805702: {
     origin: [-146.4, 188.0],

@@ -952,6 +952,38 @@ def _(pen):
     stained_glass.heart_light(pen, False)
 
 
+def edelweiss(pen, x, y, r, shade):
+    """Flower cut in a sign: eight pointed petals round a dotted heart."""
+    for k in range(8):
+        a, reach = math.pi * k / 4 + 0.2, r * (1 if k % 2 else 0.78)
+        side = (math.cos(a + math.pi / 2) * r * 0.17, math.sin(a + math.pi / 2) * r * 0.17)
+        middle = (x + math.cos(a) * reach * 0.5, y + math.sin(a) * reach * 0.5)
+        pen.shape([(x, y), (middle[0] + side[0], middle[1] + side[1]), (x + math.cos(a) * reach, y + math.sin(a) * reach), (middle[0] - side[0], middle[1] - side[1])], shade)
+    pen.disc(x, y, r * 0.2, "#5a3d2c")
+
+
+@board("quatreBassins", 1.2, 0.27, 620)
+def _(pen):
+    """Name of house 99 on its brown plank by the road, an edelweiss at each end."""
+    pen.grain("#362a24", 99, 0.2)
+    pen.text(0.6, 0.128, "LES 4 BASSINS", "stencil", 0.118, "#cfc9bc", track=0.02, fit=0.8)
+    for x in (0.1, 1.1):
+        edelweiss(pen, x, 0.12, 0.072, "#bdb8ab")
+        pen.line([(x, 0.17), (x + (0.03 if x < 0.6 else -0.03), 0.235)], "#a5a095", 0.008)
+
+
+@board("quatreBassinsPlate", 0.78, 0.115, 620)
+def _(pen):
+    """The same name on enamelled squares, one for each letter, under the arch."""
+    pen.fill("#c9c7be")
+    words = "LES 4 BASSINS"
+    wide = 0.78 / len(words)
+    for k, letter in enumerate(words):
+        pen.box(wide * k + 0.0015, 0.0015, wide - 0.003, 0.112, "#dedcd3")
+        if letter != " ":
+            pen.text(wide * (k + 0.5), 0.0575, letter, "arialbold", 0.062, "#3a3432")
+
+
 @board("wallToilets", 0.62, 0.14, 380)
 def _(pen):
     pen.shape([(0, 0.02), (0.55, 0.02), (0.62, 0.07), (0.55, 0.12), (0, 0.12)], "#5f5a50")

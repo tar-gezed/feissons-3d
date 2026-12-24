@@ -12,6 +12,7 @@ import { condaminesEdits, condaminesPatches } from "./condamines.js";
 import { driveHouseEdits, driveHousePatches } from "./driveHouse.js";
 import { presbyteryEdits, presbyteryPatches } from "./presbytery.js";
 import { roadChaletEdits, roadChaletPatches } from "./roadChalet.js";
+import { basinHouseEdits, basinHousePatches } from "./basinHouse.js";
 import { churchYardEdits, churchYardPatches } from "./churchYard.js";
 import { villageCornerEdits, villageCornerPatches } from "./villageCorner.js";
 import { slopeHouseEdits, slopeHousePatches } from "./slopeHouse.js";
@@ -179,8 +180,6 @@ export const groundFloors = [
   { a: [-88.3, -55.2], along: [0.9999, 0.0129], u: [0.4, 11.4], d: [-3.5, 0.9], level: 70.05, feather: 0.5 },
   // Open garage bays under 65 (132:0, 166:0): the slope filled them.
   { a: [-44.8, 222.1], along: [0.2095, 0.9778], u: [0.45, 8.6], d: [-3.45, 0.6], level: -5.9, feather: 0.12 },
-  // Forecourt under the arch of 99.
-  { a: [184.6, 24], along: [-0.924, -0.382], u: [1.9, 7.7], d: [0.6, 3], level: 62.95, feather: 0.4 },
   // Garden of 1, under the curved wall that holds the road terrace (161:3).
   { a: [-108.35, 271.85], along: [0.951, 0.309], u: [-0.6, 3.6], d: [0.1, 2.3], level: -16.6, feather: 0.45 },
   { a: [-108.35, 271.85], along: [0.951, 0.309], u: [3.6, 5.2], d: [0.15, 1.6], level: -16.0, feather: 0.45 },
@@ -323,6 +322,7 @@ export const terrainEdits = [
   ...logShedEdits,
   ...fountainEdits,
   ...virageBasinEdits,
+  ...basinHouseEdits,
   ...roadFountainEdits,
   ...terraceHouseEdits,
   // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
@@ -435,7 +435,6 @@ export const finePatches = [
   ["roadsideTerraceHouseWall", [-122, 254, -106, 258], 0.2],
   ["roadsideFountain", [-105, 254, -91, 267], 0.2],
   ["roadsideLaneFountain", [-4, 70, 8, 78], 0.2],
-  ["roadsideRoadFountain", [180, 18, 204, 34], 0.2],
   ["roadsideWashHouse", [-76, 14, -64, 28], 0.2],
   ["roadsideBreadOven", [-50, 256, -36, 266], 0.2],
   ["roadsideLogShed", [126, 174, 146, 207], 0.2],
@@ -456,6 +455,7 @@ export const finePatches = [
   ...slopeHousePatches,
   ...driveHousePatches,
   ...roadChaletPatches,
+  ...basinHousePatches,
   ...evenGroundPatches,
   ...churchYardPatches,
   ...presbyteryPatches,

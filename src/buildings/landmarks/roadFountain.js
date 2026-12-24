@@ -90,20 +90,20 @@ function stair() {
 
 function planters() {
   const level = (y) => () => y, wall = (line, top, seed) => rubbleWall(line, { topAt: level(top), width: 0.24, shade: 0xa29d90, cap: 0xa39f94, seed });
-  wall([[183.25, 22.5], [182.68, 24.88], [183.55, 25.0]], YARD + 0.72, 11);
+  wall([[183.24, 23.62], [182.68, 24.88], [183.55, 25.0]], YARD + 0.72, 11);
   wall([[184.92, 23.2], [185.14, 24.72]], 64.33, 17);
   wall([[185.0, 22.72], [187.62, 22.56]], 65.02, 23);
   wall([[185.6, 21.62], [187.92, 21.5]], 65.62, 29);
   const white = [0xd8d4c6, 0xc9c3b4], lilac = [0x9d8fa8, 0xd2cdbf];
-  for (const [x, z, r, blooms] of [[183.35, 23.75, 0.34, white], [183.9, 24.3, 0.5, lilac], [183.3, 24.45, 0.3, white], [185.5, 23.6, 0.36, white], [186.2, 23.2, 0.4, white], [186.8, 22.95, 0.28, lilac], [186.3, 22.1, 0.34, white], [187.2, 22.05, 0.3, white], [187.0, 21.2, 0.24, lilac]])
+  for (const [x, z, r, blooms] of [[183.5, 24.05, 0.3, white], [183.9, 24.3, 0.5, lilac], [183.3, 24.45, 0.3, white], [185.5, 23.6, 0.36, white], [186.2, 23.2, 0.4, white], [186.8, 22.95, 0.28, lilac], [186.3, 22.1, 0.34, white], [187.2, 22.05, 0.3, white], [187.0, 21.2, 0.24, lilac]])
     pottedFlowers(x, ground(x, z) + 0.12, z, r, blooms);
 }
 
 /** Dead plum trunk left standing on the lawn, and the erratic block above it. */
 function lawn() {
   const [x, z] = [198.6, 27.75], foot = ground(x, z) - 0.15, bark = 0x8b877d;
-  const { timber, logEnd } = getBuildingContext().batches, SIDES = 14, tall = [[0, 0.26], [0.12, 0.2], [0.45, 0.172], [0.8, 0.178], [1.25, 0.16], [1.7, 0.155], [2, 0.15]];
-  const point = (a, [h, r]) => { const k = r * (1 + 0.07 * Math.sin(a * 3 + h * 2) + 0.05 * Math.sin(a * 5 - h * 5)); return [x + 0.09 * h + 0.02 * Math.sin(h * 4) + k * Math.cos(a), foot + h, z + k * Math.sin(a)]; };
+  const { timber, logEnd } = getBuildingContext().batches, SIDES = 14, tall = [[0, 0.33], [0.12, 0.26], [0.45, 0.225], [0.8, 0.24], [1.25, 0.21], [1.7, 0.205], [2, 0.2]];
+  const point = (a, [h, r]) => { const k = r * (1 + 0.07 * Math.sin(a * 3 + h * 2) + 0.05 * Math.sin(a * 5 - h * 5)); return [x - 0.13 * h + 0.02 * Math.sin(h * 4) + k * Math.cos(a), foot + h, z + k * Math.sin(a)]; };
   for (let k = 0; k < SIDES; k++) {
     const a = (k / SIDES) * 2 * Math.PI, b = ((k + 1) / SIDES) * 2 * Math.PI;
     // In metres from 5 on, past the 0 to 1 of a squared timber: no plank joints on a trunk.
@@ -112,9 +112,9 @@ function lawn() {
       timber.quad(point(b, low), point(a, low), point(a, high), point(b, high), tone, [[5 + b * 0.17, 5 + low[0]], [5 + a * 0.17, 5 + low[0]], [5 + a * 0.17, 5 + high[0]], [5 + b * 0.17, 5 + high[0]]]);
     }
     const top = tall.at(-1), at = (g) => [0.5 + 0.46 * Math.cos(g), 0.5 + 0.46 * Math.sin(g)];
-    logEnd.tri([x + 0.18, foot + 2, z], point(b, top), point(a, top), color(0x9a9488), [[0.5, 0.5], at(b), at(a)]);
+    logEnd.tri([x - 0.24, foot + 2, z], point(b, top), point(a, top), color(0x9a9488), [[0.5, 0.5], at(b), at(a)]);
   }
-  beam("timber", [x + 0.1, foot + 0.75, z + 0.05], [x + 0.3, foot + 0.98, z + 0.14], 0.055, bark, true);
+  beam("timber", [x - 0.02, foot + 0.75, z + 0.1], [x + 0.2, foot + 0.98, z + 0.22], 0.055, bark, true);
   rock(199.6, ground(199.6, 22.15) + 0.14, 22.15, 1.15, 0.42, 0.85, 0.4, 0xb9b9b4, 0);
 }
 

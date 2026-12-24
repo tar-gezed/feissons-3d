@@ -37,7 +37,7 @@ export const roadFountainEdits = [
   { width: 0.8, feather: 0.14, points: offset(0.52, 2, 0) },
   { width: 0.8, feather: 0.12, points: [[192.6, 31.95, 62.0], [197.3, 32.45, 62.0], [199.4, 32.7, 62.04], [201.6, 33.05, 62.16]] },
   // Planters held by low walls in steps up the house, bed of the stair, then its landing of flagstones, one riser above the last tread.
-  { width: 0.95, feather: 0.1, points: [[183.6, 23.2, 63.5], [184.5, 23.55, 63.5]] },
+  { width: 0.95, feather: 0.1, points: [[183.45, 23.98, 63.5], [184.3, 24.34, 63.5]] },
   { width: 0.95, feather: 0.1, points: [[183.3, 24.3, 63.5], [184.55, 24.35, 63.5]] },
   { width: 0.9, feather: 0.1, points: [[185.65, 24.0, 64.25], [185.85, 23.25, 64.25], [186.65, 23.1, 64.25]] },
   { width: 1.05, feather: 0.1, points: [[186.2, 22.15, 64.95], [187.3, 22.1, 64.95]] },
