@@ -5,13 +5,15 @@
 // (architectureAO.js, `refine`), so that no piece of a wall differs from the next one.
 import { contactShade, groundLine, refine, SHADED, SPLIT_KEYS } from "../buildings/architectureAO.js";
 import { setSky, skyByte } from "../buildings/shadeStore.js";
-import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "../buildings/wallPanels.js";
+import { area2, clip, frameOf, meshOf, readPanels, rebuild, sharedOutlines, surfaceOf } from "../buildings/wallPanels.js";
 import { createSkyTracer } from "./skyTrace.js";
 
 const REACH = 30, RETURNED = 0.36; // metres; light sent back by what hides the sky
 const LIFT = 0.012; // the rays leave a little in front of the face
-const WALL_RAYS = 128, SMALL_RAYS = 40;
+const WALL_RAYS = 128, SMALL_RAYS = 40, FEW_RAYS = 10;
+const HIDDEN = 0.01; // less sky than this: the point is inside another piece, behind a lintel or in a joint
 const SMALLEST = 0.16; // thinner pieces cast no shade worth a ray
+const ROUND = [0.05, 0.1, 0.2, 0.4]; // metres: circles of eight places on which a hidden one looks for light
 const FINEST = { error: 0.022, cell: 0.3, depth: 7, relative: true };
 const CLEAR = new Set(["leafCards", "hedge", "glass", "homeGlass", "iron", "paintThin", "balustradeGlass"]);
 
@@ -30,12 +32,56 @@ function occluders(entries) {
   return new Float32Array(corners);
 }
 
+/** Eight places on a circle about each of the `chosen` points, on the plane of its face. */
+function circles(points, chosen, radius) {
+  const places = new Float32Array(chosen.length * 8 * 6);
+  let at = 0;
+  chosen.forEach((i, h) => {
+    const p = 6 * i, r = radius[h] ?? radius, nx = points[p + 3], ny = points[p + 4], nz = points[p + 5], l = Math.hypot(nx, nz), flat = l < 0.01;
+    const across = flat ? [1, 0, 0] : [nz / l, 0, -nx / l], up = flat ? [0, 0, 1] : [ny * across[2], nz * across[0] - nx * across[2], -ny * across[0]];
+    for (let k = 0; k < 8; k++) {
+      const c = Math.cos((k * Math.PI) / 4) * r, s = Math.sin((k * Math.PI) / 4) * r;
+      for (let m = 0; m < 3; m++) places[at++] = points[p + m] + across[m] * c + up[m] * s;
+      for (let m = 3; m < 6; m++) places[at++] = points[p + m];
+    }
+  });
+  return places;
+}
+
+/**
+ * Gives the places hidden inside another piece (behind a lintel, in a joint) the light found round them on the plane of
+ * their face, the nearest first. Black there, they would darken the part of the face that is seen. The answer depends on
+ * the place alone: two pieces that meet there agree. A few rays find the circle, only that one is traced in full.
+ */
+async function lookRound(points, open, rays, trace) {
+  const found = [], radii = [];
+  let hidden = [];
+  open.forEach((share, i) => share < HIDDEN && hidden.push(i));
+  for (const radius of ROUND) {
+    if (!hidden.length) break;
+    const shares = await trace(circles(points, hidden, radius), FEW_RAYS);
+    hidden = hidden.filter((i, h) => {
+      if (!shares.subarray(8 * h, 8 * h + 8).some((share) => share >= HIDDEN)) return true;
+      found.push(i);
+      radii.push(radius);
+      return false;
+    });
+  }
+  if (!found.length) return;
+  const shares = await trace(circles(points, found, radii), rays);
+  found.forEach((i, h) => {
+    const seen = shares.subarray(8 * h, 8 * h + 8).filter((share) => share >= HIDDEN);
+    if (seen.length) open[i] = seen.reduce((sum, share) => sum + share, 0) / seen.length;
+  });
+}
+
 /** Traces everything and leaves it in the geometries; returns the triangles in the way, for the ground. */
 export async function recordShade(entries, ground) {
   const solid = occluders(entries), tracer = createSkyTracer(solid);
   console.info(`[sky] ${solid.length / 9} triangles in the way`);
   const lit = async (points, rays) => {
-    const started = performance.now(), open = await tracer.open(points, REACH, rays);
+    const started = performance.now(), trace = (at, count) => tracer.open(at, REACH, count), open = await trace(points, rays);
+    await lookRound(points, open, rays, trace);
     console.info(`[sky] ${open.length} points, ${Math.round(performance.now() - started)} ms`);
     // The foot of a wall is a little darker; a floor laid on the ground is not.
     return open.map((share, i) => (share + (1 - share) * RETURNED) * (Math.abs(points[i * 6 + 4]) > 0.7 ? 1 : contactShade(points[i * 6 + 1] - ground(points[i * 6], points[i * 6 + 2]))));
@@ -43,6 +89,7 @@ export async function recordShade(entries, ground) {
 
   const panels = [], edits = new Map();
   for (const { key, geometry } of entries) if (SPLIT_KEYS.has(key)) readPanels(key, geometry, panels, 0.005);
+  const outlineOf = sharedOutlines(panels);
   let waiting = panels.map((panel) => ({ panel, known: new Map() }));
   // Each round asks for the places it lacks; a panel is done when it lacks none.
   while (waiting.length) {
@@ -62,7 +109,7 @@ export async function recordShade(entries, ground) {
         return value ?? NaN;
       };
       if (!task.cut) {
-        task.cut = [outline];
+        task.cut = [outlineOf(panel, frame)];
         const line = groundLine(frame, outline, ground);
         const divide = (a, b) => (task.cut = task.cut.flatMap((piece) => [clip(piece, a, b, 1), clip(piece, a, b, -1)].filter((part) => part.length >= 3 && area2(part) > 1e-4)));
         if (line) {

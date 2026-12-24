@@ -63,7 +63,7 @@ export function readPanels(key, geometry, panels, minArea) {
  */
 export function surfaceOf(panel, flat) {
   const [p, q, r, s] = flat, det = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
-  if (Math.abs(det) < 1e-6) return null;
+  if (Math.abs(det) < 1e-9) return null;
   const weights = (x, y) => {
     const j = ((x - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (y - p[1])) / det;
     const k = ((q[0] - p[0]) * (y - p[1]) - (x - p[0]) * (q[1] - p[1])) / det;
@@ -80,6 +80,57 @@ export function surfaceOf(panel, flat) {
   return weights;
 }
 
+/**
+ * Adds to the outlines of panels the corners of their neighbours that fall in the middle of one of their sides. Both
+ * panels then have the same points along the side they share: a shade stored at the points cannot jump from one to the
+ * other. Returns `outline(panel, frame)`, a convex polygon with points along its sides.
+ */
+export function sharedOutlines(panels) {
+  const CELL = 1, NEAR = 0.0015, INSIDE = 0.02, THIN = 0.005, cells = new Map();
+  const cell = (x, y, z) => ((Math.floor(x / CELL) + 1024) * 2048 + Math.floor(z / CELL) + 1024) * 1024 + Math.floor(y / CELL) + 512;
+  for (const { geometry, corners, n } of panels) {
+    const p = geometry.attributes.position.array;
+    for (const v of corners) {
+      const key = cell(p[v], p[v + 1], p[v + 2]), corner = [p[v], p[v + 1], p[v + 2], n];
+      if (cells.has(key)) cells.get(key).push(corner);
+      else cells.set(key, [corner]);
+    }
+  }
+  return ({ geometry, corners, n, area }, { outline }) => {
+    const p = geometry.attributes.position.array;
+    // A hairline strip divided again would be too thin to have a direction, and the openings are cut by direction.
+    if (area < THIN * Math.max(...corners.map((a, i) => { const b = corners[(i + 1) % corners.length]; return Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); }))) return outline;
+    return corners.flatMap((a, i) => {
+      const b = corners[(i + 1) % corners.length], along = [0, 1, 2].map((k) => p[b + k] - p[a + k]), l = Math.hypot(...along), found = [];
+      if (l < 2 * INSIDE) return [outline[i]];
+      const [low, high] = [Math.min, Math.max].map((pick) => [0, 1, 2].map((k) => Math.floor((pick(p[a + k], p[b + k]) + (pick === Math.min ? -NEAR : NEAR)) / CELL)));
+      for (let x = low[0]; x <= high[0]; x++) for (let y = low[1]; y <= high[1]; y++) for (let z = low[2]; z <= high[2]; z++) {
+        for (const c of cells.get(cell(x * CELL, y * CELL, z * CELL)) ?? []) {
+          if (c[3][0] * n[0] + c[3][1] * n[1] + c[3][2] * n[2] < 0.9995) continue;
+          const t = [0, 1, 2].reduce((s, k) => s + (c[k] - p[a + k]) * along[k], 0) / l;
+          if (t < INSIDE || t > l - INSIDE || Math.hypot(...[0, 1, 2].map((k) => c[k] - p[a + k] - (along[k] * t) / l)) > NEAR) continue;
+          if (!found.some((s) => Math.abs(s - t) < INSIDE)) found.push(t);
+        }
+      }
+      const [q, r] = [outline[i], outline[(i + 1) % outline.length]];
+      return [q, ...found.sort((s, t) => s - t).map((t) => [q[0] + ((r[0] - q[0]) * t) / l, q[1] + ((r[1] - q[1]) * t) / l])];
+    });
+  };
+}
+
+/** The polygon started at the corner from which its fan of triangles has no flat one (points in the middle of a side). */
+function fanned(piece) {
+  if (piece.length < 4) return piece;
+  let best = piece, widest = -1;
+  for (let s = 0; s < piece.length; s++) {
+    const turned = [...piece.slice(s), ...piece.slice(0, s)];
+    let least = Infinity;
+    for (let i = 2; i < turned.length; i++) least = Math.min(least, area2([turned[0], turned[i - 1], turned[i]]));
+    if (least > widest) [best, widest] = [turned, least];
+  }
+  return best;
+}
+
 /** Points and triangles of convex polygons drawn on one panel; the corners they share are written once. */
 export function meshOf(pieces) {
   const points = [], triangles = [], known = new Map();
@@ -90,7 +141,7 @@ export function meshOf(pieces) {
     return id;
   };
   for (const piece of pieces) {
-    const ids = piece.map(vertex);
+    const ids = fanned(piece).map(vertex);
     for (let i = 2; i < ids.length; i++) if (ids[0] !== ids[i - 1] && ids[i - 1] !== ids[i] && ids[i] !== ids[0]) triangles.push(ids[0], ids[i - 1], ids[i]);
   }
   return { points, triangles };

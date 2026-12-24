@@ -8,7 +8,7 @@ import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "./
 const NEAR = 0.0015, REACH = 0.13;
 const LAP = 0.03;
 const COVER_AREA = 0.15, CUT_AREA = 0.08; // square metres
-const OPENING_AREA = 0.0005; // the shade leaves small pieces, and one of them across a pane would show
+const OPENING_AREA = 0; // the shade leaves slivers thinner than a hair: one of them across a pane shows as a pale line
 const CELL = 2;
 /** A wall this far in front of the depth given for an opening is still cut. */
 export const LEVEL = 0.03;
@@ -38,7 +38,8 @@ export function subtract(pieces, hole) {
       if (out.length >= 3 && area2(out) > 1e-5) parts.push(out);
       inside = clip(inside, p, q, 1);
     }
-    if (inside.length >= 3 && area2(inside) > 1e-5) left.push(...parts);
+    // A sliver is small altogether: what counts is the share of it that the hole takes.
+    if (inside.length >= 3 && area2(inside) > Math.min(1e-5, 0.01 * area2(piece))) left.push(...parts);
     else left.push(piece);
   }
   return left;
@@ -62,9 +63,13 @@ function boundsOf(panel) {
   return [low, high];
 }
 
-/** Cuts each wall as `cut(wall, frame)` says: the pieces that remain, or null. Returns the number cut and the area gone. */
-function* cutWalls(panels, cut) {
+/**
+ * Cuts each wall as `cut(wall, frame)` says: the pieces that remain, or null. `dust`: triangles taken out as they are.
+ * Returns the number cut and the area gone.
+ */
+function* cutWalls(panels, cut, dust = []) {
   const edits = new Map();
+  for (const wall of dust) file(edits, wall.geometry, { wall, surface: null, points: [], triangles: [] });
   let count = 0, area = 0;
   const apply = (wall) => {
     const frame = frameOf(wall), pieces = cut(wall, frame);
@@ -136,6 +141,27 @@ export function* replacedWallSteps(entries) {
   });
 }
 
+/** Triangles too thin to have a direction (under a fifth of a millimetre) that lie in one of the openings of `cells`. */
+function dustIn(cells, { geometry }) {
+  const p = geometry.attributes.position.array, ix = geometry.index.array, dust = [];
+  for (let first = 0; first < ix.length; first += 3) {
+    const c = [ix[first] * 3, ix[first + 1] * 3, ix[first + 2] * 3], sides = c.map((a, i) => [0, 1, 2].map((k) => p[c[(i + 1) % 3] + k] - p[a + k]));
+    const [u, v] = sides, twice = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+    const lengths = sides.map((s) => Math.hypot(...s)), long = Math.max(...lengths);
+    if (twice > 2e-4 * long) continue;
+    const i = lengths.indexOf(long);
+    const inside = [0.02, 0.2, 0.4, 0.6, 0.8, 0.98].some((t) => {
+      const [x, y, z] = [0, 1, 2].map((k) => p[c[i] + k] + sides[i][k] * t);
+      return cells.get(cellOf(Math.floor(x / CELL), Math.floor(z / CELL)))?.some(({ edge, u: middle, y: level, w, h, front, back }) => {
+        const [ox, , oz] = edge.at(middle, 0), dx = x - ox, dz = z - oz, depth = dx * edge.normal[0] + dz * edge.normal[1];
+        return Math.abs(dx * edge.along[0] + dz * edge.along[1]) < w / 2 - 1e-3 && Math.abs(y - level) < h / 2 - 1e-3 && depth < front + LEVEL && depth > back;
+      });
+    });
+    if (inside) dust.push({ geometry, corners: c, first, count: 3 });
+  }
+  return dust;
+}
+
 /**
  * Cuts the walls round the windows and doors set in them (`openings`, windowRecess.js). Done once the shade of the
  * buildings is stored in their colours: the corners of an opening take the shade that the whole wall has there.
@@ -149,6 +175,11 @@ export function* openingSteps(entries, openings) {
     visit([[x - r, 0, z - r], [x + r, 0, z + r]], (k) => file(cells, k, opening));
   }
   yield;
+  const dust = [];
+  for (const entry of entries) {
+    if (walls.has(entry.key)) dust.push(...dustIn(cells, entry));
+    yield;
+  }
   return yield* cutWalls(panels, (wall, { flatten, outline }) => {
     const pos = wall.geometry.attributes.position.array, [o] = wall.corners, n = wall.n, set = new Set();
     visit(boundsOf(wall), (k) => cells.get(k)?.forEach((opening) => {
@@ -164,6 +195,7 @@ export function* openingSteps(entries, openings) {
       const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => flatten(edge.at(u + (a * w) / 2, y + (b * h) / 2), 0));
       pieces = subtract(pieces, area2(ring) > 0 ? ring : ring.reverse());
     }
-    return areaOf([outline]) - areaOf(pieces) > 1e-4 ? pieces : null;
-  });
+    const whole = areaOf([outline]);
+    return whole - areaOf(pieces) > Math.min(1e-4, 0.01 * whole) ? pieces : null;
+  }, dust);
 }

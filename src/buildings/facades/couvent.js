@@ -1510,7 +1510,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     // Opening 2.0 m wide, crown about 1.75 m above the lane, sill below the lane (steps down).
     const c=1.6,b=g(c)-.5;
     archFace(L,c,b,2.0,2.25,"glass",0xa29d91,.05,"stone");
-    archFace(L,c,b+.04,2.34,2.4,"glass",0x8f8a7f,.035,"stone");
     for(let i=0;i<3;i++)fixtureBox(L,"stone",c,g(c)-.12-i*.17,.18+i*.28,1.9,.09,.3,0xb3afa5);
     // g8488f / 409ewN: the boarded storey over the pink block juts about 0.4 m out over the lane.
     facadePanel(L,"timber",0,2.72,80.36,80.36,82.36,82.36,color(0xb98a5c),.42);

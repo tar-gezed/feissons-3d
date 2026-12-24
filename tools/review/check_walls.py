@@ -1,6 +1,6 @@
 """Checks the buildings of the whole village in the built page (dist/): no wall behind another one, none that ends in
-the air, nothing that comes out of a roof, no chimney above its roof, no window behind its wall,
-no shade that jumps in the middle of a wall, nothing that goes on far under the ground.
+the air, nothing that comes out of a roof, no chimney above its roof, no window behind its wall, no sliver of wall
+left across a pane, no shade that jumps in the middle of a wall, nothing that goes on far under the ground.
 
     python tools/review/check_walls.py        exits with 1 and lists the places when a limit is passed
     python tools/review/check_walls.py x,z,r  also lists every place less than r metres from x,z
@@ -20,10 +20,12 @@ LIMITS = {
     "touching (under 9 cm)": 45, "plates (9 to 45 cm)": 106, "hanging edges": 3.2,
     # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
     "pieces through a roof": 165, "stacks above their roof": 12, "windows behind a wall": 15,
+    # Metres of slivers thinner than 6 mm across a pane: a badly cut opening, seen as a pale line on the glass.
+    "slivers across a pane": 1,
     # Metres of upright cuts where the baked shade jumps: pale or dark columns under the windows, diagonals on a wall.
-    "seams in the shade": 270,
+    "seams in the shade": 200,
     # The same, where the jump is 10 % or more: those can be seen.
-    "clear seams (10 % and more)": 70,
+    "clear seams (10 % and more)": 58,
     # Square metres drawn more than 1.5 m under the ground, where nobody sees them.
     "buried pieces": 80,
 }
@@ -37,12 +39,12 @@ def bare():
 
 
 def shaded(page):
-    return *(json.loads(page.evaluate(script(name))) for name in ("blind_windows", "shade_seams")), page.evaluate(script("buried_pieces"))["list"]
+    return *(json.loads(page.evaluate(script(name))) for name in ("blind_windows", "shade_seams", "pane_slivers")), page.evaluate(script("buried_pieces"))["list"]
 
 
 def report(without, with_shade, near=None) -> bool:
     """Prints each count beside its limit; True when all are within them."""
-    (places, edges, pierced, lifted), (blind, seams, buried) = without, with_shade
+    (places, edges, pierced, lifted), (blind, seams, slivers, buried) = without, with_shade
     found = {name: [] for name in LIMITS}
     for name, area, gap, y, x, z, *_ in places:
         side, pair = name.split(" @ ")[0].split(" ", 1)
@@ -64,6 +66,8 @@ def report(without, with_shade, near=None) -> bool:
         found["seams in the shade"].append((length, f"{name}, {jump * 100:.0f} %, at {x:.0f},{y:.0f},{z:.0f}"))
         if jump >= 0.1:
             found["clear seams (10 % and more)"].append((length, f"{name}, {jump * 100:.0f} %, at {x:.1f},{y:.1f},{z:.1f}"))
+    for name, length, wide, x, y, z in slivers:
+        found["slivers across a pane"].append((length, f"{name}, {wide:.1f} mm wide, at {x:.1f},{y:.1f},{z:.1f}"))
     for e in buried:
         x, y, z = e["at"]
         found["buried pieces"].append((e["area"], f"{e['place'].split(',')[2]}, {e['deep']:.1f} m deep, at {x:.0f},{y:.0f},{z:.0f}"))

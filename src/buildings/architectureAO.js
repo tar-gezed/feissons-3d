@@ -3,7 +3,7 @@
 import { BufferAttribute } from "three";
 import { atOnce, clamp, inSlices, smooth } from "../core/utils.js";
 import { groundCoverBatches } from "./batch.js";
-import { area2, clip, frameOf, meshOf, readPanels, rebuild, surfaceOf } from "./wallPanels.js";
+import { area2, clip, frameOf, meshOf, readPanels, rebuild, sharedOutlines, surfaceOf } from "./wallPanels.js";
 
 const SKIP_AO_KEYS = new Set([...groundCoverBatches, "water", "basin", "balustradeGlass"]);
 export const SHADED = (key) => !SKIP_AO_KEYS.has(key);
@@ -347,6 +347,13 @@ export function refine(pieces, shade, finest) {
   let changed = false;
   const whole = pieces.map((piece) => {
     const from = done.length;
+    if (piece.length > 4) {
+      // Points along the sides (sharedOutlines): the triangles meet in the middle, each point is a corner of two of them.
+      const hub = [0, 1].map((k) => piece.reduce((s, p) => s + p[k], 0) / piece.length);
+      piece.forEach((p, k) => cut(hub, p, piece[(k + 1) % piece.length], finest.depth));
+      changed = true;
+      return done.splice(from);
+    }
     for (let k = 1; k < piece.length - 1; k++) cut(piece[0], piece[k], piece[k + 1], finest.depth);
     if (done.length - from === piece.length - 2) {
       done.length = from;
@@ -381,6 +388,7 @@ export function groundLine(frame, outline, ground) {
 function* splitShadedWalls(entries, aoOf, ground, finest) {
   const panels = [], edits = new Map();
   for (const { key, geometry } of entries) if (SPLIT_KEYS.has(key)) readPanels(key, geometry, panels, SPLIT_AREA);
+  const outlineOf = sharedOutlines(panels);
   const split = (panel) => {
     const frame = frameOf(panel), outline = frame.outline, [nx, , nz] = panel.n;
     const shade = (x, y) => {
@@ -389,7 +397,7 @@ function* splitShadedWalls(entries, aoOf, ground, finest) {
     };
     let pieces = null;
     const divide = (a, b) => {
-      pieces = (pieces ?? [outline]).flatMap((piece) => [clip(piece, a, b, 1), clip(piece, a, b, -1)].filter((part) => part.length >= 3 && area2(part) > 1e-4));
+      pieces = (pieces ?? [outlineOf(panel, frame)]).flatMap((piece) => [clip(piece, a, b, 1), clip(piece, a, b, -1)].filter((part) => part.length >= 3 && area2(part) > 1e-4));
     };
     outline.forEach((p, i) => {
       const q = outline[(i + 1) % outline.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -414,7 +422,7 @@ function* splitShadedWalls(entries, aoOf, ground, finest) {
         divide([x0, y0], [x1, y1]);
       }
     }
-    pieces = refine(pieces ?? [outline], shade, finest);
+    pieces = refine(pieces ?? [outlineOf(panel, frame)], shade, finest);
     if (pieces.length < 2) return;
     const surface = surfaceOf(panel, outline);
     if (!surface) {

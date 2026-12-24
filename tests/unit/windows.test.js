@@ -49,6 +49,21 @@ describe("windows set in their walls", () => {
     expect(area).toBeCloseTo((1 + 2 * 0.063) * (2 + 2 * 0.063), 3);
   });
 
+  it("leaves no sliver of the wall across the pane, however thin the pieces the shade made", () => {
+    // The wall is divided at 5.2 m, with a strip of a twentieth of a millimetre between the two parts.
+    for (const [x0, x1] of [[0, 5.2], [5.20005, 10]]) facadePanel(edge, "plaster", x0, x1, 0, 0, 6, 6, shade);
+    facadePanel(edge, "plaster", 5.2, 5.20005, 2.2, 2.2, 3.7, 3.7, shade);
+    openGlazing(edge, 5, 3, 1, 2, 0x715343, true);
+    const { openings } = setBack(), geometry = batches.plaster.buildIndexedGeometry();
+    cutOpenings([{ key: "plaster", geometry }], openings);
+    const { position } = geometry.attributes, ix = geometry.index.array, inPane = [];
+    for (let i = 0; i < geometry.index.count; i += 3) {
+      const [x, y, z] = [0, 1, 2].map((k) => [0, 1, 2].reduce((s, j) => s + position.getComponent(ix[i + j], k) / 3, 0));
+      if (Math.abs(x - 5) < 0.5 && Math.abs(y - 3) < 1 && Math.abs(z) < 0.005) inPane.push([x, y]);
+    }
+    expect(inPane).toEqual([]);
+  });
+
   it("lets the frame stand a little out of the boards", () => {
     facadePanel(edge, "timber", 0, 10, 0, 0, 6, 6, shade, 0.02);
     const { n } = batches.timber;
