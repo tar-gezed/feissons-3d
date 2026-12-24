@@ -31,6 +31,7 @@ export const TREE_SPECIES = [
   { kind: "pine", width: 0.769, gain: 1.95, reach: 0.5 },
   { kind: "beech", width: 0.488, gain: 1.25, reach: 0.55 },
   { kind: "beech", width: 0.469 },
+  { kind: "goldcherry", width: 0.96 }, // orchard_models.py
 ];
 const BY_TYPE = [
   [0, 1, 2], // spruce, fir
@@ -42,6 +43,7 @@ const BY_TYPE = [
   [14, 15], // apple tree, nearly bare
   [16, 17], // Scots pine
   [18, 19], // beech, copper leaves
+  [20], // cherry tree in its golden leaves
 ];
 const BUSH = 9;
 const TALLEST_BUSH = 4.2;

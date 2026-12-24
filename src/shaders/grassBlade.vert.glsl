@@ -83,8 +83,8 @@
   ownTone = gHash(cell + 9.3);
   leafy = step(1. - mix(.05 + .14 * smoothstep(.40, .80, clump.y), .30, verge), c0) * (1. - stem) * step(dist, 20.);
   // Dead leaves lying in the sward, in drifts and along the edges.
-  float drift = smoothstep(.46, .80, scNoise(xz * .11 + 3.1)) * away;
-  fallen = step(1. - (.004 + .025 * drift + .04 * verge * (.3 + drift)), fract(h2 * 23.1 + h0)) * step(dist, 20.);
+  float drift = smoothstep(.46, .80, scNoise(xz * .11 + 3.1)) * away, gold = leafFall(xz);
+  fallen = step(1. - (.004 + .025 * drift + .04 * verge * (.3 + drift) + .95 * gold), fract(h2 * 23.1 + h0)) * step(dist, 20.);
   leafy *= 1. - fallen;
   float oval = t < .1 ? .22 : t < .5 ? 1. : t < .9 ? .82 : 0., shrink = (1. - smoothstep(14., 20., dist)) * step(1e-4, height);
   if (leafy > .5) {
@@ -96,8 +96,8 @@
       + vec3(along * t * size * cos(rise), 0.).xzy
       + vec3(0., t * size * (sin(rise) + .30 * (1. - t)) - dot(along, terrainN.xz) / terrainN.y * t * size * cos(rise), 0.);
   } else if (fallen > .5) {
-    float size = mix(.028, .048, h1) * shrink;
-    at = root + vec3(0., .05 + .04 * h0 + (t - .5) * (h2 - .5) * size, 0.)
+    float size = mix(.028, .048, h1) * (1. + .8 * gold) * shrink;
+    at = root + vec3(0., .05 + .04 * h0 + .05 * gold + (t - .5) * (h2 - .5) * size, 0.)
       + vec3(side * aVert.x * size * .30 * oval + along * (t - .5) * size, 0.).xzy;
   }
 #endif
@@ -115,7 +115,7 @@
     * mix(vec3(.78, 1.05, .74), vec3(1.08, 1.04, .96), smoothstep(.2, .8, clump.y + (h2 - .5) * .5));
   vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * mix(.75, .45, verge));
   if (leafy > .5) vGrassColor = green * mix(vec3(.62, 1.02, .38), vec3(1.0, 1.36, .54), ownTone) * (.66 + .60 * h2);
-  if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1);
+  if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1) * mix(vec3(1.), vec3(1.75, 1.45, .8), gold);
   // A far blade stands for ten: their tones average out, or the slopes across the valley would sparkle.
   vGrassColor = mix(vGrassColor, green * vec3(1.0, 1.16, .80) * mix(.86, 1.06, clump.x), smoothstep(18., 60., dist) * .72 * (1. - stem));
   // The last metres melt into the ground.

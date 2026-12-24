@@ -155,10 +155,18 @@ APPLE_LEAVES = [
 ]
 
 
+# A cherry tree in full autumn colour (LqfyHs, n21lfl: the one on the wall before the town hall): amber, orange, a few still green.
+GOLD_LEAVES = [
+    ((184, 124, 25), (153, 80, 20), 0.18, 8), ((194, 140, 31), (163, 91, 23), 0.12, 12), ((175, 111, 25), (129, 70, 20), 0.24, 10), ((177, 143, 36), (158, 96, 25), 0.20, 14),
+    ((170, 99, 25), (122, 64, 20), 0.22, 6), ((139, 127, 31), (161, 105, 26), 0.26, 10), ((189, 117, 26), (144, 73, 20), 0.16, 9), ((153, 89, 25), (104, 61, 22), 0.34, 8),
+]
+SPECS = dict(cherry=CHERRY_LEAVES, goldcherry=GOLD_LEAVES, apple=APPLE_LEAVES)
+
+
 def leaf(kind, k, spec, w=256, h=512, s=3):
     """One leaf, foot at the top: outline with its teeth, midrib and curved side veins, drying from the edges."""
-    cherry = kind == "cherry"
-    rng = np.random.default_rng((100 if cherry else 200) + k)
+    cherry = kind != "apple"
+    rng = np.random.default_rng(dict(cherry=100, goldcherry=300, apple=200)[kind] + k)
     fresh, dry, share, spots = spec
     ww, hh = w * s, h * s
     y, x = np.mgrid[0:hh, 0:ww].astype(np.float32)
@@ -196,7 +204,7 @@ def leaf(kind, k, spec, w=256, h=512, s=3):
     col = mix(col, np.broadcast_to(rgb(*dry), col.shape), dryness)
     col = mix(col, np.broadcast_to(rgb(*dry) * 0.62, col.shape), ss(0.75, 1.0, dryness) * ss(-0.2, 1.4, n2) * 0.7)
     # The tissue along the veins turns last.
-    col = mix(col, np.broadcast_to(rgb(150, 142, 84) if not cherry else rgb(152, 132, 72), col.shape), np.maximum(veins * 0.26, rib * 0.62))
+    col = mix(col, np.broadcast_to(rgb(150, 142, 84) if not cherry else rgb(152, 132, 72) if kind == "cherry" else rgb(168, 112, 34), col.shape), np.maximum(veins * 0.26, rib * 0.62))
     col = col * (1 + 0.055 * n3)[..., None]
     for _ in range(spots):
         a, b, r = rng.uniform(0.08, 0.95), rng.uniform(-0.75, 0.75), rng.uniform(0.008, 0.026)
@@ -242,9 +250,9 @@ def bark(kind, out):
 
 def leaves(kind, out):
     alb, nor = np.zeros((1024, 1024, 4)), np.full((1024, 1024, 3), (0.5, 0.5, 1.0))
-    for k, spec in enumerate(CHERRY_LEAVES if kind == "cherry" else APPLE_LEAVES):
+    for k, spec in enumerate(SPECS[kind]):
         c, a, r, _ = leaf(kind, k, spec)
-        c = mix(c, np.repeat(c.mean(2, keepdims=True), 3, 2), np.full(a.shape, 0.30))
+        c = mix(c, np.repeat(c.mean(2, keepdims=True), 3, 2), np.full(a.shape, 0.05 if kind == "goldcherry" else 0.30))
         y, x = (k // 4) * 512, (k % 4) * 256
         alb[y:y + 512, x:x + 256] = np.dstack([bleed(c, a), a])
         nor[y:y + 512, x:x + 256] = normal(r * a, 1.5, wrap=False)
@@ -260,4 +268,4 @@ if __name__ == "__main__":
     from multiprocessing import Pool
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "assets/textures"
     with Pool(4) as p:
-        p.map(job, [(f, k, out) for f in (bark, leaves) for k in ("cherry", "apple")], chunksize=1)
+        p.map(job, [(f, k, out) for f in (bark, leaves) for k in ("cherry", "apple")] + [(leaves, "goldcherry", out)], chunksize=1)

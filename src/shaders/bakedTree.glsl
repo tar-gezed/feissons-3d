@@ -5,7 +5,7 @@ attribute vec4 aPlace;  // x, y, z (relative to the mesh), height
 attribute vec4 aTraitA; // species, width ratio, yaw, brightness
 attribute vec4 aTraitB; // hue, height hidden from the sun by the neighbours, crowding, mirror
 uniform vec3 uSun;
-uniform vec3 uTreeSpecies[20]; // x: crown width of each model, y: light added to the leaves of its views, z: share of the reach of the near and light meshes
+uniform vec3 uTreeSpecies[21]; // x: crown width of each model, y: light added to the leaves of its views, z: share of the reach of the near and light meshes
 uniform vec4 uTreeLod; // near/mid switch, mid/impostor switch, fade start, fade end (metres)
 uniform float uTreeLight; // switch from the light mesh to the lightest one, the one of the shadows (metres)
 uniform vec3 uTreeEye; // camera the levels are chosen for: the shadow passes use the view camera

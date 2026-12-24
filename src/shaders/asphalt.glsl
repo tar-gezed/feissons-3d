@@ -23,22 +23,38 @@ vec3 roadVerge(float wear,float grain){
   return mix(vec3(.178,.132,.083),vec3(.281,.245,.181),wear)*(1.+grain*2.);
 }
 #ifdef GROUND_LAYERS
-// Dead leaves on hard ground: one leaf at most per 13 cm cell, more along the edges and in drifts. Colour, cover.
-vec4 deadLeaves(vec2 xz,float edge,vec2 dx,vec2 dy){
-  float drift=smoothstep(.52,.86,n2(xz*.093+3.1))*.5+smoothstep(.45,.9,n2(xz*.71))*.3;
-  float amount=clamp(edge*(.25+drift)*1.5+drift*drift*.34,0.,.8);
-  float size=max(dot(dx,dx),dot(dy,dy));
-  if(amount<.004 || size>.0036)return vec4(0.);
-  vec2 q=xz/.13,cell=floor(q),f=fract(q)-.5;
+// One leaf at most per 13 cm cell of `q`. Colour, cover; `gold`: freshly fallen rather than brown.
+vec4 leafLayer(vec2 q,float amount,float gold,float size){
+  vec2 cell=floor(q),f=fract(q)-.5;
   vec4 a=fract(sin(vec4(dot(cell,vec2(127.1,311.7)),dot(cell,vec2(269.5,183.3)),dot(cell,vec2(419.2,371.9)),dot(cell,vec2(83.7,241.3))))*43758.5453);
   if(a.x>amount)return vec4(0.);
-  float t=a.y*6.283,c=cos(t),s=sin(t),l=.17+.17*a.z;
+  float t=a.y*6.283,c=cos(t),s=sin(t),l=.17+.17*a.z+.10*gold;
   f=mat2(c,s,-s,c)*(f-(a.zw-.5)*.42);
   // Pointed oval; the midrib a little darker.
   float w=l*(.62-.75*abs(f.x)*abs(f.x)/(l*l)*.62),soft=.02+sqrt(size)/.13;
   float cover=(1.-smoothstep(-soft,soft,abs(f.y)-w))*step(abs(f.x),l+soft);
   vec3 tone=mix(mix(vec3(.300,.185,.045),vec3(.150,.078,.032),smoothstep(.25,.6,a.w)),vec3(.215,.205,.060),step(.86,a.w));
-  return vec4(tone*(.78+.44*a.z)*(1.-.22*smoothstep(.05,.0,abs(f.y))),cover*(1.-smoothstep(.0012,.0036,size)));
+  tone=mix(tone,mix(mix(vec3(.340,.178,.020),vec3(.180,.085,.018),smoothstep(.30,.65,a.w)),vec3(.400,.250,.035),step(.84,a.w)),gold);
+  return vec4(tone*(.78+.44*a.z)*(1.-.22*smoothstep(.05,.0,abs(f.y))),cover);
+}
+// Dead leaves on hard ground: more along the edges and in drifts, a carpet of them where a golden tree sheds (`fall`). Colour, cover.
+vec4 deadLeaves(vec2 xz,float edge,float fall,vec2 dx,vec2 dy){
+  float drift=smoothstep(.52,.86,n2(xz*.093+3.1))*.5+smoothstep(.45,.9,n2(xz*.71))*.3;
+  float amount=clamp(edge*(.25+drift)*1.5+drift*drift*.34,0.,.8);
+  float size=max(dot(dx,dx),dot(dy,dy)),near=1.-smoothstep(.0012,.0036,size);
+  if(fall<.01 && (amount<.004 || near<=0.))return vec4(0.);
+  vec4 leaf=near>0.?leafLayer(xz/.12,max(amount,fall*.8),smoothstep(.0,.3,fall),size):vec4(0.);
+  leaf.a*=near;
+  if(fall<.01)return leaf;
+  float heap=smoothstep(.12,.75,fall+.35*(n2(xz*1.7)-.5));
+  if(near>0.)for(int k=1;k<4;k++){
+    float t=float(k);
+    vec4 next=leafLayer(mat2(.8,.6,-.6,.8)*xz/(.115-.010*t)+t*17.3,heap*.85,1.,size);
+    next.a*=near;
+    leaf=vec4(mix(leaf.rgb,next.rgb*(.62+.13*t),next.a),max(leaf.a,next.a));
+  }
+  // From afar, the mean of the carpet.
+  return mix(vec4(.205,.105,.022,heap*.58),leaf,near);
 }
 // Cover of the joints between irregular plates, one per cell of `q`, `size` metres each; `half` a joint in metres. Below a pixel a joint fades.
 float plateJoint(vec2 q,float size,float halfWide,float pixel){

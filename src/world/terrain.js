@@ -6,6 +6,7 @@ import { releaseOnUpload, splitIntoTilesAsync } from "../buildings/batch.js";
 import { physical } from "../materials/materials.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
+import leafFallGLSL from "../shaders/leafFall.glsl?raw";
 import swardClumpGLSL from "../shaders/swardClump.glsl?raw";
 import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
 import { groundLayersUniform, loadDecodedTexture, loadTextureArray } from "../core/textureArray.js";
@@ -397,6 +398,7 @@ export async function terrainMaterial({
     sunBakeDeclarations +
     glslNoise +
     groundTonesGLSL +
+    leafFallGLSL +
     asphaltGLSL +
     terrainDeclGLSL;
   const normalMaps = isFast

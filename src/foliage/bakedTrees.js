@@ -28,7 +28,7 @@ import treeMeshGLSL from "../shaders/treeMesh.vert.glsl?raw";
 // The order of the instances never changes: per-tree data is explained in forestLayout.js.
 
 // Trees grown year by year, with leaves and a bark of their own (tools/foliage/orchard_models.py, wild_models.py).
-// `shoot`: colour of the last shoots; `grey`, `limb`: what the bark of the trunk becomes on the limbs (LIMB of bake_trees.py).
+// `bark`: the kind that lends its bark; `shoot`: colour of the last shoots; `grey`, `limb`: what the bark of the trunk becomes on the limbs (LIMB of bake_trees.py).
 const FRUIT = { grey: ".55", limb: "vec3(2.75,2.78,2.86)" };
 const GROWN = {
   spruce: { shoot: "vec3(.150,.085,.040)", grey: ".45", limb: "vec3(1.15,1.12,1.05)", needles: true },
@@ -37,6 +37,7 @@ const GROWN = {
   birch: { shoot: "vec3(.085,.048,.036)", grey: ".40", limb: "vec3(.62,.56,.50)" },
   maple: { shoot: "vec3(.150,.105,.070)", grey: ".35", limb: "vec3(1.10,1.08,1.04)" },
   cherry: { shoot: "vec3(.165,.068,.044)", ...FRUIT },
+  goldcherry: { shoot: "vec3(.165,.068,.044)", ...FRUIT, bark: "cherry" },
   apple: { shoot: "vec3(.135,.082,.055)", ...FRUIT },
   willow: { shoot: "vec3(.230,.190,.060)", grey: ".30", limb: "vec3(1.35,1.32,1.20)" },
   pine: { shoot: "vec3(.170,.110,.055)", grey: ".55", limb: "vec3(1.95,1.55,1.20)", needles: true },
@@ -371,7 +372,7 @@ export function createBakedTreeSystem({
         }),
         plantModels.trees.then(treeGeometries),
         plantModels.fullTrees?.then(treeGeometries),
-        ...KINDS.map((kind) => orchardMaps(kind, anisotropy, renderer, suffix)),
+        ...KINDS.map((kind) => orchardMaps(kind, GROWN[kind].bark ?? kind, anisotropy, renderer, suffix)),
       ]);
       uniforms.uImpostor.value = impostor;
       uniforms.uImpostorSky.value = sky;

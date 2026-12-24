@@ -53,6 +53,8 @@ LEVELS = dict(
     ash=BROAD, birch=dict(BROAD, least=dict(hero=0.0, near=0.0085, mid=0.022, cast=0.035)), maple=BROAD,
     pine=dict(least=dict(hero=0.0, near=0.0075, mid=0.018, cast=0.024), tol=dict(near=1.3, mid=5.0), keep=dict(hero=1, near=0.80, mid=0.26, cast=0.10), grow=dict(hero=1, near=1.10, mid=1.80, cast=2.75), rows=dict(near=2), flat=("mid", "cast"), round=0.45),
     beech=dict(least=dict(hero=0.0, near=0.0072, mid=0.018, cast=0.022), tol=dict(near=1.3, mid=4.0), rows=dict(near=2), keep=dict(hero=1, near=1, mid=0.36, cast=0.16), grow=dict(hero=1, near=1, mid=1.55, cast=2.2), round=0.40),
+    # The wide crown of orchard_models.py under all its leaves.
+    goldcherry=dict(least=dict(hero=0.0, near=0.0045, mid=0.014, cast=0.024), tol=dict(near=1.1, mid=4.0), rows=dict(near=2), keep=dict(hero=1, near=1, mid=0.30, cast=0.13), grow=dict(hero=1, near=1, mid=1.70, cast=2.5), round=0.35),
     willow=dict(least=dict(hero=0.0, near=0.0050, mid=0.012, cast=0.022), keep=dict(hero=1, near=1, mid=0.42, cast=0.75), grow=dict(hero=1, near=1, mid=1.0, cast=1.0), round=0.40),
 )
 

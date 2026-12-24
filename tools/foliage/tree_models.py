@@ -30,6 +30,7 @@ SPECIES = [
     dict(name="pine_b", kind="pine"),
     dict(name="beech_a", kind="beech"),
     dict(name="beech_b", kind="beech"),
+    dict(name="cherry_gold", kind="goldcherry"),  # orchard_models.py, all its leaves on
 ]
 
 

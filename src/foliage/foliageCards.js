@@ -32,13 +32,13 @@ export function foliageCard(kind, anisotropy, renderer, suffix = "") {
 }
 
 /** Leaves and bark of a grown tree (tools/foliage/orchard_textures.py, wild_textures.py). */
-export async function orchardMaps(kind, anisotropy, renderer, suffix = "") {
-  const path = `assets/textures/tree_${kind}`;
+export async function orchardMaps(kind, wood, anisotropy, renderer, suffix = "") {
+  const path = `assets/textures/tree_${kind}`, trunk = `assets/textures/tree_${wood}`;
   const [albedo, normal, bark, barkNormal] = await Promise.all([
     loadCard(`${path}_leaf${suffix}.webp`, T.SRGBColorSpace, anisotropy(4)),
     loadCard(`${path}_leaf_normal${suffix}.webp`, T.NoColorSpace, anisotropy(2)),
-    loadCard(`${path}_bark${suffix}.webp`, T.SRGBColorSpace, anisotropy(8), T.RepeatWrapping),
-    loadCard(`${path}_bark_normal${suffix}.webp`, T.NoColorSpace, anisotropy(4), T.RepeatWrapping),
+    loadCard(`${trunk}_bark${suffix}.webp`, T.SRGBColorSpace, anisotropy(8), T.RepeatWrapping),
+    loadCard(`${trunk}_bark_normal${suffix}.webp`, T.NoColorSpace, anisotropy(4), T.RepeatWrapping),
   ]);
   for (const texture of [albedo, normal, bark, barkNormal]) renderer?.initTexture(texture);
   return { albedo, normal, bark, barkNormal };

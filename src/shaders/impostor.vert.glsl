@@ -91,6 +91,8 @@ void main() {
   vTreeWhole = uvec4(0u, 0u, views, 0u);
 #else
   vec3 tint = treeTint(species) * uTreeSpecies[species].y;
+  // Golden cherry: its leaves lit from both sides are yellower than in the views (measured against the mesh in the sun).
+  if (species == 20) tint *= vec3(1.10, 1.40, 1.42);
   vTreeHeight = p.y + d.y * crown * .42;
   vTreeWhole = uvec4(
     treePack(vec4(tint * .5, aTraitB.z)),

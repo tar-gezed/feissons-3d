@@ -28,6 +28,9 @@ VARIETIES = dict(
     # The one by the terrace: taller for its width, limbs in two tiers round a leader.
     cherry_b=dict(kind="cherry", seed=3, height=6.2, crown=6.9, fork=1.15, limbs=8, pitch=(18, 60), shade=0.31, years=18, reach=0.60, fade=12, lean=-0.05, leader=True,
                   acrotony=(2, 4), angle=(36, 58), abort=0.10, up=0.055, wander=0.075, spur=0.60, water=0.02, sag=9, tip=0.0021, pipe=2.12, leaves=4800, trunk=0.135),
+    # The same tree before its leaves fall, tall and round: the golden one on the wall before the town hall (LqfyHs, n21lfl).
+    cherry_gold=dict(kind="goldcherry", seed=11, height=9.4, crown=9.2, fork=1.05, limbs=12, pitch=(14, 64), shade=0.27, years=22, reach=0.72, fade=14, lean=0.03, leader=True, stem=2.6, clear=0.12,
+                     acrotony=(2, 4), angle=(32, 56), abort=0.10, up=0.060, wander=0.075, spur=0.62, water=0.02, sag=11, tip=0.0024, pipe=2.12, leaves=30000, trunk=0.215),
     # Old standard apple tree, a spreading umbrella of crooked limbs.
     apple_a=dict(kind="apple", seed=2, height=5.6, crown=6.9, fork=1.45, limbs=5, pitch=(14, 42), shade=0.36, years=21, reach=0.50, fade=15, lean=0.10,
                  acrotony=(2, 3), angle=(42, 78), abort=0.36, up=0.035, wander=0.095, spur=0.80, water=0.10, sag=18, tip=0.0018, pipe=2.10, leaves=3900, trunk=0.150),
@@ -266,7 +269,7 @@ def tree(name):
     v = varieties()[name]
     if v["kind"] == "willow" or v.get("form"):
         return dict((getattr(wm, v["form"]) if v.get("form") else wm.willow)(v), name=name)
-    fruit = v["kind"] in ("cherry", "apple")
+    fruit = v["kind"] in ("cherry", "goldcherry", "apple")
     g = (wm.Pine if v["kind"] == "pine" else Growth)(v).grow()
     rng = np.random.default_rng(v["seed"] + 1000)
     P, parent, born = np.array(g.P), np.array(g.parent), np.array(g.born)
@@ -358,7 +361,7 @@ def polylines(P, parent, axis, r, born, order, spur, v):
 
 def foliage(lines, v, rng):
     """The leaves left: at the end of the shoots and in tufts on the spurs, more in some boughs than in others."""
-    cherry = v["kind"] == "cherry"
+    cherry, full = v["kind"] != "apple", v["kind"] == "goldcherry"
     seat, along, weight = [], [], []
     wave = rng.normal(size=(5, 3)) * 1.15
     phase = rng.uniform(0, 6.28, 5)
@@ -367,7 +370,7 @@ def foliage(lines, v, rng):
         if l["spur"]:
             seat += [p[-1]] * 3
             along += [norm(p[-1] - p[0])] * 3
-            weight += [0.8] * 3
+            weight += [2.6 if full else 0.8] * 3
             continue
         m = np.flatnonzero(age[1:] <= 1) + 1
         for i in m:
@@ -375,10 +378,10 @@ def foliage(lines, v, rng):
             weight.append(0.5 + 2.2 * (i / (len(p) - 1)) ** 6)
     seat, along, weight = np.array(seat), np.array(along), np.array(weight)
     bough = np.cos(seat @ wave.T + phase).sum(1) / 2.2
-    weight *= np.exp(1.25 * bough) * np.where(seat[:, 1] < v["height"] * 0.80, 1, 0.55)
+    weight *= np.exp((0.35 if full else 1.25) * bough) * np.where(seat[:, 1] < v["height"] * 0.80, 1, 0.9 if full else 0.55)
     pick = rng.choice(len(seat), v["leaves"], p=weight / weight.sum())
     m = len(pick)
-    size = (0.112 if cherry else 0.078) * rng.uniform(0.72, 1.22, m)
+    size = (0.140 if full else 0.112 if cherry else 0.078) * rng.uniform(0.72, 1.22, m)
     d = along[pick]
     out = norm(d * 0.6 + rng.normal(size=(m, 3)) * 0.65 + UP * 0.10)
     stalk = (0.026 if cherry else 0.020) * rng.uniform(0.7, 1.3, m)

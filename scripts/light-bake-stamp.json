@@ -55,6 +55,8 @@
       "tree_impostor_19_half.webp": "9877097e6c0cd3c0589ea49037e590eb42ae735bfa765c5023342a6ad53b0382",
       "tree_impostor_1_half.webp": "944e504b144464b6f89f23d80fd2b28f7f5d6f7e1abc58d279634d92f588f1d6",
       "tree_impostor_2.webp": "1192a91cfd96a3b15a7842c6421dba8240e7a5aceb880ce88acfec077c8edc90",
+      "tree_impostor_20.webp": "25d3739bccde40235f052c372cc62ee0c89203a1304bebbbef059d01576bcc9b",
+      "tree_impostor_20_half.webp": "306209091868b299e7da319da326bd151b3bab1ce1335782a4677a10716417df",
       "tree_impostor_2_half.webp": "0e4cfeee5358792072496988a7e2a4962679aeef64dfde0b843a7c0a8b7d0855",
       "tree_impostor_3.webp": "45be0dc2cb830fcdb33543aaefe98c400f431b7b58c3d02a6268b0a30ae2d60b",
       "tree_impostor_3_half.webp": "379813acc2dc6501aeffc6de85fc2b7940129cdb1810447e6ab02d2b135ac38e",
@@ -82,8 +84,8 @@
       "tree_impostor_sky_4_half.webp": "2dff96cfb180f21a67088d107da757bdf5a36974a2657434236597ebe663e9eb",
       "tree_impostor_sky_5.webp": "8358cd9c46eb0b711081dedd4c66c8f2997b82ca1ec2e78e52e546d18bbb244c",
       "tree_impostor_sky_5_half.webp": "92e20e588728d4d57e93675213cb0f7a5669d2628280a9b4b07ca24fbd1ab4fe",
-      "tree_impostor_sky_6.webp": "251114c031632e85ecfe0486be2f6eba4b00c4a797d0d226c798af50f6ac2d6e",
-      "tree_impostor_sky_6_half.webp": "2b1bed338e74e0c1865ca4a0b75f16138f09d01a275dd157eadbdc74be59352d"
+      "tree_impostor_sky_6.webp": "e84fa1ad4cb9725204a27f5a0070a03cb77d691b175d4500b339ba9b495ee295",
+      "tree_impostor_sky_6_half.webp": "7d372983dd82adf897915979446a9c59b4e8957e4d3d5d3e79c2c69343230702"
     },
     "redo": "tools/foliage/bake_trees.py then pack_trees.py",
     "sun": [

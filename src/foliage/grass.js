@@ -1,6 +1,7 @@
 import * as T from "three";
 import { physical, waterTime } from "../materials/materials.js";
 import swardClumpGLSL from "../shaders/swardClump.glsl?raw";
+import leafFallGLSL from "../shaders/leafFall.glsl?raw";
 import grassBladeGLSL from "../shaders/grassBlade.vert.glsl?raw";
 import { ground } from "../world/grids.js";
 import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.js";
@@ -171,7 +172,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
       sways: near,
       defines: near ? { GRASS_NEAR: 1 } : null,
       uniforms,
-      vertex: grassGround.alpineVertex + grassVertex(options),
+      vertex: grassGround.alpineVertex + leafFallGLSL + grassVertex(options),
       transform: grassBladeGLSL + grassGround.alpineShadeAt("(modelMatrix*vec4(transformed,1.)).xz"),
       declarations: grassGround.sunBakeDeclarations + "varying vec3 vGrassColor;\nvarying float vGrassT;\nvarying vec2 vAlpineShade;\n",
       colorFragment: "diffuseColor.rgb=vGrassColor*mix(.30,1.08,smoothstep(0.,.85,vGrassT));",

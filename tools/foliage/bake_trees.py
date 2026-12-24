@@ -158,7 +158,8 @@ def orchard_material(kind, part):
     link = nt.links.new
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    col, nor = picture(nt, TEX / f"tree_{name}.webp"), picture(nt, TEX / f"tree_{name}_normal.webp", True)
+    sheet = name.replace("goldcherry_bark", "cherry_bark")  # one bark for all the cherry trees
+    col, nor = picture(nt, TEX / f"tree_{sheet}.webp"), picture(nt, TEX / f"tree_{sheet}_normal.webp", True)
     bump = nt.nodes.new("ShaderNodeNormalMap")
     bump.uv_map = "uv"
     # The page reads the pictures from their top row: their green points down the picture, Blender's up.
@@ -219,9 +220,9 @@ def orchard_material(kind, part):
 
 
 TEX = Path(opt("textures", str(HERE.parents[1] / "assets/textures")))
-YOUNG = dict(ash=(0.150, 0.130, 0.095), birch=(0.085, 0.048, 0.036), maple=(0.150, 0.105, 0.070), cherry=(0.165, 0.068, 0.044), apple=(0.135, 0.082, 0.055), willow=(0.230, 0.190, 0.060), pine=(0.170, 0.110, 0.055), beech=(0.110, 0.072, 0.052), spruce=(0.150, 0.085, 0.040), larch=(0.300, 0.190, 0.080))  # linear
+YOUNG = dict(goldcherry=(0.165, 0.068, 0.044), ash=(0.150, 0.130, 0.095), birch=(0.085, 0.048, 0.036), maple=(0.150, 0.105, 0.070), cherry=(0.165, 0.068, 0.044), apple=(0.135, 0.082, 0.055), willow=(0.230, 0.190, 0.060), pine=(0.170, 0.110, 0.055), beech=(0.110, 0.072, 0.052), spruce=(0.150, 0.085, 0.040), larch=(0.300, 0.190, 0.080))  # linear
 # Bark of the limbs: share of grey, then its colour. Bleached fruit trees, orange upper bark of the pine (as in bakedTrees.js).
-LIMB = dict(ash=(0.40, (1.25, 1.24, 1.18)), birch=(0.40, (0.62, 0.56, 0.50)), maple=(0.35, (1.10, 1.08, 1.04)), cherry=(0.55, (2.75, 2.78, 2.86)), apple=(0.55, (2.75, 2.78, 2.86)), willow=(0.30, (1.35, 1.32, 1.20)), pine=(0.55, (1.95, 1.55, 1.20)), beech=(0.30, (1.15, 1.15, 1.13)), spruce=(0.45, (1.15, 1.12, 1.05)), larch=(0.40, (1.20, 1.10, 1.00)))
+LIMB = dict(goldcherry=(0.55, (2.75, 2.78, 2.86)), ash=(0.40, (1.25, 1.24, 1.18)), birch=(0.40, (0.62, 0.56, 0.50)), maple=(0.35, (1.10, 1.08, 1.04)), cherry=(0.55, (2.75, 2.78, 2.86)), apple=(0.55, (2.75, 2.78, 2.86)), willow=(0.30, (1.35, 1.32, 1.20)), pine=(0.55, (1.95, 1.55, 1.20)), beech=(0.30, (1.15, 1.15, 1.13)), spruce=(0.45, (1.15, 1.12, 1.05)), larch=(0.40, (1.20, 1.10, 1.00)))
 
 
 def make(sp):
