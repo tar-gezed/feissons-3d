@@ -1,0 +1,38 @@
+// Row of houses 68, 69 and 24, « Montée de la Salette »: old house on the road with its annexe and terrace, cream house, white
+// house, pink block and porch « Tche Tonin », lean-to shed; white house on the garden side. IGN LiDAR HD for the roofs, Savoie PCRS
+// for their edges; panoramas Fz-Tvx, DYYMb4, avnBmJ, oBJWwz, 409ewN, -c2rDM, e720PZ and 38nlbr (October 2024) solved together
+// on the eaves and the terrace of the LiDAR; Oty_Qs and ESHjD5 for the north gable.
+
+/** Plan of the lane side: u towards the east from the line of the lane, t uphill, towards the north. */
+export const laneAt = (u, t) => [-103.47 + 0.9898 * u - 0.1425 * t, -53.95 - 0.1425 * u - 0.9898 * t];
+export const laneOf = (x, z) => [0.9898 * (x + 103.47) - 0.1425 * (z + 53.95), -0.1425 * (x + 103.47) - 0.9898 * (z + 53.95)];
+
+/** Outer face of the walls on the lane. */
+export const LANE = 0.15;
+/** Ends of the houses along the lane: old house, cream, white, pink block, porch. */
+export const ENDS = { south: -1.183, cream: 7.5, white: 16.56, pink: 22, porch: 24.9, north: 32.75 };
+/** Landings of the cream stair, slab in front of the door of 24. */
+export const LANDINGS = [74.08, 74.65], SLAB = 75.93;
+/** Porch: paving at the doors, raised floor on its plinth, foot of the cellar door. */
+export const COURT = 77.08, DECK = 77.72, RECESS = 76.08, BACK = 2.75;
+/** Walls of the raised floor: back of the recess, its corner on the lane. */
+export const PLINTH = [[2.3], [0.15, 28.95]];
+/** Paving, level along the back wall, falling to the lane, `TOE` being its lower edge. */
+export const TOE = -0.9, apron = (u) => (u > 2 ? COURT : COURT - 0.47 * (2 - u));
+
+const lane = (...points) => points.map((p) => laneAt(...p));
+
+export const saletteRowEdits = [
+  // Under the paving, the raised floor and the recess of the cellar door; paving behind the north gable.
+  { area: lane([-0.5, 24.95], [BACK, 24.95], [BACK, 27.1], [-0.5, 27.1]), level: (x, z) => apron(laneOf(x, z)[0]) - 0.2, feather: 0.3 },
+  { area: lane([-0.35, 27.2], [1.3, 27.2], [1.3, 28.0], [2.2, 28.0], [2.2, 28.85], [-0.35, 28.85]), level: () => RECESS, feather: 0.12 },
+  { area: lane([1.5, 27.2], [BACK, 27.2], [BACK, 27.8], [1.5, 27.8]), level: () => 76.6, feather: 0.05 },
+  { area: lane([0.3, 29.1], [BACK, 29.1], [BACK, 32.6], [0.3, 32.6]), level: () => 76.6, feather: 0.1 },
+  { area: lane([0.9, 32.95], [6, 32.95], [6, 34.4], [0.9, 34.4]), level: () => 77.6, feather: 0.4 },
+  // Vaulted passage of the pink block, old doorways of the house on the road.
+  { area: lane([-0.1, 22.3], [2.3, 22.3], [2.3, 24.25], [-0.1, 24.25]), level: () => 75.12, feather: 0.1 },
+  { area: lane([-0.3, 0.3], [0.5, 0.3], [0.5, 1.5], [-0.3, 1.5]), level: () => 70.75, feather: 0.15 },
+  { area: lane([-0.3, 4.1], [0.6, 4.1], [0.6, 5.3], [-0.3, 5.3]), level: () => 71.62, feather: 0.15 },
+  { area: lane([-0.3, 8.1], [0.5, 8.1], [0.5, 9.2], [-0.3, 9.2]), level: () => 72.25, feather: 0.15 },
+];
+export const saletteRowPatches = [["saletteRow", [-110, -88, -98, -50], 0.25]];

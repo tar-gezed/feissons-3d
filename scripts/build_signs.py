@@ -706,7 +706,14 @@ def _(pen):
         pen.text(0.22, y, words, "stencil", 0.088, "#d8cfc2", track=0.012, fit=0.39)
 
 
-for digits in ("2", "28", "146", "470"):
+@board("tcheTonin", 1.1, 0.2, 640)
+def _(pen):
+    """Name of the house cut in a plank over the porch."""
+    pen.grain("#8d6a48", 29, 0.18)
+    pen.text(0.55, 0.142, "TCHE TONIN", "stencil", 0.125, "#3a261a", track=0.02, fit=0.96)
+
+
+for digits in ("2", "16", "24", "28", "34", "146", "470"):
     board(f"number{digits}", 0.18, 0.14, 560)(lambda pen, digits=digits: number(pen, digits))
 
 

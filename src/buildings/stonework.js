@@ -364,19 +364,19 @@ const cutBy = (polygon, mx, mz, nx, nz) => polygon.flatMap((p, k) => {
 });
 
 /**
- * Flagstones of any shape laid flat inside an outline: every stone is a cell of the nearest of its scattered centres,
+ * Flagstones of any shape laid inside an outline, at one `level` or on a slope given as level(x, z): every stone is a cell of the nearest of its scattered centres,
  * its joint the ring between that cell and the stone. One skin, nothing laid over anything.
  */
 export function crazyPaving(outline, level, { size = 0.6, joint = 0.018, tones, mortar, material = "aged", seed = 1 }) {
-  const { batches } = getBuildingContext(), batch = batches[material] ?? batches.plaster, random = seedRandom(9100 + seed * 17), grout = color(mortar);
+  const { batches } = getBuildingContext(), batch = batches[material] ?? batches.plaster, random = seedRandom(9100 + seed * 17), grout = color(mortar), height = typeof level === "function" ? level : () => level;
   const xs = outline.map((p) => p[0]), zs = outline.map((p) => p[1]), x0 = Math.min(...xs) - size, z0 = Math.min(...zs) - size, columns = Math.ceil((Math.max(...xs) - x0) / size) + 2, rows = Math.ceil((Math.max(...zs) - z0) / size) + 2;
   const centres = Array.from({ length: columns * rows }, (_, k) => [x0 + ((k % columns) + 0.08 + 0.84 * random()) * size, z0 + (Math.floor(k / columns) + 0.08 + 0.84 * random()) * size]);
   const area = (polygon) => polygon.reduce((sum, p, k) => { const q = polygon[(k + 1) % polygon.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
-  const lay = (contour, holes, tone, turn) => {
+  const lay = (contour, holes, tone, turn, sunk = 0) => {
     const flat = [...contour, ...holes.flat()], c = Math.cos(turn), s = Math.sin(turn);
     for (const face of T.ShapeUtils.triangulateShape(contour.map((p) => new T.Vector2(...p)), holes.map((hole) => hole.map((p) => new T.Vector2(...p))))) {
       const [a, b, d] = face.map((k) => flat[k]), up = (b[1] - a[1]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[1] - a[1]) > 0, order = up ? [a, b, d] : [a, d, b];
-      batch.tri(...order.map(([x, z]) => [x, level, z]), tone, order.map(([x, z]) => [(x * c - z * s) * 0.44 + turn, (x * s + z * c) * 0.44]));
+      batch.tri(...order.map(([x, z]) => [x, height(x, z) - sunk, z]), tone, order.map(([x, z]) => [(x * c - z * s) * 0.44 + turn, (x * s + z * c) * 0.44]));
     }
   };
   centres.forEach(([x, z], k) => {
@@ -394,7 +394,9 @@ export function crazyPaving(outline, level, { size = 0.6, joint = 0.018, tones, 
     if (slab.length < 3 || Math.abs(area(slab)) < 0.004) return;
     const tone = color(tones[Math.floor(random() * tones.length)]).multiplyScalar(0.9 + 0.2 * random());
     lay(slab, [], tone, random() * 6);
+    // Along the edge the mortar is a bed a little lower, for lack of a ring.
     if (whole) lay(cell, [stone], grout, 0);
+    else lay(within(cell), [], grout, 0, 0.012);
   });
 }
 

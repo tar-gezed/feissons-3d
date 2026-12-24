@@ -14,6 +14,7 @@ import { presbyteryEdits, presbyteryPatches } from "./presbytery.js";
 import { roadChaletEdits, roadChaletPatches } from "./roadChalet.js";
 import { basinHouseEdits, basinHousePatches } from "./basinHouse.js";
 import { barnRowEdits, barnRowPatches } from "./barnRow.js";
+import { saletteRowEdits, saletteRowPatches } from "./saletteRow.js";
 import { laneHouseEdits, laneHousePatches } from "./laneHouses.js";
 import { churchYardEdits, churchYardPatches } from "./churchYard.js";
 import { villageCornerEdits, villageCornerPatches } from "./villageCorner.js";
@@ -327,6 +328,7 @@ export const terrainEdits = [
   ...basinHouseEdits,
   ...laneHouseEdits,
   ...barnRowEdits,
+  ...saletteRowEdits,
   ...roadFountainEdits,
   ...terraceHouseEdits,
   // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
@@ -461,6 +463,7 @@ export const finePatches = [
   ...basinHousePatches,
   ...laneHousePatches,
   ...barnRowPatches,
+  ...saletteRowPatches,
   ...evenGroundPatches,
   ...churchYardPatches,
   ...presbyteryPatches,

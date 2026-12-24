@@ -133,6 +133,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000334738925"){landmarks.addBasinHouse();landmarks.addBasinTerraces();continue;}
     if(fid==="BATIMENT0000000216586898"){landmarks.addRowHouse();landmarks.addRowLane();landmarks.addRowYard();landmarks.addGableHouse();landmarks.addGableLane();continue;}
     if(fid==="BATIMENT0000000216586899")continue; // lane strip of 18
+    if(fid==="BATIMENT0000000216586879"){landmarks.addSaletteRoofs();landmarks.addSaletteLane();landmarks.addSaletteRoad();landmarks.addToninHouse();continue;}
+    if(fid==="BATIMENT0000000216586877"||fid==="BATIMENT0000000216586878")continue; // porch and shed of the same row
     if(fid==="BATIMENT0000000216583852"){landmarks.addOldBarn();landmarks.addBoardAnnexe();landmarks.addBarnTerrace();continue;}
     if(fid==="BATIMENT0000000216586900"){landmarks.addLongHouse();landmarks.addLongGalleries();continue;}
     if(fid==="BATIMENT0000000216583903"){landmarks.addVillageCorner();continue;}
@@ -256,10 +258,10 @@ export async function addBuildings(ctx = null, list = null) {
         const openBarn142=j===0&&street?.number===142&&i===1;
         // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
         const garage114=j===0&&street?.number===114&&(i===4||i===5);
-        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0||street?.number===68&&(i===2||i===3))||terrace120;
+        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0)||terrace120;
         const annexPorch=j===0&&street?.number===34&&i===6;
         const logShed=j===0&&street?.number===155&&(i===4||i===5);
-        const openBayBuilding=j===0&&street&&[34,42,47,68,98,114,122,142,155].includes(street.number);
+        const openBayBuilding=j===0&&street&&[34,42,47,98,114,122,142,155].includes(street.number);
         const terraceArch=street?.number===29&&i===28;
         const arches=j!==0?[]:terraceArch?[[e.len*.57,.71,60.27,.65]]:[];
         const stoneArch=arches.length>0;
@@ -271,7 +273,7 @@ export async function addBuildings(ctx = null, list = null) {
           (center+radius*Math.cos(k*Math.PI/14))/e.len));
         const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
           [(center-radius)/e.len,(center+radius)/e.len]):openGarage?[[100.51,102.58],[106.24,109.18]].map(
-          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===68?(i===2?[[.377,.995]]:[[.03,.97]]):street?.number===38?[[.214,.925]]:terrace120?[[0,1]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?(i===5?[[.5696,1]]:[[0,1]]):[];
+          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===38?[[.214,.925]]:terrace120?[[0,1]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?(i===5?[[.5696,1]]:[[0,1]]):[];
         const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
         const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
         const isOpen=(t)=>ranges.some(([a,b])=>t>=a-.0001&&t<=b+.0001);

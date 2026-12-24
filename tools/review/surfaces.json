@@ -543,6 +543,11 @@
     {"kind": "concrete", "final": true, "note": "18: court of the lane side (vZoXp2)", "points": [[-99.92, -42.75], [-98.21, -43.31], [-96.47, -37.99], [-97.89, -37.52]]},
     {"kind": "concrete", "final": true, "note": "Paved terrace between barn 29 and 149 (PCRS)", "points": [[-56.77, -11.93], [-51.67, -13.38], [-50.47, -9.2], [-55.57, -7.74]]},
     {"kind": "soil", "final": true, "note": "Bare ground under the deck of the annexe of 29", "points": [[-58.05, 5.76], [-52.71, 3.03], [-51.89, 4.63], [-57.23, 7.37]]},
-    {"kind": "grass", "final": true, "note": "Garden of 29 up to the foot of the barn (PCRS)", "points": [[-66.9, 0.6], [-60.3, -1.7], [-57.0, 4.8], [-58, 9], [-67, 8.4], [-67.6, 3]]}
+    {"kind": "grass", "final": true, "note": "Garden of 29 up to the foot of the barn (PCRS)", "points": [[-66.9, 0.6], [-60.3, -1.7], [-57.0, 4.8], [-58, 9], [-67, 8.4], [-67.6, 3]]},
+    {"kind": "asphalt", "final": true, "note": "lane at the foot of 68 and 69, up to their walls (panoramas avnBmJ to -c2rDM)", "points": [[-104.71, -52.76], [-103.13, -52.99], [-106.82, -78.62], [-108.01, -78.45], [-109.16, -86.47], [-109.76, -86.39]]},
+    {"kind": "concrete", "final": true, "note": "paving and raised floor of the porch of 68", "points": [[-108.01, -78.45], [-104.25, -79.0], [-105.54, -88.0], [-108.41, -87.59], [-108.73, -83.5]]},
+    {"kind": "concrete", "final": true, "note": "foot of the road front, annexe and terrace of 69", "points": [[-103.6, -52.0], [-90.8, -52.0], [-90.8, -57.6], [-103.6, -57.6]]},
+    {"kind": "concrete", "final": true, "note": "vaulted passage of 68", "points": [[-107.02, -75.77], [-104.05, -76.2], [-104.39, -78.57], [-107.36, -78.14]]},
+    {"kind": "gravel", "final": true, "note": "path from the gate to the north gable of 68", "points": [[-108.82, -86.92], [-104.81, -87.1], [-103.25, -87.52], [-103.48, -89.11], [-108.78, -88.04]]}
   ]
 }

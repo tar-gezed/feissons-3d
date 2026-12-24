@@ -47,9 +47,7 @@ export function addMainRoadEdges(ctx = null) {
     {style:"concrete",height:.16,depth:.25,side:1,
      line:[[11.8,-.72],[15.4,-.63],[19.0,-.55],[21.6,-.42]],rail:"wire"},
     {rail:"wood",height:.58,side:-1,
-     line:[[-153.9,-76.6],[-150.9,-75.2],[-148.1,-73.1],[-145.2,-70.3],[-142.7,-67.5]]},
-    {style:"stone",height:.36,depth:.29,side:1,
-     line:[[-108.1,-79.7],[-108.3,-82.0],[-108.5,-84.1]]}
+     line:[[-153.9,-76.6],[-150.9,-75.2],[-148.1,-73.1],[-145.2,-70.3],[-142.7,-67.5]]}
   ];
   const palette={
     concrete:["aged",0xaeada6,0xb6b5ad],
