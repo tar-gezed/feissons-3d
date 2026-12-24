@@ -13,7 +13,6 @@ export const DRAINS = {
   churchTrough: [[247.95, 62.45]],
   couventFountain: [[-45.5, -53.36]],
   washHouse: [[-71.26, 22.65]],
-  schoolBay: [[-37.2, 9.75]],
   gardenCorner: [[112.83, -0.43]],
 };
 
@@ -23,5 +22,5 @@ export const ROUND_COVERS = [
   [-155.18, 189.82, "brown"], [-46.6, 294.88, "brown"], [-102.42, -50.82, "rust"],
 ];
 // Centre, side, direction in degrees (from east towards south).
-export const GULLIES = [[-141.11, 226.85, 0.5, -27], [86.06, -28.26, 0.5, 33]];
+export const GULLIES = [[-141.11, 226.85, 0.5, -27], [86.06, -28.26, 0.5, 33], [-37.2, 9.75, 0.48, 0]];
 export const SQUARE_COVERS = [[80.07, 129.02, 0.47, 39]];

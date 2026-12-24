@@ -69,6 +69,5 @@ export function addCarPark(ctx = null) {
     const l = Math.hypot(bx - ax, bz - az), n = [(-(bz - az) / l) * 0.05, ((bx - ax) / l) * 0.05];
     groundPolygon([[ax + n[0], az + n[1]], [bx + n[0], bz + n[1]], [bx - n[0], bz - n[1]], [ax - n[0], az - n[1]]], batches.paint, color(0xb9b8b1), 0.012);
   }
-  groundPolygon(Array.from({ length: 14 }, (_, i) => [-43.7 + 0.34 * Math.cos(i * 0.4488), 41.7 + 0.34 * Math.sin(i * 0.4488)]), batches.iron, color(0x4a4b4a), 0.012);
   barRail([-51.1, 52.72, 38.0], [-48.45, 52.62, 36.35]);
 }

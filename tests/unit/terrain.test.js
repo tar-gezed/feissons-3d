@@ -1,6 +1,7 @@
+import fs from "node:fs";
 import * as T from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { terrainGrids } from "../../src/world/grids.js";
+import { detailAreas, terrainGrids } from "../../src/world/grids.js";
 import {
   addRoadsideTerrainStage2,
   buildStage1TerrainJobs,
@@ -203,5 +204,15 @@ describe("addRoadsideTerrainStage2 WeakMap single-flight & retry guard", () => {
     expect(pool.runTerrain).toHaveBeenCalledTimes(2);
     expect(landscape.children).not.toContain(swappableMesh);
     expect(landscape.children).toHaveLength(4);
+  });
+});
+
+describe("detail areas of the terrain", () => {
+  it("stop on lines of the 5 m mesh of the core, or the sky shows through a slit along their edge", () => {
+    const { terrain } = JSON.parse(fs.readFileSync(new URL("../../assets/data/metadata.json", import.meta.url), "utf8"));
+    const [x0, z0] = terrain.core.box;
+    for (const key of detailAreas) {
+      terrain[key].box.forEach((v, k) => expect((v - (k % 2 ? z0 : x0)) % 5, `${key} ${v}`).toBe(0));
+    }
   });
 });

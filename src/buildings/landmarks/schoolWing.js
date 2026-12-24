@@ -6,9 +6,8 @@ import { getBuildingContext } from "../context.js";
 import { BAY_WALL } from "../../world/carPark.js";
 import { pierceWall } from "../openings.js";
 import { flag } from "./townHall.js";
-import { beam, box, facadePanel, fixtureBox, groundPolygon, polygonSurface, roofSurface, segment } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, polygonSurface, roofSurface, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { DRAINS } from "../../world/roadIron.js";
 
 const DECK = 55.5, LARCH = 0xd48e60, WEATHERED = 0x9c9385, GALVANISED = 0xb4babb, CONCRETE = 0xcac7bd;
 /** Valley edge of the terrace, from the school to the east corner. */
@@ -107,9 +106,8 @@ function terrace(hall, foot, front) {
   return e;
 }
 
-/** Bay reserved beside the school: pickets on its walls, wheelchair painted on the asphalt, no-parking sign, drain. */
+/** Bay reserved beside the school: pickets on its walls, wheelchair painted on the asphalt, no-parking sign. */
 function reservedBay() {
-  const { batches } = getBuildingContext();
   for (let i = 1; i < BAY_WALL.length; i++) {
     const [a, b] = [BAY_WALL[i - 1], BAY_WALL[i]], e = segment(a, b, -1), d = -0.16, n = Math.round(e.len / 0.17);
     const top = (u) => mix(a[2], b[2], u / e.len);
@@ -125,8 +123,6 @@ function reservedBay() {
   signBoard("saufPmr", post, u, y - 0.36, 0.3, { rear: 0x8f9596 });
   // Wheelchair, painted flat; the driver reads it from the street.
   paintedWheelchair([-39.75, 11.55], 0.86, 0.5);
-  const [gx, gz] = DRAINS.schoolBay[0], g = 0.24;
-  groundPolygon([[gx - g, gz - g], [gx + g, gz - g], [gx + g, gz + g], [gx - g, gz + g]], batches.iron, color(0x4c4d4c), 0.012);
 }
 
 export function addSchoolWing(roof, hall) {
