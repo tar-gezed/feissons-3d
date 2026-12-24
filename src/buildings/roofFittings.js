@@ -5,11 +5,13 @@ import { getBuildingContext } from "./context.js";
 import { ball, beam, box, chimneyHead, object, topTri } from "./primitives.js";
 
 /** Window lying in a roof: raised frame and pane, sides along the slope. `at(u, v)`: plan, `height(u, v)`: roof. */
-export function roofWindow(at, u, v, height, along = 0.78, down = 1, pane = 0x4d5f6d) {
+export function roofWindow(at, u, v, height, along = 0.78, down = 1, pane = 0x2c363d) {
   const p = (du, dv, lift) => { const [x, z] = at(u + du, v + dv); return [x, height(u + du, v + dv) + lift, z]; }, [a, b] = [along / 2, down / 2], c = [[-a, -b], [a, -b], [a, b], [-a, b]];
   for (let k = 0; k < 4; k++) beam("paint", p(...c[k], 0.05), p(...c[(k + 1) % 4], 0.05), 0.09, 0x5d6468);
   const q = c.map(([du, dv]) => p(du, dv, 0.08)), { batches } = getBuildingContext();
-  for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) topTri(batches.glass, q[i], q[j], q[k], color(pane));
+  // Coordinates past 1: a roof window has no net curtains (materials.js, roomFragment).
+  const uv = [[2, 2], [3, 2], [3, 3], [2, 3]];
+  for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) topTri(batches.glass, q[i], q[j], q[k], color(pane), [uv[i], uv[j], uv[k]]);
 }
 
 /** Rendered chimney from `foot`, inside the roof, to `top`, the top of its slab. */

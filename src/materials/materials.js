@@ -699,6 +699,7 @@ const roughGlint = "reflectedLight.directSpecular*=mix(1.,.22,smoothstep(.35,.75
 const neutralUnderside = (share) => `vec3 bSky=reflectedLight.indirectDiffuse/max(material.diffuseColor,vec3(1e-3));
 bSky=mix(bSky,vec3(dot(bSky,vec3(.2126,.7152,.0722)))*vec3(1.05,1.,.94)*${share},bDown);
 reflectedLight.indirectDiffuse=bSky*material.diffuseColor;
+reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,vec3(dot(reflectedLight.indirectSpecular,vec3(.2126,.7152,.0722)))*${share},bDown);
 `;
 // The profiles without ground layers have no baked bounce: their walls keep the light of the environment as it is.
 const plainUnderside = `float bDown=smoothstep(-.3,-.8,inverseTransformDirection(normal,viewMatrix).y);
@@ -710,10 +711,7 @@ const plainUnderside = `float bDown=smoothstep(-.3,-.8,inverseTransformDirection
 // here again.
 const wallShade = `reflectedLight.indirectDiffuse*=mix(vec3(.60,.70,.86),vec3(1.),smoothstep(.15,.85,abs(bN.y)));
 `;
-const surfaceBounce = roughGlint + `
-#ifdef SURFACE_DETAIL
-reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
-#endif
+const shadeLight = `
 #if NUM_DIR_LIGHTS > 0
 vec3 bN=inverseTransformDirection(normal,viewMatrix);
 // The baked bounce below already holds the light of the meadow.
@@ -725,6 +723,14 @@ bBounce*=.45+.55*vColor.a;
 #endif
 reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*directionalLights[0].color*bBounce*(.62-.42*bN.y);
 #endif`;
+const surfaceBounce = roughGlint + `
+#ifdef SURFACE_DETAIL
+reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
+#endif` + shadeLight;
+// Paint and iron have no texture but stand on the same walls: the same light in the shade, the same grey undersides.
+const paintedSurface = () => (quality.groundLayers
+  ? { key: "painted surface", uniforms: { ...bounceUniforms }, declarations: bounceGLSL, lightsEnd: shadeLight }
+  : { key: "plain surface", lightsEnd: plainUnderside });
 function surfaceDetail(kind) {
   if (!quality.groundLayers) return { key: "plain surface", lightsEnd: plainUnderside };
   return {
@@ -793,7 +799,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       shadowSide: T.DoubleSide,
     }, surfaceDetail(kind));
   const solid = (base, roughness = 0.8, metalness = 0) =>
-    physical({ color: base, roughness, metalness, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide });
+    physical({ color: base, roughness, metalness, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, paintedSurface());
   const detailUniform = { uGroundDetail: { value: groundDetail } };
   const detailSampler = "uniform sampler2D uGroundDetail;";
   const isFastTerrain = quality.terrainShaderMode === "fast";

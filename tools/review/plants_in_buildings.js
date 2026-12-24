@@ -4,7 +4,7 @@
 //   crown  the share of the core of the crown (half its radius) that a roof cuts
 (() => {
   const WIDTH = [0.48, 0.41, 0.56, 0.66, 0.5, 0.86, 0.68, 0.44, 0.5, 1.02, 0.8, 0.92, 0.896, 0.946, 0.966, 0.979], BUSH = 9; // foliage/forestLayout.js
-  const BOX = 420, cells = new Map(), v = new alpine.THREE.Vector3(), green = /hedge|leaf|foliage|grass|fog|water/i;
+  const BOX = 420, cells = new Map(), v = new alpine.THREE.Vector3(), green = /hedge|leaf|foliage|grass|fog|painted|water/i;
   alpine.scene.traverse((o) => {
     const g = o.geometry, name = o.material?.name || o.material?.customProgramCacheKey?.() || "";
     if (!o.isMesh || o.isInstancedMesh || !g?.index || !g.attributes.color || !g.attributes.position || !o.castShadow || green.test(name)) return;

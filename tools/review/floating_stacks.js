@@ -2,7 +2,7 @@
 // Returns, by piece, how far the highest of its lower corners is above the roof and where.
 (() => {
   const cells = new Map(), boxes = [], v = new alpine.THREE.Vector3();
-  const covering = /zinc|slate|tiles|sheet|shingles/i, solid = /plaster|aged|limed|masonry|block|dressed|stone|fog/i;
+  const covering = /zinc|slate|tiles|sheet|shingles/i, solid = /plaster|aged|limed|masonry|block|dressed|stone|painted/i;
   alpine.scene.traverse((o) => {
     const g = o.geometry;
     if (!o.isMesh || o.isInstancedMesh || !g?.index || !g.attributes.color || !g.attributes.position || !o.castShadow) return;

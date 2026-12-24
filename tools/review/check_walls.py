@@ -57,7 +57,7 @@ def report(without, with_shade, near=None) -> bool:
         if "hedge" not in name:
             found["pieces through a roof"].append((1, f"{name}, {out:.2f} m out, at {x:.0f},{y:.0f},{z:.0f}"))
     for name, _count, gap, x, y, z in lifted:
-        if name != "alpine-fog":
+        if not name.startswith("painted"):
             found["stacks above their roof"].append((1, f"{name}, {gap:.2f} m, at {x:.0f},{y:.0f},{z:.0f}"))
     for name, _count, gap, x, y, z, *_ in blind:
         if name in WALLS:
