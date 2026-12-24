@@ -14,7 +14,7 @@ Feissons-3D is a modular ES module + Vite web application built on **Three.js `0
 | `src/foliage/` | Trees path-traced offline (`bakedTrees.js`): models close by, impostors beyond, on every profile; their placement (`forestLayout.js`, `gardenShrubs.js`, `surveyedCanopy.js`), the grass (`grass.js`) and the flowers (`flowers.js`; where each one stands: `buildings/planting.js`) |
 | `src/materials/` | Procedural/baked PBR material setup (`materials.js`), tangent-space normal/roughness/albedo WebP bindings, and Fresnel `glass` |
 | `src/shaders/` | Custom GLSL vertex/fragment shaders and shader chunks (`terrainDecl.glsl`, `terrainFrag.glsl`, `terrainFar.glsl`, `skyHorizon.glsl`, `sky.vert.glsl`, `sky.frag.glsl`, `haze.glsl`, `asphalt.glsl`, `gtao.frag.glsl`, `aoBlur.frag.glsl`, `post*.glsl`) |
-| `src/workers/` | Web Worker pool (`workerPool.js`), `terrainWorker.js`, and `forestWorker.js` for non-blocking binary parsing |
+| `src/workers/` | Web Worker pool (`workerPool.js`), `terrainWorker.js`, `forestWorker.js`, and the short-lived `plantWorker.js` (tree and flower models) for non-blocking binary parsing |
 | `src/ui/` | Loading progress UI (`loading.js`: `#loading` ridge SVG, altimeter, steps/quips), `#chrome` HUD (`chrome.js`), and `#credits` dialog (`credits.js`) |
 | `assets/` | Single source of truth data: `.bin.gz` terrain chunks (`assets/terrain/`), `buildings.bin.gz` / `roofs.bin.gz` / `trees.bin.gz` / `tree-canopy.bin.gz` / `metadata.json` (`assets/data/`), and `.webp` surface textures (`assets/textures/`) |
 | `scripts/` | Offline Python asset baking, `.bin.gz` packing, SHA-256 `assetHashes` generation, roof reconstruction, and size/wire audit tools (`build_assets.py`) |

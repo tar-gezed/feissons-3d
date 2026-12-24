@@ -1,8 +1,8 @@
 import * as T from "three";
 import { quality } from "../core/quality.js";
 import { physical, waterTime } from "../materials/materials.js";
-import { assetUrl, fetchArrayBuffer } from "../world/grids.js";
 import { loadCard } from "./foliageCards.js";
+import { plantGeometry } from "./plantLoader.js";
 
 // The flowers of the village (buildings/planting.js): geraniums of the balconies, chrysanthemums of the graves, dahlias,
 // zinnias, hollyhocks, asters, heather. Real petals, modelled in tools/foliage/flower_models.py, at every distance:
@@ -68,50 +68,20 @@ const lightsEnd = `{
   reflectedLight.indirectSpecular*=fSky*fSky;
 }`;
 
-/**
- * Columns stored one after the other, as the steps from one value to the next (steps() of pack_flowers.py): each one
- * starts from zero and wraps round with its type. `stride`: values kept per vertex; Direct3D has no format for three
- * small integers and would convert them again.
- */
-function readSteps(Type, buffer, at, count, size, stride = size) {
-  const from = new Type(buffer.slice(at, at + count * size * Type.BYTES_PER_ELEMENT)), to = new Type(count * stride);
-  for (let c = 0, i = 0; c < size; c++) for (let k = c, last = 0; k < to.length; k += stride) to[k] = last += from[i++];
-  return to;
-}
+const flowerGeometries = ({ levels }) =>
+  Object.fromEntries(Object.entries(levels).map(([level, { attributes, index }]) => [level, plantGeometry(new T.BufferGeometry(), attributes, index)]));
 
-function readModels(buffer, levels) {
-  const length = new DataView(buffer).getUint32(0, true), base = 4 + length;
-  const { models } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
-  return models.map((model) => {
-    const geometries = {};
-    for (const level of levels) {
-      const m = model[level], g = new T.BufferGeometry();
-      const add = (name, Type, size, stride = size) => g.setAttribute(name, new T.BufferAttribute(readSteps(Type, buffer, base + m[name], m.vertices, size, stride), stride, true));
-      add("position", Int16Array, 3, 4);
-      add("normal", Int8Array, 3, 4);
-      add("uv", Uint16Array, 2);
-      add("light", Uint8Array, 4);
-      add("trait", Uint8Array, 4);
-      g.setIndex(new T.BufferAttribute(readSteps(Uint16Array, buffer, base + m.index, m.indices, 1), 1));
-      g.boundingSphere = new T.Sphere(new T.Vector3(), Infinity);
-      geometries[level] = g;
-    }
-    return { ...model, geometries };
-  });
-}
-
-export async function loadFlowers({ anisotropy, renderer }) {
+export async function loadFlowers({ anisotropy, renderer, plantModels }) {
   const { near, half = false } = quality.flowers, suffix = half ? "_half" : "";
   const [far, close, map, normalMap] = await Promise.all([
-    fetchArrayBuffer(assetUrl("assets/data/flower-models.bin.gz")),
-    near ? fetchArrayBuffer(assetUrl("assets/data/flower-models-near.bin.gz")) : null,
+    plantModels.flowers,
+    plantModels.fullFlowers,
     loadCard(`assets/textures/flowers${suffix}.webp`, T.SRGBColorSpace, anisotropy(4)),
     loadCard(`assets/textures/flowers_normal${suffix}.webp`, T.NoColorSpace, anisotropy(2)),
   ]);
   renderer.initTexture(map);
   renderer.initTexture(normalMap);
-  const models = readModels(far, ["mid", "far"]);
-  if (close) readModels(close, ["near"]).forEach((model, k) => (models[k].geometries.near = model.geometries.near));
+  const models = far.map((model, k) => ({ ...model.traits, geometries: { ...flowerGeometries(model), ...(close && flowerGeometries(close[k])) } }));
   const material = (wind) => (model) =>
     physical(
       { map, normalMap, normalScale: new T.Vector2(0.6, 0.6), roughness: 0.62, alphaTest: 0.5, side: T.DoubleSide },

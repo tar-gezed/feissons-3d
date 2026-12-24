@@ -1,13 +1,12 @@
-import { loadImage } from "../world/fetchBinary.js";
 import { foliageDither } from "../foliage/dither.js";
 import * as T from "three";
 import { mix, smooth, seedRandom } from "../core/utils.js";
 import { WEAR } from "./wear.js";
 import { quality } from "../core/quality.js";
 import { foliageCard } from "../foliage/foliageCards.js";
-import { groundLayersUniform } from "../core/textureArray.js";
+import { groundLayersUniform, loadDecodedTexture } from "../core/textureArray.js";
 import { patchShaderSource } from "../core/threeCompat.js";
-import { assetUrl, sunDirection } from "../world/grids.js";
+import { sunDirection } from "../world/grids.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
@@ -150,30 +149,20 @@ const ALBEDO_TYPES = [
   "sandstone",
 ];
 
-async function loadDecodedTexture(url) {
-  const img = await loadImage(url);
-  const tex = new T.Texture(img);
-  tex.needsUpdate = true;
-  return tex;
-}
-
 async function loadMaterialTextures(type, anisotropy, renderer = null) {
   const [albedo, normal, roughness] = await Promise.all([
-    loadDecodedTexture(assetUrl(`assets/textures/${type}_albedo.webp`)),
-    loadDecodedTexture(assetUrl(`assets/textures/${type}_normal.webp`)),
-    loadDecodedTexture(assetUrl(`assets/textures/${type}_roughness.webp`)),
+    loadDecodedTexture(`assets/textures/${type}_albedo.webp`),
+    loadDecodedTexture(`assets/textures/${type}_normal.webp`),
+    loadDecodedTexture(`assets/textures/${type}_roughness.webp`),
   ]);
-  albedo.flipY = true;
   albedo.wrapS = albedo.wrapT = T.RepeatWrapping;
   albedo.colorSpace = T.SRGBColorSpace;
   albedo.anisotropy = anisotropy(8);
 
-  normal.flipY = true;
   normal.wrapS = normal.wrapT = T.RepeatWrapping;
   normal.colorSpace = T.NoColorSpace;
   normal.anisotropy = anisotropy(8);
 
-  roughness.flipY = true;
   roughness.wrapS = roughness.wrapT = T.RepeatWrapping;
   roughness.colorSpace = T.NoColorSpace;
   roughness.anisotropy = anisotropy(4);

@@ -3,7 +3,8 @@ import * as T from "three";
 import { foliageCard, orchardMaps } from "./foliageCards.js";
 import { loadTextureArray } from "../core/textureArray.js";
 import { lambert } from "../materials/materials.js";
-import { assetUrl, fetchArrayBuffer, sunDirection, terrainGrids } from "../world/grids.js";
+import { sunDirection, terrainGrids } from "../world/grids.js";
+import { plantGeometry } from "./plantLoader.js";
 import { INSTANCE_BYTES, SPECIES_STEP, TREE_SPECIES, TREE_TILE } from "./forestLayout.js";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
@@ -45,121 +46,18 @@ const BARK_REPEAT = 16;
 const WOOD_MAX = 0.06;
 // Wood that covers less than this share of a pixel is not drawn; from there to twice as much it fades in.
 const WOOD_LOST = 0.07;
-const UNIT = 1.25 / 32767; // positions of the models: heights of the tree in one step
 
-// Columns stored one after the other, as the steps from one value to the next (steps() of pack_trees.py). The sums wrap round.
-function readSteps(Type, buffer, at, count, size) {
-  const from = new Type(buffer.slice(at, at + count * size * Type.BYTES_PER_ELEMENT));
-  const to = new Type(count * size);
-  for (let c = 0, i = 0; c < size; c++) for (let k = c, last = 0; k < to.length; k += size) to[k] = last += from[i++];
-  return to;
-}
-
-// Smooth normals of a grown tree, not worth their download: the mean of the faces around each vertex. `round`: share of the
-// roundness of the crown in the normals of its sprays, as in blades() of orchard_models.py.
-function surfaceNormals(position, index, color, round = 0) {
-  const sum = new Float32Array(position.length);
-  for (let i = 0; i < index.length; i += 3) {
-    const a = index[i] * 3,
-      b = index[i + 1] * 3,
-      c = index[i + 2] * 3;
-    const ux = position[b] - position[a],
-      uy = position[b + 1] - position[a + 1],
-      uz = position[b + 2] - position[a + 2];
-    const vx = position[c] - position[a],
-      vy = position[c + 1] - position[a + 1],
-      vz = position[c + 2] - position[a + 2];
-    const x = uy * vz - uz * vy,
-      y = uz * vx - ux * vz,
-      z = ux * vy - uy * vx;
-    for (const k of [a, b, c]) {
-      sum[k] += x;
-      sum[k + 1] += y;
-      sum[k + 2] += z;
-    }
-  }
-  // The rings of the thick wood end where they start, on a second vertex: one normal for both, or the bark shows a seam.
-  for (let k = 15; k < position.length; k += 3) {
-    for (let s = 15; s <= 42 && s <= k; s += 3) {
-      const j = k - s;
-      if (position[k] !== position[j] || position[k + 1] !== position[j + 1] || position[k + 2] !== position[j + 2]) continue;
-      for (let c = 0; c < 3; c++) sum[k + c] = sum[j + c] += sum[k + c];
-      break;
-    }
-  }
-  const normal = new Int8Array(position.length);
-  for (let k = 0; k < normal.length; k += 3) {
-    const long = Math.hypot(sum[k], sum[k + 1], sum[k + 2]);
-    // A vertex whose faces have no area still needs a direction.
-    if (!long) normal[k + 1] = 127;
-    else if (round && color[(k / 3) * 4 + 2] < 230) {
-      const out = [position[k] * UNIT, (position[k + 1] * UNIT - 0.45) * 0.8, position[k + 2] * UNIT];
-      const far = Math.hypot(...out) || 1;
-      const own = ((sum[k] * out[0] + sum[k + 1] * out[1] + sum[k + 2] * out[2] < 0 ? -1 : 1) * (1 - round)) / long;
-      const n = out.map((v, c) => sum[k + c] * own + (v / far) * round);
-      const size = Math.hypot(...n) || 1;
-      for (let c = 0; c < 3; c++) normal[k + c] = Math.round((n[c] * 127) / size);
-    } else for (let c = 0; c < 3; c++) normal[k + c] = Math.round((sum[k + c] * 127) / long);
-  }
-  return normal;
-}
-
-// Puts the leaves first, then the wood from the thickest to the thinnest, so that a draw can stop before the twigs that
-// cover next to nothing of a pixel. Returns, for each stored radius (a byte), the indices to draw to keep the wood from it up.
-function sortWood(index, color, wood) {
-  const count = new Uint32Array(258);
-  const classOf = (i) => {
-    const a = index[i];
-    return color[a * 4 + 2] < 230 ? 0 : 256 - (Math.max(wood[a], wood[index[i + 1]], wood[index[i + 2]]) & 252);
-  };
-  for (let i = 0; i < index.length; i += 3) count[classOf(i) + 1] += 3;
-  for (let c = 0; c < 257; c++) count[c + 1] += count[c];
-  const ends = count.slice(1), from = index.slice();
-  const keys = new Uint16Array(index.length / 3);
-  for (let i = 0; i < index.length; i += 3) keys[i / 3] = classOf(i);
-  for (let i = 0; i < from.length; i += 3) {
-    const to = count[keys[i / 3]];
-    count[keys[i / 3]] += 3;
-    index[to] = from[i];
-    index[to + 1] = from[i + 1];
-    index[to + 2] = from[i + 2];
-  }
-  return (radius) => ends[256 - (radius & 252)];
-}
-
-// tree-models*.bin (tools/foliage/model_files.py): a JSON header (offsets, counts) and the vertex data of every model and level.
-function readModels(buffer, levels) {
-  const length = new DataView(buffer).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
-  const base = 4 + length;
-  return head.species.map((species) =>
+// The models as read by the worker (plantModels.js), one geometry per level.
+const treeGeometries = (models) =>
+  models.map(({ traits, levels }) =>
     Object.fromEntries(
-      levels.map((level) => {
-        const m = species[level];
-        const g = new T.InstancedBufferGeometry();
-        const attribute = (Type, at, count, size) =>
-          new T.BufferAttribute(readSteps(Type, buffer, base + at, count, size), size, true);
-        g.setAttribute("position", attribute(Int16Array, m.position, m.vertices, 3));
-        g.setAttribute("uv", attribute(Uint16Array, m.uv, m.vertices, 2));
-        g.setAttribute("color", attribute(Uint8Array, m.color, m.vertices, m.wide ? 4 : 3));
-        if (m.wide) g.setAttribute("treeWood", attribute(Uint8Array, m.wood, m.vertices, 1));
-        const index = attribute(m.wide ? Uint32Array : Uint16Array, m.index, m.indices, 1);
-        index.normalized = false;
-        g.setAttribute(
-          "normal",
-          m.wide
-            ? new T.BufferAttribute(surfaceNormals(g.attributes.position.array, index.array, g.attributes.color.array, species.round), 3, true)
-            : attribute(Int8Array, m.normal, m.vertices, 3)
-        );
-        g.setIndex(index);
-        if (m.wide) g.userData.wood = sortWood(index.array, g.attributes.color.array, g.attributes.treeWood.array);
-        g.boundingSphere = new T.Sphere(new T.Vector3(), Infinity);
-        g.userData.unit = head.scale;
+      Object.entries(levels).map(([level, { attributes, index, wood }]) => {
+        const g = plantGeometry(new T.InstancedBufferGeometry(), attributes, index);
+        Object.assign(g.userData, traits, { wood });
         return [level, g];
       })
     )
   );
-}
 
 function instanceAttributes(geometry, place, traits, usage = T.StaticDrawUsage) {
   const a = new T.InstancedBufferAttribute(place, 4);
@@ -218,7 +116,7 @@ function createSelection(models, level, makeMesh) {
       list.geometry.instanceCount = list.count;
       if (model.userData.wood && list.count) {
         const thinnest = Math.sqrt((list.near * pixel * WOOD_LOST) / WOOD_MAX) * 255;
-        list.geometry.setDrawRange(0, model.userData.wood(Math.min(255, Math.floor(thinnest))));
+        list.geometry.setDrawRange(0, model.userData.wood[256 - (Math.min(255, Math.floor(thinnest)) & 252)]);
       }
       list.near = Infinity;
       list.mesh.visible = list.count > 0;
@@ -271,13 +169,14 @@ export function createBakedTreeSystem({
   renderer,
   terrainUniforms,
   surveyedPromise,
+  plantModels,
 }) {
   const settings = () => quality.bakedTrees;
   // Images of half the size (tools/foliage/half_sheets.py), chosen once: the files stay when the profile changes.
   const half = settings().half ? 1 : 0;
   const suffix = half ? "_half" : "";
   // `near: 0`: the light meshes come up to the camera, the full ones are not downloaded.
-  const withFull = settings().near > 0;
+  const withFull = Boolean(plantModels.fullTrees);
   const nearReach = (profile) => (withFull ? Math.max(profile.bakedTrees.near, 0.01) : 0.01);
   const lightReach = (profile) => profile.bakedTrees.light ?? profile.bakedTrees.mid;
   const farBox = terrainGrids.get("far").box;
@@ -464,7 +363,7 @@ export function createBakedTreeSystem({
   let assetsPromise = null;
   function ensureFoliageAssets() {
     return (assetsPromise ??= (async () => {
-      const [impostor, sky, modelBuffer, nearBuffer, ...cards] = await Promise.all([
+      const [impostor, sky, models, full, ...cards] = await Promise.all([
         loadTextureArray(renderer, TREE_SPECIES.map((_, i) => `assets/textures/tree_impostor_${i}${suffix}.webp`), {
           colorSpace: T.SRGBColorSpace,
           size: 2048 >> half,
@@ -473,14 +372,12 @@ export function createBakedTreeSystem({
           colorSpace: T.NoColorSpace,
           size: 1024 >> half,
         }),
-        fetchArrayBuffer(assetUrl("assets/data/tree-models.bin.gz")),
-        withFull ? fetchArrayBuffer(assetUrl("assets/data/tree-models-near.bin.gz")) : null,
+        plantModels.trees.then(treeGeometries),
+        plantModels.fullTrees?.then(treeGeometries),
         ...KINDS.map((kind) => (GROWN[kind] ? orchardMaps : foliageCard)(kind, anisotropy, renderer, suffix)),
       ]);
       uniforms.uImpostor.value = impostor;
       uniforms.uImpostorSky.value = sky;
-      const models = readModels(modelBuffer, ["mid", "cast"]);
-      const full = nearBuffer ? readModels(nearBuffer, ["near"]) : null;
       meshMaterials = cards.map((maps, k) => Object.fromEntries(["near", "mid", "light"].map((level) => [level, makeMeshMaterial(maps, level, KINDS[k])])));
       meshShadowMaterials = cards.map(makeMeshShadowMaterial);
       const kindOf = (s) => KINDS.indexOf(TREE_SPECIES[s].kind);

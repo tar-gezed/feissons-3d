@@ -87,28 +87,31 @@ import { commitSigns, loadSignSheet } from "./buildings/signBoards.js";
 import { bindFacades, preloadFacades } from "./buildings/facades/index.js";
 import { createBakedTreeSystem, freezeMatrices } from "./foliage/bakedTrees.js";
 import { getWorkerPool } from "./workers/workerPool.js";
+import { loadPlantModels } from "./foliage/plantLoader.js";
 import { chargement } from "./ui/loading.js";
 import { showViewDetails, showViewText, viewLightingParams } from "./ui/chrome.js";
 import { updateCreditsStatistics } from "./ui/credits.js";
 import { createStage2Toast } from "./ui/stage2Toast.js";
 
 function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, mats, treeSystem, litter, flowerModels }) {
-  const triGeo = new T.BufferGeometry();
+  // Programs differ with the attributes of the geometry: colours with a fourth value, the shade, on the buildings.
+  const triGeo = new T.BufferGeometry(), ground = new T.BufferGeometry();
   triGeo.setAttribute("position", new T.BufferAttribute(new Float32Array([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0]), 3));
   triGeo.setAttribute("normal", new T.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
   triGeo.setAttribute("uv", new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2));
-  triGeo.setAttribute("color", new T.BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1, 1, 1, 1]), 3));
+  triGeo.setAttribute("color", new T.BufferAttribute(new Float32Array(12).fill(1), 4));
+  for (const name of ["position", "normal"]) ground.setAttribute(name, triGeo.attributes[name]);
   const warmupGroup = new T.Group();
   const foliageGroup = new T.Group();
-  const addMesh = (mat, receiveShadow = true) => {
+  const addMesh = (mat, receiveShadow, geometry = triGeo) => {
     if (!mat) return;
-    const m = new T.Mesh(triGeo, mat);
+    const m = new T.Mesh(geometry, mat);
     m.receiveShadow = receiveShadow;
     m.frustumCulled = false;
     warmupGroup.add(m);
   };
-  addMesh(terrainMat, true);
-  addMesh(farMat, false);
+  addMesh(terrainMat, true, ground);
+  addMesh(farMat, false, ground);
   for (const mat of Object.values(mats)) addMesh(mat, true);
   for (const mesh of treeSystem.warmupMeshes()) {
     mesh.frustumCulled = false;
@@ -132,6 +135,7 @@ function startShaderWarmup({ renderer, scene, camera, post, terrainMat, farMat, 
         if (o.isInstancedMesh) o.dispose();
       });
       triGeo.dispose();
+      ground.dispose();
     },
   };
 }
@@ -240,6 +244,7 @@ async function init() {
     await phaseStep("moteur");
     const renderer = createSceneRenderer();
     resolveAutoQuality(renderer.getContext());
+    const plantModels = loadPlantModels(quality);
     const forestOptions = { sun: sunDirection.toArray(), forestStep: quality.bakedTrees.forestStep };
     // `?debug&shade=live` leaves the stored shade of the walls aside and keeps a new one for scripts/bake_wall_shade.py;
     // `shade=none` leaves the walls whole and unshaded (tools/review/check_walls.py).
@@ -378,8 +383,7 @@ async function init() {
         ? createBounceBaker({ renderer, region: VILLAGE_REGION, makeAlbedoMaterial: grassGround.makeAlbedoMaterial })
         : null,
     });
-    await captureEnvironment({ renderer, scene, sky, lighting, stageGroup });
-
+    const environmentPromise = captureEnvironment({ renderer, scene, sky, lighting, stageGroup });
     await phaseStep("batiments");
     treeSystem = createBakedTreeSystem({
       terrainUniforms: grassGround.uniforms,
@@ -388,18 +392,21 @@ async function init() {
       foliage,
       renderer,
       surveyedPromise,
+      plantModels,
     });
+    // Images are decoded and sent while the driver builds the programs of the capture.
     const [mats, litter, flowerModels] = await Promise.all([
       materials({ anisotropy, groundDetail, roadDetailUniforms, renderer }),
       createLeafLitter({ geo, quality, anisotropy }),
-      loadFlowers({ anisotropy, renderer }),
+      loadFlowers({ anisotropy, renderer, plantModels }),
       treeSystem.ensureFoliageAssets(),
     ]);
     foliage.add(litter);
     const batches = createArchitectureState(mats, architecture);
     addHouseMaterials({ mats, batches, architecture, Batch, renderer });
     batches.plantSky = new Batch(null, null);
-    const shaderWarmup = startShaderWarmup({
+    // The programs of the scene, once its surroundings are known: the driver builds them while the village is put together.
+    const shaderWarmupPromise = environmentPromise.then(() => startShaderWarmup({
       renderer,
       scene,
       camera,
@@ -410,7 +417,8 @@ async function init() {
       treeSystem,
       litter,
       flowerModels,
-    });
+    }));
+    shaderWarmupPromise.catch(() => {}); // awaited below
 
     bindPrimitives({ batches, architecture, ground, anisotropy, physical });
     const buildingCtx = {
@@ -631,6 +639,7 @@ async function init() {
     loop.setDrawGeographicLabels(drawGeographicLabels);
     loop.resize();
     flights.setView(new URLSearchParams(location.search).get("view") || "panorama");
+    const shaderWarmup = await shaderWarmupPromise;
     await Promise.all([postWarmupPromise, shaderWarmup.ready]);
     renderer.setRenderTarget(post.imageMsaa ?? post.image);
     if (renderer.compileAsync) await renderer.compileAsync(scene, camera);

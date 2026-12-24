@@ -8,7 +8,7 @@ import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
 import swardClumpGLSL from "../shaders/swardClump.glsl?raw";
 import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
-import { groundLayersUniform, loadTextureArray } from "../core/textureArray.js";
+import { groundLayersUniform, loadDecodedTexture, loadTextureArray } from "../core/textureArray.js";
 import terrainDeclGLSL from "../shaders/terrainDecl.glsl?raw";
 import terrainFragGLSL from "../shaders/terrainFrag.glsl?raw";
 import terrainFarGLSL from "../shaders/terrainFar.glsl?raw";
@@ -22,18 +22,8 @@ import { loadImage } from "./fetchBinary.js";
 import { coverBox, cutBox } from "./terrainMath.js";
 import { sunBakeGLSL, sunBakeUniforms } from "./sunBake.js";
 
-async function loadDecodedTexture(url) {
-  const img = await loadImage(url);
-  const tex = new T.Texture(img);
-  tex.needsUpdate = true;
-  return tex;
-}
-
 export async function loadLandCover(url, anisotropy, renderer = null) {
-  // <img> decoding is kept: an ImageBitmap decode (off the main thread) gave texels a few 1/255
-  // steps apart from the <img> upload, which showed in the rendered image.
-  const texture = await loadDecodedTexture(assetUrl(url));
-  texture.flipY = true;
+  const texture = await loadDecodedTexture(url);
   texture.colorSpace = T.NoColorSpace;
   texture.anisotropy = anisotropy(6);
   if (quality.releaseCpuCopies) {
@@ -139,9 +129,8 @@ export function groundDetailTexture(anisotropy, grassBlades = null) {
 
 export async function meadowToneTexture(meadowMeta, anisotropy, renderer = null) {
   const url = typeof meadowMeta === "string" ? meadowMeta : meadowMeta?.url;
-  const tex = await loadDecodedTexture(assetUrl(url));
+  const tex = await loadDecodedTexture(url, { flipY: false });
   // CRITICAL: terrainFrag.glsl samples uMeadowTone directly with north-to-south fieldUV (no V-flip).
-  tex.flipY = false;
   tex.colorSpace = T.NoColorSpace;
   tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
   tex.magFilter = T.LinearFilter;
@@ -158,8 +147,7 @@ export async function meadowToneTexture(meadowMeta, anisotropy, renderer = null)
 }
 
 export async function loadWidePatchesTexture(anisotropy, renderer = null) {
-  const tex = await loadDecodedTexture(assetUrl("assets/textures/wide_patches.webp"));
-  tex.flipY = true;
+  const tex = await loadDecodedTexture("assets/textures/wide_patches.webp");
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.colorSpace = T.NoColorSpace;
   tex.minFilter = T.LinearMipmapLinearFilter;
@@ -177,8 +165,7 @@ export async function loadWidePatchesTexture(anisotropy, renderer = null) {
 
 /** Share of the sky seen from the ground of the village (scripts/bake_wall_shade.py), for the bake of the sun. */
 export async function loadGroundSky() {
-  const tex = await loadDecodedTexture(assetUrl("assets/textures/ground_sky.webp"));
-  tex.flipY = false;
+  const tex = await loadDecodedTexture("assets/textures/ground_sky.webp", { flipY: false });
   tex.colorSpace = T.NoColorSpace;
   tex.format = T.RedFormat;
   tex.minFilter = tex.magFilter = T.LinearFilter;
@@ -187,8 +174,7 @@ export async function loadGroundSky() {
 }
 
 export async function loadAlpineTexture(url, anisotropy, renderer = null) {
-  const tex = await loadDecodedTexture(assetUrl(url));
-  tex.flipY = false;
+  const tex = await loadDecodedTexture(url, { flipY: false });
   tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
   tex.colorSpace = T.NoColorSpace;
   tex.minFilter = T.LinearMipmapLinearFilter;
@@ -205,8 +191,7 @@ export async function loadAlpineTexture(url, anisotropy, renderer = null) {
 }
 
 export async function loadMicroReliefTexture(anisotropy, renderer = null) {
-  const tex = await loadDecodedTexture(assetUrl("assets/textures/terrain_micro_relief.webp"));
-  tex.flipY = false;
+  const tex = await loadDecodedTexture("assets/textures/terrain_micro_relief.webp", { flipY: false });
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.colorSpace = T.NoColorSpace;
   tex.minFilter = T.LinearMipmapLinearFilter;
@@ -328,8 +313,8 @@ export async function terrainMaterial({
     groundLayers,
     relief,
   ] = await Promise.all([
-    loadDecodedTexture(assetUrl(roadDetail.atlas)),
-    loadDecodedTexture(assetUrl(roadDetail.index)),
+    loadDecodedTexture(roadDetail.atlas),
+    loadDecodedTexture(roadDetail.index),
     Promise.all(["landMid", "landCore", "landVillage"].map((key) => loadLandCover(textureURLs[key], anisotropy, renderer))),
     loadLandCover(textureURLs.ignRoadCore, anisotropy, renderer),
     loadLandCover(textureURLs.ignRoadVillage, anisotropy, renderer),
@@ -349,10 +334,8 @@ export async function terrainMaterial({
         }) : null,
     layered ? Promise.all(["far", "mid"].map((k) => loadAlpineTexture(`assets/textures/relief_${k}.webp`, anisotropy, renderer))) : null,
   ]);
-  wearAtlas.flipY = true;
   wearAtlas.colorSpace = T.NoColorSpace;
   wearAtlas.anisotropy = anisotropy(4);
-  wearIndex.flipY = true;
   wearIndex.colorSpace = T.NoColorSpace;
   wearIndex.minFilter = wearIndex.magFilter = T.NearestFilter;
   wearIndex.generateMipmaps = false;

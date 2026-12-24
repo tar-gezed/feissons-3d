@@ -3,7 +3,7 @@
 // received; alpha: how far it comes from, so that the image slides over the pane as one walks past.
 import * as T from "three";
 import { assetUrl, fetchJson } from "./grids.js";
-import { loadImage } from "./fetchBinary.js";
+import { loadDecodedTexture } from "../core/textureArray.js";
 
 export const VIEW_TILE = [128, 64];
 export const VIEW_COLUMNS = 22;
@@ -52,9 +52,7 @@ vec4 viewSeen(vec3 R,vec3 N){
 
 export async function loadPaneViews() {
   try {
-    const [views, image] = await Promise.all([fetchJson(assetUrl("assets/data/pane-views.json")), loadImage(assetUrl("assets/textures/pane_views.webp"))]);
-    const tex = new T.Texture(image);
-    tex.flipY = false;
+    const [views, tex] = await Promise.all([fetchJson(assetUrl("assets/data/pane-views.json")), loadDecodedTexture("assets/textures/pane_views.webp", { flipY: false })]);
     tex.premultiplyAlpha = false;
     tex.colorSpace = T.NoColorSpace;
     tex.minFilter = tex.magFilter = T.LinearFilter;

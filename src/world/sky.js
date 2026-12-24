@@ -1,16 +1,14 @@
 import * as T from "three";
 import { isReversedDepth } from "../core/threeCompat.js";
 import { quality } from "../core/quality.js";
-import { assetUrl } from "./grids.js";
-import { loadImage } from "./fetchBinary.js";
+import { loadDecodedTexture } from "../core/textureArray.js";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import skyVert from "../shaders/sky.vert.glsl?raw";
 import skyFrag from "../shaders/sky.frag.glsl?raw";
 
 // Clouds ray-marched offline (scripts/bake_sky.py), half resolution below pc-mid.
 async function loadClouds(renderer) {
-  const img = await loadImage(assetUrl(`assets/textures/${quality.skyDetail === "high" ? "sky_clouds" : "sky_clouds_low"}.webp`));
-  const tex = new T.Texture(img);
+  const tex = await loadDecodedTexture(`assets/textures/${quality.skyDetail === "high" ? "sky_clouds" : "sky_clouds_low"}.webp`);
   tex.colorSpace = T.NoColorSpace;
   tex.wrapS = T.RepeatWrapping;
   tex.wrapT = T.ClampToEdgeWrapping;
