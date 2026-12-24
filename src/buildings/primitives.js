@@ -392,7 +392,7 @@ export function roofProfileShape(prof, overhang = 0.4, hip = null) {
   return { box: bBox, h, point, ring, ridgeU: uRidge, crest, hip };
 }
 
-export function addProfileRoof(prof, mat, shade) {
+export function addProfileRoof(prof, mat, shade, { soffit = 0x86634a, lining = "timber" } = {}) {
   const { batches } = assertBound();
   const {
     point,
@@ -407,7 +407,6 @@ export function addProfileRoof(prof, mat, shade) {
     [[ridgeU, v0], [u1, v0], [u1, v1], [front.at(-1), v1], [ridgeU, from]],
   ];
   if (from < v1) slopes.push([[ridgeU, from], [front[1], v1], [front[0], v1]]);
-  const soffit = new T.Color(0x86634a);
   slopes.forEach((outline, k) => {
     // The ribs run down each slope.
     const uv = ([u, v]) => (k === 2 ? [u * 0.37, v * 0.35] : [v * 0.37, u * 0.35]);
@@ -416,7 +415,7 @@ export function addProfileRoof(prof, mat, shade) {
       if (Math.abs((corners[1][0] - corners[0][0]) * (corners[2][1] - corners[0][1]) - (corners[2][0] - corners[0][0]) * (corners[1][1] - corners[0][1])) < 1e-4) continue;
       const top = corners.map(([u, v]) => point(u, v)), under = top.map(([x, y, z]) => [x, y - 0.1, z]);
       topTri(batches[mat], ...top, shade, corners.map(uv));
-      bottomTri(batches.timber, ...under, soffit, corners.map(uv));
+      bottomTri(batches[lining], ...under, new T.Color(soffit), corners.map(uv));
     }
   });
   for (const v of [v0, v1]) {

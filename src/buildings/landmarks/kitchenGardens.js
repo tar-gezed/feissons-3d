@@ -2,39 +2,19 @@
 // The tilled earth itself is the "soil" of tools/review/surfaces.json.
 import { color, mix, noise } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
-import { ball, beam, plank } from "../primitives.js";
+import { plantFlower } from "../planting.js";
+import { beam, plank } from "../primitives.js";
 
-/** Leek: a fan of blue-green blades. */
-function leek(x, y, z, k) {
-  for (let b = 0; b < 5; b++) {
-    const a = k * 2.4 + b * 1.256, reach = 0.13 + 0.05 * ((k + b) % 3), h = 0.42 + 0.06 * ((k * 3 + b) % 4);
-    beam("hedge", [x, y, z], [x + Math.cos(a) * reach, y + h, z + Math.sin(a) * reach], 0.036, [0x6d8a72, 0x7d9a80, 0x5f7c69][(k + b) % 3], false, 0.008);
-  }
-}
-
-/** Cabbage or beet: open leaves round a heart. */
-function cabbage(x, y, z, k, tones = [0x5d8246, 0x6f9452, 0x4b6d3f, 0x6b4a4a]) {
-  const s = 0.13 + 0.05 * ((k * 5) % 3), shade = tones[k % tones.length];
-  for (let b = 0; b < 5; b++) ball("hedge", x + Math.cos(b * 1.256 + k) * s * 0.7, y + s * 0.8, z + Math.sin(b * 1.256 + k) * s * 0.7, s * 0.8, s * 0.75, s * 0.32, b * 1.256 + k, shade);
-  ball("hedge", x, y + s * 0.95, z, s * 0.62, s * 0.62, s * 0.62, k, shade);
-}
-
-/** Low tuft: strawberries, lamb's lettuce, seedlings. */
-function tuft(x, y, z, k) {
-  for (let b = 0; b < 4; b++) {
-    const a = k * 1.9 + b * 1.57, r = 0.05 + 0.03 * noise(k * 3.1 + b);
-    ball("hedge", x + Math.cos(a) * r, y + 0.045, z + Math.sin(a) * r, 0.07, 0.05, 0.035, a, [0x5c7d3c, 0x6d8c46, 0x4e6e38][(k + b) % 3]);
-  }
-}
-const CROPS = { leek: [leek, 0.21], cabbage: [cabbage, 0.44], beet: [(x, y, z, k) => cabbage(x, y, z, k, [0x4d3f36, 0x505f35, 0x552f36]), 0.34], tuft: [tuft, 0.24] };
+/** Model of tools/foliage/flower_models.py, step along the row, size of a full-grown plant. */
+const CROPS = { leek: ["leek", 0.17, 0.92], cabbage: ["cabbage", 0.46, 0.9], beet: ["beet", 0.3, 0.86], tuft: ["lettuce", 0.21, 0.9] };
 
 /** One row from a to b; `gaps`: share of the plants already picked. */
 export function vegetableRow(crop, a, b, seed = 0, gaps = 0.12) {
-  const { ground } = getBuildingContext(), [plant, pitch] = CROPS[crop], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / pitch));
+  const { ground } = getBuildingContext(), [kind, pitch, size] = CROPS[crop], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / pitch));
   for (let k = 0; k < n; k++) {
     if (noise(seed * 7.3 + k * 3.7) < gaps) continue;
     const t = (k + 0.5) / n, x = mix(a[0], b[0], t) + 0.05 * (noise(seed + k * 5.1) - 0.5), z = mix(a[1], b[1], t) + 0.05 * (noise(seed + k * 9.7) - 0.5);
-    plant(x, ground(x, z), z, k + seed * 3);
+    plantFlower(kind, x, ground(x, z) - (kind === "cabbage" ? 0.035 : 0), z, { size: size * (0.75 + 0.4 * noise(seed * 5 + k * 2.3)), yaw: (k + seed) * 2.4, seed: k + seed });
   }
 }
 
@@ -56,11 +36,11 @@ export function plasticTunnel([x, z], along, length = 3.6, r = 0.82) {
 }
 
 /** Wire fence on thin posts round a garden. */
-export function wireFence(line, { height = 1.05, shade = 0x7c7363 } = {}) {
+export function wireFence(line, { height = 1.05, shade = 0x958c7c } = {}) {
   const { ground } = getBuildingContext();
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1], line[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.1)), at = (t, h) => { const x = mix(a[0], b[0], t), z = mix(a[1], b[1], t); return [x, ground(x, z) + h, z]; };
-    for (let k = i > 1 ? 1 : 0; k <= n; k++) beam("timber", at(k / n, -0.15), at(k / n, height + 0.06 * noise(k * 3 + i)), 0.07, shade, true);
+    for (let k = i > 1 ? 1 : 0; k <= n; k++) beam("freshTimber", at(k / n, -0.15), at(k / n, height + 0.06 * noise(k * 3 + i)), 0.042, shade, true);
     for (let k = 0; k < n; k++) for (const h of [0.12, 0.45, 0.78, 1.0]) beam("iron", at(k / n, h * height), at((k + 1) / n, h * height), 0.006, 0x6f7371, true);
   }
 }

@@ -6,21 +6,21 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { TERRACE } from "../../world/terraceChalet.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters } from "../facades/helpers.js";
+import { climber, closedShutters } from "../facades/helpers.js";
 import { all, houseKit } from "../houseKit.js";
-import { addProfileRoof, ball, beam, facadePanel, fixtureBox, flowerBox, object, openGlazing, paneWindow, panelDoor, plank, polygonSurface, roofProfileShape, sawnBoard, segment, setDoor, signedArea } from "../primitives.js";
+import { addProfileRoof, ball, beam, box, facadePanel, fixtureBox, flowerBox, object, openGlazing, paneWindow, panelDoor, plank, polygonSurface, roofProfileShape, sawnBoard, segment, setDoor, signedArea } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { deck } from "./timberDecks.js";
+import { weatheredBoards } from "../weatheredBoards.js";
 
 const WEST = -5.72, EAST = 13.42, FRONT = -9.12, BACK = -19.67, JOINT = 3.9;
-const BEIGE = 0xd2c4a2, WHITE = 0xe4e2dc, SEAM = 59.24, LIME = 0xe6e2d8, STONE = 0xc9c5bb, LARCH = 0xa87049, HONEY = 0xb98452, OLD = 0x7c4f36, BROWN = 0x7c523b, SHEET = 0xc0c7cb;
+const BEIGE = 0xd2c4a2, WHITE = 0xe4e2dc, SEAM = 59.24, LIME = 0xe6e2d8, STONE = 0xe6e2d9, LARCH = 0xbc803f, HONEY = 0xb98452, OLD = 0x9a6038, BROWN = 0x8a5a3c, SHEET = 0xc0c7cb;
 const at = (x, z, y) => [x, y, z], { wall } = houseKit((x, z) => [x, z]);
 
 export function addYodineHouse() {
   const { geo } = getBuildingContext(), profile = geo.roofProfiles.yodine, shape = roofProfileShape(profile, 0.54, { from: 4.3, slope: 0.64 });
   const { origin: [x0, z0], across: [ax, az], depth: [bx, bz] } = profile;
   const roof = (x, z) => shape.h((x - x0) * ax + (z - z0) * az, (x - x0) * bx + (z - z0) * bz) - 0.06;
-  addProfileRoof(shape, "zinc", color(SHEET));
+  addProfileRoof(shape, "zinc", color(SHEET), { soffit: 0xb96a38, lining: "freshTimber" });
   shell(roof);
   entrances();
   windows();
@@ -32,9 +32,15 @@ export function addYodineHouse() {
 }
 
 /** Outer walls: white ground floor up to the foot of the shutters, beige above it (V0HAc4, well exposed), white sides, granite under the loggia. */
+/** Where the hip of the roof meets its two slopes, on the line z. */
+function hipEnds(roof, z = -8.02) {
+  const drop = 72 - roof(3.66, z);
+  return [3.66 - drop / 0.4424, 3.66 + drop / 0.4189];
+}
+
 function shell(roof) {
-  const ridge = 3.66, crest = roof(ridge, FRONT), left = ridge - (72.06 - 0.06 - crest) / 0.4424, right = ridge + (72.06 - 0.06 - crest) / 0.4189;
-  const boards = [99, "timber", OLD], render = (level, shade = BEIGE) => [level, "plaster", shade];
+  const ridge = 3.66, [left, right] = hipEnds(roof, FRONT);
+  const boards = [99, "freshTimber", OLD], render = (level, shade = BEIGE) => [level, "plaster", shade];
   // The recess of the entrance and the loggia stay open; the front above them hangs on the storey floors.
   const DOORS = 1.4, ends = [WEST, DOORS, left, JOINT, right, EAST].sort((a, b) => a - b);
   for (let k = 1; k < ends.length; k++) {
@@ -42,7 +48,7 @@ function shell(roof) {
     wall([a, FRONT], [b, FRONT], -1, roof, all(...(middle < JOINT ? [render(SEAM, WHITE), render(61.95)] : []), boards), { foot, ridge: a < ridge && ridge < b ? ridge : null });
   }
   wall([WEST, BACK], [WEST, FRONT], -1, roof, all(render(61.35, LIME), [99, "timber", 0x5f4131]));
-  wall([EAST, BACK], [EAST, FRONT], 1, roof, all(render(62.1, LIME), [99, "timber", 0x9a6a44]));
+  wall([EAST, BACK], [EAST, FRONT], 1, roof, all(render(62.1, LIME), [99, "freshTimber", 0xa8693c]));
   wall([WEST, BACK], [EAST, BACK], 1, roof, all(render(61.03, LIME), [99, "timber", 0x7a523a]), { ridge });
 }
 
@@ -72,13 +78,14 @@ function entrances() {
   wall([JOINT, DEEP], [JOINT, FRONT], -1, () => HEAD + 0.05, all(masonry));
   paneWindow(stone, g(5.31), 58.38, 1.2, 0.64, { columns: 2, frame: 0x6f4a35, pane: 0x4b5354, sill: 0x9d978b });
   flowerBox(stone, g(5.31), 58.12, 0.15, 1.1, [0xd01522, 0xe2503c], { seed: 3 });
-  fixtureBox(stone, "timber", g(5.45), 58.83, 0.05, 1.64, 0.2, 0.14, BROWN);
+  fixtureBox(stone, "freshTimber", g(5.45), 58.83, 0.05, 1.64, 0.2, 0.14, BROWN);
   sectionalDoor(stone, g(7.02), g(10.28), foot(8.6) + 0.02, 58.74);
-  fixtureBox(stone, "timber", g(9), 58.86, 0.06, 4.2, 0.21, 0.16, BROWN);
-  fixtureBox(stone, "paint", g(11.4), 58.12, 0.1, 0.42, 0.4, 0.2, 0x2f6a4a);
-  fixtureBox(stone, "timber", g(11.95), 58.14, 0.1, 0.34, 0.42, 0.2, 0x8f5a3a);
-  setDoor(stone, g(12.76), foot(12.76) + 0.02, 0.86, 58.66 - foot(12.76), color(0x71462f));
-  fixtureBox(stone, "timber", g(12.76), 58.79, 0.06, 1.24, 0.18, 0.15, BROWN);
+  fixtureBox(stone, "freshTimber", g(9), 58.86, 0.06, 4.2, 0.21, 0.16, BROWN);
+  fixtureBox(stone, "paint", g(10.98), 58.12, 0.1, 0.42, 0.4, 0.2, 0x2f6a4a);
+  fixtureBox(stone, "timber", g(11.54), 58.14, 0.1, 0.34, 0.42, 0.2, 0x8f5a3a);
+  setDoor(stone, g(12.17), foot(12.17) + 0.02, 0.86, 58.66 - foot(12.17), color(0xb06f48));
+  roseTub();
+  fixtureBox(stone, "freshTimber", g(12.3), 58.79, 0.06, 1.24, 0.18, 0.15, BROWN);
 }
 
 /** Panelled door with a tall narrow pane. */
@@ -150,16 +157,16 @@ function windows() {
 
 /** Leaf of a shutter folded back on the wall: four boards and two battens. */
 function openShutter(e, u, low, w, h) {
-  for (let k = 0; k < 4; k++) fixtureBox(e, "timber", u - w / 2 + (w * (k + 0.5)) / 4, low + h / 2, 0.05, w / 4 - 0.006, h, 0.05, color(0x7e5440).multiplyScalar(0.9 + 0.07 * ((k * 7) % 4)));
-  for (const t of [0.17, 0.52, 0.85]) fixtureBox(e, "timber", u, low + h * t, 0.085, w - 0.04, 0.09, 0.025, 0x744c39);
+  for (let k = 0; k < 4; k++) fixtureBox(e, "freshTimber", u - w / 2 + (w * (k + 0.5)) / 4, low + h / 2, 0.05, w / 4 - 0.006, h, 0.05, color(0x8d5f49).multiplyScalar(0.9 + 0.07 * ((k * 7) % 4)));
+  for (const t of [0.17, 0.52, 0.85]) fixtureBox(e, "freshTimber", u, low + h * t, 0.085, w - 0.04, 0.09, 0.025, 0x82553f);
 }
 
 /** Bracket of a balcony: post against the wall, brace and arm. */
 function bracket(x, z, low, arm = 61.98) {
-  const wood = 0x9a5f3f;
-  beam("timber", at(x, z + 0.1, low), at(x, z + 0.1, arm - 0.1), 0.2, wood);
-  beam("timber", at(x, z, arm), at(x, -8.2, arm), 0.2, wood, false, 0.22);
-  beam("timber", at(x, z + 0.14, low + 0.35), at(x, -8.45, arm - 0.08), 0.18, wood);
+  const wood = 0xb87850;
+  beam("freshTimber", at(x, z + 0.1, low), at(x, z + 0.1, arm - 0.1), 0.2, wood);
+  beam("freshTimber", at(x, z, arm), at(x, -8.2, arm), 0.2, wood, false, 0.22);
+  beam("freshTimber", at(x, z + 0.14, low + 0.35), at(x, -8.45, arm - 0.08), 0.18, wood);
 }
 
 /** First floor on the east: open gallery between white walls, over the granite. */
@@ -176,66 +183,111 @@ function loggia() {
   polygonSurface(slab, batches.plaster, color(LIME), () => 58.98, true);
   for (const [a, b, o] of [[slab[0], slab[1], -1], [slab[3], slab[0], -1], [slab[1], slab[2], -1]]) wall(a, b, o, () => FLOOR + 0.05, all(white), { foot: 58.98 });
   for (const [a, b] of [[4.7, 6.15], [7.55, 9], [10.55, 11.95]]) {
-    closedShutters(rear, (a + b) / 2 - JOINT, FLOOR + 1.17, b - a, 2.3, 0xb98a55);
+    closedShutters(rear, (a + b) / 2 - JOINT, FLOOR + 1.17, b - a, 2.3, 0xe6b777);
     for (const h of [0.45, 1.95]) fixtureBox(rear, "paint", (a + b) / 2 - JOINT, FLOOR + h, 0.112, b - a - 0.1, 0.045, 0.012, 0x24211f);
   }
-  boardedGuard([3.5, EDGE + 0.05], [EAST - 0.03, EDGE + 0.05], FLOOR, 0x8d5638, { seed: 5, low: () => 0.03, step: 0.235 });
-  boardedGuard([3.5, FRONT], [3.5, EDGE + 0.05], FLOOR, 0x8d5638, { seed: 1, low: () => 0.03, step: 0.235 });
-  boardedGuard([EAST - 0.03, EDGE + 0.05], [EAST - 0.03, FRONT], FLOOR, 0x8d5638, { seed: 2, low: () => 0.03, step: 0.235 });
+  boardedGuard([3.5, EDGE + 0.05], [EAST - 0.03, EDGE + 0.05], FLOOR, 0xa5694a, { seed: 5, low: () => 0.03, step: 0.235 });
+  boardedGuard([3.5, FRONT], [3.5, EDGE + 0.05], FLOOR, 0xa5694a, { seed: 1, low: () => 0.03, step: 0.235 });
+  boardedGuard([EAST - 0.03, EDGE + 0.05], [EAST - 0.03, FRONT], FLOOR, 0xa5694a, { seed: 2, low: () => 0.03, step: 0.235 });
   // Braces against the back wall, under the posts of the balconies.
   for (const x of [3.62, 7.14, 10.42, 13.05]) bracket(x, x < JOINT ? FRONT : REAR, 60.35, 61.8);
 }
 
 /** Guard of rough boards outside its rails, their feet at `low` under the floor; no rail across the posts. */
-function boardedGuard(a, b, floor, shade, { seed = 0, low, step = 0.21, high = 1.02, cut = null }) {
+function boardedGuard(a, b, floor, shade, { seed = 0, low, step = 0.21, high = 1.02 }) {
   const e = segment(a, b, -1), n = Math.max(1, Math.round(e.len / step)), wide = e.len / n;
   for (let k = 0; k < n; k++) {
-    const i = k + seed, u = wide * (k + 0.5), foot = floor - low(u / e.len, i), top = floor + high - 0.05, tone = color(shade).multiplyScalar(0.8 + 0.36 * (((i * 11 + 5) % 7) / 6)), w = wide * (cut ? 0.985 : 0.72 + 0.1 * (((i * 5) % 6) / 5));
-    if (cut) { const [x, , z] = e.at(u, 0, 0.055); object(cut, "timber", x, (foot + top) / 2, z, w, top - foot, 0.028, e.yaw, tone); }
-    else fixtureBox(e, "timber", u, (foot + top) / 2, 0.055, w, top - foot, 0.028, tone);
+    const i = k + seed, u = wide * (k + 0.5), foot = floor - low(u / e.len, i), top = floor + high - 0.05, tone = color(shade).multiplyScalar(0.8 + 0.36 * (((i * 11 + 5) % 7) / 6)), w = wide * (0.72 + 0.1 * (((i * 5) % 6) / 5));
+    fixtureBox(e, "timber", u, (foot + top) / 2, 0.055, w, top - foot, 0.028, tone);
   }
   for (const h of [0.2, 0.8]) beam("timber", e.at(0, floor + h, 0), e.at(e.len, floor + h, 0), 0.05, 0x6d452f, false, 0.09);
   beam("timber", e.at(0, floor + high, 0.03), e.at(e.len, floor + high, 0.03), 0.15, 0x7b5038, false, 0.045);
 }
 
-/** Board with half a heart sawn in each side: two neighbours draw the whole heart. */
-function heartBoard() {
-  const half = (s) => [[s * 0.5, 0.1], [s * 0.36, 0.14], [s * 0.2, 0.1], [s * 0.2, 0.04], [s * 0.36, -0.02], [s * 0.5, -0.07]];
-  const outline = [[-0.5, -0.5], [0.5, -0.5], ...half(1).reverse(), [0.5, 0.5], [-0.5, 0.5], ...half(-1)], board = new T.Shape(outline.map(([x, y]) => new T.Vector2(x, y)));
-  return sawnBoard(board);
+/**
+ * The left and the right board of a pair, sawn along their joint: crown, slot with three beads, heart, cross (V0HAc4).
+ * SAWN: depth of the cut in each board, in metres, and height over that of the board.
+ */
+const PAIRED = 0.215, SAWN = [
+  [0, 0.04], [0.011, 0.045], [0.011, 0.088], [0.032, 0.1], [0.011, 0.114], [0.011, 0.165], [0, 0.185], [0, 0.25], [0.03, 0.285], [0.056, 0.335], [0.054, 0.365], [0.036, 0.385], [0.012, 0.366], [0.01, 0.455], [0.028, 0.47],
+  [0.01, 0.486], [0.01, 0.565], [0.028, 0.58], [0.01, 0.596], [0.01, 0.675], [0.028, 0.69], [0.01, 0.706], [0.01, 0.8], [0.032, 0.822], [0.06, 0.9], [0.032, 0.87], [0.014, 0.93], [0, 0.945],
+];
+function heartBoards() {
+  return [1, -1].map((s) => sawnBoard(new T.Shape([[-0.5, -0.5], [0.5, -0.5], ...SAWN.map(([d, t]) => [0.5 - d / PAIRED, t - 0.5]), [0.5, 0.5], [-0.5, 0.5]].map(([x, y]) => new T.Vector2(s * x, y)))));
+}
+
+/** Guard of the upper galleries: boards in pairs, a gap of a few centimetres between two pairs. */
+function pairedGuard(a, b, floor, shade, boards, seed) {
+  const e = segment(a, b, -1), n = Math.max(1, Math.round(e.len / 0.51)), pitch = e.len / n, foot = floor - 0.12, top = floor + 0.97;
+  for (let k = 0; k < 2 * n; k++) {
+    const i = k + seed, u = pitch * ((k >> 1) + 0.5) + (k % 2 ? 0.5 : -0.5) * (PAIRED + 0.003), [x, , z] = e.at(u, 0, 0.055);
+    object(boards[k % 2], "freshTimber", x, (foot + top) / 2, z, PAIRED, top - foot, 0.028, e.yaw, color(shade).multiplyScalar(0.84 + 0.3 * (((i * 11 + 5) % 7) / 6)));
+  }
+  guardRails(e, floor, 1.02);
+}
+
+function guardRails(e, floor, high) {
+  // The first size of a level beam is its height along x, its width along z.
+  const lying = (wide, tall) => (Math.abs(e.along[0]) > 0.7 ? [tall, wide] : [wide, tall]);
+  const rail = (mat, y, d, shade, [first, second]) => beam(mat, e.at(0, y, d), e.at(e.len, y, d), first, shade, false, second);
+  for (const h of [0.2, 0.8]) rail("freshTimber", floor + h, 0, 0x99603f, lying(0.05, 0.09));
+  rail("timber", floor + high, 0.03, 0x6b4636, lying(0.15, 0.045));
+}
+
+/** Floor of a gallery seen from the street: short boards from the wall to the edge, on beams that run along the front. */
+function galleryFloor(a, b, edge, level) {
+  const n = Math.round((b - a) / 0.2), wide = (b - a) / n;
+  for (let k = 0; k < n; k++) {
+    const x = a + wide * (k + 0.5);
+    plank("freshTimber", at(x, FRONT, level - 0.02), at(x, edge, level - 0.02), wide - 0.012, 0.04, color(0xa56a3e).multiplyScalar(0.72 + 0.4 * (((k * 5) % 7) / 6)));
+  }
+  for (const z of [FRONT + 0.4, edge - 0.09]) beam("freshTimber", at(a, z, level - 0.12), at(b, z, level - 0.12), 0.16, 0x9a5f36, false, 0.1);
 }
 
 /** Three galleries one above the other between posts that carry the edge of the roof. */
 function balconies(roof) {
-  const EDGE = -8.02, POSTS = [-5.38, -2.48, 0.63, 3.79, 7.14, 10.42, 13.5], hearts = heartBoard();
+  const { batches } = getBuildingContext(), EDGE = -8.02, POSTS = [-5.38, -2.48, 0.63, 3.79, 7.14, 10.42, 13.5], hearts = heartBoards();
   const arch = (posts) => (t, i) => { const x = mix(posts[0], posts.at(-1), t), k = Math.max(1, posts.findIndex((p) => p > x)), [a, b] = [posts[k - 1], posts[k] ?? posts[k - 1] + 3], s = Math.min(1, Math.max(0, (x - a) / (b - a))); return 0.3 - 0.13 * Math.sin(Math.PI * s) + 0.02 * ((i * 7) % 3); };
   const first = 62.26, middle = 65.0, last = 67.77;
-  for (const [level, a, b] of [[first, -5.55, 13.68], [middle, POSTS[0], POSTS[6]], [last, POSTS[1], POSTS[5]]]) deck((u, v, y) => [u, y, v], [a, b], [FRONT, EDGE - 0.02], level, 0x86563c);
+  for (const [level, a, b] of [[first, -5.55, 13.68], [middle, POSTS[0], POSTS[6]], [last, POSTS[1], POSTS[5]]]) galleryFloor(a, b, EDGE - 0.02, level);
   // First gallery: old streaked boards on the west, new honey boards sawn in arches on the east.
   boardedGuard([-5.5, EDGE], [3.62, EDGE], first, 0x8d5a3e, { seed: 3, low: (_t, i) => 0.13 + 0.05 * ((i * 7) % 3), step: 0.19 });
   boardedGuard([3.62, EDGE], [13.64, EDGE], first, HONEY, { seed: 9, low: arch([3.62, 7.14, 10.42, 13.64]), step: 0.225 });
   boardedGuard([-5.5, FRONT], [-5.5, EDGE], first, 0x8d5a3e, { seed: 1, low: () => 0.15, step: 0.19 });
   boardedGuard([13.64, EDGE], [13.64, FRONT], first, HONEY, { seed: 4, low: () => 0.22, step: 0.225 });
   // Upper galleries, bay by bay between the posts, whose carved feet hang under the lower one.
+  const tone = (x) => (x < 1 ? 0x94592f : x < 4 ? 0xa86a38 : LARCH);
   for (const [level, posts] of [[middle, POSTS], [last, POSTS.slice(1, 6)]]) {
-    for (let k = 1; k < posts.length; k++) boardedGuard([posts[k - 1] + 0.09, EDGE], [posts[k] - 0.09, EDGE], level, k > 2 ? 0xa86f47 : LARCH, { seed: k * 5, low: () => 0.12, step: 0.2, cut: hearts });
-    for (const x of [posts[0], posts.at(-1)]) boardedGuard(x < 4 ? [x, FRONT] : [x, EDGE - 0.09], x < 4 ? [x, EDGE - 0.09] : [x, FRONT], level, LARCH, { seed: 2, low: () => 0.12, step: 0.2, cut: hearts });
+    for (let k = 1; k < posts.length; k++) pairedGuard([posts[k - 1] + 0.09, EDGE], [posts[k] - 0.09, EDGE], level, tone(posts[k]), hearts, k * 5);
+    for (const x of [posts[0], posts.at(-1)]) pairedGuard(x < 4 ? [x, FRONT] : [x, EDGE - 0.09], x < 4 ? [x, EDGE - 0.09] : [x, FRONT], level, tone(x), hearts, 2);
   }
   for (const x of POSTS) {
-    beam("timber", at(x, EDGE, 64.62), at(x, EDGE, roof(x, EDGE) - 0.12), 0.16, 0x7a4c34);
-    ball("timber", x, 64.56, EDGE, 0.085, 0.1, 0.085, 0, 0x6d4330);
+    beam("freshTimber", at(x, EDGE, 64.62), at(x, EDGE, roof(x, EDGE) - 0.12), 0.18, 0xad6632);
+    // Two beams that hold each gallery clasp the post.
+    for (const level of [middle, last]) if (roof(x, EDGE) > level + 1.2) for (const s of [-0.13, 0.13]) beam("freshTimber", at(x + s, FRONT, level - 0.28), at(x + s, EDGE + 0.17, level - 0.28), 0.08, 0xa5622f, false, 0.16);
+    // Foot cut to a point.
+    const ring = [[-0.09, -0.09], [-0.09, 0.09], [0.09, 0.09], [0.09, -0.09]].map(([a, b]) => at(x + a, EDGE + b, 64.62));
+    ring.forEach((p, k) => batches.freshTimber.tri(p, at(x, EDGE, 64.5), ring[(k + 1) % 4], color(0xad6632), [[0, 1], [0.5, 0], [1, 1]]));
   }
+  // Beam from post to post under the lining of the eaves; it breaks where the hip begins.
+  const line = [...POSTS, ...hipEnds(roof)].sort((a, b) => a - b), under = (x) => at(x, EDGE, roof(x, EDGE) - 0.21);
+  for (let k = 1; k < line.length; k++) beam("freshTimber", under(line[k - 1]), under(line[k]), 0.2, 0xad6632, false, 0.14);
   // Glazed doors of the three floors.
   const front = segment([WEST, FRONT], [EAST, FRONT], -1), u = (x) => x - WEST;
-  for (const [level, top, spans] of [[first, 64.45, [[-3.92, -2.67], [0.63, 2.2], [4.9, 6.1], [7.25, 8.47], [10.2, 11.5]]], [middle, 67.2, [[-3.92, -2.95], [-0.05, 1.15], [2, 3.1], [5, 6.2], [8, 9.2], [11, 12.1]]], [last, 69.75, [[-0.9, 0.25], [1.4, 2.5], [4.9, 6.1], [8.1, 9.2]]]]) {
+  for (const [level, most, spans] of [[first, 64.45, [[-3.92, -2.67], [0.63, 2.2], [4.9, 6.1], [7.25, 8.47], [10.2, 11.5]]], [middle, 67.2, [[-3.92, -2.95], [-0.05, 1.15], [2, 3.1], [5, 6.2], [8, 9.2], [11, 12.1]]], [last, 69.75, [[-0.9, 0.25], [1.4, 2.5], [4.9, 6.1], [8.1, 9.2]]]]) {
     for (const [a, b] of spans) {
+      // Lower under the slopes of the roof.
+      const top = Math.min(most, roof(a, FRONT) - 0.3, roof(b, FRONT) - 0.3);
       openGlazing(front, u((a + b) / 2), (level + 0.04 + top) / 2, b - a, top - level - 0.04, 0x70452f, true);
       if (level === first) for (const s of [a - 0.42, b + 0.42]) openShutter(front, u(s), level + 0.05, 0.62, top - level - 0.05);
     }
   }
-  // Satellite dish on the middle post.
-  beam("paint", at(3.79, EDGE + 0.08, 70.35), at(3.95, EDGE + 0.3, 70.45), 0.035, 0x9b9d9c);
-  ball("paint", 3.98, 70.47, EDGE + 0.36, 0.34, 0.3, 0.07, 0.3, 0xcfcfca);
+  // Satellite dish on an elbow of the middle post, all of it under the eaves; its receiver on an arm (V0HAc4, q8Vq25).
+  beam("paint", at(3.76, EDGE + 0.02, 69.62), at(4.08, EDGE + 0.12, 69.68), 0.04, 0x9b9d9c);
+  beam("paint", at(4.08, EDGE + 0.12, 69.68), at(4.1, EDGE + 0.14, 69.92), 0.04, 0x9b9d9c);
+  ball("paint", 4.1, 69.95, EDGE + 0.17, 0.27, 0.29, 0.04, 0.3, 0xcfcfca);
+  beam("paint", at(4.1, EDGE + 0.17, 69.68), at(4.18, EDGE + 0.52, 69.86), 0.02, 0x9b9d9c);
+  beam("paint", at(4.16, EDGE + 0.5, 69.87), at(4.18, EDGE + 0.56, 69.9), 0.05, 0x8b8d8c);
 }
 
 /** Straight stair along the front, up to the landing of the terrace. */
@@ -266,21 +318,54 @@ function rearWing() {
   addProfileRoof(prof, "zinc", color(SHEET));
 }
 
-/** Timber garage against the east wall, on a base of concrete blocks, under one slope of rusty sheet (PCRS, jtmMMu). */
+/** Climbing rose in its stone tub against the pier, up to the corner of the gallery (q8Vq25, jtmMMu, V0HAc4). */
+function roseTub() {
+  const x = 13.02, z = -8.78, y = ground(x, z), top = y + 0.5;
+  box("aged", x, y + 0.2, z, 0.76, 0.6, 0.42, 0, 0xb4b1a8);
+  box("rock", x, top - 0.015, z, 0.66, 0.05, 0.32, 0, 0x5b4c3c);
+  const stems = [[[x, top, z], [x - 0.04, 57.7, z - 0.1], [x + 0.08, 58.6, -8.42], [x + 0.2, 59.2, -8.16], [x + 0.1, 60.1, -8.16]], [[x + 0.06, top, z], [x + 0.14, 57.9, z - 0.05], [x + 0.3, 58.8, -8.4], [x + 0.46, 59.4, -8.3], [x + 0.46, 60.05, -8.45]]];
+  for (const stem of stems) for (let k = 1; k < stem.length; k++) beam("timber", stem[k - 1], stem[k], 0.026 - 0.004 * k, 0x7a6048, true);
+  const leaves = { tones: [0x5d7a34, 0x738a3e, 0x4c6a2e, 0x8a8a3c, 0x9a6a3a], size: 0.075, perMetre: 300, spread: 0.85, deep: 0.3 };
+  const guard = segment([12, -8.2], [EAST, -8.2], -1), side = segment([EAST, FRONT], [EAST, -8.2], 1), pier = segment([12, -8.8], [EAST, -8.8], -1), u = (v) => v - 12;
+  climber(guard, [[[u(x + 0.2), 58.95], [u(x + 0.05), 59.6], [u(x - 0.1), 60.15]], [[u(x + 0.25), 59.1], [u(x - 0.35), 59.35]]], { ...leaves, seed: 5 });
+  climber(side, [[[0.75, 58.9], [0.6, 59.5], [0.5, 60.1]]], { ...leaves, spread: 0.7, seed: 77 });
+  climber(pier, [[[u(x), top + 0.05], [u(x), 57.7], [u(x + 0.08), 58.7]]], { ...leaves, perMetre: 60, spread: 0.34, deep: 0.2, seed: 140 });
+}
+
+/**
+ * Timber garage against the east wall, on a base of concrete blocks, under one slope of rusty sheet that falls to the bank
+ * (q8Vq25, jtmMMu; roof on the LiDAR). Two leaves hung from a rail slide one before the other: the way in stays open on the left.
+ */
 function annex() {
-  const { batches } = getBuildingContext(), [x0, x1, zf, zb] = [EAST, 19.3, -9.4, -17.8], gf = Math.min(ground(x0 + 0.4, zf + 0.3), ground(x1, zf + 0.3)), eave = gf + 2.95, back = gf + 3.55;
-  const height = (_x, z) => mix(eave, back, (zf - z) / (zf - zb)), base = [[gf + 0.85, "block", 0xb4b1a8], [99, "timber", 0x7a5a40]];
+  const { batches } = getBuildingContext(), [x0, x1, x2, zf, zb] = [EAST, 18.7, 19.2, -10, -17.6], gf = ground(x0 + 1, zf + 0.25), HEAD_RAIL = 59.2, IN = -13.4;
+  const height = (_x, z) => 60.08 + 0.13 * (z - zf), base = [[gf + 0.85, "block", 0xb4b1a8], [99, "timber", 0x7a5a40]];
   // In short lengths: the foot follows the bank behind it.
-  const bands = Array.from({ length: 9 }, (_v, k) => [k === 8 ? 99 : k + 1, base]);
-  const front = wall([x0, zf], [x1, zf], -1, height, all([99, "timber", 0x7a5a40]));
-  wall([x1, zb], [x1, zf], 1, height, bands);
-  wall([x0, zb], [x1, zb], 1, height, bands);
-  // Two wide leaves of boards hung from a rail, most of the front.
-  for (const u of [2.62, 4.62]) setDoor(front, u, gf + 0.03, 1.98, 2.12, color(0x8a6749));
-  fixtureBox(front, "timber", 3.62, gf + 2.24, 0.07, 4.2, 0.1, 0.08, 0xa58f74);
-  const corners = [[x0, zf + 0.35], [x1 + 0.3, zf + 0.35], [x1 + 0.3, zb - 0.3], [x0, zb - 0.3]], cover = (x, z) => height(x, z) + 0.05;
+  const bands = Array.from({ length: 9 }, (_v, k) => [k === 8 ? 99 : k + 1, base]), red = 0x8d4f36;
+  const front = wall([x0, zf], [x1, zf], -1, height, all([99, "timber", red]), { foot: HEAD_RAIL });
+  for (let k = 0; k < 24; k++) fixtureBox(front, "timber", ((x1 - x0) * (k + 0.5)) / 24, 59.66, 0.014, 0.05, 0.72, 0.028, color(red).multiplyScalar(0.86 + 0.3 * (((k * 7) % 5) / 4)));
+  wall([x2, zb], [x1, zf], 1, height, bands);
+  wall([x0, zb], [x2, zb], 1, height, bands);
+  // Way in: concrete of the house, dark inside.
+  const deep = segment([x0, IN], [x0 + 3, IN], -1), left = segment([x0 + 0.02, IN], [x0 + 0.02, zf], 1), right = segment([x0 + 3, IN], [x0 + 3, zf], -1);
+  facadePanel(left, "aged", 0, left.len, 56.2, 56.2, HEAD_RAIL, HEAD_RAIL, color(0xa8a194));
+  facadePanel(deep, "timber", 0, deep.len, 56.2, 56.2, HEAD_RAIL, HEAD_RAIL, color(0x33271f));
+  facadePanel(right, "timber", 0, right.len, 56.2, 56.2, HEAD_RAIL, HEAD_RAIL, color(0x33271f));
+  polygonSurface([[x0, zf], [x0 + 3, zf], [x0 + 3, IN], [x0, IN]], batches.timber, color(0x4a382c), () => HEAD_RAIL, true);
+  // Leaves: dark at the top, bleached by the rain at the foot.
+  const tones = [0xc9b693, 0x9c5636], low = () => gf + 0.04, high = () => HEAD_RAIL - 0.02;
+  for (const [a, b, d, seed] of [[1.2, 3.86, 0.11, 11], [3.7, x1 - x0 + 0.02, 0.05, 47]]) {
+    fixtureBox(front, "timber", (a + b) / 2, (gf + HEAD_RAIL) / 2 + 0.03, d - 0.04, b - a - 0.02, HEAD_RAIL - gf - 0.08, 0.03, 0x4d3527);
+    weatheredBoards(front, a, b, low, high, tones, { width: 0.13, depth: d, seed, dry: 0.62, batch: "freshTimber" });
+  }
+  signBoard("fadedNoParking", front, 2.52, 58.3, 0.135, { scale: 0.68 });
+  signBoard("fadedNoParking", front, 4.06, 58.3, 0.075, { scale: 0.68 });
+  // Rail and its brackets.
+  beam("freshTimber", front.at(-0.02, HEAD_RAIL + 0.03, 0.13), front.at(x1 - x0 + 0.12, HEAD_RAIL + 0.03, 0.13), 0.07, 0xb9a88a, false, 0.06);
+  for (const u of [0.62, 1.34, 1.78, 2.62, 3.05, 4.55]) fixtureBox(front, "zinc", u, HEAD_RAIL + 0.13, 0.12, 0.05, 0.16, 0.05, 0xb9b8ae);
+  const corners = [[x0, zf + 0.22], [x1 + 0.2, zf + 0.22], [x2 + 0.2, zb - 0.25], [x0, zb - 0.25]], cover = (x, z) => height(x, z) + 0.05;
   polygonSurface(corners, batches.rustedZinc ?? batches.zinc, color(0x8f6a5a), cover);
   polygonSurface(corners, batches.timber, color(0x7a5a4a), (x, z) => cover(x, z) - 0.05, true);
-  const p = ([x, z]) => [x, cover(x, z) - 0.05, z];
-  for (const k of [0, 1, 2]) beam("zinc", p(corners[k]), p(corners[k + 1]), 0.04, 0xa7aaa8, false, 0.14);
+  const p = ([x, z], drop = 0.05) => [x, cover(x, z) - drop, z];
+  beam("paint", p(corners[0], 0.15), p(corners[1], 0.15), 0.18, 0xb4b9b8, false, 0.03);
+  for (const k of [1, 2]) beam("zinc", p(corners[k]), p(corners[k + 1]), 0.14, 0xa7aaa8, false, 0.04);
 }

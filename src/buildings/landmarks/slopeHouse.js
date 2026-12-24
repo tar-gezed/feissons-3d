@@ -6,12 +6,12 @@ import { getBuildingContext } from "../context.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, paneWindow, plank, polygonSurface, segment, setDoor } from "../primitives.js";
-import { roofStack } from "../roofFittings.js";
+import { roofStack, snowStops } from "../roofFittings.js";
 
 const { side, wall } = houseKit(plan);
 const local = (x, z) => [(x - 32) * 0.998 + (z - 4.5) * 0.0665, (z - 4.5) * 0.998 - (x - 32) * 0.0665];
 const upper = (u) => 61.75 - 0.446 * Math.abs(u), lower = (u) => 60.98 - (u < 0 ? 0.425 : 0.465) * Math.abs(u);
-const RENDER = 0xcfc6b0, BOARDS = 0x74452f, SHUTTER = 0x86412c, DOOR = 0x7a3a28, RAIL = 0x86654d, SURROUND = 0xc3bfb2, CONCRETE = 0x98958a;
+const RENDER = 0xcfc6b0, BOARDS = 0x74452f, STREET = 0xa87656, OLD = 0x66503f, SHUTTER = 0x86412c, DOOR = 0xc06a3e, RAIL = 0x86654d, SURROUND = 0xc3bfb2, CONCRETE = 0x98958a;
 /** Fronts: upper west, lower west, east; joint between the two halves; south gable. */
 const W = -4.1, LOW_W = -4.75, E = 4.6, N = 0.55, JOINT = 8.5, S = 14.55;
 /** Terrace that turns round the south-east corner. */
@@ -19,6 +19,15 @@ const DECK = 55.1, OUT = 6.05, SOUTH = 15.5, END = 8.95, WEST_END = -3.9;
 
 const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const yard = (u, v) => ground(...plan(u, v));
+
+/** Laths nailed over the joints of a boarded front. */
+function battens(e, from, to, low, high, shade) {
+  const n = Math.round((to - from) / 0.27);
+  for (let k = 1; k < n; k++) {
+    const u = from + ((to - from) * k) / n, [a, b] = [low(u), high(u)];
+    if (b - a > 0.1) fixtureBox(e, "timber", u, (a + b) / 2, 0.012, 0.06, b - a, 0.024, color(shade).multiplyScalar(0.84 + 0.22 * (((k * 7) % 5) / 4)));
+  }
+}
 
 /** Opening with its plank shutters folded back on the sides asked for (see openShutters). */
 function opening(e, a, b, foot, top, { shutters = null, fold = 1, columns = 2, frame = 0x8d8069, pane = 0x343c42 } = {}) {
@@ -28,24 +37,30 @@ function opening(e, a, b, foot, top, { shutters = null, fold = 1, columns = 2, f
 }
 
 function walls() {
-  const boarded = (level, material = "plaster") => [[56.6, material, RENDER], [level, material, RENDER], [99, "timber", BOARDS]];
+  const boarded = (level, wood = BOARDS) => [[56.6, "plaster", RENDER], [level, "plaster", RENDER], [99, "timber", wood]];
   const both = (roof) => (u) => roof(u);
   // Street gable: two barn doors in white surrounds, a vent under the ridge.
-  const street = wall([W, N], [E, N], 1, both(upper), all([99, "timber", BOARDS]), { ridge: 0, foot: COURT - 0.35 });
+  const street = wall([W, N], [E, N], 1, both(upper), all([99, "timber", STREET]), { ridge: 0, foot: COURT - 0.35 });
+  // Wide boards, their joints covered.
+  battens(street, 0, E - W, (u) => (u + W > 0.85 && u + W < 3.55) || (u + W > -3.28 && u + W < -0.44) ? 59.18 : yard(u + W, N - 0.2), (u) => upper(u + W) - 0.1, STREET);
   for (const [a, b, lights] of [[1.05, 3.35, [1.32, 2.2, 3.05]], [-3.08, -0.64, []]]) {
     const u = (a + b) / 2 - W, w = b - a, foot = yard((a + b) / 2, N - 0.3) + 0.01, h = 58.95 - foot;
     for (const s of [-1, 1]) fixtureBox(street, "plaster", u + s * (w / 2 + 0.1), foot + h / 2, 0.035, 0.19, h, 0.09, SURROUND);
     fixtureBox(street, "plaster", u, foot + h + 0.1, 0.035, w + 0.39, 0.2, 0.09, SURROUND);
     setDoor(street, u, foot, w, h, color(DOOR), 0.02);
+    if (!lights.length) for (const t of [0.42, 0.86]) for (const s of [-1, 1]) fixtureBox(street, "paint", u + s * (w / 2 - 0.42), foot + h * t, 0.1, 0.72, 0.05, 0.014, 0x232222);
     for (const l of lights) fixtureBox(street, "glass", l - W, foot + h * 0.76, 0.105, 0.2, 0.36, 0.02, 0x3a4247);
   }
   paneWindow(street, 0.22 - W, 60.4, 0.48, 0.66, { columns: 1, frame: 0x6b4a38, pane: 0x8b8d80 });
+  // Meters, letter box.
+  for (const [x, y, wide, high, shade] of [[3.98, 58.42, 0.36, 0.62, 0xd9d7cd], [4.35, 58.36, 0.3, 0.72, 0xd9d7cd], [4.2, 57.6, 0.32, 0.38, 0xb9ac8c]]) fixtureBox(street, "paint", x - W, y, 0.09, wide, high, 0.16, shade);
   // Upper west front, then the lower half, 65 cm further out.
-  const west = wall([W, N], [W, JOINT], -1, both(upper), all(...boarded(56.72)));
+  const west = wall([W, N], [W, JOINT], -1, both(upper), all(...boarded(56.72, OLD)));
+  battens(west, 0, west.len, () => 56.72, () => upper(W) - 0.1, OLD);
   closedShutters(west, 6.95 - N, 55.62, 1.2, 1.25, SHUTTER);
   fixtureBox(west, "plaster", 6.95 - N, 54.95, 0.08, 1.4, 0.08, 0.18, CONCRETE);
-  wall([LOW_W, JOINT], [W, JOINT], 1, both(lower), all(...boarded(57.05)));
-  const low = wall([LOW_W, JOINT], [LOW_W, S], -1, both(lower), [[0.85, boarded(57.05)], [5.25, [[55.62, "plaster", RENDER], [56.6, "timber", BOARDS], [57.05, "timber", BOARDS], [99, "timber", BOARDS]]], [99, boarded(57.05)]]);
+  wall([LOW_W, JOINT], [W, JOINT], 1, both(lower), all(...boarded(57.05, OLD)));
+  const low = wall([LOW_W, JOINT], [LOW_W, S], -1, both(lower), [[0.85, boarded(57.05, OLD)], [5.25, [[55.62, "plaster", RENDER], [56.6, "timber", OLD], [57.05, "timber", OLD], [99, "timber", OLD]]], [99, boarded(57.05, OLD)]]);
   for (const v of [10.2, 12.9]) opening(low, v - JOINT - 0.45, v - JOINT + 0.45, 55.68, 56.82, { shutters: "both" });
   for (const [v, w] of [[10.55, 0.85], [12.4, 0.9]]) {
     const foot = Math.max(52.75, yard(LOW_W - 0.3, v) + 0.03);
@@ -87,7 +102,13 @@ function roofs() {
     [ring([0, JOINT], [-5.8, JOINT], [-5.75, 15.32], [0, 15.32]), on(lower), "zinc", sheet],
     [ring([0, 15.32], [5.58, 15.32], [5.58, JOINT], [0, JOINT]), on(lower), "zinc", sheet],
   ], uv, look);
-  for (const [x, z, roof, top, width] of [[31.35, 5.85, upper, 62.8, 0.48], [29.05, 13, upper, 61.95, 0.54]]) roofStack([x, z], roof(local(x, z)[0]) - 0.4, top, width, -0.0665, 0x9a948a);
+  for (const [x, z, roof, top, width] of [[31.35, 5.85, upper, 62.5, 0.48], [29.05, 13, upper, 61.7, 0.54]]) roofStack([x, z], roof(local(x, z)[0]) - 0.4, top, width, -0.0665, 0x9a948a);
+  const across = (a, line, y) => at(line, a, y);
+  snowStops(across, upper, 0, [0.3, 9.0], [-4.6, -3.7, -2.8, -1.9, -1.0, 1.0, 1.9, 2.8, 3.7, 4.6].filter((u) => u > -4.2));
+  snowStops(across, upper, 0, [5.35, 9.0], [-4.6]);
+  snowStops(across, lower, 0, [9.4, 15.1], [-5.2, -4.3, -3.4, -2.5, -1.6, 1.6, 2.5, 3.4, 4.3, 5.1]);
+  // Ends of the purlins under the gable.
+  for (const u of [-3.7, -1.9, 0, 1.9, 3.7]) beam("timber", at(u, N + 0.02, upper(u) - 0.34), at(u, 0.14, upper(u) - 0.34), 0.18, 0x8a5a40, false, 0.18);
   // Gutter of the upper half, brought down along the joint.
   const eave = upper(5.6) - 0.16;
   beam("zinc", at(5.67, 0.05, eave), at(5.66, 9.15, eave), 0.065, 0x9aa3a4, true);

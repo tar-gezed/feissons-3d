@@ -1,5 +1,6 @@
 import { getBuildingContext } from "../context.js";
 import { civicParts } from "./ids.js";
+import { addCarParkGarden } from "./carParkGarden.js";
 import { addSchoolStreet } from "./schoolStreet.js";
 import { addSchoolWing } from "./schoolWing.js";
 import { addTownHall } from "./townHall.js";
@@ -17,4 +18,5 @@ export function addCivicCampus(ctx = null) {
   const hall = addTownHall(survey, at);
   addSchoolWing(survey.schoolRoof, hall);
   addSchoolStreet();
+  addCarParkGarden();
 }

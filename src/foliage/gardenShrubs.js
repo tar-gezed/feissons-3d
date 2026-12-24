@@ -9,6 +9,9 @@ const BURGUNDY = 0x64403a;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Nettles on the bank of the road before the car park, dry weeds along the fences of the garden (jtmMMu, q8Vq25).
+  [12.6, -0.6, 0.5, 0.5, EVERGREEN], [13.9, -0.3, 0.52, 0.45, EVERGREEN], [15.3, -0.6, 0.5, 0.5, EVERGREEN], [16.6, -0.4, 0.53, 0.45, EVERGREEN], [18.0, -0.5, 0.5, 0.5, EVERGREEN], [11.2, 0.4, 0.5, 0.45, EVERGREEN],
+  [12.0, 3.0, 0.4, 0.7, AUTUMN], [11.5, 4.9, 0.45, 0.8, AUTUMN], [11.3, 6.4, 0.5, 1.2, BOXY], [18.4, 6.8, 0.4, 0.75, AUTUMN], [17.6, 9.9, 0.4, 0.8, AUTUMN], [22.4, 1.7, 0.4, 0.6, AUTUMN], [25.6, 1.8, 0.4, 0.6, BOXY],
   [-23.7, -36.9, 1.5, 3.0, BOXY], [-31.6, -37.4, 1.1, 2.0, GOLD], // before the balconies of 154 (LqfyHs)
   // Great lilac in front of 149, four stools grown into one (UvUQ2P, n21lfl, PCRS).
   [-43.0, -4.2, 2.1, 5.0, BOXY], [-41.7, -3.6, 1.9, 4.8, GOLD], [-43.7, -3.2, 1.6, 4.3, GOLD],
@@ -132,6 +135,9 @@ const RECOGNIZED = [
   [195.3, 112.8, 1, 0.84, 0.9], [191.8, 113, 1, 0.8, 0.85], [184.6, 128.6, -1, 0, 0], // orange cherries before the terrace of 121, golden ash on the drive of 31 (BGK_W6, PCRS): see GARDEN_TREES
   [240.6, 97.4, -1, 0, 0], [246.6, 108.6, -1, 0, 0], [250.6, 98.6, 1, 0.56, 0.95, 6], // end of the car park of the church (8mpWlK, PCRS): see GARDEN_TREES
   [-29.4, -3.4, -1, 0, 0], [-28.6, -11.4, 1, 0.6, 0.9, 5.4], [7.4, 11.4, -1, 0, 0], // golden cherry on the wall before the town hall, thicket of ashes below its car park: see GARDEN_TREES
+  // Garden east of the car park (jtmMMu): golden apple tree, one with russet leaves, round evergreen by the fence.
+  [22.2, 3.8, -1, 0, 0], [22.2, 6.2, -1, 0, 0], // rows of the kitchen garden, taken for bushes by the survey
+  [13.0, 17.4, 1, 0.78, 1.0, 5.8], [8.2, 18.3, 1, 0.92, 0.7, 4.6], [18.7, 12.0, 1, 0.25, 0.75, 4.2],
   // Orchard between the town hall and 154 (LqfyHs, n21lfl, PCRS): old apple trees turning gold; no birch in it nor in the garden.
   [-33.4, -34.6, 1, 0.66, 0.9, 6], [-33.4, -27.4, 1, 0.68, 0.95, 6], [-28.8, -23.4, 1, 0.7, 0.95, 5.4], [-27.8, -19.8, -1, 0, 0], [-27.8, -33.6, -1, 0, 0], [-22.8, -34.9, -1, 0, 0],
   [-18.2, -34.8, -1, 0, 0], [-17.2, -32.8, -1, 0, 0], [-13.2, -30.2, -1, 0, 0], [-24.8, -15.2, -1, 0, 0], [-17.8, -37.2, -1, 0, 0], [-11.8, -29.8, -1, 0, 0], [-7.8, -30.2, -1, 0, 0],
@@ -180,7 +186,9 @@ export function recognizedTree(x, z) {
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
   [-28.4, -27.4, 8, 5.4, 0.7, 0.95], [-29.5, -29.8, 7.4, 5, 0.66, 0.9], [-31, -33, 6.6, 4.6, 0.7, 0.9], // orchard below 154, see RECOGNIZED
-  [-30.4, -4.3, 9.4, 8.2, 0.6, 0.9, 9], [9.6, 9.3, 5.6, 3.8, 0.7, 0.95], [7.2, 8.4, 4.6, 3.0, 0.66, 0.9], [4.4, 7.9, 4.2, 2.8, 0.72, 0.9], // golden cherry on the wall before the town hall; ashes below its car park (LqfyHs, 2iQTcb, V0HAc4)
+  [-30.4, -4.3, 9.4, 8.2, 0.6, 0.9, 9], // golden cherry on the wall before the town hall (LqfyHs, 2iQTcb, V0HAc4)
+  // Thicket of young ashes below the car park, small apple tree in the garden behind it (jtmMMu, XFRXG_, PCRS).
+  [10.0, 6.2, 7.2, 3.8, 0.7, 0.95, 10], [8.8, 6.7, 6.6, 3.2, 0.62, 0.9, 10], [7.1, 7.1, 7.0, 3.6, 0.74, 0.95, 10], [5.8, 7.6, 6.0, 3.0, 0.66, 0.9, 10], [4.6, 8.7, 5.0, 3.0, 0.72, 0.9, 10], [15.0, 15.6, 3.3, 2.3, 0.74, 0.95],
   [183.4, 126.2, 10, 8.8, 0.85, 1], // golden ash below the drive of the car-park chalet (BGK_W6, PCRS)
   [243, 95, 10, 9, 0.62, 1], [247, 107.4, 6.4, 6, 0.52, 0.85], [253.4, 108, 6.6, 5.6, 0.68, 0.85], // ashes and elder below the presbytery
   [221.7, 26.7, 11.8, 8.4, 0.33, 0.6, 0], // second spruce above the stone wall of the crossroads (Z56dnu, LiDAR)

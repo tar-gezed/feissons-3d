@@ -269,6 +269,14 @@ def _(pen):
     no_parking(pen, 0.3, 0.3, 0.297)
 
 
+@board("fadedNoParking", 0.6, 0.6, 300)
+def _(pen):
+    """Twenty summers on a south door: blue and red gone to pale greys."""
+    pen.disc(0.3, 0.3, 0.297, "#d9b9b2")
+    pen.disc(0.3, 0.3, 0.262, "#d5dde4")
+    pen.line([(0.13, 0.13), (0.47, 0.47)], "#dcbdb5", 0.05)
+
+
 def defibrillator(pen, side):
     """Green board: arrow, letters, heart with its flash."""
     pen.box(0, 0, 0.44, 0.17, "#dfe3df", 0.02)

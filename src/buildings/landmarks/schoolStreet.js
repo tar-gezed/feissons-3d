@@ -6,7 +6,7 @@ import { getBuildingContext } from "../context.js";
 import { beam, box, groundPolygon, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { rock, rubbleWall } from "../stonework.js";
-import { wireFence } from "./kitchenGardens.js";
+import { pastureNet } from "./carParkGarden.js";
 
 /** Level of a wall read along its line. */
 const along = (line, column) => (x) => {
@@ -47,7 +47,7 @@ function hydrant() {
   beam("chrome", [x + out[0] * 0.13, y + 0.66, z + out[1] * 0.13], [x + out[0] * 0.175, y + 0.66, z + out[1] * 0.175], 0.045, 0xb0b2b2, true);
 }
 
-/** White lines of the bays, a little worn: along the front of the town hall, then south of the road. */
+/** White lines of the bays, nearly gone: along the front of the town hall, then south of the road. */
 function bays() {
   const { batches } = getBuildingContext();
   const LINES = [[[-24.35, 3.75], [-23.95, 5.35]], [[-19.05, 2.5], [-18.62, 4.15]], [[-13.75, 1.2], [-13.35, 2.75]],
@@ -56,9 +56,9 @@ function bays() {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, n = Math.round(l / 0.22), p = (t, d) => [mix(a[0], b[0], t) + nx * d, mix(a[1], b[1], t) + nz * d];
     for (let k = 0; k < n; k++) {
       const worn = noise(i * 13.7 + k * 2.9);
-      if (worn < (i < 3 ? 0.12 : 0.3)) continue;
+      if (worn < (i < 3 ? 0.2 : 0.42)) continue;
       const w = 0.03 + 0.022 * noise(i + k * 5.3), s = k / n, e = (k + 0.72 + 0.28 * noise(k + i * 3.1)) / n;
-      groundPolygon([p(s, w), p(e, w), p(e, -w), p(s, -w)], batches.paint, color(0xa9a8a2).multiplyScalar(0.72 + 0.3 * worn), 0.008);
+      groundPolygon([p(s, w), p(e, w), p(e, -w), p(s, -w)], batches.paint, color(i < 3 ? 0x9b9a94 : 0x84837d).multiplyScalar(0.78 + 0.22 * worn), 0.008);
     }
   }
 }
@@ -75,5 +75,5 @@ export function addSchoolStreet() {
     const e = side > 0 ? post : segment([px - 0.03, pz - 0.22], [px + 0.03, pz + 0.22], 1);
     signBoard(name, e, e.len / 2, foot + 0.72, 0.05, { thick: 0.045 });
   }
-  wireFence([[-10.9, 9.3], [-6.2, 7.9], [-0.4, 6.2], [4.4, 5.75], [9.6, 5.9]], { height: 1.05 });
+  pastureNet([[-10.9, 9.3], [-6.2, 7.9], [-0.4, 6.2], [4.4, 5.6], [9.2, 4.9]]);
 }

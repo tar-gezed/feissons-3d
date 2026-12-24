@@ -44,6 +44,7 @@ const BY_TYPE = [
   [16, 17], // Scots pine
   [18, 19], // beech, copper leaves
   [20], // cherry tree in its golden leaves
+  [3, 5], // ash
 ];
 const BUSH = 9;
 const TALLEST_BUSH = 4.2;

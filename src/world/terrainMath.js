@@ -205,6 +205,8 @@ export const groundFloors = [
   { a: [-83, 2.6], along: [0.968, -0.251], u: [1.5, 9.4], d: [-0.3, 3], level: 59.62, feather: 0.3 },
   // Covered fountain of the lane, dug into the bank.
   { a: [-0.75, 73.79], along: [0.888, 0.459], u: [-0.15, 5.77], d: [-2.0, 0], level: 34.95, feather: 0.1 },
+  // Garage of the Yodine: the slope rose 40 cm behind its sliding door.
+  { a: [13.4, -9.95], along: [1, 0], u: [0, 5.4], d: [-7.6, 0], level: 56.58, feather: 0.15 },
   ...bendHouseFloors,
   ...gardenHouseFloors,
 ].map((f) => {
@@ -490,6 +492,7 @@ export const finePatches = [
   ...terraceChaletPatches,
   ...chaletDrivePatches,
   ...virageBasinPatches,
+  ["roadsideYodineGarage", [12, -20, 20, -8], 0.2],
 ];
 
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */
