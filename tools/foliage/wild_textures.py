@@ -206,7 +206,192 @@ def willow_spray(k):
     return s.done()
 
 
+round_ = lambda q: 0.97 * np.sin(np.pi * np.clip(q, 0, 1) ** 0.94) ** 0.52 * (1 - 0.45 * ss(0.74, 1, q))
+kite = lambda q: 0.98 * np.minimum(ss(-0.02, 0.26, q), (1 - q) / 0.70) ** 0.92
+oval = lambda q: 0.94 * np.sin(np.pi * np.clip(q, 0, 1) ** 0.90) ** 0.75
+# October, before the page tints them: green blades that yellow from the edge, one in ten already gold.
+GREEN = [((122, 140, 62), (150, 138, 62), 0.10), ((134, 148, 66), (162, 146, 64), 0.15), ((110, 130, 58), (140, 132, 60), 0.08),
+         ((148, 152, 68), (170, 146, 62), 0.20), ((128, 142, 70), (150, 124, 58), 0.14), ((170, 158, 70), (164, 124, 58), 0.28)]
+
+
+def green(rng):
+    return GREEN[rng.choice(6, p=(0.24, 0.22, 0.22, 0.14, 0.10, 0.08))]
+
+
+def palm(rng, fresh, dry, share, vein, w=360, h=360):
+    """Leaf of sycamore maple, foot at the top: five pointed lobes from one point, toothed, a vein in each."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    px, py = (x / w - 0.5) * 2, (y / h - 0.30) * 2
+    inside, veins = np.full((h, w), -1, np.float32), np.zeros((h, w), np.float32)
+    for deg, long, fat in ((0, 1.30, 0.34), (52, 1.08, 0.30), (-52, 1.08, 0.30), (112, 0.66, 0.24), (-112, 0.66, 0.24)):
+        a = np.radians(deg + rng.normal() * 4)
+        long = long * rng.uniform(0.93, 1.03)
+        u, v = (px * np.sin(a) + py * np.cos(a)) / long, px * np.cos(a) - py * np.sin(a)
+        q = np.clip(u, 0, 1)
+        tooth = 1 + 0.10 * np.abs(((q * 5.5 + 0.2 * np.sign(v)) % 1) * 2 - 1)
+        half = fat * tooth * np.where(q < 0.52, 0.72 + 0.28 * np.sin(np.pi * q / 1.04), np.maximum(1 - (q - 0.52) / 0.48, 0) ** 0.78)
+        inside = np.maximum(inside, np.where((u > -0.04) & (u < 1), half - np.abs(v), -1))
+        veins = np.maximum(veins, np.exp(-(v / (0.020 * (1.2 - q))) ** 2) * ((u > 0) & (u < 0.96)))
+        d = np.abs(((u - 0.55 * np.abs(v) / long) * 6) % 1 - 0.5)
+        veins = np.maximum(veins, 0.45 * np.exp(-((0.5 - d) / 0.05) ** 2) * (np.abs(v) < half) * (u > 0.15) * (u < 0.9))
+    n = lambda fx, fy: cv2.resize(noise(rng, fx, fy, 128, 256).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+    n1, n2, n3 = n(3, 3), n(9, 9), n(50, 50)
+    edge = 1 - np.clip(inside / 0.22, 0, 1)
+    dryness = ss(1.05 - share * 1.5, 1.45 - share * 1.1, edge * 0.85 + 0.30 * n1 + 0.16 * n2)
+    col = np.broadcast_to(rgb(*fresh), (h, w, 3)) * (1 + 0.09 * n1 + 0.05 * n3)[..., None]
+    col = mix(col, np.broadcast_to(rgb(*dry), col.shape), dryness)
+    # Tar spots: every maple of the valley has them.
+    spot = np.zeros((h, w), np.float32)
+    for _ in range(rng.integers(0, 6)):
+        cv2.circle(spot, (int(rng.uniform(0.25, 0.75) * w), int(rng.uniform(0.3, 0.75) * h)), int(rng.uniform(4, 10)), 1.0, -1, cv2.LINE_AA)
+    col = mix(col, np.broadcast_to(rgb(52, 44, 32), col.shape), spot * 0.85)
+    col = mix(col, np.broadcast_to(rgb(*vein), col.shape), veins * 0.55)
+    return np.dstack([np.clip(col, 0, 1), ss(-0.008, 0.008, inside), 0.8 * np.minimum(np.clip(inside, 0, 1) / 0.12, 1) - 1.6 * veins + 0.2 * n3]).astype(np.float32)
+
+
+def feather(s, rng, foot, way, long, pairs, size, outline, slim, last=1.0, veins=9):
+    """A compound leaf: leaflets two by two along a stalk, one at its end."""
+    bow = rng.normal() * 0.35
+    pts, p, a = [np.array(foot, float)], np.array(foot, float), way
+    for _ in range(24):
+        a += bow / 24
+        p = p + np.array([np.sin(a), np.cos(a)]) * long / 24
+        pts.append(p)
+    pts = np.array(pts)
+    s.line(pts, 0.0011, 0.0006, rgb(138, 140, 78), 0.25)
+    dirs = way + bow * np.linspace(0, 1, 25)
+    mood = green(rng)
+    todo = [(24, 0.0, last)] + [(int(24 * (0.24 + 0.68 * i / max(1, pairs - 1))), side, 1 - 0.26 * abs(i / max(1, pairs - 1) - 0.55) * 2) for i in range(pairs) for side in (-1, 1)]
+    for j in rng.permutation(len(todo)):
+        at, side, big = todo[j]
+        pic = leaf(rng, outline, veins, 0.22, *(mood if rng.random() < 0.65 else green(rng)), (168, 172, 96), w=140, h=320, wavy=0.03)
+        angle = dirs[at] + side * np.radians(rng.normal(56, 8)) + rng.normal() * 0.06
+        l = size * big * rng.uniform(0.86, 1.08)
+        s.blade(pic, pts[at], angle, l, l * slim * rng.uniform(0.62, 1.0), rng.uniform(0.80, 1.12), rng.normal(size=2) * 0.28)
+
+
+def ash_spray(k):
+    """0 to 3: end of a twig of ash, 31 x 17 cm, three leaves of nine to eleven narrow leaflets. 4 to 7: a leaf of walnut, 40 x 24 cm."""
+    rng = np.random.default_rng(1500 + k)
+    if k < 4:
+        s = Sheet(0.170, 0.310, 3300)
+        for at, way, long in ((0.004, -0.42, 0.185), (0.010, 0.44, 0.190), (0.012, rng.normal() * 0.1, 0.235)):
+            feather(s, rng, (0.085, at), way + rng.normal() * 0.08, long * rng.uniform(0.92, 1.04), rng.integers(5, 7), 0.072, lance, 0.34, 1.05, 10)
+        s.line([(0.085, 0), (0.085, 0.013)], 0.0024, 0.0020, rgb(112, 108, 84), 0.2)
+    else:
+        s = Sheet(0.240, 0.400, 2600)
+        feather(s, rng, (0.120, 0.002), rng.normal() * 0.08, 0.255, 3, 0.128, oval, 0.58, 1.15, 11)
+    return s.done()
+
+
+def birch_spray(k):
+    """Hanging twig of birch, 31 x 15.5 cm: small toothed kites on thin stalks."""
+    rng = np.random.default_rng(1600 + k)
+    s = Sheet(0.155, 0.310, 3600)
+    lines = [(np.array([0.0775, 0.0]), rng.normal() * 0.06, 0.270)]
+    for i in range(rng.integers(2, 4)):
+        lines.append((np.array([0.0775, 0.02 + 0.055 * i + rng.uniform(0, 0.02)]), (1 if (i + k) % 2 else -1) * rng.uniform(0.42, 0.62), rng.uniform(0.09, 0.13)))
+    feet = []
+    for o, way, long in lines:
+        pts = [o + np.array([np.sin(way * (1 - 0.5 * u)), np.cos(way * (1 - 0.5 * u))]) * long * u for u in np.linspace(0, 1, 14)]
+        s.line(pts, 0.0011, 0.0005, rgb(92, 62, 50), 0)
+        n = int(long / 0.0165)
+        for i in range(n):
+            u = (i + 0.7) / n
+            p = pts[int(u * 13)]
+            feet.append((p, way + (1 if i % 2 else -1) * rng.uniform(0.45, 1.15)))
+        feet.append((pts[-1], way * 0.5))
+    for j in rng.permutation(len(feet)):
+        p, a = feet[j]
+        pic = leaf(rng, kite, 6, 0.30, *green(rng), (172, 172, 92), w=200, h=260, wavy=0.05)
+        q = p + np.array([np.sin(a), np.cos(a)]) * 0.011
+        s.line([p, q], 0.0005, 0.0005, rgb(140, 136, 76), 0)
+        l = min(rng.uniform(0.036, 0.050), 0.305 - q[1])
+        if l > 0.02:
+            s.blade(pic, q, a * 0.75, l, l * 0.80 * rng.uniform(0.5, 1), rng.uniform(0.80, 1.14), rng.normal(size=2) * 0.32)
+    return s.done()
+
+
+def maple_spray(k):
+    """0 to 3: end of a twig of sycamore maple, 36 x 26 cm. 4 to 7: twig of hazel, 27 x 19 cm, round leaves by turns."""
+    rng = np.random.default_rng(1700 + k)
+    if k < 4:
+        s = Sheet(0.260, 0.360, 2600)
+        s.line([(0.13, 0), (0.13, 0.19)], 0.0022, 0.0014, rgb(118, 96, 72), 0)
+        todo = [(0.012, -1, 0.95), (0.020, 1, 0.95), (0.072, -1, 0.80), (0.078, 1, 0.80), (0.150, -1, 0.55), (0.154, 1, 0.55), (0.186, -1, 0.14), (0.190, 1, 0.30)]
+        for at, side, way in todo[: rng.integers(7, 9)]:
+            a = side * way * rng.uniform(0.85, 1.12)
+            stalk = rng.uniform(0.045, 0.066)
+            q = np.array([0.13 + np.sin(a) * stalk, at + np.cos(a) * stalk])
+            s.line([(0.13, at), q], 0.0010, 0.0008, rgb(150, 104, 72), 0.2)
+            l = min(rng.uniform(0.104, 0.132), 0.36 - 0.006 - q[1] + 0.03)
+            back = np.array([np.sin(a), np.cos(a)]) * l * 0.27  # the stalk joins the blade inside its picture
+            s.blade(palm(rng, *green(rng), (176, 172, 96)), q - back, a, l, l * 1.05 * rng.uniform(0.70, 1), rng.uniform(0.82, 1.12), rng.normal(size=2) * 0.26)
+        return s.done()
+    s = Sheet(0.190, 0.270, 3300)
+    n = rng.integers(6, 8)
+    at = np.linspace(0.015, 0.185, n)
+    x = 0.095 + np.where(np.arange(n) % 2, 1, -1) * 0.004
+    s.line([(0.095, 0)] + list(zip(x, at)), 0.0016, 0.0008, rgb(120, 96, 66), 0)
+    for i in rng.permutation(n):
+        a = rng.normal(0, 0.15) if i == n - 1 else (1 if i % 2 else -1) * np.radians(rng.normal(58, 10))
+        l = min(rng.uniform(0.064, 0.086), 0.262 - at[i])
+        s.blade(leaf(rng, round_, 8, 0.24, *green(rng), (172, 172, 96), wavy=0.05, w=260, h=320), (x[i], at[i]), a, l, l * 0.86 * rng.uniform(0.62, 1), rng.uniform(0.80, 1.12), rng.normal(size=2) * 0.28)
+    return s.done()
+
+
 # ---------------------------------------------------------------- barks
+def ash_bark():
+    """Ash and walnut: a net of narrow grey ridges around long diamonds."""
+    rng = np.random.default_rng(53)
+    wob = 0.50 * noise(rng, 20, 16) + 0.12 * noise(rng, 80, 90)
+    a, b = np.abs(noise(rng, 17, 4.2) + wob), np.abs(noise(rng, 34, 9) + wob * 0.7)
+    deep, small = np.exp(-(a / 0.17) ** 2), np.exp(-(b / 0.10) ** 2)
+    grain = noise(rng, 160, 110)
+    height = 1.9 * ss(0.0, 0.8, a) + 0.5 * ss(0, 0.5, b) + 0.14 * grain
+    col = mix(np.broadcast_to(rgb(122, 114, 100), (H, W, 3)), np.broadcast_to(rgb(94, 87, 76), (H, W, 3)), ss(-1, 1.4, noise(rng, 6, 9)))
+    col = col * (1 + 0.07 * grain)[..., None] * (1 - 0.56 * deep)[..., None] * (1 - 0.26 * small)[..., None]
+    return lichen(rng, col, height, 0.08, rgb(144, 146, 130), rgb(122, 128, 92))
+
+
+def birch_bark():
+    """White paper with dark lenticels lying across, curls that peel, black cracks in diamonds."""
+    rng = np.random.default_rng(59)
+    grain, bands = noise(rng, 40, 260), noise(rng, 2.5, 26)
+    col = mix(np.broadcast_to(rgb(206, 202, 192), (H, W, 3)), np.broadcast_to(rgb(176, 166, 152), (H, W, 3)), ss(-0.6, 1.8, bands + 0.5 * noise(rng, 5, 60)))
+    col = col * (1 + 0.035 * grain)[..., None]
+    height = 0.10 * grain + 0.22 * bands
+    dash = np.zeros((H, W), np.float32)
+    for _ in range(520):
+        x, y, l = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0.008, 0.055) * W * rng.uniform(0.6, 2.2)
+        for ox in (-W, 0, W):
+            cv2.line(dash, (int((x + ox - l) * 8), int(y * 8)), (int((x + ox + l) * 8), int((y + rng.normal()) * 8)), float(rng.uniform(0.45, 1)), int(rng.integers(2, 7)), cv2.LINE_AA, 3)
+    dash = cv2.GaussianBlur(dash, (0, 0), 1.0)
+    col = mix(col, np.broadcast_to(rgb(74, 62, 54), col.shape), dash * 0.80)
+    peel = ss(1.25, 1.45, noise(rng, 3, 18) + 0.25 * noise(rng, 30, 90))
+    col = mix(col, np.broadcast_to(rgb(184, 142, 112), col.shape), peel * 0.55)
+    warp = (30 * noise(rng, 12, 14), 46 * noise(rng, 12, 14))
+    d, v = cells(rng, 34, 1.0, 1.9, warp)
+    crack = ss(0.80, 0.86, v) * ss(4, 26, d) * ss(-0.9, 0.5, noise(rng, 26, 14))
+    col = mix(col, np.broadcast_to(rgb(46, 42, 38), col.shape), crack * 0.90)
+    height += 0.5 * dash - 0.4 * peel + crack * (0.9 + 0.9 * noise(rng, 50, 24))
+    return lichen(rng, col, height, 0.02, rgb(150, 152, 138), rgb(120, 128, 96))
+
+
+def maple_bark():
+    """Sycamore maple and hazel: grey-brown, almost smooth, with thin flakes that lift and show a warmer skin."""
+    rng = np.random.default_rng(61)
+    warp = (22 * noise(rng, 10, 12) + 6 * noise(rng, 60, 80), 26 * noise(rng, 10, 12) + 8 * noise(rng, 60, 80))
+    d, v = cells(rng, 210, 1.0, 1.8, warp)
+    grain = noise(rng, 110, 160)
+    rim, flake = 1 - ss(1, 7, d), ss(0.55, 0.75, v)
+    height = 0.8 * flake + 0.3 * v - 0.7 * rim * flake + 0.16 * grain + 0.3 * noise(rng, 7, 12)
+    col = mix(np.broadcast_to(rgb(124, 113, 98), (H, W, 3)), np.broadcast_to(rgb(98, 90, 80), (H, W, 3)), ss(-1, 1.5, noise(rng, 5, 8)))
+    col = mix(col, np.broadcast_to(rgb(140, 112, 88), col.shape), (1 - ss(0.05, 0.22, v)) * 0.7)
+    col = col * (1 + 0.06 * grain + 0.07 * (v - 0.5))[..., None] * (1 - 0.40 * rim * (0.35 + flake))[..., None]
+    return lichen(rng, col, height, 0.10, rgb(146, 148, 134), rgb(122, 130, 96))
+
+
 def pine_bark():
     """Thick plates, long and ragged, grey-brown on their crust and red where a scale has gone, between deep dark furrows."""
     rng = np.random.default_rng(41)
@@ -252,11 +437,13 @@ def willow_bark():
     return lichen(rng, col, height, 0.03, rgb(108, 110, 96), rgb(92, 100, 70))
 
 
-KINDS = dict(pine=(pine_spray, pine_bark, 6.0), beech=(beech_spray, beech_bark, 5.0), willow=(willow_spray, willow_bark, 6.0))
+KINDS = dict(ash=(ash_spray, ash_bark, 6.0), birch=(birch_spray, birch_bark, 5.0), maple=(maple_spray, maple_bark, 5.0),
+             pine=(pine_spray, pine_bark, 6.0), beech=(beech_spray, beech_bark, 5.0), willow=(willow_spray, willow_bark, 6.0))
 
 
 # The tones above are those of leaves seen in the light: share of that light that a leaf sends back, against the meadow around.
-ALBEDO = dict(pine=(0.56, 0.58, 0.66), beech=(0.60, 0.62, 0.74), willow=(0.42, 0.40, 0.46))
+ALBEDO = dict(ash=(0.60, 0.60, 0.70), birch=(0.60, 0.60, 0.70), maple=(0.60, 0.60, 0.70),
+              pine=(0.56, 0.58, 0.66), beech=(0.60, 0.62, 0.74), willow=(0.42, 0.40, 0.46))
 
 
 def darker(rgb, share):

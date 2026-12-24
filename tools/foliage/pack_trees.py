@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parents[2]
 TEX = ROOT / "assets/textures"
 IMP, CARDS = Path(sys.argv[1]), Path(sys.argv[2])
 GRID, CELL, SIZE, SCALE = 12, 170, 2048, 0.75
-GROWN = next(k for k, sp in enumerate(tm.SPECIES) if sp["kind"] in tm.GROWN)  # they are the last ones
+GROWN = [k for k, sp in enumerate(tm.SPECIES) if sp["kind"] in tm.GROWN]
+CONIFERS = [k for k in range(len(tm.SPECIES)) if k not in GROWN]
 UV_SCALE, WOOD_MAX = 16.0, 0.06  # bark coordinates and radius of the wood (share of the height), as in bakedTrees.js
 
 
@@ -65,7 +66,7 @@ def u8(x):
 def impostors(layers):
     skies = {}
     for k in layers:
-        sp, grown = tm.SPECIES[k], k >= GROWN
+        sp, grown = tm.SPECIES[k], k in GROWN
         sheet = np.zeros((SIZE, SIZE, 4), np.float32)
         ratio = np.full((SIZE, SIZE), 0.5, np.float32)
         for j in range(GRID):
@@ -97,37 +98,6 @@ def impostors(layers):
         Image.fromarray(sky, "RGB").save(path, quality=72, method=6)
 
 
-def willow_lock(w, h, k=4):
-    """Lock of weeping willow lying along u, tip on the right: three thin shoots, narrow leaves that point down them."""
-    rng = np.random.default_rng(11)
-    img, a = np.zeros((h * k, w * k, 3), np.float32), np.zeros((h * k, w * k), np.float32)
-    shoots = [(0.50, 0.10), (0.36, 0.13), (0.65, 0.12)]
-    x = np.arange(0, w * k, 8)
-    lines = [h * k * (y + d * np.sin(x / (w * k) * 2 * np.pi * rng.integers(3, 7) + rng.uniform(0, 6)) * 0.8) for y, d in shoots]
-    for line in lines:
-        pts = np.stack([x, line], 1).round().astype(np.int32)
-        cv2.polylines(img, [pts], False, (0.12, 0.11, 0.035), 2 * k // 2)
-        cv2.polylines(a, [pts], False, 1, 2 * k // 2)
-    for _ in range(int(w / 3.1)):
-        line = lines[rng.integers(3)]
-        cx = rng.uniform(0, w * k)
-        cy = np.interp(cx, x, line)
-        long, slim, turn = h * k * rng.uniform(0.30, 0.52), h * k * rng.uniform(0.020, 0.034), rng.choice((-1, 1)) * rng.uniform(0.08, 0.62)
-        t = np.linspace(0, 1, 9)
-        bend = turn * (1 - 0.55 * t)
-        ax = np.stack([cx + np.cumsum(np.cos(bend)) * long / 9, cy + np.cumsum(np.sin(bend)) * long / 9], 1)
-        wide = slim * np.sin(np.pi * np.clip(t * 0.92 + 0.05, 0, 1)) ** 0.7
-        off = np.stack([-np.sin(bend), np.cos(bend)], 1) * wide[:, None]
-        poly = np.concatenate([ax + off, (ax - off)[::-1]]).round().astype(np.int32)
-        tone = np.array([0.172, 0.200, 0.064]) * rng.uniform(0.62, 1.30) * (np.array([1.55, 1.15, 0.7]) if rng.random() < 0.12 else 1)
-        cv2.fillPoly(img, [poly], tuple(float(c) for c in tone))
-        cv2.fillPoly(a, [poly], 1)
-        cv2.polylines(img, [ax.round().astype(np.int32)], False, tuple(float(c * 1.35) for c in tone), 1)
-    a[:3 * k] = a[-3 * k:] = 0
-    small = cv2.resize(np.dstack([img * a[..., None], a]), (w, h), interpolation=cv2.INTER_AREA)
-    return np.dstack([bleed(small[..., :3] / np.maximum(small[..., 3:], 1e-3), small[..., 3]), small[..., 3]])
-
-
 def cards():
     for kind in ("broad", "conifer", "larch"):
         S = 2048
@@ -155,9 +125,6 @@ def cards():
         alb[:S // 16, :, 3] = 1
         gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
         nor[:S // 16, :, 0] = np.clip(0.5 - gx * 0.8, 0, 1)
-        if kind == "broad":
-            alb[S // 32:S // 16] = willow_lock(S, S // 32)
-            nor[S // 32:S // 16] = (0.5, 0.5, 1.0)
         img = np.dstack([srgb(alb[..., :3]), alb[..., 3]])
         p = TEX / f"tree_card_{kind}.webp"
         Image.fromarray(u8(img), "RGBA").save(p, quality=82, method=6, alpha_quality=80, exact=True)
@@ -166,28 +133,13 @@ def cards():
         print(p.name, p.stat().st_size // 1024, q.stat().st_size // 1024, "KB")
 
 
-def opaque_spots(count=24):
-    """Places of the broadleaf atlas (uv) in the middle of a well-lit leaf, for the leaves drawn one by one."""
-    im = np.asarray(Image.open(TEX / "tree_card_broad.webp").convert("RGBA")).astype(np.float32) / 255
-    solid = cv2.erode(im[..., 3], np.ones((13, 13))) > 0.97
-    solid[: SIZE // 16 + 8] = False
-    y, x = np.nonzero(solid)
-    lum = cv2.blur(im[..., 1], (9, 9))[y, x]
-    keep = np.flatnonzero((lum > np.percentile(lum, 70)) & (lum < np.percentile(lum, 97)))
-    keep = np.random.default_rng(4).choice(keep, count)
-    return np.stack([(x[keep] + 0.5) / SIZE, (y[keep] + 0.5) / SIZE], 1)
-
-
 def meshes():
-    head = []
-
-    spots = opaque_spots()
-    for sp in tm.SPECIES[:GROWN]:
-        entry = dict(name=sp["name"], kind={"conifer": "conifer", "broad": "broad", "larch": "larch"}[sp["kind"]], width=sp["width"])
-        if sp["kind"] == "broad":
-            lods = dict(near=tm.realtime_broad(sp, 4400, 0.50, 5, 0.0013, spots), mid=tm.realtime_broad(sp, 1700, 0.74, 3, 0.0026, spots), cast=tm.realtime_broad(sp, 210, 1.55, 3, 0.0040, spots))
-        else:
-            lods = dict(near=tm.realtime_conifer(sp, 1, 1.0, 6, dense=True), mid=tm.realtime_conifer(sp, 2, 1.12, 4), cast=tm.realtime_conifer(sp, 3, 1.2, 3))
+    """Writes the meshes of the conifers at their place, the other trees stay as they are."""
+    head = model_files.load()
+    for k in CONIFERS:
+        sp = tm.SPECIES[k]
+        entry = dict(name=sp["name"], kind=sp["kind"], width=sp["width"])
+        lods = dict(near=tm.realtime_conifer(sp, 1, 1.0, 6, dense=True), mid=tm.realtime_conifer(sp, 2, 1.12, 4), cast=tm.realtime_conifer(sp, 3, 1.2, 3))
         for lod, m in lods.items():
             nv = len(m["p"])
             entry[lod] = dict(
@@ -199,7 +151,7 @@ def meshes():
                 index=steps(m["f"].ravel(), "<u2"))
             assert nv < 65536
         print(sp["name"], {k: entry[k]["indices"] // 3 for k in lods}, "ao", lods["near"]["c"][:, 0].min().round(2), lods["near"]["c"][:, 0].mean().round(2))
-        head.append(entry)
+        head[k] = entry
     model_files.save(head)
 
 
@@ -241,15 +193,14 @@ def grown(layers):
 
 if "--grown" in sys.argv:
     names = sys.argv[sys.argv.index("--grown") + 1:]
-    layers = [k for k in range(GROWN, len(tm.SPECIES)) if not names or tm.SPECIES[k]["name"] in names]
+    layers = [k for k in GROWN if not names or tm.SPECIES[k]["name"] in names]
     impostors(layers)
     grown(layers)
 else:
     if "--skip-impostors" not in sys.argv:
-        impostors(range(GROWN))
+        impostors(CONIFERS)
     cards()
     meshes()
-    print("The grown trees are gone from tree-models*.bin.gz: run again with --grown.")
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_assets as ba  # noqa: E402

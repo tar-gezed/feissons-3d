@@ -150,37 +150,6 @@ def leaf_shapes(c, axis, n, length, width, fold):
     return v.reshape(-1, 3), f.reshape(-1, 3)
 
 
-def make_broad(sp):
-    if sp.get("form"):
-        willow = sp["form"] == "willow"
-        seg, strands, rng = tm.strand_tree(sp)
-        V, _, F = tm.tubes(*(np.array([s[k] for s in seg]) for k in range(4)), 7)
-        mesh_object("wood", V, F, "bark", smooth=True)
-        a, b = strands[:, :-1].reshape(-1, 3), strands[:, 1:].reshape(-1, 3)
-        V, _, F = tm.tubes(a, b, np.full(len(a), 0.0006), np.full(len(a), 0.0005), 3)
-        mesh_object("shoots", V, F, "bark")
-        c, ax, n, s = tm.willow_leaves(strands, rng, sp["leaves"], sp["leaf"], *((0.0045,) if willow else tm.SHRUB_LEAF))
-        V, F = leaf_quads(c, ax, n, s * 1.5, s * 0.36, 0.2) if willow else leaf_quads(c, ax, n, s * 1.25, s * 0.95, 0.35)
-        k = np.clip(rng.normal(1.05, 0.18, len(c)), 0.6, 1.6)[:, None]
-        mesh_object("leaves", V, F, "broad", np.repeat(k * (1 + rng.normal(0, 0.08, (len(c), 1)) * np.array([[1.3, 0.4, 0.0]])), 4, 0))
-        return
-    P, par, rad, depth, rng = tm.broad_skeleton(sp)
-    i = np.arange(1, len(P))
-    V, _, F = tm.tubes(P[par[i]], P[i], rad[par[i]], rad[i], 6)
-    mesh_object("wood", V, F, "bark", smooth=True)
-    if sp.get("twigs"):
-        a, b = tm.fine_twigs(P, depth, rng, sp["twigs"])
-        V, _, F = tm.tubes(a, b, np.full(len(a), 0.00060), np.full(len(a), 0.00025), 3)
-        mesh_object("shoots", V, F, "bark")
-    cyc = sp["base"] + (1 - sp["base"]) * 0.52
-    c, n, s = tm.broad_leaves(P, depth, rng, sp["width"], cyc, sp.get("leaves", 38000), sp.get("leaf", 0.0096))
-    V, F = leaf_quads(c, rng.normal(size=c.shape), n, s * 1.25, s, 0.35)
-    k = np.clip(rng.normal(1, 0.16, len(c)), 0.6, 1.5)[:, None]
-    warm = np.clip(rng.normal(0, 1, len(c)) * 0.10, -0.2, 0.35)[:, None]
-    tint = k * (1 + warm * np.array([[1.3, 0.4, 0.0]]))
-    mesh_object("leaves", V, F, "broad", np.repeat(tint, 4, 0))
-
-
 def picture(nt, path, data=False, uv=None):
     t = nt.nodes.new("ShaderNodeTexImage")
     t.image = bpy.data.images.load(str(path), check_existing=True)
@@ -262,9 +231,9 @@ def orchard_material(kind, part):
 
 
 TEX = Path(opt("textures", str(HERE.parents[1] / "assets/textures")))
-YOUNG = dict(cherry=(0.165, 0.068, 0.044), apple=(0.135, 0.082, 0.055), willow=(0.230, 0.190, 0.060), pine=(0.170, 0.110, 0.055), beech=(0.110, 0.072, 0.052))  # linear
+YOUNG = dict(ash=(0.150, 0.130, 0.095), birch=(0.085, 0.048, 0.036), maple=(0.150, 0.105, 0.070), cherry=(0.165, 0.068, 0.044), apple=(0.135, 0.082, 0.055), willow=(0.230, 0.190, 0.060), pine=(0.170, 0.110, 0.055), beech=(0.110, 0.072, 0.052))  # linear
 # Bark of the limbs: share of grey, then its colour. Bleached fruit trees, orange upper bark of the pine (as in bakedTrees.js).
-LIMB = dict(cherry=(0.55, (2.75, 2.78, 2.86)), apple=(0.55, (2.75, 2.78, 2.86)), willow=(0.30, (1.35, 1.32, 1.20)), pine=(0.45, (2.70, 1.72, 1.10)), beech=(0.30, (1.15, 1.15, 1.13)))
+LIMB = dict(ash=(0.40, (1.25, 1.24, 1.18)), birch=(0.40, (0.62, 0.56, 0.50)), maple=(0.35, (1.10, 1.08, 1.04)), cherry=(0.55, (2.75, 2.78, 2.86)), apple=(0.55, (2.75, 2.78, 2.86)), willow=(0.30, (1.35, 1.32, 1.20)), pine=(0.45, (2.70, 1.72, 1.10)), beech=(0.30, (1.15, 1.15, 1.13)))
 
 
 def make_orchard(sp):
@@ -288,7 +257,7 @@ def make_orchard(sp):
 
 
 def make(sp):
-    (make_orchard if sp["kind"] in tm.GROWN else make_broad if sp["kind"] == "broad" else make_conifer)(sp)
+    (make_orchard if sp["kind"] in tm.GROWN else make_conifer)(sp)
 
 
 PROTOS = {}

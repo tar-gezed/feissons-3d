@@ -46,12 +46,12 @@ describe("baked trees", () => {
     }
   });
 
-  it("draws small bare trees as fruit trees, slender and tall ones as before", () => {
+  it("draws small bare trees as fruit trees, slender and tall ones as ashes", () => {
     const kind = (h, type, crown) => TREE_SPECIES[describeTree(12.3, 45.6, 0, h, type, crown, crown).species].kind;
     expect(kind(6.5, 5, 9.6)).toBe("cherry");
     expect(kind(5.6, 6, 6.2)).toBe("apple");
     expect(["cherry", "apple"]).toContain(kind(6, 3, 6));
-    expect(kind(7.2, 3, 1.7)).toBe("broad"); // young ash
-    expect(kind(15, 3, 11)).toBe("broad");
+    expect(kind(7.2, 3, 1.7)).toBe("ash"); // young one
+    expect(kind(15, 3, 11)).toBe("ash");
   });
 });

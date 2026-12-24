@@ -4,12 +4,14 @@
 attribute vec4 aPlace;  // x, y, z (relative to the mesh), height
 attribute vec4 aTraitA; // species, width ratio, yaw, brightness
 attribute vec4 aTraitB; // hue, height hidden from the sun by the neighbours, crowding, mirror
-const int GROWN = 11; // first species with a bark and leaves of its own (forestLayout.js)
+// Species with a bark and leaves of their own, all but the conifers (forestLayout.js). Also in impostor.frag.glsl.
+#define GROWN(s) (s > 8 || (s > 2 && s < 7))
 uniform vec3 uSun;
-uniform vec3 uTreeSpecies[20]; // x: crown width of each model
+uniform vec3 uTreeSpecies[20]; // x: crown width of each model, y: light added to the leaves of its views
 uniform vec4 uTreeLod; // near/mid switch, mid/impostor switch, fade start, fade end (metres)
 uniform vec3 uTreeEye; // camera the levels are chosen for: the shadow passes use the view camera
 varying vec4 vTreeTint; // rgb tint, neighbours' crowding
+varying float vTreeBright; // brightness of the bark of a grown tree
 varying vec4 vTreeLight; // valley sun, valley sky, height hidden from the sun, height in the tree
 flat varying int vTreeSpecies;
 
@@ -38,13 +40,14 @@ vec2 treeValleyLight(vec2 xz) {
 vec3 treeTint(int species) {
   float light = mix(.62, 1.10, aTraitA.w);
   float hue = aTraitB.x;
-  // The models were painted light, for clean bounces; these are the tones of the drone photos.
+  vTreeBright = mix(.86, 1.12, aTraitA.w);
+  // From the willow on, trees were painted with the real colours of their leaves.
+  if (species > 10) return mix(vec3(.94, 1.03, .96), vec3(1.06, .97, .94), hue) * vTreeBright;
+  // The others were painted light, for clean bounces; these are the tones of the drone photos.
   vec3 t;
-  // The grown trees were painted with the real colours of their bark and leaves.
-  if (species >= GROWN) return mix(vec3(.94, 1.03, .96), vec3(1.06, .97, .94), hue) * mix(.86, 1.12, aTraitA.w);
-  if (species == 10) t = mix(vec3(.30, .28, .25), vec3(.48, .38, .22), hue);
-  else if (species < 3) t = mix(vec3(.29, .32, .34), vec3(.42, .36, .31), hue);
-  else if (species < 7 || species >= 9) t = mix(mix(vec3(.265, .335, .165), vec3(.55, .515, .205), smoothstep(.10, .74, hue)), mix(vec3(.78, .43, .165), vec3(.60, .24, .17), smoothstep(.993, .999, hue)), smoothstep(.78, 1., hue));
+  if (species == 10) hue = mix(.62, .92, hue); // the last leaves of an ash are yellow
+  if (species < 3) t = mix(vec3(.29, .32, .34), vec3(.42, .36, .31), hue);
+  else if (GROWN(species)) t = mix(mix(vec3(.424, .543, .493), vec3(.880, .834, .613), smoothstep(.10, .74, hue)), mix(vec3(1.248, .697, .493), vec3(.960, .389, .508), smoothstep(.993, .999, hue)), smoothstep(.78, 1., hue));
   else t = mix(vec3(.42, .50, .46), vec3(.60, .43, .36), hue);
   return t * light;
 }

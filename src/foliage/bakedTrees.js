@@ -26,11 +26,14 @@ import treeMeshGLSL from "../shaders/treeMesh.vert.glsl?raw";
 //
 // The order of the instances never changes: per-tree data is explained in forestLayout.js.
 
-const KINDS = ["conifer", "broad", "larch", "cherry", "apple", "willow", "pine", "beech"];
+const KINDS = ["conifer", "larch", "ash", "birch", "maple", "cherry", "apple", "willow", "pine", "beech"];
 // Trees grown year by year, with leaves and a bark of their own (tools/foliage/orchard_models.py, wild_models.py).
 // `shoot`: colour of the last shoots; `grey`, `limb`: what the bark of the trunk becomes on the limbs (LIMB of bake_trees.py).
 const FRUIT = { grey: ".55", limb: "vec3(2.75,2.78,2.86)" };
 const GROWN = {
+  ash: { shoot: "vec3(.150,.130,.095)", grey: ".40", limb: "vec3(1.25,1.24,1.18)" },
+  birch: { shoot: "vec3(.085,.048,.036)", grey: ".40", limb: "vec3(.62,.56,.50)" },
+  maple: { shoot: "vec3(.150,.105,.070)", grey: ".35", limb: "vec3(1.10,1.08,1.04)" },
   cherry: { shoot: "vec3(.165,.068,.044)", ...FRUIT },
   apple: { shoot: "vec3(.135,.082,.055)", ...FRUIT },
   willow: { shoot: "vec3(.230,.190,.060)", grey: ".30", limb: "vec3(1.35,1.32,1.20)" },
@@ -231,7 +234,7 @@ export function createBakedTreeSystem({
   const farBox = terrainGrids.get("far").box;
   const uniforms = {
     uSun: { value: sunDirection },
-    uTreeSpecies: { value: TREE_SPECIES.map((s) => new T.Vector3(s.width, 0, 0)) },
+    uTreeSpecies: { value: TREE_SPECIES.map((s) => new T.Vector3(s.width, s.gain ?? 1, 0)) },
     uTreeLod: { value: new T.Vector4(nearReach(quality), settings().mid, ...quality.treeFade) },
     uTreeEye: { value: new T.Vector3() },
     uTreeTime: { value: 0 },
@@ -302,18 +305,18 @@ export function createBakedTreeSystem({
         transform: treeMeshGLSL,
         declarations: [
           "#define ALPINE_SHADOW_HARD",
-          ...(kind === "broad" ? ["#define ALPINE_SHADOW_SCATTER treeScatter(gl_FragCoord.xy)"] : []),
           // The wood only steps out of its own shadow.
           ...(orchard ? ["#define ALPINE_SHADOW_SCATTER treeScatter(gl_FragCoord.xy)*(vTreeCard.z>.9?.10:.35)"] : []),
           ...(orchard ? ["uniform sampler2D uTreeBark,uTreeBarkNormal;", "varying vec2 vTreeWood;"] : []),
           "uniform sampler2D uTreeCard;",
           "uniform float uA2c, uDither;",
-          `const float tMipCover=${kind === "broad" ? ".10" : ".09"};`,
+          "const float tMipCover=.09;",
           // Close to the tone of the impostors that take over further away.
-          `const vec3 tNearTone=${orchard ? "vec3(1.)" : kind === "broad" ? "vec3(.84,.90,.80)" : kind === "conifer" ? "vec3(.72,.76,.60)" : "vec3(.86,.72,.42)"};`,
+          `const vec3 tNearTone=${orchard ? "vec3(1.)" : kind === "conifer" ? "vec3(.72,.76,.60)" : "vec3(.86,.72,.42)"};`,
           "varying vec2 vTreeUv, vTreeLod;",
           "varying vec3 vTreeCard;",
           "varying vec4 vTreeTint, vTreeLight;",
+          "varying float vTreeBright;",
           "vec3 treeScatter(vec2 p){vec3 r=fract(52.9829189*fract(vec3(dot(p,vec2(.06711056,.00583715)),dot(p,vec2(.00583715,.06711056)),dot(p,vec2(.0431,.0717)))+uDither*vec3(.618,.755,.570)));return (r-.5)*.9+normalize(uSun)*.45;}",
           "float treeDither(vec2 p){return fract(52.9829189*fract(dot(p+uDither*5.588238,vec2(.06711056,.00583715))));}",
         ].join("\n"),
@@ -340,14 +343,10 @@ export function createBakedTreeSystem({
                 "}else tCard.rgb*=(.72+1.24*(vTreeCard.z-.02))*vec3(1.02,1.,.92);",
               ].join("\n")
             : "",
-          // A card seen from its edge smears into a long blade: it fades out before that.
-          kind === "broad"
-            ? "if(!tBark)tCard.a*=smoothstep(.10,.34,abs(dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normalize(vViewPosition))));"
-            : "",
           // Once the gaps between the leaves are smaller than a pixel, their share is drawn at random:
           // a fixed threshold would close them and turn each card into one giant leaf.
           "float tLoose=tBark?0.:smoothstep(.6,2.2,tMip);",
-          orchard ? "diffuseColor=vec4(tCard.rgb*vTreeTint.rgb*tNearTone,tCard.a);" : "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):vTreeTint.rgb*tNearTone*mix(vec3(1.08,.93,.88),vec3(.98,1.17,1.10),vTreeCard.z*2.)),tCard.a);",
+          orchard ? "diffuseColor=vec4(tCard.rgb*(tBark?vec3(vTreeBright):vTreeTint.rgb),tCard.a);" : "diffuseColor=vec4(tCard.rgb*(tBark?vec3(1.):vTreeTint.rgb*tNearTone*mix(vec3(1.08,.93,.88),vec3(.98,1.17,1.10),vTreeCard.z*2.)),tCard.a);",
         ].join("\n"),
         alphaTestChunk: [
           "if(uA2c>.5){diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);diffuseColor.a=mix(diffuseColor.a,saturate(tCard.a),tLoose);if(diffuseColor.a<=0.)discard;}",

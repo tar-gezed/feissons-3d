@@ -4,29 +4,31 @@
 
 export const TREE_TILE = 230;
 export const TREE_MEGA = 4;
-// Order of tools/foliage/tree_models.py SPECIES. `width`: crown diameter over height.
+// Order of tools/foliage/tree_models.py SPECIES. `width`: crown diameter over height. `gain`: light added to the leaves of the
+// views, so that they match the meshes in the sun (measured one against the other).
 export const TREE_SPECIES = [
   { kind: "conifer", width: 0.48 },
   { kind: "conifer", width: 0.41 },
   { kind: "conifer", width: 0.56 },
-  { kind: "broad", width: 0.66 },
-  { kind: "broad", width: 0.5 },
-  { kind: "broad", width: 0.86 },
-  { kind: "broad", width: 0.68 },
+  // Grown trees (GROWN in shaders/bakedTree.glsl): a bark and leaves of their own. Those of the lanes are tinted by `hue`.
+  { kind: "ash", width: 0.647, gain: 1.36 },
+  { kind: "birch", width: 0.461, gain: 1.24 },
+  { kind: "ash", width: 0.908, gain: 1.5 }, // walnut
+  { kind: "maple", width: 0.634, gain: 1.52 },
   { kind: "larch", width: 0.44 },
   { kind: "larch", width: 0.5 },
-  { kind: "broad", width: 1.02 }, // bush
-  { kind: "broad", width: 0.8 }, // almost leafless
-  // From here on, grown leaf by leaf or spray by spray, with the real colours of their bark (GROWN in shaders/bakedTree.glsl).
-  { kind: "willow", width: 0.843 }, // tools/foliage/wild_models.py
+  { kind: "maple", width: 0.959, gain: 1.32 }, // bush: hazel
+  { kind: "ash", width: 0.664, gain: 1.12 }, // ash with its last leaves
+  // From here on, the real colours of their leaves too.
+  { kind: "willow", width: 0.843, gain: 1.24 }, // tools/foliage/wild_models.py
   // Old fruit trees (tools/foliage/orchard_models.py).
   { kind: "cherry", width: 0.896 },
   { kind: "cherry", width: 0.946 },
   { kind: "apple", width: 0.966 },
   { kind: "apple", width: 0.979 },
   // Scots pines, beech and young beech of a wood (tools/foliage/wild_models.py).
-  { kind: "pine", width: 0.593 },
-  { kind: "pine", width: 0.775 },
+  { kind: "pine", width: 0.593, gain: 1.3 },
+  { kind: "pine", width: 0.775, gain: 1.3 },
   { kind: "beech", width: 0.471 },
   { kind: "beech", width: 0.473 },
 ];
@@ -42,6 +44,7 @@ const BY_TYPE = [
   [18, 19], // beech, copper leaves
 ];
 const BUSH = 9;
+const TALLEST_BUSH = 4.2;
 // Bytes 0-7 of an instance: species, width ratio, yaw, brightness, hue, sun height, crowding, mirror.
 export const INSTANCE_BYTES = 8;
 export const SPECIES_STEP = 8; // also in shaders/treeMesh.vert.glsl and impostor.vert.glsl
@@ -137,6 +140,8 @@ export function describeTree(x, z, y, h, type, major, minor) {
 
 /** A garden shrub: x, z, radius, height, tone [hue, brightness] (foliage/gardenShrubs.js). */
 export function describeShrub(x, z, y, radius, h, [hue, bright]) {
+  // The leaves grow with the model: above the height of a hazel, the thicket is a young tree.
+  if (h > TALLEST_BUSH) return { ...describeTree(x, z, y, h, 1, radius * 2, radius * 2), hue, bright };
   const width = TREE_SPECIES[BUSH].width;
   const ratio = Math.max(0.5, Math.min(2.2, (radius * 2) / h / width));
   return { x, z, y, h, species: BUSH, ratio, crown: width * ratio * h, pointed: false, kind: 1, hue, bright };

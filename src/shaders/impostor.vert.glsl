@@ -78,7 +78,7 @@ void main() {
   weight = weight * weight;
   vWeights = weight / (weight.x + weight.y + weight.z);
   // Bare branches blur when three views are laid over one another: keep to the nearest one, with a short blend.
-  if (vTreeSpecies >= GROWN) {
+  if (GROWN(vTreeSpecies)) {
     vec3 near = vWeights * vWeights * vWeights * vWeights;
     vWeights = near / (near.x + near.y + near.z);
   }
@@ -95,7 +95,7 @@ void main() {
   world += normalize(cameraPosition - world) * w * .22;
 #endif
   vWorld = world;
-  vTreeTint = vec4(treeTint(species), aTraitB.z * 1.2);
+  vTreeTint = vec4(treeTint(species) * uTreeSpecies[species].y, aTraitB.z * 1.2);
   vTreeLight = vec4(treeValleyLight(base.xz), aTraitB.y * 1.2, p.y + d.y * crown * .42);
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
 }

@@ -1,7 +1,10 @@
-"""Trees that carry sprays: Scots pine, beech, weeping willow (numpy, scipy).
+"""Trees that carry sprays: broadleaves of the village, Scots pine, beech, weeping willow (numpy, scipy).
 
 Same method as orchard_models.py, whose light, wood and meshes they use. A leafy crown holds far too many leaves to
 draw them one by one: here a card is a short shoot with its needles or its dozen leaves (wild_textures.py).
+ - ash, walnut, birch, sycamore maple, hazel bush: what the panoramas of October 2024 show along the lanes. Their leaves
+   are painted yellow-green, the page turns them green, gold or red (treeTint() of bakedTree.glsl). Ash and walnut share a
+   bark and an atlas, maple and hazel too: `cells` tells their half;
  - pine (Pinus sylvestris): a leader and a whorl of limbs each year; needles stay three years, at the ends of the
    boughs only, so that the limbs show between dark tufts; the shaded limbs die and stay a while. Photograph of the
    Croix de Feissons: long level limbs whose ends turn up;
@@ -14,7 +17,14 @@ import numpy as np
 import orchard_models as om
 from orchard_models import UP, Growth, across, norm
 
+TREE = dict(shade=0.24, fade=13, lean=0.05, leader=True, acrotony=(2, 4), angle=(38, 62), abort=0.08, up=0.045, wander=0.075, spur=0.0, water=0.01, sag=9, tip=0.0019, pipe=2.15, clear=0.17, sway=0.012)
 VARIETIES = dict(
+    ash=dict(TREE, kind="ash", cells=(0, 4), seed=21, height=13.0, crown=8.3, fork=3.0, stem=4.6, limbs=10, pitch=(34, 64), years=18, reach=0.66, trunk=0.165, card=0.31, slim=0.55, leaves=8800, hang=-0.28, flat=0.7),
+    ash_late=dict(TREE, kind="ash", cells=(0, 4), seed=33, height=12.0, crown=8.8, fork=2.6, stem=3.6, limbs=9, pitch=(30, 62), years=18, reach=0.64, trunk=0.155, card=0.31, slim=0.55, leaves=1000, levels=dict(least=dict(mid=0.017, cast=0.028), keep=dict(mid=0.6), grow=dict(mid=1.25)), hang=-0.35, flat=0.7),
+    walnut=dict(TREE, kind="ash", cells=(4, 8), seed=14, height=9.6, crown=8.6, fork=2.1, limbs=6, pitch=(16, 48), leader=False, years=18, reach=0.60, trunk=0.180, card=0.40, slim=0.60, leaves=5600, hang=-0.22, flat=0.6),
+    birch=dict(TREE, kind="birch", cells=(0, 8), seed=27, height=12.5, crown=6.2, fork=2.3, stem=7.6, limbs=22, pitch=(30, 58), years=16, reach=0.52, trunk=0.105, sag=24, tip=0.0015, card=0.31, slim=0.50, leaves=8200, hang=-0.55, flat=1.0),
+    maple=dict(TREE, kind="maple", cells=(0, 4), seed=11, height=11.5, crown=7.8, fork=2.4, stem=4.8, limbs=12, pitch=(26, 60), years=18, reach=0.58, trunk=0.165, card=0.36, slim=0.72, leaves=6400, hang=-0.10, flat=0.42),
+    hazel=dict(kind="maple", cells=(4, 8), form="bush", seed=9, height=3.3, crown=3.3, stems=26, trunk=0.020, tip=0.0016, card=0.27, slim=0.70, leaves=3000, levels=dict(keep=dict(mid=0.5), grow=dict(mid=1.35)), hang=0.0, flat=0.55),
     pine_a=dict(kind="pine", seed=5, height=10.6, crown=6.0, years=24, shade=0.62, reach=0.42, fade=22, up=0.050, wander=0.075, sag=7, tip=0.0030, pipe=2.25, trunk=0.150,
                 whorl=(4, 6), pitch=(8, 34), clear=0.10, lean=0.05, card=0.200, slim=0.66, pace=0.088, needles=3),
     pine_b=dict(kind="pine", seed=19, height=8.8, crown=6.2, years=22, shade=0.55, reach=0.44, fade=20, up=0.060, wander=0.105, sag=9, tip=0.0030, pipe=2.25, trunk=0.140,
@@ -29,11 +39,19 @@ VARIETIES = dict(
 )
 # Per kind: thinnest wood drawn at each level (the cards carry the last shoots), share of the cards and their growth, roundness
 # of the light on the crown.
+BROAD = dict(least=dict(hero=0.0, near=0.0135, mid=0.028, cast=0.040), keep=dict(hero=1, near=1, mid=0.25, cast=0.12), grow=dict(hero=1, near=1, mid=1.80, cast=2.6), rows=dict(near=2), round=0.50)
 LEVELS = dict(
+    ash=BROAD, birch=dict(BROAD, least=dict(hero=0.0, near=0.0085, mid=0.022, cast=0.035)), maple=BROAD,
     pine=dict(least=dict(hero=0.0, near=0.0105, mid=0.018, cast=0.022), keep=dict(hero=1, near=1, mid=0.34, cast=0.15), grow=dict(hero=1, near=1, mid=1.62, cast=2.3), round=0.45),
     beech=dict(least=dict(hero=0.0, near=0.0072, mid=0.018, cast=0.022), keep=dict(hero=1, near=1, mid=0.36, cast=0.16), grow=dict(hero=1, near=1, mid=1.55, cast=2.2), round=0.40),
     willow=dict(least=dict(hero=0.0, near=0.0050, mid=0.012, cast=0.022), keep=dict(hero=1, near=1, mid=0.42, cast=0.75), grow=dict(hero=1, near=1, mid=1.0, cast=1.0), round=0.40),
 )
+
+
+def levels(v):
+    """The levels of a variety: those of its kind, `levels` changes some of them."""
+    own = LEVELS.get(v["kind"])
+    return own and dict(own, **{k: dict(own[k], **x) for k, x in v.get("levels", {}).items()})
 
 
 class Pine(Growth):
@@ -137,7 +155,7 @@ def needles(lines, v, rng):
 
 
 def sprays(lines, v, rng):
-    """Twigs of beech: held level, one above the other, thinner towards the inside."""
+    """Leafy twigs, thinner towards the inside. `hang`: how far they turn down; `flat`: how far they are from level."""
     seat, along, weight = [], [], []
     for l in lines:
         p, age = l["p"], l["age"]
@@ -150,7 +168,157 @@ def sprays(lines, v, rng):
     weight = weight * np.exp(0.55 * np.cos(seat @ wave.T + phase).sum(1) / 2.2)
     pick = rng.choice(len(seat), v["leaves"], p=weight / weight.sum())
     m = len(pick)
-    way = norm(along[pick] * 0.75 + rng.normal(size=(m, 3)) * np.array([0.55, 0.26, 0.55]) + UP * 0.02)
-    face = UP + rng.normal(size=(m, 3)) * 0.42
-    L = cards(seat[pick], way, face, v["card"] * rng.uniform(0.70, 1.20, m), rng.integers(8, size=m), rng, rng.uniform(0.05, 0.45, m), rng.normal(0.35, 0.30, m))
+    way = norm(along[pick] * 0.75 + rng.normal(size=(m, 3)) * np.array([0.55, 0.26, 0.55]) + UP * v.get("hang", 0.02))
+    face = UP + rng.normal(size=(m, 3)) * v.get("flat", 0.42)
+    L = cards(seat[pick], way, face, v["card"] * rng.uniform(0.70, 1.20, m), rng.integers(*v.get("cells", (0, 8)), size=m), rng, rng.uniform(0.05, 0.45, m), rng.normal(0.35, 0.30, m))
     return dict(L, slim=v["slim"])
+
+
+def bush(v):
+    """Stems that leave the ground together and lean out, each with its side shoots: hazel, lilac, elder."""
+    rng = np.random.default_rng(v["seed"])
+    H, R = v["height"], v["crown"] / 2
+    lines = []
+
+    def shoot(o, d, long, r, age, depth, up, parent_r):
+        n = max(5, int(long / 0.07))
+        p, drift = [np.array(o)], rng.normal(size=3) * 0.05
+        for _ in range(n - 1):
+            d = norm(d + UP * up + drift * 0.6 + rng.normal(size=3) * 0.075)
+            p.append(p[-1] + d * long / (n - 1))
+        p = np.array(p)
+        rr = r * (1 - np.linspace(0, 1, n)) ** 0.8 + v["tip"]
+        ages = np.linspace(age, 1, n).round()
+        lines.append(dict(p=p, r=rr, age=ages, spur=False, depth=depth, root=0 if depth else -1, own=1, parent_r=parent_r))
+        return p, rr
+
+    for i in range(v["stems"]):
+        a = i * 2.39996 + rng.normal() * 0.3
+        lean = (0.08 + 0.80 * ((i + 0.5) / v["stems"]) ** 0.8) * rng.uniform(0.85, 1.1)
+        d = norm(np.array([np.cos(a) * lean, 1.0, np.sin(a) * lean]))
+        o = np.array([np.cos(a), 0, np.sin(a)]) * 0.16 * np.sqrt((i + 0.5) / v["stems"])
+        long = H * rng.uniform(0.72, 0.98) * (1.0 - 0.18 * lean)
+        p, r = shoot(o, d, long, v["trunk"] * rng.uniform(0.55, 1.1), 6, 0, 0.012, 0.03)
+        for k in range(rng.integers(10, 15)):
+            j = int(rng.uniform(0.05, 0.93) * (len(p) - 1))
+            b = rng.uniform(0, 6.28)
+            out = norm(p[j + 1] - p[j]) * 0.75 + np.array([np.cos(b), 0.25, np.sin(b)]) * 0.75
+            q, s = shoot(p[j], norm(out), long * rng.uniform(0.16, 0.36) * (1.15 - 0.6 * j / len(p)), r[j] * 0.55, 3, 1, 0.05, r[j])
+            for _ in range(rng.integers(1, 4)):
+                m = int(rng.uniform(0.2, 0.9) * (len(q) - 1))
+                shoot(q[m], norm(q[m + 1] - q[m] + rng.normal(size=3) * 0.7), long * rng.uniform(0.07, 0.16), s[m] * 0.6, 2, 2, 0.04, s[m])
+    P = np.concatenate([l["p"] for l in lines])
+    wide, high = np.percentile(np.hypot(P[:, 0], P[:, 2]), 99), np.percentile(P[:, 1], 99.9)
+    for l in lines:
+        l["p"] = l["p"] * (R / wide, H / high, R / wide)
+    # sprays() leaves the first line of a tree bare: here every stem carries leaves.
+    leaves = sprays([dict(l, root=0) for l in lines], v, rng)
+    return dict(v, lines=lines, leaves=leaves, width=v["crown"] / H, nodes=len(P))
+
+
+def willow(v):
+    rng = np.random.default_rng(v["seed"])
+    H, R = v["height"], v["crown"] / 2
+    lines, strands = [], []
+
+    def add(p, r, age, root, depth, parent_r):
+        lines.append(dict(p=p, r=r, age=np.full(len(p), float(age)), spur=False, depth=depth, root=root, own=1, parent_r=parent_r))
+
+    def rough(p, amount, waves=3):
+        """A crooked line: slow bends, none at its foot."""
+        s = np.linspace(0, 1, len(p))
+        for c in range(3):
+            f = sum(rng.normal() / (k + 1) * np.sin(s * np.pi * (k + 1) + rng.uniform(0, 0.6)) for k in range(waves))
+            p[:, c] += amount * f * np.minimum(1, s * 3)
+        return p
+
+    fork = 1.9
+    y = np.linspace(0, fork + 0.6, 30)  # ends inside its leader
+    trunk = np.stack([0.10 * np.sin(y * 1.5), y, 0.08 * np.sin(y * 1.9 + 1)], 1)
+    add(trunk, v["trunk"] * (1.10 - 0.22 * np.sin(np.pi * np.clip(y / fork, 0, 1) * 0.6)) * (1 - 0.75 * np.clip((y - fork) / 0.6, 0, 1) ** 1.5), 40, -1, 0, 0)
+    tops = []
+    # Three leaning limbs and a leader, each forking twice: the frame that shows through the curtain.
+    turn = rng.uniform(0, 6.28)
+    limbs = [(turn + 2 * np.pi * i / 4 + rng.normal() * 0.25, rng.uniform(0.34, 0.60), rng.uniform(0.66, 0.90)) for i in range(4)] + [(turn + 0.7, 0.10, 0.98)]
+    for az, out, top in limbs:
+        t = np.linspace(0, 1, 40)
+        d = np.array([np.cos(az), 0, np.sin(az)])
+        p = trunk[22] - UP * rng.uniform(0, 0.5) + d * (R * out * t ** 1.15)[:, None] + UP * ((H * top - fork) * t ** 0.92)[:, None]
+        rough(p, 0.22)
+        # It grows out of the trunk: thinner than it as long as it is inside, and no collar.
+        r = (0.150 * (1 - t) ** 0.8 + 0.020) * (0.55 + 0.45 * np.clip((p[:, 1] - fork + 0.25) / 0.6, 0, 1))
+        add(p, r, 30, 0, 1, 0.2 * r[0])
+        tops.append((p, r, d))
+        for _ in range(rng.integers(5, 8)):
+            k = int(rng.uniform(0.28, 0.92) * 39)
+            a = az + rng.normal() * 1.0
+            e = np.array([np.cos(a), 0, np.sin(a)])
+            long, rise = R * rng.uniform(0.22, 0.42), H * rng.uniform(0.08, 0.20)
+            s = np.linspace(0, 1, 24)
+            q = p[k] + e * (long * s)[:, None] + UP * (rise * np.sin(s * np.pi * 0.55))[:, None]
+            rough(q, 0.12)
+            q[:, 1] = np.minimum(q[:, 1], H * 0.97 - 0.1 * rng.random())
+            rr = np.minimum(r[k] * 0.62, 0.055) * (1 - s) ** 0.7 + 0.010
+            add(q, rr, 14, 0, 2, r[k])
+            tops.append((q, rr, e))
+    # Arches: from the frame, up and out, then over; the hanging shoots start on their back and at their end.
+    for i in range(215):
+        p, r, d0 = tops[rng.integers(len(tops))]
+        k = int(rng.uniform(0.35, 1.0) * (len(p) - 1))
+        a = np.arctan2(p[k][2], p[k][0]) + rng.normal() * 0.75
+        e = np.array([np.cos(a), 0, np.sin(a)])
+        far = np.hypot(p[k][0], p[k][2])
+        # Upper tier over the top of the frame, lower tier wide; one arch in twelve reaches out of the outline.
+        lift = np.clip(p[k][1] / H, 0.2, 1)
+        edge = R * (1.0 - 0.42 * np.clip((lift - 0.55) / 0.45, 0, 1) ** 1.4) * (1 + 0.14 * np.sin(2 * a + 1.0) + 0.09 * np.sin(5 * a)) * (1.10 if i % 12 == 0 else 1)
+        out = np.clip(edge - far, 0.45, 2.6) * rng.uniform(0.55, 1.0)
+        rise = rng.uniform(0.25, 0.95) * min(1, (H - p[k][1]) / 1.0 + 0.15)
+        s = np.linspace(0, 1, 18)
+        q = p[k] + e * (out * s ** 0.9)[:, None] + UP * (rise * np.sin(s * np.pi * 0.78) - 0.55 * out * np.maximum(0, s - 0.55) ** 1.5)[:, None]
+        rough(q, 0.07)
+        rr = np.minimum(r[k] * 0.5, 0.020) * (1 - s) ** 0.8 + 0.0032
+        add(q, rr, 5, 0, 3, r[k])
+        side = np.cross(e, UP)
+        # Short shoots on its back: no bare arch against the sky.
+        for _ in range(7):
+            at, fall = rng.uniform(0.15, 1.0), rng.uniform(0.5, 1.6)
+            o = np.array([np.interp(at, s, q[:, c]) for c in range(3)])
+            u = np.linspace(0, 1, 9)
+            go = norm(e * rng.uniform(-0.2, 1.0) + side * rng.normal())
+            strands.append(o + go * (0.42 * fall * (1 - np.exp(-u * 2.2)))[:, None] + UP * (0.16 * np.sin(np.minimum(1, u * 2.4) * np.pi) - fall * u ** 1.5)[:, None])
+        # Shoots leave by locks of two to five that stay together, with gaps between the locks.
+        for lock in range(rng.integers(2, 5)):
+            at = rng.uniform(0.30, 1.0) if lock else 1.0
+            o = np.array([np.interp(at, s, q[:, c]) for c in range(3)])
+            low = rng.uniform(0.35, 1.5) if rng.random() < 0.55 else rng.uniform(1.6, 5.0)
+            away = norm(e * rng.uniform(0.2, 1.0) + side * rng.normal() * 0.7)
+            for _ in range(rng.integers(2, 5)):
+                fall = min(max(0.7, o[1] - low), 5.6) * rng.uniform(0.62, 1.0)
+                n = max(6, int(fall / 0.16))
+                u = np.linspace(0, 1, n)
+                go = norm(away + rng.normal(size=3) * np.array([0.45, 0, 0.45]))
+                p2 = o + go * (rng.uniform(0.10, 0.34) * (1 - np.exp(-u * fall * 2.6)))[:, None] + UP * (0.10 * np.sin(np.minimum(1, u * fall / 0.5) * np.pi) - fall * u ** 1.05)[:, None]
+                # A light wind from the valley, more on the ends.
+                p2 += np.array([0.83, 0, 0.55]) * (0.16 * u ** 2 * fall / 3 * rng.uniform(0.4, 1.5))[:, None]
+                p2 += side * (0.035 * np.sin(u * rng.uniform(4, 9) + rng.uniform(0, 6)) * np.minimum(1, u * 4))[:, None]
+                strands.append(p2)
+    seat, way, size, cell = [], [], [], []
+    for p in strands:
+        L = v["card"]
+        q, d, at, _ = spaced(p, L * 0.86, rng.uniform(0, 0.12))
+        if not len(q):
+            continue
+        seat.append(q); way.append(d); size.append(np.full(len(q), L))
+        c = rng.integers(0, 6, len(q))
+        c[-1] = rng.integers(6, 8)  # the end of a shoot: short leaves
+        cell.append(c)
+        lines.append(dict(p=p, r=np.linspace(0.0030, 0.0012, len(p)), age=np.full(len(p), 1.0), spur=False, depth=4, root=0, own=1, parent_r=0.006))
+    seat, way, size, cell = (np.concatenate(x) for x in (seat, way, size, cell))
+    m = len(seat)
+    out = seat * (1, 0, 1)
+    L = cards(seat, way, norm(out) * 0.6 + rng.normal(size=(m, 3)) * 0.8, size * rng.uniform(0.94, 1.10, m), cell, rng, rng.uniform(0.25, 0.85, m), rng.normal(0, 0.10, m))
+    # The leaves that never see the sun turn yellow first.
+    inner = 1 - np.clip(np.hypot(seat[:, 0], seat[:, 2]) / (R * 0.75), 0, 1)
+    L["tone"] = np.clip(L["tone"] * 0.8 + 0.2 - 0.25 * inner, 0, 1)
+    P = np.concatenate([l["p"] for l in lines])
+    return dict(v, lines=lines, leaves=dict(L, slim=v["slim"]), width=float(2 * np.percentile(np.hypot(P[:, 0], P[:, 2]), 99) / H), nodes=len(P))

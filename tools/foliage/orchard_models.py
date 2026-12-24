@@ -264,8 +264,8 @@ def varieties():
 def tree(name):
     import wild_models as wm
     v = varieties()[name]
-    if v["kind"] == "willow":
-        return dict(wm.willow(v), name=name)
+    if v["kind"] == "willow" or v.get("form") == "bush":
+        return dict((wm.bush if v.get("form") else wm.willow)(v), name=name)
     fruit = v["kind"] in ("cherry", "apple")
     g = (wm.Pine if v["kind"] == "pine" else Growth)(v).grow()
     rng = np.random.default_rng(v["seed"] + 1000)
@@ -539,7 +539,7 @@ def blades(out, L, lod, share=1.0, grow=1.0):
     m = int(len(L["foot"]) * share)
     foot, way, face, size, fold, curl, cell = (L[k][:m] for k in ("foot", "way", "face", "size", "fold", "curl", "cell"))
     size = size * grow
-    rows = LEAF_ROWS[lod]
+    rows = L.get("rows") or LEAF_ROWS[lod]
     t = np.linspace(0, 1, rows)
     side = np.cross(way, face)
     seat = L["seat"][:m]
@@ -589,7 +589,7 @@ def mesh(name, lod):
     h = T["height"]
     sides, tol, least, spurs, share, grow = LODS[lod]
     import wild_models as wm
-    wild = wm.LEVELS.get(T["kind"])
+    wild = wm.levels(T)
     if wild:
         least, share, grow = wild["least"][lod], wild["keep"][lod], wild["grow"][lod]
     rng = np.random.default_rng(T["seed"] + 5)
@@ -613,7 +613,7 @@ def mesh(name, lod):
     L = {k: x[order] if np.ndim(x) else x for k, x in T["leaves"].items()}
     if wild:
         middle = np.array([0, 0.45 * h, 0])
-        L.update(round=wild["round"], out=norm((L["seat"] - middle) * (1, 0.8, 1)))
+        L.update(rows=wild.get("rows", {}).get(lod), round=wild["round"], out=norm((L["seat"] - middle) * (1, 0.8, 1)))
     blades(out, L, lod, share, grow)
     m = out.done()
     # Every face turns its front to the side of its normals.
