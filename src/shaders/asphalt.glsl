@@ -40,6 +40,20 @@ vec4 deadLeaves(vec2 xz,float edge,vec2 dx,vec2 dy){
   vec3 tone=mix(mix(vec3(.300,.185,.045),vec3(.150,.078,.032),smoothstep(.25,.6,a.w)),vec3(.215,.205,.060),step(.86,a.w));
   return vec4(tone*(.78+.44*a.z)*(1.-.22*smoothstep(.05,.0,abs(f.y))),cover*(1.-smoothstep(.0012,.0036,size)));
 }
+// Cover of the joints between irregular plates, one per cell of `q`, `size` metres each; `half` a joint in metres. Below a pixel a joint fades.
+float plateJoint(vec2 q,float size,float halfWide,float pixel){
+  vec2 cell=floor(q),f=q-cell;
+  float a=9.,b=9.;
+  vec2 na=vec2(0.),nb=vec2(0.);
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+    vec2 g=vec2(i,j),k=cell+g,o=g+.12+.76*fract(sin(vec2(dot(k,vec2(127.1,311.7)),dot(k,vec2(269.5,183.3))))*43758.5453)-f;
+    float d=dot(o,o);
+    if(d<a){b=a;nb=na;a=d;na=o;}else if(d<b){b=d;nb=o;}
+  }
+  // Distance to the line halfway between the two nearest centres.
+  float away=(b-a)/max(2.*length(nb-na),1e-4)*size,soft=max(pixel*.7,.0015);
+  return (1.-smoothstep(halfWide-soft,halfWide+soft,away))*min(1.,2.*halfWide/max(pixel,1e-5));
+}
 // Village asphalt (bake_relief.py asphalt()): grey aggregate, cracks, stains, repairs, and the grit and
 // dust that traffic pushes to the edges. Measured on Street View, October 2024.
 vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margin,vec3 verge,vec2 xz,vec2 dx,vec2 dy){
@@ -55,6 +69,18 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
   // Cracks in the tired places only: near the edges, and here and there; the panoramas show clean coats elsewhere.
   float tired=smoothstep(.62,.86,n2(xz*.071+7.3)+margin*.22);
   c*=1.-.55*smoothstep(.05,.6,cracks)*(.05+.95*tired);
+  // The oldest coats break into plates: a net of fine cracks as wide as a hand, and joints a few feet apart where moss and
+  // grass take root. On the most tired lanes, and before the church most of all (Street View 8mpWlK, BGK_W6).
+  float worn=n2(xz*.13+4.7),old=max(smoothstep(.62,.80,n2(xz*.052+19.7)),1.-smoothstep(9.,17.,distance(xz,vec2(243.,61.))));
+  if(old>0.){
+    float pixel=sqrt(max(dot(dx,dx),dot(dy,dy)));
+    vec2 q=xz+vec2(n2(xz*2.3),n2(xz*2.3+17.))*.34+vec2(n2(xz*9.+3.),n2(xz*9.+31.))*.07;
+    float net=plateJoint(q/.36,.36,.0035,pixel)*smoothstep(.38,.62,worn+(n2(xz*.7)-.5)*.35);
+    float wide=.006+.022*smoothstep(.45,.8,n2(xz*.8+4.)),joint=plateJoint(q/2.9+5.3,2.9,wide,pixel);
+    vec3 rooted=mix(vec3(.055,.052,.045),vec3(.085,.125,.040),smoothstep(.42,.60,n2(xz*.9+4.)));
+    c*=1.-.62*net*old;
+    c=mix(c,rooted*(.7+.6*stones),joint*old*.9);
+  }
   c*=1.-.32*smoothstep(.075,.56,roadWear.r)-.24*roadWear.g;
   return mix(c,verge,roadWear.b*.50);
 }
