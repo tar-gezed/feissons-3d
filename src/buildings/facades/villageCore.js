@@ -9,7 +9,7 @@ import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 76, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 76, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -193,35 +193,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const [x,z]=[-110.6,127.9];
     box("zinc",x,29.50,z,.21,.63,.20,-.6,0x64706a);
     box("zinc",x,29.80,z,.31,.087,.27,-.6,0x545d56);
-    break;
-  }
-  case 137: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const east=segment([60.0,131.6],[65.9,135.5],1),w=east.len;
-    const west=edges[2],cap=32.84;
-    for(const f of [.26,.75]){
-      const w0=w*.405;
-      fixtureBox(east,"stone",w*f,cap+1.16,.04,w0+.14,2.37,.14,0xa9a49a);
-      fixtureBox(east,"timber",w*f,cap+1.13,.119,w0,2.27,.113,0x8a5d38);
-      for(let j=0;j<12;j++){
-        const u=w*f+(j-5.5)*w0/12;
-        fixtureBox(east,"timber",u,cap+1.13,.176,w0/12*.93,2.215,.034,j%4===0?0x9a6b3f:0x8f6139);
-      }
-      fixtureBox(east,"iron",w*f+w0*.30,cap+1.04,.201,.105,.046,.036,0x6f6658);
-    }
-    const paving=[[59.93,131.64],[61.61,128.70],[64.55,128.87],[67.64,130.61],
-      [69.01,132.54],[66.72,135.92],[65.90,135.57]];
-    const gravel=color(0xb8b1a3);
-    polygonSurface(paving,batches.gravelGround,gravel,(x,z)=>Math.max(ground(x,z)+.036,cap-.027));
-    const edge=segment(paving[5],paving[4],1);
-    const floor=u=>{
-      const [x,,z]=edge.at(u,0,.072);
-      return Math.min(ground(x,z)-.08,cap-.095);
-    };
-    facadePanel(edge,"aged",0,edge.len,floor(0),floor(edge.len),cap,cap,color(0xc0bbac),.039);
-    const [px,,pz]=west.at(west.len*.92,0,.13),p=ground(px,pz);
-    beam("zinc",[px,p-.03,pz],[px,35.47,pz],.066,0xa2a196,true);
     break;
   }
   case 6: {

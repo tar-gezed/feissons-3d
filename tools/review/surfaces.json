@@ -599,6 +599,8 @@
     {"kind": "grass", "final": true, "note": "Bank above the lane of farm 160: no gravel sliver (JEnTYS)", "points": [[-148.2, 191.2], [-147.0, 190.2], [-144.2, 193.4], [-143.6, 194.8], [-144.6, 195.4]]},
     {"kind": "asphalt", "final": true, "note": "Balcony farm: road up to the foot of the wall", "points": [[69.09, 102.82], [87.35, 111.91], [85.84, 114.96], [67.57, 105.87]]},
     {"kind": "concrete", "final": true, "note": "Balcony farm: pad before the upper barn door", "points": [[62.92, 103.55], [67.75, 105.96], [68.02, 104.52], [67.61, 103.09], [65.02, 101.58], [63.5, 101.94]]},
-    {"kind": "soil", "final": true, "note": "Balcony farm: flower bed beside the stair of the terrace", "points": [[87.89, 113.97], [90.04, 115.04], [90.76, 114.72], [90.67, 114.01], [89.01, 113.97]]}
+    {"kind": "soil", "final": true, "note": "Balcony farm: flower bed beside the stair of the terrace", "points": [[87.89, 113.97], [90.04, 115.04], [90.76, 114.72], [90.67, 114.01], [89.01, 113.97]]},
+    {"kind": "asphalt", "final": true, "note": "Twin garage 137: yard up to the doors and to the strip of grass along its wall (Savoie PCRS 5 cm)", "points": [[60.27, 133.44], [66.04, 137.05], [66.6, 136.99], [68.75, 131.9], [69.6, 130.9], [66.2, 128.1], [61.8, 126.6], [61.39, 128.07], [61.75, 130.42]]},
+    {"kind": "grass", "final": true, "note": "Twin garage 137: bank west of the garage", "points": [[60.27, 133.44], [61.75, 130.42], [61.39, 128.07], [61.07, 126.69], [59.29, 126.52], [56.07, 132.05], [59.46, 134.17]]}
   ]
 }
