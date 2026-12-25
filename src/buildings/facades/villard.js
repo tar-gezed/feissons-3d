@@ -319,58 +319,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     }
     break;
   }
-  case 84: {
-    const { edges } = _site;
-    const { window, sheet } = _h;
-    const front=segment([68.1,216.8],[76.6,223.4],1),w=front.len;
-    const side=edges[2];
-    facadePanel(front,"stone",0,w,19.2,19.9,23.26,23.05,color(0x9f9e8e),.019);
-    window(front,.44,25.87,.54,.72,0x977452);
-    window(front,.52,23.98,.83,.69,0x977655,true);
-    facadePanel(side,"stone",.10,side.len-.10,22.09,21.90,25.10,25.06,color(0xede8d9),.043);
-    for(const f of [.32,.62]){
-      const u=f*side.len;
-      fixtureBox(side,"stone",u,24.55,.064,1.41,1.20,.10,0xe7dece);
-      window(side,f,24.55,.85,.88,0x9c7252,true);
-    }
-    const entry=segment([78.55,223.07],[74.73,230.17],1);
-    const width=entry.len,posts=[.29,1.86,4.93,width-.27];
-    const grade=u=>{const [x,,z]=entry.at(u,0);return ground(x,z);};
-    for(const u of posts){
-      const h=grade(u);
-      fixtureBox(entry,"stone",u,h+.49,0,.36,1.03,.36,0xb8b0a1);
-      fixtureBox(entry,"stone",u,h+1.021,0,.47,.11,.46,0xccc4af);
-    }
-    const gateFrom=posts[1]+.19,gateTo=posts[2]-.19,center=(gateFrom+gateTo)*.5;
-    for(const [a,b] of [[gateFrom,center-.035],[center+.035,gateTo]]){
-      const u=(a+b)*.5,base=grade(u)+.095;
-      for(let j=0;j<7;j++){
-        const w=mix(a+.056,b-.056,j/6);
-        fixtureBox(entry,"timber",w,base+.365,.027,.115,.74+(j%4)*.022,.064,0x9c7959);
-      }
-      for(const lift of [.15,.65])fixtureBox(entry,"timber",u,base+lift,-.008,b-a,.089,.096,0x866b54);
-      beam("timber",entry.at(a+.047,base+.17,-.044),entry.at(b-.047,base+.63,-.044),.081,0x80664c);
-    }
-    for(const [a,b] of [[posts[0]+.18,posts[1]-.19],[posts[2]+.19,posts[3]-.18]]){
-      for(const lift of [.23,.49,.76]){
-        beam("timber",entry.at(a,grade(a)+lift,.012),entry.at(b,grade(b)+lift+.046,.012),.104,0xab8c6c,false,.076);
-      }
-    }
-    const skylight=(u,v,lift)=>{
-      const x=74.57-.566*u+.824*v,z=223.60+.824*u+.566*v;
-      return [x,111.1877-.36871*x-.25644*z+lift,z];
-    };
-    const roofWindow=(w,h,lift,material,shade)=>{
-      const p=skylight(-w/2,-h/2,lift),q=skylight(w/2,-h/2,lift);
-      const r=skylight(w/2,h/2,lift),s=skylight(-w/2,h/2,lift);
-      sheet(material,p,q,r,s,shade);
-    };
-    roofWindow(.92,1.18,.071,"zinc",0x727a76);
-    roofWindow(.66,.92,.092,"glass",0x435867);
-    box("iron",68.86,28.61,223.21,.27,.78,.25,.35,0x545955);
-    box("zinc",68.86,28.99,223.21,.53,.087,.48,.35,0x6e7270);
-    break;
-  }
   case 155:
     addLogShelters();
     break;

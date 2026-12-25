@@ -56,6 +56,7 @@ export { addRoadChalet } from "./roadChalet.js";
 export { addTerraceFarm } from "./terraceFarm.js";
 export { addLatticeHouse } from "./latticeHouse.js";
 export { addHipBarn } from "./hipBarn.js";
+export { addCarvedChalet } from "./carvedChalet.js";
 export { addLowerLaneWorkshop } from "./lowerWorkshop.js";
 export { addBasinHouse } from "./basinHouse.js";
 export { addBasinTerraces } from "./basinTerraces.js";
