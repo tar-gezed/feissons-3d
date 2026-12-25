@@ -766,8 +766,9 @@ const surfaceBounce = roughGlint + `
 reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
 #endif` + shadeLight;
 // Roof sheets send back the sky they are turned to: pale blue from the air, whatever their tint (111 roofs of DJI_0118),
-// nothing from the street, where they mirror the dark slopes across the valley. `mixed`: the light profiles draw tiles and
-// sheets with one material, and the dark tints there are tiles, which send back little of it.
+// nothing from the street, where they mirror the dark slopes across the valley. Dark lacquered sheets send back a third of it
+// (roofs of chalet 72 and of the village centre on the photographs of December 2026). `mixed`: the light profiles draw tiles and
+// sheets with one material, and the dark tints there are tiles, which send back even less.
 const skySheen = (share, mixed = false) => `
 {
   vec3 kN=inverseTransformDirection(normalize(vNormal),viewMatrix),kV=normalize(vWorld-cameraPosition);
@@ -777,7 +778,7 @@ const skySheen = (share, mixed = false) => `
   kSky*=vColor.a;
   #endif
   #ifdef USE_COLOR
-  kSky*=1.-smoothstep(.02,.12,vColor.r-vColor.b);${mixed ? "\n  kSky*=mix(.15,1.,smoothstep(.09,.30,vColor.g));" : ""}
+  kSky*=1.-smoothstep(.02,.12,vColor.r-vColor.b);${mixed ? "\n  kSky*=mix(.15,1.,smoothstep(.09,.30,vColor.g));" : share === 1 ? "\n  kSky*=mix(.35,1.,smoothstep(.07,.24,vColor.g));" : ""}
   #endif
   kSky*=${share.toFixed(2)};
   reflectedLight.directDiffuse*=1.-.55*kSky;
