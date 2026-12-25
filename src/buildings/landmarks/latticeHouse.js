@@ -5,7 +5,7 @@ import { ground } from "../../world/grids.js";
 import { GARDEN_WALL, YARD_EDGE, YARD_KERB } from "../../world/latticeHouse.js";
 import { wallTop } from "../../world/wallBanks.js";
 import { getBuildingContext } from "../context.js";
-import { closedShutters, openShutters } from "../facades/helpers.js";
+import { closedShutters, lattice, openShutters } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { beam, fixtureBox, paneWindow, polygonSurface, setDoor } from "../primitives.js";
@@ -30,19 +30,6 @@ const TERRACE = 34.3, BALCONY = 37.05, GALLERY = 39.65, LOFT = 40.45;
 function shuttered(e, u, foot, top, wide) {
   paneWindow(e, u, (foot + top) / 2, wide, top - foot, { columns: 2, frame: FRAME, pane: GLASS, sill: CONCRETE });
   openShutters(e, u - wide / 2, u + wide / 2, foot, top, SHUTTER);
-}
-
-/** Crossed laths in a frame, between two distances along the wall `e` and two levels. */
-function lattice(e, from, to, low, high, d) {
-  const step = 0.17, tone = color(BOARDS), wide = to - from, tall = high - low;
-  for (const y of [low, high]) fixtureBox(e, "timber", (from + to) / 2, y, d, wide, 0.06, 0.05, tone);
-  for (const u of [from, to]) fixtureBox(e, "timber", u, (low + high) / 2, d, 0.05, tall, 0.05, tone);
-  for (const s of [1, -1]) {
-    for (let k = step * 0.5; k < wide + tall; k += step) {
-      const [a, b] = [Math.max(0, k - tall), Math.min(wide, k)], x = (t) => (s > 0 ? from + t : to - t);
-      beam("timber", e.at(x(a), low + k - a, d + s * 0.008), e.at(x(b), low + k - b, d + s * 0.008), 0.028, tone, false, 0.012);
-    }
-  }
 }
 
 function valleyFront() {
@@ -84,10 +71,10 @@ function gallery(e) {
   for (let k = 0; k <= 8; k++) fixtureBox(e, "timber", from + 0.12 + ((to - from - 0.24) * k) / 8, GALLERY - 0.14, depth / 2, 0.13, 0.18, depth, wood);
   fixtureBox(e, "timber", (from + to) / 2, GALLERY - 0.13, depth - 0.04, to - from, 0.2, 0.05, wood);
   for (const u of posts) beam("timber", e.at(u, GALLERY - 0.05, depth - 0.06), e.at(u, roof(u, depth - 0.06), depth - 0.06), 0.11, wood);
-  for (let k = 1; k < posts.length; k++) lattice(e, posts[k - 1] + 0.07, posts[k] - 0.07, GALLERY + 0.1, GALLERY + 1.02, depth - 0.06);
+  for (let k = 1; k < posts.length; k++) lattice(e, posts[k - 1] + 0.07, posts[k] - 0.07, GALLERY + 0.1, GALLERY + 1.02, depth - 0.06, BOARDS);
   for (const u of [posts[0], posts.at(-1)]) for (const h of [0.35, 0.68, 1.02]) beam("timber", e.at(u, GALLERY + h, 0.02), e.at(u, GALLERY + h, depth - 0.06), 0.06, wood, false, 0.05);
   // Upper lattices, short of the roof.
-  for (const [a, b] of [[2.35, 2.95], [3.85, 4.4], [4.75, 5.75]]) lattice(e, a, b, GALLERY + 1.32, Math.min(roof(a, depth), roof(b, depth)) - 0.12, depth - 0.06);
+  for (const [a, b] of [[2.35, 2.95], [3.85, 4.4], [4.75, 5.75]]) lattice(e, a, b, GALLERY + 1.32, Math.min(roof(a, depth), roof(b, depth)) - 0.12, depth - 0.06, BOARDS);
   paneWindow(e, 5.4, GALLERY + 1.03, 0.95, 2, { columns: 2, frame: FRAME, pane: GLASS });
   openShutters(e, 5.4 - 0.475, 5.4 + 0.475, GALLERY + 0.03, GALLERY + 2.03, 0xa9785a, { sides: "right" });
   closedShutters(e, 8, GALLERY + 1.35, 0.8, 1, 0xa9785a);

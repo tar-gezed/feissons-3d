@@ -1,16 +1,18 @@
 // House 125 and barn 36 under one roof, garage 114: see world/gardenHouse.js for the sources. Lintels, floors and shutters
 // were read on two or three panoramas each and agree within 10 cm; the cadastre is 1.5 m too far down the lane here.
+// Valley front: drone photographs DJI_0118 and DJI_0134, half hip of the roof on the IGN LiDAR HD.
 import { color, mix } from "../../core/utils.js";
 import { GARAGE, garageAt, GARDEN_WALL, TERRACE, YARD } from "../../world/gardenHouse.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { glazedShutters } from "../facades/helpers.js";
+import { glazedShutters, lattice } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { archFace, beam, box, chimneyHead, facadePanel, fixtureBox, object, openGlazing, plank, polygonSurface, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 import { vegetableRow } from "./kitchenGardens.js";
+import { barRail, slab } from "./boardedValley.js";
 import { crib } from "./logShelters.js";
 import { DRAINS } from "../../world/roadIron.js";
 
@@ -20,6 +22,8 @@ const RIDGE = -10.8, FRONT = -3.75, W = -18.2, N = 83, S = 92.3, S2 = 93.2, NOTC
 const BARN = { w: -17.8, e: -10.9, n: 77.3, door: 39.3 }, SHED = { e: -6.1, n: 77.4, s: 79.75 };
 
 const west = (x) => 46.1 + 0.465 * (x + 10.7), roof = (x) => (x > RIDGE ? 46 - 0.49 * (x + 10.7) : west(x)), slope = (z) => 42.25 + 0.4 * (z - 76);
+/** Half hip over the valley front. */
+const HIP = 93.9, hip = (z) => 46.05 - 0.66 * (z - HIP), covered = (x, z) => Math.min(roof(x), hip(z));
 const barnRoof = (x, z) => Math.min(west(x), slope(z));
 /** Sheets and tiles follow the slope of their own side of the roof. */
 const uv = ([x, y, z], _k, [a, b, c]) => {
@@ -28,14 +32,16 @@ const uv = ([x, y, z], _k, [a, b, c]) => {
 };
 
 function roofs() {
+  const at = (z, s) => [s > 0 ? -10.7 + (46 - hip(z)) / 0.49 : -10.7 - (46.1 - hip(z)) / 0.465, z], EAST_HIP = at(95.35, 1), WEST_HIP = at(95.5, -1);
   roofing([
-    [[[RIDGE, 82.2], [-1.4, 82.15], [-0.85, 93.9], [-6.4, 94.1], [-6.4, 94.9], [RIDGE, 95]], roof, "zinc", SHEET],
-    [[[-19.5, 95.2], [RIDGE, 95], [RIDGE, 82.25], [-13.6, 82.25], [-18.72, 76.3], [-19.5, 76.3]], west, "tiles", TILE],
+    [[[RIDGE, 82.2], [-1.4, 82.15], [-0.85, 93.8], EAST_HIP, [RIDGE, HIP]], roof, "zinc", SHEET],
+    [[[RIDGE, HIP], EAST_HIP, WEST_HIP], (_x, z) => hip(z), "zinc", SHEET],
+    [[[-19.5, 95.2], WEST_HIP, [RIDGE, HIP], [RIDGE, 82.25], [-13.6, 82.25], [-18.72, 76.3], [-19.5, 76.3]], west, "tiles", TILE],
     [[[-18.72, 76.3], [-10.35, 76.3], [-10.35, N], [-12.96, N], [-13.6, 82.25]], (_x, z) => slope(z), "tiles", TILE],
   ], uv, { fascia: 0x8b969b, timber: LOFT });
   // White flashing on the hip and on the ridge.
   plank("paint", [-18.65, 42.42, 76.35], [-13.6, slope(82.25) + 0.02, 82.25], 0.34, 0.03, 0x8a9294);
-  plank("paint", [RIDGE, 46.02, 82.25], [RIDGE, 46.02, 94.95], 0.4, 0.03, 0x8a9294);
+  plank("paint", [RIDGE, 46.02, 82.25], [RIDGE, 46.02, HIP], 0.4, 0.03, 0x8a9294);
   for (const [x, z, top, width] of [[-13, 89, 46.25, 0.75], [-18, 90, 44.1, 0.7], [-7, 88, 45.35, 0.6], [-9, 92, 46.3, 0.7]]) {
     const low = roof(x) - 0.5;
     box("plaster", x, (low + top - 0.32) / 2, z, width, top - 0.32 - low, width, 0, 0xc3b7a4);
@@ -104,7 +110,9 @@ function house() {
   // Covered gallery of the upper floor and closed lean-to of the lower one, on the valley side.
   const F = 38.3, G = 40.05, [g0, g1] = [NOTCH + 0.05, FRONT - 0.02], deep = S + 1.55, [low, high] = [39.15, 39.95];
   polygonSurface([[g0, S], [g1, S], [g1, deep], [g0, deep]], batches.timber, color(BROWN), () => F, true);
-  wall([g0, deep], [g1, deep], -1, () => low + 0.05, all([99, "timber", BROWN]), { foot: F });
+  const front = wall([g0, deep], [g1, deep], -1, () => low + 0.05, all([F + 0.12, "timber", BROWN], [low - 0.02, null], [99, "timber", BROWN]), { foot: F });
+  for (let k = 0; k < 3; k++) fixtureBox(front, "glass", (front.len * (k + 0.5)) / 3, (F + low) / 2 + 0.05, -0.02, front.len / 3, low - F - 0.14, 0.02, 0x39444b);
+  for (let k = 0; k <= 3; k++) fixtureBox(front, "paint", 0.03 + ((front.len - 0.06) * k) / 3, (F + low) / 2, 0, 0.055, low - F, 0.06, 0x5d6468);
   for (const [x, turn] of [[g1, 1], [g0, -1]]) wall([x, S], [x, deep], turn, (_x, z) => mix(high, low, (z - S) / (deep - S)) + 0.05, all([99, "timber", BROWN]), { foot: F });
   roofing([[[[g0 - 0.12, S], [g1 + 0.12, S], [g1 + 0.12, deep + 0.18], [g0 - 0.12, deep + 0.18]], (_x, z) => mix(high, low, (z - S) / (deep - S)) + 0.04, "zinc", 0x9aa3a6]], uv, { fascia: 0x8b8f8e, timber: BROWN, overhang: false });
   const gallery = side([g0, S + 0.85], [g1, S + 0.85], -1), end = side([g1, S], [g1, S + 0.85], 1);
@@ -115,10 +123,7 @@ function house() {
   const back = side([NOTCH, S], [FRONT, S], -1);
   openGlazing(back, 1.45, G + 1.0, 0.8, 1.9, IRON, true);
   // Other openings of the valley side and of the lane.
-  for (const [x, y, w, h] of [[-8.7, 38.4, 1.05, 1.15], [-8.7, 35.75, 1.1, 1.1], [-12.2, 38.4, 1.05, 1.15], [-15.4, 38.4, 0.8, 0.9]]) {
-    openGlazing(south, x - W, y, w, h, IRON);
-    glazedShutters(south, x - W, y, w, h, SHUTTER);
-  }
+  valleyFront(south);
   const gate = lane.at(4.3, 0, 0.15), foot = ground(gate[0], gate[2]) + 0.03;
   archFace(lane, 4.3, foot, 1.55, 2.1, "timber", 0xac9f8c, 0.075);
   for (let k = 0; k < 9; k++) fixtureBox(lane, "timber", 4.3 + (k - 4) * 0.142, foot + 0.72, 0.103, 0.13, 1.44, 0.036, 0x756253);
@@ -135,6 +140,50 @@ function house() {
   // Rain pipe from the corner of the gutter back to the wall.
   const pipe = [[-1.0, 41.25, 83.35], [-1.0, 41.05, 83.35], [FRONT + 0.1, 39.7, N + 0.1], [FRONT + 0.1, ground(FRONT + 0.1, N) + 0.1, N + 0.1]];
   for (let k = 1; k < pipe.length; k++) beam("zinc", pipe[k - 1], pipe[k], 0.05, 0xc4c8c6, true);
+}
+
+/** Openings of the valley front, its concrete balcony and the gallery of the loft under the half hip. */
+function valleyFront(e) {
+  const u = (x) => x - W, red = 0x9a4a40, MIDDLE = 38.05, LOFT_FLOOR = 41.1;
+  const shuttered = (x, low, high, w, options) => { openGlazing(e, u(x), (low + high) / 2, w, high - low, IRON, low < MIDDLE + 0.1 && high > MIDDLE + 1.9); glazedShutters(e, u(x), (low + high) / 2, w, high - low, SHUTTER, options); };
+  openGlazing(e, u(-17.1), 39.7, 0.45, 0.85, IRON);
+  shuttered(-13.8, 39.05, 40.3, 0.85);
+  shuttered(-8.7, MIDDLE + 0.09, 40.3, 0.95);
+  shuttered(-11.4, 39.05, 40.3, 0.85);
+  slab(e, u(-16.2), e.len, 1.05, MIDDLE, 0.16);
+  barRail([[u(-16.15), 0.03], [u(-16.15), 1], [e.len - 0.05, 1], [e.len - 0.05, 0.03]].map(([a, d]) => e.at(a, MIDDLE, d)), 0xc9ccc8);
+  openGlazing(e, u(-17.2), 36.85, 0.65, 1.1, IRON);
+  glazedShutters(e, u(-17.2), 36.85, 0.65, 1.1, SHUTTER, { sides: "right" });
+  shuttered(-14.4, 36.3, 37.45, 0.9);
+  shuttered(-11.7, 36.3, 37.45, 0.9);
+  // The terrace goes on in front of the last window door, on a cast slab.
+  openGlazing(e, u(-8.6), TERRACE + 1.13, 1, 2.1, IRON, true);
+  glazedShutters(e, u(-8.6), TERRACE + 1.13, 1, 2.1, SHUTTER);
+  slab(e, u(-10), e.len, 0.55, TERRACE, 0.2);
+  barRail([[u(-9.95), 0.03], [u(-9.95), 0.5], [e.len, 0.5]].map(([a, d]) => e.at(a, TERRACE, d)), IRON);
+  const cellar = (x, w, h) => { const [a, , c] = e.at(u(x), 0, 0.5); setDoor(e, u(x), ground(a, c) + 0.02, w, h, BROWN); };
+  cellar(-12.6, 1.9, 1.95);
+  cellar(-8.4, 0.9, 1.9);
+
+  // Loft: deep floor on joists, posts up to the hip, glazed doors between lattices.
+  const [a, b, deep] = [u(-16.4), u(-5.05), 1.35], wood = color(0x8a5843), posts = [a + 0.08, u(-12.1), u(-8.4), b - 0.08], y = LOFT_FLOOR;
+  const roofAt = (t, d) => { const [x, , z] = e.at(t, 0, d); return covered(x, z) - 0.14; };
+  for (let k = 0; k < 8; k++) fixtureBox(e, "timber", (a + b) / 2, y - 0.025, 0.09 + k * 0.17, b - a, 0.05, 0.16, color(0xa08468).multiplyScalar(0.9 + 0.05 * ((k * 3) % 4)));
+  for (let k = 0; k <= 9; k++) fixtureBox(e, "timber", a + 0.12 + ((b - a - 0.24) * k) / 9, y - 0.15, deep / 2, 0.13, 0.2, deep, wood);
+  fixtureBox(e, "timber", (a + b) / 2, y - 0.14, deep + 0.02, b - a, 0.26, 0.05, wood);
+  for (const p of posts) beam("timber", e.at(p, y - 0.05, deep - 0.08), e.at(p, roofAt(p, deep - 0.08), deep - 0.08), 0.12, wood);
+  for (let k = 1; k < posts.length; k++) for (const h of [0.22, 0.46, 0.7, 0.95]) fixtureBox(e, "timber", (posts[k - 1] + posts[k]) / 2, y + h, deep - 0.08, posts[k] - posts[k - 1] - 0.1, h > 0.9 ? 0.08 : 0.06, 0.04, k === 2 ? 0xb06a5c : 0x8a5843);
+  for (const p of [posts[0], posts[3]]) for (const h of [0.22, 0.46, 0.7, 0.95]) beam("timber", e.at(p, y + h, 0.02), e.at(p, y + h, deep - 0.08), 0.06, wood, false, 0.04);
+  for (const [x0, x1] of [[-15.1, -12.4], [-9.2, -6.75]]) {
+    const [l, r, top] = [u(x0), u(x1), Math.min(roofAt(u(x0), 0), roofAt(u(x1), 0), y + 2.6) - 0.1];
+    fixtureBox(e, "glass", (l + r) / 2, y + 0.06 + (top - y) / 2, 0.02, r - l, top - y - 0.06, 0.02, 0x515e68);
+    lattice(e, l, r, y + 0.06, top, 0.06, 0xa88a78, 0.21);
+    fixtureBox(e, "timber", (l + r) / 2, y + 1.45, 0.08, r - l, 0.08, 0.05, wood);
+  }
+  for (const x of [-11.5, -10.05]) {
+    setDoor(e, u(x), y + 0.02, 0.95, 2.05, color(red));
+    for (const s of [-1, 1]) for (const h of [1.3, 1.7]) fixtureBox(e, "paint", u(x) + s * 0.21, y + h, 0.118, 0.3, 0.3, 0.02, 0xe0cf9a);
+  }
 }
 
 function terrace() {

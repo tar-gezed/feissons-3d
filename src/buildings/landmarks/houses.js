@@ -271,68 +271,6 @@ export function addAboveD89bChalet(ctx = null) {
     beam("timber",pos(p,height(...p)-.18),pos(q,height(...q)-.18),.096,trim);
   }
 }
-export function addLowerLaneWorkshop(ctx = null) {
-  const { batches, ground } = getBuildingContext(ctx);
-  // Workshop 167. The PCRS eaves enclose a larger roof than the cadastral outline.
-  // The standing seams and partly open garage are visible from 7DOlno and egeor5.
-  const west=(x,z)=>37.69973+.45467*(x+14)-.05795*(z-104);
-  const east=(x,z)=>37.25832-.44959*(x+14)+.05281*(z-104);
-  const height=(x,z)=>Math.min(west(x,z),east(x,z));
-  const ridge=z=>[-14+(-.44141+.11076*(z-104))/.90426,z];
-  const a=[-18.46,97.43],b=[-11.10,96.69],c=[-9.42,111.24],d=[-17.18,112.33],cut=[-19.12,99.04];
-  const N=ridge(97.00),S=ridge(111.77);
-  const trim=0x745c48,beige=color(0xbbafa0),timber=color(0xa77551);
-  const xyz=([x,z],y)=>[x,y,z];
-  for(const [arr,plane] of [[[a,N,S,d,cut],west],[[N,b,c,S],east]]){
-    const triangles=T.ShapeUtils.triangulateShape(arr.map(p=>new T.Vector2(...p)),[]);
-    const vertices=arr.map(p=>xyz(p,plane(...p)));
-    const uv=arr.map(([x,z])=>[(z+x*.122)*.96,x*.68]);
-    for(const [i,j,k] of triangles)topTri(batches.zinc,vertices[i],vertices[j],vertices[k],color(0x7e8885),[uv[i],uv[j],uv[k]]);
-    roofSurface(arr,(x,z)=>plane(x,z)-.064,"timber",color(trim),true);
-  }
-  gutterEdge(b,c,east,0x8c9690);
-  for(let i=1;i<25;i++){
-    const f=i/25;
-    const point=([x,z])=>[x,east(x,z)+.014,z];
-    beam("zinc",point([mix(N[0],S[0],f),mix(N[1],S[1],f)]),
-      point([mix(b[0],c[0],f),mix(b[1],c[1],f)]),.027,0x718079,false,.030);
-  }
-  for(const [p,q] of [[a,N],[N,b],[c,S],[S,d],[d,cut],[cut,a]]){
-    beam("timber",xyz(p,height(...p)-.057),xyz(q,height(...q)-.057),.115,trim);
-  }
-  const vent=[-17.25,104.33],ventY=west(...vent);
-  box("plaster",...xyz(vent,ventY+.17),.38,.62,.41,0,0xbcb9ac);
-  box("zinc",...xyz(vent,ventY+.45),.48,.081,.50,0,0x656b63);
-  const frontStart=[-11.82,97.43],frontEnd=[-10.35,110.74];
-  const outline=[[-17.83,98.03],ridge(97.66),frontStart,frontEnd,ridge(111.17),[-16.88,111.46],[-18.36,99.14]];
-  const e=segment(frontStart,frontEnd,1);
-  const sill=31.27,head=33.36,L=1.69,R=4.68;
-  const floor=(e,u,depth=0)=>{const [x,,z]=e.at(u,0,depth);return ground(x,z)-.18;};
-  for(let j=0;j<outline.length;j++){
-    if(j===2)continue;
-    const a=outline[j],b=outline[(j+1)%outline.length],s=segment(a,b,1);
-    facadePanel(s,"stone",0,s.len,floor(s,0),floor(s,s.len),head,head,beige);
-    facadePanel(s,"timber",0,s.len,head,head,height(...a)-.062,height(...b)-.062,timber);
-  }
-  for(const [u,v] of [[0,L],[R,e.len]])facadePanel(e,"stone",u,v,floor(e,u),floor(e,v),head,head,beige);
-  facadePanel(e,"timber",0,e.len,head,head,east(...frontStart)-.063,east(...frontEnd)-.063,timber);
-  facadePanel(e,"paint",L,R,sill,sill,head,head,color(0x34332d),-1.32);
-  const eFlip=e.along[1]*e.normal[0]-e.along[0]*e.normal[1]>0;
-  for(const u of [L,R]){
-    const at=(y,n)=>e.at(u,y,n);
-    if(eFlip?u===L:u===R)batches.stone.quad(at(head,0),at(head,-1.32),at(sill,-1.32),at(sill,0),beige);
-    else batches.stone.quad(at(sill,0),at(sill,-1.32),at(head,-1.32),at(head,0),beige);
-  }
-  fixtureBox(e,"plaster",(L+R)*.5,sill-.042,-.58,R-L,.105,1.45,0xaba69a);
-  fixtureBox(e,"timber",(L+R)*.5,head+.041,.064,R-L+.29,.14,.194,0x827463);
-  const threshold=[e.at(L,0,-1.33),e.at(R,0,-1.33),e.at(R,0,.18),e.at(L,0,.18)].map(([x,,z])=>[x,z]);
-  roofSurface(threshold,(x,z)=>Math.max(sill-.012,ground(x,z)+.012),"plaster",color(0xaaa59b));
-  openGlazing(e,3.27,34.58,1.00,.74,0x6f5542);
-  for(const u of [.67,5.75]){
-    const [x,,z]=e.at(u,0,.074);
-    beam("zinc",e.at(u,east(x,z)-.09,.074),[x,ground(x,z)+.06,z],.057,0x81877c,true);
-  }
-}
 export function addLaneEndChalet(ctx = null) {
   const { ground } = getBuildingContext(ctx);
   // Chalet 23 at the end of the gravel lane. Eaves and hardscape follow the PCRS, with heights

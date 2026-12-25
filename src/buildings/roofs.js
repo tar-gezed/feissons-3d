@@ -63,7 +63,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583925: 0xc7c7c1, // 10: light grey sheet with rust streaks (kept rustedZinc)
   BATIMENT0000000216586895: 0x6a7478, // 48: grey sheet
   BATIMENT0000002223236623: 0x97a0a2, // 155: grey sheet over the log shed
-  BATIMENT0000000216583900: 0x788182, // 167: grey sheet
   BATIMENT0000000216583834: 0x9a7262, // 26: rusty corrugated sheet
   BATIMENT0000000216586892: 0xb3a894, // 47: weathered sheet, half rusted
   BATIMENT0000000216586912: 0xb29684, // 92: rusty sheet
@@ -117,7 +116,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216583877: "zinc",
   BATIMENT0000000216586895: "zinc",
   BATIMENT0000002223236623: "zinc",
-  BATIMENT0000000216583900: "zinc",
   BATIMENT0000000216586924: "zinc",
   BATIMENT0000000012689856: "rustedZinc",
   BATIMENT0000000216586923: "zinc",

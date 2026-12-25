@@ -85,6 +85,19 @@ export function boardWall(e, from, to, low, high, shade, { width = 0.2, depth = 
   if (back != null) facadePanel(e, "paint", from, to, low(from), low(to), high(from), high(to), color(back), depth - 0.018);
 }
 
+/** Crossed laths in a frame, between two distances along the wall `e` and two levels, `d` in front of it. */
+export function lattice(e, from, to, low, high, d, shade, step = 0.17) {
+  const tone = color(shade), wide = to - from, tall = high - low;
+  for (const y of [low, high]) fixtureBox(e, "timber", (from + to) / 2, y, d, wide, 0.06, 0.05, tone);
+  for (const u of [from, to]) fixtureBox(e, "timber", u, (low + high) / 2, d, 0.05, tall, 0.05, tone);
+  for (const s of [1, -1]) {
+    for (let k = step * 0.5; k < wide + tall; k += step) {
+      const [a, b] = [Math.max(0, k - tall), Math.min(wide, k)], x = (t) => (s > 0 ? from + t : to - t);
+      beam("timber", e.at(x(a), low + k - a, d + s * 0.008), e.at(x(b), low + k - b, d + s * 0.008), 0.028, tone, false, 0.012);
+    }
+  }
+}
+
 /** Guard of upright planks nailed on two rails under a flat handrail, `d` in front of the wall; `planks`: tone of planks bleached by the sun. */
 export function plankGuard(e, u0, u1, floor, d, shade, { height = 1.03, width = 0.105, pitch = 0.165, seed = 0, planks = null } = {}) {
   const middle = (u0 + u1) / 2, span = u1 - u0;
