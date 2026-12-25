@@ -835,7 +835,7 @@ export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAre
     const holes = nested ? [nested.box] : [];
     // Keep Stage 1 village unholed for roadside patches; Stage 2 swaps to holed village + roadside meshes.
     const tag = key === "village" ? "swappable" : null;
-    jobs.push({ id: nextId(), kind: "mesh", box: p.box, steps: step, sampler: { kind: "detail", key }, holes, options: {}, tag });
+    jobs.push({ id: nextId(), kind: "mesh", box: p.box, steps: step, sampler: { kind: "detail", key }, holes, options: key === "village" ? { around: 5 } : {}, tag });
   }
   if (housePatch) {
     jobs.push({
@@ -871,6 +871,13 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
     .filter((key) => grids.get(key).fine)
     .map(boxOf)
     .map(([x0, z0, x1, z1]) => [x0 + 0.5, z0 + 0.5, x1 - 0.5, z1 - 0.5]);
+  // Two tiles of a row share a side: nothing coarser is needed along it.
+  const tiles = (geo.roadsideTerrain || []).filter((key) => grids.get(key).rim).map(boxOf);
+  for (const [k, a] of tiles.entries()) for (const b of tiles.slice(k + 1)) {
+    const x0 = Math.max(a[0], b[0]), z0 = Math.max(a[1], b[1]), x1 = Math.min(a[2], b[2]), z1 = Math.min(a[3], b[3]);
+    if (x1 === x0 && z1 > z0) fineBoxes.push([x0 - 0.5, z0 + 0.5, x0 + 0.5, z1 - 0.5]);
+    if (z1 === z0 && x1 > x0) fineBoxes.push([x0 + 0.5, z0 - 0.5, x1 - 0.5, z0 + 0.5]);
+  }
 
   const jobs = [];
   let jobId = 0;
@@ -884,7 +891,7 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
       steps: 2,
       sampler: { kind: "detail", key: "village" },
       holes,
-      options: {},
+      options: { around: 5 },
     });
   }
   if (housePatch) {

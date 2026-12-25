@@ -1,6 +1,7 @@
 """Checks the buildings of the whole village in the built page (dist/): no wall behind another one, none that ends in
 the air, nothing that comes out of a roof, no chimney above its roof, no window behind its wall, no sliver of wall
-left across a pane, no shade that jumps in the middle of a wall, nothing that goes on far under the ground.
+left across a pane, no shade that jumps in the middle of a wall, nothing that goes on far under the ground, no slit
+between two meshes of the ground.
 
     python tools/review/check_walls.py        exits with 1 and lists the places when a limit is passed
     python tools/review/check_walls.py x,z,r  also lists every place less than r metres from x,z
@@ -28,6 +29,8 @@ LIMITS = {
     "clear seams (10 % and more)": 58,
     # Square metres drawn more than 1.5 m under the ground, where nobody sees them.
     "buried pieces": 80,
+    # Places of 4 m where two meshes of the ground leave a gap of more than 2 cm between them: the sky shows through.
+    "slits in the ground": 11,
 }
 
 
@@ -39,12 +42,12 @@ def bare():
 
 
 def shaded(page):
-    return *(json.loads(page.evaluate(script(name))) for name in ("blind_windows", "shade_seams", "pane_slivers")), page.evaluate(script("buried_pieces"))["list"]
+    return *(json.loads(page.evaluate(script(name))) for name in ("blind_windows", "shade_seams", "pane_slivers")), page.evaluate(script("buried_pieces"))["list"], json.loads(page.evaluate(script("ground_slits")))
 
 
 def report(without, with_shade, near=None) -> bool:
     """Prints each count beside its limit; True when all are within them."""
-    (places, edges, pierced, lifted), (blind, seams, slivers, buried) = without, with_shade
+    (places, edges, pierced, lifted), (blind, seams, slivers, buried, slits) = without, with_shade
     found = {name: [] for name in LIMITS}
     for name, area, gap, y, x, z, *_ in places:
         side, pair = name.split(" @ ")[0].split(" ", 1)
@@ -71,6 +74,10 @@ def report(without, with_shade, near=None) -> bool:
     for e in buried:
         x, y, z = e["at"]
         found["buried pieces"].append((e["area"], f"{e['place'].split(',')[2]}, {e['deep']:.1f} m deep, at {x:.0f},{y:.0f},{z:.0f}"))
+    for gap, x, y, z, meshes in slits:
+        # An edge that hangs over another mesh lets nothing through.
+        if meshes < 2:
+            found["slits in the ground"].append((1, f"{gap:.2f} m, at {x:.1f},{y:.1f},{z:.1f}"))
     failed = False
     for name, items in found.items():
         total = sum(size for size, _ in items)

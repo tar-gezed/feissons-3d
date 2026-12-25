@@ -148,6 +148,7 @@ export const detailAreas = ["village", "cross", "stone", "chapel"];
 /** Areas with a finer grid in their middle, drawn every 20 cm. */
 export const nestedGrids = { cross: "crossDetail", chapel: "chapelDetail" };
 
+/** Joins `sample` to the ground around the box `inner`, whose mesh has a point every `spacing` metres: on the border, along its straight edges. */
 export function edgeSmoothing(inner, spacing, x, z, sample, outerSample) {
   const edge = edgeDist(inner, x, z);
   if (edge > spacing * 1.4) return sample(x, z);
@@ -165,7 +166,8 @@ export function edgeSmoothing(inner, spacing, x, z, sample, outerSample) {
     side % 2 === 0
       ? mix(outerSample(p, l), outerSample(p, r), f)
       : mix(outerSample(l, p), outerSample(r, p), f);
-  return mix(value, sample(x, z), smooth(0, spacing * 1.4, edge));
+  const inside = smooth(0, spacing * 1.4, edge), chord = value - (side % 2 === 0 ? outerSample(p, along) : outerSample(along, p));
+  return mix(outerSample(x, z), sample(x, z), inside) + chord * (1 - inside);
 }
 
 export function villageGround(x, z) {
@@ -183,6 +185,9 @@ export function roadsideGround(patch, x, z) {
   const blend = Math.min(7, Math.max(2, 0.25 * Math.min(x1 - x0, z1 - z0)));
   return mix(villageGround(x, z), sampleGrid(patch, x, z), smooth(0, blend, edgeDist(patch.box, x, z)));
 }
+
+/** The same as its mesh draws it, on the points of the village mesh along its border. */
+const drawnRoadside = (patch, x, z) => edgeSmoothing(patch.box, 2, x, z, (a, b) => roadsideGround(patch, a, b), villageGround);
 
 export const groundFloors = [
   // Lavoir on the D89B: the shelter straddles the southern border of the roadside7 patch (z = 18).
@@ -297,16 +302,17 @@ export function surveyGround(x, z) {
       for (let i = 0; i < cell.length; i++) {
         const patch = cell[i];
         if (inBox(patch.box, x, z)) {
+          if (patch.rim) return tileGround(patch, x, z, cell.find((p) => !p.fine && inBox(p.box, x, z)));
           if (patch.fine) {
             const edge = edgeDist(patch.box, x, z);
             if (edge >= 3) return sampleGrid(patch, x, z);
             const broad = cell.find((p) => !p.fine && inBox(p.box, x, z));
-            const around = (a, b) => (broad ? roadsideGround(broad, a, b) : villageGround(a, b));
+            const around = (a, b) => (broad ? drawnRoadside(broad, a, b) : villageGround(a, b));
             const joined = (a, b) => mix(around(a, b), sampleGrid(patch, a, b), smooth(0, 1, edgeDist(patch.box, a, b)));
             // Along the 2 m mesh of the village the border follows its long triangles.
             return broad ? joined(x, z) : edgeSmoothing(patch.box, 2, x, z, joined, villageGround);
           }
-          return edgeSmoothing(patch.box, 2, x, z, (a, b) => roadsideGround(patch, a, b), villageGround);
+          return drawnRoadside(patch, x, z);
         }
       }
     }
@@ -507,12 +513,54 @@ export const finePatches = [
   ["roadsideYodineGarage", [12, -20, 20, -8], 0.2],
 ];
 
+/** Outline of a row of tiles: the parts of their sides with no other tile behind them, as [x0, z0, x1, z1]. */
+export function tilesRim(boxes) {
+  const rim = [];
+  boxes.forEach(([x0, z0, x1, z1], me) => {
+    for (const [upright, at, lo, hi, out] of [[true, x0, z0, z1, -1], [true, x1, z0, z1, 1], [false, z0, x0, x1, -1], [false, z1, x0, x1, 1]]) {
+      const behind = boxes.filter((b, k) => k !== me && (upright ? b[0] < at + out && b[2] > at + out : b[1] < at + out && b[3] > at + out)).map((b) => (upright ? [b[1], b[3]] : [b[0], b[2]]));
+      let open = [[lo, hi]];
+      for (const [p, q] of behind) open = open.flatMap(([a, b]) => [[a, Math.min(b, p)], [Math.max(a, q), b]].filter(([s, t]) => t > s));
+      for (const [a, b] of open) rim.push(upright ? [at, a, at, b] : [a, at, b, at]);
+    }
+  });
+  return rim;
+}
+
+/** Ground of the 4 m survey, on which the village and its fine tiles land. */
+function coreGround(x, z) {
+  const mid = terrainGrids.get("mid"), core = terrainGrids.get("core");
+  return mix(sampleGrid(mid, x, z), sampleGrid(core, x, z), smooth(0, 25, edgeDist(core.box, x, z)));
+}
+
+/** A fine tile of a row: it joins the ground around it along the outline of the row, not along the sides that two tiles share. */
+function tileGround(patch, x, z, broad) {
+  const village = terrainGrids.get("village").box, last = edgeDist(village, x, z) < 9;
+  // Within reach of the border of the village survey, the tile lands on the next one like the mesh of the village.
+  const landing = (sample) => (last ? (a, b) => edgeSmoothing(village, 5, a, b, sample, coreGround) : sample);
+  const inner = landing((a, b) => sampleGrid(patch, a, b)), outer = landing(villageGround);
+  let best = Infinity, near = null;
+  for (const line of patch.rim) {
+    const px = clamp(x, line[0], line[2]), pz = clamp(z, line[1], line[3]), d = Math.hypot(x - px, z - pz);
+    if (d < best) { best = d; near = [line, px, pz]; }
+  }
+  if (best >= 3) return inner(x, z);
+  const [line, px, pz] = near, upright = line[0] === line[2];
+  const joined = mix(broad ? drawnRoadside(broad, x, z) : outer(x, z), inner(x, z), smooth(0, 1, best));
+  if (broad) return joined;
+  // Along the 2 m mesh of the village the border follows its long triangles.
+  const start = upright ? line[1] : line[0], along = (upright ? pz : px) - start, l = start + Math.floor(along / 2) * 2, f = (along + start - l) / 2;
+  const value = upright ? mix(outer(px, l), outer(px, l + 2), f) : mix(outer(l, pz), outer(l + 2, pz), f);
+  return joined + (value - outer(px, pz)) * (1 - smooth(0, 2.8, best));
+}
+
 /** Fills the finer grids from the survey; call before applyTerrainEdits(), which then draws the steps on them. */
 export function addFineTerrainPatches(geo) {
   const added = [];
   const village = terrainGrids.get("village");
   const home = terrainGrids.get("home");
-  for (const [key, area, cell] of finePatches) {
+  const rows = new Map();
+  for (const [key, area, cell, row] of finePatches) {
     if (terrainGrids.has(key)) continue;
     // On the 2 m lines of the village mesh, which it replaces: elsewhere its border left that mesh by a few centimetres.
     const inHome = home && inBox(home.box, (area[0] + area[2]) / 2, (area[1] + area[3]) / 2);
@@ -526,6 +574,12 @@ export function addFineTerrainPatches(geo) {
       }
     }
     added.push([key, { box, w, h, heights, fine: cell }]);
+    if (row) rows.set(row, [...(rows.get(row) ?? []), added.at(-1)[1]]);
+  }
+  for (const tiles of rows.values()) {
+    // Not the border of the village survey, where tileGround() lands on the next one.
+    const rim = tilesRim(tiles.map((t) => t.box)).filter(([x0, z0, x1, z1]) => edgeDist(village.box, (x0 + x1) / 2, (z0 + z1) / 2) > 0.01);
+    for (const tile of tiles) tile.rim = rim.filter(([x0, z0, x1, z1]) => x0 < tile.box[2] + 3 && x1 > tile.box[0] - 3 && z0 < tile.box[3] + 3 && z1 > tile.box[1] - 3);
   }
   for (const [key, grid] of added) terrainGrids.set(key, grid);
   const [name, around, [x0, z0, x1, z1], cell] = SALETTE_GRID, w = Math.round((x1 - x0) / cell) + 1, h = Math.round((z1 - z0) / cell) + 1;
@@ -618,10 +672,7 @@ export function resolveTerrainSampler(samplerSpec) {
   }
   if (samplerSpec && typeof samplerSpec === "object" && samplerSpec.kind === "detail") {
     const p = terrainGrids.get(samplerSpec.key);
-    const mid = terrainGrids.get("mid");
-    const core = terrainGrids.get("core");
-    const coreG = (x, z) => mix(sampleGrid(mid, x, z), sampleGrid(core, x, z), smooth(0, 25, edgeDist(core.box, x, z)));
-    return (x, z) => edgeSmoothing(p.box, 5, x, z, (a, b) => sampleGrid(p, a, b), coreG);
+    return (x, z) => edgeSmoothing(p.box, 5, x, z, (a, b) => sampleGrid(p, a, b), coreGround);
   }
   return ground;
 }
@@ -701,13 +752,21 @@ export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
   const idx = new Uint32Array((w - 1) * (h - 1) * 6);
   let index = 0;
   let face = 0;
+  // `around`: step of the mesh around this one. The border has a point on each of its corners, or a slit would open between the two.
+  const { around } = options;
+  const knot = (v, lo, hi) => {
+    if (!around) return v;
+    const next = lo + Math.ceil((v - lo) / around - 1e-6) * around;
+    return v > lo && next < hi && next - v < steps * 0.75 ? next : v;
+  };
   for (let j = 0; j < h; j++) {
     const z = mix(z0, z1, j / (h - 1));
     for (let i = 0; i < w; i++) {
       const x = mix(x0, x1, i / (w - 1));
-      pos[index++] = x;
-      pos[index++] = terrain(x, z);
-      pos[index++] = z;
+      const px = j === 0 || j === h - 1 ? knot(x, x0, x1) : x, pz = i === 0 || i === w - 1 ? knot(z, z0, z1) : z;
+      pos[index++] = px;
+      pos[index++] = terrain(px, pz);
+      pos[index++] = pz;
     }
   }
   for (let j = 0; j < h - 1; j++) {
