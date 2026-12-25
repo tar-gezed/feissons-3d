@@ -157,6 +157,8 @@ const RECOGNIZED = [
   [123.3, 12.3, -1, 0, 0], // lawn beside the chalet at the bend
   [132.6, 52.6, 6, 0.45, 0.85, 5.6], [123.4, 50.6, 6, 0.5, 0.8, 7.6], // old apple trees of the meadow below it (photographs of December 2026)
   [146.8, 164.2, -1, 0, 0], [145.2, 163.2, -1, 0, 0], [150.2, 163.2, -1, 0, 0], [149.8, 162.2, -1, 0, 0], [132.6, 172.6, 6, 0.4, 0.85, 6.2], // orchard of chalet 135: apple trees, not bushes
+  [182.4, 131.9, -1, 0, 0], [200.6, 143.4, 4, 0.8, 0.9, 7.5], // chalet 31: the birches are planted below, weeping birch behind it
+  [188, 93.2, -1, 0, 0], [169.8, 102.2, -1, 0, 0], [170.8, 101.2, -1, 0, 0], [195.3, 112.8, 6, 0.5, 0.85, 5.4], [191.8, 113, 6, 0.45, 0.85, 5.8], // chalet 121: nothing before its north side, old apple trees beside its terrace (photographs of December 2026)
   [168.6, 143.4, -1, 0, 0], // roof of the log cabin beside n° 40, taken for a tree by the LiDAR
   [157.4, 160.6, -1, 0, 0], [157.8, 153.8, -1, 0, 0], [156.2, 153.8, -1, 0, 0], [153.8, 154.8, -1, 0, 0], [161.8, 155.8, -1, 0, 0], // felled before the house with the iron balconies (December 2026)
   [168.6, 173.4, 3, 0.85, 0.9, 3.6], [168.6, 182.6, 3, 0.8, 0.9, 6], // nearly bare on the slope behind them
@@ -244,6 +246,8 @@ export const GARDEN_TREES = [
   [146, 163.9, 3.7, 4.3, 0.5, 0.9, 6], [146.9, 165.1, 3.4, 3.2, 0.5, 0.85, 6], [150.4, 162.7, 2.4, 1.8, 0.5, 0.8, 6], // below the north side of chalet 135 (photograph of December 2026)
   [147.4, 130.7, 2.1, 1.7, 0, 0.8, 7], [149.1, 132.4, 1.25, 1.5, 0, 0.8, 7], // two mountain pines under the rockery of house n° 40
   // Before the house with the iron balconies: pine, birches of the hollow, sparse shrub above the garden (photographs of December 2026).
+  [182.2, 128.1, 9.2, 3.8, 0.85, 1, 3], [182.9, 127.4, 8.4, 3.2, 0.85, 1, 3], [181.7, 128.9, 7.8, 3.2, 0.8, 1, 3], // clump of birches before chalet 31, golden on BGK_W6 (photographs of December 2026, PCRS)
+  [172.4, 98.9, 3.3, 3.2, 0.85, 0.9, 3], [174.3, 99.3, 3, 2.8, 0.8, 0.9, 3], // bare shrubs of the kitchen garden of chalet 121
   [163.3, 161.6, 4.2, 3.2, 0, 0.9, 7], [161.2, 165.6, 7.4, 3.2, 0.85, 1, 3], [161.8, 168.4, 7.8, 3.4, 0.9, 1, 3], [160.6, 163.6, 5.6, 2.5, 0.8, 1, 3], [154.3, 141.7, 4.6, 4.2, 0.75, 0.7, 6],
   [-102.9, 56.1, 5.6, 4.2, 0.3, 0.9, 1], // beside the pool of 126 (PCRS, DJI_0118)
   [76, -55.5, 8.6, 7.2, 0.35, 0.95, 10], [84.5, -50.5, 2.9, 2.4, 0.4, 0.8, 1], [67.9, -74.6, 4.6, 2.6, 0.5, 1, 7], [70.2, -47.6, 4.2, 2.6, 0.6, 1, 6], // garden of chalet 73 (OwuV7a, CGH9qL, lALM4H, cxYDtN)
@@ -257,7 +261,6 @@ export const GARDEN_TREES = [
   [-30.4, -4.3, 9.4, 8.2, 0.6, 0.9, 9], // golden cherry on the wall before the town hall (LqfyHs, 2iQTcb, V0HAc4)
   // Thicket of young ashes below the car park, small apple tree in the garden behind it (jtmMMu, XFRXG_, PCRS).
   [10.0, 6.2, 7.2, 3.8, 0.7, 0.95, 10], [8.8, 6.7, 6.6, 3.2, 0.62, 0.9, 10], [7.1, 7.1, 7.0, 3.6, 0.74, 0.95, 10], [5.8, 7.6, 6.0, 3.0, 0.66, 0.9, 10], [4.6, 8.7, 5.0, 3.0, 0.72, 0.9, 10], [15.0, 15.6, 3.3, 2.3, 0.74, 0.95],
-  [183.4, 126.2, 10, 8.8, 0.85, 1], // golden ash below the drive of the car-park chalet (BGK_W6, PCRS)
   [243, 95, 10, 9, 0.62, 1], [247, 107.4, 6.4, 6, 0.52, 0.85], [253.4, 108, 6.6, 5.6, 0.68, 0.85], // ashes and elder below the presbytery
   [221.7, 26.7, 11.8, 8.4, 0.33, 0.6, 0], // second spruce above the stone wall of the crossroads (Z56dnu, LiDAR)
   [9.6, 140.2, 15.5, 11, 0.62, 0.8], // great ash east of the gravel lane beside 81 (qzf7yZ)

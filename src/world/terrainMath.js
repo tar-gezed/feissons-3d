@@ -25,9 +25,9 @@ import { irisWallEdits, irisWallPatches } from "./irisWall.js";
 import { laneGarageEdits, laneGaragePatches } from "./laneGarage.js";
 import { stoneGardenEdits, stoneGardenPatches } from "./stoneGarden.js";
 import { limedHouseEdits, limedHousePatches } from "./limedHouse.js";
-import { carParkChaletEdits } from "./carParkChalet.js";
+import { carParkChaletEdits, carParkChaletPatches } from "./carParkChalet.js";
 import { loggiaChaletEdits } from "./loggiaChalet.js";
-import { solarChaletEdits } from "./solarChalet.js";
+import { solarChaletEdits, solarChaletPatches } from "./solarChalet.js";
 import { presbyteryEdits, presbyteryPatches } from "./presbytery.js";
 import { roadChaletEdits, roadChaletPatches } from "./roadChalet.js";
 import { boardedHouseEdits, boardedHousePatches } from "./boardedHouse.js";
@@ -556,7 +556,7 @@ export const finePatches = [
   ...blockHousePatches,
   ...longFarmPatches,
   ...balconyFarmPatches, ...firChaletPatches, ...twinGaragePatches, ...lanceChaletPatches, ...loggiaTerracePatches, ...yellowHousePatches,
-  ...virageBasinPatches, ...virageYardPatches, ...peachChaletPatches, ...boulderYardPatches, ...tulipChaletPatches,
+  ...virageBasinPatches, ...virageYardPatches, ...peachChaletPatches, ...boulderYardPatches, ...tulipChaletPatches, ...solarChaletPatches, ...carParkChaletPatches,
   ["roadsideYodineGarage", [12, -20, 20, -8], 0.2],
 ];
 
