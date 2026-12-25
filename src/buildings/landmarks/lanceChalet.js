@@ -15,7 +15,7 @@ import { pipe, scalloped } from "./heartChalet.js";
 import { addMeadowShed } from "./meadowShed.js";
 
 const STONES = 0xa79f92, TILES = 0x656c71, GLASS = 0x5b666e, CONCRETE = 0x9c9d99;
-const BOARDS = 0xa06a4a, WOOD = 0xb87c52, SHUTTERS = 0x9c6244, GUARD = 0x82604a, SILL = 0x8d8175, BEAMS = 0x8a5a42, RAIL = 0x7d5c48;
+const BOARDS = 0xa06a4a, WOOD = 0xb87c52, SHUTTERS = 0x9c6244, GUARD = 0x82604a, SILL = 0x8d8175, GARAGE = 0x8a5f4c, STEEL = 0x45423e, BEAMS = 0x8a5a42, RAIL = 0x7d5c48;
 /** North, south and back walls, ridge; floors and top of the stone. */
 const NORTH = 1.12, SOUTH = 12.07, BACK = 0.66, RIDGE = 4.94, BASE = 35.32, FLOOR = 35.52, UPPER = 38.38;
 const EDGE = 10.95, LOFT = 10.5;
@@ -55,14 +55,18 @@ function shuttered(e, a, b, low, high, options = {}) {
   glazedShutters(e, (a + b) / 2, (low + high) / 2, b - a - 0.14, high - low - 0.14, SHUTTERS);
 }
 
-/** Tilting door of narrow upright boards. */
-function garage(e, a, b, high, shade) {
-  const u = (a + b) / 2, y = (YARD + high) / 2, tall = high - YARD, n = Math.round((b - a) / 0.12), wide = (b - a) / n;
-  setWindow(e, u, y, b - a, tall, 0, 0.12, [() => {
-    fixtureBox(e, "timber", u, y, 0.012, b - a, tall, 0.02, color(shade).multiplyScalar(0.45));
-    for (let k = 0; k < n; k++) fixtureBox(e, "timber", a + wide * (k + 0.5), y + 0.01, 0.034, wide - 0.01, tall - 0.04, 0.02, wood(shade, k));
-    fixtureBox(e, "iron", u, YARD + 0.7, 0.055, 0.13, 0.05, 0.03, 0x2f2f2e);
+/** Twin tilting doors of narrow upright boards, each in its dark steel frame under a cast lintel. */
+const GARAGES = [[2.38, 4.8], [8.99, 11.41]], GARAGE_TOP = 34.88;
+function garage(e, a, b) {
+  const u = (a + b) / 2, y = (YARD + GARAGE_TOP) / 2, tall = GARAGE_TOP - YARD, from = a + 0.07, run = b - a - 0.14, n = Math.round(run / 0.115), wide = run / n;
+  setWindow(e, u, y, b - a, tall, 0, 0.14, [() => {
+    fixtureBox(e, "timber", u, y, 0.012, b - a, tall, 0.02, color(GARAGE).multiplyScalar(0.4));
+    for (const x of [a + 0.035, b - 0.035]) fixtureBox(e, "paint", x, y, 0.045, 0.07, tall, 0.07, STEEL);
+    fixtureBox(e, "paint", u, GARAGE_TOP - 0.035, 0.045, run, 0.07, 0.07, STEEL);
+    for (let k = 0; k < n; k++) fixtureBox(e, "timber", from + wide * (k + 0.5), y - 0.03, 0.034, wide - 0.008, tall - 0.09, 0.02, wood(GARAGE, k));
+    fixtureBox(e, "iron", u, YARD + 0.72, 0.055, 0.13, 0.05, 0.03, 0x2f2f2e);
   }, null]);
+  fixtureBox(e, "plaster", u, GARAGE_TOP + 0.12, 0.012, b - a + 0.44, 0.24, 0.05, CONCRETE);
 }
 
 function walls() {
@@ -79,9 +83,7 @@ function walls() {
   for (const [from, to] of [[2.76, 3.84], [5.82, 6.86]]) shuttered(f, u(from), u(to), FLOOR + 0.02, 37.6, { door: true });
   for (const [from, to] of [[3.38, 4.26], [5.52, 6.4]]) glazed(f, u(from), u(to), UPPER + 0.02, 40.32, { door: true });
   glazed(f, u(8.52), u(10.85), FLOOR + 0.02, 37.6, { door: true });
-  garage(f, u(2.36), u(4.82), 34.78, 0x8c6652);
-  garage(f, u(9), u(11.4), 35, 0x84766a);
-  for (const [from, to, high] of [[2.36, 4.82, 34.78], [9, 11.4, 35]]) fixtureBox(f, "timber", u((from + to) / 2), high + 0.08, 0.02, to - from + 0.3, 0.15, 0.08, BEAMS);
+  for (const [from, to] of GARAGES) garage(f, u(from), u(to));
   // Window and glazed door of the ground floor, side by side in one frame.
   glazed(f, u(6.08), u(6.9), 34, 34.92, { columns: 1 });
   setDoor(f, u(7.55), YARD + 0.03, 0.78, 2.05, 0x7c5042);
