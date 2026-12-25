@@ -85,7 +85,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583879: 0x828c8d, // 37: tint 606669 (street), PCRS 828c8d, dv +0.14
   BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
   BATIMENT0000000334738770: 0x697579, // 72: tint 4d5358 (street), PCRS 697579, dv +0.13
-  BATIMENT0000002331805702: 0xa9b3b5, // 105: tint 80878a (street), PCRS a9b3b5, dv +0.17
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
   BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
   BATIMENT0000000216586926: 0xbcc2ca, // 22: east slope of new pale sheets, PCRS b9bfcb
@@ -645,30 +644,6 @@ export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, sp
 }
 
 /** Roof of 122: two plain gables, the main one well over the front wall, the lower one over garage and carport. */
-/** 105: the LiDAR mesh cut the big gable askew where the small front gable passes under it. */
-function rebuildTwinGables(scan) {
-  // Planes of both roofs fitted on the LiDAR; t along the front, w inwards from its south-west corner.
-  const at = (t, w) => [-146.4 + 0.6716 * t + 0.7409 * w, 188 + 0.7409 * t - 0.6716 * w];
-  const front = (x, z) => Math.min(0.4741 + 0.3212 * (x + 138) + 0.3479 * (z - 187), -0.9997 - 0.3226 * (x + 138) - 0.3376 * (z - 187));
-  const main = (x, z) => Math.min(2.3258 + 0.3075 * (x + 138) + 0.3381 * (z - 187), 3.0616 - 0.3093 * (x + 138) - 0.3427 * (z - 187));
-  const gable = (height, t0, ridge, t1, w0, w1) => {
-    const p = (t, w) => {
-      const [x, z] = at(t, w);
-      return [x, z, height(x, z)];
-    };
-    const [a, b, c, d, e, f] = [p(t0, w0), p(ridge, w0), p(t1, w0), p(t1, w1), p(ridge, w1), p(t0, w1)];
-    return [a, b, e, a, e, f, b, c, d, b, d, e].flat();
-  };
-  scan.mesh = [...gable(front, -0.7, 3.42, 7.4, -0.7, 4.17), ...gable(main, -0.9, 5.66, 12, 2.45, 13.2)];
-  scan.fill = [];
-  scan.overhang = true;
-  // Gable end of the big roof above the small one.
-  scan.steps = [[0.1, 3.42], [3.42, 5.66], [5.66, 6.5]].map(([t0, t1]) => {
-    const [a, b] = [at(t0, 4.15), at(t1, 4.15)];
-    return [[...a, main(...a)], [...b, main(...b)], [...b, front(...b)], [...a, front(...a)]];
-  });
-}
-
 /**
  * 173: its sheets run up to the wall of 78, under the eave of the big roof (C7anFV, PCRS). The survey stopped them
  * at that eave, closed the gap with boards in the void and gave the shed a strip of the upper roof.
@@ -715,7 +690,6 @@ function cornerHouseRoofs(scans, roofs) {
 export function repairRoofScans(scans, roofs) {
   if (scans?.BATIMENT0000000216586910) carryShedRoof(scans.BATIMENT0000000216586910);
   if (scans?.BATIMENT0000000216586907 && roofs) cornerHouseRoofs(scans, roofs);
-  if (scans?.BATIMENT0000002331805702) rebuildTwinGables(scans.BATIMENT0000002331805702);
   const scan = scans?.BATIMENT0000000216583866;
   if (!scan) return;
   // The LiDAR mesh mixed both roofs at their common corner and raised a wing above the garage. Outlines

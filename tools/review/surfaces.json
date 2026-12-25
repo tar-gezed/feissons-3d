@@ -139,7 +139,7 @@
     {"kind": "gravel", "note": "Chalet 105: gravel drive from the forecourt down to the lane along building 160 (Savoie PCRS 5 cm, Street View DVlwKP)",
      "points": [[-137.2, 195.6], [-135.4, 195.4], [-131.0, 203.5], [-128.6, 208.6], [-130.2, 209.6], [-132.8, 204.5]]},
     {"kind": "concrete", "note": "Chalet 105: paved terrace in front of the south-east wall (Savoie PCRS 5 cm)",
-     "points": [[-132.6, 192.0], [-129.0, 188.6], [-127.0, 190.0], [-126.6, 191.4], [-130.6, 195.0], [-131.6, 194.6]]},
+     "points": [[-133.56, 190.4], [-128.93, 195.51], [-126.41, 193.23], [-131.04, 188.12]]},
     {"kind": "gravel", "note": "Building 160: gravel lane along the north-east front, replacing the asphalt of the base mask (Street View 6QaudqS/Z3vkMg, Savoie PCRS 5 cm)",
      "points": [[-147.4, 196.8], [-146.07, 197.95], [-130.27, 211.75], [-128.8, 213.0], [-126.9, 210.8], [-128.4, 209.4], [-144.2, 195.6], [-145.6, 194.5]]},
     {"kind": "asphalt", "note": "House 6 and annex 5: the D89B asphalt reaches the road wall and the car port apron, without the grass strip of the base mask (Savoie PCRS 5 cm, Street View choq6o/V49zEd, Oct. 2024)",
@@ -591,6 +591,12 @@
     {"kind": "soil", "final": true, "note": "House 8: strip of kitchen garden (PCRS)", "points": [[-48, 110.2], [-36, 110.6], [-30, 110.9], [-22.9, 111.15], [-23, 112.95], [-30, 112.8], [-40, 112.45], [-48, 111.85]]},
     {"kind": "concrete", "final": true, "note": "House 61: paved yard (PCRS)", "points": [[-52, 86.6], [-46, 86.4], [-45.6, 84], [-42.6, 84], [-42.2, 86], [-41.5, 86], [-41, 83.9], [-24, 83.6], [-24.5, 88], [-34.6, 88.6], [-34.9, 92.8], [-38, 92.6], [-41, 92.4], [-43.5, 93.4], [-46.2, 94], [-47.6, 91], [-51.8, 88.6]]},
     {"kind": "gravel", "final": true, "note": "Yard of the barn 160: gravel up to its doors (nDkDBQ, PCRS)", "points": [[-135.4, 221.4], [-125.8, 230.4], [-126.9, 232.6], [-128.4, 234], [-130.6, 234.4], [-132.6, 231.4], [-134.4, 227.6], [-137.2, 223.2]]},
-    {"kind": "asphalt", "final": true, "note": "Lane along the farm 160: tarmac up to the walls (6Qaudq, FTfixD)", "points": [[-146.91, 198.15], [-130.73, 212.31], [-131.38, 212.99], [-127.03, 217.12], [-126.75, 216.83], [-119.21, 223.99], [-118.04, 222.76], [-125.58, 215.6], [-129.48, 210.88], [-145.65, 196.72]]}
+    {"kind": "asphalt", "final": true, "note": "Lane along the farm 160: tarmac up to the walls (6Qaudq, FTfixD)", "points": [[-146.91, 198.15], [-130.73, 212.31], [-131.38, 212.99], [-127.03, 217.12], [-126.75, 216.83], [-119.21, 223.99], [-118.04, 222.76], [-125.58, 215.6], [-129.48, 210.88], [-145.65, 196.72]]},
+    {"kind": "grass", "final": true, "note": "Bank between the upper wall of the lane of farm 160 and the track of 103 (PCRS, JEnTYS)", "points": [[-157.3, 181], [-155.2, 185.2], [-153.4, 186.2], [-151.2, 187.7], [-149.75, 190.6], [-148.2, 192.7], [-146.0, 194.8], [-143.9, 196.6], [-143.0, 195.9], [-144.5, 194.2], [-146.2, 192.2], [-148.2, 189.6], [-149.3, 187.2], [-150.1, 184.6], [-151.5, 181]]},
+    {"kind": "grass", "final": true, "note": "Grass between the ruts of the track of 103 (PCRS)", "points": [[-148.6, 187.8], [-147.8, 187.6], [-145.3, 191.3], [-143.2, 193.4], [-143.9, 193.9], [-146.2, 191.8]]},
+    {"kind": "asphalt", "final": true, "note": "Lane of farm 160 between its two walls (PCRS, JEnTYS)", "points": [[-153.3, 188.0], [-151.3, 188.0], [-149.95, 190.8], [-148.4, 193.0], [-146.2, 195.1], [-144.2, 196.8], [-145.4, 198.0], [-146.9, 198.0], [-148.8, 196.6], [-150.6, 195.0], [-152.1, 193.1], [-153.2, 191.0]]},
+    {"kind": "grass", "final": true, "note": "Tufts at the foot of the wall of the lane (JEnTYS)", "points": [[-153.1, 191.9], [-152.4, 193.4], [-150.9, 195.4], [-149.1, 197.0], [-147.2, 198.4], [-147.6, 198.9], [-149.6, 197.5], [-151.4, 195.8], [-152.9, 193.7], [-153.6, 192.2]]},
+    {"kind": "gravel", "final": true, "note": "Chalet 105: gravel up to the garage doors (Z3vkMg, DVlwKP)", "points": [[-141.0, 191.13], [-139.22, 189.52], [-136.2, 192.85], [-135.71, 192.42], [-132.92, 196.02], [-134.84, 197.77], [-139.68, 195.41], [-142.0, 193.45]]},
+    {"kind": "grass", "final": true, "note": "Bank above the lane of farm 160: no gravel sliver (JEnTYS)", "points": [[-148.2, 191.2], [-147.0, 190.2], [-144.2, 193.4], [-143.6, 194.8], [-144.6, 195.4]]}
   ]
 }

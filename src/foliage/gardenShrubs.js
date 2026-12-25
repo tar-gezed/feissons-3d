@@ -99,9 +99,9 @@ export const SHRUBS = [
   // Yard of 49: geranium pots left out; vines and shrubs on the bank in front of its cellars, spruce and red shrubs of the border.
   [-78.6, -11.6, 0.6, 1.5, BOXY], [-77.4, -11.8, 0.65, 1.7, GOLD], [-76.2, -12.0, 0.6, 1.4, BOXY], [-75.1, -12.2, 0.55, 1.3, GOLD], [-81.2, 0.7, 0.8, 1.6, EVERGREEN], [-79.0, -0.4, 1.0, 2.5, EVERGREEN], [-77.6, -0.5, 1.1, 2.8, EVERGREEN], [-76.3, -0.8, 0.9, 2.3, EVERGREEN],
   // Garden of 57: holly by the post, currant bushes and weeds along the wire.
-  // Chalet 105: hedge above the garden wall, thicket of the bank along the lane.
-  [-134.5, 191.2, 0.8, 1.2, EVERGREEN], [-133.2, 191.6, 0.8, 1.3, EVERGREEN], [-133.0, 193.8, 1.05, 2.1, EVERGREEN], [-132.3, 194.6, 1.05, 2.3, EVERGREEN], [-131.7, 195.4, 1.05, 2.5, EVERGREEN], [-131.0, 196.2, 1.05, 2.1, EVERGREEN], [-130.4, 197.0, 1.05, 2.3, EVERGREEN], [-129.7, 197.8, 1.05, 2.5, EVERGREEN],
-  [-140.4, 197.9, 0.8, 1.3, AUTUMN], [-138.4, 199.9, 0.6, 1, GOLD], [-133.2, 193.9, 0.4, 0.5, GOLD], [-141.4, 197.4, 0.7, 1.1, GOLD],
+  // Chalet 105: russet shrubs before its small chalet, thicket of the bank along the lane.
+  [-125.1, 200.4, 1.3, 2.7, RED], [-126.3, 202.3, 1.0, 1.9, RED], [-123.4, 201.3, 1.4, 3.4, AUTUMN], [-122.6, 199.4, 1.1, 2.6, GOLD],
+  [-140.4, 197.9, 0.8, 1.3, AUTUMN], [-138.4, 199.9, 0.6, 1, GOLD], [-141.4, 197.4, 0.7, 1.1, GOLD],
   // Kitchen garden of 125 and garage 114 (WMmd_q, egeor5): raspberry canes, evergreen at the corner of the garage.
   [7.7, 82.2, 0.6, 1.3, AUTUMN], [7.9, 83.6, 0.65, 1.4, GOLD], [6.4, 81.5, 0.6, 1.2, AUTUMN], [0.9, 84.6, 0.7, 1.4, AUTUMN], [0.8, 87.2, 0.8, 1.5, EVERGREEN], [9.35, 93.35, 0.42, 1.6, EVERGREEN],
   [-5.5, 77.65, 0.35, 0.5, BOXY], [-4.7, 77.5, 0.35, 0.45, BOXY], [2.9, 94.7, 0.7, 1.4, GOLD], [2.3, 96.5, 0.8, 1.5, AUTUMN], [-1.2, 94.6, 0.6, 1.2, GOLD],
@@ -222,7 +222,6 @@ export const GARDEN_TREES = [
   [26.2, -20.3, 4.6, 3.6, 0.92, 0.45], [37.2, -18.4, 7.4, 4.2, 0.74, 0.6, 3], [35.6, -17, 4.2, 2.8, 0.88, 0.5], // garden above the containers (KS8TqF)
   [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160
   [-80.2, 0.3, 4.3, 2.2, 0.25, 0.5, 0], // young spruce in the border of the yard of 49 (LazO7P)
-  [-127.4, 198.6, 4, 2.8, 0.3, 0.5], // garden of 105
   [41.2, 3.1, 4.7, 2.8, 0.4, 0.6, 7], // young pine beside the forecourt of 133
   [-3.5, 77.1, 7.2, 3.6, 0.1, 1, 3], // birch at the foot of the shed 36
   [7.3, 85.3, 4.6, 3.6, 0.3, 0.6], [2.4, 88.4, 4, 3, 0.34, 0.5], // kitchen garden of 125

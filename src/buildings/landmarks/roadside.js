@@ -6,6 +6,7 @@ import { addSouthRoad } from "./southRoad.js";
 import { addChurchYard } from "./churchYard.js";
 import { addStreetIron } from "./streetIron.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
+import { BANK_WALL, LANE_EDGE } from "../../world/chaletDrive.js";
 import { YARD_WALL } from "../../world/hayBarn.js";
 import { LANE_WALL } from "../../world/lowerLane.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
@@ -191,9 +192,9 @@ export function addRoadsideWalls(ctx = null) {
     {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-48.85,35.35,52.7],[-43.45,33.85,51.95]]},
     {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-43.6,34.95,51.95],[-43.45,33.85,51.95]]},
     {material:"stone",body:0xbdbbb4,cap:0xb3b1aa,thickness:.36,fence:true,firewood:[0,1,2],line:LANE_WALL},
-    {material:"aged",body:0x9f9e98,cap:0x97968f,thickness:.30,
-     line:[[-151.36,187.35,-7.65],[-150.61,189.62,-7.55],[-149.36,191.67,-7.45],
-       [-147.93,193.7,-7.38],[-145.55,196.13,-7.46],[-143.4,198.1,-7.61]]}
+    // Both sides of the lane of farm 160: old concrete, black below the top (JEnTYS, 32Yj2K, Oct. 2024).
+    {material:"aged",body:0x747b70,cap:0x6b7064,thickness:.3,line:BANK_WALL},
+    {material:"aged",body:0x747b70,cap:0x6b7064,thickness:.3,line:LANE_EDGE}
   ];
   for(const {material,body,cap,thickness,line,fence,firewood=[],railFrom,openings} of walls){
     for(let i=1;i<line.length;i++){

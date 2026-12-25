@@ -40,17 +40,6 @@ const MEASURED = {
     inward: [0, 1],
     corners: { 0: [100.7, -22.6], 1: [102.8, -26.1], 2: [105.9, -24.2], 3: [103.7, -20.9] },
   },
-  // 105: footprint and LiDAR roof reach 1 m further than the wall of view 105:0.
-  BATIMENT0000002331805702: {
-    origin: [-146.4, 188.0],
-    along: [0.669, 0.743],
-    inward: [0.743, -0.669],
-    corners: { 1: [0.1, 4.15], 2: [0.15, 1.05], 3: [5.66, 1.05], 4: [6.5, 1.05], 5: [6.5, 4.15], 6: [11.1, 4.15] },
-    length: 6.7,
-    depth: 1.05,
-    // The front walls stop under the small gable, the first four triangles of the mesh.
-    low: { edges: [1, 2, 3, 4], size: 36 },
-  },
 };
 
 // Buildings enlarged since the BD TOPO survey: the ring and roof traced on the Savoie PCRS (2022-2023).
