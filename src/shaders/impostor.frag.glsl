@@ -43,7 +43,7 @@ void main() {
   // Wood (grey) and leaves (saturated), once the blue of the sky is taken out; each measured against the meshes, which take over closer.
   vec3 own = radiance / mix(vec3(1.), vec3(.65, 1., 1.5), sky);
   float leaf = species < 3 ? 1. : smoothstep(.30, .55, 1. - min(own.r, min(own.g, own.b)) / max(max(own.r, max(own.g, own.b)), 1e-4));
-  vec3 gain = mix(vec3(1.58, 1.46, 1.40), vec3(1.90, 1.93, 2.05), leaf);
+  vec3 gain = mix(vec3(1.05, 1., 1.), vec3(1.90, 1.93, 2.05), leaf);
 
   float height = vTreeHeight, crowd = tint.w;
   float sun = smoothstep(-.10, .12, height - light.z) * light.x;

@@ -270,7 +270,7 @@ export function createBakedTreeSystem({
           "uniform sampler2D uTreeCard,uTreeBark,uTreeBarkNormal;",
           "varying vec2 vTreeWood;",
           "uniform float uA2c, uDither;",
-          `const float tMipCover=${wood.needles && level !== "light" ? ".0" : ".09"};`, // sprays of needles stay loose: closed, they look like broad leaves
+          `const float tMipCover=${wood.needles && level !== "light" ? ".0" : ".16"};`, // sprays of needles stay loose: closed, they look like broad leaves
           // Same coordinates as those of the normal map: sent once.
           "#define vTreeUv vNormalMapUv",
           "varying vec3 vTreeLeaf;", // baked visibility, part of the tree (wood over .9), height
@@ -326,6 +326,8 @@ export function createBakedTreeSystem({
           "vec3 tDirect=tAlb*saturate((tNl+.22)/1.22)+tAlb*vec3(1.15,1.14,.52)*tThrough;",
           "vec3 tHalf=normalize(tSunDir+geometryViewDir);",
           "tDirect+=(tBark?0.:.045)*pow(saturate(dot(tLeaf,tHalf)),14.)*vec3(1.);",
+          // The depth of a crown of broad leaves: a leaf inside it gets the sun through its neighbours only.
+          wood.needles ? "" : "if(!tBark)tDirect*=mix(.40,1.22,smoothstep(.54,.93,tVis));",
           "reflectedLight.directDiffuse=directionalLights[0].color*RECIPROCAL_PI*tDirect*tSun;",
           "float tUp=dot(tLeaf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.5+.5;",
           "float tOpen=mix(.48,1.,smoothstep(-.62,.12,tHeight-tTint.w))*mix(.55,1.,smoothstep(.45,.90,tLight.y));",

@@ -19,11 +19,11 @@ from orchard_models import UP, Growth, across, norm
 
 TREE = dict(shade=0.24, fade=13, lean=0.05, leader=True, acrotony=(2, 4), angle=(38, 62), abort=0.08, up=0.045, wander=0.075, spur=0.0, water=0.01, sag=9, tip=0.0019, pipe=2.15, clear=0.17, sway=0.012)
 VARIETIES = dict(
-    ash=dict(TREE, kind="ash", cells=(0, 4), seed=21, height=13.0, crown=8.3, fork=3.0, stem=4.6, limbs=10, pitch=(34, 64), years=18, reach=0.66, trunk=0.165, card=0.31, slim=0.55, leaves=8800, hang=-0.28, flat=0.7),
+    ash=dict(TREE, kind="ash", cells=(0, 4), seed=2, height=13.0, crown=10.0, fork=1.25, stem=5.8, limbs=17, pitch=(34, 84), years=18, reach=0.66, trunk=0.185, clear=0.075, card=0.42, slim=0.62, leaves=12500, hang=-0.28, flat=0.7),
     ash_late=dict(TREE, kind="ash", cells=(0, 4), seed=33, height=12.0, crown=8.8, fork=2.6, stem=3.6, limbs=9, pitch=(30, 62), years=18, reach=0.64, trunk=0.155, card=0.31, slim=0.55, leaves=1000, levels=dict(least=dict(mid=0.017, cast=0.028), keep=dict(mid=0.6), grow=dict(mid=1.25)), hang=-0.35, flat=0.7),
-    walnut=dict(TREE, kind="ash", cells=(4, 8), seed=14, height=9.6, crown=8.6, fork=2.1, limbs=6, pitch=(16, 48), leader=False, years=18, reach=0.60, trunk=0.180, card=0.40, slim=0.60, leaves=5600, hang=-0.22, flat=0.6),
-    birch=dict(TREE, kind="birch", cells=(0, 8), seed=27, height=12.5, crown=6.2, fork=2.3, stem=7.6, limbs=22, pitch=(30, 58), years=16, reach=0.52, trunk=0.105, sag=24, tip=0.0015, card=0.31, slim=0.50, leaves=8200, hang=-0.55, flat=1.0),
-    maple=dict(TREE, kind="maple", cells=(0, 4), seed=11, height=11.5, crown=7.8, fork=2.4, stem=4.8, limbs=12, pitch=(26, 60), years=18, reach=0.58, trunk=0.165, card=0.36, slim=0.72, leaves=6400, hang=-0.10, flat=0.42),
+    walnut=dict(TREE, kind="ash", cells=(4, 8), seed=10, height=9.6, crown=9.0, fork=1.25, limbs=9, pitch=(16, 70), leader=False, years=18, reach=0.60, trunk=0.190, clear=0.09, card=0.44, slim=0.66, leaves=9000, hang=-0.22, flat=0.6),
+    birch=dict(TREE, kind="birch", cells=(0, 8), seed=27, height=12.5, crown=6.2, fork=2.3, stem=7.6, limbs=22, pitch=(30, 58), years=16, reach=0.52, trunk=0.105, sag=24, tip=0.0015, card=0.33, slim=0.55, leaves=10500, hang=-0.55, flat=1.0),
+    maple=dict(TREE, kind="maple", cells=(0, 4), seed=5, height=11.5, crown=9.2, fork=1.0, stem=5.4, limbs=17, pitch=(26, 82), years=18, reach=0.58, trunk=0.180, clear=0.06, card=0.41, slim=0.78, leaves=10500, hang=-0.10, flat=0.42),
     hazel=dict(kind="maple", cells=(4, 8), form="bush", seed=9, height=3.3, crown=3.3, stems=26, trunk=0.020, tip=0.0016, card=0.27, slim=0.70, leaves=3000, levels=dict(keep=dict(mid=0.5), grow=dict(mid=1.35)), hang=0.0, flat=0.55),
     pine_a=dict(kind="pine", seed=5, height=10.6, crown=6.0, years=24, shade=0.62, reach=0.42, fade=22, up=0.050, wander=0.075, sag=7, tip=0.0026, pipe=2.50, trunk=0.150,
                 whorl=(4, 6), pitch=(8, 34), clear=0.10, lean=0.05, card=0.21, slim=0.45, pace=0.080, needles=4),
@@ -46,7 +46,7 @@ VARIETIES = dict(
 )
 # Per kind: thinnest wood drawn at each level (the cards carry the last shoots), share of the cards and their growth, roundness
 # of the light on the crown.
-BROAD = dict(least=dict(hero=0.0, near=0.0135, mid=0.028, cast=0.040), keep=dict(hero=1, near=1, mid=0.25, cast=0.12), grow=dict(hero=1, near=1, mid=1.80, cast=2.6), rows=dict(near=2), round=0.50)
+BROAD = dict(least=dict(hero=0.0, near=0.0180, mid=0.036, cast=0.050), keep=dict(hero=1, near=1, mid=0.25, cast=0.12), grow=dict(hero=1, near=1, mid=1.80, cast=2.6), rows=dict(near=2), round=0.50)
 NEEDLES = dict(low=0.52, least=dict(hero=0.0, near=0.0085, mid=0.020, cast=0.030), tol=dict(near=1.3, mid=5.0), keep=dict(hero=1, near=1, mid=0.34, cast=0.15), grow=dict(hero=1, near=1, mid=1.66, cast=2.3), rows=dict(near=2), flat=("mid", "cast"), round=0.45)
 LEVELS = dict(
     spruce=NEEDLES, larch=dict(NEEDLES, least=dict(hero=0.0, near=0.0060, mid=0.016, cast=0.026)),

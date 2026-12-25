@@ -11,10 +11,10 @@ export const TREE_SPECIES = [
   { kind: "spruce", width: 0.292, gain: 2.05, reach: 0.5 },
   { kind: "spruce", width: 0.506, gain: 2.6, reach: 0.5 },
   // Broadleaves of the lanes, tinted by `hue`.
-  { kind: "ash", width: 0.647, gain: 1.75 },
+  { kind: "ash", width: 0.683, gain: 1.75 },
   { kind: "birch", width: 0.461, gain: 1.55 },
-  { kind: "ash", width: 0.908, gain: 1.75 }, // walnut
-  { kind: "maple", width: 0.634, gain: 1.95 },
+  { kind: "ash", width: 0.898, gain: 1.75 }, // walnut
+  { kind: "maple", width: 0.615, gain: 1.95 },
   { kind: "larch", width: 0.362, gain: 1.65, reach: 0.5 },
   { kind: "larch", width: 0.414, gain: 1.65, reach: 0.5 },
   { kind: "maple", width: 0.959, gain: 1.32 }, // bush: hazel

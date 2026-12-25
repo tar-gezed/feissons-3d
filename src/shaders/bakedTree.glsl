@@ -56,6 +56,6 @@ vec3 treeTint(int species) {
   // The others were painted light, for clean bounces; these are the tones of the drone photos.
   vec3 t;
   if (species == 10) hue = mix(.62, .92, hue); // the last leaves of an ash are yellow
-  t = mix(mix(vec3(.424, .543, .493), vec3(.880, .834, .613), smoothstep(.10, .74, hue)), mix(vec3(1.248, .697, .493), vec3(.960, .389, .508), smoothstep(.993, .999, hue)), smoothstep(.78, 1., hue));
+  t = mix(mix(vec3(.430, .532, .385), vec3(.880, .834, .480), smoothstep(.10, .74, hue)), mix(vec3(1.248, .697, .493), vec3(.960, .389, .508), smoothstep(.993, .999, hue)), smoothstep(.78, 1., hue));
   return t * light;
 }
