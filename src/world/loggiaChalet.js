@@ -5,7 +5,7 @@ const C = 0.85806, S = 0.51354;
 /** Plan of the scene from the frame of the chalet, whose origin is near the north-west corner of its roof. */
 export const loggiaChaletAt = (u, v) => [204.4 + C * u + S * v, 59.2 - S * u + C * v];
 /** Flagstones of the porch, before the entrance, and floor of the terrace. */
-export const PORCH = 63.13, TERRACE = 63.05;
+export const PORCH = 63.13, TERRACE = 62.9;
 /** Edge of the flagstones, past the posts of the porch. */
 export const FLAGSTONES = [[10.6, 1.2], [12.2, 0.95], [13.1, 1.5], [13.35, 3.1], [13.0, 4.9], [13.15, 6.3], [12.1, 6.9], [10.6, 6.75]];
 const plan = (points) => points.map(([u, v]) => loggiaChaletAt(u, v));
