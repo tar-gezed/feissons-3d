@@ -145,7 +145,7 @@ export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, 
   const from = e.at(0, 0);
   const to = e.at(0.1, 0);
   const out = e.at(0, 0, 0.1);
-  const flip = (to[2] - from[2]) * (out[0] - from[0]) - (to[0] - from[0]) * (out[2] - from[2]) < 0;
+  const flip = (to[2] - from[2]) * (out[0] - from[0]) - (to[0] - from[0]) * (out[2] - from[2]) > 0;
   const place = (u, v, d) => e.at(Math.max(0, Math.min(e.len, u)), v, d - (v - low(Math.max(0, Math.min(e.len, u)))) * batter);
   const bed = color(0x2c2a24);
   const steps = Math.max(2, Math.ceil(e.len / 0.7));

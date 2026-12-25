@@ -720,6 +720,6 @@ export function createArchitectureState(mats, architecture) {
   if (!batches.roughcast) Object.defineProperty(batches, "roughcast", { value: batches.plaster });
   if (!batches.masonry) Object.defineProperty(batches, "masonry", { value: batches.stone });
   if (!batches.tiles) Object.defineProperty(batches, "tiles", { value: batches.slate });
-  if (!batches.rock) Object.defineProperty(batches, "rock", { value: batches.stone });
+  if (!batches.rock) Object.defineProperty(batches, "rock", { value: batches.sandstone });
   return batches;
 }
