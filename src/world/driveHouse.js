@@ -11,7 +11,9 @@ export const FLOOR = 22.9, LOFT = 25.82, YARD = 20.33;
 /** Path from the front door to the corner of the lawn, cast in slabs: middle of each joint and level of the slab that starts there. */
 export const PATH = [[-1.68, 134.35, 22.62], [-1.55, 135.6, 22.36], [-1.95, 136.85, 22.06], [-2.75, 137.9, 21.72], [-3.75, 138.75, 21.36], [-4.85, 139.4, 20.98], [-6.0, 139.85, 20.62]];
 /** Wall of split stones along the drive, at the foot of the lawn. */
-export const DRIVE_WALL = [[-20.0, 139.35], [-22.1, 140.95], [-24.3, 142.75], [-26.4, 144.45], [-28.6, 146.35], [-30.6, 148.05], [-31.9, 149.25]];
+export const DRIVE_WALL = [[-20.0, 139.35], [-22.1, 140.95], [-24.3, 142.75], [-26.4, 144.45], [-28.6, 146.35], [-30.6, 148.05], [-31.9, 149.22]];
+/** Level of its cap, measured on J7e8LR and iupHTK. */
+export const DRIVE_CAP = [20.78, 20.5, 20.14, 19.8, 19.5, 19.4, 19.38];
 /** Dry-stone wall that holds the lawn above the gravel lane, with the level of the lawn behind it. */
 export const BANK_WALL = [[1.98, 145.6, 18.4], [1.66, 143.8, 19.55], [1.6, 141.9, 20.02], [1.75, 140.2, 20.35], [1.95, 138.8, 20.5]];
 
@@ -26,7 +28,8 @@ export const driveHouseEdits = [
   { width: 1.6, feather: 0.5, points: plan([-6.35, -5.0, FLOOR - 0.06], [-6.35, -8.4, FLOOR + 0.03]) },
   { width: 0.95, feather: 0.12, points: BANK_WALL.map(([x, z, y]) => [x - 0.62, z, y]) },
   { width: 0.7, feather: 0.25, points: BANK_WALL.map(([x, z], i) => [x + 0.52, z, [17.95, 18.62, 19.12, 19.4, 19.66][i]]) },
-  // Foot of the drive wall, then the lawn right behind it.
-  { width: 0.8, feather: 0.12, points: DRIVE_WALL.map(([x, z], i) => [x + 0.38, z + 0.45, [20.2, 20.03, 19.6, 19.2, 18.83, 18.6, 18.5][i]]) },
+  // Lawn level with the cap of the drive wall, then the drive at its foot.
+  { width: 0.8, feather: 0.7, points: DRIVE_WALL.map(([x, z], i) => [x - 0.42, z - 0.5, DRIVE_CAP[i] - 0.05]) },
+  { width: 0.8, feather: 0.12, points: [...DRIVE_WALL, [-32.7, 149.95]].map(([x, z], i) => [x + 0.28, z + 0.34, [20.2, 20.03, 19.6, 19.2, 18.83, 18.6, 18.55, 18.6][i]]) },
 ];
 export const driveHousePatches = [["driveHouse81", [-34, 126, 8, 152], 0.25]];

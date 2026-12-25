@@ -2,12 +2,13 @@
 // 1.1 m west of the kitchen, on three storeys: garages, living room on the long balcony, loft under a small hip.
 import * as T from "three";
 import { color, mix } from "../../core/utils.js";
-import { BANK_WALL, DRIVE_WALL, driveHouseAt as plan, FLOOR, LOFT, PATH } from "../../world/driveHouse.js";
+import { BANK_WALL, DRIVE_CAP, DRIVE_WALL, driveHouseAt as plan, FLOOR, LOFT, PATH } from "../../world/driveHouse.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, flowerBox, object, paneWindow, plank, polygonSurface, pottedFlowers, profile, ribbedDoor, sawnBoard, segment, setDoor } from "../primitives.js";
+import { plantFlower } from "../planting.js";
 import { satelliteDish } from "../roofFittings.js";
 import { rock, rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
@@ -258,10 +259,32 @@ function bank() {
   }
 }
 
+/** Pillar of the letter box at the end of the drive wall, whitewashed bricks under two small tiled slopes. */
+function letterPillar() {
+  const e = segment([-31.86, 149.18], [-32.36, 149.6], 1), out = e.normal[0] * 0.64 + e.normal[1] * 0.77 > 0 ? e : segment([-32.36, 149.6], [-31.86, 149.18], 1), u = out.len / 2;
+  const foot = ground(-31.9, 149.7) - 0.25, top = 19.66;
+  fixtureBox(out, "plaster", u, (foot + top) / 2, -0.26, 0.62, top - foot, 0.52, 0xe9e4d8);
+  fixtureBox(out, "paint", u, top - 0.32, 0.02, 0.38, 0.28, 0.04, 0xf1eee6);
+  fixtureBox(out, "paint", u, top - 0.24, 0.045, 0.27, 0.035, 0.012, 0x6d6a64);
+  // Two slopes with their thickness, gables closed.
+  const { batches } = getBuildingContext(), tone = color(0x8d7f74), [front, back, half, ridge] = [0.12, -0.64, 0.44, top + 0.27], p = (s, y, d) => out.at(u + s * half, y, d);
+  for (const [lift, turn] of [[0, false], [-0.05, true]]) for (const s of [-1, 1]) {
+    const slope = [p(s, top + lift, front), p(s, top + lift, back), p(0, ridge + lift, back), p(0, ridge + lift, front)];
+    batches[turn ? "timber" : "tiles"].quad(...((s > 0) === turn ? slope.reverse() : slope), tone, [[0, 0], [0.76, 0], [0.76, 0.5], [0, 0.5]]);
+  }
+  for (const [d, turn] of [[front, false], [back, true]]) for (const s of [-1, 1]) {
+    const edge = [p(s, top - 0.05, d), p(0, ridge - 0.05, d), p(0, ridge, d), p(s, top, d)];
+    batches.timber.quad(...((s > 0) === turn ? edge.reverse() : edge), tone);
+  }
+  for (const d of [front - 0.12, back + 0.12]) batches.plaster.tri(p(-0.7, top, d), p(0.7, top, d), p(0, ridge - 0.06, d), color(0xe9e4d8), [[0, 0], [0.6, 0], [0.3, 0.25]]);
+}
+
 /** Low walls: split stones along the drive, dry stones above the gravel lane. */
 function surroundings() {
-  const drive = (x, z) => { const e = 0.5; return ground(x + e * 0.65, z + e * 0.76) + 0.36; };
-  rubbleWall(DRIVE_WALL, { topAt: drive, width: 0.3, shade: 0xb9b5aa, cap: 0xb4afa3, seed: 81 });
+  const drive = (x) => { const i = Math.max(1, DRIVE_WALL.findIndex((p) => p[0] <= x)), [p, q] = [DRIVE_WALL[i - 1], DRIVE_WALL[i]]; return mix(DRIVE_CAP[i - 1], DRIVE_CAP[i], Math.min(1, (x - p[0]) / (q[0] - p[0]))); };
+  rubbleWall(DRIVE_WALL, { topAt: drive, width: 0.34, material: "masonry", shade: 0xeee7d8, flat: 0xd2cabb, seed: 81 });
+  letterPillar();
+  for (const [x, z, size] of [[-31.3, 149.35, 1.05], [-31.0, 149.05, 0.85]]) plantFlower("lavenderball", x, ground(x, z) - 0.03, z, { size, yaw: x * 7, seed: 3 });
   const bank = (_x, z) => { const i = Math.max(1, BANK_WALL.findIndex((p) => p[1] <= z)), [p, q] = [BANK_WALL[i - 1], BANK_WALL[i]]; return mix(p[2], q[2], (z - p[1]) / (q[1] - p[1])) + 0.07; };
   rubbleWall(BANK_WALL.map(([x, z]) => [x, z]), { topAt: bank, width: 0.42, shade: 0xa39a88, cap: 0x9b9282, seed: 82 });
 }
