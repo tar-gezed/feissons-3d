@@ -86,7 +86,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
   BATIMENT0000000216583879: 0x828c8d, // 37: tint 606669 (street), PCRS 828c8d, dv +0.14
-  BATIMENT0000000216583911: 0xafc4ca, // 42: tint 818c96 (recon), PCRS afc4ca, dv +0.20
   BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
   BATIMENT0000000216583871: 0xdae3e4, // 61: tint a2afb4 (palette), PCRS dae3e4, dv +0.19
   BATIMENT0000000334738770: 0x697579, // 72: tint 4d5358 (street), PCRS 697579, dv +0.13
@@ -638,10 +637,6 @@ export const reconstructedRoofFixtures = {
   // 6: rendered stack by the ridge, steel flue on the slope of the car port (PCRS, kfnzgX).
   BATIMENT0000000216583892: [[36.95, 120.0, 41.7, 42.95, 0.6, "plaster", 0xa79788], [35.1, 118.25, 40.7, 42.9, 0.3, "zinc", 0x8c9089]],
   [carpentryWorkshopId]: [[13.8, 29.7, 51.44, 52.02, 0.33, "zinc", 0x8c9089]],
-  BATIMENT0000000216583911: [
-    [-81.5, 282.6, -11.42, -9.08, 0.46, "plaster", 0xb0a595],
-    [-75.94, 277.22, -10.58, -8.86, 0.56, "plaster", 0xb0a595],
-  ],
 };
 
 export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, spans, _ctx = null) {

@@ -153,6 +153,7 @@ const RECOGNIZED = [
   [-41.4, -1.4, -1, 0, 0], // great lilac in front of 149, no tree: see SHRUBS
   [-36.75, -55.75, -1, 0, 0], // on the gravel in front of the block shed, Route du Couvent
   [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
+  [-71.9, 298.7, 9, 0.5, 1, 6.5], [-68.6, 293.4, 1, 0.3, 0.75, 4.6], [-74.6, 295.4, 1, 0.42, 0.8, 5.5], [-73.2, 298.6, -1, 0, 0], // terrace of farm 42: golden cherry and two greener trees (rkezi0, PCRS)
   [-63.4, 304.6, 6, 0.62, 0.55, 5.6], [-70.6, 300.6, -1, 0, 0], // apple tree above the reed fence of 41; the cherry stood in the roof of the shelter: see GARDEN_TREES
   [133.4, 199.4, -1, 0, 0], // grew through the woodshed
   [15.2, 168.8, -1, 0, 0], // stood against the wall of the bend: the thicket begins 4 m lower

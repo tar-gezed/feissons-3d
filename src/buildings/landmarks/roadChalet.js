@@ -9,7 +9,7 @@ import { closedShutters } from "../facades/helpers.js";
 import { flowerBed, groundCover, trailingBank } from "../flowerBeds.js";
 import { flight, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
-import { headOf, pierceWall, wallQuad } from "../openings.js";
+import { archedPane, headOf, pierceWall, wallQuad } from "../openings.js";
 import { beam, box, facadePanel, fixtureBox, object, paneWindow, polygonSurface, sawnBoard, segment, setDoor } from "../primitives.js";
 import { satelliteDish } from "../roofFittings.js";
 import { renderedWall } from "../stonework.js";
@@ -81,15 +81,9 @@ function porch(e) {
 
 /** Pane of the small arched window, in its dark frame. */
 function littleWindow(e) {
-  const hole = { ...LITTLE, u0: front(LITTLE.u0), u1: front(LITTLE.u1) }, d = -LITTLE.depth;
-  const ring = (o) => { const top = headOf(o); return [[o.u0, o.y0], ...top, [o.u1, o.y0]]; };
-  const outer = ring(hole), inner = ring({ ...hole, u0: hole.u0 + 0.06, u1: hole.u1 - 0.06, y0: hole.y0 + 0.06, y1: hole.y1 - 0.06 }), eye = [(hole.u0 + hole.u1) / 2, 19, 1], middle = [eye[0], 19];
-  for (let i = 0; i < outer.length; i++) {
-    const j = (i + 1) % outer.length;
-    wallQuad(e, "timber", [outer[i], outer[j], inner[j], inner[i]].map((p) => [...p, d]), eye, color(FRAME));
-    if (j) wallQuad(e, "glass", [inner[i], inner[j], middle, middle].map((p) => [...p, d]), eye, color(0x4b565c));
-  }
-  fixtureBox(e, "timber", eye[0], hole.y0 + 0.02, 0.03, 0.7, 0.04, 0.2, 0x7d5a42);
+  const hole = { ...LITTLE, u0: front(LITTLE.u0), u1: front(LITTLE.u1) };
+  archedPane(e, hole, color(FRAME), color(0x4b565c));
+  fixtureBox(e, "timber", (hole.u0 + hole.u1) / 2, hole.y0 + 0.02, 0.03, 0.7, 0.04, 0.2, 0x7d5a42);
 }
 
 function walls() {

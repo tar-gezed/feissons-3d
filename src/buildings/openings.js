@@ -30,6 +30,17 @@ export function headOf({ u0, u1, y1, arch, rise = (u1 - u0) / 2 }, grow = 0) {
   });
 }
 
+/** Pane of an arched opening (see `pierceWall`), in its frame at the back of the reveal. */
+export function archedPane(edge, hole, frame, pane) {
+  const ring = (o) => [[o.u0, o.y0], ...headOf(o), [o.u1, o.y0]], d = -hole.depth, middle = [(hole.u0 + hole.u1) / 2, (hole.y0 + hole.y1) / 2], eye = [...middle, 1];
+  const outer = ring(hole), inner = ring({ ...hole, u0: hole.u0 + 0.06, u1: hole.u1 - 0.06, y0: hole.y0 + 0.06, y1: hole.y1 - 0.06 });
+  for (let i = 0; i < outer.length; i++) {
+    const j = (i + 1) % outer.length;
+    wallQuad(edge, "timber", [outer[i], outer[j], inner[j], inner[i]].map((p) => [...p, d]), eye, frame);
+    if (j) wallQuad(edge, "glass", [inner[i], inner[j], middle, middle].map((p) => [...p, d]), eye, pane);
+  }
+}
+
 /**
  * Draws `edge` from `from` to `to`, between low(u) and `high` (a level, or a function of u too), cut round its openings:
  * { u0, u1, y0, y1, arch, rise, band, bandShade, depth, reveal, solid }. `rise`: height of a flat arch, half its width

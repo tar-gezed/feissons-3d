@@ -1,12 +1,8 @@
-// Corner of the car park at Le Villard: cart shed 42 with its two bays, and
-// the end of house 41 beside it (house 40 is in villageCorner.js). Panoramas DcE6HI, Wg7TZo and iWeUCX (October 2024) matched together to 0.6 degrees.
+// Corner of the car park at Le Villard: the end of house 41 beside the farm 42 (house 40 is in villageCorner.js). Panoramas DcE6HI, Wg7TZo and iWeUCX (October 2024) matched together to 0.6 degrees.
 import { color, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { getBuildingContext } from "../context.js";
-import { closedShutters, sheet } from "../facades/helpers.js";
-import { beam, facadePanel, fixtureBox, object, segment, setDoor, shapedBaluster } from "../primitives.js";
-
-const STONE = 0xa59a87;
+import { closedShutters } from "../facades/helpers.js";
+import { beam, fixtureBox, object, segment, setDoor, shapedBaluster } from "../primitives.js";
 
 /** Guard along world points [x, floor, z]: square bars, or carved planks. */
 export function guard(points, shade, { carved = false, spacing = 0.15, height = 1 } = {}) {
@@ -24,42 +20,6 @@ export function guard(points, shade, { carved = false, spacing = 0.15, height = 
     for (const t of i > 1 ? [1] : [0, 1]) beam("timber", p(t, -0.15), p(t, height + 0.06), 0.09, shade);
   }
   plank?.dispose();
-}
-
-// ---- Cart shed 42 ---------------------------------------------------------------------------------------------------
-const SHED = [[-86.2, 274.8], [-75.9, 272.6]], POST = [4.72, 5.54];
-
-/** Road front: masonry at both ends, two open bays between them. `e` is one of its two edges. */
-export function cartShedWalls(e, i) {
-  if (i > 1) return null;
-  const stone = [[99, "stone", STONE]], open = [[99, null]];
-  return i === 0 ? [{ to: 0.98, bands: stone }, { to: 99, bands: open }] : [{ to: 9.62 - 5.01, bands: open }, { to: 99, bands: stone }];
-}
-
-export function addCartShed() {
-  const front = segment(...SHED, 1), lintel = -13.2, back = segment([-85.61, 277.51], [-75.3, 275.31], 1), mid = (POST[0] + POST[1]) / 2;
-  const level = (u, d) => { const [x, , z] = front.at(u, 0, d); return ground(x, z); };
-  facadePanel(back, "stone", 0.05, back.len - 0.05, -16.7, -16.4, -12.45, -12.37, color(0x8d8577));
-  // Two concrete posts with a gap, at the end of the block wall between the bays.
-  for (const u of [POST[0] + 0.14, POST[1] - 0.14]) fixtureBox(front, "plaster", u, (lintel + level(u, 0)) / 2 - 0.2, -0.16, 0.26, lintel - level(u, 0) + 0.4, 0.26, 0xa9a297);
-  fixtureBox(front, "block", mid, (lintel + level(mid, -1.4)) / 2 - 0.2, -1.52, 0.2, lintel - level(mid, -1.4) + 0.4, 2.4, 0x9a8f86);
-  // Lintels, and the ends of the masonry seen from inside the bays.
-  beam("timber", front.at(0.7, lintel - 0.02, -0.17), front.at(10, lintel + 0.12, -0.17), 0.19, 0x7c5a46);
-  for (const [u, s] of [[0.98, 1], [9.62, -1]]) fixtureBox(front, "stone", u - s * 0.2, (lintel + level(u, 0)) / 2 - 0.2, -0.25, 0.42, lintel - level(u, 0) + 0.38, 0.52, STONE);
-
-  // West wall: two arched shutters over a tiled canopy.
-  const west = segment([-84.7, 280.1], [-81.52, 287.56], -1), at = (u) => (west.a[1] < west.b[1] ? u : west.len - u);
-  for (const u of [1.1, 2.7]) {
-    closedShutters(west, at(u), -13.05, 0.9, 1.1, 0x7d5945);
-    for (let k = 0; k < 6; k++) fixtureBox(west, "timber", at(u) + (k - 2.5) * 0.15, -12.5 + 0.06 - 0.02 * (k - 2.5) ** 2, 0.05, 0.142, 0.2, 0.05, 0x7d5945);
-    fixtureBox(west, "paint", at(u), -13.65, 0.06, 1.1, 0.08, 0.16, 0xc9c1b2);
-  }
-  const { batches } = getBuildingContext(), p = (u, d) => west.at(at(u), -14.75 - d * 0.62, d), c = [p(0.1, 0.02), p(1.9, 0.02), p(1.9, 1), p(0.1, 1)];
-  sheet(batches, "tiles", ...(west.a[1] < west.b[1] ? c : [c[1], c[0], c[3], c[2]]), 0xa8927e, "double");
-  for (const u of [0.3, 1.7]) {
-    beam("timber", west.at(at(u), -14.82, 0.03), west.at(at(u), -15.4, 0.95), 0.09, 0x6e5443);
-    beam("timber", west.at(at(u), -15.75, 0.03), west.at(at(u), -15.28, 0.72), 0.09, 0x6e5443);
-  }
 }
 
 // ---- End of house 41 ------------------------------------------------------------------------------------------------
