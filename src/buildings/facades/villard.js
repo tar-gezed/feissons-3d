@@ -18,7 +18,7 @@ import { addLogShelters } from "../landmarks/logShelters.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, createFacadeHelpers } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 111, 117, 130, 132, 135, 155, 159]);
+const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 111, 117, 130, 132, 155, 159]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -185,33 +185,6 @@ export function buildVillardFacade(model, _site, _ctx) {
   case 155:
     addLogShelters();
     break;
-  case 135: {
-    const { edges } = _site;
-    const { door, sheet, rail } = _h;
-    const west=segment([153.9,180.6],[149.9,170.9],1),w=west.len;
-    const south=edges[0],railHeight=39.15;
-    const entry=w*.645,near=west.at(entry,0,.23),threshold=ground(near[0],near[2])+.055;
-    fixtureBox(west,"stone",entry,threshold+1.11,.059,1.89,2.23,.18,0xb1a991);
-    door(west,.645,threshold,1.64,2.04,0x8c6648,.163);
-    const platform=[[154.0,180.59],[162.57,176.76],[164.60,181.05],[156.06,185.16]];
-    sheet("plaster",...platform.map(([x,z])=>[x,railHeight,z]),0xb0a999);
-    for(let i=1;i<platform.length;i++){
-      const e=segment(platform[i],platform[(i+1)%platform.length],1);
-      const groundAt=u=>{const [x,,z]=e.at(u,0);return Math.min(railHeight-.21,ground(x,z)-.14);};
-      const n=Math.ceil(e.len/.46);
-      for(let j=0;j<n;j++){
-        const l=e.len*j/n,r=e.len*(j+1)/n;
-        facadePanel(e,"stone",l,r,groundAt(l),groundAt(r),railHeight-.095,railHeight-.095,color(0xa7a898),.018);
-      }
-      fixtureBox(e,"plaster",e.len*.5,railHeight-.07,-.09,e.len,.14,.31,0xb6ad9b);
-      rail(e,.14,e.len-.14,railHeight,.022,0x85684e);
-      for(const u of [.12,e.len-.12])fixtureBox(e,"timber",u,railHeight+.43,.042,.113,.89,.11,0x755a44);
-    }
-    const [x,,z]=south.at(south.len*.46,0);
-    const floor=ground(x,z);
-    if(railHeight>floor+.20)openGlazing(south,south.len*.46,railHeight+.98,.72,1.82,0x84664d,true);
-    break;
-  }
   case 130: {
     const { edges } = _site;
     const { batches } = _ctx;

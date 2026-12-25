@@ -128,9 +128,6 @@ export const streetFacades = {
     split:(e,i)=>i===1?66.34:68.55,masonry:()=>false,roofType:"zinc",plainRoof:true},
   BATIMENT0000002223236621:{number:58,wall:0xbbae9a,stone:0xb4a994,wood:0xcf8a68,
     split:59.12,horizontal:true,masonry:()=>true,roof:0x747d83,plainRoof:true},
-  BATIMENT0000000216583920:{number:135,wall:0xd5cab7,stone:0xb2ad9b,wood:0x8d6850,
-    split:(e,i)=>i===0?40.83:i===1||i===2?40.52:41.63,masonry:(e,i)=>i<=2,
-    roofType:"zinc",roof:0x747b7f,plainRoof:true},
   // 34: ZxNbo3 (Oct. 2024) shows a cool blue-grey roughcast above the white plinth, not beige.
   BATIMENT0000000216583873:{number:34,wall:0x8e918e,stone:0xb9b2a1,wood:0x76543c,
     split:(e,i)=>i===2||i===3?50.95:i===4?51.19:51.03,masonry:()=>false,
