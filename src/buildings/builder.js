@@ -131,6 +131,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000012689458"){landmarks.addDriveHouse();continue;}
     if(fid==="BATIMENT0000000216583887"){landmarks.addRoadChalet();continue;}
     if(fid==="BATIMENT0000000334738925"){landmarks.addBasinHouse();landmarks.addBasinTerraces();continue;}
+    if(fid==="BATIMENT0000000216586873"){landmarks.addLimedHouse();continue;}
+    if(fid==="BATIMENT0000000216586874")continue; // porch of the same house
     if(fid==="BATIMENT0000000216586898"){landmarks.addRowHouse();landmarks.addRowLane();landmarks.addRowYard();landmarks.addGableHouse();landmarks.addGableLane();continue;}
     if(fid==="BATIMENT0000000216586899")continue; // lane strip of 18
     if(fid==="BATIMENT0000000216586879"){landmarks.addSaletteRoofs();landmarks.addSaletteLane();landmarks.addSaletteRoad();landmarks.addToninHouse();continue;}

@@ -46,8 +46,6 @@ export const streetFacades = {
   BATIMENT0000000216586880:{number:144, stretches:louvredHouseWalls, wood:0xb8714c, plainRoof:true},
   BATIMENT0000000216586892:{number:47,wall:0xaea392,stone:0xaba293,wood:0x8a7866,
     split:74.14,masonry:()=>true,plainRoof:true},
-  BATIMENT0000000216586873:{number:170,wall:0xf8f5ee,stone:0xc1bbab,wood:0x9d6e50,roof:0x6f7a80,
-    split:(e,i)=>i===1?66.41:69.94,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586893:{number:17,wall:0xb0a594,stone:0xada290,wood:0x8e7f70,
     split:(e,i)=>i>=5&&i<=8?77.78:i>=9&&i<=12?99.0:i<=4?78.68:i===15?73.4:77.06,masonry:()=>true,plainRoof:true},
   BATIMENT0000000216583830:{number:115,wall:0xb9bcb2,stone:0xabaeaa,block:true,roof:0xb0bdba,plainRoof:true},
@@ -86,7 +84,9 @@ export const streetFacades = {
   BATIMENT0000002223236623:{number:155,wall:0xa69b87,stone:0xaca898,wood:0x95765b,
     split:34.04,roofType:"zinc",roof:0x788087,plainRoof:true},
   BATIMENT0000000216586895:{number:48, wall:0x7d5d43, stone:0x8d8a84, wood:0x7a5a40, split:59.0, masonry:()=>false,
-    roof:0x4b4f52, roofType:"zinc", plainRoof:true},
+    roof:0x4b4f52, roofType:"zinc", plainRoof:true,
+    // White corrugated sheets under the boards of the lane side (MMMds5, yUX9ug).
+    stretches:e=>e.normal[0]>.8?[{to:99, bands:[[62.3,"zinc",0xf4f6f4,true],[99,"timber",0x93583c]]}]:[{to:99, bands:[[99,"timber",0x86705a]]}]},
   BATIMENT0000000216586906:{number:94, aged:true, wall:0xa9a8a1, stone:0xa79f90, wood:0x8a5c3c, masonry:()=>false, split:70.6, plainRoof:true},
   // Le Tredard (gite 73G113117): Gites de France Savoie listing photos and Street View VZtcjb (2024).
   BATIMENT0000000295082984:{number:24, wall:0xe9e5dc, stone:0xd8d5cd, wood:0xa36a40, roof:0x4d5256, masonry:true},

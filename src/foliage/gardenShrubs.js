@@ -72,7 +72,7 @@ export const SHRUBS = [
   [119.6, 0.0, 1.35, 1.9, EVERGREEN], [118.5, -0.9, 0.9, 1.5, AUTUMN], [122.2, 0.6, 1.1, 1.5, EVERGREEN], [124.2, 1.3, 1.0, 1.4, GOLD],
   // Yard of 170: euphorbia and lavender on the wall, elder behind the house.
   [-102.3, -31.4, 0.75, 0.8, BOXY], [-103.7, -31.2, 0.85, 0.95, EVERGREEN], [-100.9, -31.0, 0.6, 0.6, GOLD], [-105.4, -31.4, 0.8, 1.2, GOLD],
-  [-95.6, -15.4, 0.55, 0.6, BOXY], [-96.2, -13.6, 0.7, 0.7, GOLD], [-109.4, -16.6, 0.5, 0.8, EVERGREEN],
+  [-95.6, -15.4, 0.55, 0.6, BOXY], [-96.2, -13.6, 0.7, 0.7, GOLD],
   // Ash suckers in front of 103.
   [-151.2, 209.5, 0.6, 2.2, BOXY], [-150.0, 210.3, 0.45, 1.6, BOXY],
   // Garden of 128: roses at the end of its wood stack; its flowers are in landmarks/roadChalet.js.
@@ -137,6 +137,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-106.2, -16.8, -1, 0, 0], [-109.8, -14.8, -1, 0, 0], [-106.8, -17.8, -1, 0, 0], // foot of the stair of 170, open ground (KVqp8K)
   [195.3, 112.8, 1, 0.84, 0.9], [191.8, 113, 1, 0.8, 0.85], [184.6, 128.6, -1, 0, 0], // orange cherries before the terrace of 121, golden ash on the drive of 31 (BGK_W6, PCRS): see GARDEN_TREES
   [240.6, 97.4, -1, 0, 0], [246.6, 108.6, -1, 0, 0], [250.6, 98.6, 1, 0.56, 0.95, 6], // end of the car park of the church (8mpWlK, PCRS): see GARDEN_TREES
   [-29.4, -3.4, -1, 0, 0], [-28.6, -11.4, 1, 0.6, 0.9, 5.4], [7.4, 11.4, -1, 0, 0], // golden cherry on the wall before the town hall, thicket of ashes below its car park: see GARDEN_TREES
@@ -190,6 +191,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-107.95, -17.75, 2.6, 1.5, 0.05, 0.35, 0], // clipped fir at the corner of 170 (MMMds5, KVqp8K)
   [-28.4, -27.4, 8, 5.4, 0.7, 0.95], [-29.5, -29.8, 7.4, 5, 0.66, 0.9], [-31, -33, 6.6, 4.6, 0.7, 0.9], // orchard below 154, see RECOGNIZED
   [-30.4, -4.3, 9.4, 8.2, 0.6, 0.9, 9], // golden cherry on the wall before the town hall (LqfyHs, 2iQTcb, V0HAc4)
   // Thicket of young ashes below the car park, small apple tree in the garden behind it (jtmMMu, XFRXG_, PCRS).
