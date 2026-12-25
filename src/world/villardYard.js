@@ -29,6 +29,50 @@ const line = (points, by = 0) => points.map(([u, v, h], i) => {
 });
 const wallFoot = LAWN_WALL.map(([u, v, foot]) => [u, v, foot]), wallTop = LAWN_WALL.map(([u, v, , top]) => [u, v, top - 0.05]);
 
+/**
+ * Bank between the parking and the steps, held by tiers of concrete pales (photos of the owner, summer): section by section from the corner of the
+ * parking wall up along the steps, its foot [u, v, h] and its top [u, v], level with the parking.
+ */
+const bank = (() => {
+  const beside = (i, d = 0.62) => {
+    const [u, v, h] = STEPS[i], [a, b] = STEPS[i - 1] ?? STEPS[0], [c, e] = STEPS[i + 1], l = Math.hypot(c - a, e - b);
+    return [u - ((e - b) / l) * d, v + ((c - a) / l) * d, h - 0.1];
+  };
+  return [
+    [[12.2, 5.26, 7.95], [12.14, 5.95]], [[12.72, 5.24, 7.96], [12.22, 6.08]], [beside(0), [12.32, 6.2]], [beside(2), [12.75, 7.05]], [beside(4), [13.2, 7.62]], [beside(6), [13.62, 8.1]],
+    [beside(8), [14.12, 8.62]], [beside(10), [14.72, 9.25]], [beside(12), [15.35, 9.85]], [beside(14), [16.1, 10.75]],
+  ];
+})();
+const TIERS = 7, TIER = 0.394, BASE = 7.94, BANK_TOP = PARKING + 0.02;
+/** Along the bank: `s` from 0 to 1, `q` from its foot to its top. */
+const bankAt = (s, q) => {
+  const k = Math.min(bank.length - 2, Math.floor(s * (bank.length - 1))), t = s * (bank.length - 1) - k, mix = (a, b) => a + (b - a) * t;
+  const [f, g] = [bank[k][0], bank[k + 1][0]], [e, d] = [bank[k][1], bank[k + 1][1]], u = mix(f[0], g[0]), v = mix(f[1], g[1]);
+  return { u: u + (mix(e[0], d[0]) - u) * q, v: v + (mix(e[1], d[1]) - v) * q, foot: mix(f[2], g[2]) };
+};
+/** The tiers: `base`, `top` and the points [u, v] of each row of pales; it stops where the steps have climbed to its top. */
+export const BANK_TIERS = Array.from({ length: TIERS }, (_, k) => {
+  const base = BASE + k * TIER, top = Math.min(base + TIER, BANK_TOP), points = [];
+  for (let i = 0; i <= 90; i++) {
+    const { foot } = bankAt(i / 90, 0), q = Math.max(0, (base - foot) / (BANK_TOP - foot));
+    if (foot > top - 0.1) break;
+    const { u, v } = bankAt(i / 90, q);
+    points.push([u, v, i / 90, q]);
+  }
+  return { base, top, points };
+});
+export { bankAt };
+/** The ground stays under the earth of the tiers, and comes up to the parking behind the last one. */
+const bankLevel = (x, z) => {
+  let best = [Infinity, 0, 0];
+  for (let i = 0; i <= 45; i++) for (let j = 0; j <= 8; j++) {
+    const { u, v } = bankAt(i / 45, j / 8), [a, b] = homeAt(u, v), d = (a - x) ** 2 + (b - z) ** 2;
+    if (d < best[0]) best = [d, i / 45, j / 8];
+  }
+  const [, s, q] = best, { foot } = bankAt(s, 0), h = foot + (BANK_TOP - foot) * q;
+  return h > BASE + (TIERS - 1) * TIER + 0.06 ? BANK_TOP - 0.04 : Math.max(h - TIER + 0.04, foot - 0.14);
+};
+
 export const villardYardEdits = [
   // Lawn, level from the wall to the concrete logs, and the terraces of the bank behind them.
   { width: 4.6, feather: 0.5, points: line([[-3.6, 6.9, 7.85], [-7.5, 7.2, 7.85], [-10.9, 7.7, 7.84]]) },
@@ -44,7 +88,10 @@ export const villardYardEdits = [
   // Parking, level up to the concrete wall that holds it.
   { width: 1.9, feather: 0.2, points: line([[6.3, 6.95, PARKING - 0.02], [12.5, 6.95, PARKING]]) },
   // Gravel between the house and the road: the LiDAR swells against the wall.
-  { width: 2.2, feather: 0.9, points: line([[-3.3, 10.2, 9.95], [1, 10.2, 10.2], [5.5, 10.2, 10.42], [8.4, 10.4, 10.6]]) },
+  { width: 2.2, feather: 0.9, points: line([[-2.1, 10.3, 9.98], [1, 10.2, 10.2], [5.5, 10.2, 10.42], [8.4, 10.4, 10.6]]) },
+  { area: [...bank.map(([, [u, v]]) => homeAt(u, v)), ...bank.map(([[u, v]]) => homeAt(u, v)).reverse()], level: bankLevel, feather: 0.12 },
+  // End of the slabs along the west wall, level up to the logs.
+  { width: 1.1, feather: 0.3, points: line([[-5.3, 8.5, 7.86], [-3.4, 8.5, 7.86]]) },
   // Patio with its brick landing and flower bed.
   { width: 3.9, feather: 0.12, points: line([[6.2, 3.75, 7.86], [11.9, 3.75, 7.86]]) },
   { width: 2.2, feather: 0.4, points: line([[11.9, 3.3, 7.86], [13.1, 3.9, 7.9]]) },

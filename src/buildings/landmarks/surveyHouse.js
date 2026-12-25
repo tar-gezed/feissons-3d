@@ -13,6 +13,7 @@ import { bindBuildings, getBuildingContext } from "../context.js";
 import { highlightedHouseId } from "./ids.js";
 import { addBareBoulders } from "./bareBoulders.js";
 import { addHirondelles } from "./hirondelles.js";
+import { concreteChimney, downpipe, ribbedSlope, ridgeCover, roadSidePavers } from "./villardRoof.js";
 import { addVillardYard, guard, plankGarage } from "./villardYard.js";
 
 export { highlightedHouseId };
@@ -31,7 +32,7 @@ export function addSurveyHouse(ctx = null) {
   const localBeam=(mat,a,b,r,shade,round=false,depth=r)=>beam(mat,position(...a),position(...b),r,shade,round,depth);
   const height=(u,v)=>ridge-slopeLeft*Math.max(0,crown-u)-slopeRight*Math.max(0,u-crown)+along*v;
   const wLeft=crown-4.9,wRight=crown+4.9,front=0,back=9.24;
-  const timber=color(0xb8674c).multiplyScalar(1.4),wall=color(0xfaf6ee),steel=color(0xcad4d5);
+  const timber=color(0xbe8348).multiplyScalar(1.9),wall=color(0xfaf6ee),STEEL=0xbdc5bd,steel=color(STEEL);
   const ext0=4.90,ext1=10.50,extEave=12.50,extPeak=13.87,extU=9.42,wingU=8.60,wing0=5.96,wing1=9.50,ev=(ext0+ext1)*.5;
   const extensionRoof=v=>extPeak-(extPeak-extEave)*Math.abs(v-ev)/((ext1-ext0)*.5);
   const wallRoof=(u,v)=>u>=wRight&&v>=wing0&&v<=wing1?extensionRoof(v):height(u,v);
@@ -66,16 +67,24 @@ export function addSurveyHouse(ctx = null) {
     }
   }
   /** Carved board under the edge of the roof: `a` and `b` its upper corners, its lower edge in festoons. */
-  function scallops(a,b,drop=.17){
-    const len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.round(len/.27)*4,shade=color(0x74503c);
+  function scallops(a,b,drop=.17,tone=0xa89c8a){
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.round(len/.27)*4,shade=color(tone);
     const at=(t,low)=>position(mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)-low);
     for(let i=0;i<n;i++){
       const t0=i/n,t1=(i+1)/n,l0=drop+.05*Math.sin((i%4)*Math.PI/4),l1=drop+.05*Math.sin(((i%4)+1)*Math.PI/4);
-      batches.homeTimber.quad(at(t0,l0),at(t1,l1),at(t1,0),at(t0,0),shade,[[t0*len*.4,0],[t1*len*.4,0],[t1*len*.4,.08],[t0*len*.4,.08]]);
+      batches.freshTimber.quad(at(t0,l0),at(t1,l1),at(t1,0),at(t0,0),shade,[[t0*len*.4,0],[t1*len*.4,0],[t1*len*.4,.08],[t0*len*.4,.08]]);
     }
   }
   const roofNear=-1.57,roofFar=10.42;
   const roofLeft=-4.72,roofRight=7.50;
+  /** Lengths of an eave left free by the roof of the garage, which buries the rest. */
+  const eaveRuns=(e)=>{
+    if(e<crown)return [[roofNear,roofFar]];
+    let v0=ext0,v1=roofFar;
+    while(v0<ev&&extensionRoof(v0)<height(e,v0)-.05)v0+=.02;
+    while(v1>ev&&extensionRoof(v1)<height(e,v1)-.05)v1-=.02;
+    return [[roofNear,v0],[v1,roofFar]].filter(([a,b])=>b-a>.1);
+  };
   const roofCoord=(u,v)=>position(u,v,height(u,v));
   const ru=(u,v)=>[u*.37,v*.39];
   for(const [u0,u1] of [[roofLeft,crown],[crown,roofRight]]){
@@ -85,40 +94,36 @@ export function addSurveyHouse(ctx = null) {
     {
       const under=(u,v)=>position(u,v,height(u,v)-.078);
       const p=under(u0,roofNear),q=under(u1,roofNear),r=under(u1,roofFar),t=under(u0,roofFar);
-      const shade=color(0x9d7961);
+      const shade=color(0xc09372);
       bottomTri(batches.homeTimber,p,q,r,shade,[ru(u0,roofNear),ru(u1,roofNear),ru(u1,roofFar)]);
       bottomTri(batches.homeTimber,p,r,t,shade,[ru(u0,roofNear),ru(u1,roofFar),ru(u0,roofFar)]);
     }
     for(const v of [roofNear,roofFar]){
       localBeam("zinc",[u0,v,height(u0,v)-.058],[u1,v,height(u1,v)-.058],.132,0xb8c0bc,false,.083);
-      scallops([u0,v+(v<0?-.02:.02),height(u0,v)-.09],[u1,v+(v<0?-.02:.02),height(u1,v)-.09]);
+      scallops([u0,v+(v<0?-.02:.02),height(u0,v)-.09],[u1,v+(v<0?-.02:.02),height(u1,v)-.09],.17,v<0?0x7d5138:undefined);
     }
-    const eave=u0<crown?u0:u1;
-    scallops([eave+(eave<crown?.03:-.03),roofNear,height(eave,roofNear)-.1],[eave+(eave<crown?.03:-.03),roofFar,height(eave,roofFar)-.1],.13);
-    for(let v=roofNear+.55;v<roofFar-.3;v+=.70){
-      localBeam("zinc",[u0,v,height(u0,v)+.013],[u1,v,height(u1,v)+.013],.025,0xbfc5c3);
-    }
+    const eave=u0<crown?u0:u1,x=eave+(eave<crown?.03:-.03);
+    for(const [v0,v1] of eaveRuns(eave))scallops([x,v0,height(eave,v0)-.1],[x,v1,height(eave,v1)-.1],.13);
   }
   for(const e of [roofLeft,roofRight]){
-    const hp=height(e,roofNear)-.078,hq=height(e,roofFar)-.078;
-    localBeam("zinc",[e,roofNear,hp],[e,roofFar,hq],.072,0x999e9b,true);
+    for(const [v0,v1] of eaveRuns(e))localBeam("zinc",[e,v0,height(e,v0)-.078],[e,v1,height(e,v1)-.078],.072,0x999e9b,true);
   }
-  localBeam("zinc",[crown,roofNear,height(crown,roofNear)+.065],[crown,roofFar,height(crown,roofFar)+.065],.145,0xa6afae,true);
-  for(const c of s.chimneys){
-    const h=height(c.u,c.v),width=c.height>16.1?.67:.58;
-    localBox("plaster",c.u,c.v,(h+c.height-.17)/2,width,.64,c.height-h-.17,0xebe7dc);
-    localBox("stone",c.u,c.v,c.height-.22,width+.12,.74,.11,0x9f968a);
-    localBox("plaster",c.u,c.v,c.height-.018,width+.19,.83,.095,0xdedad0);
-  }
+  // The garage roof covers the main one inside their valleys.
+  const underWing=(u,v)=>v>ext0&&v<ext1&&u>crown&&extensionRoof(v)>height(u,v)-.02;
+  ribbedSlope([roofLeft,crown-.05,roofNear,roofFar],[-slopeLeft,-along],height,()=>true,STEEL);
+  ribbedSlope([crown+.05,roofRight,roofNear,roofFar],[slopeRight,-along],height,(u,v)=>!underWing(u,v),STEEL);
+  for(const [v0,v1,way] of [[ext0,ev-.04,-1],[ev+.04,ext1,1]])ribbedSlope([wRight-3,extU,v0,v1],[0,way],(u,v)=>extensionRoof(v),(u,v)=>extensionRoof(v)>height(u,v)+.02,STEEL,.9);
+  ridgeCover([crown,roofNear],[crown,roofFar],[1,0],height,.25,0x949da0);
+  ridgeCover([crown+(ridge+along*ev-extPeak)/slopeRight,ev],[extU,ev],[0,1],(u,v)=>extensionRoof(v),.2,0x879093);
+  for(const c of s.chimneys)concreteChimney(c.u,c.v,height(c.u,c.v)-.25,c.height,c.height>16.1?.66:.58,.62);
   // Seven purlins carry each gable overhang, propped by struts on the wall (DJI_0134).
   for(const [wallV,endV] of [[0,roofNear+.14],[back,roofFar-.14]])for(const off of [-4.62,-3.12,-1.6,0,1.6,3.12,4.62]){
     const u=crown+off,h=v=>height(u,v)-.21,foot=wallV+(endV<0?-.02:.02);
-    localBeam("homeTimber",[u,foot,h(foot)],[u,endV,h(endV)],.17,0x6a4030,false,.22);
-    localBeam("homeTimber",[u,foot,h(foot)-.62],[u,mix(foot,endV,.62),h(endV)-.13],.12,0x5e392b,false,.13);
+    localBeam("homeTimber",[u,foot,h(foot)],[u,endV,h(endV)],.17,0xa06a48,false,.22);
+    localBeam("homeTimber",[u,foot,h(foot)-.62],[u,mix(foot,endV,.62),h(endV)-.13],.12,0x946043,false,.13);
   }
   // Garage extension roof with true main-roof V-valley seam, standing seams, soffit, fascia, gutters, and snow guards
   const uValley=(v,h)=>Math.min(wRight+1.45,crown+(ridge+along*v-h)/slopeRight);
-  const uPeakV=uValley(ev,extPeak);
   for(const [v0,v1,h0,h1] of [[ext0,ev,extEave,extPeak],[ev,ext1,extPeak,extEave]]){
     const u0a=uValley(v0,h0),u1a=uValley(v1,h1);
     const a=position(u0a,v0,h0),b=position(extU,v0,h0),c=position(extU,v1,h1),d=position(u1a,v1,h1);
@@ -126,33 +131,15 @@ export function addSurveyHouse(ctx = null) {
     topTri(batches.zinc,a,c,d,steel,[ru(v0,u0a),ru(v1,extU),ru(v1,u1a)]);
     const under=(u,v,h)=>position(u,v,h-.078);
     const ua=under(wRight+1.45,v0,h0),ub=under(extU,v0,h0),uc=under(extU,v1,h1),ud=under(wRight+1.45,v1,h1);
-    batches.homeTimber.quad(ub,ua,ud,uc,color(0x6a4636),[ru(v0,wRight+1.45),ru(v0,extU),ru(v1,extU),ru(v1,wRight+1.45)]);
+    batches.homeTimber.quad(ub,ua,ud,uc,color(0xb08562),[ru(v0,wRight+1.45),ru(v0,extU),ru(v1,extU),ru(v1,wRight+1.45)]);
     localBeam("zinc",[extU,v0,h0-.045],[extU,v1,h1-.045],.10,0xb8c0bc,false,.070);
     scallops([extU+.02,v0,h0-.09],[extU+.02,v1,h1-.09]);
-    const isFirstPeak=v0===ev;
-    const vPk=isFirstPeak?v0:v1,hPk=isFirstPeak?h0:h1,vEv=isFirstPeak?v1:v0,hEv=isFirstPeak?h1:h0;
-    const uEaveV=uValley(vEv,hEv);
-    for(let uu=uPeakV+.32;uu<extU-.22;uu+=.62){
-      const tCut=Math.min(1,Math.max(0,(uu-uPeakV)/Math.max(.01,uEaveV-uPeakV)));
-      const vCut=mix(vPk,vEv,tCut),hCut=mix(hPk,hEv,tCut);
-      localBeam("zinc",[uu,vPk,hPk+.013],[uu,vCut,hCut+.013],.023,0xbfc5c3);
-    }
   }
-  localBeam("zinc",[uPeakV,ev,extPeak+.035],[extU,ev,extPeak+.035],.085,0xa6afae,true);
-  for(const v of [ext0,ext1]){
-    localBeam("zinc",[uValley(v,extEave)-.06,v,extEave-.072],[extU,v,extEave-.072],.065,0x999e9b,true);
-    if(v===ext1){
-      for(let i=1;i<=3;i++){
-        const vh=mix(ev+.32,ext1-.32,i/4);
-        const uBound=mix(uPeakV,uValley(ext1,extEave),(vh-ev)/(ext1-ev));
-        const hLo=extensionRoof(vh-.055)+.028,hHi=extensionRoof(vh+.055)+.028;
-        for(let uu=Math.ceil((uBound+.18)/.62)*.62;uu<extU-.28;uu+=.62){
-          if(uu<uBound+.18)continue;
-          localBeam("iron",[uu,vh-.055,hLo],[uu,vh+.055,hHi],.023,0x7e878a,false,.058);
-        }
-      }
-    }
-  }
+  for(const v of [ext0,ext1])localBeam("zinc",[uValley(v,extEave)-.06,v,extEave-.072],[extU,v,extEave-.072],.065,0xa3aaa6,true);
+  // Swan necks from the gutters of the garage back to its walls (tCNFEQ, wOhI7n).
+  downpipe([[6.95,ext1,extEave-.1],[6.95,ext1-.02,extEave-.26],[6.95,9.6,11.82],[6.95,9.6,11.7]]);
+  localBeam("zinc",[8.42,ext0,extEave-.1],[8.42,ext0+.04,extEave-.24],.045,0xa3aaa6,true);
+  localBeam("zinc",[8.42,ext0+.04,extEave-.24],[8.42,wing0,extEave-.5],.045,0xa3aaa6,true);
   const f=facades[0],fval=u=>u-wLeft;
   // Drone photo DJI_0134: varnished orange frames, shutters stained like the cladding.
   const woodFrame=0xd08a54,shutterWood=0x8a5038;
@@ -236,7 +223,7 @@ export function addSurveyHouse(ctx = null) {
   const garage=facades[3];
   if(garage){
     const gw=garage.len*.51,gWidth=2.42,gBot=10.70,gTop=12.58;
-    plankGarage(garage,gw-gWidth/2,gw+gWidth/2,gBot,gTop,20,0x946243,0x74492f);
+    plankGarage(garage,gw-gWidth/2,gw+gWidth/2,gBot,gTop,20,0x7d6442,0x6b5236);
     fixtureBox(garage,"iron",gw+.16,(gBot+gTop)/2-.10,.085,.04,.16,.03,0x232220);
     // Small decorative trophy plaque under gable peak
     fixtureBox(garage,"timber",gw,12.98,.09,.30,.24,.08,0x4a3122);
@@ -253,7 +240,7 @@ export function addSurveyHouse(ctx = null) {
       for(const h of [y-.36,y+.36])fixtureBox(rear,"iron",u+d*.282,h,.191,.47,.034,.022,0x3d3932);
     }
     fixtureBox(rear,"timber",u,y-.65,.193,1.29,.079,.21,0x997a58);
-    fixtureBox(rear,"timber",rear.len*.5,13.02,.055,rear.len-.28,.094,.066,0x806048);
+    fixtureBox(rear,"timber",rear.len*.71,12.92,.055,rear.len*.56,.12,.066,0x806048);
     // Attic vent & ridge pipe near peak (u = rear.len * 0.50)
     fixtureBox(rear,"timber",rear.len*.50,14.20,.08,.24,.24,.06,0xba8b5e);
     fixtureBox(rear,"iron",rear.len*.50,14.20,.115,.14,.14,.02,0x433b33);
@@ -264,6 +251,7 @@ export function addSurveyHouse(ctx = null) {
     beam("zinc",rear.at(mail-.24,y0+.112,.23),rear.at(mail,y0+.229,.23),.049,0xa4a7a0);
     beam("zinc",rear.at(mail,y0+.229,.23),rear.at(mail+.24,y0+.112,.23),.049,0xa4a7a0);
   }
+  if(rear)roadSidePavers(rear);
   // Upper balcony, its planks screwed outside the posts (DJI_0134, DJI_0126)
   const deckLeft=-2.15,deckRight=4.86,deck=10.67;
   localBox("homeTimber",(deckLeft+deckRight)/2,-.45,deck-.05,deckRight-deckLeft,.92,.10,0x6f4433);
@@ -275,8 +263,8 @@ export function addSurveyHouse(ctx = null) {
     localBeam("timber",[u,.05,deck-.18],[u,-.94,deck-.18],.13,0x5c3d2b,false,.16);
   }
   addVillardYard(f,facades.at(-1));
-  // Zinc downpipes at the two north corners; the south-west corner has none (drone view DJI_0126).
-  for(const [u,v,hi] of [[wLeft-.14,9.08,12.58],[wRight+.08,9.30,12.68]]){
+  // Zinc downpipe at the north-west corner; the south-west corner has none (drone view DJI_0126).
+  for(const [u,v,hi] of [[wLeft-.14,9.08,12.58]]){
     const lo=Math.min(hi-.5,sample(u,v)+.14);
     localBeam("zinc",[u,v,lo],[u,v,hi-.15],.061,0x9d9d96,true);
   }
@@ -345,12 +333,5 @@ export function addSurveyHouse(ctx = null) {
     const col=color(0xb7d0e2);
     topTri(batches.paintThin,q[0],q[1],q[2],col,[[0,0],[1,0],[1,1]]);
     topTri(batches.paintThin,q[0],q[2],q[3],col,[[0,0],[1,1],[0,1]]);
-  }
-  // Roof snow guards on main roof
-  for(const [u0,u1] of [[roofLeft+.27,crown-.18],[crown+.18,roofRight-.26]]){
-    for(let i=1;i<=5;i++)for(let v=roofNear+.42;v<roofFar-.42;v+=.66){
-      const u=mix(u0,u1,i/6),h=height(u,v)+.030;
-      localBeam("iron",[u-.051,v,h],[u+.051,v,h],.023,0x8c9699,false,.063);
-    }
   }
 }

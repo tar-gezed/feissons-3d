@@ -565,6 +565,9 @@
     {"kind": "soil", "final": true, "note": "garden of 154, PCRS", "points": [[-21.95, -33.2], [-17, -34.2], [-12, -34.7], [-9.9, -34.95], [-7.9, -34.1], [-6.8, -33.1], [-9.9, -32.9], [-10, -31], [-11.5, -29.3], [-13.5, -28], [-17.5, -27.9], [-21.5, -27.2]]},
     {"kind": "soil", "final": true, "note": "garden of 148 on the road, PCRS", "points": [[20.2, 1.9], [25.8, 1.9], [25.2, 5.5], [24.3, 9.3], [21.6, 9.5], [19.1, 8.8], [19.7, 5]]},
     {"kind": "soil", "final": true, "note": "lower plot of the garden of 148, PCRS", "points": [[18.3, 13.2], [20.4, 11.7], [21.3, 11.8], [20.9, 14.4], [20.4, 17], [17.2, 15.9]]},
-    {"kind": "asphalt", "final": true, "note": "floor of the garage of the Yodine and its threshold (q8Vq25)", "points": [[13.4, -7.2], [18.9, -7.2], [18.9, -10.2], [16.4, -10.2], [16.4, -13.4], [13.4, -13.4]]}
+    {"kind": "asphalt", "final": true, "note": "floor of the garage of the Yodine and its threshold (q8Vq25)", "points": [[13.4, -7.2], [18.9, -7.2], [18.9, -10.2], [16.4, -10.2], [16.4, -13.4], [13.4, -13.4]]},
+    {"kind": "grass", "final": true, "note": "Maison du Villard: moss and grass that spread from the pavers (Street View tCNFEQ)", "points": [[-64.9, 191.71], [-63.14, 191.36], [-61.17, 191.01], [-58.99, 190.67], [-56.81, 190.39], [-55.91, 190.28], [-55.76, 189.7], [-56.49, 189.32], [-57.34, 189.67], [-58.29, 189.48], [-59.2, 190.05], [-60.31, 190.09], [-61.13, 190.64], [-62.26, 190.58], [-63.28, 191.12], [-64.21, 191.03], [-64.95, 191.41]]},
+    {"kind": "grass", "final": true, "note": "Maison du Villard: grass around the planters (Street View tCNFEQ, Savoie PCRS)", "points": [[-59.09, 188.35], [-58.26, 188.46], [-57.51, 188.13], [-56.96, 187.78], [-57.16, 187.2], [-57.93, 186.88], [-58.79, 187.18], [-59.79, 187.26], [-60.32, 187.76], [-59.75, 188.06]]},
+    {"kind": "grass", "final": true, "note": "Maison du Villard: bank at the north-west corner of the house, down to the slabs of the lawn", "points": [[-68.9, 193.5], [-67.35, 193.2], [-67.1, 191.75], [-68.6, 191.9]]}
   ]
 }

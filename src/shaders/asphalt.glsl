@@ -86,8 +86,8 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
   float tired=smoothstep(.62,.86,n2(xz*.071+7.3)+margin*.22);
   c*=1.-.55*smoothstep(.05,.6,cracks)*(.05+.95*tired);
   // The oldest coats break into plates: a net of fine cracks as wide as a hand, and joints a few feet apart where moss and
-  // grass take root. On the most tired lanes, and before the church most of all (Street View 8mpWlK, BGK_W6).
-  float worn=n2(xz*.13+4.7),old=max(smoothstep(.62,.80,n2(xz*.052+19.7)),1.-smoothstep(9.,17.,distance(xz,vec2(243.,61.))));
+  // grass take root. On the most tired lanes, before the church and the Maison du Villard most of all (Street View 8mpWlK, BGK_W6, tCNFEQ).
+  float worn=n2(xz*.13+4.7),old=max(smoothstep(.62,.80,n2(xz*.052+19.7)),1.-smoothstep(9.,17.,min(distance(xz,vec2(243.,61.)),distance(xz,vec2(-62.,186.3))+1.5)));
   if(old>0.){
     float pixel=sqrt(max(dot(dx,dx),dot(dy,dy)));
     vec2 q=xz+vec2(n2(xz*2.3),n2(xz*2.3+17.))*.34+vec2(n2(xz*9.+3.),n2(xz*9.+31.))*.07;
