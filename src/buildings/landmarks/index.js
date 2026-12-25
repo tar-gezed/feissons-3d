@@ -7,6 +7,8 @@ export { addCarParkChalet } from "./carParkChalet.js";
 export { addLoggiaChalet } from "./loggiaChalet.js";
 export { addDoubleBarn } from "./doubleBarn.js";
 export { addIrisWall } from "./irisWall.js";
+export { addStoneGarden } from "./stoneGarden.js";
+export { addLaneGarage } from "./laneGarage.js";
 export { addLimedHouse } from "./limedHouse.js";
 export { addOrchardChalet } from "./orchardChalet.js";
 export { addSolarChalet } from "./solarChalet.js";

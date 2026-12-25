@@ -1,7 +1,7 @@
 // Uphill front of 171 and 46, one stone house under a single roof of flat grey tiles: porch with its two leaves,
 // pier, walled niche, buttress and boarded loft. Positions measured on Street View 46:0-2 and 148:0-2 (Oct. 2024).
 import { color } from "../../core/utils.js";
-import { archFace, beam, box, facadePanel, fixtureBox, segment } from "../primitives.js";
+import { archFace, beam, facadePanel, fixtureBox, segment } from "../primitives.js";
 import { boardWall, sheet } from "../facades/helpers.js";
 import { getBuildingContext } from "../context.js";
 import { STONE_HOUSE_VERGES } from "./stoneHouse.js";
@@ -158,24 +158,9 @@ export function addStoneGable46(turn, ctx = null) {
   }
   fixtureBox(face, "timber", 3.0, low(3.0) + 1.4, 0.05, 0.86, 1.5, 0.06, 0x8a5b45);
   fixtureBox(face, "paint", 1.0, 70.9, 0.05, 0.6, 0.9, 0.04, 0x55575a);
-  for (let k = 0; k < 26; k++) {
-    const u = 0.25 + ((k * 0.618) % 1) * (face.len - 0.5), y = 69.6 + ((k * 0.414) % 1) * 2.5;
-    if (y < low(u) + 0.5 || Math.abs(u - 3) < 0.6 || Math.abs(u - 1) < 0.45) continue;
-    fixtureBox(face, "stone", u, y, 0.03, 0.16 + 0.05 * (k % 4), 0.1 + 0.03 * (k % 3), 0.03, [0x8b8d8c, 0xa19c92, 0x777b7d][k % 3]);
-  }
   const corner = e.at(len + 0.14, 0, 0.1);
   beam("zinc", [corner[0], 73.7, corner[2]], [corner[0], ground(corner[0], corner[2]), corner[2]], 0.05, 0xa7acac, true);
 
-  // Green railing on its kerb where the lane overlooks the garden.
-  const line = [[-132.0, -52.35], [-132.35, -54.3], [-133.3, -55.9], [-134.6, -57.1]].map(([x, z]) => [x, ground(x, z) + 0.12, z]);
-  for (let k = 0; k < line.length; k++) {
-    const p = line[k];
-    box("iron", p[0], p[1] + 0.5, p[2], 0.07, 1.05, 0.07, 0.3, 0x46504c);
-    if (!k) continue;
-    const q = line[k - 1];
-    beam("aged", [q[0], q[1] - 0.12, q[2]], [p[0], p[1] - 0.12, p[2]], 0.3, 0xa5a198);
-    for (const h of [0.55, 0.98]) beam("paint", [q[0], q[1] + h, q[2]], [p[0], p[1] + h, p[2]], 0.03, 0x355f4c, true);
-  }
   for (const [a, b, ya, yb] of STONE_HOUSE_VERGES) {
     const v = segment(a, b, 1), out = v.normal[0] * e.normal[0] + v.normal[1] * e.normal[1] > 0 ? v : segment(a, b, -1);
     tiledVerge(out, 0, out.len, (u) => ya + ((yb - ya) * u) / out.len, 0, 0.35);

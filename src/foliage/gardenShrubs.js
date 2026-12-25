@@ -139,6 +139,7 @@ export const shrubTone = (shade) =>
 const RECOGNIZED = [
   // Orchard below barn 13 (pnQHj0, 0NAm4D, g8488f): old cherry tree nearly bare, golden fruit trees along the drive.
   [-135.4, -74.6, -1, 0, 0], [-121.4, -77.4, 1, 0.5, 1, 6], [-126.8, -73.2, -1, 0, 0], [-126.8, -74.8, -1, 0, 0], [-125.2, -71.8, -1, 0, 0], [-124.8, -72.8, -1, 0, 0],
+  [-136.2, -34.2, -1, 0, 0], [-133.8, -33.2, -1, 0, 0], [-134.8, -28.2, -1, 0, 0], [-129.8, -23.8, -1, 0, 0], [-128.8, -23.2, -1, 0, 0], [-130.8, -24.8, -1, 0, 0], [-137.2, -41.2, -1, 0, 0], // plots and shed below 46, open ground (PCRS, DJI_0114)
   [-106.2, -16.8, -1, 0, 0], [-109.8, -14.8, -1, 0, 0], [-106.8, -17.8, -1, 0, 0], // foot of the stair of 170, open ground (KVqp8K)
   [195.3, 112.8, 1, 0.84, 0.9], [191.8, 113, 1, 0.8, 0.85], [184.6, 128.6, -1, 0, 0], // orange cherries before the terrace of 121, golden ash on the drive of 31 (BGK_W6, PCRS): see GARDEN_TREES
   [240.6, 97.4, -1, 0, 0], [246.6, 108.6, -1, 0, 0], [250.6, 98.6, 1, 0.56, 0.95, 6], // end of the car park of the church (8mpWlK, PCRS): see GARDEN_TREES

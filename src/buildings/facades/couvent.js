@@ -17,7 +17,7 @@ import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 import { addLouvredHouse } from "../landmarks/louvredHouse.js";
 import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
 
-const HANDLED = new Set([16, 17, 22, 46, 47, 48, 51, 52, 53, 54, 59, 70, 73, 78, 90, 92, 93, 96, 102, 110, 113, 144, 146, 147, 150, 153, 154, 172, 173, 174, 175]);
+const HANDLED = new Set([16, 17, 22, 46, 47, 48, 51, 52, 53, 54, 59, 70, 73, 78, 92, 93, 96, 102, 110, 113, 144, 146, 147, 150, 153, 154, 172, 173, 174, 175]);
 
 export function buildCouventFacade(model, _site, _ctx) {
   const number = model.number;
@@ -757,41 +757,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     eaves([front,side],roofAt,.75);
     box("stone",-212.16,99.40,-129.98,.46,1.34,.46,0,0xaaa392);
     box("zinc",-212.16,100.12,-129.98,.60,.12,.58,0,0x747772);
-    break;
-  }
-  case 90: {
-    const { edges } = _site;
-    const { door, eaves } = _h;
-    const front=segment([-134.60,-55.4],[-138.80,-60.80],-1);
-    const w=front.len,mid=w*.53,left=mid-1.74,right=mid+1.74;
-    const [x,,z]=front.at(mid,0,.14),low=ground(x,z)-.075,high=low+2.45;
-    facadePanel(front,"timber",left,right,low,low,high,high,color(0x877f73),.060,true);
-    const pitch=.205,slope=1.08;
-    for(let i=-13;i<19;i++){
-      const intercept=i*pitch;
-      const a=Math.max(0,-intercept/slope),b=Math.min(right-left,(high-low-intercept)/slope);
-      if(b-a<.034)continue;
-      const y=t=>low+slope*t+intercept;
-      beam("timber",front.at(left+a,y(a),.082),front.at(left+b,y(b),.082),.136,
-        color(i%2?0xa2998e:0x958d81).multiplyScalar(.83+.31*noise(i+44)),false,.043);
-      beam("timber",front.at(left+a,y(a)+.074,.086),front.at(left+b,y(b)+.074,.086),.017,0x6e6459);
-    }
-    for(const u of [left,mid,right])fixtureBox(front,"timber",u,(low+high)*.5,.102,.12,high-low+.06,.12,0x8a7c69);
-    fixtureBox(front,"timber",mid,high+.077,.11,right-left+.25,.14,.18,0x8b7c6a);
-    fixtureBox(front,"iron",mid-.12,low+1.02,.183,.17,.055,.061,0x6b6256);
-    fixtureBox(front,"plaster",mid,low-.055,.27,right-left+.16,.104,.49,0xb4aa98);
-    const hoop=mid-.10, rimY=high+.27;
-    for(const side of [-1,1]){
-      beam("iron",front.at(hoop+side*.23,rimY+.04,.13),front.at(hoop+side*.23,rimY+.46,.13),.024,0xc5c3b9);
-      beam("iron",front.at(hoop-.23,rimY+.25+side*.205,.13),front.at(hoop+.23,rimY+.25+side*.205,.13),.025,0xc5c3b9);
-    }
-    const rim=t=>front.at(hoop+.205*Math.cos(t),rimY,.36+.205*Math.sin(t));
-    for(let i=0;i<16;i++)beam("iron",rim(i*Math.PI/8),rim((i+1)*Math.PI/8),.020,0xb78961,true);
-    const side=edges[0];
-    const [a,,b]=side.at(side.len*.32,0,.18),foot=ground(a,b)+.04;
-    door(side,.32,foot,.84,1.81,0x91826c);
-    const roofAt=(x,z)=>Math.min(74.2781+.2528*(x+138)+.3124*(z+56),74.2837-.2614*(x+138)-.2878*(z+56));
-    eaves([front,side],roofAt,.44);
     break;
   }
   case 78:

@@ -11,7 +11,7 @@ import sys
 from pages import script, village
 
 SHRUB = 2.8  # metres: below, a plant counts as a shrub
-LIMITS = {"trees through a building": 0, "shrubs against a wall or under an eave": 36}
+LIMITS = {"trees through a building": 0, "shrubs against a wall or under an eave": 35}
 
 
 def look(page):
