@@ -62,6 +62,7 @@ export { addLongFarm } from "./longFarm.js";
 export { addBalconyFarm } from "./balconyFarm.js";
 export { addFirChalet } from "./firChalet.js";
 export { addTwinGarage } from "./twinGarage.js";
+export { addLanceChalet } from "./lanceChalet.js";
 export { addRustRoofFarm } from "./rustRoofFarm.js";
 export { addLowerLaneWorkshop } from "./lowerWorkshop.js";
 export { addBasinHouse } from "./basinHouse.js";

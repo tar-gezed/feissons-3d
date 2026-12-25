@@ -26,10 +26,10 @@ function wall() {
 }
 
 /** Hydrant with its bulging red coat and its white hood, on a block of concrete. */
-function hydrant(x, z, yaw) {
-  const e = segment([x - Math.cos(yaw) * 0.42, z - Math.sin(yaw) * 0.42], [x + Math.cos(yaw) * 0.42, z + Math.sin(yaw) * 0.42], -1), y = ground(x, z);
+export function hydrant(x, z, yaw, floor = ground(x, z)) {
+  const e = segment([x - Math.cos(yaw) * 0.42, z - Math.sin(yaw) * 0.42], [x + Math.cos(yaw) * 0.42, z + Math.sin(yaw) * 0.42], -1), y = floor;
   fixtureBox(e, "aged", 0.42, y + 0.09, 0, 0.84, 0.36, 0.62, 0x77756a);
-  const foot = y + 0.27, red = 0x9c5146;
+  const foot = y + 0.27, red = 0x96352c;
   profile(x, foot, z, [[0.15, 0], [0.15, 0.06], [0.115, 0.1], [0.112, 0.24], [0.15, 0.46], [0.172, 0.6]], 0, "paint", red, 20);
   profile(x, foot, z, [[0.172, 0.6], [0.178, 0.72], [0.17, 0.82]], 0, "paint", red, 20);
   profile(x, foot, z, [[0.17, 0.82], [0.168, 0.845], [0.12, 0.862], [0.001, 0.866]], 0, "paint", 0xc4c4be, 20);

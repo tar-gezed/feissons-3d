@@ -129,7 +129,7 @@ export const SHRUBS = [
   // House 81: two russet shrubs above its drive.
   [-21.6, 137.4, 1.05, 1.45, AUTUMN], [-22.6, 139.3, 0.85, 1.05, AUTUMN],
   // Corner of the drive wall of 88, seen on the PCRS.
-  [143.1, 203.4, 1.05, 1.5, GOLD],
+  [143.1, 203.5, 1.25, 2.7, BOXY], [151.7, 215.4, 0.75, 1.9, BOXY], [152.2, 216.3, 0.6, 1.5, GOLD], [157.5, 213.6, 0.6, 1.5, AUTUMN], [149, 218.3, 0.9, 2.7, BURGUNDY], // chalet 88 (NzDP1L, ddJnDV)
   // La Croix: young sallow and brambles below the guard, in front of the cross (photographs of 2018).
   [-486.7, -684.3, 0.8, 2.3, BOXY], [-485.4, -683.6, 0.5, 1.1, EVERGREEN], [-490.2, -681.4, 0.6, 1.0, BOXY], [-490.0, -679.2, 0.5, 0.8, GOLD],
   [-39.2, 165.2, 0.45, 0.55, BOXY], [-40.4, 165.6, 0.45, 0.5, EVERGREEN], [-38.0, 164.6, 0.45, 0.55, BOXY],
@@ -178,6 +178,8 @@ const RECOGNIZED = [
   [238.8, 63.8, -1, 0, 0], [272.8, 59.2, 0, 0.35, 0.6], // not a tree but a lamp on the church bank; fir of the cemetery
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
   [217.4, 28.6, 0, 0.33, 0.62], [212, 29.2, -1], [225.75, 33.75, -1], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
+  [143, 203.4, -1, 0, 0], [156.6, 230.6, 7, 0.42, 0.75, 9], [163.4, 231.4, 0, 0.4, 0.8, 7.5], [171.4, 222.6, 0, 0.4, 0.75, 6], [184.6, 228.6, -1, 0, 0],
+  [182.2, 236.2, -1, 0, 0], [179.8, 236.8, -1, 0, 0], [183.2, 237.8, -1, 0, 0], [178.8, 233.8, -1, 0, 0], [177.8, 234.8, -1, 0, 0], [183.8, 234.2, -1, 0, 0], // piles of firewood, not shrubs: see meadowShed.js
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
   [31.4, 56.6, -1, 0, 0], // over the drive of 124, a row of low maples: see GARDEN_TREES
   [-78.6, -117.4, 0, 0.5, 0.7, 6.4], [-105.4, -111.4, -1, 0, 0], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
@@ -213,6 +215,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [157.6, 233.6, 3.6, 3.4, 0.5, 0.9, 6], [184, 226.8, 7, 5.6, 0.75, 0.9, 5], // meadow of 88 (NzDP1L, Kj05x7, PCRS)
   [-139.5, 168.2, 4.4, 2, 0.6, 0.8, 10], // young ash behind house 103 (dzDnfx, nmGYeJ)
   [-42, 94.2, 12.7, 8.4, 0.75, 0.75, 2], [-35.8, 95.9, 6, 3.3, 0.45, 0.95], // golden larch and young tree below house 61 (DJI_0118, PCRS)
   [-133.4, -77.6, 9.4, 7.4, 0.95, 0.5, 5], [-124.3, -78.6, 5, 3.6, 0.55, 0.95], [-127.9, -78.4, 4.4, 3.4, 0.68, 1], // fruit trees before the white shed of barn 13, see RECOGNIZED

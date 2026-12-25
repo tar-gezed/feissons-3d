@@ -601,6 +601,10 @@
     {"kind": "concrete", "final": true, "note": "Balcony farm: pad before the upper barn door", "points": [[62.92, 103.55], [67.75, 105.96], [68.02, 104.52], [67.61, 103.09], [65.02, 101.58], [63.5, 101.94]]},
     {"kind": "soil", "final": true, "note": "Balcony farm: flower bed beside the stair of the terrace", "points": [[87.89, 113.97], [90.04, 115.04], [90.76, 114.72], [90.67, 114.01], [89.01, 113.97]]},
     {"kind": "asphalt", "final": true, "note": "Twin garage 137: yard up to the doors and to the strip of grass along its wall (Savoie PCRS 5 cm)", "points": [[60.27, 133.44], [66.04, 137.05], [66.6, 136.99], [68.75, 131.9], [69.6, 130.9], [66.2, 128.1], [61.8, 126.6], [61.39, 128.07], [61.75, 130.42]]},
-    {"kind": "grass", "final": true, "note": "Twin garage 137: bank west of the garage", "points": [[60.27, 133.44], [61.75, 130.42], [61.39, 128.07], [61.07, 126.69], [59.29, 126.52], [56.07, 132.05], [59.46, 134.17]]}
+    {"kind": "grass", "final": true, "note": "Twin garage 137: bank west of the garage", "points": [[60.27, 133.44], [61.75, 130.42], [61.39, 128.07], [61.07, 126.69], [59.29, 126.52], [56.07, 132.05], [59.46, 134.17]]},
+    {"kind": "asphalt", "final": true, "note": "Chalet 88: drive and yard up to the garages (PCRS, rOtLvX)", "points": [[138.4, 203.9], [142.3, 206.3], [143.6, 206.1], [144.7, 204.7], [146.2, 203.9], [146.89, 204.78], [151.33, 214.74], [149.27, 215.76], [148.9, 216.6], [147.4, 217.1], [146.1, 216], [142.9, 213.4], [141.1, 211.75], [138.6, 209.1], [135.8, 205.9]]},
+    {"kind": "grass", "final": true, "note": "Chalet 88: meadow round the terrace and the stair (NzDP1L, Kj05x7)", "points": [[161.69, 210.23], [164.86, 217.36], [150.25, 223.87], [147.8, 218.38], [149.27, 215.76]]},
+    {"kind": "concrete", "final": true, "note": "Chalet 88: terrace before the door (NzDP1L)", "points": [[156.54, 212.19], [157.56, 214.48], [151.9, 217.0], [150.88, 214.72]]},
+    {"kind": "soil", "final": true, "note": "Kitchen garden below chalet 88 (PCRS, NzDP1L)", "points": [[170.5, 239.7], [172.8, 238.2], [175, 240.3], [177.4, 238.2], [180.5, 243], [174.9, 246.6]]}
   ]
 }

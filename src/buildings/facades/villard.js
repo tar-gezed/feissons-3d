@@ -18,7 +18,7 @@ import { addLogShelters } from "../landmarks/logShelters.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, createFacadeHelpers } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 88, 111, 117, 130, 132, 135, 155, 159]);
+const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 111, 117, 130, 132, 135, 155, 159]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -389,55 +389,6 @@ export function buildVillardFacade(model, _site, _ctx) {
         const next=u+(fence.len-.27)/3,p=fence.at(next,0);
         beam("timber",fence.at(u,h+.61),fence.at(next,ground(p[0],p[2])+.61),.059,0x817361);
       }
-    }
-    break;
-  }
-  case 88: {
-    const { face, window, door } = _h;
-    const front=face(-.91,.41),side=face(.40,.92),w=front.len;
-    const wood=0x816149,railWood=0x705245,carving=piercedBaluster();
-    fittedBalcony(front,w*.50,35.80,w*.96,1.30,railWood,carving);
-    fittedBalcony(front,w*.37,38.26,w*.55,.98,railWood,carving);
-    const glazed=(fraction,y,span,height,shutters=true)=>{
-      const u=w*fraction;
-      fixtureBox(front,"timber",u,y,.076,span+.18,height+.16,.133,0x71533c);
-      fixtureBox(front,"glass",u,y,.156,span,height,.036,0x7290a2);
-      fixtureBox(front,"timber",u,y,.181,.067,height,.059,wood);
-      if(shutters)for(const direction of [-1,1]){
-        const leaf=span*.5+.09,center=u+direction*(span*.5+leaf*.5+.11);
-        fixtureBox(front,"timber",center,y,.095,leaf,height+.14,.105,0x997557);
-        for(const lift of [-.31,.28]){
-          fixtureBox(front,"timber",center,y+lift*height,.161,leaf,.047,.047,0x856249);
-        }
-        beam("timber",front.at(center-leaf*.43,y-height*.30,.16),
-          front.at(center+leaf*.43,y+height*.27,.16),.049,0x89694f);
-      }
-    };
-    glazed(.20,36.73,1.02,1.63);
-    glazed(.49,36.70,1.12,1.57);
-    glazed(.80,36.55,1.45,1.24,false);
-    glazed(.245,39.10,1.05,1.42);
-    glazed(.49,39.06,.91,1.41,false);
-    const [gx,,gz]=front.at(w*.235,0,.23);
-    const threshold=Math.max(32.86,ground(gx,gz)+.025);
-    const opening=w*.235;
-    fixtureBox(front,"stone",opening,threshold+1.16,.054,2.95,2.39,.115,0xb6ad9d);
-    door(front,.235,threshold,2.63,2.23,0x80644f);
-    fixtureBox(front,"timber",opening,threshold+2.26,.162,2.84,.136,.176,0x7e6754);
-    window(front,.56,34.26,.85,.83,0x8b6b55);
-    const entry=w*.665;
-    fixtureBox(front,"timber",entry,threshold+1.06,.071,.91,2.12,.153,0x775741);
-    fixtureBox(front,"glass",entry,threshold+1.45,.164,.65,1.13,.042,0x617c8a);
-    fixtureBox(front,"timber",entry,threshold+1.45,.187,.049,1.13,.045,wood);
-    fixtureBox(front,"timber",entry,threshold+.44,.168,.63,.65,.044,0x88644c);
-    fittedBalcony(side,side.len*.30,35.82,side.len*.59,1.02,railWood,carving);
-    openGlazing(side,side.len*.29,36.72,.94,1.68,wood,true);
-    window(side,.74,37.24,.83,.83,wood);
-    const verge=front.len*.440;
-    const roofHeight=u=>u<verge?mix(39.93,41.74,u/verge):mix(41.74,38.99,(u-verge)/(w-verge));
-    for(let k=0;k<=8;k++){
-      const u=mix(.23,w-.25,k/8),y=roofHeight(u)-.20;
-      beam("timber",front.at(u,y,-.065),front.at(u,y-.041,.53),.159,0x79563d);
     }
     break;
   }
