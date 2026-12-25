@@ -172,6 +172,7 @@ const RECOGNIZED = [
   [-41.4, 98.6, -1, 0, 0], [-44.8, 86.5, -1, 0, 0], // larch and young tree above the yard of house 8: see GARDEN_TREES
   [-47.8, 247.2, -1, 0, 0], [-65.8, 289.2, -1, 0, 0], // clipped cone of house 130: see SHRUBS; shrub under a roof below 42
   // Orchard below barn 13 (pnQHj0, 0NAm4D, g8488f): old cherry tree nearly bare, golden fruit trees along the drive.
+  [-86.7, -59.2, -1, 0, 0], [-79.9, -79.4, -1, 0, 0], [-82, -76.4, -1, 0, 0], [-73.9, -67.9, -1, 0, 0], // yard and track before the pale chalet
   [-135.4, -74.6, -1, 0, 0], [-121.4, -77.4, 1, 0.5, 1, 6], [-126.8, -73.2, -1, 0, 0], [-126.8, -74.8, -1, 0, 0], [-125.2, -71.8, -1, 0, 0], [-124.8, -72.8, -1, 0, 0],
   [-136.2, -34.2, -1, 0, 0], [-133.8, -33.2, -1, 0, 0], [-134.8, -28.2, -1, 0, 0], [-129.8, -23.8, -1, 0, 0], [-128.8, -23.2, -1, 0, 0], [-130.8, -24.8, -1, 0, 0], [-137.2, -41.2, -1, 0, 0], // plots and shed below 46, open ground (PCRS, DJI_0114)
   [-106.2, -16.8, -1, 0, 0], [-109.8, -14.8, -1, 0, 0], [-106.8, -17.8, -1, 0, 0], // foot of the stair of 170, open ground (KVqp8K)
@@ -241,6 +242,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-80.13, -78.28, 6.6, 6.4, 0.45, 0.8, 6], // old apple tree before the pale chalet (photographs of December 2026)
   [148.6, 94.7, 3.3, 2.6, 0.85, 0.85, 3], [147.4, 95.3, 2.6, 1.8, 0.85, 0.8, 3], // bare shoots round the hearth of chalet 164
   // Old apple and plum trees round house 71 (photographs of December 2026, PCRS), ash beside the lane.
   [153, 50.3, 6.4, 9.2, 0.45, 0.85, 6], [158.3, 76.9, 5, 5.2, 0.45, 0.8, 6], [169.7, 56.2, 4.2, 4.2, 0.45, 0.95, 6], [172.7, 56, 3.4, 2.6, 0.45, 0.9, 6], [175.9, 55.4, 4.6, 4.2, 0.45, 0.95, 6], [178, 57.6, 4.4, 4, 0.45, 0.9, 6], [179.8, 78, 8.2, 4.8, 0.6, 1, 1],

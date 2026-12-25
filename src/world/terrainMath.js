@@ -42,6 +42,7 @@ import { terraceFarmEdits, terraceFarmPatches } from "./terraceFarm.js";
 import { basinHouseEdits, basinHousePatches } from "./basinHouse.js";
 import { barnRowEdits, barnRowPatches } from "./barnRow.js";
 import { lowerLaneEdits, lowerLanePatches } from "./lowerLane.js";
+import { paleChaletEdits, paleChaletPatches } from "./paleChalet.js";
 import { saletteRowEdits, saletteRowPatches } from "./saletteRow.js";
 import { laneHouseEdits, laneHousePatches } from "./laneHouses.js";
 import { churchYardEdits, churchYardPatches } from "./churchYard.js";
@@ -218,8 +219,6 @@ export const groundFloors = [
   { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [3.55, 7.0], d: [-3.15, 0.05], level: -17.35, feather: 0.15 },
   // Bread oven shelter of Le Villard: its floor slab is level; the slope rose 1 m inside it.
   { a: [-47.97, 264.17], along: [0.866, -0.5], u: [0.55, 8.05], d: [-1.85, 1.9], level: -17.98, feather: 0.15 },
-  // Foot of the ruined cellar in front of 110: the survey smooths its 3 m wall into a bank.
-  { a: [-88.3, -55.2], along: [0.9999, 0.0129], u: [0.4, 11.4], d: [-3.5, 0.9], level: 70.05, feather: 0.5 },
   // Open garage bays under 65 (132:0, 166:0): the slope filled them.
   { a: [-44.8, 222.1], along: [0.2095, 0.9778], u: [0.45, 8.6], d: [-3.45, 0.6], level: -5.9, feather: 0.12 },
   // Garden of 1, under the curved wall that holds the road terrace (161:3).
@@ -371,6 +370,7 @@ export const terrainEdits = [
   ...laneHouseEdits,
   ...barnRowEdits,
   ...saletteRowEdits,
+  ...paleChaletEdits,
   ...lowerLaneEdits,
   ...roadFountainEdits,
   ...terraceHouseEdits,
@@ -543,6 +543,7 @@ export const finePatches = [
   ...laneHousePatches,
   ...barnRowPatches,
   ...saletteRowPatches,
+  ...paleChaletPatches,
   ...lowerLanePatches,
   ...evenGroundPatches,
   ...churchYardPatches,

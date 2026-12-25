@@ -180,6 +180,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216586889"||fid==="BATIMENT0000000216586891")continue; // 145 and 146, parts of 16
     if(fid==="BATIMENT0000000216583876")continue; // 36, barn under the roof of 125
     if(fid==="BATIMENT0000000012689856"){landmarks.addPlankGarage();continue;}
+    if(fid==="BATIMENT0000000216586901"){landmarks.addPaleChalet();continue;}
+    if(fid==="BATIMENT0000000012689462")continue; // shed 110, pulled down with the cellar before it
     if(fid==="BATIMENT0000000216583854")continue; // 119, balcony of the same farm
     if(fid==="BATIMENT0000000334738873"){landmarks.addLowerVillardChalet(resolved);continue;}
     if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.josephBarn.id||fid===geo.farm101.id||civicParts.has(fid)||coveredBasins.has(fid))continue;

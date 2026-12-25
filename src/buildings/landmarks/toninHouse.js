@@ -12,7 +12,7 @@ import { castSlab } from "../trough.js";
 import { glazing } from "./rowHouse.js";
 import { framed, planks, surround } from "./saletteLane.js";
 import { boardRail } from "./saletteRails.js";
-import { at, east, north, pinkRoof, planking, shedRoof, south, surface, tones, west } from "./saletteRoofs.js";
+import { at, EAST, east, north, pinkRoof, planking, shedRoof, south, surface, tones, west } from "./saletteRoofs.js";
 
 const PINK = 0xcb8390, LARCH = 0xd0a07a, GOLD = 0xeab068, RUBBLE = 0xa9a294, OLD_WOOD = 0xa08a72, RASPBERRY = 0xa23a50, RED_BOARDS = 0x985a48;
 const LOFT = 79.2, ROOM = 79.45, GALLERY = 80.07, PLATE = 82.03, SET = 0.46, POSTS = [29.35, 32.45], ROOM_END = 27.1;
@@ -132,7 +132,7 @@ function porchFrame(board) {
 }
 
 function northGable() {
-  const { north: N } = ENDS, f = north(N), low = (u) => ground(...plan(u, N + 0.15)) - 0.3, roof = (u) => pinkRoof(u) - 0.06, E = 10.35;
+  const { north: N } = ENDS, f = north(N), low = (u) => ground(...plan(u, N + 0.15)) - 0.3, roof = (u) => pinkRoof(u) - 0.06, E = EAST;
   const door = { a: 1.25, b: 2.6, y0: DECK + 0.02, y1: 79.85, depth: 0.1, solid: true }, rubble = { a: 2.95, b: 6.05, y1: 81.9 };
   f.panel("stone", 0.2, E, low, DECK, RUBBLE);
   f.panel("timber", 0.2, rubble.a, DECK, roof, RED_BOARDS, [door]);

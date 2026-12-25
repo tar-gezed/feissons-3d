@@ -18,7 +18,6 @@ import { logPile } from "../logPile.js";
 import { signBoard } from "../signBoards.js";
 import { rock, rubbleWall } from "../stonework.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
-import { addCellarRuin } from "./cellarRuin.js";
 import { addChapels } from "./chapels.js";
 import { addCivicCampus } from "./civic.js";
 import { addVillageHall } from "./villageHall.js";
@@ -143,7 +142,6 @@ export function addMainRoadEdges(ctx = null) {
 
 export function addRoadsideWalls(ctx = null) {
   const { batches, ground, terrainGrids } = ctx ? bindBuildings(ctx) : getBuildingContext();
-  addCellarRuin(ctx);
   addCouventKerb();
   addSouthRoad();
   addFountainCorner();

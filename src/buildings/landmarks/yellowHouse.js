@@ -14,7 +14,7 @@ import { castSlab } from "../trough.js";
 import { pipe, scalloped } from "./heartChalet.js";
 import { corrugated } from "./logShelters.js";
 
-const YELLOW = 0xdcb87a, CREAM = 0xe9dfc6, PLINTH = 0x7d7e70, ROUGH = 0xa39a84, STONES = 0x9a9184, BLOCKS = 0xbdb7a8, CAST = 0xd6d2c8;
+const YELLOW = 0xdeb262, CREAM = 0xe9dfc6, PLINTH = 0x7d7e70, ROUGH = 0xa39a84, STONES = 0x9a9184, BLOCKS = 0xbdb7a8, CAST = 0xd6d2c8;
 const JOINERY = 0x8c4f30, LEAF = 0xd58a58, SLATS = 0xd0c79c, RAIL = 0x7c4c34, FIR = 0x93a887, HONEY = 0xd08f48, OLD = 0xd9bd8c, RED = 0x64362f, GREY = 0x7b716a, WHITE = 0xe8e5dc, DARK = 0x35302c;
 /** Corners of the walls; floors of the front; levels. */
 const W = -91.05, E = -74.55, FRONT = -127.95, SEAM = -79.5, WING = -135, BACK = [[-93.3, -146], [-81.3, -148.15]], COURT = 83.78, FLOORS = [86.8, 89.2, 91.9], BOARDED = 91.8;

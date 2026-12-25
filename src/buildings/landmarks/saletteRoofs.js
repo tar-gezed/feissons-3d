@@ -28,12 +28,12 @@ export const greenRoof = (x, z) => 48.18 - 0.3991 * x + 0.069 * z;
 export const rustRoof = (x, z) => 45.741 - 0.4044 * x + 0.0439 * z;
 export const lowRust = (x, z) => 54.497 - 0.2751 * x + 0.0141 * z;
 /** Walls: road, east of the old house, garden side of the white house, south wall, east wall of the row. */
-export const ROAD = -53.0, OLD_EAST = -96.25, SOUTH_WALL = -57.12, GARDEN = -91.97, EAST = 10.35;
+export const ROAD = -53.0, OLD_EAST = -96.25, SOUTH_WALL = -57.12, GARDEN = -91.97, EAST = 11.65;
 export const TOP = 6.72, RISE = { cream: 5.9, back: 7.15 };
 
 const SHEETS = { old: 0x737c82, cream: 0xc6d0d2, back: 0x8f9da6, white: 0x9fadac, pink: 0x7f9db6, green: 0xabb9b2, shed: 0x7f949f };
 const ring = (...points) => points.map((p) => plan(...p));
-const LINE = 21.95;
+export const LINE = 21.95;
 /** Edge of the old roof over the road, square to the map. */
 const eaves = (u) => -2.273 - 0.144 * u;
 
@@ -54,11 +54,11 @@ function slopes() {
   ], along, wood);
   roofing([
     [ring([-1.35, 16.35], [RIDGE.white, 16.35], [RIDGE.white, LINE], [-1.25, LINE]), on(whiteRoof), "slate", SHEETS.white],
-    [rect(RIDGE.white, 16.35, 11.85, LINE), on(whiteRoof), "slate", SHEETS.white],
+    [rect(RIDGE.white, 16.35, 12.15, LINE), on(whiteRoof), "slate", SHEETS.white],
   ], along, wood);
   roofing([
     [ring([-1.25, LINE], [RIDGE.pink, LINE], [RIDGE.pink, 33.05], [-0.7, 33.05]), on(pinkRoof), "slate", SHEETS.pink],
-    [rect(RIDGE.pink, LINE, 11.85, 33.05), on(pinkRoof), "slate", SHEETS.pink],
+    [rect(RIDGE.pink, LINE, 12.15, 33.05), on(pinkRoof), "slate", SHEETS.pink],
   ], along, wood);
   roofing([[ring([4.95, 32.85], [11.2, 32.85], [11.0, 36.0], [4.95, 36.0]), on(shedRoof), "slate", SHEETS.shed]], ([x, , z]) => { const [u, t] = laneOf(x, z); return [u * 0.28, t * 0.3]; }, wood);
   roofing([[[plan(6.05, 16.35), [-91.5, -73], [-91.2, -68], plan(7.1, 12.0), plan(6.05, 12.1)], greenRoof, "slate", SHEETS.green]], onMap, wood);
@@ -81,7 +81,7 @@ function trims() {
   cap(RIDGE.old, oldRoof, -3.01, 6.58, 0x5d666c);
   cap(RIDGE.white, whiteRoof, 16.36, LINE - 0.02, 0xc3c9c8);
   cap(RIDGE.pink, pinkRoof, LINE + 0.02, 33.04, 0x6d8aa2);
-  for (const [f, r, a, b, t] of [[whiteRoof, RIDGE.white, -1.35, 11.85, 16.35], [pinkRoof, RIDGE.pink, -0.7, 11.85, 33.05]]) { verge(f, a, r, t); verge(f, r, b, t); }
+  for (const [f, r, a, b, t] of [[whiteRoof, RIDGE.white, -1.35, 12.15, 16.35], [pinkRoof, RIDGE.pink, -0.7, 12.15, 33.05]]) { verge(f, a, r, t); verge(f, r, b, t); }
   verge(creamRoof, 1.4, 7.3, 6.6);
   for (const [k, [a, b]] of [[-1.5, RIDGE.old], [RIDGE.old, 7.77]].entries()) {
     beam("timber", at(a, eaves(a) - 0.014, oldRoof(a) - 0.1), at(b, eaves(b) - 0.014, oldRoof(b) - 0.1), 0.035, k ? 0xb98452 : 0x8a5f45, false, 0.17);
@@ -128,7 +128,7 @@ function fittings() {
   half(at(-2.06, 16.33, creamRoof(-2) - 0.07), at(-2.06, 11.47, creamRoof(-2) - 0.07));
   half(at(-1.41, 16.37, whiteRoof(-1.35) - 0.07), at(-1.31, LINE, whiteRoof(-1.25) - 0.07));
   half(at(-1.31, LINE, pinkRoof(-1.25) - 0.09), at(-0.76, 33.03, pinkRoof(-0.7) - 0.09));
-  half(at(11.91, 16.4, whiteRoof(11.85) - 0.07), at(11.91, 33.03, pinkRoof(11.85) - 0.07));
+  half(at(12.21, 16.4, whiteRoof(12.15) - 0.07), at(12.21, 33.03, pinkRoof(12.15) - 0.07));
   for (const [f, z0, z1, x0, x1] of [[greenRoof, -72.95, -68.03, -91.44, -91.14], [rustRoof, -67.93, -61.63, -91.12, -90.62], [lowRust, -61.55, -56.42, -90.88, -90.88]]) half([x0, f(x0, z0) - 0.07, z0], [x1, f(x1, z1) - 0.07, z1]);
   const pipe = (points, r = 0.045) => { for (let k = 1; k < points.length; k++) beam("paint", points[k - 1], points[k], r, zinc, true); };
   const foot = (u, t) => ground(...plan(u, t)) - 0.05;
@@ -158,7 +158,7 @@ function carpentry() {
   for (const [k, t] of [-0.65, 3.65, 6.95].entries()) plank("timber", at(LANE, t, 78.36), at(-0.98, t, 78.36), 0.27, 0.25, tones(OLD, k));
   beam("timber", at(-0.68, -1.75, 78.575), at(-0.68, 7.35, 78.575), 0.1, tones(OLD, 2), true);
   // Soffit of the north verge: purlin ends of the pink block.
-  for (const [k, u] of [0.36, 2.9, 5.16, 8.0, 10.1].entries()) beam("timber", at(u, ENDS.north, pinkRoof(u) - 0.26), at(u, 33.02, pinkRoof(u) - 0.26), 0.17, tones(0x6a4c3a, k), false, 0.2);
+  for (const [k, u] of [0.36, 2.9, 5.16, 8.0, 11.4].entries()) beam("timber", at(u, ENDS.north, pinkRoof(u) - 0.26), at(u, 33.02, pinkRoof(u) - 0.26), 0.17, tones(0x6a4c3a, k), false, 0.2);
 }
 
 export function addSaletteRoofs() {

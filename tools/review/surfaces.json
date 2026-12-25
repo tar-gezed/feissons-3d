@@ -207,7 +207,7 @@
     {"kind": "gravel", "note": "Farm 101: gravel and earth yard at the south-east end of the barns (Savoie PCRS 5 cm)",
      "points": [[278, 377], [285, 371.5], [293, 370], [297, 376], [300, 384], [301, 393], [298, 398], [290, 397], [285, 392], [280, 386]]},
     {"kind": "gravel", "note": "Lane of beaten earth and gravel along the east side of 69, between it and the barns (Savoie PCRS 5 cm, 14 px/m grid crop)",
-     "points": [[-95.5, -80], [-91.5, -80], [-90, -70], [-89.5, -60], [-90.5, -55], [-94, -55], [-95, -60], [-95.6, -70]]},
+     "points": [[-95.5, -80], [-91.5, -80], [-91.2, -70], [-91.0, -60], [-91.2, -55], [-94, -55], [-95, -60], [-95.6, -70]]},
     {"kind": "gravel", "note": "Track branching east from the road at 108 (Savoie PCRS 5 cm, 12 px/m grid crop)",
      "points": [[203, 288], [212, 287.5], [222, 289], [222, 294], [212, 293], [205, 293.5]]},
     {"kind": "gravel", "note": "Yard south of 108 beside the road (Savoie PCRS 5 cm)",
@@ -612,6 +612,9 @@
     {"kind": "grass", "final": true, "note": "Chalet 164: lawn across the yard (PCRS)", "points": [[114.02, 92.27], [117.93, 93.81], [122.25, 95.94], [124.96, 97.23], [127.5, 98.98], [130.18, 100.35], [132.12, 101.98], [133.61, 103.64], [134.29, 105.2], [134.11, 106.74], [130.14, 110.01], [113.86, 103.6]]},
     {"kind": "grass", "final": true, "note": "Chalet 164: lawn behind the house (PCRS)", "points": [[128.39, 79.23], [147.38, 86.7], [144.28, 97.31], [136.84, 94.49], [139.81, 86.95], [127.29, 82.02]]},
     {"kind": "asphalt", "final": true, "note": "yard and shelter of 121 (December photographs)", "points": [[180.84, 99.25], [185.98, 98.23], [189.98, 96.4], [195.47, 108.46], [189.57, 111.42], [187.15, 114.07]]},
-    {"kind": "asphalt", "final": true, "note": "drive before the shelter of 121 (PCRS)", "points": [[186.6, 110.8], [189.75, 110.9], [190.4, 113.2], [191.4, 116.4], [192.6, 118.6], [187, 118.4]]}
+    {"kind": "asphalt", "final": true, "note": "drive before the shelter of 121 (PCRS)", "points": [[186.6, 110.8], [189.75, 110.9], [190.4, 113.2], [191.4, 116.4], [192.6, 118.6], [187, 118.4]]},
+    {"kind": "gravel", "final": true, "note": "Yard and track of dark gravel, « Montée de la Salette » (photographs of December 2026)", "points": [[-88.4, -53.4], [-75, -53], [-75.3, -57.5], [-75, -62], [-73.8, -68], [-72.8, -74], [-71, -78.8], [-79.2, -78.4], [-78.8, -75], [-77.8, -71], [-78.2, -67.2], [-80.4, -68.4], [-83, -68.7], [-86, -68], [-88, -66.9], [-88.4, -60]]},
+    {"kind": "soil", "final": true, "note": "Bank of loose stones and terrace before the pale chalet (photographs of December 2026)", "points": [[-88.8, -66.9], [-86, -68], [-83, -68.7], [-80.6, -68.4], [-79.9, -71.6], [-78.6, -72.5], [-78.9, -75], [-79.4, -78.6], [-81.4, -83.4], [-90.2, -81.2], [-92, -80], [-91.4, -75], [-90, -70.5], [-89.8, -66], [-89.5, -54.5], [-87.4, -55], [-87.2, -62]]},
+    {"kind": "grass", "final": true, "note": "Rough grass along the walkway of the row, « Montée de la Salette » (photographs of December 2026)", "points": [[-91.3, -54.4], [-89.4, -54.4], [-89.7, -66], [-90.2, -70.8], [-91.6, -70.8]]}
   ]
 }

@@ -239,8 +239,12 @@ if(roads){
   gravel=mix(gravel,vec3(.092,.094,.096)*(.45+.75*g0.a),step(16.,xz.x)*step(xz.x,106.)*step(324.,xz.y)*step(xz.y,376.)*.9);
   // Pale sand along the wall of the church.
   gravel=mix(gravel,vec3(.405,.360,.292)*(.62+.42*g1.a)*(.80+.26*g0.a),yard*.8);
+  // Dark gravel and stony earth of the yard before the pale chalet, « Montée de la Salette ».
+  float quarry=smoothstep(-93.,-90.5,xz.x)*smoothstep(-70.,-71.5,xz.x)*smoothstep(-86.,-84.,xz.y)*smoothstep(-51.,-53.,xz.y);
+  gravel=mix(gravel,mix(vec3(.052,.050,.047),vec3(.215,.210,.198),g0.r*g0.r)*(.42+.62*g0.a)*(.70+.45*g1.a)*(.74+.60*patches),quarry*.92);
   trail=mix(mix(stone,dirt,.45+fines*.45),roadSurface,margin*(.18+.35*wear));
   vec3 soil=mix(vec3(.098,.074,.050),vec3(.205,.158,.108),g1.r*.55+wear*.25+g0.r*.2)*(.50+.62*g0.a)*(.80+.34*patches);
+  soil=mix(soil,mix(vec3(.082,.071,.056),vec3(.205,.190,.162),g0.r*g1.r)*(.45+.70*g0.a),quarry*.85);
   concrete*=.80+.40*groundLayer(7.,xz*.6,dx*.6,dy*.6).r;
   concrete*=(1.-.4*smoothstep(.3,.9,groundLayer(7.,xz*.12,dx*.12,dy*.12).g))*.86;
   surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail+weights.z*gravel+weights.w*concrete+tilled*soil;

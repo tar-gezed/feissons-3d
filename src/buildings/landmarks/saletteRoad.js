@@ -2,7 +2,8 @@
 // slabs of schist under its roof of rough stones, terrace, concrete stair and walkway behind their rusted rail; back of the row on the track.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { ENDS, laneOf } from "../../world/saletteRow.js";
+import { ENDS, laneAt as plan, laneOf } from "../../world/saletteRow.js";
+import { boardGuard, lappedBoards } from "../chaletJoinery.js";
 import { getBuildingContext } from "../context.js";
 import { flight } from "../houseKit.js";
 import { beam, plank, polygonSurface } from "../primitives.js";
@@ -11,7 +12,7 @@ import { castSlab } from "../trough.js";
 import { glazing } from "./rowHouse.js";
 import { planks } from "./saletteLane.js";
 import { meshRail } from "./saletteRails.js";
-import { EAST, east, GARDEN, map, oldRoof, OLD_EAST, pinkRoof, ROAD, SOUTH_WALL, tones, whiteRoof } from "./saletteRoofs.js";
+import { EAST, east, GARDEN, LINE, map, north, oldRoof, OLD_EAST, pinkRoof, planking, ROAD, south, SOUTH_WALL, tones, whiteRoof } from "./saletteRoofs.js";
 
 const RUST = 0x7a5444, CAST = 0x9b9a92, WORN = 0xa3a6a2, FRONT_COAT = 0xa4a7a3, LIME = 0xdcd9cf;
 /** Terrace, landing of the stair, walkway along the houses. */
@@ -104,16 +105,47 @@ function terrace() {
   meshRail([place(r, -53.35, on(-53.35)), place(r, -54.75, on(-54.75)), place(r, NOTCH - 0.12, LANDING), place(r, S1, LANDING), place(r, S2 - 0.1, WALK), place(r, -59.45, WALK), place(r, -61.45, WALK), place(r, -63.45, WALK), place(r, -65.45, WALK)], RUST, { height: 1.0 });
 }
 
-/** Back of the white and pink houses, on the track. */
+/** Back of the white and pink houses, on the yard: white plaster, then old boards over rubble, a wide door on its raspberry deck. */
 function trackSide() {
-  const f = east(EAST), { white: S, north: N } = ENDS, SPLIT = 21.95, BASE = 79.4, HONEY = 0x9a6243, roof = (t) => (t < SPLIT ? whiteRoof(EAST) : pinkRoof(EAST)) - 0.06, [z0] = [-0.06];
-  const windows = [[18.4, 19.4, 77.0, 78.2], [23.2, 24.2, 77.4, 78.6], [27.6, 28.6, 77.6, 78.8]].map(([a, b, y0, y1]) => ({ a, b, y0, y1, depth: 0.25 })), upper = [[24.6, 25.6], [28.8, 29.8]].map(([a, b]) => ({ a, b, y0: 80.6, y1: 81.7, depth: 0.14 }));
-  const level = ground(...[-103.47 + 0.9898 * 10.9 - 0.1425 * 21, -53.95 - 0.1425 * 10.9 - 0.9898 * 21]), door = { a: 20.5, b: 21.5, y0: level + 0.02, y1: level + 2.08, depth: 0.25, solid: true };
-  const low = (t) => ground(-103.47 + 0.9898 * 10.45 - 0.1425 * t, -53.95 - 0.1425 * 10.45 - 0.9898 * t) - 0.3;
-  f.panel("aged", S + z0, N, low, BASE, 0xb9b0a0, [...windows, door]);
-  f.panel("timber", S + z0, N, BASE, roof, 0x7d5a48, upper, [SPLIT - 0.01, SPLIT + 0.01]);
-  for (const h of [...windows, ...upper]) glazing(f, h.a, h.b, h.y0, h.y1, { wood: HONEY, bars: [(h.a + h.b) / 2], depth: h.depth - 0.04 });
-  planks(f, door.a, door.b, door.y0, door.y1, -0.2, 0x7d5a45);
+  const f = east(EAST), { white: S, north: N } = ENDS, SEAM = 21.7, WHITE_TOP = 79.95, STONES = 78.2, EDGE = 81.45, roof = (t) => (t < LINE ? whiteRoof(EAST) : pinkRoof(EAST)) - 0.06, low = (t) => ground(...plan(EAST + 0.1, t)) - 0.3;
+  const PLANK = color(0xa06444).multiplyScalar(1.75), FRESH = color(0xb06a30).multiplyScalar(1.45), DARK = 0x2b1c14, RED = 0xa23a50, DECK = 77.38, OLD = 0x6d5646;
+  f.panel("plaster", S - 0.06, SEAM, low, WHITE_TOP, 0xe2e0da);
+  f.panel("timber", S - 0.06, SEAM, WHITE_TOP, roof, 0x5f3226);
+  for (let k = 0; k < 30; k++) { const t = mix(S + 0.05, SEAM - 0.05, k / 29); f.put("timber", t, (WHITE_TOP + roof(t)) / 2, 0.012, 0.04, roof(t) - WHITE_TOP - 0.02, 0.022, tones(0x57301f, k)); }
+  // Openings: loft hatch, window under an old log, small white one, wide door.
+  const hatch = { a: 23.15, b: 23.95, y0: 80.45, y1: 81.75, depth: 0.5 }, window = { a: 23.25, b: 24.05, y0: 78.24, y1: 79.2, depth: 0.32 }, small = { a: 27.02, b: 27.65, y0: 80.65, y1: 81.3, depth: 0.3 }, door = { a: 26.95, b: 28.72, y0: DECK + 0.02, y1: 79.45, depth: 0.62, solid: true };
+  const openings = [hatch, window, small, door].map((h) => ({ ...h, reveal: h === small ? 0xdfe2e4 : FRESH }));
+  f.panel("masonry", SEAM, 26.82, low, STONES, 0xa3a094);
+  f.panel("masonry", 28.85, N, low, STONES, 0xa3a094);
+  f.panel("masonry", 26.82, 28.85, low, DECK, 0xa3a094);
+  f.panel("paint", SEAM, 26.82, STONES, roof, DARK, openings.slice(0, 2), [LINE]);
+  f.panel("paint", 26.82, 28.85, DECK, roof, DARK, openings.slice(2));
+  f.panel("paint", 28.85, N, STONES, roof, DARK);
+  const old = { pitch: 0.2, wear: true, batch: "timber" }, jambs = { a: 26.82, b: 28.85, y0: DECK, y1: 79.72 };
+  lappedBoards(f, SEAM, N, STONES - 0.06, () => EDGE + 0.04, PLANK, { ...old, holes: [hatch, window, small, jambs] });
+  lappedBoards(f, SEAM, N, EDGE, roof, FRESH, { ...old, out: 0.045, holes: [hatch] });
+  planks(f, hatch.a, hatch.b, hatch.y0, hatch.y1, -hatch.depth + 0.03, FRESH, 0.2);
+  glazing(f, window.a, window.b, window.y0, window.y1, { wood: 0xe4e2da, bars: [(window.a + window.b) / 2], depth: window.depth - 0.05 });
+  f.put("timber", 23.67, 79.33, 0.06, 1.2, 0.24, 0.22, tones(0x7d6a58, 2));
+  f.put("paint", (small.a + small.b) / 2, (small.y0 + small.y1) / 2, -small.depth + 0.03, small.b - small.a, small.y1 - small.y0, 0.02, 0xdfe2e4);
+  planks(f, door.a, door.b, door.y0, door.y1, -door.depth + 0.03, FRESH, 0.22);
+  for (const y of [DECK + 0.3, DECK + 1.1, door.y1 - 0.12]) f.put("timber", (door.a + door.b) / 2 + 0.3, y, -door.depth + 0.065, door.b - door.a - 0.7, 0.12, 0.03, FRESH);
+  // White jambs of the door and its flat concrete arch.
+  for (const t of [(jambs.a + door.a) / 2, (jambs.b + door.b) / 2]) f.put("aged", t, (DECK + door.y1) / 2, 0.035, door.a - jambs.a, door.y1 - DECK, 0.075, 0xc6c4bc);
+  for (const [a, b] of [[jambs.a - 0.06, 27.4], [27.4, 28.27], [28.27, jambs.b + 0.06]]) { const top = (t) => 79.74 - 0.13 * ((t - 27.835) / 1.08) ** 2; plank("aged", f.point(a, (door.y1 + top(a)) / 2, 0.04), f.point(b, (door.y1 + top(b)) / 2, 0.04), 0.09, (top(a) + top(b)) / 2 - door.y1, 0xc6c4bc); }
+  // Deck on its posts, guard of raspberry boards.
+  const FAR = 31.2, OUT = 1.95, side = south(26.5), front = east(EAST + OUT), joists = [26.62, 27.75, 28.9, 30.05, 31.08], guard = { top: DECK + 1.02, foot: DECK + 0.1, rails: [DECK + 0.25, DECK + 0.82], wide: 0.13, pitch: 0.185, shade: RED, rail: tones(RED, 2), under: DECK - 0.2, d: 0.02 };
+  planking(f, 26.5, FAR, DECK, OUT, OLD, { boards: 12, joists, beamShade: 0x5a4638 });
+  for (const t of [26.62, 28.9, 31.08]) front.put("timber", t, (DECK - 0.2 + ground(...plan(EAST + OUT, t))) / 2 - 0.1, -0.1, 0.15, DECK - 0.2 - ground(...plan(EAST + OUT, t)) + 0.2, 0.15, tones(0x5a4638, t));
+  front.put("timber", (26.5 + FAR) / 2, DECK - 0.3, -0.1, FAR - 26.5, 0.16, 0.13, 0x5a4638);
+  const span = (g, a, b) => [g.map(a), g.map(b)].sort((p, q) => p - q), [u0, u1] = span(side, EAST + 0.05, EAST + OUT), [t0, t1] = span(front, 26.5, FAR), end = north(FAR), [v0, v1] = span(end, EAST + 0.05, EAST + OUT);
+  boardGuard(side.e, { ...guard, from: u0, to: u1, posts: [u0 + 0.05, u1 - 0.05] });
+  boardGuard(front.e, { ...guard, from: t0, to: t1, posts: [t0 + 0.05, mix(t0, t1, 0.33), mix(t0, t1, 0.67), t1 - 0.05] });
+  boardGuard(end.e, { ...guard, from: v0, to: v1, posts: [v0 + 0.05, v1 - 0.05] });
+  // Rain pipes of the long gutter.
+  const pipe = (...points) => { for (let k = 1; k < points.length; k++) beam("paint", points[k - 1], points[k], 0.055, 0x7c868b, true); }, on = (t, y, d) => f.point(t, y, d), gutter = whiteRoof(EAST + 0.5) - 0.16;
+  pipe(on(23.6, gutter, 0.56), on(21.55, 80.7, 0.14), on(21.55, ground(...plan(EAST + 0.15, 21.55)) - 0.05, 0.14));
+  pipe(on(32.5, gutter, 0.56), on(31.6, 81.1, 0.14), on(31.6, ground(...plan(EAST + 0.15, 31.6)) - 0.05, 0.14));
 }
 
 export function addSaletteRoad() {
