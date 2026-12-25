@@ -5,7 +5,7 @@ import { paintedWheelchair } from "./hallYard.js";
 import { getBuildingContext } from "../context.js";
 import { BAY_WALL } from "../../world/carPark.js";
 import { pierceWall, wallQuad } from "../openings.js";
-import { flag } from "./townHall.js";
+import { flag } from "./townHallSigns.js";
 import { beam, box, facadePanel, fixtureBox, polygonSurface, roofSurface, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 
