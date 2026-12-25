@@ -1,4 +1,4 @@
-// Lane side of the row « Montée de la Salette » (plan and sources in world/saletteRow.js): the old house and its plank gallery, the
+// Lane side of the row « Montée de la Salette » (plan and sources in world/saletteRow.js; corner house in saletteCorner.js):
 // cream house with its stair and its two galleries of sawn balusters, the white house 24 with its bare stones.
 import { mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
@@ -9,11 +9,9 @@ import { signBoard } from "../signBoards.js";
 import { castSlab } from "../trough.js";
 import { glazing } from "./rowHouse.js";
 import { at, creamRoof, north, oldRoof, planking, south, tones, west, whiteRoof } from "./saletteRoofs.js";
-import { barRail, boardRail, turnedPost } from "./saletteRails.js";
+import { boardRail, turnedPost } from "./saletteRails.js";
 
 const CREAM = 0xd6ccb4, WHITE = 0xcbccca, BROWN = 0x5f4234, STAIR = 0xa3603f, FADED = 0xb08074, DARK = 0x6b4d3c, CEMENT = 0x9c9a94, RUBBLE = 0x9a9082;
-/** Old lime render of the house on the road, its board gable, its weathered wood. */
-export const LIME = 0xc4ae9a, GABLE = 0x985a48, OLD = 0xc9b08c, GALLERY = 75.85;
 const YAW = 0.143, foot = (u) => (t) => ground(...plan(u, t)) - 0.3;
 
 /** Boards of a door set in its opening. */
@@ -26,45 +24,6 @@ export function planks(f, a, b, y0, y1, d, shade, wide = 0.14) {
 export const framed = (h, wide) => { const [l, r, b, t] = Array.isArray(wide) ? wide : [wide, wide, wide, wide]; return { a: h.a - l, b: h.b + r, y0: h.y0 - b, y1: h.y1 + t, depth: 0 }; };
 /** Surround flush with the wall, in the room left by `framed`. */
 export const surround = (f, h, wide, shade = CEMENT, material = "plaster") => { const o = framed(h, wide); f.panel(material, o.a, o.b, o.y0, o.y1, shade, [h]); };
-
-function oldHouse() {
-  const f = west(LANE), { south: S, cream: N } = ENDS, JOIN = 73.92, BANDS = [75.7, 77.5], roof = () => oldRoof(LANE) - 0.06;
-  const cellar = { a: 0.41, b: 1.39, y0: 70.7, y1: 72.3, rise: 0.16, arch: "flat", depth: 0.32, solid: true }, stair = { a: 2.43, b: 3.42, y0: 71.0, y1: 73.72, depth: 1.35, solid: true, reveal: 0xb08f7c };
-  const vault = { a: 4.12, b: 5.2, y0: 71.5, y1: 72.95, rise: 0.32, arch: "flat", depth: 0.4, solid: true };
-  const lintel = { a: 2.2, b: 3.65, y0: stair.y1, y1: JOIN, depth: 0 }, cheeks = [2.2, 3.42].map((a) => ({ a, b: a + 0.23, y0: 73.46, y1: stair.y1, depth: 0 }));
-  f.panel("aged", S, 5.35, foot(LANE - 0.1), JOIN, LIME, [cellar, { ...stair, solid: false }, vault, lintel, ...cheeks]);
-  f.panel("stone", 5.35, N, foot(LANE - 0.1), JOIN, RUBBLE);
-  const low = [{ a: -0.3, b: 1.15, y0: 74.02, y1: 75.0, depth: 0.42, reveal: CEMENT }, { a: 4.9, b: 6.12, y0: 74.05, y1: 75.2, depth: 0.42, reveal: CEMENT }, { a: 2.88, b: 3.13, y0: 74.65, y1: 74.85, depth: 0.25, solid: true, reveal: 0x4a433b }];
-  // Half of the first window is walled up with blocks.
-  const blocks = { a: 1.36, b: 1.88, y0: 74.09, y1: 75.03, depth: 0 }, WIDE = 0.2, NARROW = 0.13;
-  f.panel("aged", S, N, JOIN, BANDS[0], LIME, [framed(low[0], [WIDE, WIDE, 0.1, WIDE]), framed(low[1], [WIDE, WIDE, 0.13, WIDE]), low[2], blocks]);
-  const high = [{ a: 0.95, b: 1.8, y0: 76.3, y1: 77.3, depth: 0.35, reveal: CEMENT }, { a: 5.05, b: 6.1, y0: 76.3, y1: 77.3, depth: 0.35, reveal: CEMENT }];
-  f.panel("stone", S, N, BANDS[0], BANDS[1], 0xb0a693, high.map((h) => framed(h, NARROW)));
-  f.panel("timber", S, N, BANDS[1], roof, GABLE);
-  for (const [k, h] of [...low.slice(0, 2), ...high].entries()) {
-    glazing(f, h.a, h.b, h.y0, h.y1, { wood: 0x33383c, bars: k === 2 ? [] : [(h.a + h.b) / 2], depth: 0.36, bar: 0.05 });
-    surround(f, h, k === 0 ? [WIDE, WIDE, 0.1, WIDE] : k === 1 ? [WIDE, WIDE, 0.13, WIDE] : NARROW);
-  }
-  f.panel("plaster", blocks.a, blocks.b, blocks.y0, blocks.y1, 0xa5a39c);
-  // White lintel of the old doorway, wall at the back of its stair.
-  for (const c of [lintel, ...cheeks]) f.panel("plaster", c.a, c.b, c.y0, c.y1, 0xcac8c0);
-  // Stair going up in the wall.
-  west(LANE + 1.35).panel("aged", stair.a, stair.b, stair.y0, stair.y1, 0xa89684);
-  const [head, toe] = [plan(LANE + 1.3, 2.925), plan(LANE + 0.05, 2.925)], low0 = ground(...plan(LANE - 0.2, 2.9));
-  flight({ from: [...head, low0 + 1.4], to: [...toe, low0], width: 0.98, count: 8, base: low0 - 0.2, flanks: false }, 0x9d9485, "aged", "rock");
-  planks(f, cellar.a + 0.03, cellar.b - 0.03, cellar.y0, cellar.y1 - 0.05, -0.28, 0x8b6a50);
-  for (const y of [71.1, 71.9]) f.put("iron", 0.9, y, -0.25, 0.8, 0.05, 0.015, 0x2f2a27);
-  planks(f, vault.a + 0.05, vault.b - 0.05, vault.y0, vault.y1 - 0.12, -0.36, 0x97836c);
-  signBoard("monteeSalette", f.e, f.map(-0.72), 72.62, 0.03, { thick: 0.02 });
-
-  // Plank gallery on its raking beams, posts up to the roof.
-  const out = 0.7, line = LANE - out + 0.07, y = GALLERY;
-  planking(f, S + 0.11, N - 0.08, y, out, OLD, { boards: 3, thick: 0.05 });
-  for (const [k, t] of [-0.7, 1.65, 4.05, 6.75].entries()) beam("timber", f.point(t + 0.06, y - 0.17, -0.02), f.point(t - 0.05, y - 0.13, out + 0.12), 0.13, tones(0x8a6f56, k), false, 0.16);
-  barRail(at(line, -1.73, y), at(line, N - 0.12, y), 0x6e5644);
-  barRail(at(line, N - 0.12, y), at(LANE, N - 0.12, y), 0x6e5644);
-  for (const t of [2.25, 7.05]) beam("timber", at(line, t, y - 0.1), at(line, t, oldRoof(line) - 0.2), 0.06, 0x66503f, true);
-}
 
 function creamStair(board) {
   const OUT = 1.24, AXIS = LANE - 1.15, [low, high] = LANDINGS, T = { toe: 9.62, one: 11.3, two: 12.25, three: 13.06, end: 16.45 }, face = west(LANE - OUT);
@@ -94,7 +53,7 @@ function creamHouse(board) {
   const doors = [{ a: 11.35, b: 12.15, y0: FLOORS[0] + 0.02, y1: 78.5, depth: 0.14, solid: true }, { a: 14.0, b: 14.85, y0: FLOORS[1] + 0.02, y1: 78.88, depth: 0.14, solid: true }];
   f.panel("roughcast", S, N, foot(LANE - 0.1), LOFT, CREAM, [cellar, alcove, window, french, ...doors]);
   f.panel("timber", 12.4, N, LOFT, roof, BROWN);
-  planks(f, cellar.a + 0.04, cellar.b - 0.04, cellar.y0, cellar.y1 - 0.06, -0.32, 0x3a332f, 0.11);
+  planks(f, cellar.a, cellar.b, cellar.y0, cellar.y1, -0.32, 0x3a332f, 0.11);
   signBoard("number16", f.e, f.map(8.66), 73.42, -0.29, { thick: 0.012, scale: 0.7 });
   // Back of the alcove, its door with one pane.
   west(LANE + 0.36).panel("roughcast", alcove.a, alcove.b, alcove.y0, alcove.y1, CREAM);
@@ -192,7 +151,6 @@ function whiteHouse(board) {
 
 export function addSaletteLane() {
   const board = shapedBaluster();
-  oldHouse();
   creamHouse(board);
   creamStair(board);
   whiteHouse(board);

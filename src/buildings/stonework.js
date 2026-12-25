@@ -371,18 +371,19 @@ export const cutBy = (polygon, mx, mz, nx, nz) => polygon.flatMap((p, k) => {
 
 /**
  * Flagstones of any shape laid inside an outline, at one `level` or on a slope given as level(x, z): every stone is a cell of the nearest of its scattered centres,
- * its joint the ring between that cell and the stone. One skin, nothing laid over anything.
+ * its joint the ring between that cell and the stone. One skin, nothing laid over anything. `place`: where a point (x, level, z) of the paving goes, for a facing on
+ * a wall; `frame`: outline whose stones are shared by the pieces of one facing cut round its openings.
  */
-export function crazyPaving(outline, level, { size = 0.6, joint = 0.018, tones, mortar, material = "aged", seed = 1 }) {
+export function crazyPaving(outline, level, { size = 0.6, joint = 0.018, tones, mortar, material = "aged", seed = 1, place = (x, y, z) => [x, y, z], frame = outline }) {
   const { batches } = getBuildingContext(), batch = batches[material] ?? batches.plaster, random = seedRandom(9100 + seed * 17), grout = color(mortar), height = typeof level === "function" ? level : () => level;
-  const xs = outline.map((p) => p[0]), zs = outline.map((p) => p[1]), x0 = Math.min(...xs) - size, z0 = Math.min(...zs) - size, columns = Math.ceil((Math.max(...xs) - x0) / size) + 2, rows = Math.ceil((Math.max(...zs) - z0) / size) + 2;
+  const xs = frame.map((p) => p[0]), zs = frame.map((p) => p[1]), x0 = Math.min(...xs) - size, z0 = Math.min(...zs) - size, columns = Math.ceil((Math.max(...xs) - x0) / size) + 2, rows = Math.ceil((Math.max(...zs) - z0) / size) + 2;
   const centres = Array.from({ length: columns * rows }, (_, k) => [x0 + ((k % columns) + 0.08 + 0.84 * random()) * size, z0 + (Math.floor(k / columns) + 0.08 + 0.84 * random()) * size]);
   const area = (polygon) => polygon.reduce((sum, p, k) => { const q = polygon[(k + 1) % polygon.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
   const lay = (contour, holes, tone, turn, sunk = 0) => {
     const flat = [...contour, ...holes.flat()], c = Math.cos(turn), s = Math.sin(turn);
     for (const face of T.ShapeUtils.triangulateShape(contour.map((p) => new T.Vector2(...p)), holes.map((hole) => hole.map((p) => new T.Vector2(...p))))) {
       const [a, b, d] = face.map((k) => flat[k]), up = (b[1] - a[1]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[1] - a[1]) > 0, order = up ? [a, b, d] : [a, d, b];
-      batch.tri(...order.map(([x, z]) => [x, height(x, z) - sunk, z]), tone, order.map(([x, z]) => [(x * c - z * s) * 0.44 + turn, (x * s + z * c) * 0.44]));
+      batch.tri(...order.map(([x, z]) => place(x, height(x, z) - sunk, z)), tone, order.map(([x, z]) => [(x * c - z * s) * 0.44 + turn, (x * s + z * c) * 0.44]));
     }
   };
   centres.forEach(([x, z], k) => {
@@ -413,4 +414,29 @@ function inside(polygon, x, z) {
     if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) odd = !odd;
   }
   return odd;
+}
+
+/**
+ * Roof slope of rough stone slabs laid in overlapping courses, from the eave `a`-`b` to its upper edge `d`-`c`: each slab has its own width, its broken lower edge
+ * and its thickness.
+ */
+export function stoneSlabs([a, b, c, d], shade, { gauge = 0.16, thick = 0.035, seed = 1 } = {}) {
+  const { batches } = getBuildingContext(), batch = batches.rock, random = seedRandom(7300 + seed * 31), V = (p) => new T.Vector3(...p), [A, B, C, D] = [a, b, c, d].map(V);
+  const up = B.clone().sub(A).cross(D.clone().sub(A)).normalize(), long = A.distanceTo(B), deep = A.distanceTo(D), courses = Math.ceil(deep / gauge);
+  if (up.y < 0) up.negate();
+  const at = (s, t, h) => { const k = Math.min(1, t / deep); return A.clone().lerp(B, s / long).lerp(D.clone().lerp(C, s / long), k).addScaledVector(up, h).toArray(); };
+  const facet = (points, tone, out) => { const [p, q, r] = points.map(V), n = q.clone().sub(p).cross(r.clone().sub(p)), list = n.dot(out) < 0 ? points.slice().reverse() : points, uv = list.map(([x, y, z]) => [(x + y) * 0.6, z * 0.6]); for (let k = 1; k + 1 < list.length; k++) batch.tri(list[0], list[k], list[k + 1], tone, [uv[0], uv[k], uv[k + 1]]); };
+  const down = A.clone().sub(D).normalize(), along = B.clone().sub(A).normalize();
+  for (let k = 0; k < courses; k++) {
+    for (let s = -0.03 - 0.2 * random(); s < long; ) {
+      const wide = 0.26 + 0.42 * random(), s0 = Math.max(-0.03, s) + 0.004, s1 = Math.min(long + 0.03, s + wide), t = k * gauge - 0.03 * random(), top = Math.min(deep, t + gauge * 1.7), h = thick * (1.55 + 0.5 * random()), tone = color(shade).multiplyScalar(0.72 + 0.5 * random());
+      s += wide;
+      if (s1 - s0 < 0.05 || top - t < 0.04) continue;
+      const lower = [[s0, t + 0.045 * random()], [mix(s0, s1, 0.3 + 0.4 * random()), t], [s1, t + 0.045 * random()]], high = lower.map(([x, y]) => at(x, y, h)), low = lower.map(([x, y]) => at(x, y, h - thick)), rear = [at(s1, top, thick * 0.6), at(s0, top, thick * 0.6)];
+      facet([...high, ...rear], tone, up);
+      for (const i of [0, 1]) facet([low[i], low[i + 1], high[i + 1], high[i]], tone, down);
+      facet([low[2], rear[0], high[2]], tone, along);
+      facet([low[0], rear[1], high[0]], tone, along.clone().negate());
+    }
+  }
 }

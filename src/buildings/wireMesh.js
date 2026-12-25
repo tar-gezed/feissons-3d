@@ -5,13 +5,15 @@ import * as T from "three";
 import { physical } from "../materials/materials.js";
 import { getBuildingContext } from "./context.js";
 
-const CELL = [0.062, 0.086]; // metres, width and height of a diamond
+/** Metres, width and height of a diamond. */
+const CELL = [0.062, 0.086];
 
-const material = () =>
+/** `plain`: sheet of expanded metal in a frame, flat and cut level with it, without loops nor lacing. */
+const material = (CELL, plain) =>
   physical(
     { color: 0x8c8f8c, roughness: 0.5, metalness: 0.35, transparent: true, depthWrite: false, side: T.DoubleSide, vertexColors: true },
     {
-      key: "crimped wire mesh",
+      key: `wire mesh ${CELL} ${plain}`,
       vertex: "attribute float top;varying vec3 vMesh;\n",
       transform: "vMesh=vec3(uv,top);",
       declarations: `varying vec3 vMesh;
@@ -31,7 +33,7 @@ float wBars(float x,float w,float r){
   vec2 wLean=vec2(dot(wEye,wAlong),wEye.y)/wFace;
   vec2 q=vec2(p.x/${CELL[0]}+p.y/${CELL[1]},p.x/${CELL[0]}-p.y/${CELL[1]});
   vec2 wide=max(vec2(length(vec2(dFdx(q.x),dFdy(q.x))),length(vec2(dFdx(q.y),dFdy(q.y)))),1e-4);
-  float over=.0042,unit=length(vec2(1./${CELL[0]},1./${CELL[1]}));
+  float over=${plain ? "0." : ".0042"},unit=length(vec2(1./${CELL[0]},1./${CELL[1]}));
   vec2 wave=over*vec2(cos(PI2*.5*q.y),-cos(PI2*.5*q.x));
   q+=vec2((wLean.x/${CELL[0]}+wLean.y/${CELL[1]})*wave.x,(wLean.x/${CELL[0]}-wLean.y/${CELL[1]})*wave.y);
   float thick=WIRE*unit*min(1./wFace,4.);
@@ -41,9 +43,9 @@ float wBars(float x,float w,float r){
   // Above the rail, each pair of wires is bent into a loop; two lacing wires run just under it.
   vec2 loop=vec2(abs(fract(p.x/${CELL[0]}+.25)-.5)*${CELL[0]},rise);
   float ring=abs(length(loop/vec2(${CELL[0]}*.27,.034))-1.)*${CELL[0]}*.27;
-  float loops=(1.-cut)*clamp((WIRE+.5*across-ring)/across,0.,1.)*min(1.,2.*WIRE/across);
+  float loops=${plain ? "0." : "1."}*(1.-cut)*clamp((WIRE+.5*across-ring)/across,0.,1.)*min(1.,2.*WIRE/across);
   float lacing=0.;
-  for(int i=0;i<2;i++){float d=abs(rise+.055+.017*float(i)+.003*sin(p.x*9.+float(i)*2.));lacing=max(lacing,clamp((WIRE*.8+.5*across-d)/across,0.,1.)*min(1.,1.6*WIRE/across));}
+  for(int i=0;i<${plain ? 0 : 2};i++){float d=abs(rise+.055+.017*float(i)+.003*sin(p.x*9.+float(i)*2.));lacing=max(lacing,clamp((WIRE*.8+.5*across-d)/across,0.,1.)*min(1.,1.6*WIRE/across));}
   float alpha=max(1.-(1.-cover.x*cut)*(1.-cover.y*cut),max(loops,lacing));
   float rust=smoothstep(.55,.9,fract(sin(dot(floor(p*vec2(9.,5.)),vec2(12.9898,78.233)))*43758.5453))*.5;
   diffuseColor.rgb*=mix(vec3(1.),vec3(.95,.62,.42),rust);
@@ -54,7 +56,7 @@ float wBars(float x,float w,float r){
   );
 
 /** Ribbon of mesh along `line`, points [x, foot, top, z] close enough for its curve; `top`: where the wires turn over the rail. */
-export function wireMesh(line, shade = 0xffffff) {
+export function wireMesh(line, shade = 0xffffff, { cell = CELL, plain = false } = {}) {
   const { architecture } = getBuildingContext(), position = [], uv = [], top = [], color = [], index = [], tone = new T.Color(shade);
   let run = 0;
   line.forEach(([x, low, high, z], i) => {
@@ -71,7 +73,7 @@ export function wireMesh(line, shade = 0xffffff) {
   for (const [name, values, size] of [["position", position, 3], ["uv", uv, 2], ["top", top, 1], ["color", color, 3]]) g.setAttribute(name, new T.Float32BufferAttribute(values, size));
   g.setIndex(index);
   g.computeVertexNormals();
-  const mesh = new T.Mesh(g, material());
+  const mesh = new T.Mesh(g, material(cell, plain));
   mesh.name = "wire mesh";
   mesh.receiveShadow = true;
   architecture.add(mesh);

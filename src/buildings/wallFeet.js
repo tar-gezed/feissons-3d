@@ -3,7 +3,8 @@
 // itself is carried down to the ground here; no piece is added in front of it.
 
 const GAP_MIN = 0.08, GAP_MAX = 1.6; // higher edges belong to jetties, passages and porches
-const BURIED = 0.16;
+const BURIED = 0.16, UNDER = 0.09; // how far below an edge a piece that holds it is looked for
+const DOOR = 1.1; // least height of the head of a door
 const REACH = 450; // the visited village; the hamlets across the valley are seen from kilometres away
 const OFFSETS = [0, 0.1, -0.1, 0.2, -0.2]; // a piece as thick as a wall may stand a little in front or behind
 const walls = new Set(["plaster", "aged", "limed", "roughcast", "stone", "masonry", "block", "boards", "homePlaster", "fresco"]);
@@ -66,29 +67,31 @@ function holdProbes(entries, probes, cells) {
   // One byte per square metre of the village: most faces stop here.
   const size = 2 * REACH + 4, busy = new Uint8Array(size * size), slot = (v) => Math.max(0, Math.min(size - 1, v + REACH + 2));
   for (const p of probes) for (const dx of [-0.3, 0.3]) for (const dz of [-0.3, 0.3]) busy[slot(Math.floor(p.x + dx)) * size + slot(Math.floor(p.z + dz))] = 1;
-  const check = (list, pos, a, b, c, low, high) => {
+  const check = (list, pos, a, b, c, low, high, head) => {
     for (const p of list) {
-      if (p.held || p.y < low || p.y > high) continue;
+      if (p.held || p.y < low - (head ? 0.1 : 0) || p.y > high) continue;
+      // Head of a low doorway: its reveal goes back into the wall from the edge itself.
+      if (head && p.door && [-0.06, 0.06].some((d) => distance2(pos, a, b, c, p.x + p.nx * d, p.y + UNDER, p.z + p.nz * d) < 1e-4)) p.held = true;
       for (let k = 0; k < 5 && !p.held; k++) {
         const d = OFFSETS[k];
         if (distance2(pos, a, b, c, p.x + p.nx * d, p.y, p.z + p.nz * d) < 0.0056) p.held = true;
       }
     }
   };
-  for (const { geometry } of entries) {
-    const pos = geometry.attributes.position.array, ix = geometry.index.array;
+  for (const { key, geometry } of entries) {
+    const pos = geometry.attributes.position.array, nor = geometry.attributes.normal.array, ix = geometry.index.array;
     for (let t = 0; t < ix.length; t += 3) {
-      const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+      const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, head = key === "plaster" && nor[a + 1] < -0.5;
       const minX = Math.min(pos[a], pos[b], pos[c]) - 0.08, maxX = Math.max(pos[a], pos[b], pos[c]) + 0.08;
       const minZ = Math.min(pos[a + 2], pos[b + 2], pos[c + 2]) - 0.08, maxZ = Math.max(pos[a + 2], pos[b + 2], pos[c + 2]) + 0.08;
       if (maxX < west || minX > east || maxZ < north || minZ > south) continue;
       const low = Math.min(pos[a + 1], pos[b + 1], pos[c + 1]) - 0.08, high = Math.max(pos[a + 1], pos[b + 1], pos[c + 1]) + 0.08;
       const x0 = Math.floor(minX), x1 = Math.floor(maxX), z0 = Math.floor(minZ), z1 = Math.floor(maxZ);
       // There are fewer probes than cells under the very large faces.
-      if ((x1 - x0 + 1) * (z1 - z0 + 1) > 256) check(probes, pos, a, b, c, low, high);
+      if ((x1 - x0 + 1) * (z1 - z0 + 1) > 256) check(probes, pos, a, b, c, low, high, head);
       else for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
         const list = busy[slot(x) * size + slot(z)] && cells.get(cellKey(x, 0, z));
-        if (list) check(list, pos, a, b, c, low, high);
+        if (list) check(list, pos, a, b, c, low, high, head);
       }
     }
   }
@@ -100,7 +103,7 @@ export function groundWalls(entries, ground) {
   for (const e of edges) {
     e.open = [];
     for (let i = 0; i < e.points.length; i += 3) {
-      const probe = { x: e.points[i], y: e.points[i + 1] - 0.09, z: e.points[i + 2], held: false, nx: e.nx, nz: e.nz };
+      const probe = { x: e.points[i], y: e.points[i + 1] - UNDER, z: e.points[i + 2], held: false, door: e.gap > DOOR, nx: e.nx, nz: e.nz };
       e.open.push(probe);
       for (let x = Math.floor(probe.x - 0.3); x <= Math.floor(probe.x + 0.3); x++) for (let z = Math.floor(probe.z - 0.3); z <= Math.floor(probe.z + 0.3); z++) {
         const k = cellKey(x, 0, z), list = wanted.get(k);

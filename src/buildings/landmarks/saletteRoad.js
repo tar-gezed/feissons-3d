@@ -1,122 +1,107 @@
-// Road front of the row « Montée de la Salette » (plan and sources in world/saletteRow.js): old house with its two galleries and its
-// turret, annexe under stone slabs, terrace and its stair, white house on the garden side with its balcony.
-import { mix } from "../../core/utils.js";
+// Garden side of the corner house, « Montée de la Salette » (plan and sources in world/saletteRow.js), from the photographs of December 2026: annexe faced with
+// slabs of schist under its roof of rough stones, terrace, concrete stair and walkway behind their rusted rail; back of the row on the track.
+import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { ENDS, laneOf } from "../../world/saletteRow.js";
-import { openShutters } from "../facades/helpers.js";
-import { flight, roofing } from "../houseKit.js";
-import { beam, shapedBaluster } from "../primitives.js";
-import { signBoard } from "../signBoards.js";
+import { getBuildingContext } from "../context.js";
+import { flight } from "../houseKit.js";
+import { beam, plank, polygonSurface } from "../primitives.js";
+import { crazyPaving, stoneSlabs } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { glazing } from "./rowHouse.js";
-import { framed, GABLE, GALLERY, OLD, planks, surround } from "./saletteLane.js";
-import { barRail, boardRail, meshRail } from "./saletteRails.js";
-import { EAST, east, GARDEN, greenRoof, lowRust, map, oldRoof, OLD_EAST, pinkRoof, planking, RIDGE, ROAD, rustRoof, SOUTH_WALL, tones, whiteRoof } from "./saletteRoofs.js";
+import { planks } from "./saletteLane.js";
+import { meshRail } from "./saletteRails.js";
+import { EAST, east, GARDEN, map, oldRoof, OLD_EAST, pinkRoof, ROAD, SOUTH_WALL, tones, whiteRoof } from "./saletteRoofs.js";
 
-const WEST = -103.153, CEMENT = 0x8f8d87, RUST = 0x8d5a4c, PALE = 0xcfcdc6, TERRACE = 73.45, LOW = 72.65;
-const foot = (z) => (x) => ground(x, z) - 0.3, inLane = (x, z) => laneOf(x, z)[0];
-const place = (x, z, y) => [x, y, z];
+const RUST = 0x7a5444, CAST = 0x9b9a92, WORN = 0xa3a6a2, FRONT_COAT = 0xa4a7a3, LIME = 0xdcd9cf;
+/** Terrace, landing of the stair, walkway along the houses. */
+export const TERRACE = 73.35, LANDING = 73.05, WALK = 73.42, OUTER = -91.1;
+const FRONT = -52.88, FACE = -94.56, foot = (z) => (x) => ground(x, z) - 0.3, place = (x, z, y) => [x, y, z];
+const slab = (corners, top, low, shade, open = 3) => castSlab((x, z, y) => [x, y, z], corners, () => top, low, shade, open);
 
-function roadFront() {
-  const f = map.south(ROAD), roof = (x) => oldRoof(inLane(x, ROAD)) - 0.06, peak = -103.47 + (RIDGE.old + 0.1639) / 0.9898, STONE = 75.75, BOARDS = 77.55, BASE = 72.55;
-  const lintel = { a: -100.9, b: -98.15, y0: 74.5, y1: 74.97, depth: 0 }, bay = { a: -100.65, b: -98.4, y0: LOW + 0.03, y1: 74.5, depth: 0.3, solid: true }, slit = { a: -101.62, b: -101.4, y0: 71.45, y1: 71.88, depth: 0.25, solid: true, reveal: 0x4a433b };
-  f.panel("aged", WEST, -101.15, foot(ROAD + 0.1), BASE, 0xc4bcad, [slit]);
-  f.panel("limed", -101.15, OLD_EAST, foot(ROAD + 0.1), BASE, 0xb9b0a0);
-  f.put("paint", -101.51, 71.665, -0.2, 0.24, 0.45, 0.02, 0x1d1b19);
-  signBoard("rueCarroz", f.e, f.map(-102.7), 72.18, 0.012, { thick: 0.015 });
-  f.panel("aged", WEST, OLD_EAST, BASE, STONE, 0xcac3b5, [bay, lintel]);
-  const [A, B] = [{ a: -100.96, b: -100.15, y0: GALLERY + 0.02, y1: 77.0, depth: 0.32, reveal: CEMENT }, { a: -99.16, b: -98.44, y0: 76.1, y1: 77.0, depth: 0.32, reveal: CEMENT }];
-  const rim = (h) => [0.13, 0.13, h === A ? 0.01 : 0.13, 0.13];
-  f.panel("stone", WEST, OLD_EAST, STONE, BOARDS, 0xb0a693, [A, B].map((h) => framed(h, rim(h))));
-  f.panel("timber", WEST, OLD_EAST, BOARDS, roof, GABLE, [], [peak]);
-  // Joints of the gable boards, one of them renewed.
-  for (let k = 0, n = 34; k < n; k++) {
-    const x = mix(WEST + 0.1, OLD_EAST - 0.1, k / (n - 1));
-    f.put("timber", x, (BOARDS - 0.04 + roof(x)) / 2, 0.012, k === 21 ? 0.17 : 0.045, roof(x) - BOARDS + 0.02, 0.024, k === 21 ? 0xb58c62 : tones(GABLE, k));
-  }
-  for (const h of [A, B]) { glazing(f, h.a, h.b, h.y0, h.y1, { wood: 0x3a3d3f, depth: 0.28, bar: 0.05 }); surround(f, h, rim(h)); }
-  glazing(f, bay.a, bay.b, bay.y0, bay.y1, { wood: 0x33383c, bars: [-99.52], depth: 0.26, bar: 0.06 });
-  f.panel("plaster", lintel.a, lintel.b, lintel.y0, lintel.y1, CEMENT);
-
-  // Lower balcony on its squared beams, upper gallery on raking ones.
-  planking(f, -102.9, -97.84, LOW, 0.9, 0xb5a288, { boards: 5 });
-  for (const [k, x] of [-102.35, -100.55, -98.6].entries()) { f.put("timber", x, LOW - 0.16, 0.42, 0.2, 0.22, 0.84, tones(0xa88c6c, k)); f.put("timber", x, LOW - 0.36, 0.2, 0.2, 0.18, 0.4, tones(0x9a7f62, k + 4)); }
-  f.put("timber", -100.37, LOW - 0.1, 0.915, 5.06, 0.2, 0.03, 0xcdb89a);
-  const line = ROAD + 0.84;
-  barRail(place(-102.86, line, LOW), place(-97.9, line, LOW), 0x5f4a3b, { height: 0.92 });
-  barRail(place(-102.86, ROAD, LOW), place(-102.86, line, LOW), 0x5f4a3b, { height: 0.92 });
-  const END = -96.45, edge = ROAD + 0.63, start = -103.76;
-  planking(f, start, END, GALLERY, 0.7, OLD, { boards: 3, thick: 0.05 });
-  for (const [k, x] of [-102.6, -100.6, -98.3].entries()) beam("timber", f.point(x + 0.06, GALLERY - 0.17, -0.02), f.point(x - 0.05, GALLERY - 0.13, 0.8), 0.13, tones(0x8a6f56, k), false, 0.16);
-  barRail(place(-103.73, edge, GALLERY), place(END + 0.05, edge, GALLERY), 0x6e5644);
-  barRail(place(END + 0.05, edge, GALLERY), place(END + 0.05, ROAD, GALLERY), 0x6e5644);
-  for (const x of [-103.73, END + 0.05]) beam("timber", place(x, edge, GALLERY - 0.1), place(x, edge, oldRoof(inLane(x, edge)) - 0.2), 0.06, 0x66503f, true);
-
-  // Turret of the old privies, below the gallery.
-  const [a, b, z, top, ledge] = [-97.83, -96.57, -51.85, 75.6, 72.95], t = map.south(z), side = map.west(a), door = { a: ROAD + 0.12, b: z - 0.12, y0: LOW + 0.02, y1: 74.5, depth: 0.1, solid: true };
-  t.panel("aged", a, b, foot(z + 0.1), ledge, 0xa9a69c);
-  t.panel("aged", a, b, ledge, top, 0xcfc9bc, [{ a: -97.35, b: -97.13, y0: 74.5, y1: 74.87, depth: 0.15 }]);
-  glazing(t, -97.35, -97.13, 74.5, 74.87, { wood: 0x4a3b31, depth: 0.12, bar: 0.035 });
-  t.put("plaster", (a + b) / 2, ledge, 0.02, b - a + 0.08, 0.07, 0.06, CEMENT);
-  side.panel("aged", ROAD, z, () => ground(a, z) - 0.3, LOW - 0.05, 0xa9a69c);
-  side.panel("aged", ROAD, z, LOW - 0.05, top, 0xcfc9bc, [door]);
-  planks(side, door.a, door.b, door.y0, door.y1, -0.07, 0x7a5a45);
-  map.east(b).panel("aged", ROAD, z, () => ground(b, z) - 0.3, top, 0xc4beb1);
-  castSlab((x, w, y) => [x, y, w], [[a - 0.05, ROAD], [b + 0.05, ROAD], [b + 0.05, z + 0.05], [a - 0.05, z + 0.05]], () => top + 0.06, top, 0x9c9a94);
-}
-
-/** Small wing on the road under its lean-to of stone slabs; wall of the old house above it. */
+/** Small wing on the road: rendered front, schist facing on the terrace, roof of rough stone slabs; wall of the old house above it. */
 function annexe() {
-  const [a, b, z] = [OLD_EAST, -94.42, -52.7], f = map.south(z), roof = (x) => 76.86 - 0.37 * (x + 96.33), side = map.east(b);
-  f.panel("aged", a, b, foot(z + 0.1), (x) => roof(x) - 0.06, 0xc6bfae);
-  const small = [{ a: -56.2, b: -55.7, y0: 74.7, y1: 75.4, depth: 0.2 }, { a: -54.5, b: -54.0, y0: 74.7, y1: 75.4, depth: 0.2 }];
-  side.panel("stone", SOUTH_WALL, z, TERRACE - 0.1, roof(b) - 0.06, 0xb5ac9c, small);
-  for (const h of small) glazing(side, h.a, h.b, h.y0, h.y1, { wood: 0x6b4a38, depth: 0.17, bar: 0.045 });
-  roofing([[[[a, SOUTH_WALL], [b + 0.22, SOUTH_WALL], [b + 0.22, z + 0.2], [a, z + 0.2]], roof, "rock", 0x9a978d]], ([x, , w]) => [w * 0.5, x * 0.5], { fascia: 0x8a877e, timber: 0x7a5a45, overhang: false, gutters: false });
-  east(6.9).panel("timber", -2.16, 2.48, 76.6, () => oldRoof(6.9) - 0.08, GABLE);
-  f.put("paint", -95.68, ground(-95.68, z + 0.2) + 0.42, 0.14, 0.56, 0.9, 0.28, 0xb9b7ae);
-  f.put("paint", -95.68, ground(-95.68, z + 0.2) + 0.42, 0.284, 0.5, 0.82, 0.012, 0xaaa89f);
+  const f = map.south(FRONT), side = map.east(FACE), HEAD = 76.0, BASE = TERRACE - 0.12, roof = (x) => 77.1 - 0.48 * (x - OLD_EAST);
+  f.panel("aged", OLD_EAST - 0.05, FACE, foot(FRONT + 0.1), HEAD - 0.13, FRONT_COAT);
+  // Facing of slabs with broad reddish joints, cut round two small windows.
+  const windows = [[-54.5, -53.95], [-56.45, -55.9]].map(([a, b]) => ({ a, b, y0: 74.95, y1: 75.62, depth: 0.14, solid: true })), ends = [SOUTH_WALL, -56.45, -55.9, -54.5, -53.95, FRONT], frame = [[ends[0], BASE], [ends[5], BASE], [ends[5], HEAD - 0.13], [ends[0], HEAD - 0.13]];
+  const facing = { size: 0.46, joint: 0.055, tones: [0x7d858a, 0x8b9092, 0x707a82, 0x908e82, 0x7f888e].map((c) => color(c).multiplyScalar(2.3)), mortar: color(0x9c7a6a).multiplyScalar(1.7), material: "rock", seed: 4, frame, place: (z, h, y) => [FACE + h, y, z] };
+  for (let k = 1; k < ends.length; k++) {
+    const [a, b] = [ends[k - 1], ends[k]];
+    for (const [low, high] of k % 2 ? [[BASE, HEAD - 0.13]] : [[BASE, 74.95], [75.62, HEAD - 0.13]]) crazyPaving([[a, low], [b, low], [b, high], [a, high]], 0, facing);
+  }
+  for (const h of windows) {
+    const m = (h.a + h.b) / 2;
+    side.panel("plaster", h.a, h.b, h.y0, h.y1, 0xc3d6cd, [{ ...h, a: h.a + 0.045, b: h.b - 0.045, y0: h.y0 + 0.045, y1: h.y1 - 0.045 }]);
+    glazing(side, h.a + 0.045, h.b - 0.045, h.y0 + 0.045, h.y1 - 0.045, { wood: 0x59483c, depth: 0.12, bar: 0.04, pane: 0x8d9696 });
+    side.put("plaster", m, h.y0 - 0.012, 0.012, h.b - h.a + 0.05, 0.024, 0.05, 0xd9ddd6);
+  }
+  // Cast beam over both walls, old boards between it and the roof.
+  plank("plaster", [OLD_EAST - 0.05, HEAD - 0.065, FRONT - 0.05], [FACE + 0.05, HEAD - 0.065, FRONT - 0.05], 0.2, 0.13, CAST);
+  plank("plaster", [FACE - 0.05, HEAD - 0.065, FRONT - 0.14], [FACE - 0.05, HEAD - 0.065, SOUTH_WALL], 0.2, 0.13, CAST);
+  f.panel("paint", OLD_EAST, FACE + 0.1, HEAD, (x) => Math.max(HEAD, roof(x) - 0.1), 0x2a1f18, [], [OLD_EAST + (77.0 - HEAD) / 0.48]);
+  for (let k = 0; k < 4; k++) {
+    const y = HEAD + 0.13 + 0.255 * k, end = OLD_EAST + (77.0 - y) / 0.48;
+    if (end > OLD_EAST + 0.15) plank("timber", [OLD_EAST, y, FRONT + 0.025], [end, y, FRONT + 0.025], 0.04, 0.25, color([0x9a6a42, 0x7d5638, 0xa87848, 0x8a5c3a][k]).multiplyScalar(1.25));
+  }
+  // Roof: boards on dark joists, stone slabs, a thin board along the eave.
+  const EAVE = FACE + 0.29, [z0, z1] = [SOUTH_WALL + 0.02, FRONT + 0.2], timber = getBuildingContext().batches.timber;
+  for (const down of [false, true]) polygonSurface([[OLD_EAST, z0], [EAVE, z0], [EAVE, z1], [OLD_EAST, z1]], timber, color(0x6b5242), (x) => roof(x) - (down ? 0.05 : 0.02), down);
+  for (const z of [z0, z1]) plank("timber", [OLD_EAST, roof(OLD_EAST) - 0.035, z], [EAVE, roof(EAVE) - 0.035, z], 0.02, 0.05, 0x8d7a66);
+  plank("timber", [EAVE, roof(EAVE) - 0.04, z0], [EAVE, roof(EAVE) - 0.04, z1], 0.022, 0.07, 0xa89c88);
+  for (const [k, z] of [-53.1, -54.15, -55.2, -56.2, -57.0].entries()) plank("timber", [FACE - 0.7, roof(FACE - 0.7) - 0.115, z], [EAVE - 0.06, roof(EAVE - 0.06) - 0.115, z], 0.1, 0.12, tones(0x5e4130, k));
+  stoneSlabs([[EAVE + 0.03, roof(EAVE + 0.03) - 0.02, z0], [EAVE + 0.03, roof(EAVE + 0.03) - 0.02, z1 + 0.04], [OLD_EAST, roof(OLD_EAST) - 0.02, z1 + 0.04], [OLD_EAST, roof(OLD_EAST) - 0.02, z0]], 0x70767c, { seed: 2 });
+  beam("paint", [-95.0, 76.45, -55.75], [-95.0, 76.88, -55.75], 0.06, 0xb9a48c, true);
+  // White strip and old boards of the house above it.
+  const wall = map.east(OLD_EAST), top = (z) => oldRoof(laneOf(OLD_EAST, z)[0]) - 0.07, BOARDS = 77.8;
+  wall.panel("plaster", SOUTH_WALL, ROAD, 76.4, BOARDS, LIME);
+  wall.panel("timber", SOUTH_WALL, ROAD - 0.2, BOARDS, top, 0x3a2a20);
+  for (let k = 0, n = 19; k < n; k++) {
+    const a = mix(SOUTH_WALL + 0.02, ROAD - 0.32, k / n), w = (ROAD - 0.34 - SOUTH_WALL) / n, tone = tones([0x7a4a30, 0x5c3626, 0x8f6440, 0x6a4030, 0x4c3026][(k * 3) % 5], k);
+    planks(wall, a, a + w * (0.86 + 0.12 * ((k * 7) % 3) / 2), BOARDS - 0.03 * ((k * 5) % 3), top(a), 0.03 + 0.008 * (k % 3), tone, 1);
+  }
+  plank("timber", [OLD_EAST + 0.04, BOARDS - 0.06, SOUTH_WALL], [OLD_EAST + 0.04, BOARDS - 0.06, ROAD - 0.25], 0.08, 0.1, 0x4e392b);
+  // Meter cabinet on the road: base, door, sloping lid.
+  const [x, w, box] = [-95.7, 0.74, 0x9f9c8c], y = ground(x, -52.4), split = y + 0.44, high = y + 1.1;
+  f.put("paint", x, (y - 0.1 + split) / 2, 0.15, w, split - y + 0.1, 0.3, box);
+  f.put("paint", x, (split + high) / 2 + 0.006, 0.146, w - 0.012, high - split - 0.012, 0.292, box);
+  f.put("paint", x, high + 0.012, 0.16, w + 0.03, 0.026, 0.33, 0x96937f);
 }
 
+/** Terrace of the annexe, the stair climbing beside it, its landing and the walkway to the doors of the two houses. */
 function terrace() {
-  const [a, b, z] = [-94.42, GARDEN + 0.02, -52.76], OUT = -90.86, LAND = -56.55, f = map.south(z), axis = (b + OUT) / 2, start = [axis, -52.1], low = ground(...start);
-  f.panel("aged", a, b, foot(z + 0.1), TERRACE - 0.16, 0xbdb6a7);
-  map.east(b).panel("aged", SOUTH_WALL, z, (w) => ground(b + 0.1, w) - 0.3, TERRACE - 0.16, 0xbdb6a7);
-  castSlab((x, w, y) => [x, y, w], [[a, SOUTH_WALL], [b, SOUTH_WALL], [b, z + 0.06], [a, z + 0.06]], () => TERRACE, TERRACE - 0.17, 0xaeaca4);
-  castSlab((x, w, y) => [x, y, w], [[b, SOUTH_WALL], [OUT, SOUTH_WALL], [OUT, LAND], [b, LAND]], () => TERRACE, TERRACE - 0.17, 0xaeaca4);
-  const outer = map.east(OUT);
-  outer.panel("plaster", SOUTH_WALL, LAND, (w) => ground(OUT, w) - 0.3, TERRACE - 0.16, 0xa9a69d);
-  map.north(SOUTH_WALL).panel("plaster", b, OUT, (x) => ground(x, SOUTH_WALL - 0.1) - 0.3, TERRACE - 0.16, 0xa9a69d);
-  flight({ from: [axis, LAND, TERRACE], to: [...start, low], width: OUT - b, count: 19, base: (s) => ground(axis, LAND + s) - 0.3 }, 0xa9a69d, "plaster", "plaster");
-  meshRail(place(a + 0.04, z, TERRACE), place(b - 0.04, z, TERRACE), RUST);
-  meshRail(place(b - 0.04, z, TERRACE), place(b - 0.04, LAND, TERRACE), RUST);
-  meshRail(place(OUT - 0.05, start[1] - 0.12, low), place(OUT - 0.05, LAND, TERRACE), RUST);
-  meshRail(place(OUT - 0.05, LAND, TERRACE), place(OUT - 0.05, SOUTH_WALL + 0.05, TERRACE), RUST);
-  meshRail(place(OUT - 0.05, SOUTH_WALL + 0.05, TERRACE), place(GARDEN + 0.03, SOUTH_WALL + 0.05, TERRACE), RUST);
-}
-
-function gardenSide(board) {
-  const f = map.south(SOUTH_WALL), HONEY = 0xc8925c, BLUE = 0xa9bcc8;
-  const window = { a: -94.1, b: -93.2, y0: 76.25, y1: 77.5, depth: 0.2 }, door = { a: -93.3, b: -92.35, y0: TERRACE + 0.02, y1: 75.5, depth: 0.2, solid: true };
-  f.panel("plaster", -96.95, GARDEN, TERRACE - 0.2, (x) => lowRust(x, SOUTH_WALL) - 0.06, PALE, [window, door]);
-  glazing(f, window.a, window.b, window.y0, window.y1, { wood: HONEY, bars: [-93.65], depth: 0.16 });
-  openShutters(f.e, f.map(window.a), f.map(window.b), window.y0, window.y1, BLUE);
-  glazing(f, door.a, door.b, door.y0, door.y1, { wood: HONEY, bars: [], depth: 0.16, bar: 0.1 });
-  // Garden wall under the three slopes.
-  const e = map.east(GARDEN), [N, SPLIT, STEP] = [-71.95, -67.98, -61.6], FLOOR = 75.9, roof = (z) => (z < SPLIT ? greenRoof(GARDEN, z) : z < STEP ? rustRoof(GARDEN, z) : lowRust(GARDEN, z)) - 0.06;
-  const windows = [[-70.9, -69.9, 76.3, 77.6], [-66.7, -65.7, 76.3, 77.6], [-64.2, -63.2, 76.3, 77.6], [-70.9, -69.9, 73.2, 74.4], [-64.2, -63.2, 73.0, 74.2]].map(([a, b, y0, y1]) => ({ a, b, y0, y1, depth: 0.2 }));
-  const doors = [{ a: -60.4, b: -59.3, y0: FLOOR + 0.02, y1: 77.95, depth: 0.2, solid: true }, { a: -67.0, b: -66.0, y0: ground(GARDEN + 0.5, -66.5) + 0.02, y1: ground(GARDEN + 0.5, -66.5) + 2.1, depth: 0.2, solid: true }];
-  e.panel("plaster", N, SOUTH_WALL, (z) => ground(GARDEN + 0.1, z) - 0.3, roof, PALE, [...windows, ...doors], [SPLIT - 0.01, SPLIT + 0.01, STEP - 0.01, STEP + 0.01]);
-  for (const h of windows) { glazing(e, h.a, h.b, h.y0, h.y1, { wood: HONEY, bars: [(h.a + h.b) / 2], depth: 0.16 }); openShutters(e.e, ...[e.map(h.a), e.map(h.b)].sort((p, q) => p - q), h.y0, h.y1, BLUE); }
-  glazing(e, doors[0].a, doors[0].b, doors[0].y0, doors[0].y1, { wood: HONEY, bars: [(doors[0].a + doors[0].b) / 2], depth: 0.16 });
-  planks(e, doors[1].a, doors[1].b, doors[1].y0, doors[1].y1, -0.17, 0x9c6b46);
-  planking(e, STEP + 0.1, SOUTH_WALL - 0.08, FLOOR, 1.0, 0x9c5f48, { boards: 5, joists: [-61.3, -59.9, -58.7, -57.6] });
-  const out = GARDEN + 0.93, [z0, z1] = [STEP + 0.15, SOUTH_WALL - 0.13];
-  boardRail(board, place(GARDEN, z0, FLOOR), place(out, z0, FLOOR), 0x8f4f3c);
-  boardRail(board, place(out, z0, FLOOR), place(out, z1, FLOOR), 0x8f4f3c, { seed: 4 });
-  boardRail(board, place(out, z1, FLOOR), place(GARDEN, z1, FLOOR), 0x8f4f3c);
-  for (const z of [z0, z1]) beam("timber", place(out, z, FLOOR - 0.15), place(out, z, FLOOR + 1.02), 0.1, 0x6d3f30);
-  map.north(N).panel("plaster", -95.62, GARDEN, (x) => ground(x, N - 0.1) - 0.3, (x) => greenRoof(x, N) - 0.06, PALE);
+  const b = GARDEN - 0.03, NOTCH = -56.12, f = map.south(FRONT + 0.03), side = map.east(b), LAST = -66.3;
+  f.panel("aged", FACE - 0.2, b, foot(FRONT + 0.15), TERRACE - 0.16, WORN);
+  side.panel("aged", SOUTH_WALL, FRONT + 0.03, (z) => ground(b + 0.1, z) - 0.3, TERRACE - 0.16, WORN);
+  slab([[b + 0.05, SOUTH_WALL], [b + 0.05, FRONT + 0.1], [FACE - 0.28, FRONT + 0.1], [FACE - 0.28, SOUTH_WALL]], TERRACE, TERRACE - 0.16, CAST, 2);
+  // Flight: its soffit follows the steps, it rests on the ground at its foot.
+  const axis = (b + OUTER) / 2, START = -52.05, low = ground(axis, START), COUNT = 17, plaster = getBuildingContext().batches.plaster, tone = color(CAST), slope = (LANDING - low) / (NOTCH - START), under = (z) => LANDING + (z - NOTCH) * slope - 0.42, outline = (z0, z1) => [[b, z0], [OUTER, z0], [OUTER, z1], [b, z1]];
+  flight({ from: [axis, NOTCH, LANDING], to: [axis, START, low], width: OUTER - b, count: COUNT, base: (s) => Math.max(under(NOTCH + s), ground(axis, NOTCH + s) - 0.2) }, CAST, "plaster", "plaster");
+  polygonSurface(outline(NOTCH, -53.6), plaster, tone, (_x, z) => under(z), true);
+  // Landing, two steps, walkway: one cast slab in three levels.
+  const S1 = -57.05, S2 = -57.33;
+  slab([[OUTER, S1], [OUTER, NOTCH], [b, NOTCH], [b, S1]], LANDING, LANDING - 0.2, CAST, 1);
+  slab([[b, S1], [OUTER, S1], [OUTER, S2], [b, S2]], LANDING + 0.185, LANDING - 0.02, CAST, 2);
+  slab([[GARDEN, S2], [OUTER, S2], [OUTER, LAST], [GARDEN, LAST]], WALK, WALK - 0.15, CAST, 2);
+  polygonSurface(outline(NOTCH, S1), plaster, tone, () => LANDING - 0.2, true);
+  polygonSurface(outline(S1, S2 - 0.2), plaster, tone, (_x, z) => mix(LANDING - 0.2, WALK - 0.15, (S1 - z) / (S1 - S2 + 0.2)), true);
+  polygonSurface(outline(S2 - 0.2, LAST), plaster, tone, () => WALK - 0.15, true);
+  map.south(NOTCH).panel("plaster", b, OUTER, LANDING - 0.42, LANDING - 0.2, CAST);
+  // Half step from the landing to the terrace.
+  slab([[b, SOUTH_WALL + 0.02], [b, NOTCH], [b + 0.28, NOTCH], [b + 0.28, SOUTH_WALL + 0.02]].reverse(), LANDING + 0.15, LANDING, CAST, 3);
+  // Pier of rough stones, raking buttress, then solid cast blocks as far as the ground.
+  for (const [k, y] of [0, 1, 2, 3, 4, 5].entries()) { const h = (WALK - 0.15 - 70.7) / 6, put = map.east(OUTER - 0.02); put.put("masonry", -58.7 + 0.03 * ((k * 5) % 3 - 1), 70.7 + h * (y + 0.5), -0.16, 0.52 + 0.07 * ((k * 7) % 3), h, 0.34 + 0.05 * ((k * 3) % 2), tones(0x8f9496, k)); }
+  map.south(-61.85).panel("plaster", GARDEN, OUTER + 0.25, (x) => ground(x, -61.8) - 0.3, (x) => mix(WALK - 0.15, 71.3, (x - GARDEN) / 1.12), CAST);
+  map.north(-62.55).panel("plaster", GARDEN, OUTER + 0.25, (x) => ground(x, -62.6) - 0.3, (x) => mix(WALK - 0.15, 71.3, (x - GARDEN) / 1.12), CAST);
+  polygonSurface([[GARDEN, -61.85], [OUTER + 0.25, -61.85], [OUTER + 0.25, -62.55], [GARDEN, -62.55]], plaster, tone, (x) => mix(WALK - 0.15, 71.3, (x - GARDEN) / 1.12));
+  const step = (z0, z1, top) => { map.east(OUTER + 0.03).panel("aged", z1, z0, (z) => ground(OUTER, z) - 0.3, top - 0.1, WORN); map.south(z0).panel("aged", GARDEN, OUTER + 0.03, (x) => ground(x, z0) - 0.3, top - 0.1, WORN); slab([[GARDEN, z0], [OUTER + 0.05, z0], [OUTER + 0.05, z1], [GARDEN, z1]], top, top - 0.1, CAST, 3); };
+  step(LAST, -68.55, WALK);
+  step(-68.55, -71.9, 73.24);
+  // Rails: terrace, then stair, landing, steps and walkway.
+  const t = FRONT + 0.06, edge = b + 0.02, r = OUTER - 0.05, on = (z) => LANDING + (z - NOTCH) * slope;
+  meshRail([place(FACE - 0.18, t, TERRACE), place((FACE + edge) / 2 - 0.05, t, TERRACE), place(edge, t, TERRACE)], RUST);
+  meshRail([place(edge, t, TERRACE), place(edge, -54.55, TERRACE), place(edge, NOTCH, TERRACE)], RUST);
+  meshRail([place(r, -53.35, on(-53.35)), place(r, -54.75, on(-54.75)), place(r, NOTCH - 0.12, LANDING), place(r, S1, LANDING), place(r, S2 - 0.1, WALK), place(r, -59.45, WALK), place(r, -61.45, WALK), place(r, -63.45, WALK), place(r, -65.45, WALK)], RUST, { height: 1.0 });
 }
 
 /** Back of the white and pink houses, on the track. */
@@ -132,11 +117,7 @@ function trackSide() {
 }
 
 export function addSaletteRoad() {
-  const board = shapedBaluster();
-  roadFront();
   annexe();
   terrace();
-  gardenSide(board);
   trackSide();
-  board.dispose();
 }

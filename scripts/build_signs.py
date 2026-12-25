@@ -808,6 +808,21 @@ def _(pen):
     pen.text(0.13, 0.06, "1 km", "arialbold", 0.082, "#f0eadf")
 
 
+@board("noEntryRoad", 0.45, 0.45, 420)
+def _(pen):
+    pen.disc(0.225, 0.225, 0.224, "#f1f0ec")
+    pen.disc(0.225, 0.225, 0.216, "#b3242b")
+    pen.box(0.05, 0.188, 0.35, 0.074, "#f4f2ee")
+
+
+@board("saufDesserte", 0.5, 0.15, 620)
+def _(pen):
+    pen.box(0, 0, 0.5, 0.15, "#22262b", 0.018)
+    pen.box(0.006, 0.006, 0.488, 0.138, "#eceff0", 0.014)
+    for y, words in ((0.045, "SAUF DESSERTE"), (0.107, "LOCALE")):
+        pen.text(0.25, y, words, "road", 0.05, "#1d2126")
+
+
 @board("noEntry", 0.14, 0.14, 420)
 def _(pen):
     pen.disc(0.07, 0.07, 0.069, "#c0262d")

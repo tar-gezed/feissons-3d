@@ -87,6 +87,15 @@ describe("walls stand on the ground", () => {
     expect(groundWalls([{ key: "plaster", geometry: wall }, { key: "masonry", geometry: base }], () => 0).count).toBe(0);
   });
 
+  it("leaves the wall over a low doorway, its reveal going back from the edge itself", () => {
+    const wall = panels([0, 1.4, 1, 3, 0]), head = new T.BufferGeometry();
+    head.setAttribute("position", new T.Float32BufferAttribute([0, 1.4, 0, 1, 1.4, 0, 1, 1.4, -0.3, 0, 1.4, -0.3], 3));
+    head.setAttribute("normal", new T.Float32BufferAttribute([0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], 3));
+    head.setIndex([0, 1, 2, 0, 2, 3]);
+    expect(groundWalls([{ key: "stone", geometry: wall }], () => 0).count).toBe(1);
+    expect(groundWalls([{ key: "stone", geometry: panels([0, 1.4, 1, 3, 0]) }, { key: "plaster", geometry: head }], () => 0).count).toBe(0);
+  });
+
   it("leaves the storeys over a passage", () => {
     expect(groundWalls([{ key: "boards", geometry: panels([0, 2.7, 6, 5, 0]) }], () => 0).count).toBe(0);
   });

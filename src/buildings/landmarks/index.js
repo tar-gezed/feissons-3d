@@ -88,6 +88,8 @@ export { addBarnTerrace } from "./barnTerrace.js";
 export { addLongHouse } from "./longHouse.js";
 export { addOrangeHouse } from "./orangeHouse.js";
 export { addPicketGarden } from "./picketGarden.js";
+export { addSaletteCorner } from "./saletteCorner.js";
+export { addSaletteGarden } from "./saletteGarden.js";
 export { addSaletteLane } from "./saletteLane.js";
 export { addSaletteRoad } from "./saletteRoad.js";
 export { addSaletteRoofs } from "./saletteRoofs.js";

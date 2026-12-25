@@ -5,9 +5,9 @@ import { ground } from "../../world/grids.js";
 import { ENDS, LANE, laneAt as plan, laneOf } from "../../world/saletteRow.js";
 import { roofing } from "../houseKit.js";
 import { planSides } from "../planSides.js";
-import { beam, polygonSurface } from "../primitives.js";
+import { beam, plank, polygonSurface } from "../primitives.js";
 import { getBuildingContext } from "../context.js";
-import { roofStack, roofWindow } from "../roofFittings.js";
+import { roofStack, roofWindow, snowStops } from "../roofFittings.js";
 
 export const { south, north, east, west } = planSides(plan, { across: [-4, 13], along: [36, -4] });
 /** Garden side and road front, square to the map: x to the east, z to the south. */
@@ -28,7 +28,7 @@ export const greenRoof = (x, z) => 48.18 - 0.3991 * x + 0.069 * z;
 export const rustRoof = (x, z) => 45.741 - 0.4044 * x + 0.0439 * z;
 export const lowRust = (x, z) => 54.497 - 0.2751 * x + 0.0141 * z;
 /** Walls: road, east of the old house, garden side of the white house, south wall, east wall of the row. */
-export const ROAD = -52.8, OLD_EAST = -96.33, SOUTH_WALL = -57.4, GARDEN = -91.95, EAST = 10.35;
+export const ROAD = -53.0, OLD_EAST = -96.25, SOUTH_WALL = -57.12, GARDEN = -91.97, EAST = 10.35;
 export const TOP = 6.72, RISE = { cream: 5.9, back: 7.15 };
 
 const SHEETS = { old: 0x737c82, cream: 0xc6d0d2, back: 0x8f9da6, white: 0x9fadac, pink: 0x7f9db6, green: 0xabb9b2, shed: 0x7f949f };
@@ -41,12 +41,12 @@ function slopes() {
   // Seams run down each slope: first coordinate along the eave.
   const along = ([x, , z]) => { const [u, t] = laneOf(x, z); return [t * 0.28, u * 0.3]; }, onMap = ([x, , z]) => [z * 0.28, x * 0.3];
   const on = (f) => (x, z) => f(...laneOf(x, z)), rect = (u0, t0, u1, t1) => ring([u0, t0], [u1, t0], [u1, t1], [u0, t1]);
-  const wood = { fascia: 0x6d5546, timber: 0xa8755a, overhang: false };
+  const wood = { fascia: 0x6d5546, timber: 0xa8755a, overhang: false }, boards = { ...wood, timber: color(0xb4703c).multiplyScalar(1.5) };
   roofing([
     [ring([-1.5, eaves(-1.5)], [5.2, eaves(5.2)], [5.2, 6.6], [-1.5, 6.6]), on(oldRoof), "slate", SHEETS.old],
     [rect(-1.5, 6.6, 1.4, 7.5), on(oldRoof), "slate", SHEETS.old],
-    [ring([5.2, eaves(5.2)], [7.77, eaves(7.77)], [7.17, 1.2], [7.17, 6.6], [5.2, 6.6]), on(oldRoof), "slate", SHEETS.old],
-  ], along, wood);
+    [ring([5.2, eaves(5.2)], [7.77, eaves(7.77)], laneOf(-95.35, -56.4), [7.17, 1.45], [7.17, 6.6], [5.2, 6.6]), on(oldRoof), "slate", SHEETS.old],
+  ], along, boards);
   roofing([
     [rect(-2, 11.45, 1.4, 12.1), on(creamRoof), "slate", SHEETS.cream],
     [rect(-2, 12.1, 6.05, 16.35), on(creamRoof), "slate", SHEETS.cream],
@@ -83,8 +83,8 @@ function trims() {
   cap(RIDGE.pink, pinkRoof, LINE + 0.02, 33.04, 0x6d8aa2);
   for (const [f, r, a, b, t] of [[whiteRoof, RIDGE.white, -1.35, 11.85, 16.35], [pinkRoof, RIDGE.pink, -0.7, 11.85, 33.05]]) { verge(f, a, r, t); verge(f, r, b, t); }
   verge(creamRoof, 1.4, 7.3, 6.6);
-  for (const [a, b] of [[-1.5, RIDGE.old], [RIDGE.old, 7.77]]) {
-    beam("timber", at(a, eaves(a) - 0.014, oldRoof(a) - 0.1), at(b, eaves(b) - 0.014, oldRoof(b) - 0.1), 0.035, 0x9a7355, false, 0.17);
+  for (const [k, [a, b]] of [[-1.5, RIDGE.old], [RIDGE.old, 7.77]].entries()) {
+    beam("timber", at(a, eaves(a) - 0.014, oldRoof(a) - 0.1), at(b, eaves(b) - 0.014, oldRoof(b) - 0.1), 0.035, k ? 0xb98452 : 0x8a5f45, false, 0.17);
   }
   beam("paint", [-90.94, lowRust(-90.94, -56.38) - 0.05, -56.385], [-96.55, lowRust(-96.55, -56.38) - 0.05, -56.385], 0.028, 0x8d8a84, false, 0.13);
 }
@@ -135,22 +135,28 @@ function fittings() {
   pipe([at(-1.5, 7.45, oldRoof(-1.5) - 0.12), at(LANE - 0.07, 7.62, 78.0), at(LANE - 0.07, 7.62, foot(-0.1, 7.6))]);
   pipe([at(-1.3, LINE, whiteRoof(-1.25) - 0.12), at(LANE - 0.08, LINE, 81.2), at(LANE - 0.08, LINE, foot(-0.1, LINE))], 0.05);
   pipe([[-91.4, greenRoof(-91.44, -72.9) - 0.12, -72.9], [-92.35, 79.0, -72.3], [-92.35, ground(-92.3, -72.3), -72.3]]);
-  pipe([[-90.9, lowRust(-90.9, -56.5) - 0.12, -56.6], [GARDEN + 0.08, 78.2, SOUTH_WALL - 0.12], [GARDEN + 0.08, 73.5, SOUTH_WALL - 0.12]]);
+  pipe([[-90.9, lowRust(-90.9, -56.5) - 0.12, -56.6], [GARDEN + 0.08, 78.2, SOUTH_WALL - 0.2], [GARDEN + 0.08, 71, SOUTH_WALL - 0.2]]);
+  half([-95.29, 79.9, -51.75], [-95.29, 79.9, -56.35]);
+  snowStops((z, x, y) => [x, y, z], (x, z) => oldRoof(laneOf(x, z)[0]), -98, [-56.2, -51.9], [-95.5], 0.55);
 }
 
 /** Purlins, rafters and boards seen from below, on the lane and over the road. */
 function carpentry() {
   const rafter = (f, u0, u1, t, drop, shade, k) => beam("timber", at(u0, t, f(u0) - drop), at(u1, t, f(u1) - drop), 0.09, tones(shade, k), false, 0.12);
-  for (const [f, u0, u1, t0, t1, shade] of [[oldRoof, -1.44, LANE, -1.0, 7.3, 0xb08058], [creamRoof, -1.94, LANE, 12.6, 16.2, 0x86604c], [whiteRoof, -1.28, LANE, 16.7, 21.7, 0xa88468], [pinkRoof, -0.66, 0.5, 22.3, 32.7, 0x7d5a46]]) {
+  for (const [f, u0, u1, t0, t1, shade] of [[oldRoof, -1.44, LANE, -1.0, 7.3, color(0xa87448).multiplyScalar(1.25)], [creamRoof, -1.94, LANE, 12.6, 16.2, 0x86604c], [whiteRoof, -1.28, LANE, 16.7, 21.7, 0xa88468], [pinkRoof, -0.66, 0.5, 22.3, 32.7, 0x7d5a46]]) {
     const n = Math.round((t1 - t0) / 0.62);
     for (let k = 0; k <= n; k++) { const t = mix(t0, t1, k / n), a = f === pinkRoof ? mix(-1.15, u0, (t - LINE) / 11) : u0; rafter(f, a, u1, t, 0.19, shade, k); }
   }
-  // Purlins of the old house, running out over its road front, on raking struts.
-  for (const [k, u] of [-0.9, 1.1, 3.1, 5.2, 7.1].entries()) {
-    const y = oldRoof(u) - 0.27, wall = laneOf(-103.47 + 0.9898 * u, ROAD)[1], edge = eaves(u);
-    beam("timber", at(u, wall + 0.2, y), at(u, edge + 0.08, y), 0.19, tones(0xa87c58, k), true);
-    if (k % 2 === 0) beam("timber", at(u, wall + 0.02, y - 0.95), at(u, edge + 0.45, y - 0.12), 0.1, tones(0xa87c58, k + 9), false, 0.13);
+  // Old squared purlins of the corner house, running out over the road, two of them at the ridge; paler new ones at the east end. Rafters between them.
+  const OLD = color(0x9a6a40).multiplyScalar(1.3), NEW = color(0xc09040).multiplyScalar(1.3), purlins = [[0.56, 0.24, OLD], [1.92, 0.24, OLD], [3.39, 0.24, OLD], [4.86, 0.22, OLD], [5.3, 0.2, OLD], [6.02, 0.24, OLD], [6.95, 0.15, NEW]];
+  for (const [k, [u, size, shade]] of purlins.entries()) {
+    const y = oldRoof(u) - 0.13 - size / 2, wall = laneOf(-103.47 + 0.9898 * u, ROAD)[1], edge = eaves(u);
+    plank("timber", at(u, wall + 0.2, y), at(u, edge + 0.1, y), size, size * 1.05, tones(shade, k));
   }
+  for (const d of [0.12, 0.62]) for (const [a, b] of [[-1.42, RIDGE.old], [RIDGE.old, 7.7]]) beam("timber", at(a, eaves(a) + d, oldRoof(a) - 0.085), at(b, eaves(b) + d, oldRoof(b) - 0.085), 0.09, tones(OLD, a + d), false, 0.09);
+  // On the lane, heavy beams out of the cladding carry an old log under the rafters.
+  for (const [k, t] of [-0.65, 3.65, 6.95].entries()) plank("timber", at(LANE, t, 78.36), at(-0.98, t, 78.36), 0.27, 0.25, tones(OLD, k));
+  beam("timber", at(-0.68, -1.75, 78.575), at(-0.68, 7.35, 78.575), 0.1, tones(OLD, 2), true);
   // Soffit of the north verge: purlin ends of the pink block.
   for (const [k, u] of [0.36, 2.9, 5.16, 8.0, 10.1].entries()) beam("timber", at(u, ENDS.north, pinkRoof(u) - 0.26), at(u, 33.02, pinkRoof(u) - 0.26), 0.17, tones(0x6a4c3a, k), false, 0.2);
 }
