@@ -766,8 +766,9 @@ const surfaceBounce = roughGlint + `
 reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
 #endif` + shadeLight;
 // Roof sheets send back the sky they are turned to: pale blue from the air, whatever their tint (111 roofs of DJI_0118),
-// nothing from the street, where they mirror the dark slopes across the valley.
-const skySheen = (share) => `
+// nothing from the street, where they mirror the dark slopes across the valley. `mixed`: the light profiles draw tiles and
+// sheets with one material, and the dark tints there are tiles, which send back little of it.
+const skySheen = (share, mixed = false) => `
 {
   vec3 kN=inverseTransformDirection(normalize(vNormal),viewMatrix),kV=normalize(vWorld-cameraPosition);
   if(kN.y<0.)kN=-kN;
@@ -776,7 +777,7 @@ const skySheen = (share) => `
   kSky*=vColor.a;
   #endif
   #ifdef USE_COLOR
-  kSky*=1.-smoothstep(.02,.12,vColor.r-vColor.b);
+  kSky*=1.-smoothstep(.02,.12,vColor.r-vColor.b);${mixed ? "\n  kSky*=mix(.15,1.,smoothstep(.09,.30,vColor.g));" : ""}
   #endif
   kSky*=${share.toFixed(2)};
   reflectedLight.directDiffuse*=1.-.55*kSky;
@@ -803,7 +804,7 @@ function surfaceDetail(kind) {
   if (!quality.groundLayers) {
     if (kind === "plaster") return plainRender;
     const sheet = kind === "zinc" || kind === "slate";
-    return { key: sheet ? "plain sheet" : "plain surface", lightsEnd: plainUnderside + (sheet ? skySheen(1) : "") };
+    return { key: sheet ? "plain sheet" : "plain surface", lightsEnd: plainUnderside + (sheet ? skySheen(1, true) : "") };
   }
   return {
     key: `surface detail ${kind}`,
