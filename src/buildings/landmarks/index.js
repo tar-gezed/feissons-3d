@@ -41,6 +41,7 @@ export { addBlockBarn } from "./blockBarn.js";
 export { addLaneFountain } from "./laneFountain.js";
 export { addRoadFountain } from "./roadFountain.js";
 export { addVirageChalet } from "./virageChalet.js";
+export { addBoulderChalet } from "./boulderChalet.js";
 export { addPeachChalet } from "./peachChalet.js";
 export { addVirageBasin } from "./virageBasin.js";
 export { addStepChalet } from "./stepChalet.js";

@@ -29,12 +29,12 @@ export function skyward(corners) {
   return (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0 ? corners.slice().reverse() : corners;
 }
 
-/** Rows of folded steel stops that hold the snow, every other row shifted by half a step. `at(u, v, y)`: point, `slope(v, u)`: roof, `lines`: their places from eave to eave. */
-export function snowStops(at, slope, ridge, [from, to], lines) {
+/** Rows of folded steel stops that hold the snow, every other row shifted by half a `pitch`. `at(u, v, y)`: point, `slope(v, u)`: roof, `lines`: their places from eave to eave. */
+export function snowStops(at, slope, ridge, [from, to], lines, pitch = 0.524) {
   const { batches } = getBuildingContext(), shade = color(0x3f494e);
   for (const [k, line] of lines.entries()) {
     const front = line + (line < ridge ? -0.05 : 0.05);
-    for (let a = from + (k % 2) * 0.262; a < to; a += 0.524) {
+    for (let a = from + ((k % 2) * pitch) / 2; a < to; a += pitch) {
       const list = [at(a, line, slope(line, a) + 0.012), at(a + 0.25, line, slope(line, a) + 0.012), at(a + 0.25, front, slope(front, a) + 0.075), at(a, front, slope(front, a) + 0.075)];
       const back = [at(a, front, slope(front, a) + 0.012), at(a + 0.25, front, slope(front, a) + 0.012), list[2], list[3]];
       batches.paint.quad(...skyward(list), shade);

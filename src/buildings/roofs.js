@@ -66,7 +66,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216586923: 0x6c7777, // 152: grey sheet (drawn brown)
   BATIMENT0000000216586904: 0xc9cbcd, // 172: light grey sheet
   BATIMENT0000000216583918: 0x94a8b0, // 133: light blue-grey sheet
-  BATIMENT0000002331805700: 0x667073, // 156: dark grey sheet
   // Fourth batch, from the sheets of buildings 91-120.
   BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
   BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
@@ -76,7 +75,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
   BATIMENT0000000216583879: 0x828c8d, // 37: tint 606669 (street), PCRS 828c8d, dv +0.14
   BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
-  BATIMENT0000000334738770: 0x697579, // 72: tint 4d5358 (street), PCRS 697579, dv +0.13
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
   BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
   BATIMENT0000000216586926: 0xbcc2ca, // 22: east slope of new pale sheets, PCRS b9bfcb

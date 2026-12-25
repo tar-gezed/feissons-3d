@@ -108,6 +108,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583934"){landmarks.addLaneFountain();continue;}
     if(fid==="BATIMENT0000000216583868"){landmarks.addVirageChalet();continue;}
     if(fid==="BATIMENT0000000216583866"){landmarks.addPeachChalet();continue;}
+    if(fid==="BATIMENT0000000334738770"){landmarks.addBoulderChalet();continue;}
+    if(fid==="BATIMENT0000002331805700")continue; // open shed of the same yard
     if(fid==="BATIMENT0000000216583865"||fid==="BATIMENT0000000216583867")continue; // parts of the same house
     if(fid==="BATIMENT0000000216583933"){landmarks.addVillardWoodShed(resolved);continue;}
     if(fid==="BATIMENT0000000216583912"){landmarks.addVillardTrackShelter(resolved);continue;}

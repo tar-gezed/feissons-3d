@@ -9,7 +9,7 @@ import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 76, 114, 115, 116, 120, 121, 125, 127, 133, 136, 141, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 76, 114, 115, 116, 120, 121, 125, 127, 133, 136, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -902,18 +902,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       [-3.65,ground(-3.65,50.19)+.83,50.19],.042,0x454b48);
     chimney(3.69,48.81,roofTop-.14,0xc6b9a4);
     box("iron",1.10,roofTop+.13,52.23,.105,.73,.105,0,0xaeb4b2);
-    break;
-  }
-  case 72: {
-    const { face, window, door } = _h;
-    // 2OGQcn / hBUe91 (2024, from the road above): white ground storey with a door and two windows,
-    // larch board storey with two windows on the uphill (north) front; small windows on the west side.
-    const north=face(.19,-.98),west=face(-.98,-.2),wood=0x6f4f36;
-    door(north,.62,ground(...north.at(north.len*.62,0,.4).filter((_,i)=>i!==1))+.05,.9,2.0,0x8a6646);
-    window(north,.3,54.2,.8,.95,wood);
-    for(const f of [.3,.72])window(north,f,56.5,.75,.95,wood);
-    for(const f of [.25,.6,.85])window(west,f,f<.5?53.6:52.4,.6,.75,wood);
-    window(west,.5,56.2,.7,.8,wood);
     break;
   }
   case 38:

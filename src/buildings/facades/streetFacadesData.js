@@ -79,7 +79,6 @@ export const streetFacades = {
     // sun (tD2nWTwU shows its shaded strips). Dark boards on the west wall (l5l04WEE, cBqVvCkF, Oct. 2024) and on the school side, above the porch (n21lfl, LqfyHsav).
     boarded:e=>e.normal[0]<-.8?(e.len>7?[1.36,5.36,56.28]:[0,0,99]):e.normal[0]>.8?(e.len>6?[0,5.55,57.04]:[0,0,99]):null,
     split:e=>e.normal[1]>.59?61.42:66},
-  BATIMENT0000000334738770:{number:72, wall:0xeeede8, stone:0xb9b4a8, wood:0xb27c4b, split:54.9, roof:0x4d5358, overhang:.8, plainRoof:true},
   BATIMENT0000000216583889:{number:63,wall:0xb4a391,stone:0xaaa18e,wood:0x7a5445,
     split:46.62,masonry:()=>true,roofType:"zinc",roof:0x929595,plainRoof:true},
   BATIMENT0000000216583925:{number:10,wall:0xb5aa94,stone:0xa79f8b,wood:0x857869,
