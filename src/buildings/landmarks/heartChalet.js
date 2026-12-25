@@ -35,7 +35,7 @@ const heartBoards = [sawn(HOLES, HEARTS), sawn(HEARTS, HOLES)];
 const scallops = sawnBoard(new T.Shape([[-0.5, 0.5], ...[0, 1, 2].flatMap((k) => Array.from({ length: 6 }, (_, i) => [-0.5 + (k + i / 6) / 3, 0.1 - 0.6 * Math.sin((Math.PI * i) / 6)])), [0.5, 0.1], [0.5, 0.5]].map(([x, y]) => new T.Vector2(x, y))));
 
 /** Runs `change(batch, i)` on every vertex that `draw` adds to the woodwork, upright faces included: they are kept apart. */
-function reshape(draw, change) {
+export function reshape(draw, change) {
   const { timber } = getBuildingContext().batches, parts = [timber, timber.wall].filter(Boolean), first = parts.map((batch) => batch.n);
   draw();
   parts.forEach((batch, k) => { for (let i = first[k]; i < batch.n; i++) change(batch, i); });

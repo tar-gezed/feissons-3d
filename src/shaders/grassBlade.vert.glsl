@@ -47,7 +47,8 @@
     * mix(.10, 1., smoothstep(14., 17., distance(xz, vec2(248.5, 33.5))))
     * mix(.22, 1., smoothstep(10., 15., distance(xz, vec2(-26., -23.))))
     * mix(.30, 1., smoothstep(6., 9., distance(xz, vec2(14.8, 7.5))))
-    * mix(.20, 1., smoothstep(9., 12., distance(xz, vec2(122., 131.5))));
+    * mix(.20, 1., smoothstep(9., 12., distance(xz, vec2(122., 131.5))))
+    * mix(.30, 1., smoothstep(17., 21., distance(xz, vec2(133., 152.))));
   float verge = smoothstep(.97, .74, textureLod(uGrassAlbedo, uv, 3.6).a) * away;
   float height = GRASS_HEIGHT * mix(mix(.17, .80, h0 * h0), mix(.24, .86, h0), verge) * (gathered ? mix(.70, 1.35, tuftLook.x) : .85);
   height = mix(mix(.045, .085, h0), height, away) * mix(.62, 1.32, clump.x) * mix(.75, 1., amount) * grown;

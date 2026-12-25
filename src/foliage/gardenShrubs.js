@@ -12,7 +12,7 @@ export const SHRUBS = [
   [-101.6, 67.7, 1.1, 2, AUTUMN], // between the lane and its wall, farm 126
   [63.4, -48.3, 1.35, 2.3, PLUM], [65.6, -49.6, 1.2, 1.9, PLUM], [62.2, -50.4, 0.9, 1.7, RED], [85.5, -55, 0.9, 2.1, PLUM], [72.6, -61.6, 0.6, 1.7, GOLD], [79.4, -58.4, 0.5, 1.4, BOXY], // garden of chalet 73
   // Chalet 74: red dogwood of the lawn, clipped cone and burgundy shrub before the wall of its valley garden (oqpeEL, UlsyIO).
-  [122.87, 128.3, 0.34, 1.05, RED], [142.6, 138.4, 0.36, 1.15, BOXY], [141.3, 138.9, 0.45, 0.8, BURGUNDY],
+  [122.87, 128.3, 0.34, 1.05, RED], [141.05, 137.9, 0.4, 1.2, BOXY], [140.4, 137.4, 0.85, 2.1, BURGUNDY],
   // House 130 at Le Villard: clipped cone before the barn (7DNfy9, fabnS8).
   [-47.85, 247.25, 0.46, 1.6, BOXY],
   // House 134 on the lane above the garden of 128 (R4YwA-, J7e8LR, 8oNLYp, iupHTK, PCRS): yews and laurels of the west bank, climbing rose at the corner, hedge along the garage.
