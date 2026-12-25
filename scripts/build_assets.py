@@ -857,7 +857,6 @@ def build_metadata_json(
         "roofProfiles": geo["roofProfiles"],
         "lowCanopy": geo["lowCanopy"],
         "toponyms": geo["toponyms"],
-        "villardComplex": geo["villardComplex"],
         "josephBarn": geo["josephBarn"],
         "farm101": geo["farm101"],
         "surveyedVacantFootprints": geo["surveyedVacantFootprints"],

@@ -2,7 +2,6 @@ import { color, mix, seedRandom } from "../../core/utils.js";
 import { archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, segment, windowFrame } from "../primitives.js";
 import { planesHeightAt } from "../roofs.js";
 import { addJosephGarden } from "./josephSurroundings.js";
-import { addBarnYard } from "./barnYard.js";
 import { addBendCorner } from "./bendCorner.js";
 import { addCouventGarden } from "./couventGarden.js";
 import { addTunnelYard } from "./tunnelYard.js";
@@ -292,7 +291,6 @@ export function addJosephBarn(ctx = null) {
   }
   addJosephGarden();
   addKitchenGardens();
-  addBarnYard();
   addCouventGarden();
   addTunnelYard();
   addBendCorner();

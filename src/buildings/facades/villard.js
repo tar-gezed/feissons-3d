@@ -18,7 +18,7 @@ import { addLogShelters } from "../landmarks/logShelters.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, createFacadeHelpers } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 82, 88, 111, 117, 130, 132, 135, 155, 159]);
+const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 88, 111, 117, 130, 132, 135, 155, 159]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -182,75 +182,6 @@ export function buildVillardFacade(model, _site, _ctx) {
   case 11:
     addLaneChalet();
     break;
-  case 82: {
-    const { window, door } = _h;
-    const field=segment([90.4,179.9],[69.1,166.3],1);
-    const road=segment([76.4,148.7],[107.9,170.0],-1),y=32.21;
-    beam("zinc",road.at(0,y-.13,-.18),road.at(road.len,y+.04,-.18),.075,0x63747b,true);
-    for(const d of [3.25,6.45,9.30]){
-      const onRoof=u=>road.at(u,y+.433*d+.0050*u+.085,d);
-      beam("iron",onRoof(.66),onRoof(road.len-.58),.03,0x8a9496);
-      for(let u=1.3;u<road.len-1;u+=1.42){
-        beam("iron",onRoof(u),road.at(u,y+.433*d+.0050*u-.055,d-.35),.028,0x646c6b);
-      }
-    }
-    for(const [x,z,h] of [[79.65,156.86,34.30],[89.52,163.48,34.41]]){
-      box("plaster",x,h+.28,z,.36,.76,.48,.59,0xc8c4b6);
-      box("zinc",x,h+.704,z,.47,.086,.57,.59,0x747b78);
-    }
-    const fascia=segment([99.6,191.7],[88.3,184.2],1);
-    const trim=segment([109.1,176.7],[99.6,191.7],1);
-    for(const e of [fascia,trim]){
-      const eave=e===trim?29.54:29.36;
-      beam("timber",e.at(.12,eave-.13,.07),e.at(e.len-.10,eave-.14,.07),.17,0x84624d);
-      // c1SbMO: the posts at both ends of the cellar stand on its slab.
-      const spots=e===fascia?[.42,5.65,9.4,13.2]:[0,1,2,3,4].map(j=>mix(.25,e.len-.29,j/5));
-      for(const [j,u] of spots.entries()){
-        const p=e.at(u,0,-.13),foot=e===fascia&&u<6?26.1:ground(p[0],p[2])+.06;
-        if(foot<26.1)fixtureBox(e,"stone",u,foot-.07,-.13,.32,.23,.30,0xa9a291);
-        beam("timber",e.at(u,foot,-.13),e.at(u,eave-.11,-.13),.24,0x88604a);
-        if(j<spots.length-1||e===trim)beam("timber",e.at(u,eave-.76,-.13),e.at(u+.65,eave-.18,-.13),.098,0x846449);
-      }
-    }
-    const corner=[99.58,191.69], baseY=ground(...corner);
-    const bend=[99.42,28.82,191.77],wall=[99.19,28.59,191.63];
-    beam("zinc",[99.66,29.40,191.80],bend,.055,0x798987,true);
-    beam("zinc",bend,wall,.055,0x798987,true);
-    beam("zinc",wall,[wall[0],baseY+.13,wall[2]],.055,0x778780,true);
-    // Under the east canopy (c1SbMO, 2024): white render with a row of stable windows, two doors and
-    // a white end wall; boards only above the canopy.
-    const back=segment([106.0,173.60],[92.0,181.45],1);
-    facadePanel(back,"plaster",0,back.len,25.01,25.22,28.6,28.6,color(0xe6e2d8));
-    facadePanel(back,"timber",0,.65,28.6,28.6,31.52,31.65,color(0x82604d));
-    facadePanel(back,"timber",.65,back.len,28.6,28.6,32.32,31.9,color(0x82604d));
-    door(back,.34,25.28,2.33,2.96,0x736455);
-    door(back,.12,25.28,.95,2.05,0x7a6a58);
-    for(const f of [.47,.58,.69,.80,.91])window(back,f,26.9,.78,.7,0x6d6a62);
-    for(const f of [.21,.42,.63,.82]){
-      const u=f*field.len;
-      fixtureBox(field,"stone",u,27.48,.053,.24,2.42,.117,0xb7b1a1);
-    }
-    // pnulw5 / spsYL- (2024): the white panel runs down to the concrete base, which carries a row of
-    // small stable windows; one door at the west end.
-    // 82:0 (Oct. 2024): dark brown boards, red-brown under the eaves.
-    for(const [a,b,seed] of [[.004,.218,3],[.392,.996,11]])boardWall(field,field.len*a,field.len*b,()=>28.25,()=>33.72,0x6f4735,{width:.23,depth:.045,seed,spread:.55,back:0x2a1d17});
-    facadePanel(field,"plaster",field.len*.22,field.len*.39,28.15,28.15,33.68,33.68,color(0xd9d8d3),.036);
-    for(let k=0;k<11;k++){
-      const f=.07+k*.083,[x,,z]=field.at(field.len*f,0,.17);
-      window(field,f,Math.max(ground(x,z)+.75,26.75),.62,.48,0x6d6a62);
-    }
-    {
-      const [x,,z]=field.at(field.len*.95,0,.17);
-      door(field,.95,ground(x,z)+.07,1.1,1.95,0x8a7663);
-    }
-    const store=segment([103.5,178.1],[101.86,181.19],1);
-    const [sx,,sz]=store.at(store.len*.51,0),floor=ground(sx,sz);
-    for(let row=0;row<5;row++)for(let j=0;j<14;j++){
-      const u=.17+j*.141+(row%2)*.054,h=floor+.12+row*.149;
-      beam("timber",store.at(u,h,-.48),store.at(u,h,.079),.121+(j%4)*.019,0x8c6c50,true);
-    }
-    break;
-  }
   case 155:
     addLogShelters();
     break;

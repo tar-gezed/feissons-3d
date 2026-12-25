@@ -137,6 +137,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583835"){landmarks.addRustRoofFarm();continue;}
     if(fid==="BATIMENT0000002331805702"){landmarks.addHeartChalet();continue;}
     if(fid==="BATIMENT0000002331805688"){landmarks.addBlockHouse();continue;}
+    if(fid==="BATIMENT0000000129537808"){landmarks.addLongFarm();continue;}
     if(fid==="BATIMENT0000000216583898"){landmarks.addBarnLeanTo();continue;}
     if(fid==="BATIMENT0000000334738925"){landmarks.addBasinHouse();landmarks.addBasinTerraces();continue;}
     if(fid==="BATIMENT0000000216586896"){landmarks.addStoneGarden();continue;}
@@ -167,7 +168,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000012689856"){landmarks.addPlankGarage();continue;}
     if(fid==="BATIMENT0000000216583854")continue; // 119, balcony of the same farm
     if(fid==="BATIMENT0000000334738873"){landmarks.addLowerVillardChalet(resolved);continue;}
-    if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.villardComplex.id||fid===geo.josephBarn.id||fid===geo.farm101.id||civicParts.has(fid)||coveredBasins.has(fid))continue;
+    if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.josephBarn.id||fid===geo.farm101.id||civicParts.has(fid)||coveredBasins.has(fid))continue;
     const scan=geo.roofScans[fid];
     const reconstructed=scan?.streetModel?null:geo.reconstructedRoofs[fid];
     const detailedScan=scan;

@@ -452,7 +452,6 @@ async function init() {
       () => landmarks.addMainRoadEdges(buildingCtx),
       () => landmarks.addFixtures(sites, buildingCtx),
       () => landmarks.addSurveyHouse(buildingCtx),
-      () => landmarks.addVillardComplex(buildingCtx),
       () => landmarks.addJosephBarn(buildingCtx),
       () => landmarks.addFarmAboveVillard(buildingCtx),
     ]) {
