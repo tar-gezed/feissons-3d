@@ -42,7 +42,6 @@ export const pcrsRoofTint = {
   // Clay tiles: greyer when covered with lichen.
   BATIMENT0000000216583876: 0xbc7d5e, // 36
   BATIMENT0000000216583883: 0x9d7763, // 38
-  BATIMENT0000000216586915: 0xd2926f, // 96
   BATIMENT0000000216583893: 0x545b61, // 76
   BATIMENT0000002489935190: 0xa89e92, // 107: weathered silver with rust patches, PCRS
   BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
@@ -87,7 +86,6 @@ export const pcrsRoofMaterial = {
   // Rows of tiles parallel to the ridge on the PCRS, on roofs drawn as folded sheet.
   BATIMENT0000000216583876: "tiles", // 36
   BATIMENT0000000216583883: "tiles", // 38
-  BATIMENT0000000216586915: "tiles", // 96
   BATIMENT0000000216583893: "tiles", // 76
   BATIMENT0000000216583913: "tiles", // 65
   BATIMENT0000000216583914: "tiles", // 132

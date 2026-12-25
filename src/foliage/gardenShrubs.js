@@ -144,6 +144,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-67.6, -68.5, -1, 0, 0], // ash in the shed of house 96: see GARDEN_TREES
   [143.5, 92.1, 6, 0.5, 0.8, 4.8], [148.8, 96.8, -1, 0, 0], // chalet 164: old apple tree in its ring of stones
   // Chalet 72: old apple trees of its drive and of the orchard to the west; a parasol, a felled tree and the last bushes of a meadow mown since then.
   [125.8, 68.8, 6, 0.5, 0.8, 5.2], [75.4, 69.4, 6, 0.5, 0.8, 7], [81.2, 68.2, 6, 0.55, 0.75, 5.6], [79.4, 81.4, 6, 0.5, 0.8, 7], [92.6, 82.6, 6, 0.5, 0.85, 6], [78.6, 60.6, 6, 0.5, 0.8, 7.5], [83.4, 38.6, 6, 0.5, 0.8, 7],
@@ -242,6 +243,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-67.3, -72.2, 6.2, 3.2, 0.8, 0.7, 3], // ash behind the shed of house 96
   [-80.13, -78.28, 6.6, 6.4, 0.45, 0.8, 6], // old apple tree before the pale chalet (photographs of December 2026)
   [148.6, 94.7, 3.3, 2.6, 0.85, 0.85, 3], [147.4, 95.3, 2.6, 1.8, 0.85, 0.8, 3], // bare shoots round the hearth of chalet 164
   // Old apple and plum trees round house 71 (photographs of December 2026, PCRS), ash beside the lane.

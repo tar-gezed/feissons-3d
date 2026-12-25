@@ -109,3 +109,4 @@ export { addParishRoom } from "./parishRoom.js";
 export { addStreetBarn } from "./streetBarn.js";
 export { addSalette } from "./salette.js";
 export { addBarnLeanTo } from "./boardedValley.js";
+export { addTrunkFountainHouse } from "./trunkFountainHouse.js";
