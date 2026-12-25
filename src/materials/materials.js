@@ -332,7 +332,7 @@ diffuseColor.rgb*=mix(.62,.97,rAbove)*(.82+.30*sTone.g)*mix(vec3(1.),vec3(.88,.8
 // Seen from the air the steel is a neutral grey as light as a worn road (PCRS and DJI_0114, 111 roofs), the old
 // sheets are plain rust.
 float rRust=smoothstep(.04,.14,vColor.r-vColor.b);
-diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.045,1.,1.01),vec3(1.06,.82,.70),rRust),rAbove);
+diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.045,1.,1.01),vec3(1.40,1.02,.86),rRust),rAbove);
 #endif
 float rFlat=length(sN.xz);
 // The seams drawn below follow the slope; those of the photographed map follow its coordinates, which made a
@@ -383,7 +383,7 @@ if(rLaid){
 // widths, each its own grey.
 const roofTiles = (mean) => `${surfaceUV}
 float tAbove=smoothstep(.12,.60,abs(dot(sN,normalize(cameraPosition-vWorld))));
-diffuseColor.rgb*=${mean}/max(dot(sampledDiffuseColor.rgb,vec3(.3333)),.05)*mix(.70,.86,tAbove)*(.80+.34*sTone.g);
+diffuseColor.rgb*=${mean}/max(dot(sampledDiffuseColor.rgb,vec3(.3333)),.05)*mix(.70,1.16,tAbove)*(.80+.34*sTone.g);
 float rOwn=1.,tFlat=length(sN.xz);
 if(tFlat>.06&&tFlat<.95){
   vec3 rN=sN.y<0.?-sN:sN;
@@ -721,9 +721,9 @@ diffuseColor.rgb*=1.-.12*smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r);
 diffuseColor.rgb*=(.78+.42*sTone.g)*mix(vec3(1.),vec3(1.05,.99,.90),smoothstep(.4,.9,sTone.r));`,
   },
   // Folded steel sheets, lacquered or weathered to a dull finish: raised seams down the slope and, on the dark ones, staggered snow stops.
-  zinc: { fragment: roofSheet(0.3, true, 0.524), normal: ownSeams + surfaceNormal + dullSheet },
-  slate: { fragment: roofSheet(0.34, true, 0.445), normal: ownSeams + surfaceNormal + dullSheet },
-  tiles: { fragment: roofTiles(0.445), normal: ownSeams + surfaceNormal + "roughnessFactor=max(roughnessFactor,.78);" },
+  zinc: { fragment: roofSheet(0.3, true, 0.524), normal: ownSeams + surfaceNormal + dullSheet, sheen: 1 },
+  slate: { fragment: roofSheet(0.34, true, 0.445), normal: ownSeams + surfaceNormal + dullSheet, sheen: 1 },
+  tiles: { fragment: roofTiles(0.445), normal: ownSeams + surfaceNormal + "roughnessFactor=max(roughnessFactor,.78);", sheen: 0.2 },
 };
 // Sunlight sent back by the meadows, roads and facing walls: without it the walls in shade only see
 // the blue sky (on the photos of the house they stay a warm grey).
@@ -765,6 +765,24 @@ const surfaceBounce = roughGlint + `
 #ifdef SURFACE_DETAIL
 reflectedLight.directDiffuse*=sMicro;reflectedLight.directSpecular*=sMicro;
 #endif` + shadeLight;
+// Roof sheets send back the sky they are turned to: pale blue from the air, whatever their tint (111 roofs of DJI_0118),
+// nothing from the street, where they mirror the dark slopes across the valley.
+const skySheen = (share) => `
+{
+  vec3 kN=inverseTransformDirection(normalize(vNormal),viewMatrix),kV=normalize(vWorld-cameraPosition);
+  if(kN.y<0.)kN=-kN;
+  float kSky=smoothstep(.05,.55,reflect(kV,kN).y)*step(dot(kV,kN),0.)*smoothstep(.25,.55,kN.y);
+  #ifdef USE_COLOR_ALPHA
+  kSky*=vColor.a;
+  #endif
+  #ifdef USE_COLOR
+  kSky*=1.-smoothstep(.02,.12,vColor.r-vColor.b);
+  #endif
+  kSky*=${share.toFixed(2)};
+  reflectedLight.directDiffuse*=1.-.55*kSky;
+  reflectedLight.indirectDiffuse*=1.-.55*kSky;
+  reflectedLight.indirectSpecular+=vec3(.072,.094,.156)*kSky;
+}`;
 // Paint and iron have no texture but stand on the same walls: the same light in the shade, the same grey undersides.
 const paintedSurface = () => (quality.groundLayers
   ? { key: "painted surface", uniforms: { ...bounceUniforms }, declarations: bounceGLSL, lightsEnd: shadeLight }
@@ -782,14 +800,18 @@ diffuseColor.rgb=mix(diffuseColor.rgb,pGrain,pTile*.85)*(1.+.4*pBroad);`,
   lightsEnd: plainUnderside,
 };
 function surfaceDetail(kind) {
-  if (!quality.groundLayers) return kind === "plaster" ? plainRender : { key: "plain surface", lightsEnd: plainUnderside };
+  if (!quality.groundLayers) {
+    if (kind === "plaster") return plainRender;
+    const sheet = kind === "zinc" || kind === "slate";
+    return { key: sheet ? "plain sheet" : "plain surface", lightsEnd: plainUnderside + (sheet ? skySheen(1) : "") };
+  }
   return {
     key: `surface detail ${kind}`,
     uniforms: { uGroundLayers: groundLayersUniform, ...bounceUniforms },
     declarations: surfaceDeclarations + bounceGLSL,
     fragment: surfaceKinds[kind].fragment,
     normalMaps: surfaceKinds[kind].normal ?? "",
-    lightsEnd: surfaceBounce,
+    lightsEnd: surfaceBounce + (surfaceKinds[kind].sheen ? skySheen(surfaceKinds[kind].sheen) : ""),
   };
 }
 
@@ -804,7 +826,7 @@ const corrugated = (key) =>
         uniforms: { uGroundLayers: groundLayersUniform, ...bounceUniforms },
         declarations: glslNoise + surfaceDeclarations + bounceGLSL,
         normalMaps: ownSeams + surfaceNormal + dullSheet,
-        lightsEnd: surfaceBounce,
+        lightsEnd: surfaceBounce + skySheen(1),
       }
     : { key, declarations: glslNoise };
 
@@ -1002,8 +1024,8 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     timber: mapped("timber", 0xffffff, 1.0, 1.0, 0, "timber"),
     ...(quality.groundLayers && { boards: mapped("timber", 0xffffff, 1.0, 1.0, 0, "boards") }),
     freshTimber: mapped("freshTimber", 0xffffff, 1.0, 1.0, 0, "timber"),
-    zinc: mapped("zinc", 0xffffff, 1.0, 1.0, 0.1, quality.groundLayers ? "zinc" : "mineral"),
-    slate: mapped("slate", 0xffffff, 1.0, 1.0, 0.06, quality.groundLayers ? "slate" : "mineral"),
+    zinc: mapped("zinc", 0xffffff, 1.0, 1.0, 0.1, "zinc"),
+    slate: mapped("slate", 0xffffff, 1.0, 1.0, 0.06, "slate"),
     asphalt: mapped("asphalt", 0xffffff, 0.9, 1.0),
     dirt: mapped("dirt", 0xffffff, 1.0, 1.0),
     sandstone: mapped("sandstone", 0xffffff, 0.35, 1.0),
@@ -1121,7 +1143,7 @@ sSlope=(dLeaf.gb-.5)*1.5+(dTuft.rg-.5).yx*.8;`,
       },
       {
         ...corrugated("oxidized corrugated sheet"),
-        ...(quality.groundLayers && { lightsEnd: surfaceBounce + "\nreflectedLight.indirectSpecular*=mix(.55,.10,rOld);\n" }),
+        ...(quality.groundLayers && { lightsEnd: surfaceBounce + "\nreflectedLight.indirectSpecular*=mix(.55,.10,rOld);\n" + skySheen(1) }),
         fragment: corrugatedSheet + `float wide=fbm2(vWorld.xz*.31);
       float run=n2(rRun)*.55+n2(rRun*vec2(2.05,2.8))*.2;
       float oxidation=smoothstep(.42,.70,wide*.55+run*.6);
