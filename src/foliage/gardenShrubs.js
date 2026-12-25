@@ -144,8 +144,13 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  // House 71: pieces of crowns, woodpiles and parked things that the LiDAR took for bushes; its real trees are in GARDEN_TREES.
+  [171.8, 54.2, -1, 0, 0], [173.2, 56.8, -1, 0, 0], [173.8, 54.8, -1, 0, 0], [169.2, 53.8, -1, 0, 0], [169.8, 52.2, -1, 0, 0], [171.2, 51.8, -1, 0, 0], [174.2, 53.8, -1, 0, 0], [171.8, 56.2, -1, 0, 0], [170.2, 55.8, -1, 0, 0], [173.2, 52.8, -1, 0, 0], [175.8, 52.8, -1, 0, 0],
+  [152.8, 46.2, -1, 0, 0], [158.8, 50.8, -1, 0, 0], [149.8, 47.2, -1, 0, 0], [154.2, 46.8, -1, 0, 0], [157.2, 48.8, -1, 0, 0], [148.2, 49.2, -1, 0, 0], [156.2, 48.2, -1, 0, 0], [155.2, 47.8, -1, 0, 0], [148.8, 44.2, -1, 0, 0], [148.8, 43.2, -1, 0, 0], [152.6, 52.6, -1, 0, 0], [157, 77.4, -1, 0, 0], [159.2, 70.8, -1, 0, 0], [158.2, 70.2, -1, 0, 0], [173.8, 68.8, -1, 0, 0], [175.8, 66.2, -1, 0, 0], [179.8, 63.2, -1, 0, 0], [169.4, 67.4, -1, 0, 0], [175.2, 68.2, -1, 0, 0], [175.4, 71.2, -1, 0, 0],
+  [160.2, 41.2, -1, 0, 0], [163.2, 35.8, -1, 0, 0], [162.2, 35.2, -1, 0, 0],
+  [176.5, 32.5, 6, 0.5, 0.9, 5], [181, 35, 6, 0.5, 0.9, 4.6], // old apple trees of its yard
   [123.3, 12.3, -1, 0, 0], // lawn beside the chalet at the bend
-  [132.6, 52.6, 6, 0.45, 0.85, 5.6], [123.4, 50.6, 6, 0.5, 0.8, 7.6], [152.6, 52.6, 6, 0.45, 0.85, 9.4], // old apple trees of the meadow below it (photographs of December 2026)
+  [132.6, 52.6, 6, 0.45, 0.85, 5.6], [123.4, 50.6, 6, 0.5, 0.8, 7.6], // old apple trees of the meadow below it (photographs of December 2026)
   [146.8, 164.2, -1, 0, 0], [145.2, 163.2, -1, 0, 0], [150.2, 163.2, -1, 0, 0], [149.8, 162.2, -1, 0, 0], [132.6, 172.6, 6, 0.4, 0.85, 6.2], // orchard of chalet 135: apple trees, not bushes
   [168.6, 143.4, -1, 0, 0], // roof of the log cabin beside n° 40, taken for a tree by the LiDAR
   [157.4, 160.6, -1, 0, 0], [157.8, 153.8, -1, 0, 0], [156.2, 153.8, -1, 0, 0], [153.8, 154.8, -1, 0, 0], [161.8, 155.8, -1, 0, 0], // felled before the house with the iron balconies (December 2026)
@@ -228,6 +233,8 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  // Old apple and plum trees round house 71 (photographs of December 2026, PCRS), ash beside the lane.
+  [153, 50.3, 6.4, 9.2, 0.45, 0.85, 6], [158.3, 76.9, 5, 5.2, 0.45, 0.8, 6], [169.7, 56.2, 4.2, 4.2, 0.45, 0.95, 6], [172.7, 56, 3.4, 2.6, 0.45, 0.9, 6], [175.9, 55.4, 4.6, 4.2, 0.45, 0.95, 6], [178, 57.6, 4.4, 4, 0.45, 0.9, 6], [179.8, 78, 8.2, 4.8, 0.6, 1, 1],
   [146, 163.9, 3.7, 4.3, 0.5, 0.9, 6], [146.9, 165.1, 3.4, 3.2, 0.5, 0.85, 6], [150.4, 162.7, 2.4, 1.8, 0.5, 0.8, 6], // below the north side of chalet 135 (photograph of December 2026)
   [147.4, 130.7, 2.1, 1.7, 0, 0.8, 7], [149.1, 132.4, 1.25, 1.5, 0, 0.8, 7], // two mountain pines under the rockery of house n° 40
   // Before the house with the iron balconies: pine, birches of the hollow, sparse shrub above the garden (photographs of December 2026).

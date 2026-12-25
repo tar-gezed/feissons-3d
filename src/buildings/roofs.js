@@ -50,11 +50,9 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583914: 0xb4aba4, // 132: small faded tiles, PCRS median b5b4ae
   BATIMENT0000000216583878: 0x94a1a7, // 164: tint 4d5a6d (palette), PCRS median 94a1a7
   BATIMENT0000000216583839: 0xc8d4d5, // 1: tint 7e8d9e (palette), PCRS median c8d4d5
-  BATIMENT0000000216583867: 0xc9dce4, // 75: tint a3aaae (recon), PCRS median c9dce4
   BATIMENT0000000216586880: 0xbcc6be, // 144: tint 87908f (recon), PCRS median bcc6be
   BATIMENT0000000295082984: 0x848e8f, // 24: tint 4d5256 (street), PCRS median 848e8f
   // Second batch: red/grey class mismatches (value error below 0.2) checked on the PCRS sheets.
-  BATIMENT0000000216583866: 0xa8c1ce, // 122 (its joined roof also covers 75): PCRS a8c1ce
   BATIMENT0000000216583925: 0xc7c7c1, // 10: light grey sheet with rust streaks (kept rustedZinc)
   BATIMENT0000000216586895: 0x6a7478, // 48: grey sheet
   BATIMENT0000002223236623: 0x97a0a2, // 155: grey sheet over the log shed
@@ -679,26 +677,6 @@ function cornerHouseRoofs(scans, roofs) {
 export function repairRoofScans(scans, roofs) {
   if (scans?.BATIMENT0000000216586910) carryShedRoof(scans.BATIMENT0000000216586910);
   if (scans?.BATIMENT0000000216586907 && roofs) cornerHouseRoofs(scans, roofs);
-  const scan = scans?.BATIMENT0000000216583866;
-  if (!scan) return;
-  // The LiDAR mesh mixed both roofs at their common corner and raised a wing above the garage. Outlines
-  // from the Savoie PCRS 5 cm, planes from the LiDAR; the ridges are where the two planes meet.
-  const gable = (planes, corners) => {
-    const [nw, rn, ne, se, rs, sw] = corners.map(([x, z]) => [x, z, Math.min(...planes.map(([h, a, b]) => h + a * (x - 170) + b * (z - 40)))]);
-    return [nw, rn, rs, nw, rs, sw, rn, ne, se, rn, se, rs].flat();
-  };
-  scan.mesh = [
-    ...gable([[70.2216, 0.4137, 0.178], [70.5621, -0.4162, -0.1809]],
-      [[165.55, 34.6], [171.6, 37.2], [178.05, 39.95], [174.05, 49.2], [167.6, 46.45], [161.55, 43.85]]),
-    ...gable([[67.9677, 0.4487, 0.1836], [66.4593, -0.4296, -0.2166]],
-      [[166.4, 32.0], [171.029, 33.972], [175.2, 35.75], [173.65, 39.35], [169.403, 37.54], [164.85, 35.6]]),
-  ];
-  scan.fill = [];
-  scan.overhang = true;
-  scan.steps = [
-    [[165.8, 35.98, 67.72], [169.4, 37.55, 69.54], [169.4, 37.55, 67.24], [165.8, 35.98, 65.3]],
-    [[169.4, 37.55, 69.54], [171.14, 38.31, 70.39], [171.14, 38.31, 66.33], [169.4, 37.55, 67.24]],
-  ];
 }
 
 /**

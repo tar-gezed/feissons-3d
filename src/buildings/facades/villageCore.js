@@ -9,7 +9,7 @@ import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 76, 114, 115, 116, 120, 121, 122, 125, 127, 133, 136, 141, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 76, 114, 115, 116, 120, 121, 125, 127, 133, 136, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -796,37 +796,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       for(const u of [3.4,8.2])windowFrame(Wg,u,deck+1.2,.7,.9,color(shut),true);
     }
     chimney(212.6,62.3,69.07,0xb6b7a3);
-    break;
-  }
-  case 122: {
-    const { edges } = _site;
-    const { window, door, chimney } = _h;
-    const front=edges[3],w=front.len,oak=0x8f694a,floor=62.93;
-    const lowRoof=(x,z)=>Math.min(67.9677+.4487*(x-170)+.1836*(z-40),66.4593-.4296*(x-170)-.2166*(z-40));
-    const back=segment([171.00,38.45],[165.83,36.18],-1);
-    facadePanel(back,"plaster",.22,back.len-.40,floor-.16,floor-.16,66.45,66.45,color(0xb7a489));
-    door(back,.38,floor,.79,1.81,0x695340);
-    door(front,.722,62.91,2.08,2.035,0xa17e58);
-    const first=w*.067,last=w*.494,lintel=65.26;
-    beam("timber",front.at(first,lintel,-.02),front.at(last,lintel,-.02),.18,oak);
-    for(const u of [first,last]){
-      const [x,,z]=front.at(u,floor,-.02);
-      const h=lowRoof(x,z)-.15;
-      beam("timber",front.at(u,floor-.21,-.02),front.at(u,h,-.02),.158,oak);
-      if(u!==last)beam("timber",front.at(u,lintel-.51,-.02),front.at(u+.49,lintel+.05,-.02),.115,oak);
-    }
-    // The carport runs on past the wall: its last post carries the eave of the lower roof.
-    {
-      const u=-1.95,[x,,z]=front.at(u,floor,-.02);
-      beam("timber",front.at(u,ground(x,z)-.1,-.02),front.at(u,lowRoof(x,z)-.18,-.02),.17,oak);
-      beam("timber",front.at(u-.3,64.78,-.02),front.at(first,64.78,-.02),.18,oak);
-      for(const s of [-1,1])beam("timber",front.at(u,64.2,-.02),front.at(u+s*.5,64.75,-.02),.11,oak);
-    }
-    const west=edges[4],long=edges[5],east=edges[10];
-    window(east,.39,65.92,.65,.84,oak,true);
-    window(west,.70,65.44,.71,.87,oak,true);
-    for(const f of [.21,.53,.82])window(long,f,65.87,.67,.86,oak,true);
-    chimney(169.7,41.1,69.93,0xa7a796);
     break;
   }
   case 7: {
