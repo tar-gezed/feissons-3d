@@ -339,7 +339,7 @@ export function tiledSlope(a, b, c, d, shade, { width = 0.3, gauge = 0.345, seed
   };
   // Section of one tile: place across its width, height over the roof plane.
   const section = [[0, 0.012], [0.56, 0.012], [0.66, 0.042], [0.80, 0.055], [0.93, 0.040], [1, 0.012]];
-  const quad = (p, q, r, s, c4) => (flip ? batches.stone.quad(p, q, r, s, c4) : batches.stone.quad(q, p, s, r, c4));
+  const quad = (p, q, r, s, c4) => (flip ? batches.stone.quad(q, p, s, r, c4) : batches.stone.quad(p, q, r, s, c4));
   for (let row = 0; row < rows; row++) {
     for (let k = 0; k < columns; k++) {
       const tone = color(shade).multiplyScalar(mix(0.82, 1.12, random()));
