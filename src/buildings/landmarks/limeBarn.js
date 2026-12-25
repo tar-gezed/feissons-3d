@@ -1,10 +1,10 @@
 // Gable of barn 17 on the lane, seen from gJ0ncB, 6vO8B5, v4VaY6 and pnQHj0 (October 2024): rubble under the rest of a
 // lime wash, whitened beam ends, then old boards in two rows up to the roof; slats and a small arched door on the east side.
 import { color, mix } from "../../core/utils.js";
-import * as T from "three";
 import { getBuildingContext } from "../context.js";
+import { sheet } from "../facades/helpers.js";
 import { ground } from "../../world/grids.js";
-import { archFace, beam, facadePanel, fixtureBox, segment } from "../primitives.js";
+import { archFace, beam, facadePanel, fixtureBox, segment, setDoor } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 
@@ -117,27 +117,53 @@ function northGable(mesh, e, lo, w) {
   }
 }
 
-/** Side of the orchard (pnQHj0): old grey boards under the eaves and the small rendered outhouse. */
+/** Side of the orchard (pnQHj0, 0NAm4D): old grey boards under the eave, downpipe, loft hatch, low outhouse and glazed door under its slab. */
 function westSide(mesh) {
-  const e = segment([-122.3, -73.0], [-127.9, -57.3], -1), { eave } = levels(e, mesh, () => 78.4);
-  weatheredBoards(e, 11.6, 14.35, (u) => 74.6 + 0.12 * (chance(Math.round(u * 6)) - 0.5), eave, [0x8a8580, 0x6f625a], { seed: 71, width: 0.165, depth: 0.05 });
-  const a = 4.7, b = 7.7, out = 1.35, slope = [...[a, b].map((u) => { const [x, , z] = e.at(u, 0, out); return ground(x, z); })], base = Math.min(...slope) - 0.2, low = Math.max(...slope) + 1.95, high = low + 0.35;
+  const e = segment([-122.3, -73.0], [-127.9, -57.3], -1), { eave } = levels(e, mesh, () => 78.4), { batches } = getBuildingContext();
+  weatheredBoards(e, 11.4, 14.3, (u) => 74.6 + 0.16 * (chance(Math.round(u * 6)) - 0.5), eave, [0xa39d98, 0x74645f], { seed: 71, width: 0.165, depth: 0.05 });
+  const pipe = 15.05, foot = groundUnder(e, pipe, 0.14);
+  beam("paint", e.at(pipe, eave(pipe) + 0.02, 0.62), e.at(pipe, eave(pipe) - 0.35, 0.13), 0.045, 0x84898c, true);
+  beam("paint", e.at(pipe, eave(pipe) - 0.35, 0.13), e.at(pipe, foot, 0.13), 0.045, 0x84898c, true);
+  for (const y of [71.9, 74.1, 76.2]) beam("paint", e.at(pipe, y, 0.13), e.at(pipe, y + 0.05, 0.13), 0.058, 0x6d7275, true);
+  const a = 4.7, b = 7.7, out = 2.15, base = 71.0, low = 73.32, roofOf = (d) => 74.22 - (0.52 * d) / out;
   const P = (u, d) => { const [x, , z] = e.at(u, 0, d); return [x, z]; };
-  const front = segment(P(a, out), P(b, out), -1), north = segment(P(a, 0), P(a, out), -1), south = segment(P(b, out), P(b, 0), -1);
-  facadePanel(front, "aged", 0, front.len, base, base, low, low, color(0xa39c90));
-  facadePanel(north, "aged", 0, out, base, base, high, low, color(0xa39c90));
-  facadePanel(south, "aged", 0, out, base, base, low, high, color(0xa39c90));
-  for (let k = 0; k < 5; k++) fixtureBox(south, "timber", out / 2 - 0.36 + k * 0.18, low - 0.93, 0.03, 0.17, 1.72, 0.035, [0x8d5a45, 0x7d4d3b, 0x95614a][k % 3]);
-  const { rustedZinc, timber } = getBuildingContext().batches, R = (u, d, drop = 0) => e.at(u, mix(high, low, d / out) + 0.1 - drop, d);
-  const corners = [R(a - 0.2, 0), R(b + 0.2, 0), R(b + 0.2, out + 0.25), R(a - 0.2, out + 0.25)], under = [R(a - 0.2, 0, 0.05), R(b + 0.2, 0, 0.05), R(b + 0.2, out + 0.25, 0.05), R(a - 0.2, out + 0.25, 0.05)];
-  const uv = [[0, 0], [3.4, 0], [3.4, 1.6], [0, 1.6]], up = new T.Vector3().subVectors(new T.Vector3(...corners[1]), new T.Vector3(...corners[0])).cross(new T.Vector3().subVectors(new T.Vector3(...corners[2]), new T.Vector3(...corners[0]))).y > 0;
-  const quad = (batch, q, shade, flip) => (flip ? batch.quad(...[...q].reverse(), color(shade), [...uv].reverse()) : batch.quad(...q, color(shade), uv));
-  quad(rustedZinc, corners, 0x86736a, !up);
-  quad(timber, under, 0x7d6a58, up);
-  for (const [i, j] of [[1, 2], [2, 3], [3, 0]]) beam("rustedZinc", mixed(corners[i], under[i]), mixed(corners[j], under[j]), 0.05, 0x7c6a62);
+  const front = segment(P(a, out), P(b, out), -1), north = segment(P(a, 0), P(a, out), -1), south = segment(P(b, out), P(b, 0), -1), wall = color(0xb9b0a0);
+  facadePanel(front, "roughcast", 0, front.len, base, base, roofOf(out), roofOf(out), wall);
+  facadePanel(north, "roughcast", 0, out, base, base, roofOf(0), roofOf(out), wall);
+  // South front: cement pier, brown boards, narrow door behind its wire mesh; logs piled on the lintel, under the sheets.
+  const [d0, d1, d2] = [0.5, 1.2, 1.98], sill = groundUnder(south, 1.6, 0.1);
+  facadePanel(south, "roughcast", 0, d0, base, base, low, low, wall);
+  facadePanel(south, "roughcast", d2, out, base, base, low, low, wall);
+  facadePanel(south, "roughcast", d0, d2, base, base, sill, sill, wall);
+  facadePanel(south, "paint", d0, d2, sill, sill, low - 0.12, low - 0.12, color(0x17140f), -0.12);
+  fixtureBox(south, "roughcast", out / 2, low - 0.03, 0, out, 0.18, 0.12, 0xb9b0a0);
+  for (let k = 0; k < 4; k++) fixtureBox(south, "timber", mix(d0, d1, (k + 0.5) / 4), (sill + low - 0.14) / 2, 0.0, 0.17, low - 0.14 - sill, 0.035, [0xb3a498, 0xa56d50, 0xb0745a, 0x966049][k]);
+  for (const [u, w] of [[d1 + 0.07, 0.13], [d2 - 0.12, 0.2]]) fixtureBox(south, "timber", u, (sill + low - 0.3) / 2, 0.0, w, low - 0.3 - sill, 0.045, 0xb27c5a);
+  for (const [y, h] of [[low - 0.36, 0.13], [sill + 0.3, 0.5]]) fixtureBox(south, "timber", (d1 + d2) / 2, y, 0.0, d2 - d1, h, 0.045, 0xa8714f);
+  for (let k = 1; k < 9; k++) beam("iron", south.at(d1 + 0.13 + 0.045 * k, sill + 0.55, -0.02), south.at(d1 + 0.13 + 0.045 * k, low - 0.42, -0.02), 0.006, 0x5b5852);
+  const room = (u) => roofOf(out - u) - 0.09;
+  facadePanel(south, "paint", 0, out, low, low, room(0), room(out), color(0x1d1814), -0.3);
+  for (let row = 0, k = 0; row < 7; row++) for (let u = 0.12 + 0.05 * (row % 2); u < out - 0.04; k++) {
+    const r = 0.042 + 0.03 * chance(k * 3 + 1), y = low + 0.1 + row * 0.105;
+    if (y + r < room(u)) beam("timber", south.at(u, y, -0.34), south.at(u + 0.02, y, 0.02 + 0.06 * chance(k + 7)), r, [0xb4a693, 0x9c8b78, 0xc2b4a0][k % 3], true);
+    u += 2 * r + 0.012;
+  }
+  // Sheets, rusted on the slope and grey against the wall, on their purlins.
+  const R = (u, d, drop = 0) => e.at(u, roofOf(d) + 0.02 - drop, d), corners = [[a - 0.2, 0], [b + 0.2, 0], [b + 0.2, out + 0.3], [a - 0.2, out + 0.3]];
+  sheet(batches, "rustedZinc", ...corners.map(([u, d]) => R(u, d)), 0x9a7466, "top");
+  sheet(batches, "timber", ...corners.map(([u, d]) => R(u, d, 0.05)), 0x7d6a58, "bottom");
+  for (const [i, j] of [[1, 2], [2, 3], [3, 0]]) beam("timber", R(...corners[i], 0.06), R(...corners[j], 0.06), 0.045, 0x8f8071, false, 0.11);
+  sheet(batches, "zinc", e.at(a, roofOf(0) + 0.3, 0.03), e.at(b + 0.25, roofOf(0) + 0.36, 0.03), R(b + 0.25, 0.22, -0.02), R(a, 0.22, -0.02), 0x9a9f9f, "top");
+  // Hatch of the loft at the corner of the meadow.
+  fixtureBox(e, "timber", 1.42, 77.55, 0.02, 0.8, 1.15, 0.06, 0x877869);
+  fixtureBox(e, "paint", 1.42, 77.55, 0.055, 0.6, 0.95, 0.012, 0x12100e);
+  // Door beside the outhouse: four panes above, a slab for its lintel.
+  const g = 8.55, step = groundUnder(e, g, 0.12) + 0.02;
+  setDoor(e, g, step, 0.86, 1.78, 0x7d6a5e);
+  fixtureBox(e, "stone", g + 0.05, step + 1.88, 0.07, 1.55, 0.17, 0.22, 0xd3ccbf);
 }
 
-const mixed = (p, q) => p.map((v, k) => (v + q[k]) / 2);
+const groundUnder = (e, u, d) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); };
 
 function southGable(mesh, e, lo, hi) {
   const { eave, foot } = levels(e, mesh, (u) => 79.3 - 0.465 * Math.abs(u - 8));
@@ -160,7 +186,7 @@ function southGable(mesh, e, lo, hi) {
     }
   }
   // Boards in two rows, the upper one lapping over the lower one, none sawn at the same length.
-  const [old, bleached] = [[0x8f7a65, 0x87583f], [0xa79684, 0x8c6a50]], uneven = (level, by, seed) => (u) => (typeof level === "number" ? level : level(u)) + by * (chance(seed + Math.round(u * 6)) - 0.5);
+  const [old, bleached] = [[0xc2a084, 0xc07a55], [0xcdb49c, 0xc08a66]], uneven = (level, by, seed) => (u) => (typeof level === "number" ? level : level(u)) + by * (chance(seed + Math.round(u * 6)) - 0.5);
   const lap = (u) => Math.min(eave(u) - 0.5, 76.5 + 0.02 * u);
   weatheredBoards(e, lo, 9.8, uneven((u) => (u < 6.4 ? 74.54 : mix(74.54, 74.26, (u - 6.4) / 3.4)), 0.2, 3), (u) => lap(u) + 0.14, bleached, { seed: 17, width: 0.165, dry: 0.35 });
   weatheredBoards(e, lo, 9.8, uneven(lap, 0.34, 11), eave, old, { seed: 41, width: 0.165, depth: 0.05, dry: 0.4 });
@@ -173,7 +199,7 @@ function southGable(mesh, e, lo, hi) {
   for (const u of [a, b]) fixtureBox(e, "timber", u, (y0 + y1) / 2, 0.02, 0.13, y1 - y0 + 0.1, 0.13, 0x84705e);
   for (let k = 0; k < 7; k++) beam("timber", e.at(a, y0 + 0.12 + k * 0.23, 0.03), e.at(b, y0 + 0.1 + k * 0.23 + 0.05 * ((k * 5) % 3), 0.03), 0.085, k % 2 ? 0x806a57 : 0x94806c);
   // Whitened ends of the floor beams.
-  for (const [u, y] of [[4.9, 72.2], [6.35, 72.16], [7.65, 72.15], [9.0, 72.17]]) beam("plaster", e.at(u, y, -0.1), e.at(u + 0.03, y - 0.01, 0.34), 0.235, 0xc4bfb3, true);
+  for (const [u, y] of [[4.9, 72.2], [6.35, 72.16], [7.65, 72.15], [9.0, 72.17]]) beam("plaster", e.at(u, y, -0.1), e.at(u + 0.03, y - 0.01, 0.3), 0.125, 0xd8d3c8, true);
   // Low rusted door, sunk opening and vent.
   const sill = foot(7.65) + 0.25;
   fixtureBox(e, "rustedZinc", 7.65, (sill + 71.6) / 2, 0.03, 0.86, 71.6 - sill, 0.05, 0xb59c8c);

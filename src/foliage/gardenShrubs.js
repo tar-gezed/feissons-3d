@@ -137,6 +137,8 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  // Orchard below barn 13 (pnQHj0, 0NAm4D, g8488f): old cherry tree nearly bare, golden fruit trees along the drive.
+  [-135.4, -74.6, -1, 0, 0], [-121.4, -77.4, 1, 0.5, 1, 6], [-126.8, -73.2, -1, 0, 0], [-126.8, -74.8, -1, 0, 0], [-125.2, -71.8, -1, 0, 0], [-124.8, -72.8, -1, 0, 0],
   [-106.2, -16.8, -1, 0, 0], [-109.8, -14.8, -1, 0, 0], [-106.8, -17.8, -1, 0, 0], // foot of the stair of 170, open ground (KVqp8K)
   [195.3, 112.8, 1, 0.84, 0.9], [191.8, 113, 1, 0.8, 0.85], [184.6, 128.6, -1, 0, 0], // orange cherries before the terrace of 121, golden ash on the drive of 31 (BGK_W6, PCRS): see GARDEN_TREES
   [240.6, 97.4, -1, 0, 0], [246.6, 108.6, -1, 0, 0], [250.6, 98.6, 1, 0.56, 0.95, 6], // end of the car park of the church (8mpWlK, PCRS): see GARDEN_TREES
@@ -191,6 +193,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-133.4, -77.6, 9.4, 7.4, 0.95, 0.5, 5], [-124.3, -78.6, 5, 3.6, 0.55, 0.95], [-127.9, -78.4, 4.4, 3.4, 0.68, 1], // fruit trees before the white shed of barn 13, see RECOGNIZED
   [-107.95, -17.75, 2.6, 1.5, 0.05, 0.35, 0], // clipped fir at the corner of 170 (MMMds5, KVqp8K)
   [-28.4, -27.4, 8, 5.4, 0.7, 0.95], [-29.5, -29.8, 7.4, 5, 0.66, 0.9], [-31, -33, 6.6, 4.6, 0.7, 0.9], // orchard below 154, see RECOGNIZED
   [-30.4, -4.3, 9.4, 8.2, 0.6, 0.9, 9], // golden cherry on the wall before the town hall (LqfyHs, 2iQTcb, V0HAc4)

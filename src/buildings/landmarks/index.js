@@ -5,6 +5,8 @@ export { addWayside } from "./wayside.js";
 export { addPresbytery } from "./presbytery.js";
 export { addCarParkChalet } from "./carParkChalet.js";
 export { addLoggiaChalet } from "./loggiaChalet.js";
+export { addDoubleBarn } from "./doubleBarn.js";
+export { addIrisWall } from "./irisWall.js";
 export { addLimedHouse } from "./limedHouse.js";
 export { addOrchardChalet } from "./orchardChalet.js";
 export { addSolarChalet } from "./solarChalet.js";

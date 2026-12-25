@@ -131,6 +131,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000012689458"){landmarks.addDriveHouse();continue;}
     if(fid==="BATIMENT0000000216583887"){landmarks.addRoadChalet();continue;}
     if(fid==="BATIMENT0000000334738925"){landmarks.addBasinHouse();landmarks.addBasinTerraces();continue;}
+    if(fid==="BATIMENT0000000216586876"){landmarks.addDoubleBarn();landmarks.addIrisWall();continue;}
+    if(fid==="BATIMENT0000000216586875")continue; // 142, lean-to of the same barn
     if(fid==="BATIMENT0000000216586873"){landmarks.addLimedHouse();continue;}
     if(fid==="BATIMENT0000000216586874")continue; // porch of the same house
     if(fid==="BATIMENT0000000216586898"){landmarks.addRowHouse();landmarks.addRowLane();landmarks.addRowYard();landmarks.addGableHouse();landmarks.addGableLane();continue;}
@@ -254,10 +256,9 @@ export async function addBuildings(ctx = null, list = null) {
         // the first floor; the covered terrace (162) opens the north-west band (edges 0-4) under the eave.
         const gallery=j===0&&street?.number===120&&(i===5||i===6);
         const terrace120=j===0&&street?.number===120&&i<=4;
-        const openBarn142=j===0&&street?.number===142&&i===1;
         // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
         const garage114=j===0&&street?.number===114&&(i===4||i===5);
-        const shedOpening=openBarn142||garage114||j===0&&(street?.number===98&&i===0)||terrace120;
+        const shedOpening=garage114||j===0&&(street?.number===98&&i===0)||terrace120;
         const annexPorch=j===0&&street?.number===34&&i===6;
         const logShed=j===0&&street?.number===155&&(i===4||i===5);
         const openBayBuilding=j===0&&street&&[34,42,47,98,114,122,142,155].includes(street.number);
@@ -272,7 +273,7 @@ export async function addBuildings(ctx = null, list = null) {
           (center+radius*Math.cos(k*Math.PI/14))/e.len));
         const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
           [(center-radius)/e.len,(center+radius)/e.len]):openGarage?[[100.51,102.58],[106.24,109.18]].map(
-          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(openBarn142?[[.073,.94]]:garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===38?[[.214,.925]]:terrace120?[[0,1]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?(i===5?[[.5696,1]]:[[0,1]]):[];
+          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===38?[[.214,.925]]:terrace120?[[0,1]]:[[.085,.48]]):carport?[[.065,.494]]:gallery?(i===5?[[.5696,1]]:[[0,1]]):[];
         const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
         const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
         const isOpen=(t)=>ranges.some(([a,b])=>t>=a-.0001&&t<=b+.0001);
