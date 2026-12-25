@@ -9,6 +9,8 @@ const BURGUNDY = 0x64403a;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // House 130 at Le Villard: clipped cone before the barn (7DNfy9, fabnS8).
+  [-47.85, 247.25, 0.46, 1.6, BOXY],
   // House 134 on the lane above the garden of 128 (R4YwA-, J7e8LR, 8oNLYp, iupHTK, PCRS): yews and laurels of the west bank, climbing rose at the corner, hedge along the garage.
   [-39.1, 150.2, 0.75, 0.95, GOLD], [-35.0, 144.7, 1.1, 2.4, BOXY],
   [-58.3, 140.8, 1.45, 3.9, EVERGREEN], [-60.9, 139.6, 1.2, 2.6, EVERGREEN], [-61.2, 136.2, 1.2, 2.7, EVERGREEN], [-60.6, 133.0, 1.1, 2.2, BOXY], [-61.6, 131.4, 0.6, 1.2, GOLD], [-58.6, 138.9, 0.5, 0.9, GOLD],
@@ -137,6 +139,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-47.8, 247.2, -1, 0, 0], [-65.8, 289.2, -1, 0, 0], // clipped cone of house 130: see SHRUBS; shrub under a roof below 42
   // Orchard below barn 13 (pnQHj0, 0NAm4D, g8488f): old cherry tree nearly bare, golden fruit trees along the drive.
   [-135.4, -74.6, -1, 0, 0], [-121.4, -77.4, 1, 0.5, 1, 6], [-126.8, -73.2, -1, 0, 0], [-126.8, -74.8, -1, 0, 0], [-125.2, -71.8, -1, 0, 0], [-124.8, -72.8, -1, 0, 0],
   [-136.2, -34.2, -1, 0, 0], [-133.8, -33.2, -1, 0, 0], [-134.8, -28.2, -1, 0, 0], [-129.8, -23.8, -1, 0, 0], [-128.8, -23.2, -1, 0, 0], [-130.8, -24.8, -1, 0, 0], [-137.2, -41.2, -1, 0, 0], // plots and shed below 46, open ground (PCRS, DJI_0114)

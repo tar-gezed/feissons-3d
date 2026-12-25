@@ -90,6 +90,8 @@ export const FENCES = [
   ["pales", [[-114.9, -13.2], [-115.4, -15.6], [-115.6, -18]], { height: 0.95, width: 0.085, gap: 0.035, shade: 0x917a68 }],
   // Kitchen garden of 128: grey stakes and sheep wire on its three open sides (0O6tLN, IibQbZ, 8oNLYp).
   ["mesh", [[-42.4, 168.3], [-37.9, 167.7], [-34.5, 166.2], [-31.2, 164.2], [-29.1, 162.6], [-29.1, 158.6], [-29.8, 154.95], [-37.2, 155.6], [-42.6, 156.2]], { height: 1.15, post: 0x9a8f7e, step: 2.6 }],
+  // Terrace of 130: grey posts and three bars on its wall (08j6eR, VDHGHQ).
+  ["rails", [[-72.3, 252.35], [-70, 251.78], [-66, 251.08], [-61, 250.08], [-58.1, 249.08], [-55.6, 247.88], [-52.6, 246.58], [-50.5, 245.55]], { height: 1.05, count: 3, thick: 0.065, shade: 0xa29b8f, step: 2.6 }],
   // Farm 42 at Le Villard: grey rails along both sides of the ramp, rounded pales on the wall of the terrace (WP0wsJ, rkezi0).
   ["rails", [[-60.45, 273.05], [-61.75, 274.85], [-63.5, 277.95], [-65.2, 280.75], [-66.9, 283.35], [-68.2, 285.3]], { height: 0.95, count: 2, thick: 0.08, shade: 0xa0988a, step: 1.9 }],
   ["rails", [[-64.32, 272.8], [-67.22, 277.1], [-69.4, 280.5]], { height: 0.95, count: 2, thick: 0.07, shade: 0xa0988a, step: 2 }],

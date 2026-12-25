@@ -776,6 +776,21 @@ export function repairReconstructedRoofs(roofs) {
     roof.eaves = kept;
   }
   if (roofs?.BATIMENT0000000216583896?.mesh) carryPorchRoof(roofs.BATIMENT0000000216583896);
+  // 130: without the roof of its lean-to, drawn in landmarks/boardedValley.js, nor the faces down to it.
+  const r130 = roofs?.BATIMENT0000000216583899;
+  if (r130?.mesh) {
+    const kept = (values, size) => {
+      const out = [], lean = (x, _z, y) => x > -49 && x < -42.5 && y < -4;
+      for (let i = 0; i < values.length; i += size) {
+        const piece = values.slice(i, i + size);
+        if (![...Array(size / 3).keys()].every((k) => lean(...piece.slice(3 * k, 3 * k + 3)))) out.push(...piece);
+      }
+      return out;
+    };
+    r130.mesh = kept(r130.mesh, 9);
+    if (r130.eaves) r130.eaves = kept(r130.eaves, 6);
+    if (r130.steps) r130.steps = r130.steps.filter((face) => face.every(([x]) => x < -49));
+  }
   const r27 = roofs?.BATIMENT0000000216583836;
   if (r27) {
     if (r27.mesh?.length === 12 * 9) {

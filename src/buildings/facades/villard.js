@@ -5,6 +5,7 @@ import {
 } from "../primitives.js";
 import { addLaneChalet } from "../landmarks/laneChalet.js";
 import { addBoardedFront } from "../landmarks/boardedHouse.js";
+import { addBoardedValley } from "../landmarks/boardedValley.js";
 import { addTerraceHouse } from "../landmarks/terraceHouse.js";
 import { TERRACE_WALL } from "../../world/garageTerrace.js";
 import { addRowEnd } from "../landmarks/villardCorner.js";
@@ -17,7 +18,7 @@ import { addLogShelters } from "../landmarks/logShelters.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 82, 84, 88, 103, 105, 111, 117, 130, 132, 135, 155, 159, 160, 166]);
+const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 82, 84, 88, 103, 105, 111, 117, 130, 132, 135, 155, 159, 160]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -403,9 +404,8 @@ export function buildVillardFacade(model, _site, _ctx) {
   case 130: {
     const { edges } = _site;
     const { batches } = _ctx;
-    const { window, door, chimney, sheet, metalRail } = _h;
-    const [north,northEnd,,westUpper,westLower,southWest,southCenter,southLong,,court]=edges;
-    const oak=0x947155;
+    const { window, door, chimney, sheet } = _h;
+    const [north,northEnd,,westUpper,westLower,,,,,court]=edges;
     const scatter=seedRandom(13041);
     const exposedStone=(e,left,right,base,peak,amount)=>{
       for(let i=0;i<amount;i++){
@@ -425,41 +425,10 @@ export function buildVillardFacade(model, _site, _ctx) {
         }
       }
     };
-    const painted=0xa09c8e;
     const lowerDoor=(e,f,w,h,shade)=>{
       const [x,,z]=e.at(e.len*f,0,.18);
       door(e,f,ground(x,z)+.045,w,h,shade);
     };
-    const steelGallery=(e,u,y,w,depth)=>{
-      fixtureBox(e,"plaster",u,y-.105,depth*.48,w,.19,depth,0xc4c0ae);
-      metalRail(e,u-w/2,u+w/2,y,depth-.035,painted);
-      for(const side of [-1,1]){
-        const a=u+w*.47*side,turn=segment(
-          [e.at(a,0,.025)[0],e.at(a,0,.025)[2]],
-          [e.at(a,0,depth)[0],e.at(a,0,depth)[2]],side
-        );
-        metalRail(turn,0,turn.len,y,0,painted);
-      }
-    };
-    fittedBalcony(southWest,southWest.len*.60,-5.55,southWest.len*.89,.84,0x9b7859);
-    openGlazing(southWest,southWest.len*.60,-4.60,.93,1.55,oak,true);
-    fixtureBox(southWest,"plaster",southWest.len*.47,-3.74,.05,.26,.32,.032,0xccc9b9);
-    steelGallery(southCenter,southCenter.len*.50,-5.82,southCenter.len*.83,.96);
-    openGlazing(southCenter,southCenter.len*.60,-4.83,.79,1.68,oak,true);
-    const w=southLong.len,corner=w*.423;
-    steelGallery(southLong,w*.359,-6.58,1.75,.81);
-    openGlazing(southLong,w*.359,-5.59,.71,1.69,oak,true);
-    window(southLong,.239,-5.78,.82,1.08,oak,true);
-    facadePanel(southLong,"stone",corner,w,-9.60,-9.65,-3.22,-3.22,color(0xb4aa95),.033);
-    const boards=[.423,.51,.59,.64,.69,.75,.82,.89,.95,1];
-    const steps=[-5.0,-5.75,-6.06,-5.18,-5.24,-5.84,-5.91,-5.28,-5.13,-5.18];
-    for(let j=1;j<boards.length;j++){
-      facadePanel(southLong,"timber",w*boards[j-1],w*boards[j],steps[j-1],steps[j],-3.18,-3.18,color(0x85674e),.052);
-    }
-    window(southLong,.69,-8.57,.67,.53,0x807363);
-    window(southLong,.88,-8.58,.60,.65,0x797466);
-    window(southWest,.73,-7.32,.59,.69,0x735f4e);
-    window(southWest,.40,-2.14,.49,.37,0x685446);
     // Terrace of 130:1 (Oct. 2024): deep deck of bleached planks on round concrete piers, three heavy rails.
     const terrace=-5.83,depth=2.75,l=.55,r=westUpper.len+2.3,grey=0x9b958a;
     fixtureBox(westUpper,"plaster",(l+r)/2,terrace-.2,depth*.48,r-l,.2,depth-.1,0xaaa598);
@@ -506,6 +475,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     lowerDoor(westUpper,.45,.73,1.69,0x705c49);
     const mainDoor=north.len*.61;
     addBoardedFront(north,northEnd,(e,u)=>under(e,u,-1)+.04);
+    addBoardedValley(edges.slice(5,8),(e,u)=>under(e,u,-1)+.04);
     lowerDoor(north,.188,.99,2.02,0xa8643a);
     const [x,,z]=north.at(mainDoor,0,.15),floor=ground(x,z)+.061;
     fixtureBox(north,"plaster",mainDoor,floor+1.04,.095,1.10,2.12,.17,0xd4cbb8);
@@ -535,14 +505,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     }
     chimney(-67.3,238.9,.32,0xa8a394);
     chimney(-67.7,242.7,.31,0xa09887);
-    break;
-  }
-  case 166: {
-    const { edges } = _site;
-    const { window } = _h;
-    const downhill=edges[3],east=edges[2];
-    window(downhill,.63,-8.77,.51,.56,0x817464);
-    window(east,.45,-8.22,.63,.65,0x6f6253);
     break;
   }
   case 117: {
