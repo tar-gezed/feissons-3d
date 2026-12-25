@@ -164,11 +164,11 @@ export function roofNeighbours(geo) {
 /**
  * Carpentry under a deep overhang: rafter tails under the level eaves, purlin ends under the verges and a
  * gutter along the eaves. Only the gutter where the roof barely leaves the wall (`deep` false): beam ends
- * there read as hooks stuck in the wall. `deep` may also tell it edge by edge. `edges` are the outline segments of the finished roof mesh.
+ * there read as hooks stuck in the wall. `deep` may also tell it edge by edge. `gutters`: true for zinc, or the colour of a painted gutter. `edges` are the outline segments of the finished roof mesh.
  */
 export function eaveCarpentry(batches, mesh, edges, timber, gutters, deep, carriesOn) {
   const wood = timber.clone().multiplyScalar(0.8);
-  const zinc = color(0x8b8f90);
+  const [metal, tint] = gutters === true ? ["zinc", 0x8b8f90] : ["paint", gutters || 0], sheet = color(tint);
   for (const [a, b] of edges) {
     const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
     if (run < 1.2) continue;
@@ -197,7 +197,7 @@ export function eaveCarpentry(batches, mesh, edges, timber, gutters, deep, carri
       const nx = uz * side;
       const nz = -ux * side;
       const lip = (p) => [p[0] + nx * 0.06, p[1] - 0.07, p[2] + nz * 0.06];
-      beam("zinc", lip(a), lip(b), 0.07, zinc, true);
+      beam(metal, lip(a), lip(b), 0.07, sheet, true);
     }
   }
 }

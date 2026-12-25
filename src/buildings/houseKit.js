@@ -39,7 +39,7 @@ export function houseKit(at) {
 /** The same bands along the whole wall. */
 export const all = (...bands) => [[99, bands]];
 
-/** Roof covering from outlines in plan, each with its height, material and shade, its eaves and gutters under it; none on the edges where
+/** Roof covering from outlines in plan, each with its height, material and shade, its eaves and gutters under it (`gutters`: false, or the colour of painted ones); none on the edges where
  * `skip(a, b)` is true, against a wall. */
 export function roofing(pieces, uv, { fascia, timber, overhang = true, gutters = true, skip = () => false }) {
   const { batches } = getBuildingContext(), mesh = [], materialRuns = [], wood = color(timber);

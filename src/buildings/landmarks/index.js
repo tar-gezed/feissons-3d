@@ -33,8 +33,6 @@ export { addSharedStonePorch, addStoneGable46 } from "./sharedPorch.js";
 export {
   addFarmAboveVillard,
   addVillardTrackShelter,
-  addAboveD89bChalet,
-  addLaneEndChalet,
   addLowerVillardChalet,
   addVirageChalet,
 } from "./houses.js";
@@ -66,6 +64,9 @@ export { addLanceChalet } from "./lanceChalet.js";
 export { addLoggiaTerrace } from "./loggiaTerrace.js";
 export { addYellowHouse } from "./yellowHouse.js";
 export { addBendFarm } from "./bendFarm.js";
+export { addDiamondChalet } from "./diamondChalet.js";
+export { addDiamondYard } from "./diamondYard.js";
+export { addIronChalet } from "./ironChalet.js";
 export { addBendFarmValley } from "./bendFarmValley.js";
 export { addBendFarmYard } from "./bendFarmYard.js";
 export { addLarchChalet } from "./larchChalet.js";

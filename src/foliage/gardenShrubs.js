@@ -144,6 +144,10 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [168.6, 143.4, -1, 0, 0], // roof of the log cabin beside n° 40, taken for a tree by the LiDAR
+  [157.4, 160.6, -1, 0, 0], [157.8, 153.8, -1, 0, 0], [156.2, 153.8, -1, 0, 0], [153.8, 154.8, -1, 0, 0], [161.8, 155.8, -1, 0, 0], // felled before the house with the iron balconies (December 2026)
+  [168.6, 173.4, 3, 0.85, 0.9, 3.6], [168.6, 182.6, 3, 0.8, 0.9, 6], // nearly bare on the slope behind them
+  [150.3, 136.3, 3, 0.5, 0.6, 2.2], // thin bare shrub under the lane of house n° 40 (photograph of December 2026)
   [-102.6, 54.6, -1, 0, 0], [-106.2, 67.8, -1, 0, 0], // farm 126: tree set beside its pool in GARDEN_TREES, rail of the lane taken for a shrub
   // Chalet 73: a great ash, not a bush, before the south front; car, trampoline and long shed taken for shrubs.
   [75.4, -54.6, -1, 0, 0], [84.8, -49.7, -1, 0, 0], [67.3, -72.5, -1, 0, 0], [92.8, -61.8, -1, 0, 0], [94.2, -67.2, -1, 0, 0], [96.2, -67.2, -1, 0, 0], [85.8, -54.2, -1, 0, 0], [90.8, -55.2, -1, 0, 0], [63.8, -48.2, -1, 0, 0], [65.2, -51.2, -1, 0, 0],
@@ -221,6 +225,9 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [147.4, 130.7, 2.1, 1.7, 0, 0.8, 7], [149.1, 132.4, 1.25, 1.5, 0, 0.8, 7], // two mountain pines under the rockery of house n° 40
+  // Before the house with the iron balconies: pine, birches of the hollow, sparse shrub above the garden (photographs of December 2026).
+  [163.3, 161.6, 4.2, 3.2, 0, 0.9, 7], [161.2, 165.6, 7.4, 3.2, 0.85, 1, 3], [161.8, 168.4, 7.8, 3.4, 0.9, 1, 3], [160.6, 163.6, 5.6, 2.5, 0.8, 1, 3], [154.3, 141.7, 4.6, 4.2, 0.75, 0.7, 6],
   [-102.9, 56.1, 5.6, 4.2, 0.3, 0.9, 1], // beside the pool of 126 (PCRS, DJI_0118)
   [76, -55.5, 8.6, 7.2, 0.35, 0.95, 10], [84.5, -50.5, 2.9, 2.4, 0.4, 0.8, 1], [67.9, -74.6, 4.6, 2.6, 0.5, 1, 7], [70.2, -47.6, 4.2, 2.6, 0.6, 1, 6], // garden of chalet 73 (OwuV7a, CGH9qL, lALM4H, cxYDtN)
   [146.2, 170.4, 4.7, 4.2, 0.45, 0.95, 9], [143.9, 171, 3.6, 3, 0.55, 0.9, 6], [138, 165.4, 4.4, 4, 0.55, 1, 5], // lawn of 135 (ukx_m7, Pus67R)
