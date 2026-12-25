@@ -24,7 +24,7 @@ export function corrugated(corners, shade, { lying = false, rust = 0.4, seed = 1
   const cross = [side[1] * rise[2] - side[2] * rise[1], side[2] * rise[0] - side[0] * rise[2], side[0] * rise[1] - side[1] * rise[0]];
   const size = Math.hypot(...cross), normal = cross.map((v) => v / size);
   const width = Math.hypot(...side), waves = Math.round(width / 0.076), n = waves * 4, long = Math.hypot(...rise), m = Math.max(2, Math.round(long / 0.2));
-  const base = color(shade).multiplyScalar(0.72), worn = color(RUST).multiplyScalar(0.72);
+  const base = color(shade).multiplyScalar(0.5), worn = color(RUST).multiplyScalar(0.6);
   // Smooth patches in metres, a little drawn out along the waves.
   const tone = (i, j) => {
     const X = ((i / n) * width) * (lying ? 2 : 1.6) + seed * 1.7, Y = (j / m) * long * (lying ? 1.6 : 1) + seed * 2.9;
@@ -36,8 +36,9 @@ export function corrugated(corners, shade, { lying = false, rust = 0.4, seed = 1
     for (let j = 0; j < m; j++) {
       const ends = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], points = ends.map(([k, l]) => at(k / n, l / m, wave(k)));
       const tones = ends.map(([k, l]) => tone(k, l)), uv = ends.map(([k, l]) => [(k / n) * width, (l / m) * long]);
+      // One skin, seen from both sides: roofs face the sky whichever way their corners turn.
+      if (normal[1] < -0.3) for (const list of [points, tones, uv]) list.reverse();
       batch.blend(points, tones, uv);
-      batch.blend(points.slice().reverse(), tones.map((c) => c.clone().multiplyScalar(0.8)).reverse(), uv.slice().reverse());
     }
   }
 }

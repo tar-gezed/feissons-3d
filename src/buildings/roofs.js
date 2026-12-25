@@ -78,7 +78,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
   BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
   BATIMENT0000000216586883: 0x5d686d, // 93: dark grey sheet, Street View (the ortho catches its glint)
-  BATIMENT0000002331805688: 0x7c8286, // 103: grey tiles
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
@@ -104,7 +103,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216583893: "tiles", // 76
   BATIMENT0000000216583915: "tiles", // 88
   BATIMENT0000000216583920: "tiles", // 135
-  BATIMENT0000002331805688: "tiles", // 103
   BATIMENT0000000216583913: "tiles", // 65
   BATIMENT0000000216583914: "tiles", // 132
   BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)

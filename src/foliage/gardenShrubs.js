@@ -140,6 +140,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-140.8, 166.1, -1, 0, 0], // ash on the footbridge of house 103: see GARDEN_TREES
   [-41.4, 98.6, -1, 0, 0], [-44.8, 86.5, -1, 0, 0], // larch and young tree above the yard of house 8: see GARDEN_TREES
   [-47.8, 247.2, -1, 0, 0], [-65.8, 289.2, -1, 0, 0], // clipped cone of house 130: see SHRUBS; shrub under a roof below 42
   // Orchard below barn 13 (pnQHj0, 0NAm4D, g8488f): old cherry tree nearly bare, golden fruit trees along the drive.
@@ -208,6 +209,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-139.5, 168.2, 4.4, 2, 0.6, 0.8, 10], // young ash behind house 103 (dzDnfx, nmGYeJ)
   [-42, 94.2, 12.7, 8.4, 0.75, 0.75, 2], [-35.8, 95.9, 6, 3.3, 0.45, 0.95], // golden larch and young tree below house 61 (DJI_0118, PCRS)
   [-133.4, -77.6, 9.4, 7.4, 0.95, 0.5, 5], [-124.3, -78.6, 5, 3.6, 0.55, 0.95], [-127.9, -78.4, 4.4, 3.4, 0.68, 1], // fruit trees before the white shed of barn 13, see RECOGNIZED
   [-107.95, -17.75, 2.6, 1.5, 0.05, 0.35, 0], // clipped fir at the corner of 170 (MMMds5, KVqp8K)

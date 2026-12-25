@@ -1,4 +1,4 @@
-import { color, mix, noise, seedRandom } from "../../core/utils.js";
+import { color, mix, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import {
   archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, piercedBaluster, polygonSurface, segment, windowFrame,
@@ -18,7 +18,7 @@ import { addLogShelters } from "../landmarks/logShelters.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, createFacadeHelpers } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 82, 88, 103, 111, 117, 130, 132, 135, 155, 159]);
+const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 82, 88, 111, 117, 130, 132, 135, 155, 159]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -405,75 +405,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     for(const u of [first,last])fixtureBox(front,"timber",u,sill+1.59,.127,.12,3.18,.15,0x716453);
     const roofAt=(x,z)=>Math.min(-9.743-.4011*(x+140)-.4217*(z-240),-8.9099+.4*(x+140)+.4142*(z-240));
     eaves(edges.filter(e=>e.len>1.45),roofAt,.43);
-    break;
-  }
-  case 103: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window, door, metalRail, eaves } = _h;
-    const front=segment([-155.2,170.2],[-146.2,180.4],-1);
-    const uphill=segment([-137.9,172.5],[-146.6,162.6],-1);
-    const side=segment([-146.2,180.4],[-137.9,172.5],-1);
-    const wood=0xa47b55;
-    const deck=-3.15,w=front.len,a=.62,b=w-.31,d=1.31;
-    fixtureBox(front,"plaster",(a+b)/2,deck-.13,d*.49,b-a,.25,d,0xc6c3b5);
-    metalRail(front,w*.58,w-.40,deck,d-.06,0xbfbfb1);
-    for(const f of [.27,.68]){
-      openGlazing(front,w*f,deck+.99,1.22,1.93,wood,true);
-      window(front,f,1.18,.95,1.09,wood,true);
-    }
-    const over=-.44;
-    fixtureBox(front,"plaster",w*.50,over-.13,.18,w*.87,.27,.47,0xb4b5a6);
-    for(let i=0;i<9;i++){
-      const u=w*(.105+i*.098);
-      beam("timber",front.at(u,over-.17,-.11),front.at(u,over-.08,1.04),.12,0xa08060);
-    }
-    const garageY=-5.98;
-    fixtureBox(front,"paint",w*.78,garageY+1.02,.046,2.74,2.03,.075,0xc6c5b9);
-    for(let i=1;i<7;i++)fixtureBox(front,"paint",w*.78,garageY+i*.28,.094,2.67,.020,.032,0x9a9e96);
-    door(front,.38,-5.97,.90,1.92,0x937659);
-    const apron=segment([-156.07,171.29],[-148.48,180.21],-1);
-    const apronFlip=apron.along[1]*apron.normal[0]-apron.along[0]*apron.normal[1]>0;
-    for(const [start,span] of [[.15,3.57],[4.03,2.86],[7.16,2.05]]){
-      const u=start+span*.5;
-      const [x,,z]=apron.at(u,0,.12),base=ground(x,z)+.035;
-      fixtureBox(apron,"timber",u,base+.62,-.21,span,1.20,.41,0x75614d);
-      fixtureBox(apron,"zinc",u,base+1.27,-.18,span+.24,.075,.65,0x93968b);
-      const columns=Math.floor(span/.19);
-      for(let i=0;i<columns;i++)for(let j=0;j<6;j++){
-        const x=start+.10+(i+(j%2)*.20)*.19,h=base+.13+j*.185;
-        const size=.135+noise(i*17+j*5)*.050;
-        const end=.08+noise(i*11+j*29)*.046,r=size*.49;
-        const shade=color(0xbda17e).multiplyScalar(.72+noise(i*32+j*7)*.43);
-        beam("timber",apron.at(x,h,-.065),apron.at(x,h,end),size,0x675647,true);
-        for(let k=0;k<7;k++){
-          const a=k*Math.PI*2/7,b=(k+1)*Math.PI*2/7;
-          const p=t=>apron.at(x+r*Math.cos(t),h+r*Math.sin(t),end+.011);
-          const uvc=[.5,.5],uva=[.5+.48*Math.cos(a),.5+.48*Math.sin(a)],uvb=[.5+.48*Math.cos(b),.5+.48*Math.sin(b)];
-          if(apronFlip)batches.logEnd.tri(apron.at(x,h,end+.011),p(b),p(a),shade,[uvc,uvb,uva]);
-          else batches.logEnd.tri(apron.at(x,h,end+.011),p(a),p(b),shade,[uvc,uva,uvb]);
-        }
-      }
-    }
-    const [x,,z]=uphill.at(uphill.len*.64,0,.12),sill=ground(x,z)+.13;
-    fixtureBox(uphill,"paint",uphill.len*.64,sill+1.02,.071,.84,2.03,.13,0xcfcec4);
-    fixtureBox(uphill,"iron",uphill.len*.64+.29,sill+1.01,.154,.062,.075,.04,0x6f716a);
-    window(uphill,.46,1.94,.68,.78,0x8e795e);
-    window(edges[1],.26,2.62,.74,.87,wood,true);
-    window(edges[1],.66,-.42,.77,.94,wood,true);
-    window(side,.39,-1.03,.87,.89,wood);
-    window(side,.52,1.27,.77,.85,wood);
-    for(const [x,z,lo,hi] of [[-149.58,167.72,4.29,5.68],[-143.14,175.03,4.28,5.80]]){
-      box("plaster",x,(lo+hi)*.5,z,.45,hi-lo,.48,.78,0xb9b3a2);
-      box("zinc",x,hi,z,.56,.10,.57,.78,0x737670);
-    }
-    const roofAt=(x,z)=>{
-      const a=x+146,b=z-171;
-      return -.7546*a+.6562*b>2.0538?
-        Math.min(3.984+.2926*a+.3247*b,3.9656-.2836*a-.327*b):
-        Math.min(6.5074+.2894*a+.3283*b,6.5015-.2874*a-.3298*b);
-    };
-    eaves([front,uphill,side],roofAt,.65);
     break;
   }
   case 111: {

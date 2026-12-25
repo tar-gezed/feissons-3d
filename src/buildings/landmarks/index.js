@@ -58,6 +58,7 @@ export { addLatticeHouse } from "./latticeHouse.js";
 export { addHipBarn } from "./hipBarn.js";
 export { addCarvedChalet } from "./carvedChalet.js";
 export { addHeartChalet } from "./heartChalet.js";
+export { addBlockHouse } from "./blockHouse.js";
 export { addRustRoofFarm } from "./rustRoofFarm.js";
 export { addLowerLaneWorkshop } from "./lowerWorkshop.js";
 export { addBasinHouse } from "./basinHouse.js";

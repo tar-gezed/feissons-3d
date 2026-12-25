@@ -10,7 +10,7 @@ import { casement, door, leaf } from "../joinery.js";
 import { logPile } from "../logPile.js";
 import { battens, plankDoor, planSides } from "../planSides.js";
 import { beam, plank, segment } from "../primitives.js";
-import { roofStack, snowStops, solarPanels } from "../roofFittings.js";
+import { roofStack, skyward, snowStops, solarPanels } from "../roofFittings.js";
 import { renderedWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { vegetableRow } from "./kitchenGardens.js";
@@ -112,7 +112,7 @@ function kitchenGarden() {
   for (const u of [0, e.len]) plank("timber", p(u, 0, 0.06), p(u, deep, 0.06), 0.035, 0.42, wood);
   for (let k = 0; k < 5; k++) {
     const [a, b] = [(e.len * k) / 5 + 0.02, (e.len * (k + 1)) / 5 - 0.02], quad = [p(a, 0, 0.44), p(b, 0, 0.44), p(b, deep, 0.3), p(a, deep, 0.3)];
-    for (const q of [quad, quad.slice().reverse()]) batches.paint.quad(...q, color(0x9aa09c));
+    batches.paint.quad(...skyward(quad), color(0x9aa09c));
     for (const u of [a, (a + b) / 2, b]) beam("timber", p(u, 0, 0.45), p(u, deep, 0.31), 0.05, wood, false, 0.03);
   }
   // Firewood along the drive.
@@ -120,7 +120,7 @@ function kitchenGarden() {
   for (const u of [0.05, s.len / 2, s.len - 0.05]) { post(u, -0.55, 1.45); post(u, 0.55, 1.75); }
   for (const [d, h] of [[-0.55, 1.47], [0.55, 1.77]]) beam("timber", s.at(-0.1, low + h, d), s.at(s.len + 0.1, low + h, d), 0.07, 0x85705c);
   const sheet = [s.at(-0.15, low + 1.47, -0.75), s.at(s.len + 0.15, low + 1.47, -0.75), s.at(s.len + 0.15, low + 1.87, 0.75), s.at(-0.15, low + 1.87, 0.75)];
-  for (const q of [sheet, sheet.slice().reverse()]) batches.paint.quad(...q, color(0xa3a196));
+  batches.paint.quad(...skyward(sheet), color(0xa3a196));
   for (const [face, seed] of [[s, 77], [segment([180.25, 107.6], [179.0, 103.4], -1), 78]]) logPile(face, 0.12, face.len - 0.12, () => low, () => low + 1.2, 0.3, seed);
 }
 

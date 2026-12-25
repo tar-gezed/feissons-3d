@@ -89,7 +89,7 @@ function purlins(roof, places, wall, reach) {
 }
 
 /** Scalloped board under an edge of the roof, `at(s)` from 0 to 1. */
-function scalloped(at, shade) {
+export function scalloped(at, shade) {
   const [a, b] = [at(0), at(1)], run = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(run / 0.55)), yaw = -Math.atan2(b[2] - a[2], b[0] - a[0]), slope = (b[1] - a[1]) / run;
   for (let k = 0; k < n; k++) {
     const [x, y, z] = at((k + 0.5) / n), tone = color(shade).multiplyScalar(0.9 + 0.05 * ((k * 3) % 5));
@@ -98,7 +98,8 @@ function scalloped(at, shade) {
   }
 }
 
-const pipe = (...points) => { for (let k = 1; k < points.length; k++) beam("paint", points[k - 1], points[k], 0.046, PIPE, true); };
+/** Rain pipe through these points. */
+export const pipe = (...points) => { for (let k = 1; k < points.length; k++) beam("paint", points[k - 1], points[k], 0.046, PIPE, true); };
 const soil = (t, w) => ground(...chaletAt(t, w)) - 0.05;
 
 function smallHouse() {
@@ -261,7 +262,7 @@ function cabin() {
   openShutters(road, 1.85 - 0.49, 1.85 + 0.49, CABIN + 0.98, CABIN + 2.02, SHUTTER, { gap: 0.03 });
   strips(road, 0, road.len, () => CABIN + 0.45, (u) => roof(u + W), RED, [[0.8, 2.9, CABIN + 0.9, CABIN + 2.1]]);
   const rect = (t0, t1) => [[t0, 7.75], [t1, 7.75], [t1, 12.9], [t0, 12.9]].map(([t, w]) => chaletAt(t, w)), height = (x, z) => top(0.6716 * (x + 146.4) + 0.7409 * (z - 188));
-  roofing([[rect(16.8, ridge), height, "tiles", 0x9d9b94], [rect(ridge, 21.4), height, "zinc", 0xb9b3aa]], (x, z) => [(0.7409 * x - 0.6716 * z) / 1.6, (0.6716 * x + 0.7409 * z) / 1.6], { fascia: 0x7d6a5e, timber: 0x8d6650 });
+  roofing([[rect(16.8, ridge), height, "tiles", 0x9d9b94], [rect(ridge, 21.4), height, "zinc", 0xb9b3aa]], ([x, , z]) => [(0.7409 * x - 0.6716 * z) / 1.6, (0.6716 * x + 0.7409 * z) / 1.6], { fascia: 0x7d6a5e, timber: 0x8d6650 });
   for (const [a, b] of [[16.82, ridge], [ridge, 21.38]]) scalloped((s) => { const t = mix(a, b, s); return point(t, 7.79, top(t) - 0.02); }, 0x86604c);
   for (const [t, w] of [[18.3, 11.9], [19.75, 11.6]]) roofStack(chaletAt(t, w), top(t) - 0.4, -0.2, 0.42, -0.834, 0xe3ddd0);
 }

@@ -178,7 +178,6 @@ function roof() {
       const q = [p(k, low(k)), p(k + 1, low(k + 1)), p(k + 1, 0.075), p(k, 0.075)], uv = [[k / n, 0], [(k + 1) / n, 0], [(k + 1) / n, 0.09], [k / n, 0.09]].map(([s, t]) => [s * (b - a) * 0.4, t]);
       if (side > 0) { q.reverse(); uv.reverse(); }
       batches.timber.quad(...q, shade, uv);
-      batches.timber.quad(...q.slice().reverse(), shade, uv.slice().reverse());
     }
   }
   // Ends of the purlins under the gable, downpipe of the north eave.

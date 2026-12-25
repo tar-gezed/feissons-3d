@@ -20,6 +20,15 @@ export function roofStack([x, z], foot, top, width, yaw = 0, shade = 0xcac3b4) {
   chimneyHead(x, top, z, width, yaw, shade);
 }
 
+/**
+ * The same corners in the order that faces the sky. The materials show both sides of a sheet, so it is drawn once: a second one the other way round
+ * would flicker with the first.
+ */
+export function skyward(corners) {
+  const [a, b, c] = corners;
+  return (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0 ? corners.slice().reverse() : corners;
+}
+
 /** Rows of folded steel stops that hold the snow, every other row shifted by half a step. `at(u, v, y)`: point, `slope(v, u)`: roof, `lines`: their places from eave to eave. */
 export function snowStops(at, slope, ridge, [from, to], lines) {
   const { batches } = getBuildingContext(), shade = color(0x3f494e);
@@ -28,7 +37,8 @@ export function snowStops(at, slope, ridge, [from, to], lines) {
     for (let a = from + (k % 2) * 0.262; a < to; a += 0.524) {
       const list = [at(a, line, slope(line, a) + 0.012), at(a + 0.25, line, slope(line, a) + 0.012), at(a + 0.25, front, slope(front, a) + 0.075), at(a, front, slope(front, a) + 0.075)];
       const back = [at(a, front, slope(front, a) + 0.012), at(a + 0.25, front, slope(front, a) + 0.012), list[2], list[3]];
-      for (const q of [list, back]) { batches.paint.quad(...q, shade); batches.paint.quad(...q.slice().reverse(), shade); }
+      batches.paint.quad(...skyward(list), shade);
+      batches.paint.quad(...(skyward(list) === list ? back.reverse() : back), shade);
     }
   }
 }
