@@ -5,7 +5,7 @@ attribute vec4 aPlace;  // x, y, z (relative to the mesh), height
 attribute vec4 aTraitA; // species, width ratio, yaw, brightness
 attribute vec4 aTraitB; // hue, height hidden from the sun by the neighbours, crowding, mirror
 uniform vec3 uSun;
-uniform vec3 uTreeSpecies[21]; // x: crown width of each model, y: light added to the leaves of its views, z: share of the reach of the near and light meshes
+uniform vec3 uTreeSpecies[23]; // x: crown width of each model, y: light added to the leaves of its views, z: share of the reach of the near and light meshes
 uniform vec4 uTreeLod; // near/mid switch, mid/impostor switch, fade start, fade end (metres)
 uniform float uTreeLight; // switch from the light mesh to the lightest one, the one of the shadows (metres)
 uniform vec3 uTreeEye; // camera the levels are chosen for: the shadow passes use the view camera
@@ -52,10 +52,10 @@ vec3 treeTint(int species) {
   if (species < 3) return mix(vec3(.72, .82, .88), vec3(.92, .86, .70), hue) * light;
   // From the willow on, and for the larches, trees were painted with the real colours of their leaves. Pines a little darker.
   if (species == 16 || species == 17) return mix(vec3(.74, .84, .78), vec3(.88, .82, .70), hue) * tBright;
-  if (species > 10 || species == 7 || species == 8) return mix(vec3(.94, 1.03, .96), vec3(1.06, .97, .94), hue) * tBright;
+  if (species > 10 && species < 21 || species == 7 || species == 8) return mix(vec3(.94, 1.03, .96), vec3(1.06, .97, .94), hue) * tBright;
   // The others were painted light, for clean bounces; these are the tones of the drone photos.
   vec3 t;
   if (species == 10) hue = mix(.62, .92, hue); // the last leaves of an ash are yellow
-  t = mix(mix(vec3(.430, .532, .385), vec3(.880, .834, .480), smoothstep(.10, .74, hue)), mix(vec3(1.248, .697, .493), vec3(.960, .389, .508), smoothstep(.993, .999, hue)), smoothstep(.78, 1., hue));
+  t = mix(mix(vec3(.262, .372, .255), vec3(.610, .535, .285), smoothstep(.06, .76, hue)), mix(vec3(.990, .545, .350), vec3(.770, .300, .370), smoothstep(.993, .999, hue)), smoothstep(.78, 1., hue));
   return t * light;
 }

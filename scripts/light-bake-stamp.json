@@ -57,6 +57,10 @@
       "tree_impostor_2.webp": "1192a91cfd96a3b15a7842c6421dba8240e7a5aceb880ce88acfec077c8edc90",
       "tree_impostor_20.webp": "25d3739bccde40235f052c372cc62ee0c89203a1304bebbbef059d01576bcc9b",
       "tree_impostor_20_half.webp": "306209091868b299e7da319da326bd151b3bab1ce1335782a4677a10716417df",
+      "tree_impostor_21.webp": "e29f61d51e3a9ef2afdb6eaf6bda0834e89126d7af255f3452cfdd192c542376",
+      "tree_impostor_21_half.webp": "9fd26e0288e7b6bc43fbabd8cecc08ebbb2935ccff33eb7fe176f93a0ab4de82",
+      "tree_impostor_22.webp": "22bde236960a0861cdb687b419fb1ab722b2fbfab27741b813d3b9cd0832c34f",
+      "tree_impostor_22_half.webp": "01b28deeaae9ac63d4812ae5411fa5bffdeea7c07ef2b87b1d019a3e8fb26114",
       "tree_impostor_2_half.webp": "0e4cfeee5358792072496988a7e2a4962679aeef64dfde0b843a7c0a8b7d0855",
       "tree_impostor_3.webp": "cb5cff0e9f7ec29c0abfe28d58f2514f8ef23df04bd82448e85dd6348b68693e",
       "tree_impostor_3_half.webp": "96810928e42891ccd54cb4bf04515056b379368a3d9b68db4b14af40d79dfbe5",
@@ -85,7 +89,9 @@
       "tree_impostor_sky_5.webp": "8358cd9c46eb0b711081dedd4c66c8f2997b82ca1ec2e78e52e546d18bbb244c",
       "tree_impostor_sky_5_half.webp": "92e20e588728d4d57e93675213cb0f7a5669d2628280a9b4b07ca24fbd1ab4fe",
       "tree_impostor_sky_6.webp": "e84fa1ad4cb9725204a27f5a0070a03cb77d691b175d4500b339ba9b495ee295",
-      "tree_impostor_sky_6_half.webp": "7d372983dd82adf897915979446a9c59b4e8957e4d3d5d3e79c2c69343230702"
+      "tree_impostor_sky_6_half.webp": "7d372983dd82adf897915979446a9c59b4e8957e4d3d5d3e79c2c69343230702",
+      "tree_impostor_sky_7.webp": "9ddc41ba90ddb784a685f7966615bf562cb0bbf1919982bc03a27fb0eb26e674",
+      "tree_impostor_sky_7_half.webp": "f85a9992c93bd3b5590dfcad499ceef3fc57e1e43d66c289e6a5dc4b04767d53"
     },
     "redo": "tools/foliage/bake_trees.py then pack_trees.py",
     "sun": [

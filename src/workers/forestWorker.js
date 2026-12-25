@@ -1,7 +1,8 @@
 import { clamp, smooth, terrainGrids, setGridContext, ground } from "../world/terrainMath.js";
 import { fetchWithRetry } from "../world/fetchBinary.js";
-import { createCanopyMap, describeShrub, describeTree, packForest } from "../foliage/forestLayout.js";
+import { FIELD_TREE, createCanopyMap, describeShrub, describeTree, packForest } from "../foliage/forestLayout.js";
 import { GARDEN_TREES, SHRUBS, recognizedTree, shrubTone } from "../foliage/gardenShrubs.js";
+import { PHOTOGRAPHED_TREES } from "../foliage/photographedTrees.js";
 import { CANOPY_CROWNS, CANOPY_SHRUBS, CANOPY_TREES } from "../foliage/surveyedCanopy.js";
 
 const seedRandom = (initial) => {
@@ -36,6 +37,17 @@ const measuredCrown = (x, z) => {
     if (Math.abs(CANOPY_CROWNS[k] / 10 - x) < 0.11 && Math.abs(CANOPY_CROWNS[k + 1] / 10 - z) < 0.11) return CANOPY_CROWNS[k + 2] / 10;
   }
   return 0;
+};
+const placeKey = (x, z) => Math.round(x * 10) * 65536 + Math.round(z * 10);
+let photographed = null;
+/** What the drone photograph tells of a surveyed tree: type, hue, brightness. */
+const photographedTree = (x, z) => {
+  if (!photographed) {
+    photographed = new Map();
+    const list = PHOTOGRAPHED_TREES;
+    for (let k = 0; k < list.length; k += 5) photographed.set(placeKey(list[k] / 10, list[k + 1] / 10), { type: list[k + 2], hue: list[k + 3] / 100, bright: list[k + 4] / 100 });
+  }
+  return photographed.get(placeKey(x, z));
 };
 /** Hedges and thickets at the end of October: mostly green, some yellow, a few red ones. Neighbours share a tone. */
 const wildTone = (x, z) => {
@@ -125,10 +137,12 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
       // The cupule stone lies in a beech wood.
       const wooded = (x, z, type) => (Math.hypot(x - rockX, z - rockZ) < (type ? 45 : 26) ? 8 : type);
       const place = (x, z, h, rawType, major, minor) => {
-        const known = recognizedTree(x, z);
+        const known = recognizedTree(x, z) ?? photographedTree(x, z);
         if (known?.type < 0) return;
         const wide = known?.crown ? 0 : measuredCrown(x, z);
         if (wide) major = minor = wide;
+        // The survey cuts the crowns where they touch: those of the meadows are domes, wider than its circle.
+        if (known?.type === FIELD_TREE) major = minor = Math.max(((major + (minor || major)) / 2) * 1.12, h * 0.72);
         const tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known ? known.type : wooded(x, z, late(x, z, treeType(x, z, rawType))), known?.crown ?? major, known?.crown ?? minor);
         planted.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
       };

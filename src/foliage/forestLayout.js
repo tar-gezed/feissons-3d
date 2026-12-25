@@ -32,6 +32,9 @@ export const TREE_SPECIES = [
   { kind: "beech", width: 0.488, gain: 1.25, reach: 0.55 },
   { kind: "beech", width: 0.469 },
   { kind: "goldcherry", width: 0.96 }, // orchard_models.py
+  // Domes of the meadows, leafy down to the hay.
+  { kind: "ash", width: 0.863, gain: 1.75 },
+  { kind: "maple", width: 0.906, gain: 1.95 },
 ];
 const BY_TYPE = [
   [0, 1, 2], // spruce, fir
@@ -45,7 +48,9 @@ const BY_TYPE = [
   [18, 19], // beech, copper leaves
   [20], // cherry tree in its golden leaves
   [3, 5], // ash
+  [21, 22], // old broadleaf alone in a meadow
 ];
+export const FIELD_TREE = 11; // of BY_TYPE
 const BUSH = 9;
 const TALLEST_BUSH = 4.2;
 // Bytes 0-7 of an instance: species, width ratio, yaw, brightness, hue, sun height, crowding, mirror.

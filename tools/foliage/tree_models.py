@@ -31,6 +31,9 @@ SPECIES = [
     dict(name="beech_a", kind="beech"),
     dict(name="beech_b", kind="beech"),
     dict(name="cherry_gold", kind="goldcherry"),  # orchard_models.py, all its leaves on
+    # Old trees alone in a meadow, wild_models.py: painted and tinted as those of the lanes.
+    dict(name="ash_field", kind="ash"),
+    dict(name="maple_field", kind="maple"),
 ]
 
 

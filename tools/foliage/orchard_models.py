@@ -75,7 +75,7 @@ class Growth:
         v = self.v
         a = np.arctan2(p[2], p[0])
         lump = 1 + 0.10 * np.sin(2 * a + self.phase[0]) + 0.07 * np.sin(3 * a + self.phase[1] + p[1]) + 0.05 * np.sin(5 * a + self.phase[2] - p[1] * 2)
-        mid = v["height"] * (0.40 if v["crown"] > v["height"] else 0.46)
+        mid = v["height"] * v.get("mid", 0.40 if v["crown"] > v["height"] else 0.46)
         y = (p[1] - mid) / (v["height"] - mid if p[1] > mid else mid * 0.80)
         r = np.hypot(p[0], p[2]) / (v["crown"] / 2 * lump)
         return (r ** 2.3 + abs(y) ** 2.3) ** (1 / 2.3)
