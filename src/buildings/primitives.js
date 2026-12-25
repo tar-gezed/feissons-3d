@@ -181,10 +181,11 @@ export function facadePanel(edge, mat, x0, x1, y0a, y0b, y1a, y1b, shade, shift 
     [x0 * 0.44, y1a * 0.39],
   ];
   if (horizontal) for (const pair of uv) pair.reverse();
-  // Whole façades get real boards (materials.js, profiles with `groundLayers`); trims keep the plain wood.
+  // Whole façades are boards, cut round their windows (real planks on the profiles with `groundLayers`); trims keep
+  // the plain wood.
   // A narrow piece in the plane of the wall belongs to the boards next to it.
   const high = Math.max(y1a - y0a, y1b - y0b) > 0.6, wide = x1 - x0 > 0.6 || (shift === 0 && edge.len > 1.2);
-  if (mat === "timber" && batches.boards && wide && high) mat = "boards";
+  if (mat === "timber" && wide && high) mat = "boards";
   if (mat === "stone" && batches.masonry && Math.max(y1a - y0a, y1b - y0b) > 0.45) mat = "masonry";
   if (edge.along[1] * edge.normal[0] - edge.along[0] * edge.normal[1] > 0) {
     batches[mat].quad(points[1], points[0], points[3], points[2], shade, [uv[1], uv[0], uv[3], uv[2]]);
