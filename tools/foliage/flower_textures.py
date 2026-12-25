@@ -237,75 +237,94 @@ class Lines(Sheet):
 
 
 def lavender_shoot(seed):
-    """Leafy shoot of lavender, 12 cm, foot at the top: narrow leaves two by two, felted, the young ones silver, small tufts in their axils."""
+    """Leafy shoot of lavender, 12 cm, foot at the top, on the left three quarters: straight narrow leaves two by two, felted, the young ones silver.
+    On the right, four single leaves side by side, for the plants seen from close by."""
     rng = np.random.default_rng(seed)
     s = Lines(0.060, 0.120, 9000)
-    line = lambda t: np.array([0.030 + 0.0022 * np.sin(t * 5.1 + 0.6), 0.002 + 0.090 * t])
-    s.line([line(t) for t in np.linspace(0, 1, 20)], 0.0011, 0.0006, rgb(134, 130, 92), 0)
-    for k in range(17):
-        t = k / 16
-        long, open_ = (0.024 + 0.022 * np.sin(np.pi * min(1, t * 0.9 + 0.12))) * rng.uniform(0.85, 1.12), 0.80 - 0.58 * t
-        tone = mix(np.array(rgb(100, 114, 80)), np.array(rgb(160, 172, 142)), np.clip(0.10 + 0.75 * t + rng.normal() * 0.16, 0, 1))
-        for side in rng.permutation([-1, 1, -0.45, 0.45, 0.2]):
+    line = lambda t: np.array([0.0225 + 0.0016 * np.sin(t * 5.1 + 0.6), 0.002 + 0.086 * t])
+    s.line([line(t) for t in np.linspace(0, 1, 20)], 0.0010, 0.0006, rgb(134, 134, 100), 0)
+    for k in range(19):
+        t = k / 18
+        long, open_ = (0.022 + 0.017 * np.sin(np.pi * min(1, t * 0.9 + 0.1))) * rng.uniform(0.72, 1.18), 0.66 - 0.46 * t
+        tone = mix(np.array(rgb(112, 124, 94)), np.array(rgb(168, 178, 156)), np.clip(0.12 + 0.70 * t + rng.normal() * 0.22, 0, 1))
+        for side in rng.permutation([-1, 1, -0.5, 0.5, 0.15, -0.2]):
             small = abs(side) < 1
-            a = np.sign(side) * open_ * (rng.uniform(0.1, 0.6) if small else rng.uniform(0.85, 1.15))
-            l, bow, q = long * (rng.uniform(0.45, 0.8) if small else 1), -np.sign(side) * rng.uniform(0.05, 0.40), np.linspace(0, 1, 12)
+            a = np.sign(side) * open_ * (rng.uniform(0.05, 0.7) if small else rng.uniform(0.7, 1.25))
+            l, bow, q = long * (rng.uniform(0.45, 0.85) if small else 1), rng.normal() * 0.16, np.linspace(0, 1, 12)
             pts = line(t) + np.stack([np.sin(a + bow * q), np.cos(a + bow * q)], 1) * (l * q)[:, None]
-            lit, lean, r = tone * rng.uniform(0.84, 1.14), rng.normal(size=2) * 0.45, 0.00125 * rng.uniform(0.85, 1.15)
-            s.line(pts, r, r * 0.45, lit, 0.42, lean)
-            s.line(pts[:-2], 0.0003, 0.0002, lit * 1.16, 0, lean)
+            lit, lean, r = tone * rng.uniform(0.82, 1.16), rng.normal(size=2) * 0.45, 0.00105 * rng.uniform(0.8, 1.2)
+            s.line(pts, r, r * 0.4, lit, 0.42, lean)
+            s.line(pts[:-2], 0.00025, 0.0002, lit * 1.14, 0, lean)
+    # The strip of the single leaves.
+    s.c[:, int(0.0445 * 9000):] = np.array(rgb(140, 150, 124), np.float32)
+    s.a[:, int(0.0445 * 9000):] = 0
+    for k, tone in enumerate([(116, 130, 98), (138, 150, 120), (158, 168, 144), (172, 180, 160)]):
+        x, y = 0.0467 + 0.0037 * k, np.linspace(0, 1, 40)
+        half = 0.00155 * np.clip(np.sin(np.pi * (0.10 + 0.86 * y)) ** 0.42, 0.25, 1)
+        for i in range(39):
+            s.line([(x, 0.001 + 0.116 * y[i]), (x, 0.001 + 0.116 * y[i + 1])], half[i], half[i + 1], np.array(rgb(*tone)) * (0.90 + 0.16 * y[i]), 0)
+        # Edges rolled under, rib in a furrow, felt.
+        s.line([(x, 0.002), (x, 0.112)], 0.00022, 0.00012, np.array(rgb(*tone)) * 0.80, 0.2)
+        for e in (-0.8, 0.8):
+            s.line([(x + e * 0.00130 * np.sin(np.pi * (0.10 + 0.86 * v)) ** 0.42, 0.001 + 0.116 * v) for v in np.linspace(0.05, 0.95, 24)], 0.00024, 0.0002, np.array(rgb(*tone)) * 1.10, 0.2, (e, 0))
     return sheet_cell(s)
 
 
 GREY = lambda g: np.full(3, g, np.float32)
+FELT = np.array([0.94, 1.0, 0.80], np.float32)  # what is left of green in the foot of a calyx
 
 
-def calyx(s, rng, foot, a, long, wide, open_, lean=0.0):
-    """One flower of lavender from `foot`, `a` from the way down: a ribbed felted tube and, once `open_`, its two-lipped corolla (grey, tinted)."""
-    d, g = np.array([np.sin(a), np.cos(a)]), rng.uniform(0.50, 0.70)
+def calyx(s, rng, foot, a, long, wide, open_, lean=0.0, dark=1.0):
+    """One flower of lavender from `foot`, `a` from the way down: a ribbed felted tube, dark towards its mouth, and, once `open_`, its two-lipped
+    corolla, twice as wide and pale (grey, tinted)."""
+    d, g = np.array([np.sin(a), np.cos(a)]), rng.uniform(0.52, 0.76) * dark
     side = np.array([d[1], -d[0]])
-    s.line([foot, foot + d * long * 0.35, foot + d * long * 0.8, foot + d * long], wide * 0.55, wide * 0.42, GREY(g), 0.45, (lean, 0.1))
-    s.line([foot + d * long * 0.15, foot + d * long * 0.75], wide * 0.55, wide * 0.55, GREY(g), 0, (lean, 0.1))
-    for r in (-0.30, 0.0, 0.30):
-        s.line([foot + side * wide * r + d * long * 0.1, foot + side * wide * r * 1.1 + d * long * 0.92], wide * 0.07, wide * 0.05, GREY(g * 1.30), 0, (lean + r, 0.1))
+    s.line([foot, foot + d * long * 0.35, foot + d * long * 0.8, foot + d * long], wide * 0.42, wide * 0.46, FELT * g * 1.05, 0.45, (lean, 0.1))
+    s.line([foot + d * long * 0.35, foot + d * long * 0.8, foot + d * long * 0.97], wide * 0.52, wide * 0.44, GREY(g * 0.86), 0, (lean, 0.1))
+    for r in (-0.30, -0.02, 0.28):
+        s.line([foot + side * wide * r + d * long * 0.08, foot + side * wide * r * 1.1 + d * long * 0.92], wide * 0.06, wide * 0.04, GREY(g * 1.36), 0, (lean + r, 0.1))
     if open_:
-        tip, lit = foot + d * long * 0.98, rng.uniform(0.86, 1.0)
-        for w, l in ((-1.15, 0.85), (1.15, 0.85), (-0.42, 1.15), (0.42, 1.15), (0.0, 1.0)):
-            b = a + w + rng.normal() * 0.12
-            q = tip + np.array([np.sin(b), np.cos(b)]) * wide * l
-            s.line([tip, tip * 0.4 + q * 0.6, q], wide * 0.24, wide * 0.34, GREY(lit * rng.uniform(0.90, 1.04)), 0.30, rng.normal(size=2) * 0.45)
-        s.line([tip - d * wide * 0.1, tip + d * wide * 0.16], wide * 0.15, wide * 0.12, GREY(0.30), 0)
+        tip, lit = foot + d * long * 0.98, rng.uniform(0.80, 1.0)
+        for w, l in ((-1.25, 1.05), (1.25, 1.05), (-0.42, 1.45), (0.42, 1.45), (0.0, 1.15)):
+            b = a + w + rng.normal() * 0.18
+            q = tip + np.array([np.sin(b), np.cos(b)]) * wide * l * rng.uniform(0.85, 1.12)
+            s.line([tip, tip * 0.45 + q * 0.55, q], wide * 0.22, wide * 0.40, GREY(lit * rng.uniform(0.84, 1.05)), 0.34, rng.normal(size=2) * 0.45)
+            s.line([tip * 0.6 + q * 0.4, q], wide * 0.05, wide * 0.04, GREY(lit * 0.80), 0)
+        s.line([tip - d * wide * 0.1, tip + d * wide * 0.16], wide * 0.13, wide * 0.10, GREY(0.26), 0)
 
 
 def lavender_spikes(seed):
-    """Four flower spikes side by side, foot at the top: two of true lavender, 5.6 cm, in full flower, two of lavandin, long and slender, nearly over (grey, tinted)."""
+    """Four flower spikes side by side, foot at the top: two of true lavender in full flower, two of lavandin, long and slender, nearly over
+    (grey, tinted). Whorls that part towards the foot, the lowest one alone on the stem."""
     rng = np.random.default_rng(seed)
     s = Lines(0.056, 0.056, 18000)
     for c in range(4):
         slim = c > 1
-        x, bow = 0.007 + 0.014 * c, rng.normal() * 0.0006
+        x, bow, n = 0.007 + 0.014 * c, rng.normal() * 0.0009, 10 if slim else 8
         at = lambda y: np.array([x + bow * np.sin(y / 0.056 * 3.0), y])
         s.line([at(y) for y in np.linspace(0, 0.050, 16)], 0.00055, 0.00045, rgb(122, 140, 84), 0)
-        for j, y in enumerate(np.linspace(0.002, 0.048, 11 if slim else 9) + rng.normal(size=11 if slim else 9) * 0.0005):
-            full = (1 - 0.40 * max(0, (y - 0.032) / 0.016)) * (0.70 if slim else 1)
-            for i in rng.permutation(8):
-                f = (i - 3.5) / 3.5
-                foot = at(y) + np.array([f * 0.0009 * full, rng.normal() * 0.0005])
-                calyx(s, rng, foot, f * 0.80 + rng.normal() * 0.07, 0.0056 * full * rng.uniform(0.85, 1.12) * (1 - 0.18 * abs(f)), 0.0019 * full, rng.random() < (0.10 if slim else 0.42), f * 0.8)
+        for j in range(n):
+            u = j / (n - 1)
+            y = 0.0015 + 0.0465 * u ** 0.74 + rng.normal() * 0.0006
+            full = (0.72 if j == 0 else 1 - 0.36 * max(0.0, u - 0.6) / 0.4) * (0.70 if slim else 1) * rng.uniform(0.86, 1.1)
+            for i in rng.permutation(9):
+                f = (i - 4) / 4
+                foot = at(y) + np.array([f * 0.0009 * full, rng.normal() * 0.0008])
+                calyx(s, rng, foot, f * 0.92 + rng.normal() * 0.14, 0.0054 * full * rng.uniform(0.78, 1.15) * (1 - 0.18 * abs(f)), 0.0017 * full, rng.random() < (0.10 if slim else 0.40), f * 0.8, 0.82 + 0.3 * (1 - abs(f)))
     return sheet_cell(s)
 
 
 def lavender_flowers(seed):
-    """Eight single flowers of lavender, foot at the top, 6.5 x 13 mm each: open above, faded below; the page sets them in whorls."""
+    """Eight tufts of three flowers of lavender, foot at the top, 6.5 x 13 mm each: open above, in bud or faded below; the page sets them in whorls."""
     rng = np.random.default_rng(seed)
     s = Lines(0.026, 0.026, 38000)
     for k in range(8):
         foot = np.array([0.00325 + 0.0065 * (k % 4), 0.0004 + 0.013 * (k // 4)])
-        for a, l in ((-0.34, 0.80), (0.36, 0.84), (0.02, 1.0)):
-            calyx(s, rng, foot + np.array([a * 0.0014, 0]), a + rng.normal() * 0.05, 0.0070 * l * rng.uniform(0.92, 1.06), 0.0021, rng.random() < (0.72 if k < 4 else 0.0), a)
+        for a, l in ((-0.36, 0.74), (0.38, 0.80), (0.02, 1.0)):
+            calyx(s, rng, foot + np.array([a * 0.0012, 0]), a + rng.normal() * 0.08, 0.0068 * l * rng.uniform(0.88, 1.08), 0.0017, k < 4 and rng.random() < 0.72, a)
     # Under them, a strip of the green of the stems.
     for x in np.linspace(0, 0.026, 60):
-        s.line([(x, 0.0246), (x, 0.026)], 0.0004, 0.0004, np.array(rgb(126, 148, 78)) * rng.uniform(0.78, 1.16), 0)
+        s.line([(x, 0.0246), (x, 0.026)], 0.0004, 0.0004, np.array(rgb(132, 154, 88)) * rng.uniform(0.74, 1.16), 0)
     return sheet_cell(s)
 
 
@@ -314,18 +333,19 @@ def lavender_spray(seed):
     rng = np.random.default_rng(seed)
     s = Lines(0.34, 0.34, 3000)
     for c in range(2):
-        for i in rng.permutation(15):
-            f = (i - 7) / 7
-            foot, a = np.array([0.085 + 0.17 * c + f * 0.028, 0.0]), f * 0.17 + rng.normal() * 0.03
-            long = rng.uniform(0.24, 0.335) if c == 0 else rng.uniform(0.27, 0.335)
+        for i in rng.permutation(17):
+            f = (i - 8) / 8
+            foot, a = np.array([0.085 + 0.17 * c + f * 0.034, 0.0]), f * 0.17 + rng.normal() * 0.05
+            long = rng.uniform(0.20, 0.335) if c == 0 else rng.uniform(0.25, 0.335)
             end = np.array([np.clip(foot[0] + np.sin(a) * long, 0.012 + 0.17 * c, 0.158 + 0.17 * c), long])
-            at = lambda t: foot + (end - foot) * t + np.array([f * 0.006 * np.sin(np.pi * t), 0])
-            spike = 0.055 if c == 0 else 0.075
-            s.line([at(t) for t in np.linspace(0, 1, 9)], 0.0012, 0.0009, np.array(rgb(128, 148, 82)) * rng.uniform(0.8, 1.15), 0.3)
-            for y in np.linspace(1 - spike / long, 1, 11):
+            bow = f * 0.006 + rng.normal() * 0.006
+            at = lambda t: foot + (end - foot) * t + np.array([bow * np.sin(np.pi * t), 0])
+            spike = 0.058 if c == 0 else 0.075
+            s.line([at(t) for t in np.linspace(0, 1, 9)], 0.0010, 0.0008, np.array(rgb(134, 152, 92)) * rng.uniform(0.76, 1.15), 0.3)
+            for y in 1 - spike / long * np.linspace(1, 0, 9) ** 1.3:
                 for side in (-1, 1, 0):
-                    p = at(y) + np.array([side * (0.0027 if c == 0 else 0.0017), rng.uniform(0, 0.003)])
-                    s.line([p, p + np.array([side * 0.0012, 0.0030])], 0.0020 if c == 0 else 0.0014, 0.0015 if c == 0 else 0.0011, GREY(rng.uniform(0.46, 0.82 if c == 0 else 0.74)), 0.25, (side * 0.5, 0))
+                    p = at(y) + np.array([side * (0.0030 if c == 0 else 0.0018), rng.uniform(0, 0.003)])
+                    s.line([p, p + np.array([side * 0.0016, 0.0030])], 0.0021 if c == 0 else 0.0014, 0.0017 if c == 0 else 0.0011, GREY(rng.choice((0.42, 0.52, 0.92) if c == 0 else (0.5, 0.6, 0.74)) * rng.uniform(0.9, 1.1)), 0.25, (side * 0.5, 0))
     return sheet_cell(s)
 
 

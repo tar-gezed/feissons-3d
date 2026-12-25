@@ -538,13 +538,16 @@ def rose(p, heads=2):
             p.full(at, n, 0.036 + 0.008 * j[2], 34, j[3], 0.95, 0.72, 0.9)
 
 
-def lavender(p, stems=330, long=(0.43, 0.60), spread=1.16, slim=False, shoots=250, deep=(0.03, 0.13, 0.22), wide=1.22, fine=1.0):
-    """Lavender on the photographs of the steps of the Villard: a cushion of narrow silver leaves and, out of it, a dense fan of green stems, each
-    with its spike. As it stands, true lavender: a ball of flowers 1.1 m across; `slim`: lavandin, upright, slender spikes nearly over;
-    without stems: a cushion cut back after the flowers."""
+def lavender(p, stems=600, tufts=92, shoots=420, over=(0.09, 0.31), radius=0.33, high=0.30, open_=0.55, droop=1.5, slim=False, fall=0.0, fine=1.0):
+    """Lavender on the photographs of the steps of the Villard: a cushion of narrow silver leaves, uneven, and hundreds of thin stems that leave it in
+    tufts from all over its surface, each one with its own length and its own bend, down to a few that lie over the others. The spikes make a soft
+    violet cloud around the cushion. `over`: how far they stand out of the leaves; `open_`: how far they spread; `droop`: how much they give way;
+    `slim`: lavandin, long and upright, slender spikes nearly over; `fall`: planted on top of a wall, everything leans towards +z and hangs over it,
+    nothing goes back through z = -0.2; without stems: a cushion cut back after the flowers."""
     rng = p.rng
+    lobe = rng.random(6) * 6.28
 
-    def card(foot, tip, way, half, cell, across, tint, rnd, turns=2, bend=0.0, down=(0.0, 1.0)):
+    def card(foot, tip, way, half, cell, across, tint, rnd, turns=2, bend=0.0, down=(0.0, 1.0), sway=0.0):
         """Picture along foot-tip on `turns` crossed strips; the first one faces `way`. `across`, `down`: part of the cell."""
         d, l, nu = unit(tip - foot), np.linalg.norm(tip - foot), 2 if p.lod == 0 and bend else 1
         for turn in range(turns):
@@ -552,57 +555,116 @@ def lavender(p, stems=330, long=(0.43, 0.60), spread=1.16, slim=False, shoots=25
             u = np.linspace(0, 1, nu + 1)
             line = foot + d * (l * u)[:, None] - UP * (bend * u ** 2)[:, None]
             uv = np.concatenate([np.stack([np.full(nu + 1, e), down[0] + (down[1] - down[0]) * u], 1) for e in across])
-            p.add(np.concatenate([line - x * half, line + x * half]), uv, [t for i in range(nu) for t in ((i, nu + 1 + i, nu + 2 + i), (i, nu + 2 + i, i + 1))], cell, tint, rnd)
+            p.add(np.concatenate([line - x * half, line + x * half]), uv, [t for i in range(nu) for t in ((i, nu + 1 + i, nu + 2 + i), (i, nu + 2 + i, i + 1))], cell, tint, rnd, sway)
+
+    def heading(a, lean):
+        """Direction out of the cushion; on a wall, the back is folded up and the front goes down."""
+        d = np.array([np.cos(a) * np.sin(lean), np.cos(lean), np.sin(a) * np.sin(lean)])
+        if fall:
+            d[2] = d[2] * 0.62 + 0.42 if d[2] > -0.3 else d[2] * 0.22 + 0.29
+            d[1] -= fall * max(0.0, d[2])
+            d[0] *= 0.92
+        return unit(d)
+
+    def crust(a, lean):
+        """Surface of the cushion that way: no two plants are round."""
+        d = heading(a, lean)
+        bump = 1 + 0.10 * np.sin(3 * a + lobe[0]) * np.sin(lean) + 0.09 * np.sin(5 * a + lobe[1] + 2.4 * lean) + 0.07 * np.sin(4 * lean + 2 * a + lobe[2])
+        return d * np.array([radius, high, radius]) * bump, d
 
     for k in range(shoots):
-        j, a, t = rng.random(7), k * GOLDEN, (k + 0.5) / shoots
-        lean, o = wide * np.sqrt(t), np.array([np.cos(a), 0, np.sin(a)])
-        d = unit(o * np.sin(lean) + UP * (np.cos(lean) + 0.12) + (j[:3] - 0.5) * 0.34)
-        if thin(p, k, 3):
+        j, a, t = rng.random(9), k * GOLDEN, (k + 0.5) / shoots
+        q = rng.random((12, 5))
+        at, d = crust(a, 1.72 * np.sqrt(t))
+        if fall and k % 4 == 0:  # heart of the plant, seen from above
+            at = at * (0.35, 0.75, 0.40)
+        grow = unit(d + UP * 0.45 + (j[:3] - 0.5) * 0.75)
+        if thin(p, k, 2):
             continue
         # Three layers: the inner ones, seen between the others, close the cushion.
-        l = fine * (0.125 + 0.035 * j[3]) * (1.45 if p.lod == 2 else 1)
-        foot = o * 0.15 * np.sqrt(t) + d * deep[k % 3] * (0.8 + 0.4 * j[4])
-        foot[1] = max(foot[1], 0.004)
-        card(foot, foot + d * l, unit(np.cross(d, unit(j[:3] - 0.5))), l * 0.25, SHOOT, (0, 1) if j[5] < 0.5 else (1, 0), 0, j[6], 1 if p.lod == 2 else 2, 0.022)
-    spike = 0.080 if slim else 0.058
+        l = fine * (0.095 + 0.045 * j[3]) * (1.45 if p.lod == 2 else 1)
+        tip = at * (1.04, 0.90, 0.74)[k % 3] * (0.94 + 0.12 * j[4])
+        foot = tip - grow * l
+        if not fall:
+            foot[1], tip[1] = max(foot[1], 0.004), max(tip[1], 0.012)
+        if p.lod or k % 3 == 2:
+            card(foot, tip + grow * l * 0.15, unit(np.cross(grow, unit(j[:3] - 0.5))), l * 0.27, SHOOT, (0.02, 0.73) if j[5] < 0.5 else (0.73, 0.02), 0, j[6], 1 if p.lod == 2 else 2, 0.0)
+            continue
+        # Seen from close by, every leaf.
+        x, b, _ = frame(grow, unit(j[:3] - 0.5))
+        for i in range(12):
+            u, w, z = 0.14 + 0.83 * i / 11, i * 1.62 + j[7] * 6, q[i]
+            out = np.cos(w) * x + np.sin(w) * b
+            f = unit(out * (0.78 - 0.50 * u) * (0.7 + 0.6 * z[0]) + grow * 0.9 + (z[1:4] - 0.5) * 0.35)
+            c = 0.745 + 0.062 * min(3, int(4 * np.clip(0.15 + 0.6 * u + 0.35 * (z[4] - 0.5), 0, 0.99)))
+            root = foot + (tip - foot) * u
+            card(root, root + f * fine * (0.030 + 0.020 * z[0]) * (1 - 0.25 * u), unit(np.cross(f, np.cross(grow, out)) + (z[1:4] - 0.5) * 0.6), fine * 0.0024, SHOOT, (c, c + 0.055), 0, j[6], 1)
+
+    spike = 0.080 if slim else 0.062
     for k in range(stems):
-        j, a, t = rng.random(9), k * GOLDEN + 0.7, (k + 0.5) / stems
-        lean, o = spread * np.sqrt(t) ** (1.0 if slim else 0.85), np.array([np.cos(a), 0, np.sin(a)])
-        d = unit(o * np.sin(lean) + UP * (np.cos(lean) + 0.10) + (j[:3] - 0.5) * 0.16)
-        foot = o * 0.09 * np.sqrt(t) + d * 0.10
-        end = o * 0.09 * np.sqrt(t) + d * (long[0] + (long[1] - long[0]) * j[3]) * (1 - 0.10 * t)
-        way = unit(np.cross(d, unit(j[4:7] - 0.5)))
-        if p.lod == 2:
-            if k % 9 == 0:  # a spray stands for its neighbours
-                card(foot, end, way, 0.25 * np.linalg.norm(end - foot) * (0.9 if slim else 1.15), SPRAY, (0.5, 1.0) if slim else (0.0, 0.5), 1, j[7], 1)
-            continue
-        l = spike * (0.80 + 0.40 * j[4])
-        line = curve(foot, end, 0.035 * np.sin(lean) + 0.004, 7)
-        path = np.concatenate([line[[0, 2, 4]], [line[-1] - unit(line[-1] - line[-2]) * l * (0.15 if p.lod == 0 else 0.9)]])
-        if p.lod == 0:
-            p.stem(path, 0.0011, 0.0008, 3, j[7], (FLOWERS, 0.975))
+        n, j = k % tufts, rng.random(14)
+        a, t = n * GOLDEN + 0.7, (n + 0.5) / tufts
+        at, d = crust(a + (j[0] - 0.5) * 0.30, 1.42 * np.sqrt(t) + (j[1] - 0.5) * 0.24)
+        flop = j[2] < 0.035  # a few have been laid down by the rain
+        # Over a wall they rise first, then come down in an arc: from the front, flowers everywhere and no green heart.
+        rise = 0.62 if not fall else 0.70 - 0.9 * max(0.0, 0.5 - j[6]) * fall
+        head = unit(d * open_ + UP * rise + (j[3:6] - 0.5) * (0.60 if not flop else 1.0))
+        long = (over[0] + (over[1] - over[0]) * j[6] + 0.10) * (0.90 if flop else 1)
+        # From inside the leaves; the further it leans, the more its own weight bends it.
+        line, way, m = [at * 0.80 - head * 0.03], head, 9
+        give, twist = droop * (0.35 + 1.1 * j[7]) * (2.4 if flop else 1), (j[8:11] - 0.5) * 2.6
+        for i in range(m):
+            s = (i + 0.5) / m
+            flat = np.hypot(way[0], way[2])
+            way = unit(way - UP * give * flat * s * 1.7 / m + twist * (0.5 - s) / m)
+            line.append(line[-1] + way * long / m)
+        line = np.array(line)
+        if fall:
+            line[:, 2] = np.maximum(line[:, 2], -0.19 + 0.02 * j[11])
         else:
-            x = unit(np.cross(d, way)) * 0.0013
-            p.add(np.concatenate([path - x, path + x]), np.stack([np.full(8, 0.1 + 0.8 * j[7]), np.full(8, 0.975)], 1), [q for i in range(3) for q in ((i, 4 + i, 5 + i), (i, 5 + i, i + 1))], FLOWERS, 0, j[7])
+            line[:, 1] = np.maximum(line[:, 1], 0.03 + 0.05 * j[11])
+        rnd, face = j[12], unit(np.cross(way, unit(j[8:11] - 0.5)))
+        l = spike * (0.72 + 0.50 * j[13])
+        # The spike goes on along the bend of its stem.
         tip, up = line[-1], unit(line[-1] - line[-2])
-        if p.lod == 1:
-            q = int(j[8] * 2) + (2 if slim else 0)
-            card(tip - up * l, tip + up * 0.004, way, l * (0.105 if slim else 0.135), SPIKES, (q / 4, (q + 1) / 4), 1, j[7])
+        move = 0.55 + 0.45 * j[11]
+        if p.lod == 2:
+            if k % 6 == 0:  # a spray stands for its neighbours
+                mid = line[5]
+                card(line[1], tip + up * 0.02, face, 0.25 * np.linalg.norm(tip - line[1]) * (1.0 if slim else 1.25), SPRAY, (0.5, 1.0) if slim else (0.0, 0.5), 1, rnd, 1)
             continue
-        # Whorls of flowers around the stem, closer and smaller towards the tip.
-        own, (x, b, _), rings = p.own(j[7]).random((60, 3)), frame(up, way), 11 if slim else 9
+        path = line[[0, 2, 4, 6, 8, 9]] if p.lod == 0 else line[[0, 3, 6, 8, 9]]
+        path[-1] = tip - up * l * (0.10 if p.lod == 0 else 0.9)
+        if p.lod == 0:
+            ring = np.linspace(0, 2 * np.pi, 4)[:3]
+            x, b, _ = frame(head, (0.3, 0.1, 1))
+            c = len(path)
+            pts = np.concatenate([path + (np.cos(w) * x + np.sin(w) * b) * np.linspace(0.00105, 0.00075, c)[:, None] for w in ring])
+            tris = [q for r in range(3) for i in range(c - 1) for q in ((r * c + i, (r + 1) % 3 * c + i, (r + 1) % 3 * c + i + 1), (r * c + i, (r + 1) % 3 * c + i + 1, r * c + i + 1))]
+        else:
+            c, x = len(path), unit(np.cross(head, face)) * 0.0012
+            pts, tris = np.concatenate([path - x, path + x]), [q for i in range(c - 1) for q in ((i, c + i, c + 1 + i), (i, c + 1 + i, i + 1))]
+        first = p.count
+        p.add(pts, np.stack([np.full(len(pts), 0.05 + 0.9 * rnd), np.full(len(pts), 0.975)], 1), tris, FLOWERS, 0, rnd)
+        p.extra[-1][:, 2] = move * np.tile(np.linspace(0, 1, c) ** 1.2, len(pts) // c)
+        q = int(j[3] * 2) + (2 if slim else 0)
+        half = l * (0.112 if slim else 0.150)
+        card(tip - up * l, tip + up * 0.004, face, half, SPIKES, (q / 4, (q + 1) / 4) if j[4] < 0.5 else ((q + 1) / 4, q / 4), 1, rnd, 2, 0.0, (0.0, 0.89), move)
+        if p.lod == 1:
+            continue
+        # From close by, tufts of flowers stand out all around the spike, closer and smaller towards the tip.
+        own, (x, b, _), rings = p.own(rnd).random((40, 3)), frame(up, face), 5 if slim else 4
         for r in range(rings):
-            u = (r / (rings - 1)) ** 0.88
-            big, at, count = (0.0112 if slim else 0.0150) * (1 - 0.32 * u ** 3), tip - up * l * (1 - u) * 0.94, 4
-            for i in range(count):
-                z = own[(r * count + i) % 60]
-                w = (i + 0.5 * (r % 2)) * 2 * np.pi / count + z[0] * 0.7
+            u = (r / (rings - 1)) ** 0.80
+            big, spot = (0.0100 if slim else 0.0138) * (1 - 0.30 * u ** 3) * (0.8 if r == 0 else 1), tip - up * l * (1 - u) * 0.95
+            for i in range(3):
+                z = own[(r * 3 + i) % 40]
+                w = (i + 0.5 * (r % 2)) * 2.094 + z[0] * 1.0
                 out = np.cos(w) * x + np.sin(w) * b
-                f = unit(out * (0.78 - 0.45 * u ** 4) + up * (0.72 + 0.4 * u ** 3) + (z - 0.5) * 0.15)
+                f = unit(out * (0.85 - 0.45 * u ** 4) + up * (0.62 + 0.5 * u ** 3) + (z - 0.5) * 0.35)
                 c = int(z[1] * 4)
-                row = 0.5 if slim and z[2] < 0.85 or z[2] < 0.22 else 0.0
-                card(at + out * 0.0006, at + f * big * (0.9 + 0.2 * z[2]), unit(np.cross(f, np.cross(up, out)) + out * 0.2), big * 0.27, FLOWERS, (c / 4, (c + 1) / 4), 1, np.clip(j[7] + (z[0] - 0.5) * 0.2, 0, 1), 1, 0.0, (row, row + 0.48))
+                row = 0.5 if slim and z[2] < 0.85 or z[2] < 0.30 else 0.0
+                card(spot + out * 0.0006, spot + f * big * (0.80 + 0.35 * z[2]), unit(np.cross(f, np.cross(up, out)) + out * 0.2), big * 0.30, FLOWERS, (c / 4, (c + 1) / 4), 1, np.clip(rnd + (z[0] - 0.5) * 0.3, 0, 1), 1, 0.0, (row, row + 0.48), move)
 
 
 def oleander(p, boughs=40):
@@ -749,7 +811,10 @@ MODELS = [
     ("hollyhock", 51, hollyhock, {}), ("hollyhock", 52, hollyhock, dict(stems=2)),
     ("aster", 61, aster, {}), ("daisies", 62, aster, dict(heads=80, height=0.40, small=0.019, radius=0.22, leaf=0.060)),
     ("heather", 71, heather, {}), ("blades", 81, blades, {}), ("dry", 91, dry, {}),
-    ("rose", 101, rose, {}), ("lavender", 111, lavender, {}), ("lavandin", 112, lavender, dict(stems=280, long=(0.56, 0.78), spread=0.80, slim=True)), ("lavenderball", 113, lavender, dict(stems=0, shoots=1050, deep=(0.17, 0.235, 0.28), wide=1.60, fine=0.56)), ("oleander", 116, oleander, {}), ("cotoneaster", 121, cotoneaster, {}), ("russet", 122, cotoneaster, dict(high=0.62, brown=0.6)), ("greens", 131, greens, {}),
+    ("rose", 101, rose, {}), ("lavender", 111, lavender, {}), ("lavender", 117, lavender, dict(stems=560, tufts=78, radius=0.31, high=0.33, open_=0.48, over=(0.11, 0.35))),
+    ("lavenderfall", 118, lavender, dict(fall=0.55, stems=640, radius=0.34, high=0.28, open_=0.62, droop=3.4, over=(0.08, 0.40))), ("lavenderfall", 119, lavender, dict(fall=0.75, stems=630, tufts=74, radius=0.33, high=0.26, open_=0.66, droop=3.9, over=(0.08, 0.44))),
+    ("lavandin", 112, lavender, dict(stems=460, tufts=64, over=(0.32, 0.52), radius=0.28, high=0.29, open_=0.42, droop=0.9, slim=True)), ("lavenderball", 113, lavender, dict(stems=0, shoots=620, radius=0.33, high=0.31, fine=0.72)),
+    ("oleander", 116, oleander, {}), ("cotoneaster", 121, cotoneaster, {}), ("russet", 122, cotoneaster, dict(high=0.62, brown=0.6)), ("greens", 131, greens, {}),
     ("cabbage", 141, cabbage, {}), ("cabbage", 142, cabbage, dict(open_=9, heart=7, size=0.86)), ("leek", 151, leek, {}), ("leek", 152, leek, dict(leaves=7)),
     ("beet", 161, beet, {}), ("lettuce", 171, lettuce, {}), ("lettuce", 172, lettuce, dict(leaves=17, size=0.8)),
 ]

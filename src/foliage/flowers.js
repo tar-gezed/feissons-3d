@@ -20,14 +20,15 @@ const LEVELS = ["near", "mid", "far"];
 const SMALLEST = 0.0011; // radians: smaller than about a pixel and a half, a plant is not drawn
 const BAND = 1.06; // a plant changes level a little later on its way back
 const QUARTER = Math.PI / 2;
-const DENSE = new Set(["cotoneaster", "russet", "greens", "lavender", "lavandin", "lavenderball"]); // no petals to look at, or tiny ones: the lighter levels come at half the distance
+const DENSE = new Set(["cotoneaster", "russet", "greens", "lavender", "lavenderfall", "lavandin", "lavenderball"]); // no petals to look at, or tiny ones: the curved level stops at half the distance
+const SUPPLE = new Set(["lavender", "lavenderfall", "lavandin"]); // thin stems that the wind still moves at the middle level
 
 const declarations = `#define ALPINE_SHADOW_SCATTER (normalize(uSun)*vFlowerFar)
 varying vec4 vFlower;varying vec3 vFlowerTint;varying float vFlowerFar;`;
 
 const vertex = `attribute vec4 light,trait,heading;attribute vec4 tintA;attribute vec3 tintB;
 varying vec4 vFlower;varying vec3 vFlowerTint;varying float vFlowerFar;
-uniform float uFlowerFar,uFlowerTime,uFlowerNear;
+uniform float uFlowerFar,uFlowerTime,uFlowerNear,uFlowerSway;
 `;
 
 const transform = `{
@@ -40,7 +41,7 @@ const transform = `{
   // A breath of air on the closest plants, none left where the next level takes over.
   float fSway=trait.w*trait.w*smoothstep(uFlowerNear,uFlowerNear*.5,distance(cameraPosition,instanceMatrix[3].xyz));
   float fPhase=dot(instanceMatrix[3].xz,vec2(.9,1.3))+trait.z*1.7;
-  transformed.xz+=fSway*vec2(sin(uFlowerTime*1.1+fPhase)+.4*sin(uFlowerTime*2.7+fPhase*2.),cos(uFlowerTime*.9+fPhase))*.012;
+  transformed.xz+=fSway*vec2(sin(uFlowerTime*1.1+fPhase)+.4*sin(uFlowerTime*2.7+fPhase*2.),cos(uFlowerTime*.9+fPhase))*uFlowerSway;
   #endif
 }`;
 
@@ -95,7 +96,7 @@ export async function loadFlowers({ anisotropy, renderer, plantModels }) {
         sways: wind,
         defines: wind ? { FLOWER_WIND: "" } : null,
         // Way out of the plant towards the sun, from its middle: where the shadow maps are read.
-        uniforms: { uFlowerTime: waterTime, uFlowerNear: { value: near }, uFlowerFar: { value: Math.min(model.reach * 1.45, model.height * 1.1) } },
+        uniforms: { uFlowerTime: waterTime, uFlowerNear: { value: SUPPLE.has(model.kind) ? quality.flowers.mid : near }, uFlowerSway: { value: SUPPLE.has(model.kind) ? 0.02 : 0.012 }, uFlowerFar: { value: Math.min(model.reach * 1.45, model.height * 1.1) } },
       }
     );
   for (const model of models) model.materials = { near: material(true)(model), still: material(false)(model) };
@@ -174,7 +175,7 @@ export function createFlowers({ models, plants, skies }) {
     if (!list.length) return;
     LEVELS.forEach((level, k) => {
       if (!geometries[level]) return;
-      const mesh = meshOf(model, level, level === "near" ? materials.near : materials.still, list.length);
+      const mesh = meshOf(model, level, level === "near" || (level === "mid" && SUPPLE.has(models[model].kind)) ? materials.near : materials.still, list.length);
       mesh.castShadow = false;
       mesh.visible = false;
       group.add(mesh);
@@ -202,8 +203,7 @@ export function createFlowers({ models, plants, skies }) {
     all.forEach((plant, i) => {
       const far = Math.max(0.01, plant.centre.distanceTo(camera.position) - plant.radius) / zoom;
       let level = 0;
-      const reach = plant.dense ? 0.5 : 1;
-      while (level < 2 && far > reach * limits[level] * (plant.level > level ? 1 : BAND)) level++;
+      while (level < 2 && far > (plant.dense && !level ? 0.5 : 1) * limits[level] * (plant.level > level ? 1 : BAND)) level++;
       plant.level = level;
       sphere.set(plant.centre, plant.radius);
       plant.seen = (plant.radius * 2) / far > SMALLEST && frustum.intersectsSphere(sphere);

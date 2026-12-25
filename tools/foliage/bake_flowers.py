@@ -68,12 +68,12 @@ def bake(k):
         c, s = math.cos(a), math.sin(a)
         turned.append([SUN[0] * c + SUN[2] * s, SUN[1], -SUN[0] * s + SUN[2] * c])
     for lod, m in enumerate(levels):
-        pos = m["position"]
+        pos, hangs = m["position"], m["position"][:, 1].min() < -0.05
         off = (0.0012, 0.0025, 0.010)[lod]
         # Vertices of one petal lie close together: one ray in each of eight directions of a small disc is enough.
         sky, sun = np.zeros(len(pos)), np.zeros((len(pos), 4))
         for i, v in enumerate(pos):
-            v = (v[0], max(v[1], 0.004), v[2])
+            v = (v[0], v[1] if hangs else max(v[1], 0.004), v[2])
             sky[i] = np.mean([light(tree, v, d, off, 3) for d in sphere(20, (i % 7) * 0.9)])
             for q, d in enumerate(turned):
                 wide = [d, (d[0] + 0.03, d[1] + 0.02, d[2]), (d[0] - 0.02, d[1], d[2] - 0.03)]
@@ -95,7 +95,7 @@ def bake(k):
 
 
 TINTS = dict(geranium=(0.60, 0.012, 0.018), trailing=(0.62, 0.02, 0.05), mum=(0.72, 0.42, 0.03), dahlia=(0.78, 0.16, 0.16), zinnia=(0.66, 0.05, 0.04),
-             hollyhock=(0.60, 0.10, 0.30), aster=(0.30, 0.20, 0.55), daisies=(0.8, 0.8, 0.78), heather=(0.42, 0.07, 0.24), rose=(0.75, 0.42, 0.36), lavender=(0.36, 0.19, 0.72), lavandin=(0.60, 0.48, 0.74), lavenderball=(0.4, 0.45, 0.3), oleander=(0.80, 0.22, 0.36), cotoneaster=(0.5, 0.03, 0.02))
+             hollyhock=(0.60, 0.10, 0.30), aster=(0.30, 0.20, 0.55), daisies=(0.8, 0.8, 0.78), heather=(0.42, 0.07, 0.24), rose=(0.75, 0.42, 0.36), lavender=(0.36, 0.19, 0.72), lavenderfall=(0.36, 0.19, 0.72), lavandin=(0.60, 0.48, 0.74), lavenderball=(0.4, 0.45, 0.3), oleander=(0.80, 0.22, 0.36), cotoneaster=(0.5, 0.03, 0.02))
 
 
 def material(textures):
