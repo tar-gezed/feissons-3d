@@ -127,14 +127,19 @@ export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, 
   const { batches } = getBuildingContext();
   const random = seedRandom(seed);
   const WIDE = 1.35; // stones lie flat
-  const stones = [];
+  const stones = [], span = 4.8 * largest, bins = Array.from({ length: Math.ceil(e.len / span) + 1 }, () => []);
+  /** Stones of the same stretch of the wall and of the two beside it: a long wall costs no more per metre than a short one. */
+  const near = (u) => { const k = Math.floor(u / span); return [bins[k - 1], bins[k], bins[k + 1]]; };
   for (const [size, share] of [[1, 7], [0.68, 16], [0.42, 24], [0.24, 40]]) {
     const r = size * largest;
     for (let k = 0; k < Math.ceil((e.len / r) * share); k++) {
       const u = random() * e.len;
       const v = mix(low(u), top(u), random());
       const radius = r * mix(0.8, 1.2, random());
-      if (stones.every((s) => Math.hypot((s.u - u) / WIDE, s.v - v) > (s.r + radius) * 0.86)) stones.push({ u, v, r: radius });
+      if (near(u).some((bin) => bin?.some((s) => Math.hypot((s.u - u) / WIDE, s.v - v) <= (s.r + radius) * 0.86))) continue;
+      const stone = { u, v, r: radius };
+      stones.push(stone);
+      bins[Math.floor(u / span)].push(stone);
     }
   }
   const from = e.at(0, 0);
@@ -156,7 +161,7 @@ export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, 
     const reach = 2.4 * largest;
     let cell = [[Math.max(0, s.u - reach), low(s.u)], [Math.min(e.len, s.u + reach), low(s.u)], [Math.min(e.len, s.u + reach), s.v + reach], [Math.max(0, s.u - reach), s.v + reach]];
     cell = clipCell(cell, -slope, 1, crest);
-    for (const o of stones) {
+    for (const o of near(s.u).flatMap((bin) => bin ?? [])) {
       if (o === s || Math.abs(o.u - s.u) > reach * 2 || Math.abs(o.v - s.v) > reach * 2 || cell.length < 3) continue;
       const du = (o.u - s.u) / WIDE / WIDE;
       const dv = o.v - s.v;
