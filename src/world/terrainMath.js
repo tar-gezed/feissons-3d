@@ -2,6 +2,7 @@ import { carParkEdits } from "./carPark.js";
 import { villardYardEdits } from "./villardYard.js";
 import { boulderYardEdits, boulderYardPatches } from "./boulderYard.js";
 import { peachChaletEdits, peachChaletPatches } from "./peachChalet.js";
+import { tulipChaletEdits, tulipChaletPatches } from "./tulipChalet.js";
 import { virageYardEdits, virageYardPatches } from "./virageYard.js";
 import { barnYardEdits } from "./barnYard.js";
 import { bendCornerEdits } from "./bendCorner.js";
@@ -422,7 +423,7 @@ export const terrainEdits = [
   { width: 1.5, feather: 0.4, points: [[-59.2, 48.9, 48.4], [-58.95, 50.4, 48.35], [-58.7, 52, 48.05]] },
   { width: 5.0, feather: 1.0, points: [[-138.42, 238.43, -14.98], [-137.5, 237.58, -14.76], [-135.68, 235.88, -14.36]] },
   ...villardYardEdits,
-  ...virageYardEdits, ...peachChaletEdits, ...boulderYardEdits,
+  ...virageYardEdits, ...peachChaletEdits, ...boulderYardEdits, ...tulipChaletEdits,
   ...villageHallEdits,
   ...hallYardEdits,
   ...waysideEdits,
@@ -555,7 +556,7 @@ export const finePatches = [
   ...blockHousePatches,
   ...longFarmPatches,
   ...balconyFarmPatches, ...firChaletPatches, ...twinGaragePatches, ...lanceChaletPatches, ...loggiaTerracePatches, ...yellowHousePatches,
-  ...virageBasinPatches, ...virageYardPatches, ...peachChaletPatches, ...boulderYardPatches,
+  ...virageBasinPatches, ...virageYardPatches, ...peachChaletPatches, ...boulderYardPatches, ...tulipChaletPatches,
   ["roadsideYodineGarage", [12, -20, 20, -8], 0.2],
 ];
 

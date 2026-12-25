@@ -41,14 +41,15 @@
   // falls. The lawns of the owner's house are cut, up to their edges; the slope
   // round the chapel of La Salette and the strip between the church and the presbytery are kept short,
   // the lawn of the village hall is mown, the orchard behind the town hall and the garden east of its car park are cut short,
-  // so is the lawn of chalet 74.
+  // so are the lawns of chalets 74 and 164.
   float away = smoothstep(26., 36., distance(xz, vec2(-62., 197.))) * mix(.5, 1., smoothstep(12., 22., distance(xz, vec2(90., -58.)))) * mix(.55, 1., smoothstep(8., 19., distance(xz, vec2(-43., -519.))))
     * mix(.12, 1., smoothstep(10., 14., distance(xz, vec2(269., 86.5))))
     * mix(.10, 1., smoothstep(14., 17., distance(xz, vec2(248.5, 33.5))))
     * mix(.22, 1., smoothstep(10., 15., distance(xz, vec2(-26., -23.))))
     * mix(.30, 1., smoothstep(6., 9., distance(xz, vec2(14.8, 7.5))))
     * mix(.20, 1., smoothstep(9., 12., distance(xz, vec2(122., 131.5))))
-    * mix(.30, 1., smoothstep(17., 21., distance(xz, vec2(133., 152.))));
+    * mix(.30, 1., smoothstep(17., 21., distance(xz, vec2(133., 152.))))
+    * mix(.26, 1., smoothstep(8.5, 11., distance(xz, vec2(141.3, 94.))));
   float verge = smoothstep(.97, .74, textureLod(uGrassAlbedo, uv, 3.6).a) * away;
   float height = GRASS_HEIGHT * mix(mix(.17, .80, h0 * h0), mix(.24, .86, h0), verge) * (gathered ? mix(.70, 1.35, tuftLook.x) : .85);
   height = mix(mix(.045, .085, h0), height, away) * mix(.62, 1.32, clump.x) * mix(.75, 1., amount) * grown;
