@@ -5,10 +5,11 @@ const BOXY = 0x5b7038;
 const AUTUMN = 0x7b6b43;
 const GOLD = 0x7b7742;
 const RED = 0x6e5641;
-const BURGUNDY = 0x64403a;
+const BURGUNDY = 0x64403a, PLUM = 0x43262c;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  [63.4, -48.3, 1.35, 2.3, PLUM], [65.6, -49.6, 1.2, 1.9, PLUM], [62.2, -50.4, 0.9, 1.7, RED], [85.5, -55, 0.9, 2.1, PLUM], [72.6, -61.6, 0.6, 1.7, GOLD], [79.4, -58.4, 0.5, 1.4, BOXY], // garden of chalet 73
   // Chalet 74: red dogwood of the lawn, clipped cone and burgundy shrub before the wall of its valley garden (oqpeEL, UlsyIO).
   [122.87, 128.3, 0.34, 1.05, RED], [142.6, 138.4, 0.36, 1.15, BOXY], [141.3, 138.9, 0.45, 0.8, BURGUNDY],
   // House 130 at Le Villard: clipped cone before the barn (7DNfy9, fabnS8).
@@ -137,11 +138,13 @@ export const SHRUBS = [
 
 /** Hue byte of the baked foliage (0 green, 0.6 yellow-green, 0.8-0.98 orange, 1 dark red) and brightness of a shrub. */
 export const shrubTone = (shade) =>
-  ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12], [BURGUNDY]: [1, 0.2] })[shade];
+  ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12], [BURGUNDY]: [1, 0.2], [PLUM]: [1, 0.05] })[shade];
 
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  // Chalet 73: a great ash, not a bush, before the south front; car, trampoline and long shed taken for shrubs.
+  [75.4, -54.6, -1, 0, 0], [84.8, -49.7, -1, 0, 0], [67.3, -72.5, -1, 0, 0], [92.8, -61.8, -1, 0, 0], [94.2, -67.2, -1, 0, 0], [96.2, -67.2, -1, 0, 0], [85.8, -54.2, -1, 0, 0], [90.8, -55.2, -1, 0, 0], [63.8, -48.2, -1, 0, 0], [65.2, -51.2, -1, 0, 0],
   // Chalet 74 (n35vUb, Pus67R): low fruit tree nearly bare below the drive, dogwood in SHRUBS; cars and a wood store taken for shrubs.
   [121.2, 146.2, 6, 0.1, 0.85, 3], [122.8, 128.8, -1, 0, 0], [141.2, 137.8, -1, 0, 0], [127.8, 147.2, -1, 0, 0], [127.2, 146.2, -1, 0, 0], [140.8, 124.8, -1, 0, 0], [141.8, 123.2, -1, 0, 0],
   [-140.8, 166.1, -1, 0, 0], // ash on the footbridge of house 103: see GARDEN_TREES
@@ -216,6 +219,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [76, -55.5, 8.6, 7.2, 0.35, 0.95, 10], [84.5, -50.5, 2.9, 2.4, 0.4, 0.8, 1], [67.9, -74.6, 4.6, 2.6, 0.5, 1, 7], [70.2, -47.6, 4.2, 2.6, 0.6, 1, 6], // garden of chalet 73 (OwuV7a, CGH9qL, lALM4H, cxYDtN)
   [146.2, 170.4, 4.7, 4.2, 0.45, 0.95, 9], [143.9, 171, 3.6, 3, 0.55, 0.9, 6], [138, 165.4, 4.4, 4, 0.55, 1, 5], // lawn of 135 (ukx_m7, Pus67R)
   [157.6, 233.6, 3.6, 3.4, 0.5, 0.9, 6], [184, 226.8, 7, 5.6, 0.75, 0.9, 5], // meadow of 88 (NzDP1L, Kj05x7, PCRS)
   [-139.5, 168.2, 4.4, 2, 0.6, 0.8, 10], // young ash behind house 103 (dzDnfx, nmGYeJ)

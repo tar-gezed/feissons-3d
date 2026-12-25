@@ -65,6 +65,7 @@ export { addTwinGarage } from "./twinGarage.js";
 export { addLanceChalet } from "./lanceChalet.js";
 export { addLoggiaTerrace } from "./loggiaTerrace.js";
 export { addYellowHouse } from "./yellowHouse.js";
+export { addLarchChalet } from "./larchChalet.js";
 export { addRustRoofFarm } from "./rustRoofFarm.js";
 export { addLowerLaneWorkshop } from "./lowerWorkshop.js";
 export { addBasinHouse } from "./basinHouse.js";

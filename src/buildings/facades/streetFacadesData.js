@@ -110,9 +110,6 @@ export const streetFacades = {
   BATIMENT0000000216586926:{number:22,wall:0xf1eee6,stone:0xb29d80,wood:0x8f7663,
     split:(e,i)=>i===4?70.42:i===7?72.15:i===8?72.98:i===9?71.01:70.93,
     masonry:(e,i)=>i===0||i===7||i===8||i===9,roofType:"zinc",roof:0x8f9693,plainRoof:true},
-  // cxYDtN / 2NwsE4 (2024): a recent chalet clad in fresh orange larch from the ground to the eaves.
-  BATIMENT0000000334738780:{number:73,wall:0xc6b8a0,stone:0xa49a84,wood:0xcca486,
-    split:()=>66.0,masonry:()=>false,roofType:"zinc",roof:0x929798,plainRoof:true},
   BATIMENT0000000216586927:{number:153,wall:0xe0d8c7,stone:0xb0a492,wood:0x80705a,
     split:(e,i)=>i>=5?75.69:74.80,masonry:()=>false,roofType:"zinc",roof:0x888d8b,plainRoof:true},
   BATIMENT0000000216586911:{number:174,wall:0xf4f2ec,stone:0xbdb5a4,wood:0x6e4a36,plainFoot:true,

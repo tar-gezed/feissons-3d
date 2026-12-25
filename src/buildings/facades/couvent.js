@@ -4,7 +4,6 @@ import { PORCH_FLOOR } from "../../world/saletteRow.js";
 import {
   beam, box, chimneyHead, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, piercedBaluster, polygonSurface, roofSurface, segment, setDoor, signedArea, sphereGeometry, surveyWalls, windowFrame,
 } from "../primitives.js";
-import { ripRap } from "../stonework.js";
 import { addGardenCorner } from "../landmarks/gardenCorner.js";
 import { boardWall, createFacadeHelpers, glazedShutters } from "./helpers.js";
 import { addBalconyHouse } from "../landmarks/balconyHouse.js";
@@ -17,7 +16,7 @@ import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 import { addLouvredHouse } from "../landmarks/louvredHouse.js";
 import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
 
-const HANDLED = new Set([16, 17, 22, 46, 47, 48, 52, 53, 54, 59, 70, 73, 78, 92, 93, 96, 102, 110, 113, 144, 146, 147, 150, 153, 154, 172, 173, 174, 175]);
+const HANDLED = new Set([16, 17, 22, 46, 47, 48, 52, 53, 54, 59, 70, 78, 92, 93, 96, 102, 110, 113, 144, 146, 147, 150, 153, 154, 172, 173, 174, 175]);
 
 export function buildCouventFacade(model, _site, _ctx) {
   const number = model.number;
@@ -388,82 +387,6 @@ export function buildCouventFacade(model, _site, _ctx) {
       if(w>.6)box("stone",x,roof+h+.09,z,w+.18,.08,w*.8+.18,.52,0xa8a196);
       else chimneyHead(x,roof+h+.32,z,w,.52,shade);
     }
-    break;
-  }
-  case 73: {
-    const { ring, edges } = _site;
-    const { batches } = _ctx;
-    const { door } = _h;
-    const east=edges[0],west=edges[3],deckY=74.93;
-    // cxYDtN / 2NwsE4 (2024): the walking-level storey is clad in the same fresh larch as the upper one.
-    const wood=0x9b704e,gray=0x8b8576,plaster=color(0xc89e80);
-    const low=.66,high=east.len-.18,back=-1.12;
-    const [px,,pz]=east.at(east.len*.71,0,.17);
-    const floor=ground(px,pz)+.045;
-    facadePanel(east,"timber",low,high,floor-.26,floor-.26,deckY,deckY,plaster,back);
-    const upperEnd=east.len*.765;
-    facadePanel(east,"timber",low,upperEnd,deckY,deckY,77.84,77.74,color(0xcca486),back);
-    facadePanel(east,"timber",east.len*.70,high,floor+.04,floor+.04,deckY,deckY,color(0xa48468),back+.018);
-    const closed=east.at(upperEnd,0,back),returned=east.at(upperEnd,0,-3.27);
-    const part=segment([closed[0],closed[2]],[returned[0],returned[2]],1);
-    facadePanel(part,"timber",0,part.len,deckY,deckY,77.73,78.65,color(0x967554));
-    beam("timber",east.at(upperEnd,deckY,back+.04),east.at(upperEnd,77.66,back+.04),.145,wood);
-    const p=east.at(0,0,back),q=east.at(east.len,0,back),inner=segment([p[0],p[2]],[q[0],q[2]],Math.sign(signedArea(ring)));
-    door(inner,.27,floor,1.19,2.15,0x8c674b);
-    openGlazing(inner,inner.len*.49,floor+1.26,.73,1.41,wood,true);
-    door(inner,.74,floor,1.68,2.29,0x876147);
-    openGlazing(inner,inner.len*.43,deckY+.99,1.72,1.61,0x93664a,true);
-    const north=edges[1],nw=north.len;
-    for(let i=0;i<12;i++){
-      const a=nw*i/12,b=nw*(i+1)/12;
-      const [x,,z]=north.at(a,0),[X,,Z]=north.at(b,0);
-      facadePanel(north,"plaster",a,b,ground(x,z)-.16,ground(X,Z)-.16,deckY,deckY,plaster);
-    }
-    const opening=nw*.285,roofNorth=u=>mix(77.65,81.10,u/nw);
-    facadePanel(north,"timber",opening,nw,deckY,deckY,roofNorth(opening),roofNorth(nw),color(0xa88769));
-    beam("timber",north.at(.28,deckY+.025,.04),north.at(.28,roofNorth(.28)-.10,.04),.158,wood);
-    beam("timber",north.at(.28,roofNorth(.28)-.72,.071),north.at(.98,roofNorth(.98)-.17,.071),.119,wood);
-    const front=[east.at(.22,0,-1.18),east.at(high,0,-1.18),east.at(high,0,1.08),east.at(-.34,0,1.08)];
-    const south=segment([87.3,-58.8],[72.1,-63.0],1),returnWest=west.len*.73;
-    const along=[south.at(-.19,0,1.08),south.at(south.len+.13,0,1.08),
-      south.at(south.len+.13,0,-.55),south.at(-.19,0,-.55)];
-    const wrap=[west.at(returnWest,0,-.09),west.at(west.len+.35,0,-.09),
-      west.at(west.len+.35,0,1.05),west.at(returnWest,0,1.05)];
-    for(const poly of [front,along,wrap]){
-      const outline=poly.map(([x,,z])=>[x,z]);
-      polygonSurface(outline,batches.timber,color(0x877663),()=>deckY);
-      polygonSurface(outline,batches.timber,color(0x706150),()=>deckY-.09,true);
-    }
-    for(const [e,a,b,d] of [[east,-.30,high,1.05],[south,-.18,south.len+.11,1.05],[west,returnWest,west.len+.34,1.035]]){
-      const n=Math.ceil((b-a)/.187);
-      fixtureBox(e,"timber",(a+b)*.5,deckY-.105,d,(b-a),.235,.157,0x817059);
-      for(let j=0;j<n;j++){
-        const u=mix(a,b,(j+.5)/n),height=.86+.044*noise(j*.42);
-        fixtureBox(e,"timber",u,deckY+height*.47,d,(b-a)/n-.010,height,.051,
-          [0x8f8a7a,0x8c8273,0x9e907e,0x827866][j%4]);
-      }
-      beam("timber",e.at(a,deckY+.874,d),e.at(b,deckY+.874,d),.094,gray);
-      for(const u of [a+.22,mix(a,b,.43),b-.11]){
-        const [x,,z]=e.at(u,0,d-.07),y=ground(x,z)-.11;
-        beam("timber",e.at(u,y,d-.07),e.at(u,deckY+.04,d-.07),.166,0x82715d);
-      }
-    }
-    for(const f of [.70,.935]){
-      const u=east.len*f;
-      beam("timber",east.at(u,deckY+.08,.085),east.at(u,77.61,.085),.157,wood);
-      beam("timber",east.at(u-.64,77.57,.11),east.at(u,76.90,.11),.137,wood);
-    }
-    for(const f of [.22,.59,.83])beam("timber",east.at(east.len*f,77.49,-.90),east.at(east.len*f,77.49,.42),.124,wood);
-    windowFrame(south,south.len*.48,77.39,.56,.91,0xa77a55,false);
-    windowFrame(south,south.len*.45,75.94,1.37,.92,0xa47755,false);
-    windowFrame(west,west.len*.57,75.98,1.15,1.32,0xa17457,true);
-    const peak=[81.10,81.214,-66.66];
-    beam("zinc",peak,[peak[0],82.03,peak[2]],.105,0x979b96,true);
-    beam("iron",[peak[0],82.02,peak[2]],[peak[0],82.09,peak[2]],.155,0x7e817a,true);
-    const g=segment([63.02,-43.43],[68.40,-42.23],1);
-    const rise=u=>{const [x,,z]=g.at(u,0,-.55);return ground(x,z)+.35;};
-    const toe=u=>{const [x,,z]=g.at(u,0,.42);return ground(x,z)-.16;};
-    ripRap(g,toe,rise,{shade:0xb7b8b4,seed:17000,largest:.4});
     break;
   }
   case 153: {

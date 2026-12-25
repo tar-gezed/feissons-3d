@@ -42,7 +42,7 @@
   // round the chapel of La Salette and the strip between the church and the presbytery are kept short,
   // the lawn of the village hall is mown, the orchard behind the town hall and the garden east of its car park are cut short,
   // so is the lawn of chalet 74.
-  float away = smoothstep(26., 36., distance(xz, vec2(-62., 197.))) * mix(.55, 1., smoothstep(8., 19., distance(xz, vec2(-43., -519.))))
+  float away = smoothstep(26., 36., distance(xz, vec2(-62., 197.))) * mix(.5, 1., smoothstep(12., 22., distance(xz, vec2(90., -58.)))) * mix(.55, 1., smoothstep(8., 19., distance(xz, vec2(-43., -519.))))
     * mix(.12, 1., smoothstep(10., 14., distance(xz, vec2(269., 86.5))))
     * mix(.10, 1., smoothstep(14., 17., distance(xz, vec2(248.5, 33.5))))
     * mix(.22, 1., smoothstep(10., 15., distance(xz, vec2(-26., -23.))))
