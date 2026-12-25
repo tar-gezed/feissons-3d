@@ -28,10 +28,14 @@ export function normalOf(pos, a, b, c) {
   return l > 1e-9 ? [x / l, y / l, z / l, l / 2] : null;
 }
 
-/** Upright panels of a geometry: pairs of neighbouring triangles make one quad. */
+/**
+ * Upright panels of a geometry: pairs of neighbouring triangles of one colour make one quad. A plinth and the wall that stands on
+ * it may be of the same material: read as one panel, the wall would take the colour of the plinth along their joint.
+ */
 export function readPanels(key, geometry, panels, minArea) {
-  const pos = geometry.attributes.position.array, ix = geometry.index.array;
-  const same = (a, b) => Math.abs(pos[a] - pos[b]) + Math.abs(pos[a + 1] - pos[b + 1]) + Math.abs(pos[a + 2] - pos[b + 2]) < 0.002;
+  const pos = geometry.attributes.position.array, tint = geometry.attributes.color?.array, ix = geometry.index.array;
+  const near = (list, a, b) => Math.abs(list[a] - list[b]) + Math.abs(list[a + 1] - list[b + 1]) + Math.abs(list[a + 2] - list[b + 2]);
+  const same = (a, b) => a === b || (near(pos, a, b) < 0.002 && !(tint && near(tint, a, b) > 0.01));
   const normal = (a, b, c) => normalOf(pos, a, b, c);
   for (let t = 0; t < ix.length; t += 3) {
     const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3], n = normal(a, b, c);

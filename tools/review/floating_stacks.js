@@ -1,7 +1,7 @@
 // Run in the page (?debug): chimneys, vents and other small pieces above a roof that do not reach its covering.
-// Returns, by piece, how far the highest of its lower corners is above the roof and where.
+// A piece fixed to a wall that goes on above it (bracket, balcony or sill over a porch) is left out. Returns, by piece, how far the highest of its lower corners is above the roof and where.
 (() => {
-  const cells = new Map(), boxes = [], v = new alpine.THREE.Vector3();
+  const cells = new Map(), boxes = [], walls = [], v = new alpine.THREE.Vector3();
   const covering = /zinc|slate|tiles|sheet|shingles/i, solid = /plaster|aged|limed|masonry|block|dressed|stone|painted/i;
   alpine.scene.traverse((o) => {
     const g = o.geometry;
@@ -9,7 +9,7 @@
     const p = g.attributes.position, ix = g.index, name = (o.material.name || o.material.customProgramCacheKey?.() || "").replace("surface detail ", "").slice(0, 20);
     if (!covering.test(name) && !solid.test(name)) return;
     const from = Math.max(0, g.drawRange.start), to = Math.min(ix.count, from + g.drawRange.count);
-    const parent = new Map(), points = new Map();
+    const parent = new Map(), points = new Map(), upright = [], large = new Set();
     const root = (k) => {
       while (parent.get(k) !== k) k = parent.get(k);
       return k;
@@ -35,6 +35,9 @@
       });
       parent.set(root(keys[1]), root(keys[0]));
       parent.set(root(keys[2]), root(keys[0]));
+      const u = f[1].map((q, k) => q - f[0][k]), w = f[2].map((q, k) => q - f[0][k]);
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n);
+      if (l > 0.3 && Math.abs(n[1]) < 0.1 * l) upright.push({ f, key: keys[0], n: n.map((c) => c / l), d: (n[0] * f[0][0] + n[1] * f[0][1] + n[2] * f[0][2]) / l });
     }
     const groups = new Map();
     for (const [k, q] of points) {
@@ -45,8 +48,13 @@
     for (const q of groups.values()) {
       const lo = [0, 1, 2].map((k) => Math.min(...q.slice(0, 200).map((c) => c[k]))), hi = [0, 1, 2].map((k) => Math.max(...q.slice(0, 200).map((c) => c[k])));
       if (q.length < 200 && Math.max(hi[0] - lo[0], hi[2] - lo[2]) < 1.7 && hi[1] - lo[1] < 4) boxes.push({ name, lo, hi, q });
+      else for (const c of q) large.add(c);
+    }
+    for (const { f, key, n, d } of upright) {
+      if (large.has(points.get(key))) walls.push({ n, d, lo: [0, 1, 2].map((k) => Math.min(f[0][k], f[1][k], f[2][k])), hi: [0, 1, 2].map((k) => Math.max(f[0][k], f[1][k], f[2][k])) });
     }
   });
+  const held = (b) => walls.some(({ lo, hi, n, d }) => [0, 1, 2].every((k) => lo[k] < b.hi[k] + 0.03 && hi[k] > b.lo[k] - 0.03) && hi[1] > b.hi[1] + 0.3 && b.q.some((c) => Math.abs(c[0] * n[0] + c[1] * n[1] + c[2] * n[2] - d) < 0.08));
   const under = (x, y, z) => {
     let best = null;
     for (const [a, b, c] of cells.get(`${Math.floor(x)},${Math.floor(z)}`) ?? []) {
@@ -67,6 +75,7 @@
     if (!on.length || (Math.max(...on) < 0.02 && on.length === gaps.length)) continue;
     if (Math.min(...on) < -0.6) continue; // stands on something lower
     if (boxes.some((o) => o !== b && o.lo[1] < b.lo[1] - 0.02 && o.hi[1] > b.lo[1] - 0.06 && o.lo[0] < b.hi[0] && o.hi[0] > b.lo[0] && o.lo[2] < b.hi[2] && o.hi[2] > b.lo[2])) continue;
+    if (held(b)) continue;
     found.push([b.name, on.length < gaps.length ? 1 : 0, +Math.max(...on).toFixed(2), ...[0, 1, 2].map((k) => +((b.lo[k] + b.hi[k]) / 2).toFixed(2))]);
   }
   return JSON.stringify(found.sort((a, b) => b[2] - a[2]));
