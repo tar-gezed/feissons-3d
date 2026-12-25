@@ -144,6 +144,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [146.8, 164.2, -1, 0, 0], [145.2, 163.2, -1, 0, 0], [150.2, 163.2, -1, 0, 0], [149.8, 162.2, -1, 0, 0], [132.6, 172.6, 6, 0.4, 0.85, 6.2], // orchard of chalet 135: apple trees, not bushes
   [168.6, 143.4, -1, 0, 0], // roof of the log cabin beside n° 40, taken for a tree by the LiDAR
   [157.4, 160.6, -1, 0, 0], [157.8, 153.8, -1, 0, 0], [156.2, 153.8, -1, 0, 0], [153.8, 154.8, -1, 0, 0], [161.8, 155.8, -1, 0, 0], // felled before the house with the iron balconies (December 2026)
   [168.6, 173.4, 3, 0.85, 0.9, 3.6], [168.6, 182.6, 3, 0.8, 0.9, 6], // nearly bare on the slope behind them
@@ -225,6 +226,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [146, 163.9, 3.7, 4.3, 0.5, 0.9, 6], [146.9, 165.1, 3.4, 3.2, 0.5, 0.85, 6], [150.4, 162.7, 2.4, 1.8, 0.5, 0.8, 6], // below the north side of chalet 135 (photograph of December 2026)
   [147.4, 130.7, 2.1, 1.7, 0, 0.8, 7], [149.1, 132.4, 1.25, 1.5, 0, 0.8, 7], // two mountain pines under the rockery of house n° 40
   // Before the house with the iron balconies: pine, birches of the hollow, sparse shrub above the garden (photographs of December 2026).
   [163.3, 161.6, 4.2, 3.2, 0, 0.9, 7], [161.2, 165.6, 7.4, 3.2, 0.85, 1, 3], [161.8, 168.4, 7.8, 3.4, 0.9, 1, 3], [160.6, 163.6, 5.6, 2.5, 0.8, 1, 3], [154.3, 141.7, 4.6, 4.2, 0.75, 0.7, 6],

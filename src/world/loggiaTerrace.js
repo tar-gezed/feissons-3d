@@ -14,6 +14,8 @@ const GARDEN = 37.65;
 
 const area = (points) => points.map(([u, v]) => loggiaTerraceAt(u, v));
 export const loggiaTerraceEdits = [
+  // Below the boards of the terrace.
+  { area: area([[11.8, 1.5], [17.3, 1.5], [17.3, 7.6], [11.8, 7.6]]), feather: 0.25, level: () => 38.72 },
   { area: area([[17.6, 8.6], [20.4, 8.6], [23, 11.2], [20.4, 12.6], [20.4, 11.1], [17.6, 10.6]]), feather: 0.9, level: () => GARDEN },
   { area: area([[3, 9.9], [13.25, 9.9], [13.25, 7.4], [17.32, 7.4], [17.32, 10.6], [20.4, 11.12], [20.1, 12.75], [17, 14], [3, 13]]), feather: 0.06, level: () => YARD },
 ];
