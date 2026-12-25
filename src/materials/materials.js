@@ -948,6 +948,37 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       normalMaps: "if(gNear>0.)normal=normalize(normal+(viewMatrix*vec4(gStone.x,0.,gStone.y,0.)).xyz*1.1*gNear);",
     }
   );
+  // Slabs of washed gravel: rounded pebbles about a centimetre across, close together, standing out of a dark cement.
+  const washedGravel = physical(
+    { roughness: 0.92, vertexColors: true, side: T.DoubleSide },
+    {
+      key: "washed gravel",
+      uniforms: detailUniform,
+      declarations: `${detailSampler}
+      vec2 wLean=vec2(0.);float wNear=0.;
+      vec3 wHash(vec2 c){vec3 q=fract(vec3(c.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}`,
+      fragment: `vec2 wAt=vWorld.xz*78.;
+      wNear=1.-smoothstep(.35,1.05,max(length(dFdx(wAt)),length(dFdy(wAt))));
+      float wGrain=texture2D(uGroundDetail,vWorld.xz*1.9).b-.5,wWide=texture2D(uGroundDetail,vWorld.xz*.31).b-.5;
+      vec3 wCover=vec3(.80+wGrain*.55);
+      if(wNear>0.){
+        vec2 cell=floor(wAt),f=wAt-cell;float best=9.;vec3 kept=vec3(0.);
+        for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+          vec3 h=wHash(cell+vec2(i,j));vec2 d=f-vec2(i,j)-.18-.64*h.xy;
+          float a=h.z*6.28;d=mat2(cos(a),-sin(a),sin(a),cos(a))*d;d.y*=1.25;
+          float r=length(d)/(.44+.24*h.x);
+          if(r<best){best=r;kept=fract(h*vec3(17.3,31.7,57.1));wLean=mat2(cos(a),sin(a),-sin(a),cos(a))*d;}
+        }
+        float wStone=1.-smoothstep(.82,1.06,best);
+        // Quartz, limestone, brown sandstone, grey schist.
+        vec3 wTone=kept.x<.22?vec3(1.34,1.32,1.27):kept.x<.52?vec3(1.12,1.0,.82):kept.x<.76?vec3(.86,.68,.52):vec3(.74,.75,.77);
+        wCover=mix(wCover,mix(vec3(.30,.285,.26),wTone*(.80+.34*kept.y)*(1.06-.30*best*best),wStone),wNear);
+        wLean*=wStone*wNear*(.45+best*.8);
+      }
+      diffuseColor.rgb*=.44*wCover*(1.+wWide*.22);`,
+      normalMaps: "normal=normalize(normal+(viewMatrix*vec4(wLean.x,0.,wLean.y,0.)).xyz);",
+    }
+  );
   // Trodden sand of the belvedere: fine grain, small stones scattered in it and pressed level.
   const sandGround = physical(
     { roughness: 0.98, vertexColors: true, side: T.FrontSide },
@@ -1032,6 +1063,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     sandstone: mapped("sandstone", 0xffffff, 0.35, 1.0),
     asphaltGround,
     gravelGround,
+    washedGravel,
     sandGround,
     glass: alpineMaterial(
       T.MeshPhysicalMaterial,

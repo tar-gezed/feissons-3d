@@ -363,7 +363,7 @@ export function tiledSlope(a, b, c, d, shade, { width = 0.3, gauge = 0.345, seed
 }
 
 /** Part of a polygon on the side of `middle` of the line through (mx, mz) square to (nx, nz). */
-const cutBy = (polygon, mx, mz, nx, nz) => polygon.flatMap((p, k) => {
+export const cutBy = (polygon, mx, mz, nx, nz) => polygon.flatMap((p, k) => {
   const q = polygon[(k + 1) % polygon.length], a = (p[0] - mx) * nx + (p[1] - mz) * nz, b = (q[0] - mx) * nx + (q[1] - mz) * nz;
   const cross = a * b < 0 ? [[p[0] + ((q[0] - p[0]) * a) / (a - b), p[1] + ((q[1] - p[1]) * a) / (a - b)]] : [];
   return a <= 0 ? [p, ...cross] : cross;

@@ -5,16 +5,11 @@ import { color, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { homeAt } from "../../world/villardYard.js";
 import { getBuildingContext } from "../context.js";
+import { facing } from "../paving.js";
 import { beam, box, groundPolygon } from "../primitives.js";
 
 const YAW = Math.atan2(0.17263, 0.98499), SHEET = 0.3;
 const p3 = (u, v, h) => { const [x, z] = homeAt(u, v); return [x, h, z]; };
-
-/** Quad whose outside looks towards `out` (scene direction). */
-function facing(batch, q, out, shade) {
-  const s = (i, k) => q[i][k] - q[0][k], n = [s(1, 1) * s(2, 2) - s(1, 2) * s(2, 1), s(1, 2) * s(2, 0) - s(1, 0) * s(2, 2), s(1, 0) * s(2, 1) - s(1, 1) * s(2, 0)];
-  batch.quad(...(n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0 ? q : q.slice().reverse()), shade);
-}
 
 /**
  * Ribs and snow stops of one slope. `down`: its steepest way down in the frame of the house; `height(u, v)`: the sheet;
@@ -83,11 +78,24 @@ export function concreteChimney(u, v, foot, top, wide, deep) {
   facing(batches.aged, c.map(([a, b]) => [a, low, b]), [0, -1, 0], color(0x55524d));
 }
 
+/** Half-round gutter hung under an eave from a to b ([u, v, h] of its inner rim), `out`: away from the roof. Its hooks, bead and ends. */
+export function eavesGutter(a, b, out, { r = 0.072, shade = 0xa6aeaf } = {}) {
+  const { batches } = getBuildingContext(), l = Math.hypot(b[0] - a[0], b[1] - a[1]), N = 8, tone = color(shade), dark = color(shade).multiplyScalar(0.82);
+  const origin = p3(0, 0, 0), side = p3(out[0], out[1], 0).map((x, i) => x - origin[i]), way = p3((b[0] - a[0]) / l, (b[1] - a[1]) / l, 0).map((x, i) => x - origin[i]);
+  const at = (t, k, q = r) => { const w = (k / N) * Math.PI, d = r - q * Math.cos(w); return p3(a[0] + (b[0] - a[0]) * t + out[0] * d, a[1] + (b[1] - a[1]) * t + out[1] * d, a[2] + (b[2] - a[2]) * t - q * Math.sin(w)); };
+  const skin = (t0, t1, q, shadeOf) => { for (let k = 0; k < N; k++) { const w = ((k + 0.5) / N) * Math.PI; facing(batches.paint, [at(t0, k, q), at(t1, k, q), at(t1, k + 1, q), at(t0, k + 1, q)], [-side[0] * Math.cos(w), -Math.sin(w), -side[2] * Math.cos(w)], shadeOf); } };
+  skin(0, 1, r, tone);
+  beam("paint", at(0, N), at(1, N), 0.011, dark, true);
+  const n = Math.max(2, Math.round(l / 0.75));
+  for (let i = 0; i <= n; i++) { const t = Math.min(1 - 0.03 / l, Math.max(0, (i / n) * (1 - 0.03 / l))); skin(t, t + 0.026 / l, r + 0.005, dark); }
+  for (const [t, s] of [[0, -1], [1, 1]]) for (let k = 0; k < N - 1; k++) facing(batches.paint, [at(t, 0), at(t, k + 1), at(t, k + 2), at(t, 0)], way.map((x) => x * s), dark);
+}
+
 /** Zinc pipe through `points` [u, v, h], its collars, then straight down to the ground. */
-export function downpipe(points, shade = 0xa3aaa6) {
+export function downpipe(points, shade = 0xa9b0b1) {
   const last = points[points.length - 1], low = ground(...homeAt(last[0], last[1])) + 0.05, all = [...points, [last[0], last[1], low]];
-  for (let i = 1; i < all.length; i++) beam("zinc", p3(...all[i - 1]), p3(...all[i]), 0.045, shade, true);
-  for (const t of [0.12, 0.55, 0.93]) { const h = last[2] + (low - last[2]) * t; beam("zinc", p3(last[0], last[1], h - 0.02), p3(last[0], last[1], h + 0.02), 0.056, 0x8b9290, true); }
+  for (let i = 1; i < all.length; i++) beam("paint", p3(...all[i - 1]), p3(...all[i]), 0.045, shade, true);
+  for (const t of [0.12, 0.55, 0.93]) { const h = last[2] + (low - last[2]) * t; beam("paint", p3(last[0], last[1], h - 0.02), p3(last[0], last[1], h + 0.02), 0.052, 0x9a9f9d, true); }
 }
 
 /** Mossy interlocking pavers along the wall on the road side, their concrete edge, and the pile kept at the end of the hedge. */

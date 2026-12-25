@@ -19,9 +19,28 @@ export const LAWN_WALL = [
 /** Rows of concrete logs under the hedge: u, v of the lowest one. */
 export const LOG_ROWS = { line: [[-3.72, 9.12], [-6.3, 9.12], [-8.7, 9.36], [-10.9, 9.8]], step: 0.3, rise: 0.27, rows: 3, foot: 7.86 };
 
-/** Slate steps from the brick landing to the road: u, v (17 steps of 16 cm). */
-const climb = [[13.6, 4.93], [14.1, 5.4], [14.45, 5.79], [14.79, 6.17], [15.14, 6.57], [15.42, 6.96], [15.74, 7.35], [15.99, 7.74], [16.26, 8.13], [16.56, 8.48], [16.71, 8.93], [16.93, 9.29], [17.18, 9.73], [17.39, 10.05], [17.66, 10.38], [17.78, 10.9], [17.74, 11.46]];
-export const STEPS = climb.map(([u, v], i) => [u, v, 8.06 + i * 0.16]);
+/** Slabs of washed gravel on the east side, the paved landing at the foot of the steps, the concrete wall of the parking. */
+export const PATIO = { level: 7.93, west: 6.29, east: 11.3, south: 1.89, north: 6.0 };
+export const LANDING = { level: 8.05, outline: [[11.3, 6.0], [11.3, 3.56], [12.5, 3.38], [13.6, 3.62], [13.54, 4.5], [11.79, 6.0]] };
+export const PARKING_WALL = { from: 9.15, to: 12.06, face: 5.98, thick: 0.4 };
+
+/**
+ * Steps rebuilt in 2026, from the landing to the road: 18 concrete kerbs with small pavers behind them. The front edge of each one, at its end on the
+ * meadow side (measured on five photos of the owner matched to the house): u, v.
+ */
+const kerbs = [
+  [13.54, 4.50], [13.87, 4.89], [14.17, 5.29], [14.48, 5.68], [14.80, 6.08], [15.06, 6.47], [15.37, 6.82], [15.67, 7.19], [15.93, 7.54],
+  [16.20, 7.90], [16.49, 8.24], [16.78, 8.60], [17.05, 9.02], [17.26, 9.53], [17.43, 10.12], [17.54, 10.73], [17.57, 11.35], [17.50, 11.95],
+];
+/** Lengths of the first kerbs: they widen towards the wall of the parking, where the lavenders stand. */
+const wide = [2.3, 1.5, 1.28, 1.16];
+/** The steps: `near` and `far` ends of the front edge (meadow side, bank side), the way up, the depth of the tread, its level. */
+export const STEPS = kerbs.map((near, i) => {
+  const a = kerbs[Math.max(0, i - 1)], b = kerbs[Math.min(kerbs.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), up = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  const next = kerbs[i + 1] ?? [near[0] + up[0] * 0.4, near[1] + up[1] * 0.4], w = wide[i] ?? 1.08;
+  return { near, far: [near[0] - up[1] * w, near[1] + up[0] * w], up, wide: w, deep: Math.hypot(next[0] - near[0], next[1] - near[1]), level: 8.05 + (i + 1) * 0.17 };
+});
+const middle = ({ near, far, up, deep, level }, by = 0) => [(near[0] + far[0]) / 2 + (up[0] * deep) / 2, (near[1] + far[1]) / 2 + (up[1] * deep) / 2, level + by];
 
 const line = (points, by = 0) => points.map(([u, v, h], i) => {
   const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -30,27 +49,22 @@ const line = (points, by = 0) => points.map(([u, v, h], i) => {
 const wallFoot = LAWN_WALL.map(([u, v, foot]) => [u, v, foot]), wallTop = LAWN_WALL.map(([u, v, , top]) => [u, v, top - 0.05]);
 
 /**
- * Bank between the parking and the steps, held by tiers of concrete pales (photos of the owner, summer): section by section from the corner of the
+ * Bank between the parking and the steps, held by tiers of concrete planters (photos of the owner, summer): section by section from the corner of the
  * parking wall up along the steps, its foot [u, v, h] and its top [u, v], level with the parking.
  */
-const bank = (() => {
-  const beside = (i, d = 0.62) => {
-    const [u, v, h] = STEPS[i], [a, b] = STEPS[i - 1] ?? STEPS[0], [c, e] = STEPS[i + 1], l = Math.hypot(c - a, e - b);
-    return [u - ((e - b) / l) * d, v + ((c - a) / l) * d, h - 0.1];
-  };
-  return [
-    [[12.2, 5.26, 7.95], [12.14, 5.95]], [[12.72, 5.24, 7.96], [12.22, 6.08]], [beside(0), [12.32, 6.2]], [beside(2), [12.75, 7.05]], [beside(4), [13.2, 7.62]], [beside(6), [13.62, 8.1]],
-    [beside(8), [14.12, 8.62]], [beside(10), [14.72, 9.25]], [beside(12), [15.35, 9.85]], [beside(14), [16.1, 10.75]],
-  ];
-})();
-const TIERS = 7, TIER = 0.394, BASE = 7.94, BANK_TOP = PARKING + 0.02;
+const bank = [[12.1, 6.03], [12.2, 6.15], [12.35, 6.35], [12.75, 7.05], [13.2, 7.62], [13.62, 8.1], [14.12, 8.62], [14.72, 9.25], [15.35, 9.85], [16.0, 10.75]].map((top, k) => {
+  if (!k) return [[12.07, 5.96, STEPS[0].level - 0.06], top]; // against the wall
+  const { far, near, level, wide: w } = STEPS[[0, 1, 2, 4, 6, 8, 10, 12, 14, 15][k]], d = 0.1 / w;
+  return [[far[0] + (far[0] - near[0]) * d, far[1] + (far[1] - near[1]) * d, level - 0.06], top];
+});
+const TIERS = 7, TIER = 0.394, BASE = 8.0, BANK_TOP = PARKING + 0.02;
 /** Along the bank: `s` from 0 to 1, `q` from its foot to its top. */
 const bankAt = (s, q) => {
   const k = Math.min(bank.length - 2, Math.floor(s * (bank.length - 1))), t = s * (bank.length - 1) - k, mix = (a, b) => a + (b - a) * t;
   const [f, g] = [bank[k][0], bank[k + 1][0]], [e, d] = [bank[k][1], bank[k + 1][1]], u = mix(f[0], g[0]), v = mix(f[1], g[1]);
   return { u: u + (mix(e[0], d[0]) - u) * q, v: v + (mix(e[1], d[1]) - v) * q, foot: mix(f[2], g[2]) };
 };
-/** The tiers: `base`, `top` and the points [u, v] of each row of pales; it stops where the steps have climbed to its top. */
+/** The tiers: `base`, `top` and the points [u, v] of each row of planters; it stops where the steps have climbed to its top. */
 export const BANK_TIERS = Array.from({ length: TIERS }, (_, k) => {
   const base = BASE + k * TIER, top = Math.min(base + TIER, BANK_TOP), points = [];
   for (let i = 0; i <= 90; i++) {
@@ -83,16 +97,19 @@ export const villardYardEdits = [
   { width: 2.9, feather: 0.4, points: line([[-5.4, -1.32, PAVING - 0.05], [5.3, -1.32, PAVING - 0.05]]) },
   { width: 1.9, feather: 0.3, points: line([[-4.4, -0.4, PAVING - 0.05], [-4.4, 2.3, PAVING - 0.05]]) },
   { width: 2.5, feather: 0.6, points: line([[-5.5, 0.95, PAVING - 0.04], [-6.4, 1.3, 5.26], [-7.4, 1.7, 5.58], [-8.4, 2.1, 5.84]]) },
-  // Steps in the meadow: a ramp just wider than they are.
-  { width: 1.15, feather: 0.55, points: STEPS.map(([u, v, h]) => [...homeAt(u, v), h - 0.1]) },
   // Parking, level up to the concrete wall that holds it.
-  { width: 1.9, feather: 0.2, points: line([[6.3, 6.95, PARKING - 0.02], [12.5, 6.95, PARKING]]) },
+  { width: 1.9, feather: 0.2, points: line([[6.3, 7.06, PARKING - 0.02], [12.5, 7.06, PARKING]]) },
   // Gravel between the house and the road: the LiDAR swells against the wall.
   { width: 2.2, feather: 0.9, points: line([[-2.1, 10.3, 9.98], [1, 10.2, 10.2], [5.5, 10.2, 10.42], [8.4, 10.4, 10.6]]) },
   { area: [...bank.map(([, [u, v]]) => homeAt(u, v)), ...bank.map(([[u, v]]) => homeAt(u, v)).reverse()], level: bankLevel, feather: 0.12 },
   // End of the slabs along the west wall, level up to the logs.
   { width: 1.1, feather: 0.3, points: line([[-5.3, 8.5, 7.86], [-3.4, 8.5, 7.86]]) },
-  // Patio with its brick landing and flower bed.
-  { width: 3.9, feather: 0.12, points: line([[6.2, 3.75, 7.86], [11.9, 3.75, 7.86]]) },
-  { width: 2.2, feather: 0.4, points: line([[11.9, 3.3, 7.86], [13.1, 3.9, 7.9]]) },
+  // Beaten earth between the last step and the road, level with it.
+  { area: [[17.62, 11.86], [16.3, 11.7], [16.3, 12.9], [17.8, 13.1]].map((p) => homeAt(...p)), level: () => STEPS[17].level - 0.025, feather: 0.5 },
+  // Steps, the ground a hand under their pavers; then the landing and the slabs, level up to the wall of the parking.
+  { width: 1.06, feather: 0.45, points: STEPS.slice(2, 17).map((step) => { const [u, v, h] = middle(step, -0.12); return [...homeAt(u, v), h]; }) },
+  ...STEPS.slice(0, 3).map(({ near, far, up, deep, level }) => ({ area: [near, far, [far[0] + up[0] * deep, far[1] + up[1] * deep], [near[0] + up[0] * deep, near[1] + up[1] * deep]].map((p) => homeAt(...p)), level: () => level - 0.13, feather: 0.1 })),
+  { area: [STEPS[17].near, STEPS[17].far, [16.45, 12.5], [17.55, 12.62]].map((p) => homeAt(...p)), level: () => STEPS[17].level - 0.03, feather: 0.14 },
+  { area: LANDING.outline.map(([u, v]) => homeAt(u, v)), level: () => LANDING.level - 0.12, feather: 0.16 },
+  { area: [[6.2, 1.84], [11.4, 1.84], [11.4, 6.18], [9.1, 6.18], [9.1, 6.4], [6.2, 6.4]].map((p) => homeAt(...p)), level: () => PATIO.level - 0.08, feather: 0.12 },
 ];

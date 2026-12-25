@@ -13,8 +13,10 @@ import { bindBuildings, getBuildingContext } from "../context.js";
 import { highlightedHouseId } from "./ids.js";
 import { addBareBoulders } from "./bareBoulders.js";
 import { addHirondelles } from "./hirondelles.js";
-import { concreteChimney, downpipe, ribbedSlope, ridgeCover, roadSidePavers } from "./villardRoof.js";
-import { addVillardYard, guard, plankGarage } from "./villardYard.js";
+import { concreteChimney, downpipe, eavesGutter, ribbedSlope, ridgeCover, roadSidePavers } from "./villardRoof.js";
+import { addVillardEntrance } from "./villardEntrance.js";
+import { guard } from "./villardFrame.js";
+import { addVillardYard, plankGarage } from "./villardYard.js";
 
 export { highlightedHouseId };
 
@@ -32,8 +34,8 @@ export function addSurveyHouse(ctx = null) {
   const localBeam=(mat,a,b,r,shade,round=false,depth=r)=>beam(mat,position(...a),position(...b),r,shade,round,depth);
   const height=(u,v)=>ridge-slopeLeft*Math.max(0,crown-u)-slopeRight*Math.max(0,u-crown)+along*v;
   const wLeft=crown-4.9,wRight=crown+4.9,front=0,back=9.24;
-  const timber=color(0xbe8348).multiplyScalar(1.9),wall=color(0xfaf6ee),STEEL=0xbdc5bd,steel=color(STEEL);
-  const ext0=4.90,ext1=10.50,extEave=12.50,extPeak=13.87,extU=9.42,wingU=8.60,wing0=5.96,wing1=9.50,ev=(ext0+ext1)*.5;
+  const timber=color(0xc87c48).multiplyScalar(2.15),wall=color(0xfaf6ee),STEEL=0xbdc5bd,steel=color(STEEL),RAFTER=color(0xd8864f).multiplyScalar(1.8);
+  const ext0=4.90,ext1=10.50,extEave=12.50,extPeak=13.87,extU=9.42,wingU=8.28,wing0=5.96,wing1=9.50,ev=(ext0+ext1)*.5;
   const extensionRoof=v=>extPeak-(extPeak-extEave)*Math.abs(v-ev)/((ext1-ext0)*.5);
   const wallRoof=(u,v)=>u>=wRight&&v>=wing0&&v<=wing1?extensionRoof(v):height(u,v);
   const body=[[wLeft,front],[wRight,front],[wRight,wing0],[wingU,wing0],[wingU,wing1],[wRight,wing1],[wRight,back],[wLeft,back]];
@@ -56,10 +58,10 @@ export function addSurveyHouse(ctx = null) {
       const roofA=sampleRoof(...L)-.102,roofB=sampleRoof(...R)-.102;
       const garageWall=i>=3&&i<=5;
       const garageSide=i===2;
-      const floorA=garageWall||garageSide?10.50:Math.min(sample(...L),5.37)-.09;
-      const floorB=garageWall||garageSide?10.50:Math.min(sample(...R),5.37)-.09;
+      const floorA=garageSide?7.6:garageWall?10.50:Math.min(sample(...L),5.37)-.09;
+      const floorB=garageSide?7.6:garageWall?10.50:Math.min(sample(...R),5.37)-.09;
       const rear=i===6;
-      const trim=garageWall?10.50:garageSide?10.66:rear?Math.min(floorA,floorB):11.035;
+      const trim=garageWall?10.50:garageSide?11.06:rear?Math.min(floorA,floorB):11.06;
       if(trim>Math.max(floorA,floorB)+.03){
         facadePanel(e,"homePlaster",0,e.len,floorA,floorB,trim,trim,wall);
       }
@@ -67,7 +69,7 @@ export function addSurveyHouse(ctx = null) {
     }
   }
   /** Carved board under the edge of the roof: `a` and `b` its upper corners, its lower edge in festoons. */
-  function scallops(a,b,drop=.17,tone=0xa89c8a){
+  function scallops(a,b,drop=.17,tone=0x8d6e55){
     const len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.round(len/.27)*4,shade=color(tone);
     const at=(t,low)=>position(mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)-low);
     for(let i=0;i<n;i++){
@@ -102,11 +104,17 @@ export function addSurveyHouse(ctx = null) {
       localBeam("zinc",[u0,v,height(u0,v)-.058],[u1,v,height(u1,v)-.058],.132,0xb8c0bc,false,.083);
       scallops([u0,v+(v<0?-.02:.02),height(u0,v)-.09],[u1,v+(v<0?-.02:.02),height(u1,v)-.09],.17,v<0?0x7d5138:undefined);
     }
-    const eave=u0<crown?u0:u1,x=eave+(eave<crown?.03:-.03);
-    for(const [v0,v1] of eaveRuns(eave))scallops([x,v0,height(eave,v0)-.1],[x,v1,height(eave,v1)-.1],.13);
-  }
-  for(const e of [roofLeft,roofRight]){
-    for(const [v0,v1] of eaveRuns(e))localBeam("zinc",[e,v0,height(e,v0)-.078],[e,v1,height(e,v1)-.078],.072,0x999e9b,true);
+    // Eave: festooned board, half-round gutter in front of it, rafters under the soffit.
+    const eave=u0<crown?u0:u1,out=eave<crown?-1:1,wallU=eave<crown?wLeft:wRight;
+    for(const [v0,v1] of eaveRuns(eave)){
+      scallops([eave-out*.03,v0,height(eave,v0)-.08],[eave-out*.03,v1,height(eave,v1)-.08],.12,0x7d5138);
+      eavesGutter([eave+out*.005,v0,height(eave,v0)-.035],[eave+out*.005,v1,height(eave,v1)-.035],[out,0]);
+      const n=Math.max(1,Math.round((v1-v0)/.8));
+      for(let i=0;i<n;i++){
+        const v=mix(v0,v1,(i+.5)/n),h=u=>height(u,v)-.135;
+        localBeam("homeTimber",[wallU-out*.02,v,h(wallU)],[eave-out*.05,v,h(eave-out*.05)],.085,RAFTER,false,.11);
+      }
+    }
   }
   // The garage roof covers the main one inside their valleys.
   const underWing=(u,v)=>v>ext0&&v<ext1&&u>crown&&extensionRoof(v)>height(u,v)-.02;
@@ -130,16 +138,28 @@ export function addSurveyHouse(ctx = null) {
     topTri(batches.zinc,a,b,c,steel,[ru(v0,u0a),ru(v0,extU),ru(v1,extU)]);
     topTri(batches.zinc,a,c,d,steel,[ru(v0,u0a),ru(v1,extU),ru(v1,u1a)]);
     const under=(u,v,h)=>position(u,v,h-.078);
-    const ua=under(wRight+1.45,v0,h0),ub=under(extU,v0,h0),uc=under(extU,v1,h1),ud=under(wRight+1.45,v1,h1);
-    batches.homeTimber.quad(ub,ua,ud,uc,color(0xb08562),[ru(v0,wRight+1.45),ru(v0,extU),ru(v1,extU),ru(v1,wRight+1.45)]);
+    const ua=under(u0a,v0,h0),ub=under(extU,v0,h0),uc=under(extU,v1,h1),ud=under(u1a,v1,h1);
+    batches.homeTimber.quad(ub,ua,ud,uc,color(0xb08562),[ru(v0,u0a),ru(v0,extU),ru(v1,extU),ru(v1,u1a)]);
     localBeam("zinc",[extU,v0,h0-.045],[extU,v1,h1-.045],.10,0xb8c0bc,false,.070);
     scallops([extU+.02,v0,h0-.09],[extU+.02,v1,h1-.09]);
   }
-  for(const v of [ext0,ext1])localBeam("zinc",[uValley(v,extEave)-.06,v,extEave-.072],[extU,v,extEave-.072],.065,0xa3aaa6,true);
-  // Swan necks from the gutters of the garage back to its walls (tCNFEQ, wOhI7n).
+  for(const [v,out,wallV] of [[ext0,-1,wing0],[ext1,1,wing1]]){
+    const from=uValley(v,extEave);
+    eavesGutter([from-.02,v+out*.005,extEave-.035],[extU,v+out*.005,extEave-.035],[0,out]);
+    scallops([from,v-out*.03,extEave-.08],[extU,v-out*.03,extEave-.08],.12,0x7d5138);
+    for(let i=0;i<4;i++){
+      const u=mix(from+.2,extU-.3,i/3),h=q=>extensionRoof(q)-.135;
+      localBeam("homeTimber",[u,wallV,h(wallV)],[u,v-out*.05,h(v-out*.05)],.085,RAFTER,false,.11);
+    }
+  }
+  // Three purlins and their struts under the gable of the garage.
+  for(const v of [wing0+.12,ev,wing1-.12]){
+    const h=extensionRoof(v)-.2;
+    localBeam("homeTimber",[wingU-.02,v,h],[extU-.12,v,h],.16,RAFTER,false,.2);
+    localBeam("homeTimber",[wingU+.02,v,h-.62],[mix(wingU,extU,.62),v,h-.1],.11,RAFTER,false,.12);
+  }
+  // Swan neck from the back gutter of the garage to its wall (tCNFEQ, wOhI7n).
   downpipe([[6.95,ext1,extEave-.1],[6.95,ext1-.02,extEave-.26],[6.95,9.6,11.82],[6.95,9.6,11.7]]);
-  localBeam("zinc",[8.42,ext0,extEave-.1],[8.42,ext0+.04,extEave-.24],.045,0xa3aaa6,true);
-  localBeam("zinc",[8.42,ext0+.04,extEave-.24],[8.42,wing0,extEave-.5],.045,0xa3aaa6,true);
   const f=facades[0],fval=u=>u-wLeft;
   // Drone photo DJI_0134: varnished orange frames, shutters stained like the cladding.
   const woodFrame=0xd08a54,shutterWood=0x8a5038;
@@ -200,33 +220,16 @@ export function addSurveyHouse(ctx = null) {
   }
   addHirondelles(side,5.05,11.60,1.46);
 
-  // East facade (facades[1], u = wRight, v = 0..5.45)
-  const east=facades[1];
-  if(east){
-    glazed(east,1.30,8.95,10.02,1.14,2);
-    for(const sgn of [-1,1])shutter(east,1.30+sgn*.93,9.48,.62,1.12,sgn);
-    for(const sgn of [-1,1])shutter(east,1.70+sgn*.32,12.02,.62,1.12,sgn);
-    glazed(east,4.66,10.62,11.44,.56,1);
-    shutter(east,4.13,11.03,.46,.86,-1);
-    // Entry door on the patio, between the window and the north corner (owner's review): plank door with
-    // a small glazed panel, white lintel and a stone sill, standing on the patio slab (7.93 m).
-    const du=4.45,dy=7.93;
-    fixtureBox(east,"timber",du,dy+1.03,.06,.95,2.06,.1,0x7a5236);
-    for(let k=1;k<6;k++)fixtureBox(east,"timber",du-.475+k*.158,dy+1.03,.115,.012,2.02,.012,0x5a3b24);
-    fixtureBox(east,"glass",du,dy+1.62,.12,.42,.42,.02,0x404a50);
-    fixtureBox(east,"paint",du,dy+2.13,.08,1.15,.12,.14,0xe6e2d6);
-    fixtureBox(east,"stone",du,dy+.03,.18,1.15,.06,.3,0xbab3a6);
-    fixtureBox(east,"iron",du+.33,dy+1.0,.13,.1,.03,.05,0x2a2a2a);
-  }
+  addVillardEntrance(facades[1],facades[2]);
 
   // Garage door on East-North-East gable extension (facades[3], u = wRight + 1.58, v = 5.45..9.05)
   const garage=facades[3];
   if(garage){
-    const gw=garage.len*.51,gWidth=2.42,gBot=10.70,gTop=12.58;
-    plankGarage(garage,gw-gWidth/2,gw+gWidth/2,gBot,gTop,20,0x7d6442,0x6b5236);
+    const gw=garage.len*.51,gWidth=2.42,gBot=10.70,gTop=12.86;
+    plankGarage(garage,gw-gWidth/2,gw+gWidth/2,gBot,gTop,26,color(0xa06f4c).multiplyScalar(1.4),color(0xa06a48).multiplyScalar(1.3));
     fixtureBox(garage,"iron",gw+.16,(gBot+gTop)/2-.10,.085,.04,.16,.03,0x232220);
     // Small decorative trophy plaque under gable peak
-    fixtureBox(garage,"timber",gw,12.98,.09,.30,.24,.08,0x4a3122);
+    fixtureBox(garage,"timber",gw,13.2,.09,.30,.24,.08,0x4a3122);
   }
 
   // Rear route-facing facade (facades[6], v = back = 9.24)
