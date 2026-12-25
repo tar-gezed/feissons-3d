@@ -131,6 +131,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000012689458"){landmarks.addDriveHouse();continue;}
     if(fid==="BATIMENT0000000216583887"){landmarks.addRoadChalet();continue;}
     if(fid==="BATIMENT0000000216583911"){landmarks.addTerraceFarm();continue;}
+    if(fid==="BATIMENT0000000216583910"){landmarks.addLatticeHouse();continue;}
+    if(fid==="BATIMENT0000000216583871"){landmarks.addHipBarn();continue;}
     if(fid==="BATIMENT0000000216583898"){landmarks.addBarnLeanTo();continue;}
     if(fid==="BATIMENT0000000334738925"){landmarks.addBasinHouse();landmarks.addBasinTerraces();continue;}
     if(fid==="BATIMENT0000000216586896"){landmarks.addStoneGarden();continue;}

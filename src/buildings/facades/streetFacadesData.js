@@ -17,11 +17,6 @@ import { roadShedWalls } from "../landmarks/roadShed.js";
 
 // Distance along the southwest wall of the lower Villard barn, opening radius, spring and rise.
 export const streetFacades = {
-  BATIMENT0000000216583871:{number:61,stone:0xa9a69b,masonry:true,wood:0x9a958d,
-    split:e=>e.normal[1]<-.85?45.2:e.normal[1]>.8?43.3:44.5,
-    roof:0xa2afb4,roofType:"zinc",plainRoof:true},
-  BATIMENT0000000216583910:{number:8,stone:0xafa79a,wood:0x918d88,masonry:true,
-    split:e=>e.normal[0]>.85?40.55:41.68,roof:0x9b7968,roofType:"rustedZinc",plainRoof:true},
   BATIMENT0000000216583839:{number:1, wall:0xe3cdba, wood:0xb27449, split:-10.23,
     stretches:(e,i)=>i===0?[{to:99,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xb27449]]}]:i===1?[{to:1.73,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xb27449]]},{to:99,bands:[[-12.7,"plaster",0xe6e1d8],[99,"timber",0xb27449]]}]:null, overhang:.94},
   BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xefe9d8:0xc3c1ba, wood:0xc29463, split:60.41, overhang:.83},

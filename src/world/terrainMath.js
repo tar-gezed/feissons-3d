@@ -20,6 +20,8 @@ import { solarChaletEdits } from "./solarChalet.js";
 import { presbyteryEdits, presbyteryPatches } from "./presbytery.js";
 import { roadChaletEdits, roadChaletPatches } from "./roadChalet.js";
 import { boardedHouseEdits, boardedHousePatches } from "./boardedHouse.js";
+import { latticeHouseEdits, latticeHousePatches } from "./latticeHouse.js";
+import { hipBarnEdits, hipBarnPatches } from "./hipBarn.js";
 import { terraceFarmEdits, terraceFarmPatches } from "./terraceFarm.js";
 import { basinHouseEdits, basinHousePatches } from "./basinHouse.js";
 import { barnRowEdits, barnRowPatches } from "./barnRow.js";
@@ -429,6 +431,8 @@ export const terrainEdits = [
   ...limedHouseEdits,
   ...roadChaletEdits,
   ...terraceFarmEdits,
+  ...latticeHouseEdits,
+  ...hipBarnEdits,
   ...boardedHouseEdits,
   churchParking,
   ...churchYardEdits,
@@ -503,6 +507,8 @@ export const finePatches = [
   ...limedHousePatches,
   ...roadChaletPatches,
   ...terraceFarmPatches,
+  ...latticeHousePatches,
+  ...hipBarnPatches,
   ...boardedHousePatches,
   ...basinHousePatches,
   ...laneHousePatches,

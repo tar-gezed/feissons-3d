@@ -61,7 +61,19 @@ function timberGallery(e, from, to, depth) {
   }
 }
 
-function slab(e, from, to, depth, top, thick) {
+/** Rail of upright bars along points [x, floor, z]. */
+export function barRail(points, shade, { height = 0.95, spacing = 0.125 } = {}) {
+  const tone = color(shade);
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / spacing)), p = (t, h) => a.map((v, k) => v + (b[k] - v) * t + (k === 1 ? h : 0));
+    for (const h of [0.09, height]) beam("paint", p(0, h), p(1, h), 0.04, tone, false, 0.03);
+    for (let k = 1; k < n; k++) beam("paint", p(k / n, 0.09), p(k / n, height), 0.016, tone);
+    for (const t of i > 1 ? [1] : [0, 1]) beam("paint", p(t, -0.04), p(t, height), 0.04, tone);
+  }
+}
+
+/** Concrete floor in front of a wall. */
+export function slab(e, from, to, depth, top, thick) {
   const at = (u, v, y) => e.at(u, y, v), ring = [[from, 0], [to, 0], [to, depth], [from, depth]], { plaster } = getBuildingContext().batches;
   castSlab(at, ring, () => top, top - thick, CONCRETE);
   const [a, b, c, d] = ring.map(([u, v]) => at(u, v, top - thick)), up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0;

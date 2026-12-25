@@ -40,7 +40,6 @@ const SCHIST = 0x949aa2; // stone slabs
 export const pcrsRoofTint = {
   BATIMENT0000000216586881: 0x82868a, // 171: flat grey tiles shared with 46, PCRS and Street View 46:2
   // Clay tiles: greyer when covered with lichen.
-  BATIMENT0000000216583910: 0xb07c60, // 8
   BATIMENT0000000216583876: 0xbc7d5e, // 36
   BATIMENT0000000216583883: 0x9d7763, // 38
   BATIMENT0000000216586918: 0xb48362, // 51
@@ -87,7 +86,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
   BATIMENT0000000216583879: 0x828c8d, // 37: tint 606669 (street), PCRS 828c8d, dv +0.14
   BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
-  BATIMENT0000000216583871: 0xdae3e4, // 61: tint a2afb4 (palette), PCRS dae3e4, dv +0.19
   BATIMENT0000000334738770: 0x697579, // 72: tint 4d5358 (street), PCRS 697579, dv +0.13
   BATIMENT0000002331805702: 0xa9b3b5, // 105: tint 80878a (street), PCRS a9b3b5, dv +0.17
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
@@ -101,7 +99,6 @@ export const pcrsRoofTint = {
 export const pcrsRoofMaterial = {
   BATIMENT0000000216586881: "tiles", // 171 and 46: flat grey tiles
   // Rows of tiles parallel to the ridge on the PCRS, on roofs drawn as folded sheet.
-  BATIMENT0000000216583910: "tiles", // 8
   BATIMENT0000000216583876: "tiles", // 36
   BATIMENT0000000216583883: "tiles", // 38
   BATIMENT0000000216586918: "tiles", // 51
