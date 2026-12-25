@@ -145,6 +145,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583920"){landmarks.addLoggiaTerrace();continue;}
     if(fid==="BATIMENT0000000216586918"){landmarks.addYellowHouse();continue;}
     if(fid==="BATIMENT0000000334738780"){landmarks.addLarchChalet();continue;}
+    if(fid==="BATIMENT0000000216583881"){landmarks.addBendFarm();landmarks.addBendFarmValley(); landmarks.addBendFarmYard();continue;}
+    if(fid==="BATIMENT0000000216583880"||fid==="BATIMENT0000000216583885")continue; // terrace and corner room of the same farm
     if(fid==="BATIMENT0000000216583898"){landmarks.addBarnLeanTo();continue;}
     if(fid==="BATIMENT0000000334738925"){landmarks.addBasinHouse();landmarks.addBasinTerraces();continue;}
     if(fid==="BATIMENT0000000216586896"){landmarks.addStoneGarden();continue;}

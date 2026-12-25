@@ -9,7 +9,7 @@ import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 76, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 141, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 76, 114, 115, 116, 120, 121, 122, 125, 127, 133, 136, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -827,95 +827,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     window(west,.70,65.44,.71,.87,oak,true);
     for(const f of [.21,.53,.82])window(long,f,65.87,.67,.86,oak,true);
     chimney(169.7,41.1,69.93,0xa7a796);
-    break;
-  }
-  case 126: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window, door, sheet } = _h;
-    const gable=edges[0],entrance=edges[2],east=edges[5],annex=edges[10],wood=0x8b674d;
-    for(const [f,y] of [[.20,52.55],[.44,52.6],[.70,52.65]])window(gable,f,y,.50,.72,0x9b3a2e,true);
-    window(gable,.81,58.13,.43,.55,0x846e56);
-    window(entrance,.13,58.48,.48,.56,0x846e56);
-    // CWw02z (2024), columns projected on the wall: the entrance is a 1.75 m arched double plank door
-    // under a short mossy canopy carried by wall posts and braces, east of the old door position.
-    const N=segment([-83.2,46.1],[-75.8,45.6],1),u=5.77;
-    facadePanel(N,"limed",6.05,N.len-.02,55.36,55.36,57.3,57.05,color(0xddd0b4),.03);
-    window(entrance,.36,53.0,.52,.74,0x9b3a2e,true);
-    {
-      const [x,,z]=N.at(u,0,.3),sill=ground(x,z)+.03,dw=2.26,dh=2.32,oak=0xc58f58;
-      for(let k=0;k<18;k++){
-        const x=-dw/2+(k+.5)*dw/18,h=dh+.50*Math.sqrt(1-(x/(dw/2+.02))**2);
-        fixtureBox(N,"timber",u+x,sill+h/2,.05,dw/18-.008,h,.09,color(oak).multiplyScalar(.88+.2*((k*7%5)/4)));
-      }
-      for(const s of [-1,1])fixtureBox(N,"timber",u+s*(dw/2+.03),sill+dh/2,.07,.07,dh,.12,0x7d3a31);
-      fixtureBox(N,"timber",u,sill+dh,.09,dw+.1,.08,.1,0x7d3a31);
-      fixtureBox(N,"timber",u,sill+dh/2+.1,.11,.04,dh+.2,.03,0x6e4a2f);
-      for(const h of [.45,1.85])for(const s of [-1,1])fixtureBox(N,"iron",u+s*.45,sill+h,.11,.7,.05,.02,0x2e2b28);
-      {
-        // Smooth lime band round the door, as thick as the reveal.
-        const R=t=>[u+Math.cos(t)*(dw/2+.10),sill+dh+Math.sin(t)*.52],r=t=>[u+Math.cos(t)*(dw/2+.32),sill+dh+Math.sin(t)*.76];
-        for(let k=0;k<16;k++){
-          const t=Math.PI*k/16,s=Math.PI*(k+1)/16,p=R(t),q=R(s),v=r(s),w=r(t);
-          batches.plaster.quad(N.at(...p,.1),N.at(...w,.1),N.at(...v,.1),N.at(...q,.1),color(0xcfc3a8));
-          batches.plaster.quad(N.at(...p,.1),N.at(...q,.1),N.at(...v,.1),N.at(...w,.1),color(0xcfc3a8));
-          batches.plaster.quad(N.at(...p,.1),N.at(...q,.1),N.at(...q,0),N.at(...p,0),color(0xbdb196));
-        }
-        for(const s of [-1,1])fixtureBox(N,"plaster",u+s*(dw/2+.21),sill+dh/2,.05,.22,dh,.1,0xcfc3a8);
-      }
-      fixtureBox(N,"paint",u,sill+dh+.18,.12,.5,.12,.02,0xd8c9a8);
-    }
-    const a=2.95,b=8.05,d=1.25;
-    const porch=(v,depth)=>{
-      const [x,,z]=N.at(v,0,depth);
-      return [x,56.8102+.0323*(x+79)+.2671*(z-52),z];
-    };
-    sheet("zinc",porch(a,0),porch(b,0),porch(b,d),porch(a,d),0x6f7258,"double");
-    // Cushions of moss on the old sheet.
-    for(let k=0;k<80;k++){
-      const t=(k*.6180339)%1,s=(k*.7548777)%1,[x,y,z]=porch(mix(a+.1,b-.1,t),mix(.12,d-.04,s));
-      ball("hedge",x,y+.02,z,.14+.12*s,.045+.03*t,.11+.08*t,k,[0x7c8a35,0x66762c,0x8d9540][k%3]);
-    }
-    const level=(v,offset)=>porch(v,d)[1]-offset;
-    beam("timber",N.at(a,level(a,.08),d),N.at(b,level(b,.08),d),.14,wood);
-    for(const v of [3.95,7.32]){
-      const [x,,z]=N.at(v,0,.12),base=ground(x,z)-.13;
-      beam("timber",[x,base,z],N.at(v,level(v,.11),.12),.13,wood);
-      beam("timber",N.at(v,level(v,.95),.12),N.at(v,level(v,.12),d-.06),.09,wood);
-    }
-    // Gutter along the canopy, red letterbox on the post, boarded bay with its two honey windows above it.
-    beam("zinc",N.at(a-.05,level(a,.03),d+.07),N.at(b+.05,level(b,.03),d+.07),.07,0x9ba09c,true);
-    fixtureBox(N,"paint",4.0,53.35,.36,.42,.4,.3,0x7c2f2f);
-    {
-      const y0=porch(4.3,0)[1]+.02,y1=y0+1.62,oak=0xb4794a;
-      for(let k=0;k<15;k++)if(![1,2,3,4,8,9,10,11,12].includes(k))fixtureBox(N,"timber",2.75+(k+.5)*3.2/15,(y0+y1)/2,.09,3.2/15-.01,y1-y0,.05,color(0x8a5a3c).multiplyScalar(.85+.3*((k*7%5)/4)));
-      fixtureBox(N,"timber",4.35,y1+.04,.16,3.5,.12,.3,0x6b4630);
-      openGlazing(N,4.99,y0+.82,.98,1.15,oak);
-      for(const [c,w] of [[4.99,1.1],[3.6,.9]])for(const q of [.1,1.52])fixtureBox(N,"timber",c,y0+q,.09,w,.24,.05,0x8a5a3c);
-      openGlazing(N,3.6,y0+.82,.76,1.15,oak);
-    }
-    const glazing=east.len*.30,stone=color(0xc3b7a3);
-    const corner=edges[4];
-    facadePanel(corner,"limed",0,corner.len,53.73,53.73,56.17,56.17,stone,.012);
-    facadePanel(east,"limed",0,glazing-.79,53.73,53.73,56.17,56.07,stone,.012);
-    facadePanel(east,"limed",glazing+.79,glazing+2.14,53.73,53.73,55.91,55.63,stone,.012);
-    // 49FxC9 (Oct. 2024): the box between the two stacked glazed openings and their frames are
-    // freshly varnished orange larch, not dark brown.
-    fixtureBox(east,"timber",glazing,54.17,.055,1.54,1.31,.13,0xb5703f);
-    openGlazing(east,glazing,55.60,1.30,1.47,0xb8723f,true);
-    openGlazing(east,glazing,53.05,1.28,1.55,0xb8723f,true);
-    const l=glazing-1.61,r=glazing+1.64;
-    sheet("zinc",east.at(l,51.99,0),east.at(r,51.99,0),east.at(r,51.52,1.12),east.at(l,51.52,1.12),0x858b86,"double");
-    beam("timber",east.at(l,51.49,1.12),east.at(r,51.49,1.12),.12,0x7e6b54);
-    for(const u of [l+.16,r-.16])beam("timber",east.at(u,51.08,.035),east.at(u,51.48,1.03),.105,0x7e6b54);
-    const deck=48.25;
-    fittedBalcony(annex,annex.len*.45,deck,annex.len*.71,1.05,0x88684e);
-    openGlazing(annex,annex.len*.36,deck+.90,.82,1.72,wood,true);
-    window(annex,.24,50.98,.64,.73,wood);
-    door(annex,.30,44.63,.82,1.90,0x866751);
-    window(edges[14],.73,48.18,.67,.85,wood); // the lean-to 165 covers the rest of this wall
-    box("stone",-82.75,60.44,47.19,.42,1.19,.46,.06,0xa8a598);
-    box("zinc",-82.75,61.09,47.19,.56,.11,.58,.06,0x737b76);
     break;
   }
   case 7: {

@@ -85,6 +85,12 @@ export const FENCES = [
   // Mesh behind the balustrade of 16, green posts (145:0, 145:1).
   ["mesh", [[-113.7, -129.6], [-114.3, -131.6], [-115.6, -134.4], [-119.6, -135.2], [-124.2, -135.6]], { height: 1.25, post: 0x5d7062, wood: false }],
   // Uneven pales on the low wall of the garden of 60 (CWw02z).
+  // Garden of the farm at the bend (CWw02z, PCRS, 0114): boards on the lane, pickets by the house, rails over the retaining wall and along the lane.
+  ["pales", [[-92.95, 47.25], [-95, 47.75], [-97.3, 48.62], [-100, 49.05], [-103.8, 48.8]], { height: 1.5, width: 0.14, gap: 0.015, shade: 0xc99a68 }],
+  ["pales", [[-88.4, 47], [-92.8, 47.2]], { height: 0.95, width: 0.08, gap: 0.06, shade: 0x6a4a38 }],
+  ["rails", [[-113.1, 63.35], [-111.7, 64.45], [-109.7, 65.95], [-107.85, 67.1], [-106, 67.8], [-103.9, 68.5], [-101.9, 69.1], [-99.9, 69.7]], { height: 0.95, count: 2, thick: 0.08, shade: 0xa39787, step: 2 }],
+  ["rails", [[-94.2, 71.2], [-91, 72], [-88.5, 72.6], [-86.9, 72.8]], { height: 0.95, count: 2, thick: 0.08, shade: 0xa39787, step: 1.9 }],
+  ["rails", [[-108, 59.9], [-106.3, 62.2], [-105, 64.3], [-103.2, 66], [-102, 66.9]], { height: 0.42, count: 1, thick: 0.17, shade: 0x8f8372, step: 2.4 }],
   ["pales", [[-80.55, 40.3], [-82.0, 41.9], [-85.2, 42.75], [-91.2, 43.45]], { height: 0.95, width: 0.09, gap: 0.05, shade: 0x9d9485 }],
   // Low pales between shed 48 and the foot of 170 (MMMds5, KVqp8K).
   ["pales", [[-114.9, -13.2], [-115.4, -15.6], [-115.6, -18]], { height: 0.95, width: 0.085, gap: 0.035, shade: 0x917a68 }],

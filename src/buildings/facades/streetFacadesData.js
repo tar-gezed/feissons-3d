@@ -49,8 +49,6 @@ export const streetFacades = {
   BATIMENT0000000216586907:{number:78, stretches:doubleHouseWalls, wall:0x8f8d84, stone:0x99948a, wood:0x5a3d30, roof:0x9ba09a, split:72.2, plainRoof:true},
   BATIMENT0000000216586915:{number:96, wall:0xf0eade, stone:0xb6a99b, wood:0xa0684c, masonry:false, split:73.95, plainRoof:true},
   BATIMENT0000000216586910:{number:173, stretches:roadShedWalls, wall:0xb4ab98, wood:0x7a6c5e, roof:0x9da6a5, roofType:"zinc", split:e=>e.normal[0]<-.50?66.87:66.05, plainRoof:true},
-  BATIMENT0000000216583881:{number:126, wall:0xdac7a4, stone:0xd5c6a8, wood:0x87694f, roof:0x839096,
-    masonry:false, limed:e=>e.normal[1]<.66, split:e=>e.normal[1]<-.78?55.36:e.normal[1]>.74?52.48:54.31, plainRoof:true},
   BATIMENT0000000012689474:{number:111, wall:0xb5ab98, stone:0xa89d8c, wood:0x87745f, roof:0xa1adac,
     split:5.61, roofType:"zinc", plainRoof:true},
   BATIMENT0000002244653928:{number:102, wall:0xd7cbb8, stone:0xb4aa96, wood:0xdc9a68, roof:0x788487,
@@ -73,7 +71,6 @@ export const streetFacades = {
   // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.
   BATIMENT0000000216586903:{number:20, wall:0xc0aa91, wood:0x876048, roof:0xc3c6c3, roofType:"zinc"},
   BATIMENT0000000012689456:{number:109, wall:0xb9b2a3, roof:0xc8cbc8, roofType:"zinc"},
-  BATIMENT0000000216583880:{number:165, wall:0xd9c7b1, wood:0x8f5d3f, roof:0xa3abaf, roofType:"zinc"},
   BATIMENT0000000216586872:{number:66, wall:0xb8aa95, wood:0x745544, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000000216586871:{number:91, wall:0xbdab94, wood:0x755a45, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000002331805692:{number:104, wall:0xb9b2a3, wood:0x7a6048, roof:0x8c9ca6, roofType:"zinc"},

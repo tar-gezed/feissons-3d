@@ -9,6 +9,7 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  [-101.6, 67.7, 1.1, 2, AUTUMN], // between the lane and its wall, farm 126
   [63.4, -48.3, 1.35, 2.3, PLUM], [65.6, -49.6, 1.2, 1.9, PLUM], [62.2, -50.4, 0.9, 1.7, RED], [85.5, -55, 0.9, 2.1, PLUM], [72.6, -61.6, 0.6, 1.7, GOLD], [79.4, -58.4, 0.5, 1.4, BOXY], // garden of chalet 73
   // Chalet 74: red dogwood of the lawn, clipped cone and burgundy shrub before the wall of its valley garden (oqpeEL, UlsyIO).
   [122.87, 128.3, 0.34, 1.05, RED], [142.6, 138.4, 0.36, 1.15, BOXY], [141.3, 138.9, 0.45, 0.8, BURGUNDY],
@@ -143,6 +144,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-102.6, 54.6, -1, 0, 0], [-106.2, 67.8, -1, 0, 0], // farm 126: tree set beside its pool in GARDEN_TREES, rail of the lane taken for a shrub
   // Chalet 73: a great ash, not a bush, before the south front; car, trampoline and long shed taken for shrubs.
   [75.4, -54.6, -1, 0, 0], [84.8, -49.7, -1, 0, 0], [67.3, -72.5, -1, 0, 0], [92.8, -61.8, -1, 0, 0], [94.2, -67.2, -1, 0, 0], [96.2, -67.2, -1, 0, 0], [85.8, -54.2, -1, 0, 0], [90.8, -55.2, -1, 0, 0], [63.8, -48.2, -1, 0, 0], [65.2, -51.2, -1, 0, 0],
   // Chalet 74 (n35vUb, Pus67R): low fruit tree nearly bare below the drive, dogwood in SHRUBS; cars and a wood store taken for shrubs.
@@ -219,6 +221,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-102.9, 56.1, 5.6, 4.2, 0.3, 0.9, 1], // beside the pool of 126 (PCRS, DJI_0118)
   [76, -55.5, 8.6, 7.2, 0.35, 0.95, 10], [84.5, -50.5, 2.9, 2.4, 0.4, 0.8, 1], [67.9, -74.6, 4.6, 2.6, 0.5, 1, 7], [70.2, -47.6, 4.2, 2.6, 0.6, 1, 6], // garden of chalet 73 (OwuV7a, CGH9qL, lALM4H, cxYDtN)
   [146.2, 170.4, 4.7, 4.2, 0.45, 0.95, 9], [143.9, 171, 3.6, 3, 0.55, 0.9, 6], [138, 165.4, 4.4, 4, 0.55, 1, 5], // lawn of 135 (ukx_m7, Pus67R)
   [157.6, 233.6, 3.6, 3.4, 0.5, 0.9, 6], [184, 226.8, 7, 5.6, 0.75, 0.9, 5], // meadow of 88 (NzDP1L, Kj05x7, PCRS)
