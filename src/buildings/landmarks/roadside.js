@@ -9,6 +9,7 @@ import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { BANK_WALL, LANE_EDGE } from "../../world/chaletDrive.js";
 import { YARD_WALL } from "../../world/hayBarn.js";
 import { LANE_WALL } from "../../world/lowerLane.js";
+import { wireMesh } from "../wireMesh.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
 import { clamp, color, mix } from "../../core/utils.js";
 import { beam, benchAt, box, facadePanel, fixtureBox, segment, topTri } from "../primitives.js";
@@ -248,19 +249,10 @@ export function addRoadsideWalls(ctx = null) {
         logPile(rear,.12,e.len-.12,u=>foot(e.len-u),u=>head(e.len-u),.8,1250+i,0x9b9a97);
       }
       if(fence){
-        const d=-.16,mesh=0x77776c;
-        for(const h of [.12,.94])beam("iron",e.at(0,ha+h,d),e.at(e.len,hb+h,d),.018,mesh);
-        const posts=Math.ceil(e.len/1.8);
-        for(let j=0;j<=posts;j++){
-          const u=e.len*j/posts,y=top(u);
-          beam("iron",e.at(u,y,d),e.at(u,y+1.01,d),.032,0x746455);
-        }
-        const grid=Math.ceil(e.len/.17);
-        for(let j=0;j<=grid;j++){
-          const u=e.len*j/grid,y=top(u);
-          beam("iron",e.at(u,y+.12,d),e.at(u,y+.93,d),.009,mesh);
-        }
-        for(const h of [.32,.52,.72])beam("iron",e.at(0,ha+h,d),e.at(e.len,hb+h,d),.009,mesh);
+        // Square wire mesh on rusted angle irons, its wires looped over the last line (Wqyzg3, l6HRuz).
+        const d=-.16,at=(u,h)=>e.at(u,top(u)+h,d),posts=Math.ceil(e.len/2.4),mesh=[0,1].map(k=>[at(e.len*k,.03),at(e.len*k,1.22)]);
+        wireMesh(mesh.map(([low,high])=>[low[0],low[1],high[1],low[2]]),0xa9a9a0);
+        for(let j=i===1?0:1;j<=posts;j++)beam("paint",at(e.len*j/posts,-.02),at(e.len*j/posts,1.3),.026,0x6a4a40);
       }
       if(railFrom!==undefined&&i>=railFrom){
         const height=.90,railDepth=-.17;

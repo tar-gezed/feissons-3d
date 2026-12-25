@@ -598,6 +598,9 @@
     {"kind": "asphalt", "final": true, "note": "Lane of farm 160 between its two walls (PCRS, JEnTYS)", "points": [[-153.3, 188.0], [-151.3, 188.0], [-149.95, 190.8], [-148.4, 193.0], [-146.2, 195.1], [-144.2, 196.8], [-145.4, 198.0], [-146.9, 198.0], [-148.8, 196.6], [-150.6, 195.0], [-152.1, 193.1], [-153.2, 191.0]]},
     {"kind": "grass", "final": true, "note": "Tufts at the foot of the wall of the lane (JEnTYS)", "points": [[-153.1, 191.9], [-152.4, 193.4], [-150.9, 195.4], [-149.1, 197.0], [-147.2, 198.4], [-147.6, 198.9], [-149.6, 197.5], [-151.4, 195.8], [-152.9, 193.7], [-153.6, 192.2]]},
     {"kind": "gravel", "final": true, "note": "Chalet 105: gravel up to the garage doors (Z3vkMg, DVlwKP)", "points": [[-141.0, 191.13], [-139.22, 189.52], [-136.2, 192.85], [-135.71, 192.42], [-132.92, 196.02], [-134.84, 197.77], [-139.68, 195.41], [-142.0, 193.45]]},
-    {"kind": "grass", "final": true, "note": "Bank above the lane of farm 160: no gravel sliver (JEnTYS)", "points": [[-148.2, 191.2], [-147.0, 190.2], [-144.2, 193.4], [-143.6, 194.8], [-144.6, 195.4]]}
+    {"kind": "grass", "final": true, "note": "Bank above the lane of farm 160: no gravel sliver (JEnTYS)", "points": [[-148.2, 191.2], [-147.0, 190.2], [-144.2, 193.4], [-143.6, 194.8], [-144.6, 195.4]]},
+    {"kind": "asphalt", "final": true, "note": "Balcony farm: road up to the foot of the wall", "points": [[69.09, 102.82], [87.35, 111.91], [85.84, 114.96], [67.57, 105.87]]},
+    {"kind": "concrete", "final": true, "note": "Balcony farm: pad before the upper barn door", "points": [[62.92, 103.55], [67.75, 105.96], [68.02, 104.52], [67.61, 103.09], [65.02, 101.58], [63.5, 101.94]]},
+    {"kind": "soil", "final": true, "note": "Balcony farm: flower bed beside the stair of the terrace", "points": [[87.89, 113.97], [90.04, 115.04], [90.76, 114.72], [90.67, 114.01], [89.01, 113.97]]}
   ]
 }

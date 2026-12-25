@@ -215,7 +215,7 @@ function frameRing(edge, w, y, ww, hh, thick, front, wood) {
 }
 
 /** Remembers a window: joinery that goes into the wall, sill, pieces that stay on its face. */
-function setWindow(edge, u, y, ww, hh, thick, front, [joinery, sillShade, outside], band = null) {
+export function setWindow(edge, u, y, ww, hh, thick, front, [joinery, sillShade, outside], band = null) {
   const { batches } = assertBound(), own = fixtures.get(edge)?.length ?? 0;
   const at = { timber: batches.timber.n, glass: batches.glass.n, iron: batches.iron.n }, order = at.timber;
   const range = () => Object.keys(at).map((mat) => {

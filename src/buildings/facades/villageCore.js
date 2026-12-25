@@ -9,7 +9,7 @@ import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 74, 76, 89, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 74, 76, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -174,103 +174,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const [x,,z]=front.at(.12,0,.07);
     beam("zinc",from,knee,.055,0x63726d,true);
     beam("zinc",knee,[x,ground(x,z)+.14,z],.055,0x63726d,true);
-    break;
-  }
-  case 89: {
-    const { edges } = _site;
-    const { window, door, sheet, metalRail } = _h;
-    const front=edges[4],west=edges[8],lowerSide=edges[7],service=edges[0];
-    const w=front.len,wood=0x886b53;
-    const first=39.36,second=42.26;
-    facadePanel(front,"stone",0,w,35.43,36.43,first-.13,first-.13,color(0xc5bbab),.018);
-    for(const [height,depth] of [[first,1.57],[second,.93]]){
-      fixtureBox(front,"plaster",w*.50,height-.11,depth*.46,w*.99,.21,depth,0xbcb4a7);
-      metalRail(front,.17,w-.17,height,depth-.075,0x686862);
-      for(const u of (height===first?[.18]:[.18,w-.18])){
-        const returnEdge=segment(
-          [front.at(u,0,.09)[0],front.at(u,0,.09)[2]],
-          [front.at(u,0,depth-.075)[0],front.at(u,0,depth-.075)[2]],1);
-        metalRail(returnEdge,0,returnEdge.len,height,0,0x686862);
-      }
-      for(const [f,width] of [[.22,1.07],[.54,1.01],[.86,.76]]){
-        openGlazing(front,w*f,height+.98,width,1.92,wood,true);
-        const u=w*f;
-        fixtureBox(front,"timber",u,height+1.51,.183,width,.056,.055,wood);
-      }
-    }
-    const [tx,,tz]=front.at(w-.08,0,.99);
-    const flight=segment([tx-2.90,tz+2.50],[tx,tz],1);
-    const lower=ground(flight.a[0],flight.a[1])+.073;
-    const steps=Math.max(8,Math.round((first-lower)/.185));
-    for(let i=0;i<steps;i++){
-      const u=(i+.5)*flight.len/steps,top=mix(lower,first,(i+1)/steps);
-      const bottom=Math.max(lower-.21,top-.35);
-      fixtureBox(flight,"stone",u,(bottom+top)*.5,0,flight.len/steps+.019,top-bottom,.96,0xc1b6a4);
-      fixtureBox(flight,"plaster",u,top-.031,0,flight.len/steps+.022,.061,.99,0xc6beb1);
-    }
-    for(const side of [-.46,.46]){
-      beam("stone",flight.at(0,lower-.24,side),flight.at(flight.len,first-.24,side),.18,0xb4a999);
-      beam("iron",flight.at(0,lower+.83,side),flight.at(flight.len,first+.83,side),.046,0x666766);
-      for(let j=0;j<=9;j++){
-        const f=j/9,u=f*flight.len,y=mix(lower,first,f);
-        beam("iron",flight.at(u,y+.04,side),flight.at(u,y+.82,side),.029,0x676966);
-      }
-    }
-    const roofAt=(x,z)=>Math.min(
-      46.7064+.2699*(x-71)+.1327*(z-111),
-      50.0146-.2656*(x-71)-.1323*(z-111));
-    const grille=(e,f,y,ww,hh,lattice=false)=>{
-      const u=e.len*f;
-      const [ax,,az]=e.at(u-ww/2,0),[bx,,bz]=e.at(u+ww/2,0);
-      if(y+hh*.5+.17>Math.min(roofAt(ax,az),roofAt(bx,bz)))return;
-      fixtureBox(e,"paint",u,y,.030,ww,hh,.063,0x383731);
-      if(lattice){
-        for(const side of [-1,1])for(let k=-3;k<=3;k++){
-          const shift=k*.20,a=Math.max(-ww/2,-hh/2-shift),b=Math.min(ww/2,hh/2-shift);
-          if(b-a>.02)beam("iron",e.at(u+a,y+side*(a+shift),.080),
-            e.at(u+b,y+side*(b+shift),.080),.022,0x837361);
-        }
-      }else{
-        for(let k=1;k<=4;k++)fixtureBox(e,"timber",u+(k/5-.5)*ww,y,.074,.067,hh,.046,wood);
-      }
-    };
-    for(const f of [.26,.59,.84])grille(front,f,45.05,1.00,.54);
-    door(front,.22,36.37,2.96,2.60,0x746253);
-    for(let k=0;k<5;k++)fixtureBox(front,"glass",w*.22+(k-2)*.53,38.61,.145,.40,.38,.032,0x575f62);
-    openGlazing(front,w*.60,37.43,.96,1.97,0x72634f,true);
-    door(front,.87,36.67,1.25,2.05,0x81634c);
-    for(const e of [west,lowerSide]){
-      for(const [f,y] of [[.20,38.97],[.52,39.68],[.80,39.68],[.21,41.15],[.52,41.80],[.79,41.80],[.21,43.18],[.51,43.43],[.78,43.15]]){
-        grille(e,f,y,.79,.70,true);
-      }
-      for(const f of [.27,.70]){
-        const [x,,z]=e.at(e.len*f,0,.33);
-        door(e,f,ground(x,z)+.06,1.46,2.04,0x7b624d);
-      }
-    }
-    // vKrYay1e (2024), sized against the three-window group beside it: the east door is a 2.4 x 2.75 m
-    // weathered plank barn door under a sheet hood as wide as the door.
-    for(const [f,width,height,shade] of [[.16,2.78,2.85,0x767673],[.647,2.4,2.75,0x8a7d6b]]){
-      const [x,,z]=service.at(service.len*f,0,.36);
-      door(service,f,ground(x,z)+.08,width,height,shade);
-    }
-    for(const y of [40.25,42.53,44.74]){
-      for(const f of [.849,.889,.929]){
-        const u=service.len*f,[x,,z]=service.at(u,0);
-        if(y+.51<roofAt(x,z))openGlazing(service,u,y,.32,.78,0xb9b2a0);
-      }
-    }
-    const hoodU=service.len*.647;
-    const [hx,,hz]=service.at(hoodU,0,.33),hood=ground(hx,hz)+2.98;
-    // Hayloft hatch over the door, between two rails (vKrYay1e).
-    fixtureBox(service,"timber",hoodU-.55,hood+2.05,.05,2.5,1.85,.08,0x6f675d);
-    for(let k=1;k<12;k++)fixtureBox(service,"timber",hoodU-1.8+k*.208,hood+2.05,.095,.016,1.83,.012,0x3d3832);
-    fixtureBox(service,"iron",hoodU-1.6,hood+.12,.12,4.6,.07,.07,0x3b3a39);
-    fixtureBox(service,"iron",service.len*.33,hood+.85,.12,3.6,.07,.07,0x3b3a39);
-    sheet("zinc",service.at(hoodU-1.4,hood+.21,.01),service.at(hoodU+1.4,hood+.21,.01),
-      service.at(hoodU+1.4,hood,.65),service.at(hoodU-1.4,hood,.65),0x777a78,"double");
-    const east=edges[1];
-    window(east,.63,42.17,.67,.75,0x8c8478);
     break;
   }
   case 8: {
