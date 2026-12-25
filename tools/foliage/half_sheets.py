@@ -28,7 +28,7 @@ def halve(a):
 if __name__ == "__main__":
     before = after = 0
     for path in sorted([*TEX.glob("tree_*.webp"), *TEX.glob("flowers*.webp")]):
-        if path.stem.endswith("_half") or path.stem.startswith("tree_card_broad"):  # hedges of the desktop profiles only
+        if path.stem.endswith("_half"):
             continue
         image = Image.open(path)
         small = Image.fromarray((halve(np.asarray(image)) + 0.5).astype(np.uint8), image.mode)

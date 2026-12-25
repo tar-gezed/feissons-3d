@@ -1,7 +1,6 @@
 """Packs the Blender renders of bake_trees.py for the page (src/foliage/impostors.js, treeModels.js).
 
   python tools/foliage/pack_trees.py IMPOSTOR_DIR MESH_DIR [names]      (meshes of orchard_models.py; no name: every tree)
-  python tools/foliage/pack_trees.py - CARD_DIR --cards                 (leaf clumps of the hedges)
 
 Writes assets/textures/tree_impostor_<layer>.webp (12 x 12 views, colour = sRGB(radiance / SCALE), alpha),
 tree_impostor_sky_<n>.webp (share of that radiance that comes from the sky, three species per image),
@@ -20,7 +19,7 @@ import tree_models as tm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TEX = ROOT / "assets/textures"
-IMP, CARDS = Path(sys.argv[1]), Path(sys.argv[2])
+IMP, MESHES = Path(sys.argv[1]), Path(sys.argv[2])
 GRID, CELL, SIZE, SCALE = 12, 170, 2048, 0.75
 UV_SCALE, WOOD_MAX = 16.0, 0.06  # bark coordinates and radius of the wood (share of the height), as in bakedTrees.js
 
@@ -94,26 +93,6 @@ def impostors(layers):
         Image.fromarray(sky, "RGB").save(path, quality=72, method=6)
 
 
-def cards():
-    """The leaf clumps of the hedges (materials.js)."""
-    S = 2048
-    alb, nor = np.zeros((S, S, 4), np.float32), np.full((S, S, 3), (0.5, 0.5, 1.0), np.float32)
-    for c in range(4):
-        a, b = read(CARDS / f"broad_{c}_albedo.png"), read(CARDS / f"broad_{c}_normal.png")
-        # The white-sky pass, relative to its open leaves: the inside of a cluster is darker.
-        shade = read(CARDS / f"broad_{c}_shade.png")
-        open_ = np.percentile(shade[a[..., 3] > 0.9][:, 1], 96)
-        a[..., :3] *= 0.14 + 0.98 * np.clip(shade[..., 1:2] / open_, 0, 1.05) ** 3.4
-        h, w = a.shape[:2]
-        # uv origin at the bottom left of the atlas; the renders have their top row at -z, i.e. v = 0.
-        x, v0 = (c % 2) * w, S // 16 + (c // 2) * h
-        alb[v0:v0 + h, x:x + w] = np.dstack([bleed(a[..., :3], a[..., 3]), a[..., 3]])
-        nor[v0:v0 + h, x:x + w] = bleed(b[..., :3], b[..., 3])
-    p, q = TEX / "tree_card_broad.webp", TEX / "tree_card_broad_normal.webp"
-    Image.fromarray(u8(np.dstack([srgb(alb[..., :3]), alb[..., 3]])), "RGBA").save(p, quality=82, method=6, alpha_quality=80, exact=True)
-    Image.fromarray(u8(cv2.resize(nor, (S // 2, S // 2), interpolation=cv2.INTER_AREA)), "RGB").save(q, quality=78, method=6)
-
-
 def steps(a, kind):
     """Each column apart, as the steps from one value to the next: they repeat along a branch, and pack much smaller."""
     a = a.astype(np.int64).reshape(len(a), -1)
@@ -131,7 +110,7 @@ def meshes(layers):
         if sp["kind"] in LEVELS:
             entry["round"] = LEVELS[sp["kind"]]["round"]
         for lod in ("near", "mid", "cast"):
-            m = np.load(CARDS / f"{sp['name']}_{lod}.npz")
+            m = np.load(MESHES / f"{sp['name']}_{lod}.npz")
             entry["width"] = round(float(m["width"]), 3)
             assert abs(m["p"]).max() < 1.25, "outside the stored box"
             index = m["f"].astype(np.int64).ravel()
@@ -151,18 +130,14 @@ def meshes(layers):
 
 
 names = sys.argv[3:]
-if "--cards" in names:
-    cards()
-else:
-    layers = [k for k, sp in enumerate(tm.SPECIES) if not names or sp["name"] in names]
-    impostors(layers)
-    meshes(layers)
+layers = [k for k, sp in enumerate(tm.SPECIES) if not names or sp["name"] in names]
+impostors(layers)
+meshes(layers)
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_assets as ba  # noqa: E402
 
 ba._ensure_heavy_deps()
-if "--cards" not in names:
-    # The impostors carry the light of the scene's sun: npm test fails if it moves without a new bake.
-    ba.stamp_light_bake("trees", list(TEX.glob("tree_impostor_*.webp")), "tools/foliage/bake_trees.py then pack_trees.py")
+# The impostors carry the light of the scene's sun: npm test fails if it moves without a new bake.
+ba.stamp_light_bake("trees", list(TEX.glob("tree_impostor_*.webp")), "tools/foliage/bake_trees.py then pack_trees.py")
 ba.refresh_metadata_hashes()

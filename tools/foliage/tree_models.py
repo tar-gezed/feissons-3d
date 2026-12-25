@@ -60,7 +60,6 @@ def tubes(P0, P1, r0, r1, sides):
 
 
 # ---------------------------------------------------------------- real-time meshes
-CARD_R = 0.040  # half size of the leaf clump of the hedges
 
 
 def visibility(points, blockers, extent=0.62, n=30, density=9.0):

@@ -1,4 +1,4 @@
-import { color, mix, noise, seedRandom } from "../../core/utils.js";
+import { color, mix, noise } from "../../core/utils.js";
 import {
   ball,
   beam,
@@ -285,7 +285,6 @@ export function addSurveyHouse(ctx = null) {
   localBeam("iron",[mastU,mastV,mastY-.34],[mastU,mastV,mastY+.55],.033,0xadaea6,true);
   for(let j=0;j<5;j++)localBeam("iron",[mastU-.78,mastV-.3,mastY-.04+j*.105],[mastU+.06,mastV-.3,mastY-.04+j*.105],.018,0xbcbeb4,true);
   // Clipped hedge curving from rear wall (u=-0.15, v=9.85) around NW corner and along D89B road
-  const random=seedRandom(62281);
   const hedgeNodes=[
     [-0.95, 11.30, 0.70, 12.80],
     [-2.60, 11.75, 0.90, 12.80],
@@ -302,7 +301,7 @@ export function addSurveyHouse(ctx = null) {
     const cr=(a,b,c,d)=>.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f);
     return [cr(p0[0],p1[0],p2[0],p3[0]),cr(p0[1],p1[1],p2[1],p3[1]),mix(p1[2],p2[2],f),mix(p1[3],p2[3],f)];
   };
-  const hedgeSegments=72,hedgetint=color(0x4c5a30);
+  const hedgeSegments=72,hedgetint=color(0x5e6636);
   const hedgeSamples=[];
   for(let i=0;i<=hedgeSegments;i++){
     const [hu,hv,hw,htop]=hedgeAt(i/hedgeSegments);
@@ -311,7 +310,7 @@ export function addSurveyHouse(ctx = null) {
     const du=hu1-hu0,dv=hv1-hv0,nl=Math.hypot(du,dv)||1;
     const nu=-dv/nl,nv=du/nl;
     const endRound=Math.sin(Math.min(1,Math.min(i/3,(hedgeSegments-i)/3))*Math.PI*.5);
-    const w=hw*(.45+.55*endRound)+noise(hu*9.7)*.05;
+    const w=hw*(.45+.55*endRound)+noise(hu*9.7)*.02;
     const g=sample(hu,hv);
     const topH=Math.max(g+1.25,htop)+Math.sin(hu*2.1)*.045+noise(hu*8.9)*.06;
     const botH=g-.18;
@@ -331,14 +330,6 @@ export function addSurveyHouse(ctx = null) {
       }
     }
     batches.hedge.quad(hedgePt(A,-1,1),hedgePt(B,-1,1),hedgePt(B,1,1),hedgePt(A,1,1),hedgetint);
-    for(let j=0;j<15;j++){
-      const s=random()<.5?A:B,side=j%2===0?-1:1,f=.18+.82*random();
-      const [x,y,z]=hedgePt(s,side,f);
-      const blade=.022+random()*.038;
-      const stem=position(s.hu+s.nu*side*(s.w+.045),s.hv+s.nv*side*(s.w+.045),y+.014);
-      const hue=hedgetint.clone().multiplyScalar(.74+random()*.62);
-      if(!batches.leafCards)batches.hedgeLeaves.tri([x-ax*blade,y-.025,z-az*blade],stem,[x+ax*blade,y+.035,z+az*blade],hue,[[0,0],[.5,1],[1,0]]);
-    }
   }
   for(const [idx,S] of [[0,hedgeSamples[0]],[1,hedgeSamples[hedgeSegments]]]){
     if(idx===0)batches.hedge.quad(hedgePt(S,1,0),hedgePt(S,-1,0),hedgePt(S,-1,1),hedgePt(S,1,1),hedgetint);

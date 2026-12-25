@@ -1,8 +1,6 @@
 import * as T from "three";
 import { loadBitmap } from "../core/textureArray.js";
 
-const cards = new Map();
-
 export async function loadCard(path, colorSpace, anisotropy, wrap = T.ClampToEdgeWrapping) {
   const texture = new T.Texture(await loadBitmap(path));
   texture.flipY = false;
@@ -13,22 +11,14 @@ export async function loadCard(path, colorSpace, anisotropy, wrap = T.ClampToEdg
   return texture;
 }
 
-/** Leaf clumps rendered in Blender (tools/foliage), shared by the close trees, the hedges and the bushes. */
-export function foliageCard(kind, anisotropy, renderer, suffix = "") {
-  if (!cards.has(kind)) {
-    cards.set(
-      kind,
-      Promise.all([
-        loadCard(`assets/textures/tree_card_${kind}${suffix}.webp`, T.SRGBColorSpace, anisotropy(4)),
-        loadCard(`assets/textures/tree_card_${kind}_normal${suffix}.webp`, T.NoColorSpace, anisotropy(2)),
-      ]).then(([albedo, normal]) => {
-        renderer?.initTexture(albedo);
-        renderer?.initTexture(normal);
-        return { albedo, normal };
-      })
-    );
-  }
-  return cards.get(kind);
+/** Leaves of the hedges, bushes and creepers (tools/foliage/hedge_leaves.py): data mixed with their hue by leafMaterial(). */
+export async function loadHedgeLeaves(anisotropy, renderer) {
+  const [leaves, normal] = await Promise.all([
+    loadCard("assets/textures/hedge_leaves.webp", T.NoColorSpace, anisotropy(4)),
+    loadCard("assets/textures/hedge_leaves_normal.webp", T.NoColorSpace, anisotropy(2)),
+  ]);
+  for (const texture of [leaves, normal]) renderer?.initTexture(texture);
+  return { leaves, normal };
 }
 
 /** Leaves and bark of a grown tree (tools/foliage/orchard_textures.py, wild_textures.py). */

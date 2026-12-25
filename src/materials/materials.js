@@ -3,7 +3,7 @@ import * as T from "three";
 import { mix, smooth, seedRandom } from "../core/utils.js";
 import { WEAR } from "./wear.js";
 import { quality } from "../core/quality.js";
-import { foliageCard } from "../foliage/foliageCards.js";
+import { loadHedgeLeaves } from "../foliage/foliageCards.js";
 import { groundLayersUniform, loadDecodedTexture } from "../core/textureArray.js";
 import { patchShaderSource } from "../core/threeCompat.js";
 import { sunDirection } from "../world/grids.js";
@@ -807,11 +807,11 @@ const corrugated = (key) =>
       }
     : { key, declarations: glslNoise };
 
-// Leaf clumps of the hedges and bushes (foliage/leafCover.js): the vertex colour gives the hue, the
-// card its light and dark leaves.
-const leafMaterial = ({ albedo, normal }) =>
+// Leaves of the hedges and bushes (foliage/leafCover.js): the vertex colour gives the hue of the plant, the sheet the
+// light of each leaf (red), how far it has turned (green) and the twigs (blue).
+const leafMaterial = ({ leaves, normal }) =>
   physical(
-    { map: albedo, normalMap: normal, roughness: 0.78, alphaTest: 0.42, vertexColors: true, side: T.DoubleSide },
+    { map: leaves, normalMap: normal, roughness: 0.78, alphaTest: 0.42, vertexColors: true, side: T.DoubleSide },
     {
       key: "leaf cover",
       uniforms: { uDither: foliageDither },
@@ -819,14 +819,17 @@ const leafMaterial = ({ albedo, normal }) =>
 #define ALPINE_SHADOW_SCATTER ((lNoise(gl_FragCoord.xy)-.5)*.34+normalize(uSun)*.12)
 uniform float uDither;
 vec3 lNoise(vec2 p){return fract(52.9829189*fract(vec3(dot(p,vec2(.06711056,.00583715)),dot(p,vec2(.00583715,.06711056)),dot(p,vec2(.0431,.0717)))+uDither*vec3(.618,.755,.570)));}`,
-      fragment: `vec2 lTexel=fwidth(vMapUv)*2048.;
-float lLight=dot(sampledDiffuseColor.rgb,vec3(.33));
-diffuseColor=vec4(diffuse*(.36+lLight*5.4),sampledDiffuseColor.a*(1.+max(0.,log2(max(lTexel.x,lTexel.y)))*.12));
+      fragment: `vec2 lTexel=fwidth(vMapUv)*1536.;
+// An evergreen (dark, more green than red) keeps its colour; the leaves of the others turn one by one, in October.
+float lAutumn=mix(.12,1.,smoothstep(.62,.84,vColor.r/vColor.g))*(1.-smoothstep(1.1,1.5,vColor.r/vColor.g)),lRipe=sampledDiffuseColor.g*lAutumn;
+vec3 lHue=mix(vec3(.84,.95,.88),vec3(1.36,.84,.56),smoothstep(.12,1.,lRipe))*mix(vec3(1.),vec3(.92,.58,.62),smoothstep(.62,.90,lRipe));
+lHue=mix(lHue,vec3(1.3,.95,1.2),sampledDiffuseColor.b*.8);
+diffuseColor=vec4(diffuse*lHue*(.10+1.75*sampledDiffuseColor.r),sampledDiffuseColor.a*(1.+max(0.,log2(max(lTexel.x,lTexel.y)))*.12));
 // Gaps smaller than a pixel are drawn at random, as in the crowns of the trees.
 if(diffuseColor.a<mix(.42,.05+.80*lNoise(gl_FragCoord.xy).x,smoothstep(.6,2.2,log2(max(lTexel.x,lTexel.y)))))discard;
 diffuseColor.a=1.;`,
       lightsEnd: `float lThrough=pow(saturate(dot(-geometryViewDir,directionalLights[0].direction)),2.);
-reflectedLight.directDiffuse+=directionalLights[0].color*alpineSunShadow*diffuseColor.rgb*vec3(1.1,1.,.4)*lThrough*.18;`,
+reflectedLight.directDiffuse+=directionalLights[0].color*alpineSunShadow*diffuseColor.rgb*vec3(1.05,1.,.6)*lThrough*.05;`,
     }
   );
 
@@ -961,7 +964,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
         uniforms: { uGroundLayers: groundLayersUniform },
         declarations: surfaceDeclarations,
         fragment: `${surfaceUV}
-vec2 hUV=vWorld.xz*.45+vWorld.y*vec2(.31,.38)+sUV*.35;
+vec2 hUV=sUV*.62;
 vec4 hLeaf=texture(uGroundLayers,vec3(hUV*1.35,3.)),hTuft=texture(uGroundLayers,vec3(hUV*.37,0.));
 diffuseColor.rgb*=mix(.28,1.42,hLeaf.a)*mix(.66,1.18,hTuft.b)*mix(vec3(.80,.94,.72),vec3(1.16,1.05,.86),hLeaf.r*.6+sTone.g*.4);
 sSlope=(hLeaf.gb-.5)*1.7;`,
@@ -971,13 +974,15 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     key: "clipped hedge foliage",
     declarations: glslNoise,
     fragment: `
-    vec2 uv=vec2(vWorld.x+vWorld.z*.72,vWorld.y-vWorld.z*.27);
+    // Laid flat on each face: a fixed direction made stripes on the faces that follow it.
+    vec3 hN=abs(cross(dFdx(vWorld),dFdy(vWorld)));
+    vec2 uv=hN.y>max(hN.x,hN.z)?vWorld.xz:vec2(hN.x>hN.z?vWorld.z:vWorld.x,vWorld.y);
     float canopy=fbm2(uv*15.8);
     float foliage=n2(uv*38.);
     diffuseColor.rgb*=mix(vec3(.64,.73,.61),vec3(1.29,1.26,1.04),smoothstep(.26,.76,canopy*.64+foliage*.36));
   `,
   };
-  const leaves = quality.bakedTrees && quality.groundLayers ? await foliageCard("broad", anisotropy, renderer) : null;
+  const leaves = quality.bakedTrees && quality.groundLayers ? await loadHedgeLeaves(anisotropy, renderer) : null;
   return {
     ...(leaves && { leafCards: leafMaterial(leaves) }),
     plaster: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "plaster"),
@@ -1062,7 +1067,6 @@ sSlope=(dLeaf.gb-.5)*1.5+(dTuft.rg-.5).yx*.8;`,
       }
     ),
     hedge: physical({ roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, hedgeConfig),
-    hedgeLeaves: physical({ roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, hedgeConfig),
     churchPatina: physical(
       { roughness: 0.62, metalness: 0.16, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide },
       {

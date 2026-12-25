@@ -1,7 +1,6 @@
-"""Path-traced tree impostors and foliage cards (Blender 4.3+/5.x, Cycles).
+"""Path-traced tree impostors (Blender 4.3+/5.x, Cycles).
 
   blender -b --factory-startup -P tools/foliage/bake_trees.py -- impostors OUT_DIR [--grid 12 --cell 170 --spp 48 --only 0,3 --preview]
-  blender -b --factory-startup -P tools/foliage/bake_trees.py -- cards OUT_DIR
 
 The sun of the scene never moves, so each tree is lit once for all, by the scene's own sun and sky,
 with full self-shadowing, translucency and bounce light, from GRID x GRID directions of the upper half
@@ -124,17 +123,6 @@ def mesh_object(name, V, F, mat, tint=None, smooth=False, link=True):
     if link:
         scene.collection.objects.link(ob)
     return ob
-
-
-def leaf_shapes(c, axis, n, length, width, fold):
-    """Rounder, pointed leaves (two folded halves) for the close-up cards."""
-    ax = tm.norm(axis - n * (axis * n).sum(-1, keepdims=True))
-    side = np.cross(n, ax)
-    L, W = length[:, None], width[:, None] / 2
-    at = lambda u, w: c + ax * L * (u - 0.5) + side * W * w + n * W * abs(w) * fold
-    v = np.stack([at(0, 0), at(0.16, 0.62), at(0.40, 1.0), at(0.68, 0.72), at(1, 0), at(0.68, -0.72), at(0.40, -1.0), at(0.16, -0.62)], 1)
-    f = np.arange(len(c))[:, None, None] * 8 + np.array([[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 6], [0, 6, 7]])
-    return v.reshape(-1, 3), f.reshape(-1, 3)
 
 
 def picture(nt, path, data=False, uv=None):
@@ -398,88 +386,3 @@ if MODE == "look":
             ob.rotation_quaternion = (b - a).to_track_quat("-Z", "Y")
             scene.render.filepath = str(OUT / f"look_{sp['name']}_{n}.png")
             bpy.ops.render.render(write_still=True)
-
-
-if MODE == "cards":
-    # Flat albedo and tangent-space normals of the leaf clumps of the hedges.
-    SIZE = opt("size", 2048)
-
-    def flat(kind):
-        """Swap every material for an emission of its own colour, or of the surface normal."""
-        for name, m in MATS.items():
-            nt = m.node_tree
-            out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
-            em = nt.nodes.get("flat") or nt.nodes.new("ShaderNodeEmission")
-            em.name = "flat"
-            em.inputs[1].default_value = 2.0
-            if kind == "shade":
-                # White matter under a white sky: how deep each leaf sits in its cluster.
-                df = nt.nodes.new("ShaderNodeBsdfDiffuse")
-                df.inputs[0].default_value = (0.7, 0.7, 0.7, 1)
-                nt.links.new(df.outputs[0], out.inputs[0])
-                continue
-            if kind == "albedo":
-                pr = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
-                nt.links.new(pr.links[0].from_socket, em.inputs[0])
-            else:
-                ge = nt.nodes.new("ShaderNodeNewGeometry")
-                ma = nt.nodes.new("ShaderNodeVectorMath")
-                ma.operation = "MULTIPLY_ADD"
-                ma.inputs[1].default_value = (0.5, 0.5, 0.5)
-                ma.inputs[2].default_value = (0.5, 0.5, 0.5)
-                nt.links.new(ge.outputs["Normal"], ma.inputs[0])
-                nt.links.new(ma.outputs[0], em.inputs[0])
-            nt.links.new(em.outputs[0], out.inputs[0])
-
-    scene.world = bpy.data.worlds.new("w")
-    cy.samples = 64
-    cy.max_bounces = 0
-
-    def shot(name, w, h, cx, cz, sx):
-        cam = camera()
-        cam.data.ortho_scale = sx if w >= h else sx * h / w
-        from mathutils import Matrix
-        p = toB(np.array([cx, 5.0, cz]))
-        cam.matrix_world = Matrix([[1, 0, 0, p[0]], [0, 1, 0, p[1]], [0, 0, 1, p[2]], [0, 0, 0, 1]])
-        scene.render.resolution_x, scene.render.resolution_y = w, h
-        for kind in ("albedo", "normal", "shade"):
-            flat(kind)
-            scene.world.use_nodes = True
-            sky = next(n for n in scene.world.node_tree.nodes if n.type == "BACKGROUND")
-            sky.inputs[0].default_value = (1, 1, 1, 1)
-            sky.inputs[1].default_value = 1 if kind == "shade" else 0
-            cy.max_bounces = 3 if kind == "shade" else 0
-            scene.render.filepath = str(OUT / f"{name}_{kind}.png")
-            bpy.ops.render.render(write_still=True)
-
-    for cell in range(4):
-        clear()
-        rng = np.random.default_rng(300 + cell)
-        R = tm.CARD_R
-        n, twigs = 300, 26
-        # Fine twigs in every direction, leaves scattered over the whole disc and thinning out at its rim:
-        # a star-shaped cluster would read as one giant leaf.
-        a, q = rng.uniform(0, 2 * np.pi, twigs), np.sqrt(rng.uniform(0, 1, twigs)) * R * 0.72
-        o = np.stack([np.cos(a) * q, rng.uniform(-0.2, 0.2, twigs) * R, np.sin(a) * q], 1)
-        b = rng.uniform(0, 2 * np.pi, twigs)
-        tips = o + np.stack([np.cos(b), rng.uniform(-0.3, 0.5, twigs), np.sin(b)], 1) * R * rng.uniform(0.25, 0.5, (twigs, 1))
-        V, _, F = tm.tubes(o, tips, np.full(twigs, 0.00028), np.full(twigs, 0.0001), 4)
-        mesh_object("tw", V, F, "bark")
-        k = rng.integers(twigs, size=n)
-        a, q = rng.uniform(0, 2 * np.pi, n), rng.uniform(0, 1, n) ** 0.62 * R
-        # An uneven outline: deep bays between a few lobes.
-        ph = rng.uniform(0, 2 * np.pi, 3)
-        q *= 0.70 + 0.16 * np.sin(2 * a + ph[0]) + 0.14 * np.sin(3 * a + ph[1]) + 0.10 * np.sin(5 * a + ph[2])
-        spread = np.stack([np.cos(a) * q, rng.uniform(-0.25, 0.25, n) * R, np.sin(a) * q], 1)
-        twig = o[k] + (tips[k] - o[k]) * rng.uniform(0.0, 1.05, (n, 1)) + rng.normal(size=(n, 3)) * R * 0.05
-        c = np.where(rng.random((n, 1)) < 0.6, spread, twig)
-        s = 0.0052 * rng.uniform(0.65, 1.3, n)
-        r_ = np.hypot(c[:, 0], c[:, 2])
-        c[:, [0, 2]] *= np.minimum(1, (R - s * 1.2) / np.maximum(r_, 1e-6))[:, None]
-        nn = tm.norm(np.array([0, 1.0, 0]) + rng.normal(size=(n, 3)) * 0.62)
-        V, F = leaf_shapes(c, c - o[k] + rng.normal(size=c.shape) * 0.004, nn, s * 1.35, s * 0.9, 0.30)
-        k = np.clip(rng.normal(1, 0.30, n), 0.35, 1.9)[:, None]
-        mesh_object("lv", V, F, "broad", np.repeat(k * (1 + rng.normal(0, 0.10, (n, 1)) * np.array([[1.4, 0.4, 0.0]])), 8, 0))
-        w = SIZE // 2
-        shot(f"broad_{cell}", w, w * 15 // 16, 0, 0, 2 * R)
-    print("DONE cards", flush=True)

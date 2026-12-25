@@ -1,8 +1,8 @@
-// Clothes the volumes of the "hedge" batch (clipped hedges, bushes, flower boxes) with the leaf clumps
-// of the trees: the volume stays underneath as the dark inside of the plant, and still casts the shadow.
+// Clothes the volumes of the "hedge" batch (clipped hedges, bushes, creepers) with tufts of leaves
+// (tools/foliage/hedge_leaves.py): the volume stays underneath as the dark inside of the plant, and still casts the shadow.
 
-const DENSITY = 190; // clumps per square metre
-const HALF = 0.074; // half size of a clump, metres
+const DENSITY = 190; // tufts per square metre
+const HALF = 0.085; // half size of a tuft, metres
 const MIN_AREA = 0.012; // smaller faces belong to stems, wires and posts
 
 /** Deterministic random numbers: the same hedge at every load. */
@@ -35,7 +35,7 @@ function scatter(batch, random, visit) {
       if (s + t > 1) [s, t] = [1 - s, 1 - t];
       visit(ax + ux * s + vx * t, ay + uy * s + vy * t, az + uz * s + vz * t, [nx / double, ny / double, nz / double], o);
     }
-    for (let k = o; k < o + 9; k++) batch.c[k] *= 0.62;
+    for (let k = o; k < o + 9; k++) batch.c[k] *= 1.5;
   }
 }
 
@@ -56,18 +56,15 @@ export function coverWithLeaves(hedge, target) {
     const rx = random() - 0.5, ry = random() - 0.5, rz = random() - 0.5;
     let ax = ny * rz - nz * ry, ay = nz * rx - nx * rz, az = nx * ry - ny * rx;
     const al = Math.hypot(ax, ay, az) || 1;
-    const size = HALF * (0.7 + 0.6 * random());
+    const size = HALF * (0.78 + 0.44 * random());
     ax *= size / al; ay *= size / al; az *= size / al;
     const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax;
-    // Green leaves, and some already gold or brown (the photos are from October).
-    const light = 0.9 + 0.26 * random();
-    const gold = Math.max(0, random() - 0.7) * 0.9;
-    tint.r = colours[colour] * light * 0.58 * (1 + gold * 0.80);
-    tint.g = colours[colour + 1] * light * 0.55 * (1 + gold * 0.30);
-    tint.b = colours[colour + 2] * light * 0.6 * (1 - gold * 0.25);
-    const cell = Math.floor(random() * 4);
-    const u0 = (cell % 2) * 0.5 + 0.005, v0 = (cell >> 1) * 0.46875 + 0.067;
-    const u1 = u0 + 0.49, v1 = v0 + 0.459;
+    const light = 0.9 + 0.2 * random();
+    tint.r = colours[colour] * light;
+    tint.g = colours[colour + 1] * light;
+    tint.b = colours[colour + 2] * light;
+    const cell = Math.floor(random() * 16);
+    const u0 = (cell % 4) * 0.25, v0 = (cell >> 2) * 0.25, u1 = u0 + 0.25, v1 = v0 + 0.25;
     target.quad(
       [x - ax - bx, y - ay - by, z - az - bz],
       [x + ax - bx, y + ay - by, z + az - bz],
