@@ -105,7 +105,9 @@ const RECEIVER_SETUP = `vec3 alpineWorld = ( vec4( geometryPosition - viewMatrix
 		#else
 		vec3 alpineNormal = normalize( vNormal );
 		#endif
-		alpineNormal = ( vec4( alpineNormal, 0.0 ) * viewMatrix ).xyz;
+		// Walls the sun grazes stand further off: their depth changes by several texels' worth from one texel to the next,
+		// and the distant cascades striped them with their own shadow.
+		alpineNormal = ( vec4( alpineNormal * mix( 2.5, 1.0, smoothstep( 0.1, 0.7, dot( alpineNormal, directionalLights[ 0 ].direction ) ) ), 0.0 ) * viewMatrix ).xyz;
 		#ifdef ALPINE_SHADOW_SCATTER
 		// Foliage: the shadow of one card on the next has no sharp edge in a real crown.
 		alpineWorld += ALPINE_SHADOW_SCATTER;
