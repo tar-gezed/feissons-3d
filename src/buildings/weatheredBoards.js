@@ -9,7 +9,8 @@ import { getBuildingContext } from "./context.js";
  */
 export function weatheredBoards(e, from, to, low, high, [foot, top], { width = 0.2, depth = 0.02, seed = 0, holes = [], dry = 0.22, batch = "timber" } = {}) {
   const timber = getBuildingContext().batches[batch], n = Math.max(1, Math.round((to - from) / width)), pitch = (to - from) / n;
-  const along = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0;
+  // The faces must look outwards: the shadow of the sun is read a little in front of them.
+  const mirrored = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0;
   for (let k = 0; k < n; k++) {
     const chance = (s) => (Math.abs(Math.sin((k + seed) * 127.1 + s * 311.7) * 4375.85)) % 1;
     const a = from + pitch * k + 0.006, b = a + pitch - 0.012, d = depth + 0.012 * (k % 2), y = low((a + b) / 2) - 0.05 * chance(1);
@@ -25,8 +26,8 @@ export function weatheredBoards(e, from, to, low, high, [foot, top], { width = 0
       const corners = [e.at(a, y0, d), e.at(b, y0, d), e.at(b, yb, d), e.at(a, ya, d)], tones = [shade(t0), shade(t0), shade(t1), shade(t1)];
       // From 0 to 1 over the whole board: the fibres run along it (material "timber").
       const uv = [[0, y0], [1, y0], [1, y1], [0, y1]].map(([u, v]) => [u, (v - y) / (end - y)]);
-      if (along) timber.blend(corners, tones, uv);
-      else timber.blend(corners.reverse(), tones.reverse(), uv.reverse());
+      if (mirrored) timber.blend(corners.reverse(), tones.reverse(), uv.reverse());
+      else timber.blend(corners, tones, uv);
     }
   }
 }

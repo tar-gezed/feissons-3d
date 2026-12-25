@@ -7,7 +7,7 @@ import { roofing } from "../houseKit.js";
 import { planSides } from "../planSides.js";
 import { beam } from "../primitives.js";
 import { weatheredBoards } from "../weatheredBoards.js";
-import { SHEET } from "./boardAnnexe.js";
+import { annexeLocal, annexeRoof, SHEET } from "./boardAnnexe.js";
 import { glazing } from "./rowHouse.js";
 
 const { south, north, east, west } = planSides(plan, { across: [-3, 19], along: [-20, 2] });
@@ -61,7 +61,10 @@ function gardenSide() {
   const head = (u) => wing(u, FRONT) - 0.3;
   boards(f, WING, loft.a, seam, roof, OLD, 41);
   f.panel("timber", loft.a, loft.b, head, roof, 0x6b5648);
-  boards(f, loft.b, END, seam, roof, [0x8f8275, 0x8f6a50], 57);
+  // From here on the boards stand on the roof of the annexe.
+  const JOINT = 8.26, annexe = (u) => annexeRoof(...annexeLocal(...plan(u, FRONT)));
+  boards(f, loft.b, JOINT, seam, roof, [0x8f8275, 0x8f6a50], 57);
+  boards(f, JOINT, END, annexe, roof, [0x8f8275, 0x8f6a50], 83);
   // The dark of the loft behind its opening, a rail and a raking strut across.
   south(FRONT - 1.6).panel("timber", loft.a - 0.6, loft.b + 0.6, seam, (u) => wing(u) - 0.1, 0x2b241f);
   for (const u of [loft.a, loft.b]) (u < 2 ? east(u) : west(u)).panel("timber", FRONT - 1.6, FRONT, seam(u), wing(u) - 0.12, 0x3a3029);

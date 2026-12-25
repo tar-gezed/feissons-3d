@@ -11,7 +11,7 @@ import { glazing } from "./rowHouse.js";
 
 const { south, north, east, west } = planSides(plan, { across: [-3, 9], along: [-9, 3] });
 const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
-const local = (x, z) => [0.89 * (x + 56.67) - 0.456 * (z - 4.945), 0.456 * (x + 56.67) + 0.89 * (z - 4.945)];
+export const annexeLocal = (x, z) => [0.89 * (x + 56.67) - 0.456 * (z - 4.945), 0.456 * (x + 56.67) + 0.89 * (z - 4.945)];
 const ring = (...points) => points.map((p) => plan(...p));
 
 const LARCH = 0xea9c5c;
@@ -148,8 +148,8 @@ function block() {
 }
 
 function roof() {
-  const uv = ([x, , z]) => { const [u, v] = local(x, z); return [v * 0.28, u * 0.27]; }, [[w, e], [n, s]] = [EAVES.u, EAVES.v];
-  roofing([[ring([w, n], [e, n], [e, s], [w, s]), (x, z) => annexeRoof(...local(x, z)), "slate", SHEET]], uv, { fascia: 0xc98e5c, timber: 0xdaa872, overhang: false });
+  const uv = ([x, , z]) => { const [u, v] = annexeLocal(x, z); return [v * 0.28, u * 0.27]; }, [[w, e], [n, s]] = [EAVES.u, EAVES.v];
+  roofing([[ring([w, n], [e, n], [e, s], [w, s]), (x, z) => annexeRoof(...annexeLocal(x, z)), "slate", SHEET]], uv, { fascia: 0xc98e5c, timber: 0xdaa872, overhang: false });
   const tone = (k) => shades(DARK, k), y = (u, v, drop) => annexeRoof(u, v) - 0.125 - drop;
   // Rafters down the slope over the open eaves, purlins out to the edge of the gable, struts under the wide one.
   for (let k = 0; k <= 13; k++) {
