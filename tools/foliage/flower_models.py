@@ -12,8 +12,8 @@ Vertex data: position, normal, uv (atlas of flower_textures.py), `tint` 0 or 1 (
 import numpy as np
 
 GOLDEN = 2.399963
-GERANIUM, PETAL, STEM, DAHLIA, ZINNIA, NARROW, MUM_LEAF, MALLOW, HEATHER, UMBEL, FULL_HEAD, DAISY, DISC, DRY, PLAIN, HALF_HEAD, CABBAGE, LEEK, BEET, LETTUCE = range(20)
-ROWS = 5  # of the atlas, four cells wide
+GERANIUM, PETAL, STEM, DAHLIA, ZINNIA, NARROW, MUM_LEAF, MALLOW, HEATHER, UMBEL, FULL_HEAD, DAISY, DISC, DRY, PLAIN, HALF_HEAD, CABBAGE, LEEK, BEET, LETTUCE, SHOOT, SPIKES, FLOWERS, SPRAY = range(24)
+ROWS = 6  # of the atlas, four cells wide
 UP = np.array([0.0, 1.0, 0.0])
 
 
@@ -81,7 +81,8 @@ class Plant:
         uv = np.stack([0.5 + 0.5 * V, U], -1)
         self.add(pts.reshape(-1, 3), uv.reshape(-1, 2), self.grid(nu, nv), cell, tint, rnd, sway, 0.06)
 
-    def stem(self, pts, r0, r1, sides=5, rnd=0.5):
+    def stem(self, pts, r0, r1, sides=5, rnd=0.5, strip=None):
+        """`strip`: cell and height in it of the colour of the stem, when it is not the common one."""
         pts = np.asarray(pts, float)
         if self.lod == 2:
             pts, sides, r0, r1 = pts[[0, len(pts) // 2, -1]] if len(pts) > 3 else pts, 2, r0 * 1.25, r1 * 1.25
@@ -101,7 +102,9 @@ class Plant:
                 a, b, c, d = i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j
                 tris += [(a, b, c), (a, c, d)]
         uv = np.stack(np.broadcast_arrays(np.linspace(0.1, 0.5, n)[None], np.linspace(0, 1, k)[:, None]), -1)
-        self.add(np.concatenate(ring), uv.reshape(-1, 2), tris, STEM, 0, rnd, None, 0.06)
+        if strip:
+            uv = np.stack(np.broadcast_arrays(rnd * 0.8 + 0.1 * np.linspace(0, 1, n)[None], np.full((k, 1), strip[1])), -1)
+        self.add(np.concatenate(ring), uv.reshape(-1, 2), tris, strip[0] if strip else STEM, 0, rnd, None, 0 if strip else 0.06)
 
     def round_leaf(self, at, n, way, size, cell=GERANIUM, funnel=0.16, wave=0.06, rnd=0.5):
         """Leaf held by its middle, stalk towards -way."""
@@ -535,25 +538,118 @@ def rose(p, heads=2):
             p.full(at, n, 0.036 + 0.008 * j[2], 34, j[3], 0.95, 0.72, 0.9)
 
 
-def lavender(p, blades_=130, spikes=60):
-    """Lavender after its summer: grey-green cushion 50 cm across, faded spikes above it."""
+def lavender(p, stems=330, long=(0.43, 0.60), spread=1.16, slim=False, shoots=250, deep=(0.03, 0.13, 0.22), wide=1.22, fine=1.0):
+    """Lavender on the photographs of the steps of the Villard: a cushion of narrow silver leaves and, out of it, a dense fan of green stems, each
+    with its spike. As it stands, true lavender: a ball of flowers 1.1 m across; `slim`: lavandin, upright, slender spikes nearly over;
+    without stems: a cushion cut back after the flowers."""
     rng = p.rng
-    for k in range(blades_ + spikes):
-        j, a = rng.random(6), k * GOLDEN
-        spike = k >= blades_
-        t = (k - blades_ + 0.5) / spikes if spike else (k + 0.5) / blades_
-        lean = (1.05 if spike else 1.2) * np.sqrt(t)
-        d = unit((np.cos(a) * np.sin(lean), np.cos(lean) + 0.12, np.sin(a) * np.sin(lean)) + (j[:3] - 0.5) * 0.25)
-        foot = np.array([np.cos(a), 0, np.sin(a)]) * 0.07 * np.sqrt(t)
-        if thin(p, k, 2):
+
+    def card(foot, tip, way, half, cell, across, tint, rnd, turns=2, bend=0.0, down=(0.0, 1.0)):
+        """Picture along foot-tip on `turns` crossed strips; the first one faces `way`. `across`, `down`: part of the cell."""
+        d, l, nu = unit(tip - foot), np.linalg.norm(tip - foot), 2 if p.lod == 0 and bend else 1
+        for turn in range(turns):
+            x, _, _ = frame(way if turn == 0 else np.cross(d, way), d)
+            u = np.linspace(0, 1, nu + 1)
+            line = foot + d * (l * u)[:, None] - UP * (bend * u ** 2)[:, None]
+            uv = np.concatenate([np.stack([np.full(nu + 1, e), down[0] + (down[1] - down[0]) * u], 1) for e in across])
+            p.add(np.concatenate([line - x * half, line + x * half]), uv, [t for i in range(nu) for t in ((i, nu + 1 + i, nu + 2 + i), (i, nu + 2 + i, i + 1))], cell, tint, rnd)
+
+    for k in range(shoots):
+        j, a, t = rng.random(7), k * GOLDEN, (k + 0.5) / shoots
+        lean, o = wide * np.sqrt(t), np.array([np.cos(a), 0, np.sin(a)])
+        d = unit(o * np.sin(lean) + UP * (np.cos(lean) + 0.12) + (j[:3] - 0.5) * 0.34)
+        if thin(p, k, 3):
             continue
-        if not spike:
-            p.leaf(foot + d * 0.05, d, unit(UP + d), 0.23 * (0.75 + 0.4 * j[3]) * (1.2 if p.lod == 2 else 1), NARROW, 0.55, 0.3, 0.35, j[4], (0.36, 0.64))
+        # Three layers: the inner ones, seen between the others, close the cushion.
+        l = fine * (0.125 + 0.035 * j[3]) * (1.45 if p.lod == 2 else 1)
+        foot = o * 0.15 * np.sqrt(t) + d * deep[k % 3] * (0.8 + 0.4 * j[4])
+        foot[1] = max(foot[1], 0.004)
+        card(foot, foot + d * l, unit(np.cross(d, unit(j[:3] - 0.5))), l * 0.25, SHOOT, (0, 1) if j[5] < 0.5 else (1, 0), 0, j[6], 1 if p.lod == 2 else 2, 0.022)
+    spike = 0.080 if slim else 0.058
+    for k in range(stems):
+        j, a, t = rng.random(9), k * GOLDEN + 0.7, (k + 0.5) / stems
+        lean, o = spread * np.sqrt(t) ** (1.0 if slim else 0.85), np.array([np.cos(a), 0, np.sin(a)])
+        d = unit(o * np.sin(lean) + UP * (np.cos(lean) + 0.10) + (j[:3] - 0.5) * 0.16)
+        foot = o * 0.09 * np.sqrt(t) + d * 0.10
+        end = o * 0.09 * np.sqrt(t) + d * (long[0] + (long[1] - long[0]) * j[3]) * (1 - 0.10 * t)
+        way = unit(np.cross(d, unit(j[4:7] - 0.5)))
+        if p.lod == 2:
+            if k % 9 == 0:  # a spray stands for its neighbours
+                card(foot, end, way, 0.25 * np.linalg.norm(end - foot) * (0.9 if slim else 1.15), SPRAY, (0.5, 1.0) if slim else (0.0, 0.5), 1, j[7], 1)
+            continue
+        l = spike * (0.80 + 0.40 * j[4])
+        line = curve(foot, end, 0.035 * np.sin(lean) + 0.004, 7)
+        path = np.concatenate([line[[0, 2, 4]], [line[-1] - unit(line[-1] - line[-2]) * l * (0.15 if p.lod == 0 else 0.9)]])
+        if p.lod == 0:
+            p.stem(path, 0.0011, 0.0008, 3, j[7], (FLOWERS, 0.975))
         else:
-            end = d * (0.32 + 0.10 * j[3])
-            p.stem(curve(foot + d * 0.05, end, 0.01, 4), 0.0012, 0.0009, 3, j[4])
-            for q in range(3):
-                p.bud(end - d * (0.012 + 0.019 * q), d, 0.0062 - 0.0008 * (2 - q) * (q > 0), 0.021, 1, j[5], PETAL)
+            x = unit(np.cross(d, way)) * 0.0013
+            p.add(np.concatenate([path - x, path + x]), np.stack([np.full(8, 0.1 + 0.8 * j[7]), np.full(8, 0.975)], 1), [q for i in range(3) for q in ((i, 4 + i, 5 + i), (i, 5 + i, i + 1))], FLOWERS, 0, j[7])
+        tip, up = line[-1], unit(line[-1] - line[-2])
+        if p.lod == 1:
+            q = int(j[8] * 2) + (2 if slim else 0)
+            card(tip - up * l, tip + up * 0.004, way, l * (0.105 if slim else 0.135), SPIKES, (q / 4, (q + 1) / 4), 1, j[7])
+            continue
+        # Whorls of flowers around the stem, closer and smaller towards the tip.
+        own, (x, b, _), rings = p.own(j[7]).random((60, 3)), frame(up, way), 11 if slim else 9
+        for r in range(rings):
+            u = (r / (rings - 1)) ** 0.88
+            big, at, count = (0.0112 if slim else 0.0150) * (1 - 0.32 * u ** 3), tip - up * l * (1 - u) * 0.94, 4
+            for i in range(count):
+                z = own[(r * count + i) % 60]
+                w = (i + 0.5 * (r % 2)) * 2 * np.pi / count + z[0] * 0.7
+                out = np.cos(w) * x + np.sin(w) * b
+                f = unit(out * (0.78 - 0.45 * u ** 4) + up * (0.72 + 0.4 * u ** 3) + (z - 0.5) * 0.15)
+                c = int(z[1] * 4)
+                row = 0.5 if slim and z[2] < 0.85 or z[2] < 0.22 else 0.0
+                card(at + out * 0.0006, at + f * big * (0.9 + 0.2 * z[2]), unit(np.cross(f, np.cross(up, out)) + out * 0.2), big * 0.27, FLOWERS, (c / 4, (c + 1) / 4), 1, np.clip(j[7] + (z[0] - 0.5) * 0.2, 0, 1), 1, 0.0, (row, row + 0.48))
+
+
+def oleander(p, boughs=40):
+    """Oleander grown in a pot, 1.5 m high: bare arching boughs, long leaves three by three, loose heads of pinwheel flowers at their ends."""
+    rng = p.rng
+    for k in range(boughs):
+        j, a, t = rng.random(8), k * GOLDEN, (k + 0.5) / boughs
+        lean, o = 0.78 * np.sqrt(t), np.array([np.cos(a), 0, np.sin(a)])
+        d = unit(o * np.sin(lean) + UP * np.cos(lean) + (j[:3] - 0.5) * 0.30)
+        long = (1.05 + 0.42 * j[3]) * (1 - 0.22 * t)
+        line = curve(o * 0.05 * np.sqrt(t), o * 0.05 * np.sqrt(t) + d * long - UP * 0.10 * t, 0.10 * np.sin(lean), 9)
+        p.stem(line, 0.0075, 0.0030, 5, j[4])
+        rings = 11
+        for r in range(rings):
+            u = 0.30 + 0.68 * r / (rings - 1)
+            at, way = line[int(u * 8)] + (line[min(8, int(u * 8) + 1)] - line[int(u * 8)]) * (u * 8 % 1), unit(line[min(8, int(u * 8) + 1)] - line[max(0, int(u * 8) - 1)])
+            x, b, _ = frame(way)
+            q = rng.random((3, 4))
+            for i in range(3):
+                if thin(p, r * 3 + i, 2):
+                    continue
+                w = i * 2.094 + r * 1.05 + q[i, 0] * 0.5
+                out = np.cos(w) * x + np.sin(w) * b
+                p.leaf(at, unit(out * (1.0 - 0.45 * u) + way * (0.75 + 0.5 * u)), unit(out * 0.5 + UP * 0.4 - way * 0.2 + (q[i, :3] - 0.5) * 0.9), (0.145 + 0.045 * q[i, 1]) * (1 - 0.15 * (u > 0.9)) * (1.2 if p.lod == 2 else 1), NARROW, 0.62 if p.lod < 2 else 0.85, 0.35, 0.35 + 0.5 * q[i, 2], q[i, 3], (0.12, 0.88))
+        if j[5] < 0.12:
+            continue
+        tip, way = line[-1], unit(line[-1] - line[-2])
+        x, b, _ = frame(way)
+        own = p.own(j[6]).random((12, 4))
+        if p.lod == 2:
+            p.dome(tip + way * 0.04, way, 0.082, 0.055, UMBEL, 1, j[6], 6)
+            continue
+        for i in range(12):
+            z = own[i]
+            f = unit(way * (0.75 + 0.5 * z[0]) + (np.cos(i * GOLDEN) * x + np.sin(i * GOLDEN) * b) * 0.95 + (z[1:] - 0.5) * 0.4)
+            foot = tip + f * (0.045 + 0.065 * z[1])
+            if p.lod == 0:
+                p.stem([tip, foot], 0.0014, 0.0011, 3, j[7])
+            if i > 9:
+                p.bud(foot, f, 0.0045, 0.030, 1, 0.1, PETAL)
+                continue
+            fx, fb, _ = frame(f)
+            for m in range(5):
+                w = m * 1.2566 + z[2] * 6
+                # Each petal is turned a little on itself, as the sails of a mill.
+                n = unit(f + (np.cos(w + 1.57) * fx + np.sin(w + 1.57) * fb) * 0.35)
+                p.petal(foot + f * 0.002, np.cos(w) * fx + np.sin(w) * fb, n, 0.030, 0.021, 0.22 + 0.25 * z[3], -0.30, 0.15, np.clip(j[6] + (z[0] - 0.5) * 0.4, 0, 1), blunt=True)
 
 
 def cotoneaster(p, twigs=52, high=0.55, brown=0.0):
@@ -653,7 +749,7 @@ MODELS = [
     ("hollyhock", 51, hollyhock, {}), ("hollyhock", 52, hollyhock, dict(stems=2)),
     ("aster", 61, aster, {}), ("daisies", 62, aster, dict(heads=80, height=0.40, small=0.019, radius=0.22, leaf=0.060)),
     ("heather", 71, heather, {}), ("blades", 81, blades, {}), ("dry", 91, dry, {}),
-    ("rose", 101, rose, {}), ("lavender", 111, lavender, {}), ("cotoneaster", 121, cotoneaster, {}), ("russet", 122, cotoneaster, dict(high=0.62, brown=0.6)), ("greens", 131, greens, {}),
+    ("rose", 101, rose, {}), ("lavender", 111, lavender, {}), ("lavandin", 112, lavender, dict(stems=280, long=(0.56, 0.78), spread=0.80, slim=True)), ("lavenderball", 113, lavender, dict(stems=0, shoots=1050, deep=(0.17, 0.235, 0.28), wide=1.60, fine=0.56)), ("oleander", 116, oleander, {}), ("cotoneaster", 121, cotoneaster, {}), ("russet", 122, cotoneaster, dict(high=0.62, brown=0.6)), ("greens", 131, greens, {}),
     ("cabbage", 141, cabbage, {}), ("cabbage", 142, cabbage, dict(open_=9, heart=7, size=0.86)), ("leek", 151, leek, {}), ("leek", 152, leek, dict(leaves=7)),
     ("beet", 161, beet, {}), ("lettuce", 171, lettuce, {}), ("lettuce", 172, lettuce, dict(leaves=17, size=0.8)),
 ]

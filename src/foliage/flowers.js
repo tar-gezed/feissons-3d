@@ -20,7 +20,7 @@ const LEVELS = ["near", "mid", "far"];
 const SMALLEST = 0.0011; // radians: smaller than about a pixel and a half, a plant is not drawn
 const BAND = 1.06; // a plant changes level a little later on its way back
 const QUARTER = Math.PI / 2;
-const DENSE = new Set(["cotoneaster", "russet", "greens"]); // no petals to look at: the lighter levels come at half the distance
+const DENSE = new Set(["cotoneaster", "russet", "greens", "lavender", "lavandin", "lavenderball"]); // no petals to look at, or tiny ones: the lighter levels come at half the distance
 
 const declarations = `#define ALPINE_SHADOW_SCATTER (normalize(uSun)*vFlowerFar)
 varying vec4 vFlower;varying vec3 vFlowerTint;varying float vFlowerFar;`;
@@ -51,7 +51,7 @@ const fragment = `{
   float fPetal=vFlower.z*(1.-smoothstep(.15,.40,(fHigh-fLow)/max(fHigh,.02)));
   diffuseColor.rgb=mix(fTexel,fTexel*vFlowerTint*1.12,fPetal);
   // Small pieces far away: the picture loses its coverage in the lower mip levels.
-  vec2 fStep=fwidth(vMapUv)*vec2(2048.,2560.);
+  vec2 fStep=fwidth(vMapUv)*vec2(2048.,3072.);
   float fMip=max(0.,log2(max(fStep.x,fStep.y)));
   diffuseColor.a=sampledDiffuseColor.a*(1.+fMip*.14);
 }`;
@@ -115,13 +115,14 @@ export function createFlowers({ models, plants, skies }) {
   group.matrixAutoUpdate = casters.matrixAutoUpdate = false;
   const kinds = new Map();
   models.forEach(({ kind }, k) => kinds.set(kind, [...(kinds.get(kind) ?? []), k]));
-  const dummy = new T.Object3D(), members = models.map(() => []);
-  const all = plants.map(({ kind, x, y, z, size, yaw, tints, seed }, i) => {
+  const dummy = new T.Object3D(), tilt = new T.Quaternion(), upright = new T.Vector3(0, 1, 0), members = models.map(() => []);
+  const all = plants.map(({ kind, x, y, z, size, yaw, tints, seed, up }, i) => {
     const variants = kinds.get(kind);
     if (!variants) throw new Error(`flowers: no model "${kind}"`);
     const model = variants[Math.abs(seed) % variants.length], { scale, height, reach } = models[model];
     dummy.position.set(x, y, z);
-    dummy.rotation.y = yaw;
+    dummy.quaternion.setFromAxisAngle(upright, yaw);
+    if (up) dummy.quaternion.premultiply(tilt.setFromUnitVectors(upright, new T.Vector3(...up).normalize()));
     dummy.scale.setScalar(size * scale);
     dummy.updateMatrix();
     // The baked sun of the two quarter turns on either side of its heading.

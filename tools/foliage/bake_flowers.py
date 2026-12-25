@@ -95,7 +95,7 @@ def bake(k):
 
 
 TINTS = dict(geranium=(0.60, 0.012, 0.018), trailing=(0.62, 0.02, 0.05), mum=(0.72, 0.42, 0.03), dahlia=(0.78, 0.16, 0.16), zinnia=(0.66, 0.05, 0.04),
-             hollyhock=(0.60, 0.10, 0.30), aster=(0.30, 0.20, 0.55), daisies=(0.8, 0.8, 0.78), heather=(0.42, 0.07, 0.24), rose=(0.75, 0.42, 0.36), lavender=(0.25, 0.20, 0.33), cotoneaster=(0.5, 0.03, 0.02))
+             hollyhock=(0.60, 0.10, 0.30), aster=(0.30, 0.20, 0.55), daisies=(0.8, 0.8, 0.78), heather=(0.42, 0.07, 0.24), rose=(0.75, 0.42, 0.36), lavender=(0.36, 0.19, 0.72), lavandin=(0.60, 0.48, 0.74), lavenderball=(0.4, 0.45, 0.3), oleander=(0.80, 0.22, 0.36), cotoneaster=(0.5, 0.03, 0.02))
 
 
 def material(textures):

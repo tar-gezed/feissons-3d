@@ -2,7 +2,7 @@
 
   python tools/foliage/flower_textures.py [OUT_DIR]     (default: assets/textures)
 
-flowers.webp: 4 columns of 5 cells with alpha, flowers_normal.webp: their relief. What takes the colour of the flower is painted
+flowers.webp: 4 columns of 6 cells with alpha, flowers_normal.webp: their relief. What takes the colour of the flower is painted
 in grey, everything else in full colours: the page tints the greys alone (src/foliage/flowers.js). Seen on the panoramas
 of October 2024: geraniums l5l04W and V0HAc4, dahlias and zinnias Z48HXH and sDH9N-, hollyhocks _gWUoN, asters IibQbZ.
 """
@@ -213,6 +213,122 @@ def heather(seed):
     return sheet_cell(s)
 
 
+class Lines(Sheet):
+    """The same painter for thousands of short lines: only the pixels around each one are touched."""
+
+    def line(self, pts, r0, r1, colour, shade=0.3, tilt=(0, 0)):
+        p, blur = np.array(pts) * self.ppm, max(1.0, 0.0006 * self.ppm)
+        m = int(max(r0, r1) * self.ppm + 4 * blur + 3)
+        x0, y0 = np.maximum(np.floor(p.min(0)).astype(int) - m, 0)
+        x1, y1 = np.minimum(np.ceil(p.max(0)).astype(int) + m, (self.w, self.h))
+        if x1 <= x0 or y1 <= y0:
+            return
+        a, p = np.zeros((y1 - y0, x1 - x0), np.uint8), p - (x0, y0)
+        for i in range(len(p) - 1):
+            r = (r0 + (r1 - r0) * i / max(1, len(p) - 1)) * self.ppm
+            cv2.line(a, tuple((p[i] * 8).astype(int)), tuple((p[i + 1] * 8).astype(int)), 255, max(1, int(round(r * 2))), cv2.LINE_AA, 3)
+        a, w = a.astype(np.float32) / 255, (slice(y0, y1), slice(x0, x1))
+        if shade:
+            s = cv2.GaussianBlur(a, (0, 0), blur) * shade
+            self.c[w] *= (1 - s * (1 - a))[..., None]
+        self.c[w] = self.c[w] * (1 - a[..., None]) + np.array(colour, np.float32) * a[..., None]
+        self.n[w] = self.n[w] * (1 - a[..., None]) + np.array(tilt, np.float32) * a[..., None]
+        self.a[w] = 1 - (1 - self.a[w]) * (1 - a)
+
+
+def lavender_shoot(seed):
+    """Leafy shoot of lavender, 12 cm, foot at the top: narrow leaves two by two, felted, the young ones silver, small tufts in their axils."""
+    rng = np.random.default_rng(seed)
+    s = Lines(0.060, 0.120, 9000)
+    line = lambda t: np.array([0.030 + 0.0022 * np.sin(t * 5.1 + 0.6), 0.002 + 0.090 * t])
+    s.line([line(t) for t in np.linspace(0, 1, 20)], 0.0011, 0.0006, rgb(134, 130, 92), 0)
+    for k in range(17):
+        t = k / 16
+        long, open_ = (0.024 + 0.022 * np.sin(np.pi * min(1, t * 0.9 + 0.12))) * rng.uniform(0.85, 1.12), 0.80 - 0.58 * t
+        tone = mix(np.array(rgb(100, 114, 80)), np.array(rgb(160, 172, 142)), np.clip(0.10 + 0.75 * t + rng.normal() * 0.16, 0, 1))
+        for side in rng.permutation([-1, 1, -0.45, 0.45, 0.2]):
+            small = abs(side) < 1
+            a = np.sign(side) * open_ * (rng.uniform(0.1, 0.6) if small else rng.uniform(0.85, 1.15))
+            l, bow, q = long * (rng.uniform(0.45, 0.8) if small else 1), -np.sign(side) * rng.uniform(0.05, 0.40), np.linspace(0, 1, 12)
+            pts = line(t) + np.stack([np.sin(a + bow * q), np.cos(a + bow * q)], 1) * (l * q)[:, None]
+            lit, lean, r = tone * rng.uniform(0.84, 1.14), rng.normal(size=2) * 0.45, 0.00125 * rng.uniform(0.85, 1.15)
+            s.line(pts, r, r * 0.45, lit, 0.42, lean)
+            s.line(pts[:-2], 0.0003, 0.0002, lit * 1.16, 0, lean)
+    return sheet_cell(s)
+
+
+GREY = lambda g: np.full(3, g, np.float32)
+
+
+def calyx(s, rng, foot, a, long, wide, open_, lean=0.0):
+    """One flower of lavender from `foot`, `a` from the way down: a ribbed felted tube and, once `open_`, its two-lipped corolla (grey, tinted)."""
+    d, g = np.array([np.sin(a), np.cos(a)]), rng.uniform(0.50, 0.70)
+    side = np.array([d[1], -d[0]])
+    s.line([foot, foot + d * long * 0.35, foot + d * long * 0.8, foot + d * long], wide * 0.55, wide * 0.42, GREY(g), 0.45, (lean, 0.1))
+    s.line([foot + d * long * 0.15, foot + d * long * 0.75], wide * 0.55, wide * 0.55, GREY(g), 0, (lean, 0.1))
+    for r in (-0.30, 0.0, 0.30):
+        s.line([foot + side * wide * r + d * long * 0.1, foot + side * wide * r * 1.1 + d * long * 0.92], wide * 0.07, wide * 0.05, GREY(g * 1.30), 0, (lean + r, 0.1))
+    if open_:
+        tip, lit = foot + d * long * 0.98, rng.uniform(0.86, 1.0)
+        for w, l in ((-1.15, 0.85), (1.15, 0.85), (-0.42, 1.15), (0.42, 1.15), (0.0, 1.0)):
+            b = a + w + rng.normal() * 0.12
+            q = tip + np.array([np.sin(b), np.cos(b)]) * wide * l
+            s.line([tip, tip * 0.4 + q * 0.6, q], wide * 0.24, wide * 0.34, GREY(lit * rng.uniform(0.90, 1.04)), 0.30, rng.normal(size=2) * 0.45)
+        s.line([tip - d * wide * 0.1, tip + d * wide * 0.16], wide * 0.15, wide * 0.12, GREY(0.30), 0)
+
+
+def lavender_spikes(seed):
+    """Four flower spikes side by side, foot at the top: two of true lavender, 5.6 cm, in full flower, two of lavandin, long and slender, nearly over (grey, tinted)."""
+    rng = np.random.default_rng(seed)
+    s = Lines(0.056, 0.056, 18000)
+    for c in range(4):
+        slim = c > 1
+        x, bow = 0.007 + 0.014 * c, rng.normal() * 0.0006
+        at = lambda y: np.array([x + bow * np.sin(y / 0.056 * 3.0), y])
+        s.line([at(y) for y in np.linspace(0, 0.050, 16)], 0.00055, 0.00045, rgb(122, 140, 84), 0)
+        for j, y in enumerate(np.linspace(0.002, 0.048, 11 if slim else 9) + rng.normal(size=11 if slim else 9) * 0.0005):
+            full = (1 - 0.40 * max(0, (y - 0.032) / 0.016)) * (0.70 if slim else 1)
+            for i in rng.permutation(8):
+                f = (i - 3.5) / 3.5
+                foot = at(y) + np.array([f * 0.0009 * full, rng.normal() * 0.0005])
+                calyx(s, rng, foot, f * 0.80 + rng.normal() * 0.07, 0.0056 * full * rng.uniform(0.85, 1.12) * (1 - 0.18 * abs(f)), 0.0019 * full, rng.random() < (0.10 if slim else 0.42), f * 0.8)
+    return sheet_cell(s)
+
+
+def lavender_flowers(seed):
+    """Eight single flowers of lavender, foot at the top, 6.5 x 13 mm each: open above, faded below; the page sets them in whorls."""
+    rng = np.random.default_rng(seed)
+    s = Lines(0.026, 0.026, 38000)
+    for k in range(8):
+        foot = np.array([0.00325 + 0.0065 * (k % 4), 0.0004 + 0.013 * (k // 4)])
+        for a, l in ((-0.34, 0.80), (0.36, 0.84), (0.02, 1.0)):
+            calyx(s, rng, foot + np.array([a * 0.0014, 0]), a + rng.normal() * 0.05, 0.0070 * l * rng.uniform(0.92, 1.06), 0.0021, rng.random() < (0.72 if k < 4 else 0.0), a)
+    # Under them, a strip of the green of the stems.
+    for x in np.linspace(0, 0.026, 60):
+        s.line([(x, 0.0246), (x, 0.026)], 0.0004, 0.0004, np.array(rgb(126, 148, 78)) * rng.uniform(0.78, 1.16), 0)
+    return sheet_cell(s)
+
+
+def lavender_spray(seed):
+    """Two sprays for the far view, foot at the top, 17 x 34 cm: stems with their spikes, of lavender (left) and of lavandin (right)."""
+    rng = np.random.default_rng(seed)
+    s = Lines(0.34, 0.34, 3000)
+    for c in range(2):
+        for i in rng.permutation(15):
+            f = (i - 7) / 7
+            foot, a = np.array([0.085 + 0.17 * c + f * 0.028, 0.0]), f * 0.17 + rng.normal() * 0.03
+            long = rng.uniform(0.24, 0.335) if c == 0 else rng.uniform(0.27, 0.335)
+            end = np.array([np.clip(foot[0] + np.sin(a) * long, 0.012 + 0.17 * c, 0.158 + 0.17 * c), long])
+            at = lambda t: foot + (end - foot) * t + np.array([f * 0.006 * np.sin(np.pi * t), 0])
+            spike = 0.055 if c == 0 else 0.075
+            s.line([at(t) for t in np.linspace(0, 1, 9)], 0.0012, 0.0009, np.array(rgb(128, 148, 82)) * rng.uniform(0.8, 1.15), 0.3)
+            for y in np.linspace(1 - spike / long, 1, 11):
+                for side in (-1, 1, 0):
+                    p = at(y) + np.array([side * (0.0027 if c == 0 else 0.0017), rng.uniform(0, 0.003)])
+                    s.line([p, p + np.array([side * 0.0012, 0.0030])], 0.0020 if c == 0 else 0.0014, 0.0015 if c == 0 else 0.0011, GREY(rng.uniform(0.46, 0.82 if c == 0 else 0.74)), 0.25, (side * 0.5, 0))
+    return sheet_cell(s)
+
+
 def broad_leaf(seed, tone, rib_tone, rib=0.050, frill=0.05, fat=0.92, low=0.10, bloom=0.0, puffy=1.0, flush=None):
     """Leaf of a kitchen garden, foot at the top: thick rib, veins that fork towards a wavy edge, blistered blade. `flush`: second colour near the veins."""
     rng = np.random.default_rng(seed)
@@ -268,8 +384,9 @@ CELLS = [
     lambda: disc(27), lambda: blade(29, ((140, 112, 66), (108, 78, 50), 0.6), 4, 0.5), lambda: geranium_leaf(31, 0.25), lambda: head(33, [(16, 0.97, 0.2), (14, 0.80, 0.2), (10, 0.60, 0.15)], 0.22, 0.17),
     lambda: broad_leaf(35, (98, 128, 96), (190, 202, 168), 0.055, 0.035, 0.94, 0.16, 0.35), lambda: strap(37),
     lambda: broad_leaf(39, (78, 122, 50), (158, 34, 66), 0.050, 0.05, 0.62, 0.07, 0.0, 1.0, (84, 78, 48)), lambda: broad_leaf(41, (126, 156, 70), (184, 200, 126), 0.040, 0.055, 0.90, 0.14, 0.0, 1.2),
+    lambda: lavender_shoot(43), lambda: lavender_spikes(45), lambda: lavender_flowers(47), lambda: lavender_spray(49),
 ]
-ROWS = 5
+ROWS = 6
 STRENGTH = {1: 0.8, 2: 1.0}
 
 if __name__ == "__main__":
