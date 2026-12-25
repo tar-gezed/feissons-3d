@@ -1,3 +1,4 @@
+import { louvredHouseWalls } from "../landmarks/louvredHouse.js";
 import { stoneHouseWalls } from "../landmarks/stoneHouse.js";
 import { greenHouseWalls } from "../landmarks/greenHouse.js";
 import { chaletWalls } from "../landmarks/villardChalet.js";
@@ -42,9 +43,7 @@ export const streetFacades = {
   BATIMENT0000000216583893:{number:76, plainFoot:true, wall:0xe6dacc, wood:0x71503c, split:43.88, roof:0x7b7d80, overhang:.74},
   BATIMENT0000000216583924:{number:89, aged:true, wall:0xdedede, stone:0xa5a5a2, roof:0x788995,
     block:e=>(e.normal[1]<.2&&e.normal[1]>-.8)||(e.normal[1]>.75&&(e.a[0]+e.b[0])*.5<65)},
-  BATIMENT0000000216586880:{number:144,aged:true,roughcast:e=>e.normal[0]>.9,wall:0xcfc5b2,stone:0xe9e5db,wood:0x9f7558,
-    split:(e)=>e.normal[1]>.68?73.63:e.normal[1]<-.55?75.44:75.20,
-    masonry:()=>false,plainRoof:true},
+  BATIMENT0000000216586880:{number:144, stretches:louvredHouseWalls, wood:0xb8714c, plainRoof:true},
   BATIMENT0000000216586892:{number:47,wall:0xaea392,stone:0xaba293,wood:0x8a7866,
     split:74.14,masonry:()=>true,plainRoof:true},
   BATIMENT0000000216586873:{number:170,wall:0xf8f5ee,stone:0xc1bbab,wood:0x9d6e50,roof:0x6f7a80,

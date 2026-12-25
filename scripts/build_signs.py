@@ -754,7 +754,7 @@ def _(pen):
     pen.text(0.55, 0.142, "TCHE TONIN", "stencil", 0.125, "#3a261a", track=0.02, fit=0.96)
 
 
-for digits in ("2", "16", "24", "28", "34", "146", "470"):
+for digits in ("2", "16", "24", "28", "34", "79", "146", "470"):
     board(f"number{digits}", 0.18, 0.14, 560)(lambda pen, digits=digits: number(pen, digits))
 
 

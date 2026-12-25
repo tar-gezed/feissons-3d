@@ -145,7 +145,7 @@ export function setWindowsBack(batches, windows, fixtures) {
     }
     if (!clad) drawReveals(batches[seen.mat], window, depth, depth - reveal - 0.02, shaded(seen.shade));
     const band = !clad && window.band;
-    if (band) drawBand(batches[seen.mat], window, depth);
+    if (band) drawBand(batches[band.mat ?? seen.mat], window, depth);
     const grow = band ? 2 * band.side : 0;
     openings.push({ edge, u, y, w: w + grow, h: h + grow, front: band ? depth + BRUSH / 2 - LEVEL : depth, back: depth - reveal - 0.14 });
   }

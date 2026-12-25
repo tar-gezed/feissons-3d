@@ -10,11 +10,15 @@ export function facadeWindow(e, f, y, w, h, wood = 0x715343, shutters = false) {
   windowFrame(e, e.len * f, y, w, h, wood, shutters);
 }
 
-/** Leaf of slats slanting in their frame, a rail across the middle. */
-function louvredLeaf(e, c, y, w, h, off, shade) {
+/** Leaf of slats slanting in their frame, a rail across the middle; `louvres` "upper": a panel below it. */
+function louvredLeaf(e, c, y, w, h, off, shade, louvres) {
   const bar = 0.065, inner = w - 2 * bar, d = 0.05 + off;
   for (const s of [-1, 1]) {
     fixtureBox(e, "timber", c + (s * (w - bar - 0.012)) / 2, y, d, bar, h, 0.045, shade);
+    if (s < 0 && louvres === "upper") {
+      fixtureBox(e, "timber", c, y - h / 4, d - 0.008, inner, h / 2 - bar, 0.022, color(shade).multiplyScalar(0.92));
+      continue;
+    }
     const middle = y + (s * h) / 4, n = Math.max(3, Math.round((h / 2 - bar) / 0.062)), pitch = (h / 2 - bar) / n;
     for (let k = 0; k < n; k++) {
       const at = middle + (k - (n - 1) / 2) * pitch;
@@ -30,7 +34,7 @@ export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null
   for (let i = 0; i < leaves; i++) {
     const c = u - w / 2 + leaf * (i + 0.5);
     if (louvres) {
-      louvredLeaf(e, c, y, leaf, h, off, shade);
+      louvredLeaf(e, c, y, leaf, h, off, shade, louvres);
       continue;
     }
     if (panels) {

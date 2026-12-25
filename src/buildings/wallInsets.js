@@ -7,6 +7,7 @@ import { GREEN_HOUSE } from "./landmarks/greenHouse.js";
 import { LANE_CHALET } from "./landmarks/laneChalet.js";
 import { VILLARD_ROW } from "./landmarks/villardRow.js";
 import { TERRACE_HOUSE } from "./landmarks/terraceHouse.js";
+import { LOUVRED_HOUSE } from "./landmarks/louvredHouse.js";
 import { STONE_HOUSE } from "./landmarks/stoneHouse.js";
 import { roofHeightAt } from "./roofs.js";
 
@@ -119,6 +120,7 @@ const REBUILT = {
   },
   BATIMENT0000000216583833: TERRACE_HOUSE, // 159
   BATIMENT0000000216586881: STONE_HOUSE, // 46 and 171
+  BATIMENT0000000216586880: LOUVRED_HOUSE, // 144
   BATIMENT0000000216583927: LANE_CHALET, // 11
   // 155: the log shed, its gable roof carried 1.2 m over the piles of the road side; new charcoal sheets on the north
   // slope, old grey ones on the south (PCRS, V_IdJH).

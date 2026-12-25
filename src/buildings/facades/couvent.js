@@ -7,7 +7,7 @@ import {
 import { logPile } from "../logPile.js";
 import { ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
 import { addGardenCorner } from "../landmarks/gardenCorner.js";
-import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, openShutters } from "./helpers.js";
+import { boardWall, closedShutters, createFacadeHelpers, glazedShutters } from "./helpers.js";
 import { addBalconyHouse } from "../landmarks/balconyHouse.js";
 import { addCartPorch } from "../landmarks/cartPorch.js";
 import { addDoubleHouse } from "../landmarks/doubleHouse.js";
@@ -15,6 +15,7 @@ import { addRoadShed } from "../landmarks/roadShed.js";
 import { addCouventGarage } from "../landmarks/couventGarage.js";
 import { addLimeBarn } from "../landmarks/limeBarn.js";
 import { addStoneGable46 } from "../landmarks/sharedPorch.js";
+import { addLouvredHouse } from "../landmarks/louvredHouse.js";
 import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
 
 const HANDLED = new Set([13, 16, 17, 22, 46, 47, 51, 52, 53, 54, 59, 70, 73, 78, 90, 92, 93, 96, 102, 110, 113, 142, 144, 146, 147, 150, 153, 154, 170, 172, 173, 174, 175]);
@@ -145,70 +146,7 @@ export function buildCouventFacade(model, _site, _ctx) {
     break;
   }
   case 144: {
-    const { edges } = _site;
-    const { window, door, chimney, metalRail } = _h;
-    const east=edges[2],north=segment([-114.71,-47.59],[-105.55,-47.32],1),ne=north.len;
-    // Louvred shutters open on their pale dressed surrounds.
-    const win=0x9c7355,louvred=(e,f,y,w,h,shade=win)=>{
-      const u=e.len*f;
-      window(e,f,y,w,h,shade);
-      openShutters(e,u-w/2-.02,u+w/2+.02,y-h/2,y+h/2,shade,{louvres:true});
-    };
-    for(const [f,y,w,h,shade] of [[.16,74.48,.66,1.04,0xb79a74],[.50,73.89,.72,1.08],[.56,70.89,.57,.77],[.81,70.40,.60,.81]])
-      louvred(east,f,y,w,h,shade);
-    const [dx,,dz]=east.at(east.len*.22,0,.08);
-    door(east,.22,ground(dx,dz)+.064,.88,2.03,0x9b8061);
-    // e720PZ0n (2024): the louvred double door sits in a broad white dressed-stone surround.
-    fixtureBox(east,"plaster",east.len*.22,ground(dx,dz)+1.13,.025,1.28,2.3,.05,0xf3f1ea);
-    window(east,.26,76.64,.44,.56,0xb49778);
-    louvred(north,.34,74.43,.69,.98);
-    louvred(north,.62,74.50,.70,.99);
-    openGlazing(north,ne*.63,76.69,.58,.91,0x9b7860);
-    const down=east.len-.17;
-    const [x,,z]=east.at(down,0,.11);
-    beam("paint",east.at(down,75.41,.09),east.at(down,ground(x,z)+.085,.09),.05,0x858a8c,true);
-    const south=segment([-117.34,-39.53],[-102.06,-36.16],-1),w=south.len;
-    const shade=0x9c5d3f,railTint=0x555951;
-    const rails=(a,b,y,d)=>{
-      metalRail(south,a,b,y,d,railTint);
-      const corner=side=>segment([south.at(side,0,.12)[0],south.at(side,0,.12)[2]],
-        [south.at(side,0,d)[0],south.at(side,0,d)[2]],1);
-      for(const u of [a,b]){
-        const e=corner(u);
-        metalRail(e,0,e.len,y,0,railTint);
-      }
-    };
-    for(const [a,b,y,d] of [[w*.27,w*.86,68.30,1.47],[w*.32,w*.85,71.20,1.33],[w*.36,w*.70,73.86,1.09]]){
-      fixtureBox(south,"timber",(a+b)*.5,y-.095,d*.47,b-a,.191,d,shade);
-      rails(a,b,y,d-.066);
-      for(const f of [.13,.45,.8]){
-        const u=mix(a,b,f);
-        beam("timber",south.at(u,y-.79,.105),south.at(u,y-.11,d*.91),.148,shade);
-        beam("timber",south.at(u,y-.11,.01),south.at(u,y-.11,d+.08),.145,shade);
-      }
-    }
-    for(const [f,y,sx,sy] of [[.48,69.25,.79,1.59],[.64,69.27,.79,1.63],[.45,72.19,.74,1.51],
-      [.68,72.23,.86,1.57],[.48,74.82,1.16,1.65],[.62,74.83,1.09,1.60]])
-      openGlazing(south,w*f,y,sx,sy,0x8f694b,true);
-    const first=w*.86,last=w-.18,d=.81;
-    const [fx,,fz]=south.at(last,0,d),foot=ground(fx,fz)+.043;
-    const n=9,delta=(68.30-foot)/n;
-    if(delta>.04){
-      for(let i=0;i<n;i++)
-        fixtureBox(south,"plaster",mix(first,last,(i+.5)/n),68.30-(i+.55)*delta,d,(last-first)/n+.027,delta*1.20,1.113,0xb7b0a0);
-      for(const off of [.27,1.37]){
-        beam("iron",south.at(first,69.18,off),south.at(last,foot+.86,off),.052,railTint);
-        for(let i=0;i<=n;i++){
-          const u=mix(first,last,i/n),y=mix(68.30,foot,i/n);
-          beam("iron",south.at(u,y,off),south.at(u,y+.85,off),.033,railTint,true);
-        }
-      }
-    }
-    for(const u of [w*.38,w*.83]){
-      const [a,,b]=south.at(u,0,1.26),y=ground(a,b);
-      beam("timber",south.at(u,y-.06,1.26),south.at(u,68.17,1.26),.16,0x8b715b);
-    }
-    chimney(-107.75,-41.75,78.34,0xb4ad9b);
+    addLouvredHouse();
     break;
   }
   case 47: {

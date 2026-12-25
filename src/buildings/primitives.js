@@ -276,6 +276,23 @@ export function panelDoor(edge, u, b, w, h, wood, { pane = 0x4a5256 } = {}) {
   }, null]);
 }
 
+/** Entrance closed by two louvred leaves over panels, `split`: share of the first one; its foot at `b`. */
+export function louvredDoor(edge, u, b, w, h, wood, { split = 0.5, band = null } = {}) {
+  const front = 0.1, bar = 0.075, share = 0.6, dark = color(wood).multiplyScalar(0.5);
+  setWindow(edge, u, b + h / 2, w, h, 0, front, [() => {
+    fixtureBox(edge, "timber", u, b + h / 2, front - 0.08, w, h, 0.02, dark);
+    for (const [from, to] of [[0, split], [split, 1]]) {
+      const [l, r] = [u + (from - 0.5) * w + 0.006, u + (to - 0.5) * w - 0.006], c = (l + r) / 2, inner = r - l - 2 * bar, foot = b + h * (1 - share);
+      for (const x of [l + bar / 2, r - bar / 2]) fixtureBox(edge, "timber", x, b + h / 2, front - 0.04, bar, h - 0.01, 0.055, wood);
+      for (const y of [b + 0.08, b + h * 0.2, foot, b + h - 0.05]) fixtureBox(edge, "timber", c, y, front - 0.04, inner, y === foot ? 0.13 : 0.1, 0.055, wood);
+      for (const [y0, y1] of [[b + 0.13, b + h * 0.2 - 0.05], [b + h * 0.2 + 0.05, foot - 0.065]]) fixtureBox(edge, "timber", c, (y0 + y1) / 2, front - 0.055, inner - 0.03, y1 - y0 - 0.03, 0.03, wood);
+      const [low, high] = [foot + 0.065, b + h - 0.1], n = Math.round((high - low) / 0.07);
+      for (let k = 0; k < n; k++) fixtureBox(edge, "timber", c, low + ((high - low) * (k + 0.5)) / n, front - 0.05, inner, ((high - low) / n) * 0.72, 0.024, color(wood).multiplyScalar(0.92 + 0.12 * (((k * 7) % 5) / 4)));
+    }
+    fixtureBox(edge, "iron", u + (split - 0.5) * w - 0.05, b + 1.0, front, 0.11, 0.045, 0.03, 0x37322d);
+  }, null], band);
+}
+
 /** Closed shutters set in their opening: red frames and bars round pale panels, as many columns per leaf. */
 export function latticeShutters(edge, u, y, w, h, frame, pane, { leaves = 2, columns = 2, rows = 4, band = null, sill = null } = {}) {
   const front = 0.09, leaf = w / leaves;

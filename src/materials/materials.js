@@ -685,7 +685,8 @@ lCoat*=mix(1.,.90+.16*lS.a,.8);
 diffuseColor.rgb=mix(lCoat,lStone*mix(vec3(1.),vec3(1.05,1.12,1.18),lWhite),lBare);
 vec4 lFine=texture(uGroundLayers,vec3(sUV*2.13+.41,5.));
 diffuseColor.rgb*=mix(.93+.14*lFine.r,1.,lBare);
-sSlope=(lG.gb-.5)*.35+(lFine.gb-.5)*.5*(1.-lBare)+(lS.gb-.5)*mix(.8,2.3,lBare);`,
+// A white coat is thrown on with the trowel and left rough: its own lumps hide the joints.
+sSlope=(lG.gb-.5)*mix(.35,1.1,lWhite)+(lFine.gb-.5)*mix(.5,1.25,lWhite)*(1.-lBare)+(lS.gb-.5)*mix(mix(.8,.3,lWhite),2.3,lBare);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Mortar thrown on with a trowel and left rough: lumps of 1 to 4 cm, ochre dust held in the hollows between them.

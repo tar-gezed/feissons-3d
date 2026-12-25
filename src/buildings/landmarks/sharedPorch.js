@@ -95,7 +95,7 @@ export function addSharedStonePorch(e, ctx = null) {
   fixtureBox(e, "paint", right + 1.62, floor(7) + 0.45, 0.4, 0.06, 0.9, 0.06, 0x5e6062);
   fixtureBox(e, "paint", right + 1.62, floor(7) + 1.02, 0.42, 0.42, 0.3, 0.34, 0xc3b59a);
   // Palisade of silver planks in front of 144.
-  const pale = segment([-115.15, -46.55], [-112.1, -47.3], 1), side = e.normal[0] * pale.normal[0] + e.normal[1] * pale.normal[1] < 0 ? -1 : 1;
+  const pale = segment([-115.7, -46.95], [-113.3, -47.75], 1), side = e.normal[0] * pale.normal[0] + e.normal[1] * pale.normal[1] < 0 ? -1 : 1;
   for (let k = 0; k < 15; k++) {
     const u = (pale.len * (k + 0.5)) / 15, [x, , z] = pale.at(u, 0), g = ground(x, z), h = 1.28 + 0.07 * Math.sin(k * 2.3) + 0.05 * ((k * 7) % 3);
     fixtureBox(pale, "timber", u, g + h / 2 - 0.05, side * 0.012 * (k % 2), pale.len / 15 - 0.012, h + 0.1, 0.035, color(0xa8a49c).multiplyScalar(0.82 + 0.09 * ((k * 5) % 4)));
