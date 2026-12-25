@@ -1,5 +1,6 @@
 // Run in the page (?debug): pieces of the façades that come out through the covering of a roof, by a few centimetres to
-// 0.7 m (wall tops, frames, shutters, rafters…). Taller things (chimneys, dormers, higher walls) are meant to.
+// 0.7 m (wall tops, frames, shutters, rafters…). Taller things (chimneys, dormers, higher walls) are meant to, and so is
+// what hangs right under a higher roof: its soffit, its boards, the top of the wall that carries it.
 // Returns, by place, the number of edges that cross, how far they come out and where.
 (() => {
   const MIN = 0.025, MAX = 0.7, CELL = 1, cells = new Map(), edges = [];
@@ -29,6 +30,11 @@
       } else for (let k = 0; k < 3; k++) edges.push([f[k], f[(k + 1) % 3], name]);
     }
   });
+  const underRoof = (p) => (cells.get(`${Math.floor(p[0] / CELL)},${Math.floor(p[2] / CELL)}`) ?? []).some(({ a, u, w, n }) => {
+    const h = a[1] - (n[0] * (p[0] - a[0]) + n[2] * (p[2] - a[2])) / n[1] - p[1], x = p[0] - a[0], z = p[2] - a[2], d = u[0] * w[2] - u[2] * w[0];
+    const s = (x * w[2] - z * w[0]) / d, t = (u[0] * z - u[2] * x) / d;
+    return h > -0.01 && h < 0.35 && s > -0.01 && t > -0.01 && s + t < 1.01;
+  });
   const places = {};
   for (const [a, b, name] of edges) {
     const flat = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[2] - b[2])), seen = new Set();
@@ -45,7 +51,9 @@
         const dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], uu = dot(face.u, face.u), ww = dot(face.w, face.w), uw = dot(face.u, face.w), qu = dot(q, face.u), qw = dot(q, face.w), det = uu * ww - uw * uw;
         const s1 = (ww * qu - uw * qw) / det, s2 = (uu * qw - uw * qu) / det;
         if (s1 < 0.002 || s2 < 0.002 || s1 + s2 > 0.998) continue;
-        const top = da > db ? a : b, key = `${name},${Math.round(top[0] / 3)},${Math.round(top[2] / 3)}`;
+        const top = da > db ? a : b;
+        if (underRoof(top)) continue;
+        const key = `${name},${Math.round(top[0] / 3)},${Math.round(top[2] / 3)}`;
         const e = (places[key] ??= [0, 0, 0, 0, 0]);
         e[0]++;
         if (out > e[1]) places[key] = [e[0], out, ...top];

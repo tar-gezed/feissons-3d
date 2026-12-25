@@ -19,7 +19,7 @@ VILLAGE = 420
 LIMITS = {
     "touching (under 9 cm)": 45, "plates (9 to 45 cm)": 106, "hanging edges": 3.2,
     # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
-    "pieces through a roof": 165, "stacks above their roof": 12, "windows behind a wall": 15,
+    "pieces through a roof": 122, "stacks above their roof": 12, "windows behind a wall": 15,
     # Metres of slivers thinner than 6 mm across a pane: a badly cut opening, seen as a pale line on the glass.
     "slivers across a pane": 1,
     # Metres of upright cuts where the baked shade jumps: pale or dark columns under the windows, diagonals on a wall.
