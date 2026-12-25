@@ -1,6 +1,6 @@
 import { carParkEdits } from "./carPark.js";
 import { villardYardEdits } from "./villardYard.js";
-import { virageYardEdits } from "./virageYard.js";
+import { virageYardEdits, virageYardPatches } from "./virageYard.js";
 import { barnYardEdits } from "./barnYard.js";
 import { bendCornerEdits } from "./bendCorner.js";
 import { stepChaletEdits } from "./stepChalet.js";
@@ -553,7 +553,7 @@ export const finePatches = [
   ...blockHousePatches,
   ...longFarmPatches,
   ...balconyFarmPatches, ...firChaletPatches, ...twinGaragePatches, ...lanceChaletPatches, ...loggiaTerracePatches, ...yellowHousePatches,
-  ...virageBasinPatches,
+  ...virageBasinPatches, ...virageYardPatches,
   ["roadsideYodineGarage", [12, -20, 20, -8], 0.2],
 ];
 

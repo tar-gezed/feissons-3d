@@ -71,16 +71,17 @@ export function glazedShutters(e, u, y, w, h, shade, options) {
   openShutters(e, u - half, u + half, y - h / 2 - 0.015, y + h / 2 + 0.063, shade, options);
 }
 
-/** Old barn cladding, plank by plank: grey-brown tones, uneven widths and ends, dark gaps. `low` and `high` take u. */
-export function boardWall(e, from, to, low, high, shade, { width = 0.2, depth = 0.03, seed = 0, spread = 0.5, back = 0x2c251f } = {}) {
+/** Old barn cladding, plank by plank: grey-brown tones, uneven widths and ends, dark gaps. `low` and `high` take u. `tight`: new boards,
+ * tongued and grooved, all of one width with their ends in line. */
+export function boardWall(e, from, to, low, high, shade, { width = 0.2, depth = 0.03, seed = 0, spread = 0.5, back = 0x2c251f, tight = false } = {}) {
   const n = Math.max(1, Math.round((to - from) / width));
   const pitch = (to - from) / n;
   for (let k = 0; k < n; k++) {
     const u = from + pitch * (k + 0.5), i = k + seed;
-    const a = low(u) - (((i * 7 + 3) % 5) / 4 - 0.5) * 0.05, b = high(u);
+    const a = low(u) - (tight ? 0 : (((i * 7 + 3) % 5) / 4 - 0.5) * 0.05), b = high(u);
     if (b - a < 0.05) continue;
     const tone = color(shade).multiplyScalar(1 - spread / 2 + spread * (((i * 11 + 2) % 7) / 6));
-    fixtureBox(e, "timber", u, (a + b) / 2, depth + (i % 3) * 0.008, pitch * (0.86 + 0.1 * (((i * 5) % 4) / 3)), b - a, 0.028, tone);
+    fixtureBox(e, "timber", u, (a + b) / 2, depth + (tight ? (i % 2) * 0.002 : (i % 3) * 0.008), tight ? pitch - 0.005 : pitch * (0.86 + 0.1 * (((i * 5) % 4) / 3)), b - a, 0.028, tone);
   }
   if (back != null) facadePanel(e, "paint", from, to, low(from), low(to), high(from), high(to), color(back), depth - 0.018);
 }

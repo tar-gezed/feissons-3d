@@ -144,6 +144,8 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [123.3, 12.3, -1, 0, 0], // lawn beside the chalet at the bend
+  [132.6, 52.6, 6, 0.45, 0.85, 5.6], [123.4, 50.6, 6, 0.5, 0.8, 7.6], [152.6, 52.6, 6, 0.45, 0.85, 9.4], // old apple trees of the meadow below it (photographs of December 2026)
   [146.8, 164.2, -1, 0, 0], [145.2, 163.2, -1, 0, 0], [150.2, 163.2, -1, 0, 0], [149.8, 162.2, -1, 0, 0], [132.6, 172.6, 6, 0.4, 0.85, 6.2], // orchard of chalet 135: apple trees, not bushes
   [168.6, 143.4, -1, 0, 0], // roof of the log cabin beside n° 40, taken for a tree by the LiDAR
   [157.4, 160.6, -1, 0, 0], [157.8, 153.8, -1, 0, 0], [156.2, 153.8, -1, 0, 0], [153.8, 154.8, -1, 0, 0], [161.8, 155.8, -1, 0, 0], // felled before the house with the iron balconies (December 2026)

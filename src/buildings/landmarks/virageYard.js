@@ -2,11 +2,13 @@
 // (Street View 74tMXR, cW2s4R, OA9K5Q and AyVlo4, Oct. 2024; plan in world/virageYard.js).
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { besideWall, WALL_TOP, WALL_WIDTH } from "../../world/virageYard.js";
+import { besideWall, TERRACE_EDGE, virageAt, WALL_TOP, WALL_WIDTH } from "../../world/virageYard.js";
+import { castKerb } from "../castKerb.js";
 import { getBuildingContext } from "../context.js";
 import { beam, box, facadePanel, plank, polygonSurface, segment } from "../primitives.js";
+import { rubbleWall } from "../stonework.js";
 
-const STONE = 0xd9d6cc, COPING = 0xaeaba2, WHITE = 0xc9c8c2, STEEL = 0x858b8c, RUST = 0x6b2f24, WOOD = 0x8d8166;
+const STONE = 0xd9d6cc, COPING = 0xaeaba2, RUST = 0x6b2f24, WOOD = 0x8d8166;
 
 /** Retaining wall in white stone; smooth concrete coping, block of white marble at the end. */
 function wall() {
@@ -72,18 +74,15 @@ function castBench(x, z, yaw) {
   }
 }
 
-/** Provisional guard of the terrace: galvanised posts and two white boards. */
-export function whiteGuard(points, floor) {
-  for (let i = 1; i < points.length; i++) {
-    const [a, b] = [points[i - 1], points[i]], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / 2.2));
-    const out = [-(b[1] - a[1]) / len * 0.045, (b[0] - a[0]) / len * 0.045], at = (t, h, k = 1) => [mix(a[0], b[0], t) + out[0] * k, floor + h, mix(a[1], b[1], t) + out[1] * k];
-    for (let k = i > 1 ? 1 : 0; k <= n; k++) beam("iron", at(k / n, -0.2, 0), at(k / n, 1.06, 0), 0.042, STEEL);
-    for (const [j, h] of [0.5, 0.94].entries()) for (let k = 0; k < n; k += 2) plank("paint", at(Math.max(0, k / n - 0.002), h), at(Math.min(1, (k + 2) / n - 0.004), h), 0.03, 0.15, color(WHITE).multiplyScalar(0.92 + 0.12 * noise(k * 3.7 + j * 5 + i)));
-  }
+/** Edge of the terrace under the house above the meadow: cast concrete, old block under the hot tub, then a low dry wall. */
+function terraceEdge() {
+  castKerb(TERRACE_EDGE.map(([u, v, y]) => [...virageAt(u, v), y]), { half: 0.13, block: 2.6, deep: 1, shade: 0xb9b5a8, wall: ["aged", 0xa9a496] });
+  rubbleWall([[5.4, 14.95], [3.8, 15.15], [2.1, 15.4], [1.5, 15.2]].map((p) => virageAt(...p)), { height: 1.5, width: 0.5, shade: 0xb3aa98, seed: 1368, topAt: () => 59.78 });
 }
 
 export function addVirageYard() {
   wall();
+  terraceEdge();
   wires();
   picnicTable(157.2, 26.0, -0.12);
   castBench(160.35, 24.1, -2.05);

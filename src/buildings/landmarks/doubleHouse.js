@@ -2,13 +2,14 @@
 // Every measure comes from seven panoramas of October 2024 (2OGQcn, hrP3-g, MX71NB, VlOQLu, yXhR88, hBElfF, C7anFV)
 // placed again on the corners of the LiDAR roof, then rectified on the planes of the walls.
 // Frame: u along the road front from its south-east corner, back = distance behind the line of the footprint.
+import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { pierceWall, wallQuad } from "../openings.js";
-import { beam, box, chimneyHead, fittedBalcony, fixtureBox, plank, segment, shapedBaluster, windowFrame } from "../primitives.js";
+import { beam, box, fixtureBox, object, plank, sawnBoard, segment, windowFrame } from "../primitives.js";
 import { roofHeightAt } from "../roofs.js";
-import { roofWindow, satelliteDish } from "../roofFittings.js";
+import { roofWindow } from "../roofFittings.js";
 import { boardWall } from "../facades/helpers.js";
 
 const plan = (u, back) => [114.5 - 0.751 * u + 0.66 * back, -1.8 - 0.66 * u - 0.751 * back];
@@ -17,7 +18,7 @@ const line = (u0, b0, u1, b1) => segment(plan(u0, b0), plan(u1, b1), 1);
 /** Walls of the front: [u, back] of the corners 5 to 15 of the footprint. */
 export const CORNERS = { 5: [0, 0.03], 6: [3.45, 0.12], 7: [3.46, 0.32], 8: [6, 0.41], 9: [8.95, 0.52], 10: [8.96, 1], 11: [10.3, 1], 12: [12, 1], 13: [18.6, 1], 14: [18.62, 0.5], 15: [24, 0.7] };
 
-const GREY = 0x7f8079, FOOT = 0x72716b, PALE = 0x98948a, LOFT = 0x5c3f33, PEACH = 0x9c8066, DARK = 0x43332b, OCHRE = 0xa98a6e;
+const GREY = 0x7f8079, FOOT = 0x72716b, PALE = 0x98948a, LOFT = 0x714633, PEACH = 0x9c8066, DARK = 0x43332b, OCHRE = 0xa98a6e;
 const EAVES = 72.2, SLAB = 67.35, UNDER = 67.12, PARAPET = 67.85, GLASS = 69.75, STREET_BAY = 1.15, PASSAGE_BAY = 1.7;
 const FRAME = 0x5d4535, LOUVRE = 0x74462f, WHITE = 0xdcdad2;
 
@@ -46,6 +47,7 @@ export function addDoubleHouse(edges) {
   concreteBalcony();
   smallBalcony();
   loftWindows();
+  gableStruts();
   roofPieces();
 }
 
@@ -77,17 +79,49 @@ function sunkWindow(e, [u0, u1, y0, y1], d, wood, { leaves = 2, rows = 1, pane =
   for (let k = 1; k < rows; k++) fixtureBox(e, "timber", m, y0 + (h * k) / rows, -d + 0.03, w, 0.035, 0.05, wood);
 }
 
+/** Board of the galleries, hung from the handrail: two swellings between waists and a round knob at its foot (view VlOQLu). */
+function hungBaluster() {
+  const half = [[0.4, 0.5], [0.4, 0.44], [0.3, 0.41], [0.36, 0.36], [0.47, 0.3], [0.5, 0.24], [0.45, 0.16], [0.33, 0.08], [0.27, 0.03], [0.33, -0.03], [0.44, -0.1], [0.5, -0.18], [0.49, -0.26], [0.4, -0.35], [0.22, -0.4], [0.16, -0.43], [0.27, -0.455], [0.27, -0.48], [0.14, -0.5]];
+  return sawnBoard(new T.Shape([...half, ...half.map(([x, y]) => [-x, y]).reverse()].map((p) => new T.Vector2(...p))));
+}
+
+/** Gallery of the peach house: floor of long boards on heavy brackets, posts that run below it, ten hung balusters to a bay. */
+function gallery(e, from, to, y, baluster, seed) {
+  const depth = 1.12, front = depth - 0.07, bays = Math.round((to - from) / 1.87), post = (q) => mix(from + 0.05, to - 0.05, q / bays);
+  const FLOOR = 0x8a4c30, DARK_WOOD = 0x6b4430, tones = [0x94583a, 0x7b4a33, 0xa5633d, 0x6a4232, 0x8a5136], tone = (k) => tones[(k * 7 + seed) % 5];
+  for (let k = 0; k < 6; k++) fixtureBox(e, "timber", (from + to) / 2, y - 0.03, (depth * (k + 0.5)) / 6, to - from, 0.05, depth / 6 - 0.008, k % 2 ? FLOOR : 0x7c452d);
+  for (let q = 0; q <= bays; q++) {
+    const u = post(q);
+    fixtureBox(e, "timber", u, y + 0.42, front, 0.1, 1.12, 0.1, DARK_WOOD);
+    // Bracket: a deep beam whose underside rises to the front.
+    beam("timber", e.at(u, y - 0.15, -0.05), e.at(u, y - 0.12, front - 0.05), 0.14, 0x75452f, false, 0.17);
+    beam("timber", e.at(u, y - 0.33, -0.05), e.at(u, y - 0.22, 0.72), 0.13, 0x75452f, false, 0.12);
+  }
+  const rail = (a, b) => {
+    for (const [h, tall, wide, out] of [[0.97, 0.05, 0.13, 0], [0.89, 0.11, 0.035, -0.035]]) beam("timber", e.at(a[0], y + h, a[1] + out), e.at(b[0], y + h, b[1] + out), wide, DARK_WOOD, false, tall);
+  };
+  rail([from, front], [to, front]);
+  for (let q = 0; q < bays; q++) {
+    const a = post(q) + 0.05, step = (post(q + 1) - 0.05 - a) / 10;
+    for (let k = 0; k < 10; k++) {
+      const [x, , z] = e.at(a + step * (k + 0.5), 0, front);
+      object(baluster, "timber", x, y + 0.5, z, step * 0.9, 0.88, 0.03, e.yaw, tone(q * 10 + k));
+    }
+  }
+  for (const [s, u] of [[0, post(0)], [1, post(bays)]]) {
+    beam("timber", e.at(u, y + 0.97, 0), e.at(u, y + 0.97, front), 0.1, DARK_WOOD, false, 0.05);
+    for (let k = 0; k < 6; k++) {
+      const [x, , z] = e.at(u, 0, ((front - 0.05) * (k + 0.5)) / 6);
+      object(baluster, "timber", x, y + 0.5, z, 0.15, 0.88, 0.03, e.yaw + Math.PI / 2, tone(k + s * 6));
+    }
+  }
+}
+
 /** Peach house: two carved balconies, painted surrounds, louvred shutters. */
 function eastFront() {
-  const wood = 0x6e4a34, carved = shapedBaluster(), left = line(3.46, 0.32, 8.95, 0.52), right = line(0, 0.03, 3.45, 0.12), whole = line(0, 0.08, 8.95, 0.5);
-  const gallery = (from, to, y) => {
-    fittedBalcony(whole, (from + to) / 2, y, to - from, 1.12, wood, carved, false, "timber", false);
-    const posts = Math.round((to - from) / 1.75);
-    for (let q = 1; q < posts; q++) fixtureBox(whole, "timber", mix(from, to, q / posts), y + 0.45, 1.09, 0.1, 1.0, 0.1, wood);
-    for (let q = 0; q <= posts; q++) fixtureBox(whole, "timber", mix(from + 0.12, to - 0.12, q / posts), y - 0.23, 0.56, 0.14, 0.18, 1.18, 0x6b4a33);
-  };
-  gallery(0.16, 8.85, 66.38);
-  gallery(3.21, 8.85, 68.66);
+  const carved = hungBaluster(), left = line(3.46, 0.32, 8.95, 0.52), right = line(0, 0.03, 3.45, 0.12), whole = line(0, 0.08, 8.95, 0.5);
+  gallery(whole, 0.16, 8.85, 66.38, carved, 1);
+  gallery(whole, 3.21, 8.85, 68.66, carved, 5);
   carved.dispose();
   const L = (u) => u - 3.46, surround = (e, u0, u1, y0, y1) => fixtureBox(e, "plaster", (u0 + u1) / 2, (y0 + y1) / 2, 0.005, u1 - u0, y1 - y0, 0.03, WHITE);
   // Upper storey: door behind its closed shutters, window with open ones.
@@ -176,7 +210,7 @@ function cornerBay(street, passage) {
   box("timber", x, (PARAPET + GLASS) / 2, z, 0.13, GLASS - PARAPET + 0.06, 0.13, street.yaw, FRAME);
 }
 
-/** Concrete balcony: dark rail of short pickets, corrugated shelter, boarded end, satellite dish. */
+/** Concrete balcony: dark rail of short pickets, corrugated shelter, boarded end. */
 function concreteBalcony() {
   const e = line(10.3, 1, 18.58, 1), W = (w) => 24 - w - 10.3, a = W(13.2), b = W(5.42), out = 1.08, dark = 0x4c443c;
   const [cx, , cz] = e.at((a + b) / 2, 0, out / 2);
@@ -210,7 +244,6 @@ function concreteBalcony() {
     const u = mix(s0 - 0.12, s1, (k + 0.5) / ridges);
     plank("paint", e.at(u, 69.36, 0.01), e.at(u, 69.17, f + 0.14), (s1 - s0 + 0.12) / ridges, k % 2 ? 0.035 : 0.02, k % 2 ? 0x98968a : 0x827f72);
   }
-  satelliteDish(e, W(10.1), 68.62, 1.4, 0.47, [W(10.1), SLAB + 0.98, d]);
 }
 
 /** Red-brown balcony of crossed bars that joins both parts of the west house. */
@@ -238,7 +271,6 @@ function loftWindows() {
   windowFrame(west, W(6.58), 74.1, 1.0, 1.1, color(0x5a3a2a), false);
   windowFrame(west, W(10.55), 74.18, 1.3, 1.25, color(0x5a3a2a), false);
   for (const s of [-1, 1]) fixtureBox(west, "paint", W(10.55) + s * 0.36, 74.18, 0.085, 0.42, 1.0, 0.008, 0x9ba6ac);
-  satelliteDish(west, W(11.05), 75.2, 0.55, 0.36, [W(11.0), 74.9, 0.02]);
   // Corrugated pane of the east gable.
   const m = 5.5 - 3.46, wide = 1.75;
   for (let k = 0; k < 9; k++) fixtureBox(east, "paint", m - wide / 2 + (wide * (k + 0.5)) / 9, 73.05, 0.03 + 0.012 * (k % 2), wide / 9 - 0.004, 1.6, 0.03, k % 2 ? 0x858672 : 0x74765f);
@@ -248,13 +280,34 @@ function loftWindows() {
   }
 }
 
-/** Brick chimney, flue, panes and folded snow stops of the roof (rows of the PCRS, one sheet out of three). */
+/** Struts under the verge of the gable, from the boards to the purlins (photograph p18 of December 2026). */
+function gableStruts() {
+  const { geo } = getBuildingContext(), { mesh } = geo.reconstructedRoofs.BATIMENT0000000216586907, e = line(0, 1, 24, 1);
+  for (const u of [5.2, 8.6, 11.9, 14.9, 17.8, 20.8]) {
+    const reach = 1.25, head = e.at(u, 0, reach), y = roofHeightAt(mesh, head[0], head[2]);
+    if (y === null) continue;
+    beam("timber", e.at(u, y - 1.55, 0.03), e.at(u, y - 0.2, reach), 0.12, 0x71452f, false, 0.12);
+  }
+}
+
+/** Stone-lidded chimney, two steel flues, panes and folded snow stops of the roof (rows of the PCRS, one sheet out of three). */
 function roofPieces() {
   const { geo } = getBuildingContext(), { mesh } = geo.reconstructedRoofs.BATIMENT0000000216586907, heightAt = (x, z) => roofHeightAt(mesh, x, z);
-  box("block", 105.87, 77.3, -12.62, 0.61, 1.52, 0.62, 0.1, 0xa27b69);
-  chimneyHead(105.87, 78.2, -12.62, 0.64, 0.1, 0x8d6a58);
-  const flue = heightAt(110.6, -10.5);
-  beam("zinc", [110.6, flue - 0.1, -10.5], [110.6, flue + 0.45, -10.5], 0.09, 0xa9aeb0, true);
+  const [cx, cz, yaw] = [105.87, -12.62, 0.72], steel = 0xc9cdce;
+  box("aged", cx, 77.2, cz, 0.62, 1.4, 0.62, yaw, 0x8d7b6b);
+  for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+    const c = Math.cos(yaw), t = Math.sin(yaw), x = a * 0.24, z = b * 0.24;
+    box("paint", cx + x * c + z * t, 77.98, cz - x * t + z * c, 0.12, 0.17, 0.12, yaw, 0x6d5f54);
+  }
+  box("paint", cx, 78.1, cz, 0.92, 0.07, 0.84, yaw, 0x6f675d);
+  // Flues of the stoves, their collar and their cap.
+  for (const [x, z, tall] of [[110.6, -10.5, 1.15], [113.2, -8.4, 1.0]]) {
+    const foot = heightAt(x, z);
+    beam("zinc", [x, foot - 0.1, z], [x, foot + tall, z], 0.1, steel, true);
+    beam("zinc", [x, foot - 0.05, z], [x, foot + 0.12, z], 0.15, 0x8f9698, true);
+    beam("zinc", [x, foot + tall + 0.08, z], [x, foot + tall + 0.11, z], 0.15, steel, true);
+    beam("zinc", [x, foot + tall - 0.02, z], [x, foot + tall + 0.09, z], 0.05, steel, true);
+  }
   const slope = (x, z) => (u, v) => [x + 0.873 * v - 0.488 * u, z + 0.488 * v + 0.873 * u];
   for (const [x, z] of [[114.1, -15.35], [115.5, -14.55], [114.4, -11.5]]) {
     const at = slope(x, z);

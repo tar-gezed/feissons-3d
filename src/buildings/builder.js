@@ -106,7 +106,7 @@ export async function addBuildings(ctx = null, list = null) {
     await slice();
     if(vacantFootprints.has(fid))continue;
     if(fid==="BATIMENT0000000216583934"){landmarks.addLaneFountain();continue;}
-    if(fid==="BATIMENT0000000216583868"){landmarks.addVirageChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000216583868"){landmarks.addVirageChalet();continue;}
     if(fid==="BATIMENT0000000216583933"){landmarks.addVillardWoodShed(resolved);continue;}
     if(fid==="BATIMENT0000000216583912"){landmarks.addVillardTrackShelter(resolved);continue;}
     if(fid==="BATIMENT0000000216583919"){landmarks.addOrchardChalet();continue;}
