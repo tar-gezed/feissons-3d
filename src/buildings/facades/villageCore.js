@@ -4,12 +4,12 @@ import { addRoadBarn } from "../landmarks/roadBarn.js";
 import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { balcony, ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, openGlazing, piercedBaluster, polygonSurface, segment, signedArea, topTri, windowFrame } from "../primitives.js";
+import { ball, beam, bottomTri, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, openGlazing, piercedBaluster, polygonSurface, segment, signedArea, topTri, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 76, 114, 115, 116, 120, 121, 125, 127, 133, 136, 141, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 34, 36, 38, 45, 58, 60, 63, 76, 114, 115, 116, 120, 121, 125, 127, 133, 136, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -868,40 +868,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     window(rear,.26,57.35,.86,.6,0x87715c);
     window(gable,.52,61.18,.55,.45,wood);
     chimney(center[0]+1.34,center[1]-.54,roofTop-.46,0x8c7d6c);
-    break;
-  }
-  case 32: {
-    const { roofTop } = _site;
-    const { face, window, chimney } = _h;
-    // 2024 Street View: two glazed bays in each storey of the lane elevation,
-    // a stepped lane-level gable and a timber terrace over the downhill end.
-    const gable=face(0,-1),side=face(1,0),downhill=segment([7.40,55.90],[3.57,55.85],1);
-    const wood=0xb88655;
-    openGlazing(gable,gable.len*.76,48.19,.75,1.10,wood);
-    window(gable,.54,52.14,1.07,.56,wood);
-    for(const f of [.48,.565])for(const [y,shade] of [[49.82,0x835f43],[46.83,0xa09a8a]]){
-      fixtureBox(gable,"timber",gable.len*f,y,.032,.33,.66,.091,shade);
-      fixtureBox(gable,"glass",gable.len*f,y,.081,.245,.54,.024,0x526064);
-    }
-    for(const f of [.27,.73])openGlazing(side,side.len*f,50.56,.70,1.34,wood);
-    for(const f of [.27,.73])openGlazing(side,side.len*f,47.66,.68,1.43,wood,true);
-    openGlazing(side,side.len*.27,44.65,.39,.55,wood);
-    balcony(downhill,downhill.len*.50,47.05,downhill.len*.91,0x9f714e);
-    beam("zinc",side.at(.08,52.38,.16),side.at(side.len-.08,52.38,.16),.084,0xaeb8b4);
-    beam("zinc",side.at(.24,52.32,.22),side.at(.24,44.53,.22),.062,0xaeb8b4,true);
-    for(let i=0;i<4;i++){
-      const z=48.03+i*.60,y=ground(-3.07,z)+.075;
-      box("stone",-3.07,y,z,1.07,.13,.57,0,0xbcb8ae);
-    }
-    const stairs=segment([-3.65,47.91],[-3.65,50.19],1);
-    for(const u of [0,stairs.len*.50,stairs.len]){
-      const [x,,z]=stairs.at(u,0),y=ground(x,z);
-      beam("iron",[x,y-.04,z],[x,y+.83,z],.038,0x454b48,true);
-    }
-    beam("iron",[-3.65,ground(-3.65,47.91)+.83,47.91],
-      [-3.65,ground(-3.65,50.19)+.83,50.19],.042,0x454b48);
-    chimney(3.69,48.81,roofTop-.14,0xc6b9a4);
-    box("iron",1.10,roofTop+.13,52.23,.105,.73,.105,0,0xaeb4b2);
     break;
   }
   case 38:

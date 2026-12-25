@@ -181,6 +181,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583876")continue; // 36, barn under the roof of 125
     if(fid==="BATIMENT0000000012689856"){landmarks.addPlankGarage();continue;}
     if(fid==="BATIMENT0000000216586901"){landmarks.addPaleChalet();continue;}
+    if(fid==="BATIMENT0000000216583863"){landmarks.addLarchHouse();continue;}
     if(fid==="BATIMENT0000000216586915"){landmarks.addTrunkFountainHouse();continue;}
     if(fid==="BATIMENT0000000216586917")continue; // 21, back of the same house
     if(fid==="BATIMENT0000000012689462")continue; // shed 110, pulled down with the cellar before it
