@@ -16,9 +16,9 @@ import { addGreenHouse } from "../landmarks/greenHouse.js";
 import { addVillardRow } from "../landmarks/villardRow.js";
 import { addLogShelters } from "../landmarks/logShelters.js";
 import { roofHeightAt } from "../roofs.js";
-import { boardWall, closedShutters, createFacadeHelpers } from "./helpers.js";
+import { boardWall, createFacadeHelpers } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 82, 84, 88, 103, 105, 111, 117, 130, 132, 135, 155, 159, 160]);
+const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 65, 82, 88, 103, 105, 111, 117, 130, 132, 135, 155, 159]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -179,74 +179,6 @@ export function buildVillardFacade(model, _site, _ctx) {
   case 159:
     addTerraceHouse();
     break;
-  case 160: {
-    const { edges } = _site;
-    const { window, door } = _h;
-    const nose=edges[10],side=edges[9],rear=segment([-119.40,223.8],[-125.9,230.3],1);
-    const u=nose.len*.43, sill=-10.76, head=-8.56;
-    const w=1.73,pale=0xaabac0;
-    for(let j=0;j<20;j++){
-      fixtureBox(nose,"timber",u+(j-9.5)*w/20,(sill+head)*.5,.073,w/20-.004,head-sill,.101,j%3===0?0xa2b1b6:pale);
-    }
-    fixtureBox(nose,"timber",u,(head+sill)*.5,.128,.027,head-sill,.031,0x71838a);
-    fixtureBox(nose,"plaster",nose.len*.45,head+.16,.10,nose.len*.93,.118,.31,0xa8a79c);
-    for(const h of [.29,1.72])fixtureBox(nose,"iron",u,sill+h,.135,w,.034,.036,0x989b8e);
-    facadePanel(nose,"block",.045,nose.len-.035,-5.74,-6.05,-3.39,-3.39,color(0xbcb9ae),.023);
-    const vent=(e,u,y,w,h)=>{
-      fixtureBox(e,"plaster",u,y,.041,w+.17,h+.14,.047,0xb3b0a1);
-      fixtureBox(e,"paint",u,y,.076,w,h,.029,0x56574f);
-    };
-    vent(nose,nose.len*.37,-6.68,.37,.29);
-    vent(nose,nose.len*.44,-4.07,.61,.42);
-    for(let j=0;j<5;j++)fixtureBox(nose,"iron",nose.len*.44+(j-2)*.088,-4.07,.100,.020,.39,.026,0x8e897a);
-    facadePanel(side,"block",.09,side.len-.055,-6.10,-6.25,-3.55,-3.54,color(0xbab8ad),.025);
-    for(const pos of [side.len-.47,side.len-1.01,side.len-1.52])vent(side,pos,-6.72,.26,.37);
-    window(side,.71,-8.96,.35,.47,0x969c93);
-    fixtureBox(side,"plaster",side.len*.64,-8.33,.162,side.len*.70,.11,.34,0xa5a399);
-    beam("zinc",side.at(.12,-3.34,.055),side.at(.12,-10.56,.055),.059,0x888c88,true);
-    const rearDoor=.48;
-    const [x,,z]=rear.at(rear.len*rearDoor,0,.19),s=ground(x,z)+.06;
-    door(rear,rearDoor,s+.48,.79,1.80,0x967b61);
-    fixtureBox(rear,"timber",rear.len*.31,s+.62,.330,1.40,.12,.48,0x8f775c);
-    for(let j=0;j<7;j++){
-      const origin=.70+j*.142;
-      beam("timber",rear.at(rear.len*.47+origin,s+.13,.31),rear.at(rear.len*.47+origin-.28,s+1.68,.17),.059,0xa59175);
-    }
-    // 2024 Street View pLE1HE (south-west), 6QaudqS (lane, north-east) and FTfixD (east), with image
-    // columns projected on the footprint (tools/review/project.py): a white-rendered west house with
-    // pale blue plank doors and a balcony, a block barn with a double barn door, a dark board storey
-    // on the south-west side; white render with carved eave brackets and a tall plank door on the lane.
-    const e4=segment([-141.6,215.1],[-137.0,219.4],-1),e3=segment([-137.0,219.4],[-125.9,230.3],-1);
-    const lane=segment([-146.2,198.1],[-130.4,211.9],1),east=segment([-131.1,212.9],[-119.4,223.8],1);
-    const at=(e,u)=>{const [x,,z]=e.at(u,0,.4);return ground(x,z);};
-    const blue=0xa9bcc3;
-    const planks=(e,u,b,w,h,shade,n)=>{
-      fixtureBox(e,"timber",u,b+h/2,.06,w,h,.10,shade);
-      for(let k=1;k<n;k++)fixtureBox(e,"timber",u-w/2+k*w/n,b+h/2,.115,.016,h-.04,.014,0x7d8b90);
-    };
-    planks(e4,1.45,at(e4,1.45),.82,2.05,blue,5);
-    planks(e4,5.0,at(e4,5.0),1.25,2.15,blue,8);
-    fixtureBox(e4,"timber",5.0,at(e4,5.0)+1.08,.125,.03,2.1,.02,0x6d7a7f);
-    window(e4,3.3/e4.len,-11.0,.42,.38,0x8e9a9a);
-    fittedBalcony(e4,2.95,-9.1,5.3,1.05,0x6b4c36,piercedBaluster());
-    for(const u of [2.0,4.2])window(e4,u/e4.len,-7.05,.72,.95,0x7a5a3e,true);
-    const bd=1.75,bb=at(e3,bd);
-    planks(e3,bd,bb,2.25,2.25,0x9fadb1,12);
-    fixtureBox(e3,"timber",bd,bb+1.12,.13,.035,2.2,.02,0x5f6b6f);
-    for(const u of [.9,1.7,2.5])fixtureBox(e3,"glass",u,-10.35,.10,.55,.32,.03,0x46525a);
-    for(const u of [1.5,2.6])window(e3,u/e3.len,-6.6,.85,.75,0x6b5340);
-    // lane side: tall plank door, small window, far door. The carved eave brackets were removed: placed
-    // 1.3 m under the eaves they carried nothing and read as hooks hanging on the wall (owner's review).
-    const tall=7.4,tb=at(lane,tall);
-    // Z3vkMgUS / DVlwKP9A: panelled doors painted terracotta, the sectional garage door in the same tone.
-    closedShutters(lane,tall,tb+1.4,1.5,2.8,0xa9684a,{panels:true});
-    windowFrame(lane,9.4,-6.3,.62,.62,color(0x9f6544),false);
-    door(lane,15.7/lane.len,at(lane,15.7),.86,2.0,0x5e4632);
-    const strap=7.3,sb=at(east,strap);
-    fixtureBox(east,"timber",strap,sb+1.35,.06,1.9,2.7,.11,0x6b4a33);
-    for(const h of [.45,2.25])fixtureBox(east,"iron",strap-.3,sb+h,.125,1.2,.05,.02,0x2f2c29);
-    break;
-  }
   case 11:
     addLaneChalet();
     break;

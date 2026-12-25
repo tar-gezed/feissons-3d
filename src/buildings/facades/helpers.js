@@ -57,11 +57,11 @@ export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null
  * Leaves of the window from `a` to `b`, folded back on the wall. Closed, they cover it exactly: every leaf has the height of
  * the window and an equal share of its width. `sides`: "both", "left" or "right"; `fold`: leaves folded on each other per side.
  */
-export function openShutters(e, a, b, foot, top, shade, { sides = "both", fold = 1, gap = 0.02, louvres = false } = {}) {
+export function openShutters(e, a, b, foot, top, shade, { sides = "both", fold = 1, gap = 0.02, louvres = false, panels = false } = {}) {
   const both = sides === "both", leaf = (b - a) / (fold * (both ? 2 : 1));
   for (const s of both ? [-1, 1] : [sides === "left" ? -1 : 1]) {
     const c = (s < 0 ? a : b) + s * (gap + leaf / 2);
-    for (let k = 0; k < fold; k++) closedShutters(e, c, (foot + top) / 2, leaf, top - foot, shade, { leaves: 1, off: 0.085 * k, louvres });
+    for (let k = 0; k < fold; k++) closedShutters(e, c, (foot + top) / 2, leaf, top - foot, shade, { leaves: 1, off: 0.085 * k, louvres, panels });
   }
 }
 

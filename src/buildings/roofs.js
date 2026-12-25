@@ -74,7 +74,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216586904: 0xc9cbcd, // 172: light grey sheet
   BATIMENT0000000216583918: 0x94a8b0, // 133: light blue-grey sheet
   BATIMENT0000002331805700: 0x667073, // 156: dark grey sheet
-  BATIMENT0000000216583835: 0xaf9486, // 160: rusty sheet, lighter than drawn
   // Fourth batch, from the sheets of buildings 91-120.
   BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
   BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
@@ -530,7 +529,7 @@ export function roofCovers(mesh, x, z) {
 
 // Roofs whose step faces (the wall between a lower and a higher roof piece) are rendered like the walls
 // below, not boarded. 129: the ochre wall of the tall volume above the porch roof (UvUQ2PsK, b4DaA_LM).
-export const renderedStepWalls = new Set(["BATIMENT0000000216583835", "BATIMENT0000000216583896"]);
+export const renderedStepWalls = new Set(["BATIMENT0000000216583896"]);
 export const carpentryWorkshopId = "BATIMENT0000002008963796";
 
 export function carpentryWorkshopRoof(footprint) {

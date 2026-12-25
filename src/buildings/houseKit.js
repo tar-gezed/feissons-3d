@@ -39,15 +39,16 @@ export function houseKit(at) {
 /** The same bands along the whole wall. */
 export const all = (...bands) => [[99, bands]];
 
-/** Roof covering from outlines in plan, each with its height, material and shade, its eaves and gutters under it. */
-export function roofing(pieces, uv, { fascia, timber, overhang = true, gutters = true }) {
+/** Roof covering from outlines in plan, each with its height, material and shade, its eaves and gutters under it; none on the edges where
+ * `skip(a, b)` is true, against a wall. */
+export function roofing(pieces, uv, { fascia, timber, overhang = true, gutters = true, skip = () => false }) {
   const { batches } = getBuildingContext(), mesh = [], materialRuns = [], wood = color(timber);
   for (const [outline, height, material, shade] of pieces) {
     for (let k = 1; k < outline.length - 1; k++) for (const [x, z] of [outline[0], outline[k], outline[k + 1]]) mesh.push(x, z, height(x, z));
     materialRuns.push([mesh.length / 9, material, shade]);
   }
   addReconstructedRoof({ mesh, materialRuns }, pieces[0][2], color(pieces[0][3]), color(fascia), wood, uv);
-  if (overhang) eaveCarpentry(batches, mesh, meshOutline(mesh), wood, gutters, (_a, _b, level) => level, () => false);
+  if (overhang) eaveCarpentry(batches, mesh, meshOutline(mesh), wood, gutters, (_a, _b, level) => level, skip);
 }
 
 /** Straight flight going down: treads, risers and both flanks in one skin, nothing hidden between two steps. Both flanks keep one tone.
