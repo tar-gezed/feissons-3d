@@ -13,8 +13,8 @@ import { castSlab } from "../trough.js";
 import { boarded, wood } from "./bendFarm.js";
 import { addVirageYard } from "./virageYard.js";
 
-const RENDER = 0xeeebe4, TILES = 0x50534f, BACKING = 0x4a2f1c, EDGE = 0x4b5456, ZINC = 0x737e82, CONCRETE = 0xcac7bc, FLOOR = 0xc2beb4, PIPE = 0x9a9c98, BROWN = 0x5f463a, STEEL = 0x555d61;
-const LARCH = color(0xe29f4c).multiplyScalar(1.55), TRIM = color(0xdb9650).multiplyScalar(1.45), JOINERY = color(0xc6824c).multiplyScalar(1.35), DOOR = color(0xb07650).multiplyScalar(1.25), SHUTTER = 0x5a4236;
+const RENDER = 0xeeebe4, TILES = 0x50534f, BACKING = 0x4a2f1c, EDGE = 0x4b5456, ZINC = 0x737e82, CONCRETE = 0xcac7bc, FLOOR = 0xc2beb4, PIPE = 0x9a9c98, GUTTER = 0x454e52, STEEL = 0x555d61;
+const LARCH = color(0xe29f4c).multiplyScalar(1.55), TRIM = color(0xdb9650).multiplyScalar(1.45), JOINERY = color(0xc6824c).multiplyScalar(1.35), BARK = color(0xd08a48).multiplyScalar(1.4), DOOR = 0xa87350, PINE = color(0xc98f4a).multiplyScalar(1.3), SHUTTER = 0x5a4236;
 /** Walls: west, end of the flat house and gable of the barn, east, north of the wing and of the barn, south. */
 const WEST = -1.6, BARN = 1, EAST = 13.55, WING = -2.85, NORTH = -3.93, SOUTH = 8.55;
 /** Levels: basement, terrace, slab under it, soffit of the flat roof, gravel and top of its edge, top of the canopy. */
@@ -30,7 +30,7 @@ const kit = houseKit(virageAt), point = (u, v, y) => { const [x, z] = virageAt(u
  * Opening at the back of a deep reveal lined with larch. `lights`: ends of the panes along the opening, from 0 to 1; `shutter`: roller shutter down;
  * `door`: to the floor.
  */
-function opening(e, u, low, high, w, { lights = [0, 1], shutter = false, door = false, reveal = 0.16, trim = 0.05, boards = false } = {}) {
+function opening(e, u, low, high, w, { lights = [0, 1], shutter = false, door = false, reveal = 0.16, trim = 0.05, boards = false, pane = 0x6a7a80 } = {}) {
   const y = (low + high) / 2, h = high - low, front = reveal + 0.01, step = boards ? front - 0.045 : front, foot = low + (door ? 0.02 : trim), inner = w - 2 * trim, tall = high - trim - foot, mid = foot + tall / 2;
   setWindow(e, u, y, w, h, 0, front, [() => {
     for (const s of [-1, 1]) fixtureBox(e, "timber", u + s * (w / 2 - trim / 2), y, step / 2 + 0.06, trim, h, step + 0.1, wood(TRIM, s + 2));
@@ -40,7 +40,7 @@ function opening(e, u, low, high, w, { lights = [0, 1], shutter = false, door = 
       for (let k = 0; k < n; k++) fixtureBox(e, "paint", u, foot + (tall * (k + 0.5)) / n, 0.05 + 0.006 * (k % 2), inner, tall / n - 0.006, 0.02, wood(SHUTTER, k));
       return;
     }
-    fixtureBox(e, "glass", u, mid, 0.02, inner, tall, 0.03, 0x6a7a80);
+    fixtureBox(e, "glass", u, mid, 0.02, inner, tall, 0.03, pane);
     for (let k = 1; k < lights.length; k++) {
       const [a, b] = [u - inner / 2 + lights[k - 1] * inner, u - inner / 2 + lights[k] * inner];
       for (const x of [a + 0.035, b - 0.035]) fixtureBox(e, "timber", x, mid, 0.045 + 0.012 * (k % 2), 0.07, tall, 0.05, JOINERY);
@@ -50,17 +50,18 @@ function opening(e, u, low, high, w, { lights = [0, 1], shutter = false, door = 
 }
 const around = (u, low, high, w) => [u - w / 2, u + w / 2, low, high];
 
-/** Sectional door that looks like wood: glazed panel above, five below. */
+/** Sectional door that looks like dark wood: three panes above, sections with two grooves each below. */
 function garage(e, u, low, high, w) {
-  const h = high - low, rows = 6, tall = (h - 0.1) / rows, inner = w - 0.2;
-  setWindow(e, u, low + h / 2, w, h, 0, 0.2, [() => {
-    for (const s of [-1, 1]) fixtureBox(e, "paint", u + s * (w / 2 - 0.05), low + h / 2, 0.145, 0.1, h, 0.15, 0x7d5644);
-    fixtureBox(e, "paint", u, high - 0.05, 0.145, inner, 0.1, 0.15, 0x7d5644);
-    for (let k = 0; k < rows - 1; k++) fixtureBox(e, "timber", u, low + tall * (k + 0.5), 0.05, w - 0.02, tall - 0.012, 0.03, wood(DOOR, k + 3));
-    const y = low + tall * (rows - 0.5);
-    fixtureBox(e, "glass", u, y, 0.03, inner, tall, 0.02, 0x6d7672);
-    for (const s of [-1, 1]) fixtureBox(e, "paint", u, y + s * (tall / 2 - 0.03), 0.05, inner, 0.05, 0.03, 0x7d5644);
-    for (const t of [-0.5, -1 / 6, 1 / 6, 0.5]) fixtureBox(e, "paint", u + t * (inner - 0.05), y, 0.05, 0.05, tall - 0.12, 0.03, 0x7d5644);
+  const h = high - low, trim = 0.05, rows = 11, glazed = 0.4, tall = (h - trim - glazed) / rows, inner = w - 2 * trim, case_ = 0x5d3a28;
+  setWindow(e, u, low + h / 2, w, h, 0, 0.14, [() => {
+    for (const s of [-1, 1]) fixtureBox(e, "paint", u + s * (w / 2 - trim / 2), low + h / 2, 0.085, trim, h, 0.13, case_);
+    fixtureBox(e, "paint", u, high - trim / 2, 0.085, inner, trim, 0.13, case_);
+    for (let k = 0; k < rows; k++) fixtureBox(e, "timber", u, low + tall * (k + 0.5), 0.05, inner, tall - (k % 3 ? 0.006 : 0.012), 0.03, wood(DOOR, (k % 5) + 3));
+    const y = high - trim - glazed / 2;
+    fixtureBox(e, "paint", u, y, 0.02, inner, glazed, 0.02, 0x2b2a27);
+    for (const s of [-1, 1]) fixtureBox(e, "paint", u, y + s * (glazed / 2 - 0.035), 0.05, inner, 0.07, 0.03, case_);
+    for (const t of [-0.5, -1 / 6, 1 / 6, 0.5]) fixtureBox(e, "paint", u + t * (inner - 0.05), y, 0.05, 0.05, glazed - 0.14, 0.03, case_);
+    for (const t of [-1 / 3, 0, 1 / 3]) fixtureBox(e, "glass", u + t * (inner - 0.05), y, 0.035, (inner - 0.05) / 3 - 0.05, glazed - 0.14, 0.012, 0x59605c);
   }, null]);
 }
 
@@ -93,7 +94,7 @@ function walls() {
   kit.wall([WEST, WING], [BARN, WING], 1, flat, white);
   kit.wall([BARN, NORTH], [BARN, WING], -1, barn, white);
   const n = kit.wall([BARN, NORTH], [EAST, NORTH], 1, barn, [[1.2, [[99, "plaster", RENDER]]], [99, [[63.2, "aged", 0x6c6a64], upper]]]);
-  boarded(n, 1.2, n.len - 0.01, () => 63.2, () => barn(0, NORTH) + 0.05, LARCH, { ...boards, seed: 29 });
+  boarded(n, 1.2, n.len - 0.01, () => 63.2, () => barn(0, NORTH) + 0.05, LARCH, { ...boards, width: 0.075, seed: 29 });
   fixtureBox(n, "paint", 12.1 - BARN, 64.31, 0.09, 0.36, 0.3, 0.12, 0x2f3230);
   fixtureBox(n, "paint", 12.13 - BARN, 64.33, 0.152, 0.12, 0.03, 0.006, 0xd9d7cf);
   // Its west gable above the gravel.
@@ -107,37 +108,56 @@ function walls() {
 function east(boards, upper, skin) {
   const high = (from) => (q) => barn(0, from + q) + 0.05, belt = [65.17, LOW];
   const a = kit.wall([EAST, NORTH], [EAST, PORCH[0]], 1, barn, all(upper), { foot: BASE + 3, ridge: 0 }), v = (t) => t - NORTH;
-  boarded(a, 0.01, a.len - 0.01, () => DECK - 0.02, () => belt[0], LARCH, { ...boards, seed: 53 }, [around(v(-1.39), DECK - 0.02, belt[0], 2.87)]);
-  boarded(a, 0.01, a.len - 0.01, () => belt[1], high(NORTH), LARCH, { ...boards, seed: 59 }, [around(v(0.02), 65.92, 66.72, 0.6)]);
-  for (const [from, to, k] of [[0.01, a.len * 0.42, 1], [a.len * 0.42 + 0.004, a.len - 0.01, 3]]) fixtureBox(a, "timber", (from + to) / 2, (belt[0] + belt[1]) / 2, 0.022, to - from, belt[1] - belt[0] - 0.008, 0.035, wood(LARCH, k));
+  boarded(a, 0.01, a.len - 0.01, () => DECK - 0.02, () => belt[0], BARK, { ...boards, seed: 53 }, [around(v(-1.39), DECK - 0.02, belt[0], 2.87)]);
+  boarded(a, 0.01, a.len - 0.01, () => belt[1], high(NORTH), BARK, { ...boards, seed: 59 }, [around(v(0.02), 65.92, 66.72, 0.6)]);
+  for (const [from, to, k] of [[0.01, a.len * 0.42, 1], [a.len * 0.42 + 0.004, a.len - 0.01, 3]]) fixtureBox(a, "timber", (from + to) / 2, (belt[0] + belt[1]) / 2, 0.022, to - from, belt[1] - belt[0] - 0.008, 0.035, wood(BARK, k));
   garage(a, v(-1.39), DECK - 0.02, belt[0], 2.87);
   opening(a, v(0.02), 65.92, 66.72, 0.6, { boards: true, reveal: 0.1 });
   fixtureBox(a, "paint", v(-0.4), 65.66, 0.06, 0.26, 0.07, 0.06, 0x3c4040);
 
   const over = kit.wall([EAST, PORCH[0]], [EAST, PORCH[1]], 1, barn, all(upper), { foot: LOW });
-  boarded(over, 0, over.len, () => LOW, high(PORCH[0]), LARCH, { ...boards, seed: 61 });
+  boarded(over, 0, over.len, () => LOW, high(PORCH[0]), BARK, { ...boards, seed: 61 });
   const side = kit.wall([EAST, PORCH[1]], [EAST, 3.35], 1, barn, skin, { foot: BASE - 0.5 }), c = kit.wall([EAST, 3.35], [EAST, SOUTH], 1, flat, skin, { foot: BASE - 0.5 }), s = (t) => t - 3.35;
-  boarded(side, 0.01, side.len, () => DECK, (q) => Math.min(high(PORCH[1])(q), SOFFIT), LARCH, { ...boards, seed: 67 });
-  boarded(c, 0, c.len - 0.01, () => DECK, () => SOFFIT, LARCH, { ...boards, seed: 71 }, [around(s(4.21), 64.1, 65, 0.66)]);
-  opening(c, s(4.21), 64.1, 65, 0.66, { shutter: true, boards: true });
+  boarded(side, 0.01, side.len, () => DECK, (q) => Math.min(high(PORCH[1])(q), SOFFIT), BARK, { ...boards, seed: 67 });
+  boarded(c, 0, c.len - 0.01, () => DECK, () => SOFFIT, LARCH, { ...boards, seed: 71 }, [[s(4.21) - 0.47, s(4.21) + 0.47, 64.06, 65.14]]);
+  opening(c, s(4.21), 64.12, 65, 0.68, { boards: true, pane: 0x3a413f });
+  fixtureBox(c, "timber", s(4.21), 65.07, 0.035, 0.94, 0.13, 0.05, wood(TRIM, 3));
+  for (const k of [-1, 1]) fixtureBox(c, "timber", s(4.21) + k * 0.403, 64.56, 0.028, 0.125, 0.87, 0.036, wood(TRIM, k + 4));
+  fixtureBox(c, "timber", s(4.21), 64.09, 0.035, 0.94, 0.05, 0.06, wood(TRIM, 6));
   garage(c, s(6.62), BASE - 0.06, 62.05, 3.2);
-  beam("paint", point(EAST + 0.12, 3.14, SOFFIT), point(EAST + 0.12, 3.14, DECK - 0.1), 0.045, BROWN, true);
+  beam("paint", point(EAST + 0.12, 3.14, SOFFIT), point(EAST + 0.12, 3.14, DECK - 0.1), 0.045, GUTTER, true);
+
+  // Twin meter boxes at the corner, number of the house in black figures.
+  for (const k of [0, 1]) fixtureBox(a, "paint", v(-3.79 + 0.235 * k), 63.43, 0.14, 0.222, 0.6, 0.2, 0xd9d8cf);
+  const digit = (t, y, w, h) => fixtureBox(a, "paint", v(-3.74 + t), 64.58 + y, 0.055, w, h, 0.012, 0x26282a);
+  digit(0.05, 0, 0.018, 0.13);
+  for (const [t, y, w, h] of [[-0.018, 0, 0.018, 0.13], [-0.055, 0.056, 0.056, 0.018], [-0.055, 0, 0.056, 0.018], [-0.055, -0.056, 0.056, 0.018], [-0.074, -0.028, 0.018, 0.038]]) digit(t, y, w, h);
 
   // Porch: boards lying on its south side, render round the door at its back.
   const { batches } = getBuildingContext(), top = () => LOW, floor = { foot: DECK - 0.4 };
-  kit.wall([INNER, PORCH[1]], [EAST, PORCH[1]], 1, () => LOW + 0.05, all([99, "timber", LARCH, true]), floor);
-  kit.wall([INNER, PORCH[0]], [EAST, PORCH[0]], -1, () => LOW + 0.05, all([99, "timber", LARCH, true]), floor);
+  kit.wall([INNER, PORCH[1]], [EAST, PORCH[1]], 1, () => LOW + 0.05, all([99, "timber", BARK, true]), floor);
+  kit.wall([INNER, PORCH[0]], [EAST, PORCH[0]], -1, () => LOW + 0.05, all([99, "timber", BARK, true]), floor);
   const back = kit.wall([INNER, PORCH[0]], [INNER, PORCH[1]], 1, () => LOW + 0.05, all([99, "plaster", RENDER]), floor);
   polygonSurface(plan([[INNER, PORCH[0]], [EAST, PORCH[0]], [EAST, PORCH[1]], [INNER, PORCH[1]]]), batches.timber, LARCH, top, true);
-  castSlab(point, [[EAST + 0.35, PORCH[1]], [EAST + 0.35, PORCH[0]], [INNER, PORCH[0]], [INNER, PORCH[1]]], () => DECK, DECK - 0.4, 0xa9a59c, 1);
+  castSlab(point, [[EAST + 0.02, PORCH[1]], [EAST + 0.02, PORCH[0]], [INNER, PORCH[0]], [INNER, PORCH[1]]], () => DECK, DECK - 0.4, 0xa9a59c, 1);
   const door = 1.84 - PORCH[0], [low, head] = [DECK + 0.01, 64.98];
   setWindow(back, door, (low + head) / 2, 1.18, head - low, 0, 0.1, [() => {
     for (const x of [-0.56, 0.56]) fixtureBox(back, "timber", door + x, (low + head) / 2, 0.08, 0.06, head - low, 0.12, TRIM);
     fixtureBox(back, "timber", door, head - 0.03, 0.08, 1.06, 0.06, 0.12, TRIM);
-    // Leaf on the south side, dark pane beside its handle.
-    fixtureBox(back, "timber", door + 0.12, (low + head) / 2 - 0.03, 0.05, 0.82, head - low - 0.06, 0.05, wood(TRIM, 4));
-    fixtureBox(back, "glass", door - 0.41, (low + head) / 2 - 0.03, 0.04, 0.24, head - low - 0.06, 0.03, 0x4c585c);
-    beam("iron", back.at(door - 0.2, low + 0.95, 0.12), back.at(door - 0.2, low + 1.15, 0.12), 0.014, 0x8c8f8e, true);
+    // Leaf of lying boards, its narrow pane on the north side, long handle plate on the other.
+    const foot = low + 0.01, tall = head - 0.06 - foot, n = 13, pane = [door - 0.36, door - 0.17], glass = [foot + 0.16, foot + tall - 0.17];
+    for (let k = 0; k < n; k++) {
+      const [a, b] = [foot + (tall * k) / n, foot + (tall * (k + 1)) / n - 0.004];
+      const lay = (from, to, y0, y1) => y1 - y0 > 0.005 && fixtureBox(back, "timber", (from + to) / 2, (y0 + y1) / 2, 0.05, to - from, y1 - y0, 0.05, wood(PINE, k));
+      lay(pane[1], door + 0.53, a, b);
+      lay(door - 0.53, pane[0], a, b);
+      lay(...pane, a, Math.min(b, glass[0]));
+      lay(...pane, Math.max(a, glass[1]), b);
+    }
+    fixtureBox(back, "glass", (pane[0] + pane[1]) / 2, (glass[0] + glass[1]) / 2, 0.045, pane[1] - pane[0], glass[1] - glass[0], 0.03, 0xa9987a);
+    for (const x of pane) fixtureBox(back, "timber", x, (glass[0] + glass[1]) / 2, 0.075, 0.016, glass[1] - glass[0], 0.02, 0x4a3524);
+    fixtureBox(back, "iron", door + 0.44, low + 1.02, 0.079, 0.04, 0.26, 0.008, 0xb9b6ac);
+    fixtureBox(back, "iron", door + 0.38, low + 1.06, 0.115, 0.13, 0.02, 0.02, 0xb9b6ac);
   }, null]);
 }
 
@@ -214,9 +234,9 @@ function terrace() {
 
 function barnRoof() {
   const along = (x, z) => 0.913 * (x - 130.68) + 0.408 * (z - 15), across = (x, z) => 0.913 * (z - 15) - 0.408 * (x - 130.68), on = (x, z) => roof(across(x, z)), [N, S, W, E] = [-4.2, 3.4, 0.1, 14.65];
-  roofing([[plan([[W, N], [W, 0], [E, 0], [E, N]]), on, "tiles", TILES], [plan([[W, 0], [W, S], [E, S], [E, 0]]), on, "tiles", TILES]], ([x, , z]) => [along(x, z) / 1.6, across(x, z) / 1.6], { fascia: 0x9b9c97, timber: 0xb9824f, gutters: 0x8f918c, skip: (a, b) => across(...a) > 3 && across(...b) > 3 });
+  roofing([[plan([[W, N], [W, 0], [E, 0], [E, N]]), on, "tiles", TILES], [plan([[W, 0], [W, S], [E, S], [E, 0]]), on, "tiles", TILES]], ([x, , z]) => [along(x, z) / 1.6, across(x, z) / 1.6], { fascia: 0x4d575b, timber: 0xb9824f, gutters: 0x8f918c, skip: (a, b) => across(...a) > 3 && across(...b) > 3 });
   snowStops((u, v, y) => point(u, v, y), (v) => roof(v), 0, [W + 0.1, E - 0.1], [-3.75, -3.1, -2.4, -1.7, 1.7, 2.4, 3.05]);
-  for (const u of [W, E]) for (const v of [N, S]) plank("paint", point(u + (u > 5 ? 0.02 : -0.02), v, roof(v) - 0.05), point(u + (u > 5 ? 0.02 : -0.02), 0, roof(0) - 0.05), 0.03, 0.2, u > 5 ? 0x9b9f9f : 0x5d6467);
+  for (const u of [W, E]) for (const v of [N, S]) plank("paint", point(u + (u > 5 ? 0.02 : -0.02), v, roof(v) - 0.05), point(u + (u > 5 ? 0.02 : -0.02), 0, roof(0) - 0.05), 0.03, 0.2, 0x4d575b);
   for (let k = 0; k < 24; k++) { const t = (q) => point(mix(W, E, q / 24), 0, roof(0) + 0.025); beam("tiles", t(k), t(k + 1), 0.09, wood(0x4d504d, k), true); }
   // Purlins under both verges.
   for (const v of [-3.7, -1.85, 0, 1.75, 3.15]) {

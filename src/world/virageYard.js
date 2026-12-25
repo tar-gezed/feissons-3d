@@ -1,8 +1,9 @@
 /**
- * Yard of the larch chalet at the bend (BD TOPO 216583868): a gravel court level with the garage, held by a white
- * stone wall above the concrete drive that goes down to the lower floor. The LiDAR melts the wall into a mound of
+ * Yard of the larch chalet at the bend (BD TOPO 216583868): an asphalt court level with the garage, held by a rubble
+ * wall above the concrete drive that goes down to the lower floor. The LiDAR melts the wall into a mound of
  * gravel. Plan from the PCRS orthophoto (5 cm, at the level of the ground), levels from the LiDAR away from the wall
- * and from the panoramas 74tMXR, cW2s4R and OA9K5Q (Oct. 2024).
+ * and from the panoramas 74tMXR, cW2s4R and OA9K5Q (Oct. 2024);
+ * asphalt, steel guard and pots from two photographs of December 2026.
  */
 /** Frame of the house: u along the road towards the court, v down to the meadow. */
 export const virageAt = (u, v) => [130.68 + 0.913 * u - 0.408 * v, 15 + 0.408 * u + 0.913 * v];
@@ -12,7 +13,7 @@ export const WALL_TOP = 63.36;
 export const WALL_WIDTH = 0.42;
 /** Outer face of the wall, from the corner of the house to the pier by the road, and the drive at its foot. */
 export const WALL_FACE = [
-  [142.16, 24.73, 59.71], [146, 26.0, 60.02], [150, 26.75, 60.55], [154.5, 28.35, 61.2], [157, 28.35, 61.6], [159.4, 27.75, 62.05], [161.1, 24.5, 62.85],
+  [142.16, 24.73, 59.71], [146, 26.0, 60.02], [150, 26.75, 60.55], [154.5, 28.35, 61.2], [157, 28.35, 61.6], [158.85, 27.95, 61.94], [159.28, 27.74, 62.04], [159.55, 27.36, 62.14], [161.1, 24.5, 62.85],
 ];
 
 /** The line moved sideways by `d` (positive: towards the drive), at its own levels or at one. */
@@ -34,7 +35,7 @@ export const TERRACE_EDGE = [[13.95, 13.3, 59.84], [11.3, 13.85, 59.86], [9, 14.
 const area = (points) => points.map(([u, v]) => virageAt(u, v));
 export const virageYardPatches = [["virageYard", [120, 6, 147, 36], 0.2]];
 export const virageYardEdits = [
-  // Gravel court, then its strip against the wall.
+  // Court, then its strip against the wall.
   { width: 3.4, feather: 1.0, points: besideWall(-2.6, COURT) },
   { width: 1.5, feather: 0.4, points: [[145.9, 17.6, 63.02], [143.6, 22.7, 63.0]] },
   { width: 1.6, feather: 0.14, points: besideWall(-1.26, COURT) },
@@ -44,7 +45,7 @@ export const virageYardEdits = [
   { width: 3.4, feather: 0.9, points: [[140.8, 30.4, 59.6], [142.8, 27.6, 59.7], [145.6, 28.3, 59.98], [149.6, 29.3, 60.55], [153.6, 30.6, 61.1], [157.2, 30.6, 61.6], [160.6, 29.4, 62.1], [162.9, 25.4, 62.85]] },
   { width: 1.6, feather: 0.08, points: [[139.6, 24.4, 59.7], ...besideWall(0.62)] },
   // Under the slab of the porch.
-  { area: area([[12, 0.8], [14.05, 0.8], [14.05, 2.85], [12, 2.85]]), feather: 0.15, level: () => 62.92 },
+  { area: area([[12, 0.8], [13.6, 0.8], [13.6, 2.85], [12, 2.85]]), feather: 0.15, level: () => 62.92 },
   // Terrace under the house, level up to its cast edge; the bank of the meadow starts under it.
   { area: area([[-1.9, 9.4], [3, 8.4], [5, 14.6], [1.2, 15.2], [-1.6, 14.2]]), feather: 1.3, level: () => 59.72 },
   { area: area([[-1, 7.6], [14.4, 7.6], [14.5, 13.1], [11.3, 13.8], [9, 14.8], [5.6, 14.9], [3.4, 15.2], [2, 15.4], [0.4, 15], [-1, 12]]), feather: 0.25, level: () => 59.7 },

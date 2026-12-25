@@ -440,3 +440,47 @@ export function stoneSlabs([a, b, c, d], shade, { gauge = 0.16, thick = 0.035, s
     }
   }
 }
+
+/**
+ * Facing of squared rubble, as masons lay it: stones of every size fitted together in a skin without overlap, a little proud of their mortar. The face is
+ * `length` long, from `low(s)` to `high`; `place(s, y, out)` gives the point at the distance s along it, `out` in front of the mortar. `module`: smallest stone.
+ */
+export function squaredRubble({ length, low, high, place, tones, mortar, module = [0.14, 0.11], joint = 0.02, proud = 0.022, material = "rock", seed = 1 }) {
+  const { batches } = getBuildingContext(), batch = batches[material] ?? batches.plaster, random = seedRandom(7300 + seed * 31), grout = color(mortar);
+  const columns = Math.max(1, Math.round(length / module[0])), wide = length / columns, depths = Array.from({ length: columns + 1 }, (_, k) => low(k * wide)), rows = Math.ceil((high - Math.min(...depths)) / module[1]);
+  // Nodes shared by the stones round them: the skin has no gap, the joints wander.
+  const nodes = Array.from({ length: (columns + 1) * (rows + 1) }, (_, n) => {
+    const c = n % (columns + 1), r = Math.floor(n / (columns + 1)), dx = (random() - 0.5) * 0.36, dy = (random() - 0.5) * 0.4;
+    return [(c + (c && c < columns ? dx : 0)) * wide, high - (r + (r ? dy : 0)) * module[1]];
+  }), node = (c, r) => nodes[r * (columns + 1) + c], taken = new Uint8Array(columns * rows), free = (c, r) => c < columns && r < rows && !taken[r * columns + c];
+  const buried = (c, r) => high - r * module[1] < Math.min(depths[c], depths[c + 1]);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
+    if (!free(c, r) || buried(c, r)) continue;
+    const pick = random(), most = pick < 0.12 ? [5, 4] : pick < 0.5 ? [4, 2] : pick < 0.8 ? [3, 1] : [2, 2], want = [1 + Math.ceil(random() * (most[0] - 1)), 1 + Math.floor(random() * most[1])];
+    let w = 1, h = 1;
+    while (w < want[0] && free(c + w, r)) w++;
+    while (h < want[1] && r + h < rows) h++;
+    for (let i = 0; i < h; i++) for (let k = 0; k < w; k++) taken[(r + i) * columns + c + k] = 1;
+    const edge = [];
+    for (let k = 0; k < w; k++) edge.push([c + k, r, 0, -1, !k]);
+    for (let k = 0; k < h; k++) edge.push([c + w, r + k, -1, 0, !k]);
+    for (let k = w; k > 0; k--) edge.push([c + k, r + h, 0, 1, k === w]);
+    for (let k = h; k > 0; k--) edge.push([c, r + k, 1, 0, k === h]);
+    const outer = edge.map(([i, j]) => node(i, j)), centre = [0, 1].map((a) => outer.reduce((sum, p) => sum + p[a], 0) / outer.length), half = joint / 2;
+    // Corners knocked off, sides set back by half a joint.
+    const inner = edge.map(([, , nx, ny, corner], k) => {
+      const [x, y] = outer[k];
+      if (!corner) return [x + nx * half, y + ny * half];
+      const d = [centre[0] - x, centre[1] - y], l = Math.hypot(...d), cut = half * 1.5 + 0.022 * random();
+      return [x + Math.sign(d[0]) * half + (d[0] / l) * cut * 0.5, y + Math.sign(d[1]) * half + (d[1] / l) * cut * 0.5];
+    });
+    const tone = color(tones[Math.floor(random() * tones.length)]).multiplyScalar(0.86 + 0.28 * random()), turn = random() * 6, [cs, sn] = [Math.cos(turn), Math.sin(turn)], front = proud * (0.6 + 0.8 * random());
+    const uv = ([x, y]) => [(x * cs - y * sn) * 0.44 + turn, (x * sn + y * cs) * 0.44], face = (a, b, d, shade) => batch.tri(place(...a), place(...b), place(...d), shade, [a, b, d].map(uv));
+    for (let k = 0; k < outer.length; k++) {
+      const n = (k + 1) % outer.length, [a, b, p, q] = [[...outer[k], 0], [...outer[n], 0], [...inner[k], front], [...inner[n], front]];
+      face(a, q, b, grout);
+      face(a, p, q, grout);
+      face([...centre, front * 1.35], q, p, tone);
+    }
+  }
+}
