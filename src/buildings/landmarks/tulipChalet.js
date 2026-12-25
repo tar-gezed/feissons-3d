@@ -6,16 +6,15 @@ import * as T from "three";
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { GARDEN, tulipAt, YARD } from "../../world/tulipChalet.js";
+import { flatSheet, leaves, lined, mirrored, pierced, sawnShape, scallops, swanEnd, teeth } from "../chaletJoinery.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
-import { beam, box, fixtureBox, object, openGlazing, paneWindow, plank, profile, sawnBoard, segment, setWindow } from "../primitives.js";
-import { getBuildingContext } from "../context.js";
-import { skyward, snowStops } from "../roofFittings.js";
+import { beam, box, fixtureBox, object, openGlazing, paneWindow, plank, profile, sawnBoard, setWindow } from "../primitives.js";
+import { snowStops } from "../roofFittings.js";
 import { boulder, crazyPaving } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { boarded, hole, wood } from "./bendFarm.js";
-import { reshape } from "./heartChalet.js";
 
 const RENDER = 0xeee1c9, STEEL = 0x545b60, CAP = 0x60655f, GUTTER = 0x6f7676, PIPE = 0xb9bdbc, BACKING = 0x2e1c14, FLOOR = 0x938b7d;
 const BOARDS = color(0xb67238).multiplyScalar(1.8), INNER = color(0x9c5c32).multiplyScalar(1.65), GUARD = color(0x7c5a3c).multiplyScalar(1.3), RAIL = color(0x8b7a66).multiplyScalar(1.2);
@@ -33,8 +32,6 @@ const white = [99, "plaster", RENDER], backing = [99, "paint", BACKING];
 const soil = (u, v) => ground(...tulipAt(u, v));
 const put = (material, u, v, y, su, sy, sv, shade) => { const [x, z] = tulipAt(u, v); box(material, x, y, z, su, sy, sv, YAW, shade); };
 
-const shape = (ring) => new T.Shape(ring.map((p) => new T.Vector2(...p)));
-const mirrored = (half) => [...half, ...half.map(([y, x]) => [y, -x]).reverse()].map(([y, x]) => [x, y]);
 /** Pieces of the guards, 1 by 1: slat with two notches on each side, wavy post, panel with its three tulips. */
 function pieces() {
   const slat = [[0.5, 0.485], [0.42, 0.485], [0.36, 0.41], [0.3, 0.24], [0.24, 0.2], [0.17, 0.3], [0.08, 0.43], [0, 0.485], [-0.16, 0.485], [-0.21, 0.39], [-0.26, 0.26], [-0.31, 0.25], [-0.37, 0.38], [-0.42, 0.485], [-0.5, 0.485]];
@@ -46,19 +43,9 @@ function pieces() {
     [[0.02, -0.115], [0.075, -0.05], [0.12, -0.015], [0.165, 0.005], [0.135, -0.045], [0.09, -0.09]],
     [[0.03, -0.185], [0.03, -0.155], [0.15, -0.14], [0.25, -0.095], [0.3, -0.02], [0.335, -0.005], [0.325, -0.085], [0.27, -0.155], [0.16, -0.19]],
   ];
-  const panel = shape([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]);
+  const panel = sawnShape([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]);
   for (const ring of [flower(0, 0.19, 1.05, 0), [[0, 0.115], [0.013, -0.03], [0, -0.15], [-0.013, -0.03]], ...side, ...side.map(flip)]) panel.holes.push(new T.Path(ring.map(([x, y]) => new T.Vector2(x / 1.14, y / 0.76))));
-  const teeth = Array.from({ length: 5 }, (_, k) => k).flatMap((k) => [[-0.5 + k / 5, -0.2], [-0.5 + (k + 0.2) / 5, -0.4], [-0.5 + (k + 0.5) / 5, -0.5], [-0.5 + (k + 0.8) / 5, -0.4]]);
-  return { slat: sawnBoard(shape(mirrored(slat))), post: sawnBoard(shape(mirrored(post))), panel: sawnBoard(panel), teeth: sawnBoard(shape([[-0.5, 0.5], ...teeth, [0.5, -0.2], [0.5, 0.5]])) };
-}
-
-/** Scalloped board from `a` to `b`, both on its upper edge. */
-function scallops(cut, a, b, high, shade) {
-  const run = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(run / 0.6)), yaw = -Math.atan2(b[2] - a[2], b[0] - a[0]), slope = (b[1] - a[1]) / run;
-  for (let k = 0; k < n; k++) {
-    const [x, y, z] = [0, 1, 2].map((i) => mix(a[i], b[i], (k + 0.5) / n));
-    reshape(() => object(cut.teeth, "timber", x, y - high / 2, z, run / n, high, 0.024, yaw, wood(shade, k)), ({ p }, i) => { p[3 * i + 1] += slope * ((p[3 * i] - x) * Math.cos(yaw) - (p[3 * i + 2] - z) * Math.sin(yaw)); });
-  }
+  return { slat: sawnBoard(sawnShape(mirrored(slat))), post: sawnBoard(sawnShape(mirrored(post))), panel: sawnBoard(panel), teeth: teeth() };
 }
 
 /**
@@ -82,50 +69,9 @@ function guard(cut, e, floor, bays, { ends = [true, true], skirt = true } = {}) 
     }
     if (skirt) fixtureBox(e, "timber", c, floor + 0.04, -0.008, w, 0.15, 0.036, wood(GUARD, k + 3));
   }
-  if (skirt) scallops(cut, e.at(from, floor - 0.02, 0.018), e.at(to, floor - 0.02, 0.018), 0.09, wood(GUARD, 2));
+  if (skirt) scallops(cut.teeth, e.at(from, floor - 0.02, 0.018), e.at(to, floor - 0.02, 0.018), 0.09, wood(GUARD, 2));
   const posts = [...(ends[0] ? [from] : []), ...bays.slice(1).map(([a]) => a), ...(ends[1] ? [to] : [])];
   for (const [k, u] of posts.entries()) put(cut.post, u, floor + 0.5, 0.012, 0.115, 1.15, 0.075, wood(GUARD, k * 2).multiplyScalar(0.82));
-}
-
-/** Folding shutters, Z brace on each leaf; `low`: top of the first leaf, cut under the slope of the roof. */
-function leaves(e, a, b, foot, top, shade, { off = 0, sides = [-1, 1], brace = 1, low = top } = {}) {
-  const leaf = (b - a) / 2, full = top;
-  for (const s of sides) {
-    const c = (s < 0 ? a : b) + s * (0.03 + leaf / 2);
-    top = s < 0 ? low : full;
-    const h = (top - foot) / brace;
-    closedShutters(e, c, (foot + top) / 2, leaf, top - foot, shade, { leaves: 1, off });
-    for (let k = 0; k < brace; k++) beam("timber", e.at(c + s * (leaf / 2 - 0.07), foot + h * (k + 0.21), 0.088 + off), e.at(c - s * (leaf / 2 - 0.07), foot + h * (k + 0.79), 0.088 + off), 0.07, shade, false, 0.028);
-  }
-}
-
-/**
- * Openings lined with boards, their window at the back of the wall. `list`: [from, to, foot, head] in metres along the wall; `stack(u)`: bands of the wall
- * beside them. Gives the bands to kit.wall; `lined` draws the reveals and the windows.
- */
-function pierced(list, ends, stack) {
-  const cuts = [...new Set([...ends, ...list.flatMap(([a, b]) => [a, b])])].sort((a, b) => a - b);
-  return cuts.map((end, k) => {
-    const mid = ((k ? cuts[k - 1] : 0) + end) / 2, skin = stack(mid), bands = [];
-    let from = 0;
-    for (const [, , foot, head] of list.filter(([a, b]) => mid > a && mid < b).sort((p, q) => p[2] - q[2])) {
-      bands.push(...skin.filter(([level]) => level > from && level < foot), [foot, ...skin.find(([level]) => level >= foot).slice(1)], [head, null]);
-      from = head;
-    }
-    return [end, [...bands, ...skin.filter(([level]) => level > from)]];
-  });
-}
-function lined(e, [a, b, foot, head], shade, { deep = 0.24, door = false, out = 0.03 } = {}) {
-  const at = (u, d) => e.at(u, 0, d), local = houseKit((u, d) => { const [x, , z] = at(u, d); return [x, z]; }), lid = () => head + 0.05, skin = all([99, "timber", shade]), foot2 = { foot };
-  const back = segment([at(a, -deep)[0], at(a, -deep)[2]], [at(b, -deep)[0], at(b, -deep)[2]], 1), away = back.normal[0] * e.normal[0] + back.normal[1] * e.normal[1] > 0 ? 1 : -1;
-  const inner = local.wall([a, -deep], [b, -deep], away, lid, skin, foot2);
-  openGlazing(inner, (b - a) / 2, (foot + head) / 2 + (door ? -0.02 : 0), b - a - 0.13, head - foot - (door ? 0.08 : 0.13), OAK, door);
-  for (const [u, toward] of [[a, 1], [b, -1]]) {
-    const side = segment([at(u, -deep)[0], at(u, -deep)[2]], [at(u, out)[0], at(u, out)[2]], 1), turn = Math.sign((side.normal[0] * e.along[0] + side.normal[1] * e.along[1]) * toward);
-    local.wall([u, -deep], [u, out], turn, lid, skin, foot2);
-  }
-  plank("timber", e.at(a, head + 0.012, (out - deep) / 2), e.at(b, head + 0.012, (out - deep) / 2), deep + out, 0.024, shade);
-  if (!door) plank("timber", e.at(a, foot - 0.012, (out - deep) / 2), e.at(b, foot - 0.012, (out - deep) / 2), deep + out + 0.03, 0.024, shade);
 }
 
 /** Sectional door at the back of its reveal: four boards with their panels, row of panes above. */
@@ -290,14 +236,14 @@ function roofs(cut) {
   // Verges: folded cap and a board sawn in small scallops.
   const verge = (g, v, a, b, out) => {
     plank("paint", point(a, v + 0.025 * out, g(a) + 0.005), point(b, v + 0.025 * out, g(b) + 0.005), 0.07, 0.13, CAP);
-    scallops(cut, point(a, v + 0.012 * out, g(a) - 0.06), point(b, v + 0.012 * out, g(b) - 0.06), 0.21, EDGE);
+    scallops(cut.teeth, point(a, v + 0.012 * out, g(a) - 0.06), point(b, v + 0.012 * out, g(b) - 0.06), 0.21, EDGE);
   };
   for (const [v, out] of [[n, -1], [s, 1]]) { verge(roof, v, w, RIDGE, out); verge(roof, v, RIDGE, e, out); }
   verge(low, 7.68, -3.75, W - 0.02, 1); verge(low, -0.75, -3.75, W - 0.02, -1);
   for (const q of [-1, 1]) plank("tiles", point(RIDGE + 0.085 * q, n, roof(RIDGE) - 0.012), point(RIDGE + 0.085 * q, s, roof(RIDGE) - 0.012), 0.19, 0.012, 0x5b6267);
 
   // Purlins, their ends rounded off under the verge.
-  const swan = sawnBoard(shape([[-0.5, 0.5], [0.5, 0.5], [0.44, 0.1], [0.2, -0.3], [-0.12, -0.5], [-0.5, -0.5]]));
+  const swan = swanEnd();
   for (const [k, u] of [0.94, 2.6, 4.14, RIDGE, 7.27, 8.84, 10.32, 11.77, 13.2].entries()) for (const [a, b] of [[S - 0.1, s - 0.36], [N + 0.1, n + 0.36]]) {
     const y = roof(u) - 0.3, out = Math.sign(b - a), [x, z] = tulipAt(u, b + 0.13 * out);
     beam("timber", point(u, u > LU && out > 0 ? LV : a, y), point(u, b, y), 0.17, wood(BEAM, k), false, 0.24);
@@ -349,20 +295,13 @@ function collectors() {
   // Collectors: a pane over fine tubes, in an aluminium frame.
   const at = (u, t, lift = 0) => point(u, mix(8.32, 7.06, t) - 0.56 * lift, mix(45.36, 46.22, t) + 0.83 * lift), frame = 0x747979;
   for (const [a, b] of [[14.5, 16.34], [16.38, 18.22]]) {
-    sheet4([at(a, 0), at(b, 0), at(b, 1), at(a, 1)], 0x8f9595);
-    sheet4([at(a, 0, 0.085), at(b, 0, 0.085), at(b, 1, 0.085), at(a, 1, 0.085)], 0x10162c);
+    flatSheet([at(a, 0), at(b, 0), at(b, 1), at(a, 1)], 0x8f9595);
+    flatSheet([at(a, 0, 0.085), at(b, 0, 0.085), at(b, 1, 0.085), at(a, 1, 0.085)], 0x10162c);
     for (const [p, q] of [[[a, 0], [b, 0]], [[b, 0], [b, 1]], [[b, 1], [a, 1]], [[a, 1], [a, 0]]]) beam("paint", at(...p, 0.045), at(...q, 0.045), 0.055, frame, false, 0.1);
     for (let k = 1; k < 11; k++) beam("paint", at(a + 0.05, k / 11, 0.087), at(b - 0.05, k / 11, 0.087), 0.0035, 0x4c5880, true);
   }
   for (const u of [14.9, 16.36, 17.9]) { beam("iron", at(u, 0.04, -0.03), point(u, 7.3, 45.3), 0.022, 0xb4b8b8, true); beam("iron", at(u, 0.03, -0.03), at(u, 0.98, -0.03), 0.024, 0xb4b8b8, true); }
   beam("iron", at(14.42, 0.02, -0.03), at(18.3, 0.02, -0.03), 0.026, 0xc6cacb, true);
-}
-
-/** Flat sheet between four corners. */
-function sheet4(corners, shade) {
-  const { paint } = getBuildingContext().batches, [a, b, c, d] = skyward(corners), tone = color(shade), uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  paint.tri(a, b, c, tone, [uv[0], uv[1], uv[2]]);
-  paint.tri(a, c, d, tone, [uv[0], uv[2], uv[3]]);
 }
 
 /** Garden: flagstones to the gate, firewood, table, ring of the apple tree, hearth, letter box and bench of the yard. */

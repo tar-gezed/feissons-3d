@@ -41,10 +41,10 @@ export function boarded(e, from, to, low, high, shade, options, holes = []) {
   for (let k = 1; k < cuts.length; k++) {
     const [a, b] = [cuts[k - 1], cuts[k]];
     if (b - a < 0.03) continue;
-    const hole = holes.find(([p, q]) => (a + b) / 2 > p && (a + b) / 2 < q);
-    if (!hole) { put(a, b, low, high, k * 7); continue; }
-    put(a, b, low, () => hole[2], k * 7);
-    put(a, b, () => hole[3], high, k * 7);
+    // Openings one above the other share their boards; an opening whose head is Infinity goes up to the roof.
+    let from = low;
+    for (const [, , foot, head] of holes.filter(([p, q]) => (a + b) / 2 > p && (a + b) / 2 < q).sort((p, q) => p[2] - q[2])) { put(a, b, from, () => foot, k * 7); from = head === Infinity ? null : () => head; }
+    if (from) put(a, b, from, high, k * 7);
   }
 }
 /** Outline for `boarded` of a window drawn by openGlazing. */
