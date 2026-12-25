@@ -39,6 +39,8 @@ const PC_HIGH = {
   grassBlades: { radius: 90, density: 620, full: 5, height: 0.3 },
   // Fallen leaves around the cupule stone (foliage/leafLitter.js).
   leafLitter: 110000,
+  // Broken stone above the boulder wall of the south road (world/scree.js).
+  scree: 26000,
   // Tiling ground and wall layers, carved mountain relief (scripts/bake_relief.py).
   groundLayers: true,
   // Path-traced trees (foliage/bakedTrees.js): full mesh up to `near` metres, light mesh up to `light`, the lightest one
@@ -92,6 +94,7 @@ export const qualityProfiles = {
     skyDetail: "high",
     grassBlades: { radius: 45, density: 380, full: 3.5, height: 0.28 },
     leafLitter: 60000,
+    scree: 14000,
     bakedTrees: { near: 35, light: 85, mid: 130, forestStep: 14 },
     flowers: { near: 3.5, mid: 14 },
     groundLayers: true,

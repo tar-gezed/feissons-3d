@@ -45,6 +45,7 @@ import { addTerrain, addRoadsideTerrainStage2, loadGroundSky } from "./world/ter
 import { coverWithLeaves } from "./foliage/leafCover.js";
 import { createGrass } from "./foliage/grass.js";
 import { createFlowers, flowerWarmup, loadFlowers } from "./foliage/flowers.js";
+import { createScree } from "./world/scree.js";
 import { createLeafLitter } from "./foliage/leafLitter.js";
 import { takePlants } from "./buildings/planting.js";
 import { sunBakePages } from "./world/sunBake.js";
@@ -406,7 +407,7 @@ async function init() {
       loadOrientationTable({ quality, anisotropy }),
       treeSystem.ensureFoliageAssets(),
     ]);
-    foliage.add(litter);
+    foliage.add(litter, createScree({ ground, quality }));
     architecture.add(stone.group);
     const batches = createArchitectureState(mats, architecture);
     addHouseMaterials({ mats, batches, architecture, Batch, renderer });

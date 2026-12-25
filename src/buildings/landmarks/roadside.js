@@ -2,18 +2,19 @@ import { addVirageBasin } from "./virageBasin.js";
 import { addRoadFountain } from "./roadFountain.js";
 import { addFountainCorner } from "./fountainCorner.js";
 import { addCouventKerb } from "./couventKerb.js";
+import { addSouthRoad } from "./southRoad.js";
 import { addChurchYard } from "./churchYard.js";
 import { addStreetIron } from "./streetIron.js";
 import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
 import { YARD_WALL } from "../../world/hayBarn.js";
 import { LANE_WALL } from "../../world/lowerLane.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
-import { clamp, color, mix, seedRandom } from "../../core/utils.js";
+import { clamp, color, mix } from "../../core/utils.js";
 import { beam, benchAt, box, facadePanel, fixtureBox, segment, topTri } from "../primitives.js";
 import { flowerBed } from "../flowerBeds.js";
 import { logPile } from "../logPile.js";
 import { signBoard } from "../signBoards.js";
-import { copingStones, rock, rubbleWall } from "../stonework.js";
+import { rock, rubbleWall } from "../stonework.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 import { addCellarRuin } from "./cellarRuin.js";
 import { addChapels } from "./chapels.js";
@@ -32,16 +33,7 @@ export function addMainRoadEdges(ctx = null) {
   // Local Lambert-93 coordinates of the road-facing edge. Keep the full
   // structure behind that edge and leave gaps at access roads and trails.
   const runs=[
-    {style:"concrete",height:.23,depth:.36,side:1,
-     line:[[86.2,366],[92.8,373],[97.4,381],[100.9,389],[102.9,398],
-           [104.9,410],[107.1,421],[110.9,433],[115.7,446]]},
-    {style:"riprap",height:1.18,depth:.75,side:-1,
-     line:[[92.0,361.0],[97.0,366.5],[102.0,372.8],[104.8,378.5],[106.2,382.2]]},
-    {style:"riprap",height:.88,depth:.72,side:-1,
-     line:[[110.2,399.7],[111.2,405],[112.2,410],[113.8,415.2]]},
-    {style:"mountain",height:.68,depth:.46,side:-1,
-     line:[[-30.7,275.9],[-29.0,280.2],[-27.1,284.0],[-26.8,285.4],[-24.4,292.1],[-23.2,296.0]]},
-    {style:"stone",height:1.12,depth:.40,side:1,flat:true,shade:[0x93928e,0x9a988f],
+    {height:1.12,depth:.40,side:1,shade:[0x93928e,0x9a988f],
      line:[[-120.6,246.75],[-122.0,245.1],[-125.0,241.6],[-128.1,238.2],[-130.2,235.4]]},
     {rail:"wood",height:.68,side:-1,
      line:[[-123.6,253.2],[-125.5,250.5],[-128.9,246.5],[-132.5,242.4],[-134.5,240.3]]},
@@ -50,16 +42,10 @@ export function addMainRoadEdges(ctx = null) {
     {rail:"wood",height:.58,side:-1,
      line:[[-153.9,-76.6],[-150.9,-75.2],[-148.1,-73.1],[-145.2,-70.3],[-142.7,-67.5]]}
   ];
-  const palette={
-    concrete:["aged",0xaeada6,0xb6b5ad],
-    stone:["stone",0xa9a391,0xb0a793], mountain:["stone",0x9d9d91,0x97968b],
-    riprap:["stone",0xc2c1b7,0xb0ada0]
-  };
   const railStyle={
     wood:["timber",0x96836b,.13,2.35], steel:["zinc",0x929b9d,.22,2.05],
     garden:["iron",0x51534e,.043,1.65], wire:["iron",0x727c64,.018,2.1]
   };
-  const random=seedRandom(98601);
   // Two transverse drains at the thresholds visible in the Salette panoramas.
   const drains=[DRAINS.saletteSouth,DRAINS.saletteNorth];
   for(const [start,end] of drains){
@@ -80,8 +66,8 @@ export function addMainRoadEdges(ctx = null) {
     }
   }
   for(const run of runs){
-    const {line,style,height,depth=.1,side=1,rail,flat,shade:tones}=run;
-    const material=tones?["stone",...tones]:palette[style];
+    const {line,height,depth=.1,side=1,rail,shade:tones}=run;
+    const material=tones&&["stone",...tones];
     const railInfo=railStyle[rail];
     for(let i=1;i<line.length;i++){
       const e=segment(line[i-1],line[i],side);
@@ -90,30 +76,12 @@ export function addMainRoadEdges(ctx = null) {
         return ground(x,z);
       };
       const wallTop=(u)=>foot(u)+height;
-      const batter=style==="mountain"?.18:0;
-      if(style==="riprap"){
-        const columns=Math.max(2,Math.ceil(e.len/.55));
-        for(let course=0;course<4;course++){
-          for(let j=0;j<columns;j++){
-            if(course>1&&random()<.23)continue;
-            const stagger=course%2?.18:0;
-            const u=(j+mix(.22,.65,random())+stagger)*e.len/columns;
-            const size=mix(.63,1.26,random());
-            const [x,,z]=e.at(u,0,-.45-course*.22-mix(0,.18,random()));
-            const bank=ground(x,z);
-            const heightOffset=height*mix(-.13,.025,random());
-            const y=Math.min(bank+heightOffset,foot(u)+height*(.08+course*.23));
-            const shade=color(material[1]).multiplyScalar(mix(.82,1.17,random()));
-            rock(x,y,z,.38*size,height*.22*size,.35*size,
-              e.yaw+mix(-.85,.85,random()),shade);
-          }
-        }
-      }else if(material){
+      if(material){
         const [mat,wall,cap]=material,shade=color(wall); // one tone: each piece with its own drew a grid on the wall
         const n=Math.ceil(e.len/.68);
         for(let j=0;j<n;j++){
           const a=j*e.len/n,b=(j+1)*e.len/n,ya=wallTop(a),yb=wallTop(b);
-          const p=e.at(a,ya,-batter),q=e.at(b,yb,-batter),r=e.at(b,yb,-depth),s=e.at(a,ya,-depth);
+          const p=e.at(a,ya),q=e.at(b,yb),r=e.at(b,yb,-depth),s=e.at(a,ya,-depth);
           const lowA=e.at(a,ya-height-.30),lowB=e.at(b,yb-height-.30);
           const wallUV=[[a*.52,lowA[1]*.58],[b*.52,lowB[1]*.58],[b*.52,yb*.58],[a*.52,ya*.58]];
           if(side===1)batches[mat].quad(lowB,lowA,p,q,shade,[wallUV[1],wallUV[0],wallUV[3],wallUV[2]]);
@@ -134,8 +102,6 @@ export function addMainRoadEdges(ctx = null) {
           topTri(batches.aged,p,r,s,color(cap),[uv[0],uv[2],uv[3]]);
         }
       }
-      // Dry-stone walls end on uneven flat stones, never on a straight edge.
-      if((style==="stone"&&!flat)||style==="mountain")copingStones(e,-.04,e.len+.04,wallTop,-depth*.5-batter*.5,depth+batter*.6,0xaca698,9860+i*7+Math.round(Math.abs(line[0][0])));
       if(!railInfo)continue;
       const [mat,shade,width,spacing]=railInfo;
       const base=(u)=>foot(u)+(material?height:0);
@@ -177,6 +143,7 @@ export function addRoadsideWalls(ctx = null) {
   const { batches, ground, terrainGrids } = ctx ? bindBuildings(ctx) : getBuildingContext();
   addCellarRuin(ctx);
   addCouventKerb();
+  addSouthRoad();
   addFountainCorner();
   // Cross-drain at the north end of the old Villard street.
   const drain=segment(...DRAINS.villardStreet,1);

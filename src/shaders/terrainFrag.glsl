@@ -51,8 +51,11 @@ if(toneEdge>0.){
   fieldTone=mix(fieldTone,textureGrad(uMeadowTone,fieldUV,dx/fieldSize,dy/fieldSize).rg,toneEdge);
 }
 // Dryness: slow tones, the sun's side of the slopes, the photographed tone of the village meadows.
-float sunny=dot(inverseTransformDirection(normalize(vNormal),viewMatrix),uSun);
+vec3 lie=inverseTransformDirection(normalize(vNormal),viewMatrix);
+float sunny=dot(lie,uSun);
 float dryness=wide*.50+patches*.34+(sunny-.6)*.35+.01;
+// Banks too steep for the mower, facing the sun: tall straw-coloured grass, greener at their foot (PiPo3R, vsMMVd, WWUuCk).
+float bank=smoothstep(.965,.86,lie.y)*smoothstep(.45,.75,sunny)*(1.-toneEdge);
 float lush=0.;
 #ifdef GROUND_LAYERS
 if(grassCover>0.){
@@ -68,6 +71,7 @@ dryness+=(tones2.b-.5)*.16;
 dryness+=((parcel-.5)*.80+(tufts.g-.5)*.45)*grassCover;
 #endif
 dryness=mix(dryness,.18+fieldTone.g*.72+(patches-.5)*.30,toneEdge*.7);
+dryness=mix(dryness,clamp(dryness+.06,.44,.58),bank);
 vec3 grass=meadowColor(dryness,lush);
 grass*=1.+(fieldTone.r-.5)*.55*toneEdge;
 #ifdef GROUND_LAYERS
@@ -103,10 +107,10 @@ vec2 swardSlope=vec2(0.);
   float near=1.-smoothstep(40.,260.,distance(cameraPosition,vWorld));
   if(near>0.){
     vec2 clump=swardClump(xz);
-    grass*=mix(vec3(1.),vec3(.70,.83,.49),near);
+    grass*=mix(vec3(1.),mix(vec3(.70,.83,.49),vec3(.84,.82,.72),bank),near);
     // Close by, the green foot of the blades hides most of the thatch.
     float foot=1.-smoothstep(12.,70.,distance(cameraPosition,vWorld));
-    grass=mix(grass,mix(vec3(.066,.112,.024),vec3(.165,.160,.066),smoothstep(.40,.95,clump.y))*(.45+1.1*s0.r),foot*.70);
+    grass=mix(grass,mix(vec3(.066,.112,.024),vec3(.165,.160,.066),smoothstep(.40,.95,clump.y))*(.45+1.1*s0.r),foot*(.70-.45*bank));
     grass*=mix(vec3(1.),mix(.66,1.14,clump.x)*mix(vec3(.88,1.04,.84),vec3(1.10,1.,1.02),clump.y),near);
   }
 #endif
@@ -195,13 +199,12 @@ float roadCover=dot(weights,vec4(1.))+tilled;
 // Soft dusty edges track the footprint; there is no second road mesh to flicker against it.
 float margin=4.*roadCover*(1.-roadCover);
 vec3 roadWear=roadWearAt(xz,dx,dy);
-// Road materials, worn verges and the aggregate bank only contribute where they have
+// Road materials and worn verges only contribute where they have
 // weight; elsewhere they are multiplied by exactly zero, so their noise and colours are
 // skipped. The grain lookup stays unconditional to keep its implicit mip selection.
 bool roads=roadCover>0.,verges=roadWear.b>0.;
-bool screeArea=xz.x>89. && xz.x<119. && xz.y>360. && xz.y<416.;
 float wear=0.;
-if(roads||verges||screeArea)wear=n2(xz*1.15);
+if(roads||verges)wear=n2(xz*1.15);
 // One mipmapped sample gives each surface a different grain at the same metre scale.
 vec4 grains=groundGrains(xz,wide,patches);
 // Lawn between the church and the presbytery: short, half burnt by the summer, bald in places.
@@ -214,21 +217,6 @@ vec2 stoneSlope=vec2(0.);
 #endif
 vec3 verge=roadVerge(wear,grains.b);
 if(verges)surface=mix(surface,verge,roadWear.b*.69);
-// Exposed aggregate behind the embedded retaining blocks at the village entrance.
-// The fade keeps the uphill edge irregular and the paved road is composited over it.
-if(screeArea){
-  float northToe=106.2-.30*(382.2-xz.y)-.017*pow(max(0.,378.5-xz.y),2.);
-  float southToe=110.2+.25*(xz.y-399.7);
-  float northBank=smoothstep(361.,365.,xz.y)*(1.-smoothstep(379.,382.4,xz.y));
-  float southBank=smoothstep(399.7,402.,xz.y)*(1.-smoothstep(412.5,415.5,xz.y));
-  float bank=max(northBank,southBank);
-  float toe=mix(southToe,northToe,northBank/(northBank+southBank+.0001));
-  float inland=xz.x-toe;
-  float scree=smoothstep(.20,.85,inland)*
-    (1.-smoothstep(1.05,2.75+wear*.70,inland))*bank;
-  vec3 mineral=mix(vec3(.245,.232,.202),vec3(.360,.348,.308),wear);
-  surface=mix(surface,mineral*(1.+grains.b*1.6),scree*.91);
-}
 if(roads){
   vec3 asphalt=asphaltColor(patches,wear,grains,roadWear,margin,verge,xz,dx,dy);
   vec3 trail=mix(vec3(.205,.168,.118),vec3(.330,.290,.222),patches*.65+wear*.35);
@@ -244,6 +232,8 @@ if(roads){
   vec3 dirt=mix(vec3(.140,.122,.098),vec3(.222,.200,.165),g1.r)*(.72+.36*g0.a);
   float weeds=smoothstep(.60,.90,tones2.r*.55+tones1.g*.45)*smoothstep(.55,.1,g0.a);
   gravel=mix(mix(stone,dirt,fines*.55),grass*.8,weeds*.7);
+  // Grey broken stone above the south road, between the blocks of world/scree.js.
+  gravel=mix(gravel,vec3(.092,.094,.096)*(.45+.75*g0.a),step(16.,xz.x)*step(xz.x,106.)*step(324.,xz.y)*step(xz.y,376.)*.9);
   // Pale sand along the wall of the church.
   gravel=mix(gravel,vec3(.405,.360,.292)*(.62+.42*g1.a)*(.80+.26*g0.a),yard*.8);
   trail=mix(mix(stone,dirt,.45+fines*.45),roadSurface,margin*(.18+.35*wear));

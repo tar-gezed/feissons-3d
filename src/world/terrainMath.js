@@ -31,6 +31,7 @@ import { villageCornerEdits, villageCornerPatches } from "./villageCorner.js";
 import { slopeHouseEdits, slopeHousePatches } from "./slopeHouse.js";
 import { laneRowEdits, laneRowPatches } from "./laneRow.js";
 import { gardenHouseEdits, gardenHouseFloors, gardenHousePatches } from "./gardenHouse.js";
+import { southRoadEdits, southRoadPatches } from "./southRoad.js";
 import { bendHouseEdits, bendHouseFloors, bendHousePatches } from "./bendHouse.js";
 import { churchParking, evenGroundPatches, evenGrounds } from "./evenGrounds.js";
 import { farmEndEdits, farmEndPatches } from "./farmEnd.js";
@@ -414,6 +415,7 @@ export const terrainEdits = [
   ...villardGardenEdits,
   ...hayBarnEdits,
   ...farmEndEdits,
+  ...southRoadEdits,
   ...bendHouseEdits,
   ...gardenHouseEdits,
   ...condaminesEdits,
@@ -486,6 +488,7 @@ export const finePatches = [
   ...hayBarnPatches,
   ...farmEndPatches,
   ...bendHousePatches,
+  ...southRoadPatches,
   ...gardenHousePatches,
   ...condaminesPatches,
   ...slopeHousePatches,

@@ -689,6 +689,7 @@ street("monteeCossaire", "Montée du", "Cossaire")
 street("monteeSalette", "Montée de", "la Salette")
 street("ruePrairie", "Rue", "Prairie de la Ville")
 street("rueVillard", "Rue du", "Villard")
+street("piedRoche", "Chemin du", "Pied de la Roche")
 @board("pensezAEux", 0.62, 0.68, 420)
 def _(pen):
     """Hand-made board of the bread oven: two lines of marker, children drawn in green between them."""
