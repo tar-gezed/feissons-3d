@@ -56,7 +56,7 @@
   float stem = wild * step(.48, h2);
   height += stem * (.10 + .18 * h1) * grown;
   // Fewer blades far away, but wider: about two pixels each, so that the meadow keeps its grain to the end.
-  float width = mix(.0065, .0120, h1) * pow(max(1., dist / GRASS_FULL), .72);
+  float width = GRASS_BROAD * mix(.0065, .0120, h1) * pow(max(1., dist / GRASS_FULL), .72);
   float facing = h1 * 40.;
   vec2 side = vec2(cos(facing), sin(facing));
   // Far blades turn towards the eye: seen on edge, they would vanish between two pixels.

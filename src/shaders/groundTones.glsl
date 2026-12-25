@@ -27,7 +27,7 @@ vec3 meadowColor(float dryness,float lush){
   // The green of DJI_0118 and DJI_0144 holds almost no blue: (124,119,50).
   vec3 balance=mix(vec3(.80,.74,.70),vec3(.90,.82,1.30),smoothstep(.40,.85,dryness));
 #else
-  const vec3 dry=vec3(.232,.206,.092),balance=vec3(.68,.76,.74);
+  const vec3 dry=vec3(.262,.205,.098),balance=vec3(.68,.76,.74);
 #endif
   c=mix(c,dry,smoothstep(.48,.95,dryness));
   return mix(c,vec3(.082,.146,.030),lush)*balance;

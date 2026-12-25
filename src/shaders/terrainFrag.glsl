@@ -29,8 +29,15 @@ float wide=tones0.r*.62+tones1.a*.38,patches=tones1.g*.55+tones2.r*.45;
 #elif defined(USE_WIDE_PATCHES_TEX)
 float wide=texture2D(uWidePatches,xz*0.0005625).r;
 float patches=texture2D(uWidePatches,xz*0.00666667).g;
+// Light profiles: tussocks of 7 to 10 m and parcels of 40 m, two more readings of the same small texture.
+vec2 tufts=texture2D(uWidePatches,mat2(.829,.559,-.559,.829)*xz*.0041+.37).rg;
+float parcel=texture2D(uWidePatches,mat2(.6,-.8,.8,.6)*xz*.0011+.71).g;
 #else
 float wide=fbm2(xz*.018), patches=fbm2(xz*.16);
+// The same two, computed: this profile has no texture unit to spare.
+vec2 turned=mat2(.829,.559,-.559,.829)*xz;
+vec2 tufts=vec2(n2(turned*.13+7.3),n2(turned*.095+31.7));
+float parcel=n2(turned*.026+3.1);
 #endif
 float forest0=mask.r;
 float detail=1.-smoothstep(80.,440.,distance(cameraPosition,vWorld));
@@ -57,6 +64,8 @@ if(grassCover>0.){
   dryness+=parcel.z*.10*grassCover;
 }
 dryness+=(tones2.b-.5)*.16;
+#else
+dryness+=((parcel-.5)*.80+(tufts.g-.5)*.45)*grassCover;
 #endif
 dryness=mix(dryness,.18+fieldTone.g*.72+(patches-.5)*.30,toneEdge*.7);
 vec3 grass=meadowColor(dryness,lush);
@@ -66,6 +75,8 @@ grass*=1.+(fieldTone.r-.5)*.55*toneEdge;
 // tone (DJI_0118, DJI_0144).
 float rough=tones2.g*.50+tones1.b*.22+tones2.a*.28;
 grass*=mix(vec3(.66,.74,.62),vec3(1.12,1.09,1.08),smoothstep(.30,.62,rough));
+#else
+grass*=mix(vec3(.72,.79,.68),vec3(1.14,1.10,1.08),smoothstep(.34,.66,tufts.r*.6+patches*.4));
 #endif
 grass=mix(grass,alpineTurf(patches),smoothstep(1650.,2050.,altitude+(wide-.5)*300.));
 // Sward detail (groundGrains, 2.38 m tile): tussocks from the same blades sampled 9x coarser,
@@ -100,6 +111,13 @@ vec2 swardSlope=vec2(0.);
   }
 #endif
   swardSlope=(s0.gb-.5)*.95+((s1.gb-.5)*.55)*turn;
+}
+#elif !defined(USE_WIDE_PATCHES_TEX) && !defined(TERRAIN_ALBEDO_BAKE)
+{
+  // The best phones draw 3D blades over this ground: it takes their green around the camera, as on a PC.
+  float away=distance(cameraPosition,vWorld);
+  grass*=mix(vec3(1.),vec3(.76,.88,.52),1.-smoothstep(40.,220.,away));
+  grass=mix(grass,mix(vec3(.060,.100,.023),vec3(.130,.132,.050),smoothstep(.40,.95,tufts.g))*max(.35,1.+sward.g*2.6+sward.a*1.2),(1.-smoothstep(12.,70.,away))*.72);
 }
 #endif
 // Seen from above, the thatch and soil between the blades show: the sward looks olive and paler

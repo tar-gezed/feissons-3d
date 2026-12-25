@@ -201,7 +201,7 @@ export const qualityProfiles = {
     contextBuildingsShadow: true,
     gtaoEnabled: true,
     contactShadowsEnabled: true,
-    grassBlades: true,
+    grassBlades: { radius: 50, density: 480, full: 4.2, height: 0.28, broad: 1.5 },
     aaMode: "taa",
     motionAaMode: "taa",
     releaseCpuCopies: true,

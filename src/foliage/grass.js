@@ -46,8 +46,8 @@ const BAKE_MOVE = 12;
 const BLOCK_HEIGHT = 1.2; // anything whose underside is lower than this above the ground blocks blades
 
 // Quality option `grassBlades`: disc radius (m), blades per m2 near the camera, distance they are all kept to (m),
-// tallest common blade (m).
-export const GRASS_DEFAULTS = { radius: 40, density: 380, full: 3.5, height: 0.28 };
+// tallest common blade (m), width of the blades against their real one (fewer blades have to be broader).
+export const GRASS_DEFAULTS = { radius: 40, density: 380, full: 3.5, height: 0.28, broad: 1 };
 
 /** Share of the blades drawn at a distance. */
 export const grassDensity = (distance, full) => Math.min(1, full / Math.max(distance, 0.01));
@@ -66,11 +66,12 @@ function boxInSides(planes, min, max) {
 }
 
 const glslFloat = (value) => (Number.isInteger(value) ? value.toFixed(1) : String(value));
-const grassVertex = ({ radius, density, full, height }) => /* glsl */ `
+const grassVertex = ({ radius, density, full, height, broad }) => /* glsl */ `
 #define GRASS_SECTOR ${glslFloat(SECTOR)}
 #define GRASS_RADIUS ${glslFloat(radius)}
 #define GRASS_FULL ${glslFloat(full)}
 #define GRASS_HEIGHT ${glslFloat(height)}
+#define GRASS_BROAD ${glslFloat(broad)}
 #define GRASS_COUNT ${glslFloat(density * SECTOR * SECTOR)}
 #define GRASS_BLOCK_HEIGHT ${glslFloat(BLOCK_HEIGHT)}
 uniform vec4 uGrassBake;
