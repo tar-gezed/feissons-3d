@@ -9,81 +9,13 @@ import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 74, 76, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 32, 34, 36, 38, 45, 58, 60, 63, 72, 76, 114, 115, 116, 120, 121, 122, 125, 126, 127, 133, 136, 137, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
   if (!HANDLED.has(number)) return false;
   const _h = createFacadeHelpers(_site, _ctx.batches);
   switch (number) {
-  case 74: {
-    const { batches } = _ctx;
-    const { face, window, door, metalRail } = _h;
-    const front=face(-.63,.78),side=face(-.75,-.66),w=front.len,deck=40.65;
-    const d=1.72,wood=0x947355;
-    facadePanel(front,"stone",0,w,37.0,37.0,deck-.14,deck-.14,color(0xc1b8a5),.024);
-    fixtureBox(front,"plaster",w*.49,deck-.13,d*.45,w*.99,.25,d,0xc3b7a4);
-    metalRail(front,.09,w-.18,deck,d-.13,0x6c6659);
-    fixtureBox(side,"plaster",side.len*.20,deck-.13,.57,side.len*.35,.25,1.12,0xc3b7a4);
-    metalRail(side,.12,side.len*.37,deck,1.11,0x6c6659);
-    const join=side.at(0,deck,0);
-    const a=front.at(w-.18,deck,d-.13),b=side.at(.12,deck,1.11);
-    const corner=[a[0]+b[0]-join[0],deck,a[2]+b[2]-join[2]];
-    polygonSurface([a,corner,b,join].map(([x,,z])=>[x,z]),batches.plaster,color(0xc3b7a4),()=>deck-.008);
-    for(const [p,q] of [[a,corner],[corner,b]]){
-      for(const h of [.09,.87])beam("iron",[p[0],p[1]+h,p[2]],[q[0],q[1]+h,q[2]],.043,0x68635a);
-      const length=Math.hypot(q[0]-p[0],q[2]-p[2]),n=Math.max(2,Math.ceil(length/.17));
-      for(let k=0;k<n;k++){
-        const x=mix(p[0],q[0],k/n),z=mix(p[2],q[2],k/n);
-        beam("iron",[x,deck+.08,z],[x,deck+.88,z],.025,0x68635a);
-      }
-    }
-    const lowerTimber=0x94694e,gray=0x666f69;
-    for(let k=0;k<7;k++){
-      const u=mix(w*.12,w*.87,k/6);
-      fixtureBox(front,"iron",u,deck+.47,d-.105,.065,.99,.071,gray);
-    }
-    for(const f of [.28,.68])openGlazing(front,w*f,deck+.94,1.02,1.77,wood,true);
-    const from=w*.265,to=w*.765;
-    facadePanel(front,"timber",from,to,42.82,42.72,44.82,44.82,color(lowerTimber),.041,true);
-    const roofHeight=u=>44.65+2.92*(1-Math.abs(2*u/w-1));
-    for(let k=0;k<9;k++){
-      const u=mix(.29,w-.27,k/8),h=roofHeight(u)-.36;
-      beam("timber",front.at(u,h,-.05),front.at(u,h-.046,.46),.141,0x9f7352);
-    }
-    for(const f of [.36,.64]){
-      fittedBalcony(front,w*f,43.29,2.52,.83,0x89684f);
-      openGlazing(front,w*f,44.24,.92,1.70,wood,true);
-      for(const dir of [-1,1]){
-        const u=w*f+dir*.74;
-        fixtureBox(front,"timber",u,44.26,.104,.47,1.56,.09,0xa87955);
-        for(const h of [43.77,44.75])fixtureBox(front,"timber",u,h,.158,.47,.075,.052,0x94684a);
-      }
-      window(front,f*.31+.34,45.88,.55,.42,0x785c49);
-    }
-    door(front,.79,37.50,2.63,2.19,0x92775c);
-    const entry=w*.51;
-    fixtureBox(front,"timber",entry,38.85,.115,1.22,2.02,.163,0x8b654a);
-    for(const u of [entry-.235,entry+.235]){
-      fixtureBox(front,"glass",u,39.05,.218,.42,1.38,.046,0x6e8a92);
-    }
-    window(side,.36,42.0,.70,.95,wood,true);
-    window(side,.68,42.0,.67,.90,wood,true);
-    const curb=[[114.14,135.89],[116.87,136.62],[119.56,136.74],[121.10,136.47],[123.33,134.06],[125.21,132.15],[127.04,131.01]];
-    for(let i=0;i<curb.length-1;i++){
-      const edge=segment(curb[i],curb[i+1],1),count=Math.ceil(edge.len/.49);
-      for(let k=0;k<count;k++){
-        const a=edge.len*k/count,b=edge.len*(k+1)/count;
-        const surface=u=>{const [x,,z]=edge.at(u,0);return ground(x,z);};
-        const y=surface(a),h=surface(b);
-        const edgeBack=segment(curb[i+1],curb[i],1);
-        facadePanel(edge,"aged",a,b,y-.12,h-.12,y+.24,h+.24,color(0xdbd4c6),.068);
-        facadePanel(edgeBack,"aged",edge.len-b,edge.len-a,h-.12,y-.12,h+.24,y+.24,color(0xcac6b7),.095);
-        beam("plaster",edge.at(a,y+.245,-.015),edge.at(b,h+.245,-.015),.165,0xd8d5cb,false,.071);
-      }
-    }
-    break;
-  }
   case 76: {
     const { face, window, sheet } = _h;
     const front=face(-.34,.94),side=face(-.94,-.33),w=front.len,deck=41.20;

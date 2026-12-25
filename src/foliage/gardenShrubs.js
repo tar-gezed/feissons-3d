@@ -9,6 +9,8 @@ const BURGUNDY = 0x64403a;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Chalet 74: red dogwood of the lawn, clipped cone and burgundy shrub before the wall of its valley garden (oqpeEL, UlsyIO).
+  [122.87, 128.3, 0.34, 1.05, RED], [142.6, 138.4, 0.36, 1.15, BOXY], [141.3, 138.9, 0.45, 0.8, BURGUNDY],
   // House 130 at Le Villard: clipped cone before the barn (7DNfy9, fabnS8).
   [-47.85, 247.25, 0.46, 1.6, BOXY],
   // House 134 on the lane above the garden of 128 (R4YwA-, J7e8LR, 8oNLYp, iupHTK, PCRS): yews and laurels of the west bank, climbing rose at the corner, hedge along the garage.
@@ -140,6 +142,8 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  // Chalet 74 (n35vUb, Pus67R): low fruit tree nearly bare below the drive, dogwood in SHRUBS; cars and a wood store taken for shrubs.
+  [121.2, 146.2, 6, 0.1, 0.85, 3], [122.8, 128.8, -1, 0, 0], [141.2, 137.8, -1, 0, 0], [127.8, 147.2, -1, 0, 0], [127.2, 146.2, -1, 0, 0], [140.8, 124.8, -1, 0, 0], [141.8, 123.2, -1, 0, 0],
   [-140.8, 166.1, -1, 0, 0], // ash on the footbridge of house 103: see GARDEN_TREES
   [-41.4, 98.6, -1, 0, 0], [-44.8, 86.5, -1, 0, 0], // larch and young tree above the yard of house 8: see GARDEN_TREES
   [-47.8, 247.2, -1, 0, 0], [-65.8, 289.2, -1, 0, 0], // clipped cone of house 130: see SHRUBS; shrub under a roof below 42

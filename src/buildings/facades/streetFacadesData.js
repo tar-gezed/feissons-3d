@@ -33,7 +33,6 @@ export const streetFacades = {
   BATIMENT0000000216583882:{number:62, masonry:false, limed:true, wall:0xcdbd9c, wood:0x927456, split:e=>e.normal[1]<-.90?54.70:56.52, roof:0x909797},
   BATIMENT0000000216583913:{number:65, floor:-2.62, wall:0xdcd1bf, roof:0x524d49},
   BATIMENT0000000216583914:{number:132, plainRoof:true},
-  BATIMENT0000000129537822:{number:74, wall:0xe7dbca, wood:0x89614b, split:43.65, roof:0x67696a, overhang:.77},
   BATIMENT0000000216583893:{number:76, plainFoot:true, wall:0xe6dacc, wood:0x71503c, split:43.88, roof:0x7b7d80, overhang:.74},
   BATIMENT0000000216586880:{number:144, stretches:louvredHouseWalls, wood:0xb8714c, plainRoof:true},
   BATIMENT0000000216586892:{number:47,wall:0xaea392,stone:0xaba293,wood:0x8a7866,

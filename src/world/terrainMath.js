@@ -7,6 +7,7 @@ import { stepChaletEdits } from "./stepChalet.js";
 import { garageTerraceEdits } from "./garageTerrace.js";
 import { blockHouseEdits, blockHousePatches } from "./blockHouse.js";
 import { balconyFarmEdits, balconyFarmPatches } from "./balconyFarm.js";
+import { firChaletEdits, firChaletPatches } from "./firChalet.js";
 import { longFarmEdits, longFarmPatches } from "./longFarm.js";
 import { chaletDriveEdits, chaletDrivePatches } from "./chaletDrive.js";
 import { fireStationEdits } from "./fireStation.js";
@@ -455,7 +456,7 @@ export const terrainEdits = [
   ...chaletDriveEdits,
   ...blockHouseEdits,
   ...longFarmEdits,
-  ...balconyFarmEdits,
+  ...balconyFarmEdits, ...firChaletEdits,
   ...evenGrounds,
   ...fireStationEdits,
   // Chalet at the end of the upper lane: the yard is level up to the wall under the balcony (PCRS).
@@ -538,7 +539,7 @@ export const finePatches = [
   ...chaletDrivePatches,
   ...blockHousePatches,
   ...longFarmPatches,
-  ...balconyFarmPatches,
+  ...balconyFarmPatches, ...firChaletPatches,
   ...virageBasinPatches,
   ["roadsideYodineGarage", [12, -20, 20, -8], 0.2],
 ];
