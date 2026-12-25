@@ -1,7 +1,6 @@
 import * as T from "three";
 import { color, mix, noise, vector } from "../../core/utils.js";
 import {
-  ball,
   beam,
   bottomTri,
   box,
@@ -12,7 +11,6 @@ import {
   gutterEdge,
   openGlazing,
   polygonSurface,
-  rectEdge,
   roofSurface,
   segment,
   signedArea,
@@ -401,176 +399,6 @@ export function addLaneEndChalet(ctx = null) {
   for(let i=1;i<northBorder.length;i++){
     const a=northBorder[i-1],b=northBorder[i];
     beam("timber",pos(a,ground(...a)+.24),pos(b,ground(...b)+.24),.43,0x79735f,false,.19);
-  }
-}
-export function addVillardOrchardChalet(ctx = null) {
-  const { ground } = getBuildingContext(ctx);
-  // Roof planes from IGN LiDAR HD, eaves from the Savoie PCRS, visible details from October 2024
-  // Street View stations 0O6tLN, 8oNLYp and iupHTK.
-  const west=(x,z)=>30.71882+.40396*(x+52)-.01973*(z-133);
-  const east=(x,z)=>30.74707-.39849*(x+52)+.01931*(z-133);
-  const height=(x,z)=>Math.min(west(x,z),east(x,z));
-  const ridge=z=>[-52+(.02825+.03904*(z-133))/.80245,z];
-  const northwest=[-58.46,127.97],northeast=[-45.71,127.35];
-  const southwest=[-58.23,138.06],southeast=[-45.49,137.52];
-  const ridgeNorth=ridge(127.65),ridgeSouth=ridge(137.79);
-  const fascia=0x766353,cladding=0x995b43,trim=0x7c4b34,render=color(0xe2dfd1);
-  roofSurface([northwest,ridgeNorth,ridgeSouth,southwest],west,"tiles",color(0x968c84));
-  roofSurface([ridgeNorth,northeast,southeast,ridgeSouth],east,"tiles",color(0xa59f98));
-  roofSurface([northwest,ridgeNorth,ridgeSouth,southwest],(x,z)=>west(x,z)-.07,"timber",color(0x7e5c45),true);
-  roofSurface([ridgeNorth,northeast,southeast,ridgeSouth],(x,z)=>east(x,z)-.07,"timber",color(0x7e5c45),true);
-  const edgeRoof=(a,b,mat,width,tint)=>{
-    const at=([x,z])=>[x,height(x,z)-.06,z];
-    beam(mat,at(a),at(b),width,tint);
-  };
-  edgeRoof(northwest,southwest,"zinc",.135,0x9ba29b);
-  edgeRoof(northeast,southeast,"zinc",.135,0x9ba29b);
-  for(const [a,b] of [[northwest,ridgeNorth],[ridgeNorth,northeast],[southwest,ridgeSouth],[ridgeSouth,southeast]]){
-    edgeRoof(a,b,"timber",.145,fascia);
-  }
-  for(const [x,z,w,d,h] of [[-50.72,129.01,.40,.48,.47],[-49.0,135.50,.63,.60,.83]]){
-    const y=height(x,z);
-    box("plaster",x,y+h*.26,z,w,h*1.42,d,0,0xdbd9ce);
-    box("zinc",x,y+h*.98,z,w+.14,.11,d+.14,0,0x646766);
-  }
-  const corners=[[-55.20,136.60],ridge(136.40),[-45.96,136.07],[-46.10,128.52],ridge(128.82),[-55.50,129.00]];
-  const walls=corners.map((a,i)=>segment(a,corners[(i+1)%corners.length],-1));
-  const waist=23.52;
-  for(const e of walls){
-    const a=e.at(0,0),b=e.at(e.len,0);
-    facadePanel(e,"plaster",0,e.len,ground(a[0],a[2])-.22,ground(b[0],b[2])-.22,waist,waist,render);
-    facadePanel(e,"timber",0,e.len,waist,waist,height(a[0],a[2])-.08,height(b[0],b[2])-.08,
-      color(cladding),0,true);
-  }
-  const front=segment(corners[0],corners[2],-1);
-  const deck=23.88;
-  const porch=[[-57.79,137.97],[-50.08,137.57],[-50.17,136.19],[-55.28,136.47],[-55.49,133.84],[-58.10,134.00]];
-  roofSurface(porch,()=>deck,"timber",color(0xa18a70));
-  roofSurface(porch,()=>deck-.145,"timber",color(trim),true);
-  const rail=(points,y)=>{
-    for(let i=1;i<points.length;i++){
-      const e=segment(points[i-1],points[i],1);
-      fixtureBox(e,"timber",e.len*.5,y-.068,0,e.len,.153,.105,trim);
-      for(const h of [.115,.89]) fixtureBox(e,"timber",e.len*.5,y+h,0,e.len,.070,.077,0x665c52);
-      const n=Math.ceil(e.len/.165);
-      for(let j=0;j<=n;j++)fixtureBox(e,"iron",e.len*j/n,y+.49,0,j%5?.022:.036,.760,.036,0x565652);
-    }
-  };
-  rail([porch[5],porch[0],porch[1],porch[2]],deck);
-  const terrace=[[ -59.99,128.12],[-55.49,127.97],[-55.38,131.77],[-59.93,131.98]],terraceY=24.49;
-  roofSurface(terrace,()=>terraceY,"timber",color(0xa38b71));
-  for(const [a,b] of [[terrace[3],terrace[0]],[terrace[2],terrace[3]]]){
-    const edge=segment(a,b,1);
-    facadePanel(edge,"stone",0,edge.len,ground(...a)-.20,ground(...b)-.20,terraceY-.036,terraceY-.036,color(0xa7a096));
-  }
-  rail([terrace[0],terrace[3],[-58.03,131.88]],terraceY);
-  const landing=segment([-58.10,134.00],[-56.60,133.92],1);
-  for(let i=1;i<=3;i++){
-    const level=[24.13,24.32,terraceY][i-1];
-    const distance=.68*(i-.5);
-    const [x,,z]=landing.at(landing.len*.5,0,distance),low=Math.min(deck-.16,ground(x,z)-.12);
-    fixtureBox(landing,"stone",landing.len*.5,(level+low)*.5,distance,landing.len,level-low,.68,0xb6ae9e);
-  }
-  const westSide=walls[5];
-  openGlazing(westSide,westSide.len*.32,terraceY+1.03,1.48,1.96,trim,true);
-  for(const [x,z] of [[-57.79,137.97],[-58.09,134.08]]){
-    const grade=ground(x,z);
-    box("stone",x,grade+.10,z,.40,.31,.41,0,0xaba08d);
-    beam("timber",[x,grade+.24,z],[x,height(x,z)-.15,z],.173,0xa77454);
-  }
-  const edge=segment(porch[0],porch[1],-1);
-  for(const t of [.29,.61,.91]){
-    const [x,,z]=edge.at(edge.len*t,0);
-    beam("timber",[x,ground(x,z)-.035,z],[x,deck-.13,z],.135,trim);
-  }
-  openGlazing(front,2.53,deck+1.03,3.19,1.94,trim,true);
-  fixtureBox(front,"timber",2.53,deck+1.76,.166,3.31,.092,.075,trim);
-  for(const x of [1.3,2.52,3.76])fixtureBox(front,"timber",x,deck+1.04,.17,.074,1.92,.075,trim);
-  const tallY=26.69;
-  fixtureBox(front,"timber",7.93,tallY,.051,1.39,2.75,.14,trim);
-  fixtureBox(front,"glass",7.93,tallY,.129,1.18,2.59,.024,0x47535b);
-  const side=walls[2];
-  for(const w of [2.60,4.22,5.98])windowFrame(side,w,24.98,.72,1.01,trim,true);
-  fixtureBox(front,"timber",2.96,27.85,.025,3.50,1.27,.135,trim);
-  fixtureBox(front,"glass",1.98,27.83,.102,1.19,.98,.027,0x7c8380);
-  for(let i=0;i<6;i++)fixtureBox(front,"paint",1.50+i*.145,27.79,.114,.086,.77,.003,0xb2ada0);
-  for(const w of [2.95,3.86])fixtureBox(front,"timber",w,27.83,.097,.82,1.06,.067,0xb17051);
-  for(const w of [1.25,2.7,4.2,5.64]){
-    fixtureBox(front,"timber",w,26.65,.105,.104,.73,.13,0xa66a48);
-  }
-  for(const y of [26.29,26.99])fixtureBox(front,"timber",3.88,y,.085,6.34,.135,.17,0xa26949);
-  for(const x of [-57.95,-56.72,-55.46,-54.17,-52.88,-51.33,-49.99,-48.55,-47.10,-45.75]){
-    const z=137.8-(x+52)*.042;
-    beam("timber",[x,height(x,z-1.07)-.19,z-1.07],[x,height(x,z)-.18,z],.098,trim);
-  }
-  // DSM cross-sections and PCRS eaves identify the low garage roof. Drone and Commons views
-  // show the closed timber frontage across the head of the apron and the adjoining recess.
-  const garage=[[-44.60,127.26],[-36.43,126.96],[-36.29,129.26],[-44.45,129.60]];
-  const garageRidge=[[-44.52,128.24],[-36.35,127.94]];
-  const garageHeight=(x,z)=>25.52+.013*(x+44.52)-.52*Math.abs(z-(128.24-.037*(x+44.52)));
-  roofSurface([garage[0],garage[1],garageRidge[1],garageRidge[0]],garageHeight,"slate",color(0x988784));
-  roofSurface([garageRidge[0],garageRidge[1],garage[2],garage[3]],garageHeight,"slate",color(0xa89994));
-  roofSurface([garage[0],garage[1],garageRidge[1],garageRidge[0]],(x,z)=>garageHeight(x,z)-.06,"timber",color(0x7e5c45),true);
-  roofSurface([garageRidge[0],garageRidge[1],garage[2],garage[3]],(x,z)=>garageHeight(x,z)-.06,"timber",color(0x7e5c45),true);
-  const shell=[[-44.43,127.48],[-36.66,127.17],[-36.53,129.05],[-44.31,129.39]];
-  const outline=[shell[0],shell[1],[-36.60,127.96],shell[2],shell[3],[-44.38,128.23]];
-  const threshold=22.03;
-  for(let i=0;i<outline.length;i++){
-    const a=outline[i],b=outline[(i+1)%outline.length],e=segment(a,b,1);
-    const niche=i===3?.10:0;
-    facadePanel(e,"timber",0,e.len,Math.min(ground(...a)-.12,threshold-.10),Math.min(ground(...b)-.12,threshold-.10),
-      garageHeight(...a)-.065,garageHeight(...b)-.065,color(i===3?0x7d5140:0x89715f),-niche);
-  }
-  const apronFront=segment(shell[3],shell[2],-1);
-  fixtureBox(apronFront,"timber",4.47,23.15,.026,3.36,2.19,.143,0x664437);
-  for(let j=0;j<2;j++) fixtureBox(apronFront,"timber",4.47+(j-.5)*1.68,23.15,.107,1.61,2.06,.032,0x795445);
-  fixtureBox(apronFront,"paint",4.53,23.03,.127,.041,.115,.031,0x51443f);
-  for(const w of [.59,7.43]){
-    const [x,,z]=apronFront.at(w,0,.072);
-    const y0=ground(x,z)-.06,y1=garageHeight(x,z)-.14;
-    beam("timber",[x,y0,z],[x,y1,z],.137,0xb2a08d);
-  }
-  gutterEdge(garage[3],garage[2],garageHeight,0x8b817d);
-
-  const edging=(points,h,finish,depth=.34)=>{
-    for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i],e=segment(a,b,-1);
-      const top=p=>ground(p[0],p[1]-.30)+h;
-      const ya=top(a),yb=top(b);
-      const eb=segment(b,a,-1);
-      facadePanel(e,"stone",0,e.len,ground(...a)-.46,ground(...b)-.46,ya,yb,color(finish));
-      facadePanel(eb,"stone",0,eb.len,ground(...b)-.46,ground(...a)-.46,yb,ya,color(finish),depth);
-      beam("stone",e.at(0,ya,-depth*.5),e.at(e.len,yb,-depth*.5),.093,0xccbfaa,false,depth+.035);
-    }
-  };
-  edging([[-66.45,152.12],[-64.02,152.13],[-60.8,152.02],[-57.9,151.83],[-55.35,151.61],[-52.39,151.41],[-49.62,151.67]],.19,0xbcb4a5);
-  edging([[-42.1,151.77],[-40.55,152.11],[-38.16,152.03],[-35.2,151.72]],.21,0xbeb5a6);
-  edging([[-57.84,140.10],[-56.59,139.52],[-54.94,139.27],[-52.1,139.24],[-49.83,138.93],[-47.76,138.30]],.18,0xb7aa94);
-  // Broad shallow garden risers on the west side of the bend. Height follows the LiDAR treads;
-  // each individual stone course is inferred from the visible leading edges in the aerial photo.
-  for(const [x,z,w,rotation] of [[-60.62,147.12,4.12,-.12],[-60.56,145.62,4.23,-.14],[-60.30,144.05,4.23,-.16]]){
-    const e=rectEdge(x,z,w,rotation);
-    for(let j=0;j<8;j++){
-      const u=(j+.5)*w/8,[a,,b]=e.at(u,0);
-      const y=ground(a,b-.22)+.052;
-      fixtureBox(e,"stone",u,y-.151,0,w/8+.006,.302,.54,0xcdc0aa);
-      fixtureBox(e,"stone",u,y+.013,0,w/8+.007,.050,.58,0xd3c7b1);
-    }
-  }
-  for(const [x,z,r,h,tint] of [[-52.12,145.17,1.18,.91,0x65723a],[-63.48,145.22,.99,.81,0x68753f],
-      [-56.92,139.19,.52,.65,0x57623a],[-55.65,138.73,.51,.52,0x6d7748],
-      [-54.03,138.78,.57,.48,0x747849],[-52.63,138.59,.58,.47,0x646d42],[-50.98,138.38,.65,.48,0x777c4d],
-      [-41.18,150.41,.49,.42,0x713f40],[-45.48,149.52,.36,.38,0x55633c],
-      [-63.93,140.93,1.1,1.06,0x56603b],[-60.43,140.0,.98,1.79,0x475438],
-      [-60.69,138.59,1.06,1.90,0x53613b],[-61.66,134.93,.95,1.64,0x5a6241],
-      [-64.77,131.77,.96,1.30,0x5b6b45],[-65.27,130.52,1.04,1.36,0x626e3f],[-66.02,129.09,1.09,1.35,0x53683d],
-      [-37.07,135.95,.43,1.25,0x607945],[-36.99,134.69,.44,1.34,0x606d43],[-36.82,133.65,.44,1.25,0x65764a]]){
-    const y=ground(x,z);
-    for(let i=0;i<23;i++){
-      const a=i*2.3998,f=i?(.39+.29*noise(x+i)):0,d=r*(.24+.17*noise(z+i));
-      const shade=color(tint).multiplyScalar(.78+.31*noise(i*3.311+x));
-      ball("hedge",x+r*f*Math.cos(a),y+h*(.39+.34*noise(z+i)),z+r*f*Math.sin(a),d,h*(.22+.14*noise(x+i)),d,a,shade);
-    }
   }
 }
 // Chalet at the foot of Le Villard (BD TOPO BATIMENT0000000334738873, audit number 56).

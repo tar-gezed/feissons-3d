@@ -9,6 +9,12 @@ const BURGUNDY = 0x64403a;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // House 134 on the lane above the garden of 128 (R4YwA-, J7e8LR, 8oNLYp, iupHTK, PCRS): yews and laurels of the west bank, climbing rose at the corner, hedge along the garage.
+  [-39.1, 150.2, 0.75, 0.95, GOLD], [-35.0, 144.7, 1.1, 2.4, BOXY],
+  [-58.3, 140.8, 1.45, 3.9, EVERGREEN], [-60.9, 139.6, 1.2, 2.6, EVERGREEN], [-61.2, 136.2, 1.2, 2.7, EVERGREEN], [-60.6, 133.0, 1.1, 2.2, BOXY], [-61.6, 131.4, 0.6, 1.2, GOLD], [-58.6, 138.9, 0.5, 0.9, GOLD],
+  [-57.0, 138.7, 0.5, 0.6, EVERGREEN], [-55.8, 138.5, 0.45, 0.5, BOXY], [-47.6, 137.9, 0.65, 1.9, AUTUMN], [-48.9, 138.3, 0.55, 0.9, GOLD], [-50.1, 138.5, 0.5, 0.6, BOXY],
+  [-36.9, 130.6, 0.75, 1.8, BOXY], [-36.8, 131.8, 0.78, 1.9, GOLD], [-36.8, 133.0, 0.75, 1.85, BOXY], [-36.85, 134.2, 0.78, 1.9, GOLD], [-36.9, 135.4, 0.75, 1.8, BOXY], [-37.0, 136.6, 0.72, 1.75, GOLD], [-37.1, 137.7, 0.65, 1.6, BOXY],
+  [-43.7, 126.0, 1.5, 3.0, BURGUNDY],
   // Nettles on the bank of the road before the car park, dry weeds along the fences of the garden (jtmMMu, q8Vq25).
   [12.6, -0.6, 0.5, 0.5, EVERGREEN], [13.9, -0.3, 0.52, 0.45, EVERGREEN], [15.3, -0.6, 0.5, 0.5, EVERGREEN], [16.6, -0.4, 0.53, 0.45, EVERGREEN], [18.0, -0.5, 0.5, 0.5, EVERGREEN], [11.2, 0.4, 0.5, 0.45, EVERGREEN],
   [12.0, 3.0, 0.4, 0.7, AUTUMN], [11.5, 4.9, 0.45, 0.8, AUTUMN], [11.3, 6.4, 0.5, 1.2, BOXY], [18.4, 6.8, 0.4, 0.75, AUTUMN], [17.6, 9.9, 0.4, 0.8, AUTUMN], [22.4, 1.7, 0.4, 0.6, AUTUMN], [25.6, 1.8, 0.4, 0.6, BOXY],

@@ -5,6 +5,7 @@ export { addWayside } from "./wayside.js";
 export { addPresbytery } from "./presbytery.js";
 export { addCarParkChalet } from "./carParkChalet.js";
 export { addLoggiaChalet } from "./loggiaChalet.js";
+export { addOrchardChalet } from "./orchardChalet.js";
 export { addSolarChalet } from "./solarChalet.js";
 export { finishSaintJoseph, addChapels } from "./chapels.js";
 export { civicParts, addCivicCampus } from "./civic.js";
@@ -31,7 +32,6 @@ export {
   addAboveD89bChalet,
   addLowerLaneWorkshop,
   addLaneEndChalet,
-  addVillardOrchardChalet,
   addLowerVillardChalet,
   addVirageChalet,
 } from "./houses.js";

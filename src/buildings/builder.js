@@ -109,7 +109,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583868"){landmarks.addVirageChalet(resolved);continue;}
     if(fid==="BATIMENT0000000216583933"){landmarks.addVillardWoodShed(resolved);continue;}
     if(fid==="BATIMENT0000000216583912"){landmarks.addVillardTrackShelter(resolved);continue;}
-    if(fid==="BATIMENT0000000216583919"){landmarks.addVillardOrchardChalet(resolved);continue;}
+    if(fid==="BATIMENT0000000216583919"){landmarks.addOrchardChalet();continue;}
     if(fid==="BATIMENT0000000295082920"){landmarks.addLaneEndChalet(resolved);continue;}
     if(fid==="BATIMENT0000000216583900"){landmarks.addLowerLaneWorkshop(resolved);continue;}
     if(fid==="BATIMENT0000000216583928"){landmarks.addAboveD89bChalet(resolved);continue;}
