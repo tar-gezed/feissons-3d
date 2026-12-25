@@ -369,7 +369,7 @@ export async function terrainMaterial({
     ...roadDetailUniforms,
     uRockXz: { value: new T.Vector2(...geo.landmarks.cupules.slice(0, 2)) },
     uMeadowTone: { value: meadowTone },
-    uMeadowBox: { value: new T.Vector4(...geo.texturesBox.village) },
+    uMeadowBox: { value: new T.Vector4(...geo.texturesBox.meadowTone) },
     uRoadCore: { value: roadCore },
     uRoadCoreBox: { value: new T.Vector4(...geo.texturesBox.ignRoadCore) },
     uRoadVillage: { value: roadVillage },

@@ -824,8 +824,8 @@ def build_metadata_json(
         "ignRoadVillage": "/assets/textures/ignRoadVillage.webp",
         "forestFar": "/assets/textures/forestFar.webp",
         "meadowTone": {
-            "w": orthophotos["meadowTone"]["w"],
-            "h": orthophotos["meadowTone"]["h"],
+            "w": 1024,
+            "h": 932,
             "url": "/assets/textures/meadowTone.webp",
         },
     }
@@ -842,7 +842,7 @@ def build_metadata_json(
         "treeCanopyHeader": TREE_CANOPY_HEADER,
         "buildingsHeader": buildings_hdr,
         "roadsideTerrain": geo["roadsideTerrain"],
-        "texturesBox": geo["texturesBox"],
+        "texturesBox": {**geo["texturesBox"], "meadowTone": [-480, -360, 410, 450]},  # scripts/bake_meadow_photo.py
         "orthophotos": webp_orthophotos,
         "roadDetail": webp_road_detail,
         "water": geo["water"],

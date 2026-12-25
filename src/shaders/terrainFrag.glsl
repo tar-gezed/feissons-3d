@@ -46,9 +46,10 @@ float toneEdge=smoothstep(0.,24.,edge(xz,uMeadowBox))*grassCover;
 // DataTexture rows run north to south, the same direction as scene z.
 vec2 fieldUV=(xz-uMeadowBox.xy)/(uMeadowBox.zw-uMeadowBox.xy);
 vec2 fieldSize=uMeadowBox.zw-uMeadowBox.xy;
-vec2 fieldTone=vec2(.5);
+// Brightness, dryness, share of the drone photograph (scripts/bake_meadow_photo.py).
+vec3 fieldTone=vec3(.5,.5,0.);
 if(toneEdge>0.){
-  fieldTone=mix(fieldTone,textureGrad(uMeadowTone,fieldUV,dx/fieldSize,dy/fieldSize).rg,toneEdge);
+  fieldTone=mix(fieldTone,textureGrad(uMeadowTone,fieldUV,dx/fieldSize,dy/fieldSize).rgb,toneEdge);
 }
 // Dryness: slow tones, the sun's side of the slopes, the photographed tone of the village meadows.
 vec3 lie=inverseTransformDirection(normalize(vNormal),viewMatrix);
@@ -70,10 +71,12 @@ dryness+=(tones2.b-.5)*.16;
 #else
 dryness+=((parcel-.5)*.80+(tufts.g-.5)*.45)*grassCover;
 #endif
-dryness=mix(dryness,.18+fieldTone.g*.72+(patches-.5)*.30,toneEdge*.7);
-dryness=mix(dryness,clamp(dryness+.06,.44,.58),bank);
+dryness=mix(dryness,mix(.18+fieldTone.g*.72,fieldTone.g*.92,fieldTone.b)+(patches-.5)*mix(.30,.14,fieldTone.b),toneEdge*mix(.7,.95,fieldTone.b));
+dryness=mix(dryness,clamp(dryness+.06,.44,.58),bank*(1.-fieldTone.b));
 vec3 grass=meadowColor(dryness,lush);
 grass*=1.+(fieldTone.r-.5)*.55*toneEdge;
+// The freshest meadows of the photograph are a cooler green.
+grass*=mix(vec3(1.),vec3(.86,1.02,1.12),(1.-smoothstep(.10,.55,fieldTone.g))*fieldTone.b*toneEdge);
 #ifdef GROUND_LAYERS
 // Rough tussocks, molehills and damp hollows, 2 to 15 m across: from the air a meadow is never one even
 // tone (DJI_0118, DJI_0144).
@@ -110,7 +113,7 @@ vec2 swardSlope=vec2(0.);
     grass*=mix(vec3(1.),mix(vec3(.70,.83,.49),vec3(.84,.82,.72),bank),near);
     // Close by, the green foot of the blades hides most of the thatch.
     float foot=1.-smoothstep(12.,70.,distance(cameraPosition,vWorld));
-    grass=mix(grass,mix(vec3(.066,.112,.024),vec3(.165,.160,.066),smoothstep(.40,.95,clump.y))*(.45+1.1*s0.r),foot*(.70-.45*bank));
+    grass=mix(grass,mix(vec3(.066,.112,.024),vec3(.165,.160,.066),smoothstep(.40,.95,clump.y+smoothstep(.45,1.,dryness)*.65))*(.45+1.1*s0.r),foot*(.70-.45*bank));
     grass*=mix(vec3(1.),mix(.66,1.14,clump.x)*mix(vec3(.88,1.04,.84),vec3(1.10,1.,1.02),clump.y),near);
   }
 #endif
@@ -121,7 +124,7 @@ vec2 swardSlope=vec2(0.);
   // The best phones draw 3D blades over this ground: it takes their green around the camera, as on a PC.
   float away=distance(cameraPosition,vWorld);
   grass*=mix(vec3(1.),vec3(.76,.88,.52),1.-smoothstep(40.,220.,away));
-  grass=mix(grass,mix(vec3(.060,.100,.023),vec3(.130,.132,.050),smoothstep(.40,.95,tufts.g))*max(.35,1.+sward.g*2.6+sward.a*1.2),(1.-smoothstep(12.,70.,away))*.72);
+  grass=mix(grass,mix(vec3(.060,.100,.023),vec3(.130,.132,.050),smoothstep(.40,.95,tufts.g+smoothstep(.45,1.,dryness)*.65))*max(.35,1.+sward.g*2.6+sward.a*1.2),(1.-smoothstep(12.,70.,away))*.72);
 }
 #endif
 // Seen from above, the thatch and soil between the blades show: the sward looks olive and paler
