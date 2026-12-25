@@ -24,9 +24,9 @@ LIMITS = {
     # Metres of slivers thinner than 6 mm across a pane: a badly cut opening, seen as a pale line on the glass.
     "slivers across a pane": 1,
     # Metres of upright cuts where the baked shade jumps: pale or dark columns under the windows, diagonals on a wall.
-    "seams in the shade": 200,
+    "seams in the shade": 175,
     # The same, where the jump is 10 % or more: those can be seen.
-    "clear seams (10 % and more)": 58,
+    "clear seams (10 % and more)": 45,
     # Square metres drawn more than 1.5 m under the ground, where nobody sees them.
     "buried pieces": 80,
     # Places of 4 m where two meshes of the ground leave a gap of more than 2 cm between them: the sky shows through.

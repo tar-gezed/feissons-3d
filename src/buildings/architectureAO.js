@@ -302,7 +302,7 @@ function applyAoVertex(ctx, groundFn, pos, nor, col, v) {
   return ao;
 }
 
-export const SPLIT_KEYS = new Set(["plaster", "aged", "limed", "roughcast", "stone", "masonry", "block", "boards", "homePlaster", "fresco"]);
+export const SPLIT_KEYS = new Set(["plaster", "aged", "limed", "roughcast", "stone", "masonry", "block", "boards", "homePlaster", "homeTimber", "fresco"]);
 const SPLIT_AREA = 0.004, SPLIT_REACH = 0.8, SPLIT_STEP = 0.1;
 // Largest error of the shade along a side of a triangle, shortest side cut for it, halvings at most.
 const SHADE_RICH = { error: 0.03, cell: 0.3, depth: 7 }, SHADE_LIGHT = { error: 0.05, cell: 0.5, depth: 6 };
