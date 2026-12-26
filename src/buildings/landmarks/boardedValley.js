@@ -6,9 +6,8 @@ import { TERRACE, TERRACE_EDGE } from "../../world/boardedHouse.js";
 import { wallTop } from "../../world/wallBanks.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
-import { flight, roofing } from "../houseKit.js";
-import { beam, facadePanel, fixtureBox, openGlazing, paneWindow, segment, setDoor } from "../primitives.js";
-import { satelliteDish } from "../roofFittings.js";
+import { flight } from "../houseKit.js";
+import { beam, fixtureBox, openGlazing, paneWindow, segment, setDoor } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { weatheredBoards } from "../weatheredBoards.js";
@@ -88,7 +87,6 @@ function house(e, under) {
   fixtureBox(e, "timber", 1.28, -3.36, 0.03, 1.55, 0.36, 0.05, 0xc07458);
   fixtureBox(e, "timber", 4.45, -2.42, 0.05, 1.05, 0.08, 0.06, 0xbca48c);
   fixtureBox(e, "timber", 3.9, (LOFT + roof(3.9)) / 2, 0.05, 0.14, roof(3.9) - LOFT, 0.05, 0xe6dccb);
-  satelliteDish(e, 3.05, -3.35, 0.42, 0.36, [3.05, -3.5, 0.03]);
   // Upper floor: glazed door under its roller box on the timber gallery, French window on the concrete one.
   openGlazing(e, 2.95, -4.96, 1.05, 1.98, 0x3a4241, true);
   fixtureBox(e, "paint", 2.95, -3.83, 0.09, 1.25, 0.2, 0.18, 0x43403c);
@@ -147,22 +145,6 @@ function barn(e, under) {
   const [top, low] = [e.at(0.12, 0, 0.5), e.at(2.4, 0, 0.5)];
   flight({ from: [top[0], top[2], LOWER], to: [low[0], low[2], TERRACE], width: 0.95, count: 12, base: TERRACE - 0.1 }, CONCRETE);
   belliedRail([e.at(0.12, LOWER, 0.93), e.at(2.4, TERRACE + 0.12, 0.93)], 1);
-}
-
-/** Lean-to against the east wall of the barn (7DNfy9, fabnS8): four white panels in dark frames, one low slope of metal sheets. */
-export function addBarnLeanTo() {
-  const front = segment([-47.3, 242], [-43, 238.95], -1), back = segment([-44.05, 234.9], [-49.05, 236.45], -1), foot = -10.55;
-  const level = (x, z) => -7.57 - 0.212 * (0.32 * (x + 47.1) + 0.947 * (z - 242.7));
-  const top = (e, u, out = 0) => { const [x, , z] = e.at(u, 0, out); return level(x, z) - 0.06; };
-  roofing([[[[-48.95, 237], [-49.2, 235.9], [-43.5, 234.65], [-43.4, 235.1], [-43, 237], [-42.9, 239.3], [-42.54, 239.83], [-45.97, 242.42], [-46.8, 242.45], [-47.28, 242.15]], level, "zinc", 0x9aaab2]], ([x, y, z]) => [x * 0.25, z * 0.25 + y * 0.1], { fascia: 0x8d979c, timber: 0x6d5240, gutters: false });
-  const HEAD = -8.2, KERB = -10.2, PANELS = 4.12, pitch = (PANELS - 0.1) / 4;
-  facadePanel(front, "timber", 0, front.len, HEAD, HEAD, top(front, 0), top(front, front.len), color(0x9a705a));
-  facadePanel(front, "paint", 0, PANELS, foot, foot, KERB, KERB, color(0x86898b));
-  facadePanel(front, "block", PANELS, front.len, foot, foot, HEAD, HEAD, color(0xb5b2a9));
-  facadePanel(front, "paint", 0, PANELS, KERB, KERB, HEAD, HEAD, color(0xd3cfc9));
-  for (let k = 0; k <= 4; k++) fixtureBox(front, "paint", 0.05 + k * pitch, (foot + HEAD) / 2, 0.02, 0.05, HEAD - foot, 0.04, 0x55504b);
-  fixtureBox(front, "timber", front.len / 2, HEAD, 0.04, front.len, 0.09, 0.08, 0x7d5a48);
-  facadePanel(back, "block", 0, back.len, -8.6, -8.6, top(back, 0), top(back, back.len), color(0xaeaaa0));
 }
 
 /** `west`, `middle`, `east`: walls of the front as they are drawn; `under(e, u)`: level just below the roof. */

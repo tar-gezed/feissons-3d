@@ -154,6 +154,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000334738780"){landmarks.addLarchChalet();continue;}
     if(fid==="BATIMENT0000000216583881"){landmarks.addBendFarm();landmarks.addBendFarmValley(); landmarks.addBendFarmYard();continue;}
     if(fid==="BATIMENT0000000216583880"||fid==="BATIMENT0000000216583885")continue; // terrace and corner room of the same farm
+    if(fid==="BATIMENT0000000216583897")continue;
     if(fid==="BATIMENT0000000216583898"){landmarks.addBarnLeanTo();continue;}
     if(fid==="BATIMENT0000000334738925"){landmarks.addBasinHouse();landmarks.addBasinTerraces();continue;}
     if(fid==="BATIMENT0000000216586896"){landmarks.addStoneGarden();continue;}
@@ -190,6 +191,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216586885"||fid==="BATIMENT0000000216583830")continue;
     if(fid==="BATIMENT0000000216583831"){landmarks.addCinderBarn();continue;}
     if(fid==="BATIMENT0000000216586906"){landmarks.addLowBarn();continue;}
+    if(fid==="BATIMENT0000000216583913")continue;
+    if(fid==="BATIMENT0000000216583914"){landmarks.addVerandaHouse();continue;}
     if(fid==="BATIMENT0000002008963796"){landmarks.addWorkshop();continue;}
     if(fid==="BATIMENT0000000216586886"){landmarks.addDeckChalet();continue;}
     if(fid==="BATIMENT0000000216586923")continue; // porch of 97, drawn with it
@@ -440,8 +443,7 @@ export async function addBuildings(ctx = null, list = null) {
             }
           }
         }
-        const customFront=street&&(street.number!==132||e.normal[1]>.85);
-        if(!close||landmark||isVillardChapel||lodging||customFront||j>0||e.len<2.2)continue;
+        if(!close||landmark||isVillardChapel||lodging||street||j>0||e.len<2.2)continue;
         const low=Math.max(ground(e.at(e.len*.5,0,.3)[0],e.at(e.len*.5,0,.3)[2]),base);
         const edgeHeight=roofJoins?.length?Math.max(...spans.flatMap(span=>span.slice(2))):Math.min(a[2],b[2]);
         const h=edgeHeight-low;

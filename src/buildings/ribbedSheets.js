@@ -102,6 +102,11 @@ function ridges(found) {
   }
 }
 
+/** Ribs and snow stops alone, on `faces` that are already covered in `shade`. */
+export function ribsOn(faces, shade, stops) {
+  for (const slope of slopes(faces.map((face) => ({ face, tint: shade })))) ribs({ ...slope, shade }, stops);
+}
+
 /** Draws the sheets `[{ face: [p, q, r], tint, uv }]` of a roof; `stops`: metres between two snow stops, Infinity for none. */
 export function ribbedSheets(sheets, stops = 1.2) {
   const { paint, rustedZinc } = getBuildingContext().batches, found = slopes(sheets);

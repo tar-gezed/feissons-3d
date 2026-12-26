@@ -44,8 +44,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583893: 0x545b61, // 76
   BATIMENT0000002489935190: 0xa89e92, // 107: weathered silver with rust patches, PCRS
   BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
-  BATIMENT0000000216583913: 0xb0aaa4, // 65: small faded tiles, PCRS median b3b6b2
-  BATIMENT0000000216583914: 0xb4aba4, // 132: small faded tiles, PCRS median b5b4ae
   BATIMENT0000000216583839: 0xc8d4d5, // 1: tint 7e8d9e (palette), PCRS median c8d4d5
   BATIMENT0000000216586880: 0xbcc6be, // 144: tint 87908f (recon), PCRS median bcc6be
   // Second batch: red/grey class mismatches (value error below 0.2) checked on the PCRS sheets.
@@ -81,8 +79,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216583876: "tiles", // 36
   BATIMENT0000000216583883: "tiles", // 38
   BATIMENT0000000216583893: "tiles", // 76
-  BATIMENT0000000216583913: "tiles", // 65
-  BATIMENT0000000216583914: "tiles", // 132
   BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
   BATIMENT0000000216583834: "rustedZinc",
   BATIMENT0000000216586892: "rustedZinc",

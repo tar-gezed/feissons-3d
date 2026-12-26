@@ -26,8 +26,8 @@ const worn = (shade, k) => color(shade).multiplyScalar(0.84 + 0.3 * noise(k * 3.
 const opening = (a, b, y0, y1, depth = 0.26, more = {}) => ({ a, b, y0, y1, depth, ...more });
 
 /** Window or French window at the back of its reveal: frame, sashes with `bars` cross bars; `dusty`: the white panes of the workshop. */
-export function sash(s, h, n = 2, { shade = BROWN, bars = 0, pane = 0x5c6466, dusty = false, kick = 0 } = {}) {
-  const d = 0.05 - h.depth, a = Math.min(h.a, h.b), b = Math.max(h.a, h.b), put = (t, y, w, tall, o = 0) => s.put("timber", t, y, d + o, w, tall, 0.055, worn(shade, t * 3 + y)), rim = 0.05, w = (b - a - 2 * rim) / n, bar = 0.065, [low, top] = [h.y0 + rim, h.y1 - rim];
+export function sash(s, h, n = 2, { shade = BROWN, bars = 0, pane = 0x5c6466, dusty = false, kick = 0, frame = "timber" } = {}) {
+  const d = 0.05 - h.depth, a = Math.min(h.a, h.b), b = Math.max(h.a, h.b), put = (t, y, w, tall, o = 0) => s.put(frame, t, y, d + o, w, tall, 0.055, frame === "paint" ? shade : worn(shade, t * 3 + y)), rim = 0.05, w = (b - a - 2 * rim) / n, bar = 0.065, [low, top] = [h.y0 + rim, h.y1 - rim];
   s.put(dusty ? "paint" : "glass", (a + b) / 2, (h.y0 + h.y1) / 2, d - 0.016, b - a - 0.02, h.y1 - h.y0 - 0.02, 0.012, dusty ? 0xb4b5ae : pane);
   for (const t of [a + rim / 2, b - rim / 2]) put(t, (h.y0 + h.y1) / 2, rim, h.y1 - h.y0);
   for (const y of [h.y0 + rim / 2, h.y1 - rim / 2]) put((a + b) / 2, y, b - a - 2 * rim, rim);

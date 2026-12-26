@@ -49,6 +49,7 @@ import { fretworkEdits, fretworkPatches } from "./fretworkChalet.js";
 import { blackGableEdits } from "./blackGableHouse.js";
 import { workshopEdits } from "./carpentryWorkshop.js";
 import { cinderBarnEdits } from "./cinderBarn.js";
+import { verandaHouseEdits, verandaHouseFloors, verandaHousePatches } from "./verandaHouse.js";
 import { deckChaletEdits, deckChaletPatches } from "./deckChalet.js";
 import { pinkHouseEdits, pinkHousePatches } from "./pinkHouse.js";
 import { squaredLogEdits } from "./squaredLogChalet.js";
@@ -224,6 +225,7 @@ export function roadsideGround(patch, x, z) {
 const drawnRoadside = (patch, x, z) => edgeSmoothing(patch.box, 2, x, z, (a, b) => roadsideGround(patch, a, b), villageGround);
 
 export const groundFloors = [
+  ...verandaHouseFloors,
   // Lavoir on the D89B: the shelter straddles the southern border of the roadside7 patch (z = 18).
   { a: [-71, 24.25], along: [0.731, -0.682], u: [0.0, 6.15], d: [-3.22, 0.1], level: 54.0, feather: 0.1 },
   // Woodshed 44 next to it, dug into the bank: earth floor of the open bay, floor of the closed bay.
@@ -231,8 +233,6 @@ export const groundFloors = [
   { a: [-56.55, 262.45], along: [0.9947, -0.1024], u: [3.55, 7.0], d: [-3.15, 0.05], level: -17.35, feather: 0.15 },
   // Bread oven shelter of Le Villard: its floor slab is level; the slope rose 1 m inside it.
   { a: [-47.97, 264.17], along: [0.866, -0.5], u: [0.55, 8.05], d: [-1.85, 1.9], level: -17.98, feather: 0.15 },
-  // Open garage bays under 65 (132:0, 166:0): the slope filled them.
-  { a: [-44.8, 222.1], along: [0.2095, 0.9778], u: [0.45, 8.6], d: [-3.45, 0.6], level: -5.9, feather: 0.12 },
   // Garden of 1, under the curved wall that holds the road terrace (161:3).
   { a: [-108.35, 271.85], along: [0.951, 0.309], u: [-0.6, 3.6], d: [0.1, 2.3], level: -16.6, feather: 0.45 },
   { a: [-108.35, 271.85], along: [0.951, 0.309], u: [3.6, 5.2], d: [0.15, 1.6], level: -16.0, feather: 0.45 },
@@ -391,6 +391,7 @@ export const terrainEdits = [
   ...pinkHouseEdits,
   ...deckChaletEdits,
   ...cinderBarnEdits,
+  ...verandaHouseEdits,
   ...workshopEdits,
   ...squaredLogEdits,
   ...lowerLaneEdits,
@@ -519,6 +520,7 @@ export function addDerivedTerrainPatches(geo) {
 
 /** Finer grids where walls hold steps that the 50 cm survey cannot follow: box on its 50 cm lines, cell. */
 export const finePatches = [
+  ...verandaHousePatches,
   ["roadsideCarPark", [-58, 28, -26, 42.5], 0.2],
   ["roadsideSchoolBay", [-44, 8, -34, 18], 0.1],
   ["roadsideGardenWall", [113.5, -11, 132, 6], 0.2],
