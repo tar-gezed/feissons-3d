@@ -186,6 +186,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216586901"){landmarks.addPaleChalet();continue;}
     if(fid==="BATIMENT0000000216583926"){landmarks.addYellowLaneHouse();continue;}
     if(fid==="BATIMENT0000000216583925"){landmarks.addRustyShed();continue;}
+    if(fid==="BATIMENT0000000216583890"){landmarks.addShelterGarage();continue;}
     if(fid==="BATIMENT0000000295082984"){landmarks.addFretworkChalet();landmarks.addTredardGarden();landmarks.addRedGateChalet();continue;} // With its small neighbour, too recent for the BD TOPO
     if(fid==="BATIMENT0000000012689500"){landmarks.addRoundLogChalet();continue;}
     if(fid==="BATIMENT0000000216586929"){landmarks.addSquaredLogChalet();continue;}

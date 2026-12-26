@@ -9,6 +9,9 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Hedge of the garden of garage 4, against the court of 169 and above barn 136 (Savoie PCRS 5 cm).
+  [-45.5, 54.4, 0.75, 1.5, BOXY], [-45.3, 55.8, 0.9, 1.8, BOXY], [-45.0, 57.1, 0.85, 1.6, BOXY], [-44.8, 58.4, 0.9, 1.8, BOXY],
+  [-46.4, 60.1, 0.6, 1.1, BOXY], [-47.9, 60.6, 0.6, 1.2, BOXY], [-49.4, 60.95, 0.6, 1.0, BOXY], [-50.9, 61.25, 0.55, 1.1, BOXY],
   [-50.4, -82.7, 0.75, 1.05, BURGUNDY], [-50.0, -81.2, 0.7, 0.95, RED], [-49.9, -79.9, 0.6, 0.8, AUTUMN], [-41.4, -90.7, 0.8, 1.3, GOLD], [-41.3, -92.1, 0.7, 1.0, BOXY], // on the dry wall of 97 and beside its thujas (lVZC)
   // Chalet 24: mixed shrubs between its lawn and the drive, larger ones at the corner of the awning (NcGh, PCRS).
   [-238.4, -101.5, 0.8, 1.2, AUTUMN], [-236.2, -101.8, 0.6, 0.9, RED], [-233.6, -100.9, 0.8, 1.1, BOXY], [-231.1, -101.0, 1.1, 1.7, AUTUMN], [-228.6, -101.6, 0.8, 1.2, GOLD], [-226.2, -99.8, 1.0, 1.4, BOXY], [-223.2, -101.0, 0.9, 1.5, RED], [-220.9, -100.6, 0.7, 1.0, AUTUMN], [-204.3, -101.6, 0.8, 1.2, RED],
@@ -148,6 +151,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-52.6, 62.6, -1, 0, 0], [-44.8, 58.2, -1, 0, 0], [-45.2, 56.8, -1, 0, 0], [-45.8, 55.8, -1, 0, 0], [-48.2, 61.2, -1, 0, 0], // garden of garage 4: thuja and hedge drawn from the panoramas
   [-103, 133.8, -1, 0, 0], // spruce before the barn of cinder blocks, on no photograph
   [-159.4, -67.4, -1, 0, 0], [-152.6, -70.6, -1, 0, 0], [-144.7, -68.2, -1, 0, 0], [-147.2, -68.2, -1, 0, 0], // round the deck chalet: its blue spruce and its cherry stand elsewhere (0NAm4D, CdxSmu)
   [-194.8, -70.4, -1, 0, 0], // before the solar collector of house 93, on no photograph

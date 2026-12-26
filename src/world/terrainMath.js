@@ -50,6 +50,7 @@ import { blackGableEdits } from "./blackGableHouse.js";
 import { workshopEdits } from "./carpentryWorkshop.js";
 import { cinderBarnEdits } from "./cinderBarn.js";
 import { oakGarageEdits, oakGarageFloors, oakGaragePatches } from "./oakGarageChalet.js";
+import { shelterGarageEdits } from "./shelterGarage.js";
 import { yellowLaneEdits, yellowLanePatches } from "./yellowLaneHouse.js";
 import { verandaHouseEdits, verandaHouseFloors, verandaHousePatches } from "./verandaHouse.js";
 import { deckChaletEdits, deckChaletPatches } from "./deckChalet.js";
@@ -396,6 +397,7 @@ export const terrainEdits = [
   ...cinderBarnEdits,
   ...verandaHouseEdits,
   ...yellowLaneEdits,
+  ...shelterGarageEdits,
   ...oakGarageEdits,
   ...workshopEdits,
   ...squaredLogEdits,

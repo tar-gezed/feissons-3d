@@ -64,11 +64,6 @@ export const streetFacades = {
     split:47.72,masonry:()=>true,plainRoof:true},
   BATIMENT0000000216583922:{number:136,stretches:hayBarnWalls,wall:0xc4baa4,stone:0xb4ad9b,wood:0x8d755d,
     split:46.24,masonry:()=>true,plainRoof:true,roof:0x8a6456},
-  // btpzFrHl / hFeHvlpE / tD2nWTwU (2024): grey-mauve painted horizontal boards on a rubble base.
-  BATIMENT0000000216583890:{number:4,wall:0xc5bbab,stone:0xa9a59b,wood:0xe2ba84,
-    split:(e,i)=>i===3?50.45:i>=4?50.95:i===0?49.85:50.55,
-    floor:(e,i)=>i===1||i===2?50.55:undefined,
-    horizontal:true,masonry:()=>true,roofType:"zinc",roof:0x6f7c82,plainRoof:true},
   BATIMENT0000000216583936:{number:141,wall:0xcfccc4,stone:0xc6c3ba,block:()=>true,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586908:{number:150,wall:0xa7a69f,stone:0xa79d88,wood:0x6f6053,
     split:69.93,masonry:()=>false,roofType:"zinc",roof:0x8c9493,plainRoof:true},

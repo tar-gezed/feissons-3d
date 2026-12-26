@@ -4,12 +4,11 @@ import { addRoadBarn } from "../landmarks/roadBarn.js";
 import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, polygonSurface, segment, signedArea, topTri, windowFrame } from "../primitives.js";
+import { beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, polygonSurface, segment, topTri, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 9, 34, 36, 38, 45, 58, 60, 63, 114, 125, 127, 133, 136, 141]);
+const HANDLED = new Set([5, 6, 7, 9, 34, 36, 38, 45, 58, 60, 63, 114, 125, 127, 133, 136, 141]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -152,78 +151,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
   case 136:
     addHayWing();
     break;
-  case 4: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    // Garage and workshop (btpzFr, tD2nWT, taBQjS, 2024): planed horizontal boards, corner boards, two
-    // sectional doors to the east, an open concrete shelter under the south end.
-    const board=0xe2ba84,dark=0xb08a68,side=segment([-50.05,47.75],[-58.5,48.8],-1);
-    const roofAt=(x,z)=>roofHeightAt(_ctx.geo.reconstructedRoofs.BATIMENT0000000216583890.mesh,x,z)??53.5;
-    for(const [e,i] of edges.map((e,i)=>[e,i])){
-      const low=[49.85,50.55,50.55,50.45,50.95,50.95][i],[x,,z]=e.at(.06,0);
-      const top=roofAt(x,z)-.12;
-      fixtureBox(e,"timber",.07,(low+top)/2,.02,.15,top-low,.05,board);
-      fixtureBox(e,"timber",e.len-.07,(low+roofAt(...(p=>[p[0],p[2]])(e.at(e.len-.06,0)))-.12)/2,.02,.15,roofAt(...(p=>[p[0],p[2]])(e.at(e.len-.06,0)))-.12-low,.05,board);
-    }
-    fixtureBox(edges[0],"timber",5.1,51.55,.02,.15,3.4,.05,board);
-    // Purlins under both verges, and the barge boards.
-    for(const [e,a,b] of [[side,-1,side.len+.95],[segment([-56.35,56.75],[-48.25,54.8],-1),-.8,9.3]]){
-      const out=e===side?.95:1.45;
-      for(const f of [.1,.32,.5,.72,.92]){
-        const u=mix(a,b,f),p=e.at(u,0,.3),h=roofAt(p[0],p[2])-.26;
-        beam("timber",e.at(u,h,-.1),e.at(u,h,out-.12),.17,0x9a7a60);
-      }
-    }
-    const south=segment([-56.35,56.75],[-48.25,54.8],-1);
-    for(const u of [2.6,4.75])openGlazing(south,u,52.2,1.5,.78,0x4a4038,true);
-    // The slab, its posts and the wall at the back of the shelter.
-    const slab=[[-56.5,56.72],[-48.25,54.8],[-49.2,51.05],[-57.35,53.05]],white=color(0xdcd9d2);
-    polygonSurface(slab,batches.plaster,color(0xb6b9bb),()=>50.5,true);
-    for(let k=0;k<2;k++){
-      const e=segment(slab[k],slab[(k+1)%4],signedArea(slab)>0?1:-1);
-      facadePanel(e,"plaster",0,e.len,50.32,50.32,50.6,50.6,white,.012);
-    }
-    const foot=(x,z)=>ground(x,z)-.2;
-    for(const [x,z] of [[-56.1,56.5],[-52.7,55.7],[-48.5,54.7],[-49.3,51.3]]){
-      const e=segment([x-.14,z+.034],[x+.14,z-.034],-1);
-      fixtureBox(e,"plaster",.14,(foot(x,z)+50.4)/2,-.12,.28,50.4-foot(x,z),.28,0xd9d6cf);
-    }
-    const back=segment([-57.35,53.05],[-49.2,51.05],1),toward=back.normal[1]>0?1:-1;
-    for(let k=0;k<6;k++){
-      const a=back.len*k/6,b=back.len*(k+1)/6,g=u=>{const [x,,z]=back.at(u,0);return foot(x,z);};
-      facadePanel(back,"aged",a,b,Math.min(g(a),50.3),Math.min(g(b),50.3),50.45,50.45,color(0xbdb7a8),toward*.02);
-    }
-    for(const u of [2.2,5.4])fixtureBox(back,"glass",u,49.75,toward*.03,.8,.55,.03,0x2c3136);
-    // Terracotta sectional doors on the drive.
-    const doors=edges[3],d=doors.len;
-    for(const [l,r] of [[d-2.95,d-.4],[d-5.85,d-3.3]]){
-      const u=(l+r)*.5,base=50.55,top=52.95;
-      fixtureBox(doors,"paint",u,(base+top)*.5,.0,r-l,top-base,.05,0xb4683e);
-      for(let j=1;j<5;j++)fixtureBox(doors,"paint",u,mix(base,top,j/5),.028,r-l,.02,.012,0x6e3418);
-    }
-    for(const u of [d-.2,d-3.12,d-6.05])fixtureBox(doors,"timber",u,51.75,.06,.26,2.6,.24,dark);
-    fixtureBox(doors,"timber",d-3.1,53.03,.05,6.1,.16,.16,dark);
-    // Drive in pale concrete, then the garden fence of dark boards on its low wall, and the steel gate.
-    {
-      const lane=[[-55.75,57.4],[-54.6,59.9],[-53.4,62.4]];
-      for(let k=1;k<lane.length;k++){
-        const e=segment(lane[k-1],lane[k],1),n=Math.round(e.len/.15),g=u=>{const [x,,z]=e.at(u,0,-.1);return ground(x,z);};
-        for(let m=0;m<6;m++){
-          const a=e.len*m/6,b=e.len*(m+1)/6;
-          for(const s of [-.09,.09])facadePanel(e,"aged",a,b,g(a)-.4,g(b)-.4,g(a)+.42,g(b)+.42,color(0xa9a59a),s);
-          beam("aged",e.at(a,g(a)+.42),e.at(b,g(b)+.42),.2,0x9a968b);
-        }
-        for(let m=0;m<n;m++){
-          const u=e.len*(m+.5)/n;
-          fixtureBox(e,"timber",u,g(u)+1.12,.03*(m%2),.135,1.36+.05*((m*7)%3),.028,[0x8f877d,0x7d756c,0x9d958a,0x857d74][(m*5)%4]);
-        }
-      }
-      const gate=segment([-56.0,57.3],[-57.1,55.9],-1),gy=ground(-57,57.5);
-      for(let u=.06;u<gate.len;u+=.1)fixtureBox(gate,"paint",u,gy+.95,0,.085,1.7,.03,0x34363c);
-      for(const h of [.2,1.72])fixtureBox(gate,"iron",gate.len/2,gy+h,0,gate.len,.06,.05,0x24262b);
-    }
-    break;
-  }
   case 141: {
     const { edges } = _site;
     const road=edges[0],w=road.len;

@@ -7,10 +7,10 @@ import { beam, box } from "../primitives.js";
 const LINE = [
   [-73.59, 37.27, 53.16], [-73.14, 39.09, 53.01], [-72.23, 41.82, 52.81], [-70.64, 44.55, 52.56], [-68.82, 46.36, 52.34],
   [-66.55, 47.5, 52.18], [-63.82, 48.0, 52.04], [-61.09, 48.18, 51.9], [-59.05, 48.0, 51.76],
-  [-55.4, 47.62, 51.42], [-51.1, 47.17, 51.04],
+  [-57.15, 47.72, 51.6],
 ];
-/** The rail stops here, along chalet 4; the kerb alone carries on. */
-const RAIL_END = LINE.length - 2;
+/** The rail stops at the last block, along garage 4: a kerb wall cast in one piece carries on (shelterGarage.js). */
+const RAIL_END = LINE.length - 1;
 
 export function addCouventKerb() {
   const outer = castKerb(LINE), posts = strides(outer.slice(0, RAIL_END + 1), 2.2);

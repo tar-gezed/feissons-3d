@@ -23,6 +23,9 @@ export function teeth() {
 /** End of a purlin, rounded off under the verge. */
 export const swanEnd = () => sawnBoard(sawnShape([[-0.5, 0.5], [0.5, 0.5], [0.44, 0.1], [0.2, -0.3], [-0.12, -0.5], [-0.5, -0.5]]));
 
+/** Length of verge board whose lower edge runs in two shallow waves. */
+export const waveBoard = () => sawnBoard(sawnShape([...Array.from({ length: 13 }, (_, k) => [0.5 - k / 12, -0.36 - 0.14 * Math.cos((k / 12) * 4 * Math.PI)]), [-0.5, 0.5], [0.5, 0.5]]));
+
 /** Scalloped board from `a` to `b`, both on its upper edge; `piece`: board of `teeth()`. */
 export function scallops(piece, a, b, high, shade) {
   const run = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(run / 0.6)), yaw = -Math.atan2(b[2] - a[2], b[0] - a[0]), slope = (b[1] - a[1]) / run;
