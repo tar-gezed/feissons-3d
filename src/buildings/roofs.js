@@ -5,6 +5,7 @@ import {
   topTri,
 } from "./primitives.js";
 import { getBuildingContext } from "./context.js";
+import { painted } from "./ribbedSheets.js";
 
 export function roofWallSpans(profile, a, b, lift = 0.035) {
   if (!profile?.length) return [[0, 1, a, b]];
@@ -32,7 +33,6 @@ export function lowestRoofAlong(spans, start, end, fallback) {
   return height;
 }
 
-const SCHIST = 0x949aa2; // stone slabs
 // Roof tints measured on the Savoie PCRS 5 cm (median of the roof pixels, tools/review/roof_colors.py)
 // for the roofs whose rendered tint was more than 0.2 off in value (mostly light galvanized sheet drawn
 // dark navy). Applied before every other roof colour source, but not to material runs.
@@ -133,13 +133,6 @@ const roofParts = {
     { inside: [[-0.997, -0.08, 221]], material: "zinc", tint: 0x86a4c4 },
     { material: "zinc", tint: 0x868e91 },
   ],
-  // 94: stone slabs, rust on the low part, the southern eave and the east corner.
-  BATIMENT0000000216586906: [
-    { inside: [[-0.52, 0.855, -80.6]], material: "rustedZinc", tint: 0xb5a294 },
-    { inside: [[0.52, -0.855, 83.6], [-0.855, -0.52, -100.8]], material: "rustedZinc", tint: 0xa99a8a },
-    { inside: [[0.855, 0.52, 104.3]], material: "rustedZinc", tint: 0xb5a294 },
-    { material: "tiles", tint: SCHIST },
-  ],
 };
 
 /** Cuts a convex polygon: [part where a x + b z >= c, the rest]. */
@@ -211,11 +204,13 @@ function soffitShade(timber) {
   return timber.clone().multiplyScalar(lift);
 }
 
-export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, purlins = false, stepWall = null, ctx = null, fid = null) {
+export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, purlins = false, stepWall = null, ctx = null, fid = null, sheets = null) {
   const { batches } = getBuildingContext(ctx);
   const toWorld = (points, index) => [points[index], points[index + 2], points[index + 1]];
   const down = ([x, y, z]) => [x, y - 0.12, z];
-  const undersideBatch = batches[material];
+  // Steel sheets are ribbed afterwards (ribbedSheets.js), their edges in the same paint.
+  const steel = sheets && material === "zinc", undersideBatch = batches[steel ? "paint" : material];
+  if (steel) fascia = painted(fascia);
   const runs = roof.materialRuns ?? [];
   let runIndex = 0;
   const soffit = soffitShade(timber);
@@ -223,7 +218,7 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
     if (runs[runIndex]?.[0] === i / 9) runIndex++;
     // Tiles were stored as slate: a roof known to be tiled takes its measured tint everywhere.
     const run = material === "tiles" ? null : runs[runIndex];
-    const batch = run ? batches[run[1]] : undersideBatch;
+    const batch = batches[run ? run[1] : material];
     const a = toWorld(roof.mesh, i);
     const b = toWorld(roof.mesh, i + 3);
     const c = toWorld(roof.mesh, i + 6);
@@ -241,7 +236,8 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
       const sheet = covering ? batches[covering] : batch;
       for (let k = 1; k < polygon.length - 1; k++) {
         const piece = [polygon[0], polygon[k], polygon[k + 1]];
-        topTri(sheet, ...piece, tint ?? own, piece.map(uv));
+        if (sheets && (sheet === batches.zinc || sheet === batches.rustedZinc)) sheets.push({ face: piece, tint: tint ?? own, uv: piece.map(uv), rusty: sheet === batches.rustedZinc });
+        else topTri(sheet, ...piece, tint ?? own, piece.map(uv));
       }
     }
     // Keep the projecting roof visible from below at ground level.

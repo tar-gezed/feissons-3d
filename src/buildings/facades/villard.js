@@ -371,7 +371,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     const e=face(.49,-.87);
     // Window of glass blocks under an old beam (1:0).
     fixtureBox(e,"paint",e.len*.68,-12.72,.03,1.2,1.2,.05,0x8b8c86);
-    for(let q=0;q<5;q++)for(let r=0;r<5;r++)fixtureBox(e,"glass",e.len*.68+(q-2)*.22,-12.72+(r-2)*.22,.06,.195,.195,.03,0x9da7a4);
+    for(let q=0;q<5;q++)for(let r=0;r<5;r++)fixtureBox(e,"glass",e.len*.68+(q-2)*.22,-12.72+(r-2)*.22,.06,.195,.195,.03,0x5c625e);
     fixtureBox(e,"timber",e.len*.68,-11.98,.105,1.75,.2,.18,0x5a4e42);
     for(const wall of [e,face(-.56,-.83)])fixtureBox(wall,"timber",wall.len/2,-10.3,.05,wall.len+.06,.24,.12,0x83583e);
     window(e,.24,-9.67,.88,.78,0x60402a,true);

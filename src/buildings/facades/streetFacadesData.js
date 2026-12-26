@@ -17,14 +17,14 @@ import { roadShedWalls } from "../landmarks/roadShed.js";
 
 // Distance along the southwest wall of the lower Villard barn, opening radius, spring and rise.
 export const streetFacades = {
-  BATIMENT0000000216583839:{number:1, wall:0xe3cdba, wood:0xb27449, split:-10.23,
-    stretches:(e,i)=>i===0?[{to:99,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xb27449]]}]:i===1?[{to:1.73,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xb27449]]},{to:99,bands:[[-12.7,"plaster",0xe6e1d8],[99,"timber",0xb27449]]}]:null, overhang:.94},
+  BATIMENT0000000216583839:{number:1, wall:0xe3cdba, wood:0xc06a2a, split:-10.23,
+    stretches:(e,i)=>i===0?[{to:99,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:i===1?[{to:1.73,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]},{to:99,bands:[[-12.7,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:null, overhang:.94},
   BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xefe9d8:0xc3c1ba, wood:0xc29463, split:60.41, overhang:.83},
   // JEnTYS / m0DXS1 (2024): grey rubble walls, the upper part of the road front boarded in grey
   // weathered planks (no concrete block).
   BATIMENT0000000216583834:{number:26, masonry:()=>true, block:e=>e.normal[1]<-.5, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.5?0:-12.2, roof:0xa8adae, overhang:.61},
   BATIMENT0000000216583836:{number:27, stretches:toolShedWalls, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
-  BATIMENT0000000216583879:{number:37, wood:0x96603f, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
+  BATIMENT0000000216583879:{number:37, wood:0x9c5a22, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, stretches:roadBarnWalls, masonry:true, stone:0xa89e8c, wood:0xb3ad9f, split:52.2, plainRoof:true},
   BATIMENT0000000216586881:{number:46, stretches:stoneHouseWalls, stone:0xa9afb6, wood:0x9d9388, plainRoof:true},
   BATIMENT0000000216583882:{number:62, masonry:false, limed:true, wall:0xcdbd9c, wood:0x927456, split:e=>e.normal[1]<-.90?54.70:56.52, roof:0x909797},
@@ -50,7 +50,6 @@ export const streetFacades = {
     roof:0x4b4f52, roofType:"zinc", plainRoof:true,
     // White corrugated sheets under the boards of the lane side (MMMds5, yUX9ug).
     stretches:e=>e.normal[0]>.8?[{to:99, bands:[[62.3,"zinc",0xf4f6f4,true],[99,"timber",0x93583c]]}]:[{to:99, bands:[[99,"timber",0x86705a]]}]},
-  BATIMENT0000000216586906:{number:94, aged:true, wall:0xa9a8a1, stone:0xa79f90, wood:0x6e665c, masonry:()=>false, split:70.6, plainRoof:true},
   // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.
   BATIMENT0000000216586903:{number:20, wall:0xc0aa91, wood:0x876048, roof:0xc3c6c3, roofType:"zinc"},
   BATIMENT0000000012689456:{number:109, wall:0xb9b2a3, roof:0xc8cbc8, roofType:"zinc"},
@@ -70,11 +69,11 @@ export const streetFacades = {
     split:47.72,masonry:()=>true,plainRoof:true},
   BATIMENT0000000216583922:{number:136,stretches:hayBarnWalls,wall:0xc4baa4,stone:0xb4ad9b,wood:0x8d755d,
     split:46.24,masonry:()=>true,plainRoof:true,roof:0x8a6456},
-  BATIMENT0000000216583926:{number:169,wall:0xf0dc9c,stone:0xb7b3a2,wood:0x9d7254,
+  BATIMENT0000000216583926:{number:169,wall:0xf0dc9c,stone:0xb7b3a2,wood:0xac5c34,
     split:(e,i)=>i===4?53.33:i===1||i===0?52.75:i===7?53.13:53.54,
     masonry:()=>false,roofType:"zinc",roof:0x787f7e,plainRoof:true},
   // btpzFrHl / hFeHvlpE / tD2nWTwU (2024): grey-mauve painted horizontal boards on a rubble base.
-  BATIMENT0000000216583890:{number:4,wall:0xc5bbab,stone:0xa9a59b,wood:0xc9ab99,
+  BATIMENT0000000216583890:{number:4,wall:0xc5bbab,stone:0xa9a59b,wood:0xe2ba84,
     split:(e,i)=>i===3?50.45:i>=4?50.95:i===0?49.85:50.55,
     floor:(e,i)=>i===1||i===2?50.55:undefined,
     horizontal:true,masonry:()=>true,roofType:"zinc",roof:0x6f7c82,plainRoof:true},

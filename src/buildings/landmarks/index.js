@@ -125,3 +125,4 @@ export { addPinkHouse } from "./pinkHouse.js";
 export { addDeckChalet } from "./deckChalet.js";
 export { addCinderBarn } from "./cinderBarn.js";
 export { addWorkshop } from "./workshop.js";
+export { addLowBarn } from "./lowBarn.js";

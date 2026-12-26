@@ -410,7 +410,7 @@ export function roofProfileShape(prof, overhang = 0.4, hip = null) {
   return { box: bBox, h, point, ring, ridgeU: uRidge, crest, hip };
 }
 
-export function addProfileRoof(prof, mat, shade, { soffit = 0x86634a, lining = "timber" } = {}) {
+export function addProfileRoof(prof, mat, shade, { soffit = 0x86634a, lining = "timber", sheets = null } = {}) {
   const { batches } = assertBound();
   const {
     point,
@@ -432,7 +432,8 @@ export function addProfileRoof(prof, mat, shade, { soffit = 0x86634a, lining = "
       const corners = [outline[0], outline[i], outline[i + 1]];
       if (Math.abs((corners[1][0] - corners[0][0]) * (corners[2][1] - corners[0][1]) - (corners[2][0] - corners[0][0]) * (corners[1][1] - corners[0][1])) < 1e-4) continue;
       const top = corners.map(([u, v]) => point(u, v)), under = top.map(([x, y, z]) => [x, y - 0.1, z]);
-      topTri(batches[mat], ...top, shade, corners.map(uv));
+      if (sheets && (mat === "zinc" || mat === "rustedZinc")) sheets.push({ face: top, tint: color(shade), uv: corners.map(uv), rusty: mat === "rustedZinc" });
+      else topTri(batches[mat], ...top, shade, corners.map(uv));
       bottomTri(batches[lining], ...under, new T.Color(soffit), corners.map(uv));
     }
   });

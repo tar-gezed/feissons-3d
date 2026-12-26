@@ -357,9 +357,9 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
       const half=2.45,low=floor+2.42,top=floor+3.62,deep=1.35,wood=0x7d4b30,edge=0xb87a45;
       const at=(s,k,d,lift=0)=>front.at(entrance+s*half*(1-k),mix(low,top,k)+lift,d);
       for(const s of [-1,1]){
-        const q=[at(s,0,deep),at(s,0,-.03),at(s,1,-.03),at(s,1,deep)],uv=[[0,0],[1,0],[1,1],[0,1]],zinc=color(0x7d878b),under=color(0x8a5638);
-        topTri(batches.zinc,q[0],q[1],q[2],zinc,[uv[0],uv[1],uv[2]]);
-        topTri(batches.zinc,q[0],q[2],q[3],zinc,[uv[0],uv[2],uv[3]]);
+        const q=[at(s,0,deep),at(s,0,-.03),at(s,1,-.03),at(s,1,deep)],uv=[[0,0],[1,0],[1,1],[0,1]],zinc=color(0x555d5f),under=color(0x8a5638);
+        topTri(batches.paint,q[0],q[1],q[2],zinc,[uv[0],uv[1],uv[2]]);
+        topTri(batches.paint,q[0],q[2],q[3],zinc,[uv[0],uv[2],uv[3]]);
         const r=q.map(([x,y,z])=>[x,y-.07,z]);
         bottomTri(batches.timber,r[0],r[1],r[2],under,[uv[0],uv[1],uv[2]]);
         bottomTri(batches.timber,r[0],r[2],r[3],under,[uv[0],uv[2],uv[3]]);
@@ -412,7 +412,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const { batches } = _ctx;
     // Garage and workshop (btpzFr, tD2nWT, taBQjS, 2024): planed horizontal boards, corner boards, two
     // sectional doors to the east, an open concrete shelter under the south end.
-    const board=0xb3907d,dark=0x9b7866,side=segment([-50.05,47.75],[-58.5,48.8],-1);
+    const board=0xe2ba84,dark=0xb08a68,side=segment([-50.05,47.75],[-58.5,48.8],-1);
     const roofAt=(x,z)=>roofHeightAt(_ctx.geo.reconstructedRoofs.BATIMENT0000000216583890.mesh,x,z)??53.5;
     for(const [e,i] of edges.map((e,i)=>[e,i])){
       const low=[49.85,50.55,50.55,50.45,50.95,50.95][i],[x,,z]=e.at(.06,0);
@@ -453,8 +453,8 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     const doors=edges[3],d=doors.len;
     for(const [l,r] of [[d-2.95,d-.4],[d-5.85,d-3.3]]){
       const u=(l+r)*.5,base=50.55,top=52.95;
-      fixtureBox(doors,"paint",u,(base+top)*.5,.0,r-l,top-base,.05,0xa8705c);
-      for(let j=1;j<5;j++)fixtureBox(doors,"paint",u,mix(base,top,j/5),.028,r-l,.02,.012,0x4e3027);
+      fixtureBox(doors,"paint",u,(base+top)*.5,.0,r-l,top-base,.05,0xb4683e);
+      for(let j=1;j<5;j++)fixtureBox(doors,"paint",u,mix(base,top,j/5),.028,r-l,.02,.012,0x6e3418);
     }
     for(const u of [d-.2,d-3.12,d-6.05])fixtureBox(doors,"timber",u,51.75,.06,.26,2.6,.24,dark);
     fixtureBox(doors,"timber",d-3.1,53.03,.05,6.1,.16,.16,dark);

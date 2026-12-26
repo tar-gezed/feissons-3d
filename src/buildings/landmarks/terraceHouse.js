@@ -13,7 +13,7 @@ import { rubbleWall } from "../stonework.js";
 const at = (s, t) => [-107.35 - 0.53 * s - 0.848 * t, 239.8 + 0.848 * s - 0.53 * t];
 const TERRACE = -10.27, FLOOR = -10.15, UPPER = -7.6, BOARDS = -7.8, HEAD = -7.92, BARE = -6.4, SLAB = 0.2;
 const EAST = -5.15, WEST = 4.9, NORTH = 0.5, SOUTH = 10.15, ROOM_S = 8.83, ROOM_T = -1.87;
-const CONCRETE = 0xb0b0ac, BOARD = 0x8f8069, STONE = 0x9f9c95, CARVED = 0xa2978a, SHUTTER = 0xd28f56, LINTEL = 0x7d6047;
+const CONCRETE = 0xb0b0ac, BOARD = color(0x8a5434).multiplyScalar(1.4), STONE = 0x9f9c95, CARVED = 0xa2978a, SHUTTER = 0xd28f56, LINTEL = 0x7d6047;
 const RIDGE = -2.18, EAVE = -5.1;
 
 const corners = [[NORTH, EAST], [5.82, EAST], [ROOM_S, EAST], [SOUTH, EAST], [SOUTH, -3.43], [SOUTH, ROOM_T], [SOUTH, -0.15], [SOUTH, 2.82], [SOUTH, WEST], [5.8, WEST], [NORTH, WEST], [NORTH, -0.15]];
@@ -21,7 +21,7 @@ const point = (s, t, y) => [...at(s, t), y];
 /** Outline and roof for wallInsets.js: the survey had a twelve-cornered outline that no picture shows. */
 export const TERRACE_HOUSE = {
   ring: corners.map(([s, t]) => at(s, t)),
-  runs: [[4, "slate", 0x97a1a3]],
+  runs: [[4, "zinc", 0x7c8688]],
   rafters: false,
   mesh: [
     point(-0.45, -0.15, RIDGE), point(-0.45, -6.4, EAVE), point(11.45, -6.4, EAVE), point(-0.45, -0.15, RIDGE), point(11.45, -6.4, EAVE), point(11.45, -0.15, RIDGE),
