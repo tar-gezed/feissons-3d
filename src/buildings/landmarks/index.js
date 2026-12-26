@@ -117,3 +117,6 @@ export { addSalette } from "./salette.js";
 export { addBarnLeanTo } from "./boardedValley.js";
 export { addTrunkFountainHouse } from "./trunkFountainHouse.js";
 export { addBridgeChalet } from "./bridgeChalet.js";
+export { addLarchCube } from "./larchCube.js";
+export { addBlackGableHouse } from "./blackGableHouse.js";
+export { addSquaredLogChalet } from "./squaredLogChalet.js";

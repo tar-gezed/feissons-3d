@@ -174,6 +174,7 @@ const RECOGNIZED = [
   [157.4, 160.6, -1, 0, 0], [157.8, 153.8, -1, 0, 0], [156.2, 153.8, -1, 0, 0], [153.8, 154.8, -1, 0, 0], [161.8, 155.8, -1, 0, 0], // felled before the house with the iron balconies (December 2026)
   [168.6, 173.4, 3, 0.85, 0.9, 3.6], [168.6, 182.6, 3, 0.8, 0.9, 6], // nearly bare on the slope behind them
   [150.3, 136.3, 3, 0.5, 0.6, 2.2], // thin bare shrub under the lane of house n° 40 (photograph of December 2026)
+  [57.2, -69.8, -1, 0, 0], [57.8, -71.2, -1, 0, 0], [56.4, -80.8, 3, 0.5, 0.8, 5.5], // house 54: gallery free of trees, ash with several stems behind (December 2026)
   [-102.6, 54.6, -1, 0, 0], [-106.2, 67.8, -1, 0, 0], // farm 126: tree set beside its pool in GARDEN_TREES, rail of the lane taken for a shrub
   // Chalet 73: a great ash, not a bush, before the south front; car, trampoline and long shed taken for shrubs.
   [75.4, -54.6, -1, 0, 0], [84.8, -49.7, -1, 0, 0], [67.3, -72.5, -1, 0, 0], [92.8, -61.8, -1, 0, 0], [94.2, -67.2, -1, 0, 0], [96.2, -67.2, -1, 0, 0], [85.8, -54.2, -1, 0, 0], [90.8, -55.2, -1, 0, 0], [63.8, -48.2, -1, 0, 0], [65.2, -51.2, -1, 0, 0],

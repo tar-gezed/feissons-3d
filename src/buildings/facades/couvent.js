@@ -2,7 +2,7 @@ import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { PORCH_FLOOR } from "../../world/saletteRow.js";
 import {
-  beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, piercedBaluster, polygonSurface, segment, setDoor, signedArea, sphereGeometry, windowFrame,
+  beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, polygonSurface, segment, setDoor, signedArea, sphereGeometry, windowFrame,
 } from "../primitives.js";
 import { addGardenCorner } from "../landmarks/gardenCorner.js";
 import { boardWall, createFacadeHelpers, glazedShutters } from "./helpers.js";
@@ -16,43 +16,13 @@ import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 import { addLouvredHouse } from "../landmarks/louvredHouse.js";
 import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
 
-const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 54, 59, 70, 78, 92, 102, 110, 113, 144, 146, 147, 150, 153, 154, 172, 173, 174]);
+const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 59, 70, 78, 92, 110, 113, 144, 146, 147, 150, 154, 172, 173, 174]);
 
 export function buildCouventFacade(model, _site, _ctx) {
   const number = model.number;
   if (!HANDLED.has(number)) return false;
   const _h = createFacadeHelpers(_site, _ctx.batches);
   switch (number) {
-  case 54: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window, rail } = _h;
-    const front=segment([55.09,-67.60],[44.25,-68.50],1),w=front.len;
-    const deckY=73.91;
-    const outline=[[55.12,-69.13],[50.62,-69.58],[44.21,-70.95],[43.37,-68.55],[54.98,-67.53],[56.27,-67.44],[56.30,-69.17]];
-    polygonSurface(outline,batches.timber,color(0xb49a7c),()=>deckY);
-    polygonSurface(outline,batches.timber,color(0x967e63),()=>deckY-.10,true);
-    beam("timber",front.at(-.5,deckY-.12),front.at(w+.61,deckY-.12),.23,0x805e47);
-    rail(front,-.72,w+.57,deckY,.045,0xb69776);
-    for(const f of [.20,.48,.77]){
-      const u=w*f;
-      beam("timber",front.at(u,deckY-.15,-.13),front.at(u,deckY-.79,-.93),.14,0x825e47);
-    }
-    for(const e of edges.filter(e=>e.normal[1]>.91&&e.len>3.2)){
-      const d=e.len;
-      fittedBalcony(e,d*.50,76.02,d*.86,.95,0xa98161);
-      openGlazing(e,d*.45,76.88,.92,1.60,0x7a5946,true);
-      for(const f of [.32,.72])openGlazing(e,d*f,deckY+.84,.81,1.53,0x947257,true);
-      window(e,.55,72.55,1.14,.82,0x806654);
-      const u=d*.94;
-      for(let i=0;i<12;i++){
-        const h=74.05+i*.39;
-        if(h>Math.min(e.a[2],e.b[2])-.20)break;
-        beam("timber",e.at(u,h,-.14),e.at(u,h,.31),.14,0xa27a5a,true);
-      }
-    }
-    break;
-  }
   case 144: {
     addLouvredHouse();
     break;
@@ -161,47 +131,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     sheet("zinc",gable.at(lean[0],footing+1.51,.025),gable.at(lean[1],footing+1.51,.025),
       gable.at(lean[1],footing+1.18,1.54),gable.at(lean[0],footing+1.18,1.54),0x706c62,"double");
     for(const u of lean)beam("timber",gable.at(u,footing-.16,1.45),gable.at(u,footing+1.19,1.45),.097,0x7b7364);
-    break;
-  }
-  case 153: {
-    const { ring } = _site;
-    const { batches } = _ctx;
-    const { sheet } = _h;
-    const southeast=segment([18.9,-71.0],[26.1,-69.5],Math.sign(signedArea(ring)));
-    const w=southeast.len,wood=0x9c714e,charcoal=0x7c725f;
-    const gallery=w*.75,level=73.84,span=w*.43;
-    const carved=piercedBaluster();
-    fittedBalcony(southeast,gallery,level,span,1.12,0xb38e68,carved);
-    carved.dispose();
-    openGlazing(southeast,gallery,74.83,1.57,1.20,wood,true);
-    windowFrame(southeast,w*.324,74.94,.75,.77,charcoal,true);
-    windowFrame(southeast,w*.608,78.22,.48,.56,charcoal,true);
-    fixtureBox(southeast,"timber",w*.40,73.21,.08,.76,.15,.11,0x917055);
-    const canopyY=75.80;
-    sheet("zinc",southeast.at(gallery-span*.53,canopyY+.12,.018),southeast.at(gallery+span*.53,canopyY+.12,.018),
-      southeast.at(gallery+span*.53,canopyY,.85),southeast.at(gallery-span*.53,canopyY,.85),0x62665f,"double");
-    for(const u of [gallery-span*.40,gallery+span*.40]){
-      const [x,,z]=southeast.at(u,0,.99);
-      beam("timber",southeast.at(u,ground(x,z)-.09,.99),southeast.at(u,level-.17,.99),.139,wood);
-    }
-    const annex=[[15.64,-71.01],[17.07,-76.83],[20.21,-76.17],[18.87,-70.03]];
-    const annRoof=(x,z)=>77.68+.456*(x-18.87)+.077*(z+70.03);
-    polygonSurface(annex,batches.zinc,color(0x797d78),annRoof);
-    polygonSurface(annex,batches.zinc,color(0x797d78),(x,z)=>annRoof(x,z)-.049,true);
-    const orientation=Math.sign(signedArea(annex));
-    for(let j=0;j<annex.length;j++){
-      const A=annex[j],B=annex[(j+1)%annex.length],e=segment(A,B,orientation);
-      if(j===2)continue;
-      const a=ground(...A)-.16,b=ground(...B)-.16;
-      facadePanel(e,"plaster",0,e.len,a,b,73.32,73.32,color(0xcfc8b7));
-      facadePanel(e,"timber",0,e.len,73.32,73.32,annRoof(...A)-.049,annRoof(...B)-.049,color(0xb88e68));
-      beam("zinc",e.at(0,annRoof(...A)-.049,.087),e.at(e.len,annRoof(...B)-.049,.087),.109,0x8d8b80);
-      if(j===3)windowFrame(e,e.len*.62,75.01,.73,.80,0xa87c55,true);
-    }
-    const E=[28.03,78.29,-77.00],F=[26.39,78.43,-69.05];
-    const outer=p=>[p[0]+1.49,p[1]-.71,p[2]+.30];
-    sheet("zinc",E,F,outer(F),outer(E),0x8e9392,"double");
-    beam("zinc",outer(E),outer(F),.07,0x9e9d92,true);
     break;
   }
   case 174:
@@ -368,64 +297,6 @@ export function buildCouventFacade(model, _site, _ctx) {
         for(const h of [.3,.62,.97])fixtureBox(e,"timber",e.len/2,deckY+h,-.05,e.len,.12,.035,0x927d63);
       }
     }
-    break;
-  }
-  case 102: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window, door, eaves } = _h;
-    const front=edges[1],w=front.len,deck=72.64,trim=0x665445;
-    const far=3.01,near=.22;
-    const platform=[front.at(-.18,0,-.15),front.at(w+.20,0,-.15),front.at(w+.20,0,far),front.at(-.18,0,far)];
-    polygonSurface(platform.map(([x,,z])=>[x,z]),batches.plaster,color(0xc5b9a6),()=>deck);
-    for(const h of [far,near])fixtureBox(front,"plaster",w*.50,deck-.16,h,w+.40,.29,.20,0xb6b2a3);
-    for(const u of [-.16,w+.15])fixtureBox(front,"plaster",u,deck-.16,(far+near)*.50,.18,.28,far+.12,0xbfb5a4);
-    for(const u of [.06,w*.62,w-.09]){
-      const [x,,z]=front.at(u,0,far-.12);
-      beam("timber",[x,ground(x,z)-.18,z],front.at(u,deck-.23,far-.12),.23,0xa17c5d);
-    }
-    for(const e of [edges[0],edges[2],edges[3],edges[4]]){
-      const [ax,,az]=e.at(0,0),[bx,,bz]=e.at(e.len,0);
-      const a=ground(ax,az)-.22,b=ground(bx,bz)-.22;
-      facadePanel(e,"aged",0,e.len,Math.min(a,deck-.31),Math.min(b,deck-.31),deck,deck,color(0xb7af9e));
-    }
-    const lower=69.93;
-    facadePanel(front,"plaster",0,w,lower-.20,lower-.20,deck-.01,deck-.01,color(0xbfb4a0),-.045);
-    door(front,.21,lower+.06,.93,2.08,0x544d41);
-    fixtureBox(front,"paint",w*.45,lower+1.19,.047,2.71,2.23,.088,0x656560);
-    for(let i=1;i<=7;i++)fixtureBox(front,"iron",w*.45,lower+.25*i,.097,2.62,.021,.025,0x7a7b73);
-    openGlazing(front,w*.68,lower+1.09,.77,1.99,0x736452,true);
-    for(const h of [.23,.46,.89])fixtureBox(front,"plaster",w*.50,deck+h,far-.12,w+.16,.077,.066,0xd7cdbb);
-    for(let i=0;i<=8;i++)fixtureBox(front,"timber",w*i/8,deck+.47,far-.12,.061,.94,.07,0xbdb6a7);
-    for(const u of [.035,w-.035]){
-      const p=front.at(u,0,.20),q=front.at(u,0,far-.12);
-      const side=segment([p[0],p[2]],[q[0],q[2]],1);
-      for(const h of [.23,.46,.89])fixtureBox(side,"plaster",side.len*.50,deck+h,0,side.len,.077,.061,0xd7cdbb);
-      for(const f of [0,.49,1])fixtureBox(side,"timber",side.len*f,deck+.47,0,.061,.94,.07,0xbdb6a7);
-    }
-    const roofAt=(x,z)=>Math.min(80.0572+.4976*(x+23)-.0412*(z+78),80.1026-.5001*(x+23)+.0409*(z+78));
-    const wallHeight=u=>{const [x,,z]=front.at(u,0);return roofAt(x,z);};
-    const panelA=w*.48,panelB=w*.62;
-    const joint=wallHeight((panelA+panelB)*.5)-.28;
-    facadePanel(front,"zinc",panelA,panelB,deck,deck,joint-.10,joint,color(0xa2a7a4),.063);
-    for(const u of [panelA,panelB])beam("zinc",front.at(u,deck,.095),front.at(u,joint-.06,.095),.04,0xb9bdb7);
-    const glazed=(a,b,floor,hA,hB)=>{
-      facadePanel(front,"paint",a-.073,b+.073,floor-.08,floor-.08,hA+.08,hB+.08,color(trim),.058);
-      facadePanel(front,"glass",a,b,floor,floor,hA,hB,color(0x4f6479),.085);
-      const u=(a+b)*.5,y=(hA+hB)*.5;
-      beam("timber",front.at(u,floor,.108),front.at(u,y,.108),.051,trim);
-      beam("timber",front.at(a,floor+.79,.103),front.at(b,floor+.79,.103),.045,trim);
-    };
-    for(const [a,b] of [[w*.13,w*.295],[w*.325,w*.471],[w*.644,w*.862]]){
-      glazed(a,b,75.46,wallHeight(a)-.59,wallHeight(b)-.59);
-    }
-    for(const [a,b] of [[.13,.294],[.328,.472],[.638,.854]])glazed(w*a,w*b,72.69,74.50,74.50);
-    for(const e of [edges[0],edges[2]]){
-      for(const f of [.27,.64])window(e,f,74.87,.67,.70,0x967153);
-    }
-    eaves([front,edges[0],edges[2]],roofAt,.60);
-    box("block",-23.27,80.19,-82.40,.48,.90,.52,0,0xb0ab9f);
-    box("zinc",-23.27,80.68,-82.40,.60,.12,.64,0,0x616967);
     break;
   }
   case 110: {

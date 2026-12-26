@@ -182,6 +182,9 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216586901"){landmarks.addPaleChalet();continue;}
     if(fid==="BATIMENT0000000295082984"){landmarks.addFretworkChalet();landmarks.addTredardGarden();landmarks.addRedGateChalet();continue;} // With its small neighbour, too recent for the BD TOPO
     if(fid==="BATIMENT0000000012689500"){landmarks.addRoundLogChalet();continue;}
+    if(fid==="BATIMENT0000000216586929"){landmarks.addSquaredLogChalet();continue;}
+    if(fid==="BATIMENT0000000216586927"){landmarks.addBlackGableHouse();continue;}
+    if(fid==="BATIMENT0000002244653928"){landmarks.addLarchCube();continue;}
     if(fid==="BATIMENT0000000216586883"){landmarks.addBridgeChalet();continue;}
     if(fid==="BATIMENT0000000216586884")continue; // footbridge of 93, drawn with it
     if(fid==="BATIMENT0000000216586926"){landmarks.addCrossedFarm();continue;}
