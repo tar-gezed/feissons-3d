@@ -50,16 +50,16 @@ function balconySlab(ring, top, thick, shade) {
 function front() {
   const u = (x) => x - N, r = (x) => x - BLOCK, low = { foot: YARD - 0.3 }, bands = [[WAIST, "plaster", RENDER], [99, "paint", BACKING]];
   const e = kit.wall([N, F], [BLOCK, F], -1, under, all(...bands), { ...low, ridge: ridge(F) }), door = hole(u(4.02), LOFT + 1.05, 0.86, 2.06);
-  boarded(e, 0.01, u(BLOCK) - 0.01, () => WAIST, (s) => under(N + s, F) - 0.02, BOARDS, { width: 0.24, seed: 3, spread: 0.3 }, [door]);
+  boarded(e, 0.01, u(BLOCK) - 0.01, () => WAIST, (s) => under(N + s, F) - 0.02, BOARDS, { width: 0.24, seed: 3, spread: 0.3, tight: true }, [door]);
   openGlazing(e, u(4.02), LOFT + 1.05, 0.86, 2.06, JOINERY, true);
   deepWindow(e, u(3.6), 47.12, 1.16, 1.16);
   deepWindow(e, u(4.35), 44.36, 1.26, 1.12);
 
   // Set back on three floors: porch, balcony, loggia.
   const side = kit.wall([BLOCK, F], [BLOCK, RECESS], -1, under, all(...bands), low), g = kit.wall([BLOCK, RECESS], [S, RECESS], -1, under, all(...bands), low);
-  boarded(side, 0.01, side.len, () => WAIST, (s) => under(BLOCK, F + s) - 0.02, BOARDS, { width: 0.2, seed: 13, spread: 0.3 });
+  boarded(side, 0.01, side.len, () => WAIST, (s) => under(BLOCK, F + s) - 0.02, BOARDS, { width: 0.2, seed: 13, spread: 0.3, tight: true });
   const leaf = hole(r(9.28), LOFT + 1.03, 0.84, 2.02), bay = hole(r(10.72), LOFT + 0.98, 0.7, 1.92);
-  boarded(g, 0.01, g.len, () => WAIST, (s) => under(BLOCK + s, RECESS) - 0.02, BOARDS, { width: 0.22, seed: 17, spread: 0.3 }, [leaf, bay]);
+  boarded(g, 0.01, g.len, () => WAIST, (s) => under(BLOCK + s, RECESS) - 0.02, BOARDS, { width: 0.22, seed: 17, spread: 0.3, tight: true }, [leaf, bay]);
   openGlazing(g, r(9.28), LOFT + 1.03, 0.84, 2.02, JOINERY, true);
   openGlazing(g, r(10.72), LOFT + 0.98, 0.7, 1.92, JOINERY, true);
   deepWindow(g, r(9.6), TERRACE + 1.09, 2.26, 2.18, true);
@@ -116,7 +116,7 @@ function loftBalcony() {
   // Corner: boards to breast height, an opening under an arch above them.
   const top = 49.6, line = (u) => roof(u, 0.55) - 0.3, arch = [[10.56, 50.05], [10.72, 49.98], [10.95, 49.86], [11.2, 49.78], [11.36, 49.62], [11.46, 49.4]];
   const f = kit.side([10.56, 0.55], [post - 0.03, 0.55], -1), t = (u) => u - 10.56;
-  boarded(f, 0.01, f.len, () => LOFT - 0.02, () => top - 0.12, BOARDS, { width: 0.2, seed: 33, spread: 0.28 });
+  boarded(f, 0.01, f.len, () => LOFT - 0.02, () => top - 0.12, BOARDS, { width: 0.2, seed: 33, spread: 0.28, tight: true });
   fixtureBox(f, "timber", f.len / 2, top - 0.09, 0.05, f.len, 0.06, 0.15, wood(TIMBER, 2));
   const { timber } = getBuildingContext().batches;
   for (let k = 1; k < arch.length; k++) {
@@ -126,9 +126,9 @@ function loftBalcony() {
   }
   // South end of the loggia, boarded up to the roof behind the opening.
   const s = kit.wall([S, 0.95], [S, RECESS], -1, under, all([LOFT - 0.05, null], [99, "paint", BACKING]), { foot: LOFT - 0.1 });
-  boarded(s, 0, s.len, () => LOFT - 0.3, (v) => under(S, 0.95 + v) - 0.02, BOARDS, { width: 0.2, seed: 41, spread: 0.28 });
+  boarded(s, 0, s.len, () => LOFT - 0.3, (v) => under(S, 0.95 + v) - 0.02, BOARDS, { width: 0.2, seed: 41, spread: 0.28, tight: true });
   const inner = kit.side([S - 0.03, 0.95], [S - 0.03, RECESS], 1);
-  boarded(inner, 0, inner.len, () => LOFT, (v) => under(S, 0.95 + v) - 0.05, BOARDS, { width: 0.2, seed: 47, spread: 0.28 });
+  boarded(inner, 0, inner.len, () => LOFT, (v) => under(S, 0.95 + v) - 0.05, BOARDS, { width: 0.2, seed: 47, spread: 0.28, tight: true });
 }
 
 /** North wall on the yard: stepped boards, two windows, old door and two lanterns. */
@@ -136,7 +136,7 @@ function northWall() {
   const v = (y) => B - y, high = (s) => under(N, B - s) - 0.02, steps = [[B, 10, 48.85], [10, 7.8, 48.05], [7.8, 2.3, 46.55], [2.3, F, 48.1]];
   const e = kit.wall([N, B], [N, F], -1, under, steps.map(([, b, low], k) => [k < 3 ? v(b) : 99, [[low, "plaster", RENDER], [99, "paint", BACKING]]]), { foot: YARD - 0.4 });
   for (const [k, [a, b, low]] of steps.entries()) {
-    boarded(e, v(a) + 0.01, v(b) - (k === 3 ? 0.01 : 0), () => low, high, OLD, { width: 0.24, seed: 51 + k * 5, spread: 0.34 });
+    boarded(e, v(a) + 0.01, v(b) - (k === 3 ? 0.01 : 0), () => low, high, OLD, { width: 0.24, seed: 51 + k * 5, spread: 0.34, tight: true });
     beam("timber", e.at(v(a), low - 0.012, 0.045), e.at(v(b), low - 0.012, 0.045), 0.08, wood(OLD, 1), false, 0.03);
   }
   for (const [y, a, b] of [[10, 48.05, 48.85], [7.8, 46.55, 48.05], [2.3, 46.55, 48.1]]) fixtureBox(e, "timber", v(y), (a + b) / 2, 0.04, 0.05, b - a, 0.08, wood(OLD, 3));
@@ -155,8 +155,8 @@ function northWall() {
 /** Back wall against the slope, south wall on the terrace. */
 function hiddenSides() {
   const s = kit.wall([S, RECESS], [S, B], -1, under, all([WAIST, "plaster", RENDER], [99, "paint", BACKING]), { foot: YARD - 0.3 }), h = kit.wall([N, B], [S, B], 1, under, all([WAIST, "plaster", RENDER], [99, "paint", BACKING]), { foot: YARD, ridge: ridge(B) }), v = (y) => y - RECESS;
-  boarded(s, 0, s.len, () => WAIST, (y) => under(S, RECESS + y) - 0.02, BOARDS, { width: 0.24, seed: 61, spread: 0.3 });
-  boarded(h, 0, h.len, () => WAIST, (x) => under(N + x, B) - 0.02, OLD, { width: 0.24, seed: 71, spread: 0.3 }, [hole(5.4, 49.7, 0.9, 1)]);
+  boarded(s, 0, s.len, () => WAIST, (y) => under(S, RECESS + y) - 0.02, BOARDS, { width: 0.24, seed: 61, spread: 0.3, tight: true });
+  boarded(h, 0, h.len, () => WAIST, (x) => under(N + x, B) - 0.02, OLD, { width: 0.24, seed: 71, spread: 0.3, tight: true }, [hole(5.4, 49.7, 0.9, 1)]);
   openGlazing(h, 5.4, 49.7, 0.9, 1, JOINERY);
   deepWindow(s, v(6.3), TERRACE + 1.06, 1.5, 2.1, true);
   deepWindow(s, v(3.9), TERRACE + 1.35, 1.15, 1.16);

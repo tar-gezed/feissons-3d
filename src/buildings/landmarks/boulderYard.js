@@ -3,14 +3,18 @@
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { boulderAt, YARD } from "../../world/boulderYard.js";
+import { lying } from "../boardFronts.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
+import { planSides } from "../planSides.js";
 import { beam, box, fixtureBox, plank, segment, setDoor } from "../primitives.js";
 import { snowStops } from "../roofFittings.js";
+import { steelSheets } from "../steelSheets.js";
 import { boulder, renderedWall } from "../stonework.js";
+import { castSlab } from "../trough.js";
 import { boarded, wood } from "./bendFarm.js";
 
-const STEEL = 0x4e5459, GUTTER = 0x6d7678, KERB = 0xc9c4b6, STONE = color(0xc6beb0).multiplyScalar(1.5), BACKING = 0x33221a;
+const STEEL = 0x4e5459, SHEET = 0x626d72, GUTTER = 0x6d7678, KERB = 0xc9c4b6, STONE = color(0xc6beb0).multiplyScalar(1.5), BACKING = 0x33221a;
 const HALF_LOG = color(0xe39c48).multiplyScalar(1.65), POST = color(0xd8954e).multiplyScalar(1.6), RAIL = color(0xc0a680).multiplyScalar(1.4), INSIDE = color(0xb87038).multiplyScalar(1.6);
 const kit = houseKit(boulderAt), point = (u, v, y) => { const [x, z] = boulderAt(u, v); return [x, y, z]; };
 
@@ -123,12 +127,40 @@ function hut(corners, high, rise, shade, door, doorShade, seed) {
   }
   const grow = (p) => { const [mx, mz] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], l = Math.hypot(p[0] - mx, p[1] - mz); return [mx + ((p[0] - mx) * (l + 0.3)) / l, mz + ((p[1] - mz) * (l + 0.3)) / l]; };
   const signed = (x, z) => foot + high + rise * ((inside(x, z) * Math.sign(inside(...c))) / deep);
-  roofing([[corners.map(grow), signed, "zinc", STEEL]], ([x, , z]) => [((x - a[0]) * front.along[0] + (z - a[1]) * front.along[1]) / 1.6, inside(x, z) / 1.6], { fascia: 0x7d7568, timber: 0x9a7a58, gutters: false });
+  roofing([[corners.map(grow), signed, "paint", SHEET]], ([x, , z]) => [((x - a[0]) * front.along[0] + (z - a[1]) * front.along[1]) / 1.6, inside(x, z) / 1.6], { fascia: 0x7d7568, timber: 0x9a7a58, gutters: false });
+  // Ribs of the sheets, down the slope.
+  const wise = Math.sign(inside(...c)), run = deep + 0.4, down = rise > 0 ? (d) => run - d - 0.2 : (d) => d - 0.2;
+  steelSheets((d, v, h) => {
+    const q = wise * down(d), t = v - 0.2, x = a[0] + front.along[0] * t + front.normal[0] * q, z = a[1] + front.along[1] * t + front.normal[1] * q;
+    return [x, signed(x, z) + h, z];
+  }, () => run, 0, front.len + 0.4, { cap: 0x7a868b, stops: Infinity, turned: rise > 0 });
+}
+
+/** Tool hut by the lane (photograph p91): grey boards lying under its open gable, new wood on the side, porch on two posts under a ribbed steel roof. */
+function gabledHut() {
+  // `u` along the ridge from the meadow to the lane, `v` across towards the gate.
+  const at = (u, v) => [119.34 - 0.38 * u - 0.925 * v, 64.35 + 0.925 * u - 0.38 * v], P = (u, v, y) => { const [x, z] = at(u, v); return [x, y, z]; };
+  const [N, IN, S, W, E] = [-0.85, 0.05, 0.8, -1.05, 1.05], corners = [[N, W], [N, E], [S, W], [S, E]], foot = Math.max(...corners.map((p) => ground(...at(...p)))) + 0.05;
+  const flat = foot + 1.66, top = (v) => flat + 0.72 - 0.42 * Math.abs(v), low = (u, v) => ground(...at(u, v)) - 0.3, f = planSides(at, { across: [N, IN], along: [W, E] });
+  const grey = color(0x8c7a68).multiplyScalar(1.4), fresh = color(0xb8804a).multiplyScalar(1.4), dark = 0x2a2018;
+  for (const [side, u] of [[f.west(N), N], [f.east(IN), IN]]) { side.panel("aged", W, E, (v) => low(u, v), foot, 0xa39e92); side.panel("paint", W, E, foot, flat, dark); lying(side, W, E, foot, flat, [], grey, { high: 0.17, seed: 5 + u }); }
+  for (const [side, v] of [[f.north(W), W], [f.south(E), E]]) { side.panel("aged", N, IN, (u) => low(u, v), foot, 0xa39e92); side.panel("paint", N, IN, foot, flat, dark); lying(side, N, IN, foot, flat, [], fresh, { high: 0.17, seed: 9 + v }); }
+  castSlab(P, [[IN, W], [S, W], [S, E], [IN, E]], () => foot, foot - 0.5, 0xa39e92, 3);
+  for (const v of [W + 0.06, E - 0.06]) {
+    beam("timber", P(S - 0.08, v, foot), P(S - 0.08, v, flat), 0.12, fresh);
+    plank("timber", P(N, v, flat + 0.06), P(S + 0.12, v, flat + 0.06), 0.1, 0.12, fresh);
+    beam("timber", P(S - 0.08, v, flat - 0.5), P(IN + 0.3, v, flat), 0.07, fresh);
+  }
+  for (const u of [N + 0.05, S - 0.08]) { plank("timber", P(u, W, flat + 0.06), P(u, E, flat + 0.06), 0.09, 0.12, fresh); beam("timber", P(u, 0, flat + 0.1), P(u, 0, top(0) - 0.2), 0.09, fresh); }
+  plank("timber", P(N - 0.12, 0, top(0) - 0.19), P(S + 0.12, 0, top(0) - 0.19), 0.1, 0.14, fresh);
+  const across = (x, z) => -0.925 * (x - 119.34) - 0.38 * (z - 64.35), on = (x, z) => top(across(x, z)), ring = (points) => points.map((p) => at(...p)), [n, s, w, e] = [-1.08, 1.08, -1.27, 1.27];
+  roofing([[ring([[n, w], [s, w], [s, 0], [n, 0]]), on, "paint", SHEET], [ring([[n, 0], [s, 0], [s, e], [n, e]]), on, "paint", SHEET]], ([x, , z]) => [x / 1.6, z / 1.6], { fascia: 0x8a7a66, timber: 0xb08a5c, gutters: false });
+  for (const side of [-1, 1]) steelSheets((d, u, h) => P(n + u, side * d, top(d) + h), () => e, 0, s - n, { cap: 0x7a868b, stops: Infinity, turned: side < 0 });
 }
 
 /** Rough pickets between two round rails before the hut of the drive. */
 function pickets() {
-  const e = segment([120.95, 63.75], [121.45, 65.95], 1), n = 11, step = e.len / n, base = (u) => { const [x, , z] = e.at(u, 0, 0); return ground(x, z); };
+  const e = segment([121.95, 64], [121.25, 66.05], 1), n = 11, step = e.len / n, base = (u) => { const [x, , z] = e.at(u, 0, 0); return ground(x, z); };
   for (let k = 0; k < n; k++) { const u = step * (k + 0.5), y = base(u); fixtureBox(e, "timber", u, y + 0.38, 0.03, step * 0.8, 0.86, 0.022, wood(0xa8906f, k)); }
   for (const h of [0.18, 0.72]) beam("timber", e.at(0, base(0) + h, 0.075), e.at(e.len, base(e.len) + h, 0.075), 0.045, wood(0xa8906f, 3), true);
   for (const u of [0, e.len]) { const y = base(u); beam("timber", e.at(u, y - 0.2, 0), e.at(u, y + 0.88, 0), 0.075, wood(0xa8906f, 5), true); }
@@ -149,7 +181,7 @@ export function addBoulderYard() {
   const e = kit.side([-1.3, 21.2], [0.7, 21.2], -1);
   logPile(e, 0, 1.9, () => YARD, (u) => YARD + 1.32 - 0.12 * u, 0, 7380, 0xc2a07c, 0.45);
   for (const d of [-0.12, -0.36]) beam("timber", e.at(-0.15, YARD + 1.4, d), e.at(2.05, YARD + 1.17, d), 0.2, wood(RAIL, 4), false, 0.035);
-  hut([[120.95, 63.85], [120.05, 65.95], [117.75, 64.85], [118.6, 62.75]], 1.72, 0.22, color(0xb9703c).multiplyScalar(1.25), [1.05, 0.95], color(0x9a4a2a).multiplyScalar(1.3), 41);
-  hut([[122.5, 74.6], [121.75, 77.75], [118.3, 76.75], [119.05, 73.6]], 1.85, 0.35, color(0x8a7058).multiplyScalar(1.3), [2.35, 0.85], color(0xa8552c).multiplyScalar(1.3), 61);
+  gabledHut();
+  hut([[121.95, 76.75], [118.4, 75.75], [119.05, 73.6], [122.5, 74.6]], 2.25, -0.55, color(0x8a7a6a).multiplyScalar(1.45), [2.35, 0.85], color(0xa8552c).multiplyScalar(1.3), 61);
   pickets();
 }

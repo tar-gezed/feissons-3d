@@ -17,8 +17,8 @@ import { boarded as cladding, hole } from "./bendFarm.js";
 import { slab } from "./boardedValley.js";
 import { vegetableRow } from "./kitchenGardens.js";
 
-const WHITE = 0xe6e2d8, STONES = 0xb1a48e, TILES = 0x504f49, BACKING = 0x3a2418, WEATHERED = 0xa39682, SLATES = 0x57544f, GLASS = 0x5b666e, CONCRETE = 0xa5a29a, DECKING = 0xb3a796;
-const BOARDS = color(0xcf8130).multiplyScalar(1.28), GUARD = color(0x99692f).multiplyScalar(1.2), DARK_GUARD = 0x8a6544, BOX = color(0xc27c30).multiplyScalar(1.25), WOOD = color(0xb98348).multiplyScalar(1.15), LEAVES = color(0xc08236).multiplyScalar(1.22);
+const WHITE = 0xe6e2d8, STONES = 0xb1a48e, TILES = 0x504f49, BACKING = 0x3a2418, WEATHERED = 0x736858, SLATES = 0x57544f, GLASS = 0x5b666e, CONCRETE = 0xa5a29a, DECKING = 0xb3a796;
+const BOARDS = color(0xc86a12).multiplyScalar(1.2), GUARD = color(0x84552a).multiplyScalar(1.15), DARK_GUARD = 0x8a6544, BOX = color(0xc27c30).multiplyScalar(1.25), WOOD = color(0xb98348).multiplyScalar(1.15), LEAVES = color(0xc08236).multiplyScalar(1.22);
 const BEAMS = 0xb0733f, LOG = 0xc4854a, DARK = 0x5a4130, IRON = 0x5f5a55;
 /** North and south walls, end of the front half, back wall, recessed front, ridge; levels. */
 const NORTH = 0.95, SOUTH = 12.2, HALF = 7.5, BACK = 1.55, RECESS = 9.2, RIDGE = 7.15, FLOOR = 39, BASE = 38.76, LOFT = 41.66, BALCONY = 41.72;
@@ -136,7 +136,7 @@ function boarded(e, a, b, foot, top, shade) {
 }
 
 /** Upright boards, each lapping over the next, on the dark band of a wall from `low` to the roof; `holes`: openings left in them. */
-const clad = (e, from, to, low, roofAt, seed, holes = []) => cladding(e, from, to, () => low, roofAt, BOARDS, { width: 0.17, spread: 0.26, seed }, holes);
+const clad = (e, from, to, low, roofAt, seed, holes = []) => cladding(e, from, to, () => low, roofAt, BOARDS, { width: 0.17, spread: 0.26, tight: true, seed }, holes);
 
 function walls(cellar) {
   const skin = all([BASE, "masonry", STONES], [LOFT, "plaster", WHITE], [99, "paint", BACKING]), upper = all([LOFT, "plaster", WHITE], [99, "paint", BACKING]), low = LOFT - 0.03;

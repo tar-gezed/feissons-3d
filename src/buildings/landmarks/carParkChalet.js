@@ -9,15 +9,18 @@ import { boardGuard, cappedStack, leaves, lined, pierced, scallops, swanEnd, tee
 import { closedShutters, lattice } from "../facades/helpers.js";
 import { houseKit, roofing } from "../houseKit.js";
 import { casement, door } from "../joinery.js";
+import { logPile } from "../logPile.js";
 import { battens, planSides } from "../planSides.js";
 import { beam, box, facadePanel, fixtureBox, flowerBox, object, plank, setWindow } from "../primitives.js";
-import { snowStops } from "../roofFittings.js";
+import { steelSheets } from "../steelSheets.js";
 import { castSlab } from "../trough.js";
 import { boarded, wood } from "./bendFarm.js";
+import { picnicTable } from "./churchYard.js";
+import { leaf } from "./crossedFarm.js";
 
 const W = 2.42, E = 10.3, N = 0.92, S = 14.93, RIDGE = 10.5, ROOF = { w: 0, e: 11.15, n: 0, s: 16.35 };
 const BASE = 56.06, DECK = 52.67, LOGGIA = 56.02, FRONT = 0.28, YAW = Math.atan2(0.4155, 0.9096);
-const WHITE = 0xebdcb8, BOARDS = 0xb87a2c, HONEY = 0xe0ac5a, FRAME = 0x4b2c20, SHEET = 0x545b60, TIMBER = 0x9a6238, CAP = 0x6a6c66, GUTTER = 0x6f7676, PIPE = 0xaab0b0, BACKING = 0x2e1c14;
+const WHITE = 0xebdcb8, BOARDS = color(0xc87a30).multiplyScalar(1.7), HONEY = 0xe0ac5a, FRAME = 0x4b2c20, SHEET = 0x535f5f, TIMBER = 0x9a6238, CAP = 0x6a6c66, GUTTER = 0x6f7676, PIPE = 0xaab0b0, BACKING = 0x2e1c14;
 const GOLD = color(0xd2861c).multiplyScalar(1.45), SHUTTER = color(0xc88a20).multiplyScalar(1.45), FADED = color(0xb8866a).multiplyScalar(1.4), PALE = color(0xa27c5e).multiplyScalar(1.45), POST = color(0xa06c36).multiplyScalar(1.4), BEAM = color(0xba7426).multiplyScalar(1.45), FASCIA = color(0xd6a050).multiplyScalar(1.6);
 const kit = houseKit(plan), point = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const { south, north, east } = planSides(plan, { across: [W, E], along: [N, S] });
@@ -34,24 +37,31 @@ function glaze(f, h, columns = 1) {
 const shut = (f, h) => closedShutters(f.e, f.map((h.a + h.b) / 2), (h.y0 + h.y1) / 2, h.b - h.a, h.y1 - h.y0, HONEY, { leaves: 1 });
 
 function eastFront() {
-  const f = east(E), foot = (v) => meadow(E + 0.15, v), low = [hole(9.99, 10.56, 55.16, 56.0), hole(7.55, 8.12, 55.16, 56.0)];
-  const high = [hole(11.72, 12.57, 57.56, 58.84), hole(8.17, 9.02, 57.56, 58.84), hole(5.58, 6.2, 57.22, 58.08)], store = hole(12.78, 14.05, 54.8, 55.98), hatch = hole(2.94, 4.22, 54.38, 55.46);
+  const f = east(E), foot = (v) => meadow(E + 0.15, v), low = [hole(9.4, 9.97, 55.08, 56.02), hole(7.1, 7.7, 55.08, 56.02)];
+  const high = [hole(11.05, 12.1, 57.46, 58.84), hole(7.7, 8.65, 57.46, 58.84), hole(5.58, 6.2, 57.22, 58.08)], store = hole(12.15, 13.2, 55.0, 56.0), way = { ...hole(3.05, 3.8, ground(...plan(E + 0.4, 3.4)) + 0.06, 55.5), solid: true };
   f.panel("plaster", 6.75, S, foot, BASE, WHITE, low);
   f.panel("plaster", N, 2.9, foot, 55.5, WHITE);
   f.panel("timber", 6.75, S, BASE, under, BOARDS, high.slice(0, 2), [RIDGE]);
-  f.panel("timber", 2.9, 6.75, foot, under, BOARDS, [high[2]]);
+  f.panel("timber", 2.9, 6.75, foot, under, BOARDS, [high[2], way]);
   f.panel("timber", N, 2.9, 55.5, under, BOARDS);
   battens(f, 6.8, S, BASE - 0.03, under, BOARDS, 0.23, high);
-  battens(f, 2.95, 6.75, (v) => foot(v) + 0.2, under, BOARDS, 0.23, [high[2], hatch]);
+  battens(f, 2.95, 6.75, (v) => foot(v) + 0.2, under, BOARDS, 0.23, [high[2], way]);
   battens(f, N, 2.9, 55.47, under, BOARDS, 0.23);
-  for (const h of [...low, ...high]) glaze(f, h);
+  for (const h of [...low, high[2]]) glaze(f, h);
+  for (const h of high.slice(0, 2)) closedShutters(f.e, f.map((h.a + h.b) / 2), (h.y0 + h.y1) / 2, h.b - h.a, h.y1 - h.y0, color(BOARDS).multiplyScalar(0.72), { leaves: 1, off: 0.045 });
   for (const h of low) f.put("aged", (h.a + h.b) / 2, h.y0 - 0.03, 0.05, 0.72, 0.06, 0.14, 0xb5b2a8);
   shut(f, store);
-  shut(f, hatch);
+  // Garden door between its two golden leaves, logs stacked under slates along the wall.
+  leaf(f, way, color(0x8a4a24).multiplyScalar(1.5), { n: 5 });
+  f.put("aged", 3.42, way.y0 - 0.04, 0.2, 0.95, 0.08, 0.5, 0xb5b2a8);
+  leaves(f.e, Math.min(f.map(way.a), f.map(way.b)), Math.max(f.map(way.a), f.map(way.b)), way.y0 + 0.04, way.y1, SHUTTER, { wide: 0.37, off: 0.045 });
+  const [from, to] = [f.map(9.3), f.map(13.5)].sort((p, q) => p - q), soil = (t) => { const [x, , z] = f.e.at(t, 0, 0.5); return ground(x, z) + 0.04; }, top = (t) => 54.86 + 0.06 * Math.sin(t * 2.6);
+  logPile(f.e, from, to, soil, top, 0.72, 313, 0xb4a08a, 0.62);
+  for (let k = 0; k < 9; k++) { const t = mix(from + 0.25, to - 0.25, k / 8), [x, , z] = f.e.at(t, 0, 0.42 + 0.06 * (k % 3)); box("rock", x, top(t) + 0.03 + 0.025 * (k % 2), z, 0.62, 0.025, 0.74, YAW + Math.PI / 2 + 0.12 * ((k % 3) - 1), 0x7d8386); }
 }
 
 function northFront() {
-  const f = north(N), foot = (u) => meadow(u, N - 0.15), top = () => under(N), small = hole(7.38, 8.04, 55.82, 56.45), wide = hole(4.29, 5.42, 54.0, 55.44), entry = { ...hole(3.22, 4.18, ENTRANCE, 53.08), depth: 0.2, solid: true };
+  const f = north(N), foot = (u) => meadow(u, N - 0.15), top = () => under(N), small = hole(7.38, 8.04, 55.82, 56.45), wide = hole(4.34, 5.5, 54.04, 55.38), entry = { ...hole(3.22, 4.18, ENTRANCE, 53.08), depth: 0.2, solid: true };
   f.panel("plaster", W, 9.45, foot, 53.26, WHITE, [entry]);
   f.panel("plaster", W, 3.83, 53.26, top, WHITE);
   f.panel("plaster", 9.45, E, foot, 55.52, WHITE);
@@ -60,8 +70,8 @@ function northFront() {
   battens(f, 3.86, 9.42, 53.24, top, BOARDS, 0.23, [small, wide]);
   battens(f, 9.48, E, 55.5, top, BOARDS, 0.23);
   glaze(f, small);
-  glaze(f, wide, 2);
-  leaves(f.e, Math.min(f.map(wide.a), f.map(wide.b)), Math.max(f.map(wide.a), f.map(wide.b)), wide.y0, wide.y1, color(BOARDS).multiplyScalar(0.8), { off: 0.045 });
+  casement(f.e, { ...wide, u0: Math.min(f.map(wide.a), f.map(wide.b)), u1: Math.max(f.map(wide.a), f.map(wide.b)) }, { columns: 2, rows: 1, shade: color(0x9a5c2c).multiplyScalar(1.4), pane: 0x39434a });
+  leaves(f.e, Math.min(f.map(wide.a), f.map(wide.b)), Math.max(f.map(wide.a), f.map(wide.b)), wide.y0, wide.y1, SHUTTER, { off: 0.045, wide: 0.54, sides: [f.map(1) > f.map(0) ? 1 : -1] });
   // Entrance on the drive, its number beside it.
   const inner = { ...f.e, at: (u, y, d) => f.e.at(u, y, d - 0.2) };
   door(inner, Math.min(f.map(entry.a), f.map(entry.b)), Math.max(f.map(entry.a), f.map(entry.b)), entry.y0, entry.y1, { glazed: true, shade: FRAME });
@@ -90,7 +100,7 @@ function valleyFront() {
   const hatch = [4.02, 4.6, 56.24, 57.26], ways = [[8.38, 9.95, LOGGIA + 0.1, 58.5], [10.62, 12.24, LOGGIA + 0.1, 58.5]], panes = [[8.38, 9.95, 58.88, Infinity], [10.62, 12.24, 58.88, Infinity]];
   const rooms = [[2.75, 3.98, 53.32, 54.9]], doors = [[6.64, 7.95, DECK + 0.03, 55.42], [12.86, 14.14, DECK + 0.03, 55.46]], low = [[6.6, 7.8, 51.3, 52.32], [12.4, 13.9, 51.3, 52.3]], entry = [9.43, 10.6, yardAt(10) + 0.03, 52.32], span = [v(3.14), 99];
   const e = kit.wall([W, N], [W, S], -1, roofAt, pierced([hatch, ...ways, ...panes, ...rooms, ...doors, ...low, entry].map(shift), span, (t) => (t < span[0] ? [[99, "plaster", WHITE]] : [[56.1, "plaster", WHITE], [99, "paint", BACKING]])), { ridge: RIDGE, foot: 49.7 });
-  boarded(e, span[0], v(S), () => 56.07, (t) => roofAt(W, t + N) - 0.03, GOLD, { width: 0.21, spread: 0.24, seed: 6110 }, [hatch, ...ways, ...panes].map(shift));
+  boarded(e, span[0], v(S), () => 56.07, (t) => roofAt(W, t + N) - 0.03, GOLD, { width: 0.21, spread: 0.24, tight: true, seed: 6110 }, [hatch, ...ways, ...panes].map(shift));
   lined(e, shift(hatch), GOLD, { out: 0.115 });
   for (const w of ways) lined(e, shift(w), GOLD, { door: true, out: 0.115, lights: 2 });
   for (const w of panes) gablePane(e, ...shift(w));
@@ -164,7 +174,7 @@ function southFront() {
 function roof(cut) {
   const v = (x, z) => 0.4155 * (x - 194) + 0.9096 * (z - 120.1), u = (x, z) => 0.9096 * (x - 194) - 0.4155 * (z - 120.1);
   const ring = (v0, v1) => [[ROOF.w, v0], [ROOF.e, v0], [ROOF.e, v1], [ROOF.w, v1]].map((p) => plan(...p)), on = (x, z) => slope(v(x, z));
-  roofing([[ring(ROOF.n, RIDGE), on, "zinc", SHEET], [ring(RIDGE, ROOF.s), on, "zinc", SHEET]], ([x, , z]) => [u(x, z) / 1.6, v(x, z) / 1.6], { fascia: 0x8a7a68, timber: TIMBER, gutters: GUTTER });
+  roofing([[ring(ROOF.n, RIDGE), on, "paint", SHEET], [ring(RIDGE, ROOF.s), on, "paint", SHEET]], ([x, , z]) => [u(x, z) / 1.6, v(x, z) / 1.6], { fascia: 0x8a7a68, timber: TIMBER, gutters: GUTTER });
   for (const s of [-1, 1]) plank("tiles", point(ROOF.w, RIDGE + 0.09 * s, slope(RIDGE) - 0.014), point(ROOF.e, RIDGE + 0.09 * s, slope(RIDGE) - 0.014), 0.2, 0.012, 0x5b6267);
   // Verges: folded cap, broad fascia sawn in scallops along its foot.
   for (const [u0, out] of [[ROOF.w, -1], [ROOF.e, 1]]) for (const [a, b] of [[ROOF.n, RIDGE], [RIDGE, ROOF.s]]) {
@@ -180,10 +190,15 @@ function roof(cut) {
     beam("timber", point(a, line, y), point(b, line, y), 0.17, wood(BEAM, k), false, 0.24);
     object(cut.swan, "timber", x, y, z, 0.26, 0.24, 0.17, YAW + (out < 0 ? Math.PI : 0), wood(FASCIA, k).multiplyScalar(0.7));
   }
-  snowStops(point, slope, RIDGE, [ROOF.w + 0.42, ROOF.e - 0.3], [0.3, 1.5, 2.7, 3.9, 5.1, 6.3, 7.5, 8.7, 9.7, 12.0, 13.2, 14.4, 15.6]);
+  // Ribbed sheets with their joint across the slope and the staggered snow stops (photographs p44 and p45 of December 2026).
+  const sheets = { cap: 0x66726f, dark: 0x1d2224, stops: 2.05 }, long = ROOF.e - ROOF.w;
+  steelSheets((d, u0, h) => point(ROOF.w + u0, RIDGE - d, slope(RIDGE - d) + h), () => RIDGE - ROOF.n, 0.1, long - 0.1, { ...sheets, turned: true });
+  steelSheets((d, u0, h) => point(ROOF.w + u0, RIDGE + d, slope(RIDGE + d) + h), () => ROOF.s - RIDGE, 0.1, long - 0.1, sheets);
+  plank("paint", point(ROOF.w + 0.05, 5.9, slope(5.9) + 0.012), point(ROOF.e - 0.05, 5.9, slope(5.9) + 0.012), 0.05, 0.012, sheets.cap);
   for (const [a, b, size, top] of [[4.25, 4.8, [0.46, 0.46], 60.42], [6.4, 9.35, [0.66, 0.6], 62.0]]) cappedStack(plan(a, b), slope(b) - 0.25, top, size, YAW, 0xc2b8a4);
   // Rain pipe from the north eave to the white strip of the corner.
   const eave = slope(ROOF.n) - 0.2, pipe = (...points) => { for (let k = 1; k < points.length; k++) beam("paint", points[k - 1], points[k], 0.045, PIPE, true); };
+  pipe(point(E + 0.15, ROOF.n - 0.05, eave), point(E + 0.12, ROOF.n + 0.02, eave - 0.14), point(E - 0.25, N - 0.08, eave - 0.62), point(E - 0.25, N - 0.08, ground(...plan(E - 0.25, N - 0.1)) - 0.05));
   pipe(point(3.75, ROOF.n - 0.05, eave), point(3.75, ROOF.n + 0.02, eave - 0.14), point(3.75, N - 0.08, eave - 0.5), point(3.75, N - 0.08, ground(...plan(3.75, N - 0.1)) - 0.05));
 }
 
@@ -195,5 +210,6 @@ export function addCarParkChalet() {
   loggia(cut);
   southFront();
   roof(cut);
+  for (const [x, z] of [[199.9, 107.4], [208, 135.4]]) picnicTable(x, z, YAW);
   for (const piece of Object.values(cut)) piece.dispose();
 }

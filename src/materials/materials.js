@@ -1095,7 +1095,8 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
         vertexColors: true,
         side: T.DoubleSide,
       },
-      { key: "balustrade glass", lightsEnd: glassLightsEnd }
+      // Panes with a dark tint let less of the background through.
+      { key: "balustrade glass", colorFragment: "diffuseColor.a = mix(diffuseColor.a, 0.72, smoothstep(0.13, 0.05, vColor.g));", lightsEnd: glassLightsEnd }
     ),
     paint: solid(0xffffff, 0.68),
     paintThin: physical({ color: 0xffffff, roughness: 0.68, metalness: 0, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }),

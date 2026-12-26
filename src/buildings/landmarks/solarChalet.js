@@ -11,7 +11,8 @@ import { getBuildingContext } from "../context.js";
 import { climber, closedShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, fixtureBox, object, plank, polygonSurface, sawnBoard, segment } from "../primitives.js";
-import { skyward, snowStops, solarPanels } from "../roofFittings.js";
+import { skyward, solarPanels } from "../roofFittings.js";
+import { steelSheets } from "../steelSheets.js";
 import { boulder, renderedWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { boarded, wood } from "./bendFarm.js";
@@ -20,8 +21,8 @@ import { vegetableRow } from "./kitchenGardens.js";
 /** Walls: yard, road, north side, terrace; shelter from `OPEN` to `SOUTH`, as deep as `BACK`; `EDGE`: edge of the terrace and of the balcony. */
 const W = 0.3, E = 9.05, N = 0.9, S = 11.4, OPEN = 7.6, SOUTH = 14.5, BACK = 5.2, EDGE = -0.85, UPPER = 55.36;
 const RIDGE = 6.22, ROOF = { w: -0.72, e: 10.2, n: -0.6, s: 13.3 }, YAW = Math.atan2(0.41469, 0.90996), SOFFIT = TERRACE - 0.26;
-const RENDER = 0xece1cb, STEEL = 0x545b60, CAP = 0x6a6c66, GUTTER = 0x6f7676, PIPE = 0xaab0b0, BACKING = 0x2e1c14, CAST = 0xb9b1a1;
-const HONEY = color(0xca801c).multiplyScalar(1.4), AGED = color(0x9c6620).multiplyScalar(1.35), NORTH = color(0xaa6c22).multiplyScalar(1.85), SHUTTER = color(0xaa6c1e).multiplyScalar(1.35), YELLOW = color(0xc08620).multiplyScalar(1.45);
+const RENDER = 0xece1cb, STEEL = 0x535f5f, CAP = 0x6a6c66, GUTTER = 0x6f7676, PIPE = 0xaab0b0, BACKING = 0x2e1c14, CAST = 0xb9b1a1;
+const HONEY = color(0xca801c).multiplyScalar(1.4), AGED = color(0x9c6620).multiplyScalar(1.35), NORTH = color(0xc87a30).multiplyScalar(1.95), SHUTTER = color(0xaa6c1e).multiplyScalar(1.35), YELLOW = color(0xc08620).multiplyScalar(1.45);
 const GUARD = color(0x986434).multiplyScalar(1.5), POST = color(0x5e4030).multiplyScalar(1.3), RAIL = color(0x9a8468).multiplyScalar(1.25), BEAM = color(0xc2722a).multiplyScalar(1.6), GREY = color(0x8f887c).multiplyScalar(1.2);
 const kit = houseKit(plan), point = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const slope = (v) => 59.485 - 0.3795 * Math.abs(v - RIDGE), under = (_u, v) => slope(v) - 0.12;
@@ -41,7 +42,7 @@ function yardGable(cut) {
   const boards = [v(2.53), v(9.8)], low = v(OPEN);
   const e = kit.wall([W, N], [W, S], -1, under, pierced([small, ...doors, room, bay, entry, shelter].map(shift), [boards[0], low, boards[1], 99], (t) => (t < boards[0] || t > boards[1] ? [white] : [[UPPER + 0.03, "plaster", RENDER], backing])), { ridge: RIDGE, foot: YARD - 0.3 });
   // New boards above, weathered ones along the foot, their joint level with the sill of the window.
-  const joint = 56.46, holes = [small, ...doors].map(shift), top = (t) => under(W, t + N) - 0.03, look = { width: 0.2, spread: 0.3 };
+  const joint = 56.46, holes = [small, ...doors].map(shift), top = (t) => under(W, t + N) - 0.03, look = { width: 0.2, spread: 0.3, tight: true };
   boarded(e, ...boards, () => joint, top, HONEY, { ...look, seed: 6210 }, holes);
   boarded(e, ...boards, () => UPPER, () => joint, AGED, { ...look, seed: 6211 }, holes.slice(1));
   lined(e, shift(small), HONEY, { out: 0.115 });
@@ -104,7 +105,7 @@ function terrace(cut) {
   // Front on the terrace.
   const u = (t) => t - W, shift = ([a, b, foot, head]) => [u(a), u(b), foot, head], ways = [[4.3, 5.9, TERRACE + 0.03, 54.68]], rooms = [[1.5, 2.7, 53.6, 54.84], [7, 8.2, 53.6, 54.84]], span = [u(0.95), u(8.3)];
   const f = kit.wall([W, S], [E, S], -1, under, pierced([...ways, ...rooms].map(shift), [span[0], span[1], 99], (t) => (t < span[0] || t > span[1] ? [white] : [[UPPER + 0.03, "plaster", RENDER], backing])), { foot: TERRACE - 0.3 });
-  boarded(f, ...span, () => UPPER, () => under(0, S) - 0.03, HONEY, { width: 0.2, spread: 0.3, seed: 6230 });
+  boarded(f, ...span, () => UPPER, () => under(0, S) - 0.03, HONEY, { width: 0.2, spread: 0.3, tight: true, seed: 6230 });
   for (const w of ways) { lined(f, shift(w), HONEY, { door: true, lights: 2 }); leaves(f, u(w[0]), u(w[1]), TERRACE + 0.08, w[3], SHUTTER, { brace: 2 }); }
   for (const w of rooms) { lined(f, shift(w), HONEY, { lights: 2 }); leaves(f, u(w[0]), u(w[1]), w[2], w[3], SHUTTER); fixtureBox(f, "plaster", u((w[0] + w[1]) / 2), 53.55, 0.05, 1.3, 0.09, 0.16, RENDER); }
 }
@@ -159,7 +160,7 @@ function northSide() {
   const u = (t) => t - W, shift = ([a, b, foot, head]) => [u(a), u(b), foot, head], small = [5.42, 5.9, 54.12, 54.76], low = [1.57, 2.63, 51.33, 51.97], step = [u(1.62), u(5), u(7.37)];
   const soil = (t) => ground(...plan(t, N - 0.15)) - 0.3;
   const e = kit.wall([W, N], [E, N], 1, under, pierced([small, low].map(shift), [...step, 99], (t) => (t < step[0] || t > step[2] ? [white] : [[t < step[1] ? 53.92 : 54.88, "plaster", RENDER], backing])), { foot: soil });
-  const top = () => under(0, N) - 0.03, look = { width: 0.19, spread: 0.45 };
+  const top = () => under(0, N) - 0.03, look = { width: 0.19, spread: 0.45, tight: true };
   boarded(e, step[0], step[1], () => 53.89, top, NORTH, { ...look, seed: 6241 });
   boarded(e, step[1], step[2], () => 54.85, top, NORTH, { ...look, seed: 6242 });
   const dark = NORTH.clone().multiplyScalar(0.5);
@@ -172,17 +173,17 @@ function northSide() {
 
 /** Gable on the road. */
 function roadGable() {
-  const v = (t) => t - N, shift = ([a, b, foot, head]) => [v(a), v(b), foot, head], rooms = [[9.14, 10.07, 54.18, 55.14], [2.2, 3.09, 54.1, 55.04]], lofts = [[8.12, 9.07, 56.69, 57.68], [3.37, 3.91, 56.75, 57.64], [5.88, 6.7, 55.69, 56.58]], span = [v(2.6), v(9.75)];
-  const e = kit.wall([E, N], [E, S], 1, under, pierced([...rooms, ...lofts].map(shift), [...span, 99], (t) => (t < span[0] || t > span[1] ? [white] : [[UPPER + 0.03, "plaster", RENDER], backing])), { ridge: RIDGE, foot: (_u, t) => Math.min(ground(...plan(E + 0.15, t)) - 0.3, TERRACE - 0.3) });
-  boarded(e, ...span, () => UPPER, (t) => under(E, t + N) - 0.03, NORTH, { width: 0.19, spread: 0.45, seed: 6250 }, lofts.map(shift));
-  for (const w of rooms) { lined(e, shift(w), NORTH, { lights: 2 }); leaves(e, v(w[0]), v(w[1]), w[2], w[3], SHUTTER); fixtureBox(e, "plaster", v((w[0] + w[1]) / 2), w[2] - 0.05, 0.05, w[1] - w[0] + 0.1, 0.09, 0.16, RENDER); }
-  for (const [k, w] of lofts.entries()) { lined(e, shift(w), NORTH, { out: 0.115, lights: k === 1 ? 1 : 2 }); leaves(e, v(w[0]), v(w[1]), w[2], w[3], SHUTTER, { off: 0.045 }); }
+  const v = (t) => t - N, shift = ([a, b, foot, head]) => [v(a), v(b), foot, head], rooms = [[9.25, 9.8, 54.15, 55.08], [2.85, 3.32, 54.08, 55.0]], lofts = [[8.57, 9.03, 56.55, 57.57], [3.58, 4.02, 56.55, 57.2], [6.42, 6.93, 55.56, 56.5]], span = [v(2.6), v(9.32)], FOOT = 55.48;
+  const e = kit.wall([E, N], [E, S], 1, under, pierced([...rooms, ...lofts].map(shift), [...span, 99], (t) => (t < span[0] || t > span[1] ? [white] : [[FOOT + 0.03, "plaster", RENDER], backing])), { ridge: RIDGE, foot: (_u, t) => Math.min(ground(...plan(E + 0.15, t)) - 0.3, TERRACE - 0.3) });
+  boarded(e, ...span, () => FOOT, (t) => under(E, t + N) - 0.03, NORTH, { width: 0.19, spread: 0.45, tight: true, seed: 6250 }, lofts.map(shift));
+  for (const w of rooms) { lined(e, shift(w), NORTH, { lights: 1 }); leaves(e, v(w[0]), v(w[1]), w[2], w[3], SHUTTER, { wide: 0.26 }); fixtureBox(e, "plaster", v((w[0] + w[1]) / 2), w[2] - 0.05, 0.05, w[1] - w[0] + 0.1, 0.09, 0.16, RENDER); }
+  for (const [k, w] of lofts.entries()) { lined(e, shift(w), NORTH, { out: 0.115, lights: 1 }); leaves(e, v(w[0]), v(w[1]), w[2], w[3], SHUTTER, { off: 0.045, wide: k === 2 ? 0.34 : 0.26, sides: k === 1 ? [-1] : [-1, 1] }); }
 }
 
 function roof(cut) {
   const v = (x, z) => 0.41469 * (x - 184.7) + 0.90996 * (z - 97.6), u = (x, z) => 0.90996 * (x - 184.7) - 0.41469 * (z - 97.6);
   const ring = (v0, v1) => [[ROOF.w, v0], [ROOF.e, v0], [ROOF.e, v1], [ROOF.w, v1]].map((p) => plan(...p)), on = (x, z) => slope(v(x, z));
-  roofing([[ring(ROOF.n, RIDGE), on, "zinc", STEEL], [ring(RIDGE, ROOF.s), on, "zinc", STEEL]], ([x, , z]) => [u(x, z) / 1.6, v(x, z) / 1.6], { fascia: 0x8a7a68, timber: 0xa5673c, gutters: GUTTER });
+  roofing([[ring(ROOF.n, RIDGE), on, "paint", STEEL], [ring(RIDGE, ROOF.s), on, "paint", STEEL]], ([x, , z]) => [u(x, z) / 1.6, v(x, z) / 1.6], { fascia: 0x8a7a68, timber: 0xa5673c, gutters: GUTTER });
   for (const s of [-1, 1]) plank("tiles", point(ROOF.w, RIDGE + 0.09 * s, slope(RIDGE) - 0.014), point(ROOF.e, RIDGE + 0.09 * s, slope(RIDGE) - 0.014), 0.2, 0.012, 0x5b6267);
   // Verges: folded cap over a weathered plank.
   for (const [u0, out] of [[ROOF.w, -1], [ROOF.e, 1]]) for (const [a, b] of [[ROOF.n, RIDGE], [RIDGE, ROOF.s]]) {
@@ -198,7 +199,11 @@ function roof(cut) {
     object(cut.swan, "timber", x, y, z, 0.26, 0.24, 0.17, YAW + (out < 0 ? Math.PI : 0), wood(BEAM, k).multiplyScalar(0.7));
     if (k > 3 && out < 0) beam("timber", point(W - 0.05, line, y - 1.12), point(b + 0.02 * out, line, y - 0.1), 0.13, wood(BEAM, k + 2), false, 0.15);
   }
-  snowStops(point, slope, RIDGE, [ROOF.w + 0.3, ROOF.e - 0.3], [-0.35, 0.6, 1.55, 2.5, 3.45, 4.4, 5.35]);
+  // Ribbed sheets with their joint across the slope and the staggered snow stops (photographs p44 and p45 of December 2026).
+  const sheets = { cap: 0x66726f, dark: 0x1d2224, stops: 2.05 }, long = ROOF.e - ROOF.w;
+  steelSheets((d, u0, h) => point(ROOF.w + u0, RIDGE - d, slope(RIDGE - d) + h), () => RIDGE - ROOF.n, 0.1, long - 0.1, { ...sheets, turned: true });
+  steelSheets((d, u0, h) => point(ROOF.w + u0, RIDGE + d, slope(RIDGE + d) + h), () => ROOF.s - RIDGE, 0.1, long - 0.1, { ...sheets, stops: Infinity });
+  plank("paint", point(ROOF.w + 0.05, 3.3, slope(3.3) + 0.012), point(ROOF.e - 0.05, 3.3, slope(3.3) + 0.012), 0.05, 0.012, sheets.cap);
   const lifted = (u0, v0) => (a, b, lift) => point(u0 + a, v0 + b, slope(v0 + b) + lift);
   solarPanels(lifted(-0.45, 6.9), 5, 6, [1.79, 1.04]);
   solarPanels(lifted(8.62, 9.85), 1, 3, [1.46, 1.06], { cell: 0x20242c, frame: 0x2c3036 });

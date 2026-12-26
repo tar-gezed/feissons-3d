@@ -1,24 +1,23 @@
 // Chalet with the carved tulips (BD TOPO 216583878): three garages and a store on the yard, two balconies of sawn boards whose middle bays are cut out in
 // tulips, gable of upright boards, open corner under the big roof with its door and its gate on the garden, solar collectors before a wall of big stones.
-// South and east sides from three photographs of December 2026 (1 to 2 pixels of residual), roofs from the IGN LiDAR and the PCRS; the north and west sides,
-// which no picture shows, follow the plan.
+// All four sides from photographs of December 2026 (1 to 2 pixels of residual; north and west: p91), roofs from the IGN LiDAR and the PCRS.
 import * as T from "three";
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { GARDEN, tulipAt, YARD } from "../../world/tulipChalet.js";
-import { flatSheet, leaves, lined, mirrored, pierced, sawnShape, scallops, swanEnd, teeth } from "../chaletJoinery.js";
+import { cappedStack, flatSheet, leaves, lined, mirrored, pierced, sawnShape, scallops, swanEnd, teeth } from "../chaletJoinery.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { beam, box, fixtureBox, object, openGlazing, paneWindow, plank, profile, sawnBoard, setWindow } from "../primitives.js";
-import { snowStops } from "../roofFittings.js";
+import { steelSheets } from "../steelSheets.js";
 import { boulder, crazyPaving } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { boarded, hole, wood } from "./bendFarm.js";
 
-const RENDER = 0xeee1c9, STEEL = 0x545b60, CAP = 0x60655f, GUTTER = 0x6f7676, PIPE = 0xb9bdbc, BACKING = 0x2e1c14, FLOOR = 0x938b7d;
+const RENDER = 0xeee1c9, STEEL = 0x55616a, CAP = 0x60655f, GUTTER = 0x6f7676, PIPE = 0xb9bdbc, BACKING = 0x2e1c14, FLOOR = 0x938b7d;
 const BOARDS = color(0xb67238).multiplyScalar(1.8), INNER = color(0x9c5c32).multiplyScalar(1.65), GUARD = color(0x7c5a3c).multiplyScalar(1.3), RAIL = color(0x8b7a66).multiplyScalar(1.2);
-const ROSE = color(0xc08a6c).multiplyScalar(1.5), SHUTTER = color(0xac6c3a).multiplyScalar(1.6), DARK = color(0x7c4a2c).multiplyScalar(1.8), OAK = color(0xb8783c).multiplyScalar(1.35);
+const ROSE = color(0xc08a6c).multiplyScalar(1.5), SHUTTER = color(0xac6c3a).multiplyScalar(1.6), DARK = color(0x7c4a2c).multiplyScalar(1.8), OAK = color(0xb8783c).multiplyScalar(1.35), OLD = color(0x7e4e38).multiplyScalar(1.5), AGED = color(0x94583e).multiplyScalar(1.55);
 const BEAM = color(0xb87c4a).multiplyScalar(1.6), LINTEL = color(0xc88a4a).multiplyScalar(1.7), DOOR = color(0x966638).multiplyScalar(1.35), EDGE = color(0x84735f).multiplyScalar(1.15);
 
 /** Walls: west, east, back, garage front; the open corner starts at `LU` and `LV`. Balconies stand out to `OUT`. */
@@ -211,14 +210,26 @@ function otherSides() {
   leaves(e, v(-0.455), v(1.095), 46.57, 47.79, INNER);
   fixtureBox(e, "timber", v(0.32), 46.53, 0.06, 1.62, 0.06, 0.14, DARK);
 
-  const w = kit.wall([W, N], [W, S], -1, under, [[v(-1.1), [white]], [v(7), [[high, "plaster", RENDER], backing]], [99, [white]]], deep);
-  boarded(w, v(-1.1), v(7), () => high - 0.03, () => under(W) - 0.03, INNER, { width: 0.2, seed: 43 });
-  for (const t of [1.1, 4.6]) { paneWindow(w, v(t), 47.18, 1.1, 1.1, { columns: 2, frame: OAK, pane: 0x59656c }); leaves(w, v(t) - 0.55, v(t) + 0.55, 46.63, 47.73, SHUTTER); }
+  // West side: boards down to the roof of the store, a window by the corner in its white frame.
+  const over = low(W) + 0.1, w = kit.wall([W, N], [W, S], -1, under, [[v(-0.8), [white]], [v(2.55), [[48.02, "plaster", RENDER], backing]], [v(7.06), [[over, "plaster", RENDER], backing]], [99, [white]]], deep);
+  boarded(w, v(-0.8), v(2.55), () => 47.99, () => under(W) - 0.03, AGED, { width: 0.18, spread: 0.4, tight: true, seed: 43 });
+  boarded(w, v(2.55), v(7.06), () => over + 0.02, () => under(W) - 0.03, AGED, { width: 0.18, spread: 0.4, tight: true, seed: 44 });
+  paneWindow(w, v(0.7), 47.08, 1, 1.3, { columns: 2, frame: OAK, pane: 0x8e9a9e });
+  leaves(w, v(0.2), v(1.2), 46.43, 47.73, SHUTTER, { wide: 0.62 });
+  fixtureBox(w, "plaster", v(0.7), 46.39, 0.06, 1.1, 0.07, 0.16, RENDER);
+  plank("paint", point(W - 0.03, -0.75, low(W) + 0.09), point(W - 0.03, 7.68, low(W) + 0.09), 0.05, 0.16, CAP);
 
-  const u = (t) => t - W, n = kit.wall([W, N], [E, N], 1, under, [[u(1.15), [white]], [u(12.85), [[high, "plaster", RENDER], backing]], [99, [white]]], { ...deep, ridge: RIDGE }), attic = [[3.2, 4.4], [7.1, 8.3]];
-  boarded(n, u(1.15), u(12.85), () => high - 0.03, (q) => under(q + W) - 0.03, BOARDS, { width: 0.19, seed: 57 }, attic.map(([a, b]) => hole(u((a + b) / 2), 50.05, b - a - 0.13, 1.07)));
-  for (const [a, b] of attic) { openGlazing(n, u((a + b) / 2), 50.05, b - a - 0.13, 1.07, OAK); leaves(n, u(a), u(b), 49.45, 50.65, SHUTTER, { off: 0.045 }); }
-  for (const t of [3.2, 7, 10.8]) { paneWindow(n, u(t), 47.18, 1.1, 1.1, { columns: 2, frame: OAK, pane: 0x59656c }); leaves(n, u(t) - 0.55, u(t) + 0.55, 46.63, 47.73, SHUTTER); }
+  // North gable, dark with age: a wide window beside the eave, another under the ridge, two small ones, one more in the white base.
+  const u = (t) => t - W, n = kit.wall([W, N], [E, N], 1, under, [[u(1.58), [white]], [u(12), [[48.15, "plaster", RENDER], backing]], [99, [white]]], { ...deep, ridge: RIDGE });
+  const attic = [[1.85, 3.25, 49.27, 50.5, 0.68], [5.05, 5.95, 49.7, 50.62, 0.52], [7.7, 8.25, 48.6, 49.13, 0], [5.15, 5.8, 51.14, 51.7, 0.42]];
+  boarded(n, u(1.58), u(12), () => 48.12, (q) => under(q + W) - 0.03, OLD, { width: 0.19, spread: 0.4, tight: true, seed: 57 }, attic.map(([a, b, y0, y1]) => hole(u((a + b) / 2), (y0 + y1) / 2, b - a - 0.13, y1 - y0 - 0.13)));
+  for (const [k, [a, b, y0, y1, wide]] of attic.entries()) {
+    openGlazing(n, u((a + b) / 2), (y0 + y1) / 2, b - a - 0.13, y1 - y0 - 0.13, OAK);
+    if (wide) leaves(n, u(a), u(b), y0, y1, AGED, { off: 0.045, wide, sides: k === 3 ? [1] : [-1, 1] });
+  }
+  paneWindow(n, u(5.8), 47.12, 0.78, 0.95, { columns: 2, frame: OAK, pane: 0x59656c });
+  leaves(n, u(5.41), u(6.19), 46.65, 47.59, AGED, { wide: 0.42 });
+  paneWindow(n, u(8.08), 45.98, 0.85, 0.52, { columns: 1, frame: DARK, pane: 0x2c3236 });
 
   // Low store with the fourth door.
   const under2 = (t) => low(t) - 0.12, x = (t) => t - STORE.w, f = kit.wall([STORE.w, STORE.s], [W, STORE.s], -1, under2, all(white), deep);
@@ -231,8 +242,8 @@ function roofs(cut) {
   const plan = (points) => points.map((p) => tulipAt(...p)), across = (x, z) => 0.9305 * (x - 127.3) + 0.3663 * (z - 83.1), depth = (x, z) => 0.9305 * (z - 83.1) - 0.3663 * (x - 127.3), on = (g) => (x, z) => g(across(x, z));
   const down = ([x, , z]) => [depth(x, z) / 1.6, across(x, z) / 1.6], look = { fascia: 0x8a7a68, timber: 0x9a5f3c, gutters: GUTTER }, near = (value, target) => Math.abs(value - target) < 0.03;
   const [w, e, n, s] = [-0.15, 14.52, -2.4, 9.1];
-  roofing([[plan([[w, n], [RIDGE, n], [RIDGE, s], [w, s]]), on(roof), "zinc", STEEL], [plan([[RIDGE, n], [e, n], [e, s], [RIDGE, s]]), on(roof), "zinc", STEEL]], down, look);
-  roofing([[plan([[-3.75, -0.75], [W - 0.01, -0.75], [W - 0.01, 7.68], [-3.75, 7.68]]), on(low), "zinc", STEEL]], down, { ...look, skip: (a, b) => near(across(a[0], a[2]), W - 0.01) && near(across(b[0], b[2]), W - 0.01) });
+  roofing([[plan([[w, n], [RIDGE, n], [RIDGE, s], [w, s]]), on(roof), "paint", STEEL], [plan([[RIDGE, n], [e, n], [e, s], [RIDGE, s]]), on(roof), "paint", STEEL]], down, look);
+  roofing([[plan([[-3.75, -0.75], [W - 0.01, -0.75], [W - 0.01, 7.68], [-3.75, 7.68]]), on(low), "paint", 0x4b555c]], down, { ...look, skip: (a, b) => near(across(a[0], a[2]), W - 0.01) && near(across(b[0], b[2]), W - 0.01) });
   // Verges: folded cap and a board sawn in small scallops.
   const verge = (g, v, a, b, out) => {
     plank("paint", point(a, v + 0.025 * out, g(a) + 0.005), point(b, v + 0.025 * out, g(b) + 0.005), 0.07, 0.13, CAP);
@@ -252,18 +263,19 @@ function roofs(cut) {
   swan.dispose();
   for (const u of [-3.4, -1.9, 0.2]) beam("timber", point(u, STORE.s - 0.1, low(u) - 0.25), point(u, 7.55, low(u) - 0.25), 0.12, wood(BEAM, 2), false, 0.18);
 
-  const place = (v, u, y) => point(u, v, y);
-  snowStops(place, (u) => roof(u), RIDGE, [n + 0.3, s - 0.3], [0.15, 1.3, 2.45, 3.6, 4.75, 6.5, 7.65, 8.8, 9.95, 11.1, 12.25, 13.4, 14.2]);
-  snowStops(place, (u) => low(u), W, [-0.45, 7.4], [-3.45, -2.5]);
+  // Ribs and staggered snow stops of the steel sheets.
+  const sheets = { cap: 0x6a767a, dark: 0x23292c, stops: 1.95 };
+  steelSheets((d, v, h) => point(RIDGE - d, n + v, roof(RIDGE - d) + h), () => RIDGE - w, 0.1, s - n - 0.1, sheets);
+  steelSheets((d, v, h) => point(RIDGE + d, n + v, roof(RIDGE + d) + h), () => e - RIDGE, 0.1, s - n - 0.1, { ...sheets, turned: true });
+  steelSheets((d, v, h) => point(W - 0.02 - d, v - 0.75, low(W - 0.02 - d) + h), () => W + 3.73, 0.1, 8.3, { ...sheets, cap: 0x5c676b });
 
   // Big chimney of the garden side under its raised slab, steel cowl by the ridge.
   put("plaster", 9.75, -0.48, 51.4, 0.62, 1.7, 0.86, RENDER);
   put("paint", 9.75, -0.48, 52.29, 0.82, 0.08, 1.06, 0x9d998e);
   for (const a of [-1, 1]) for (const b of [-1, 1]) put("paint", 9.75 + 0.26 * a, -0.48 + 0.38 * b, 52.42, 0.08, 0.2, 0.08, 0xa9a59a);
   put("paint", 9.75, -0.48, 52.56, 0.86, 0.08, 1.1, 0x9d998e);
-  put("paint", 4.65, 3.75, 52.52, 0.38, 1.12, 0.44, 0x33373a);
-  for (const a of [-1, 1]) for (const b of [-1, 1]) put("paint", 4.65 + 0.16 * a, 3.75 + 0.19 * b, 53.13, 0.05, 0.18, 0.05, 0x33373a);
-  put("paint", 4.65, 3.75, 53.24, 0.48, 0.07, 0.54, 0x2b2f32);
+  // Second chimney by the ridge, white under its two slabs.
+  cappedStack(tulipAt(5, 1.92), roof(5) - 0.25, 53.1, [0.5, 0.5], YAW, RENDER);
 
   // Rain pipe of the corner: from the eave to the wall, then down to the yard.
   const pipe = (...points) => { for (let k = 1; k < points.length; k++) beam("paint", points[k - 1], points[k], 0.048, PIPE, true); };

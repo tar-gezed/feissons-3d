@@ -7,14 +7,14 @@ import { ground } from "../../world/grids.js";
 import { virageAt } from "../../world/virageYard.js";
 import { getBuildingContext } from "../context.js";
 import { all, houseKit, roofing } from "../houseKit.js";
-import { beam, box, facadePanel, fixtureBox, plank, polygonSurface, profile, setWindow } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, groundPolygon, plank, polygonSurface, profile, setWindow } from "../primitives.js";
 import { snowStops, solarPanels } from "../roofFittings.js";
 import { castSlab } from "../trough.js";
 import { boarded, wood } from "./bendFarm.js";
 import { addVirageYard } from "./virageYard.js";
 
-const RENDER = 0xeeebe4, TILES = 0x50534f, BACKING = 0x4a2f1c, EDGE = 0x4b5456, ZINC = 0x737e82, CONCRETE = 0xcac7bc, FLOOR = 0xc2beb4, PIPE = 0x9a9c98, GUTTER = 0x454e52, STEEL = 0x555d61;
-const LARCH = color(0xe29f4c).multiplyScalar(1.55), TRIM = color(0xdb9650).multiplyScalar(1.45), JOINERY = color(0xc6824c).multiplyScalar(1.35), BARK = color(0xd08a48).multiplyScalar(1.4), DOOR = 0xa87350, PINE = color(0xc98f4a).multiplyScalar(1.3), SHUTTER = 0x5a4236;
+const RENDER = 0xeeebe4, TILES = 0x50534f, BACKING = 0x4a2f1c, EDGE = 0x3a454c, ZINC = 0x737e82, CONCRETE = 0xcac7bc, FLOOR = 0xc2beb4, PIPE = 0x9a9c98, GUTTER = 0x454e52, STEEL = 0x555d61;
+const LARCH = color(0xe29f4c).multiplyScalar(1.55), TRIM = color(0xdb9650).multiplyScalar(1.45), JOINERY = color(0xc6824c).multiplyScalar(1.35), BARK = color(0xd08a48).multiplyScalar(1.4), DOOR = 0xa87350, PINE = color(0xc98f4a).multiplyScalar(1.3), SHUTTER = color(0x7c4a30).multiplyScalar(1.25);
 /** Walls: west, end of the flat house and gable of the barn, east, north of the wing and of the barn, south. */
 const WEST = -1.6, BARN = 1, EAST = 13.55, WING = -2.85, NORTH = -3.93, SOUTH = 8.55;
 /** Levels: basement, terrace, slab under it, soffit of the flat roof, gravel and top of its edge, top of the canopy. */
@@ -86,7 +86,7 @@ function walls() {
   opening(w, v(0.59), 64, 65.24, 1.34, { shutter: true });
   const b = kit.wall([WEST, 3.59], [WEST, SOUTH], -1, flat, skin, { foot: BASE - 0.5 }), t = (q) => q - 3.59;
   boarded(b, 0.01, b.len - 0.01, () => DECK, () => SOFFIT, LARCH, { ...boards, seed: 17 }, [around(t(5.52), 64.18, 65.16, 1.48)]);
-  opening(b, t(5.52), 64.18, 65.16, 1.48, { shutter: true, boards: true });
+  opening(b, t(5.52), 64.18, 65.16, 1.48, { boards: true, pane: 0x39424a });
   opening(b, t(5.4), 61.33, 62.36, 1.26, { shutter: true });
   fixtureBox(b, "paint", t(4.17), 64.87, 0.05, 0.14, 0.14, 0.05, 0xd8d6cd);
 
@@ -217,7 +217,7 @@ function terrace() {
   const run = (a, b, orient, joints) => {
     const g = kit.side(a, b, orient), rail = DECK + 0.93;
     fixtureBox(g, "paint", g.len / 2, rail, 0, g.len + 0.04, 0.03, 0.05, STEEL);
-    for (let k = 1; k < joints.length; k++) fixtureBox(g, "balustradeGlass", (joints[k - 1] + joints[k]) / 2, DECK + 0.5, 0, joints[k] - joints[k - 1] - 0.05, 0.82, 0.014, 0x8f94aa);
+    for (let k = 1; k < joints.length; k++) fixtureBox(g, "balustradeGlass", (joints[k - 1] + joints[k]) / 2, DECK + 0.5, 0, joints[k] - joints[k - 1] - 0.02, 0.82, 0.014, 0x5c4038);
     for (const [k, t] of joints.entries()) fixtureBox(g, "paint", t, DECK + 0.45, -0.02, k % 2 ? 0.012 : 0.04, 0.93, 0.045, STEEL);
   };
   const [gw, ge, gs] = [w + 0.06, e - 0.06, s - 0.08], even = (len, n) => Array.from({ length: n + 1 }, (_, k) => mix(0.02, len - 0.02, k / n));
@@ -243,11 +243,11 @@ function barnRoof() {
     beam("timber", point(EAST - 0.1, v, roof(v) - 0.29), point(E - 0.12, v, roof(v) - 0.29), 0.17, wood(TRIM, Math.round(v + 9)), false, 0.22);
     if (v < 3) beam("timber", point(BARN + 0.1, v, roof(v) - 0.29), point(W + 0.12, v, roof(v) - 0.29), 0.17, wood(TRIM, Math.round(v + 9)), false, 0.22);
   }
-  const [x, z] = virageAt(1.7, 2.45), stack = 67.95;
-  box("plaster", x, (66.2 + stack) / 2, z, 0.56, stack - 66.2, 0.56, YAW, 0x5f564e);
-  box("paint", x, stack + 0.03, z, 0.72, 0.06, 0.72, YAW, 0x6a6058);
-  for (const a of [-0.22, 0.22]) for (const b of [-0.22, 0.22]) { const [px, pz] = virageAt(1.7 + a, 2.45 + b); box("paint", px, stack + 0.13, pz, 0.1, 0.14, 0.1, YAW, 0x5f564e); }
-  box("paint", x, stack + 0.23, z, 0.72, 0.06, 0.72, YAW, 0x6a6058);
+  const [x, z] = virageAt(1.7, 2.45), stack = 68.1;
+  box("plaster", x, (66.2 + stack) / 2, z, 0.56, stack - 66.2, 0.56, YAW, 0x5a6462);
+  box("paint", x, stack + 0.03, z, 0.72, 0.06, 0.72, YAW, 0x9a9a92);
+  for (const a of [-0.22, 0.22]) for (const b of [-0.22, 0.22]) { const [px, pz] = virageAt(1.7 + a, 2.45 + b); box("paint", px, stack + 0.13, pz, 0.1, 0.14, 0.1, YAW, 0x5a6462); }
+  box("paint", x, stack + 0.23, z, 0.72, 0.06, 0.72, YAW, 0x9a9a92);
 }
 
 /** Row of solar panels on their frames across the gravel, turned full south; rain pipes. */
@@ -273,6 +273,10 @@ function fittings() {
 
 /** Hot tub under its padded cover: ribbed skirt. */
 function hotTub() {
+  // Band of white pebbles at the foot of the west wall, square of decking under the terrace.
+  const { batches } = getBuildingContext(), v0 = -2.6, count = 16;
+  for (let k = 0; k < count; k++) { const [a, b] = [mix(v0, SOUTH, k / count), mix(v0, SOUTH, (k + 1) / count)]; groundPolygon(plan([[WEST - 0.5, a], [WEST, a], [WEST, b], [WEST - 0.5, b]]), batches.washedGravel, color(0xcfcbc2), 0.03, 0.3); }
+  for (let k = 0; k < 14; k++) { const [x, z] = virageAt(-0.75, 9 + k * 0.135); box("timber", x, BASE + 0.07, z, 1.9, 0.09, 0.128, YAW, wood(PINE, k)); }
   const [from, to, back, front, low, high] = [6.15, 8.5, 12.7, 14.75, BASE - 0.03, 60.72], shade = 0x9a9383;
   for (const [a, b, orient] of [[[from, front], [to, front], -1], [[from, back], [to, back], 1], [[from, back], [from, front], -1], [[to, back], [to, front], 1]]) {
     const e = kit.side(a, b, orient), n = Math.round(e.len / 0.075);
