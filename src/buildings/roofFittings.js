@@ -59,6 +59,14 @@ export function solarPanels(at, columns, rows, [width, height] = [1.1, 0.77], { 
   }
 }
 
+/** Television aerial on its mast of `high` metres; the boom looks along `yaw`. */
+export function tvAerial(x, y, z, high = 1.75, yaw = 0) {
+  const rod = (a, b, r) => beam("paint", a, b, r, 0x8b8f90, true), at = (along, side) => [x + along * Math.cos(yaw) - side * Math.sin(yaw), y + high - 0.1, z + along * Math.sin(yaw) + side * Math.cos(yaw)];
+  rod([x, y, z], [x, y + high, z], 0.02);
+  rod(at(-0.38, 0), at(0.38, 0), 0.012);
+  for (let k = 0; k < 7; k++) rod(at(-0.33 + 0.11 * k, -0.26 + 0.016 * k), at(-0.33 + 0.11 * k, 0.26 - 0.016 * k), 0.006);
+}
+
 /** Bowl of radius 1 and its back, turned towards +z and a little up. */
 const bowl = [];
 for (let k = 0; k <= 5; k++) bowl.push(new T.Vector2(k / 5, 0.2 * (k / 5) ** 2 - 0.035));

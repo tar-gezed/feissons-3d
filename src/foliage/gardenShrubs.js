@@ -9,6 +9,9 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Chalet 24: mixed shrubs between its lawn and the drive, larger ones at the corner of the awning (NcGh, PCRS).
+  [-238.4, -101.5, 0.8, 1.2, AUTUMN], [-236.2, -101.8, 0.6, 0.9, RED], [-233.6, -100.9, 0.8, 1.1, BOXY], [-231.1, -101.0, 1.1, 1.7, AUTUMN], [-228.6, -101.6, 0.8, 1.2, GOLD], [-226.2, -99.8, 1.0, 1.4, BOXY], [-223.2, -101.0, 0.9, 1.5, RED], [-220.9, -100.6, 0.7, 1.0, AUTUMN], [-204.3, -101.6, 0.8, 1.2, RED],
+  [-193.3, -96.75, 0.2, 1.45, BOXY], // dwarf spruce in the planter of the red gate
   [-101.6, 67.7, 1.1, 2, AUTUMN], // between the lane and its wall, farm 126
   [63.4, -48.3, 1.35, 2.3, PLUM], [65.6, -49.6, 1.2, 1.9, PLUM], [62.2, -50.4, 0.9, 1.7, RED], [85.5, -55, 0.9, 2.1, PLUM], [72.6, -61.6, 0.6, 1.7, GOLD], [79.4, -58.4, 0.5, 1.4, BOXY], // garden of chalet 73
   // Chalet 74: red dogwood of the lawn, clipped cone and burgundy shrub before the wall of its valley garden (oqpeEL, UlsyIO).
@@ -144,6 +147,9 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-194.8, -70.4, -1, 0, 0], // before the solar collector of house 93, on no photograph
+  // Red gate: shrubs that stood on the place of the chalet and of its court, leafless ash and birch of December on the slope, see GARDEN_TREES.
+  [-193.2, -98.2, -1, 0, 0], [-195.8, -101.8, -1, 0, 0], [-198.2, -101.8, -1, 0, 0], [-202.2, -89.8, -1, 0, 0], [-206.1, -91.4, -1, 0, 0], [-197.5, -90.1, -1, 0, 0], [-214.6, -92.6, 3, 0.5, 0.6, 5], [-222.8, -115.1, 3, 0.6, 0.6, 5], [-211, -121.4, -1, 0, 0], [-205.2, -122.8, -1, 0, 0],
   // Around the farm with crossed balconies: broad leafy crowns where the photographs of December 2026 show old pruned fruit trees and a walnut, see GARDEN_TREES.
   [51.8, -25.3, -1, 0, 0], [56.9, -21.5, -1, 0, 0], [46.4, -24, -1, 0, 0], [77.2, -20.3, -1, 0, 0], [65.2, -15.8, -1, 0, 0], [40.6, -22.4, 6, 0.55, 0.5, 4.2], [64.2, -13.8, -1, 0, 0], [73.4, -11.4, -1, 0, 0], [66.8, -9.2, -1, 0, 0], [50.1, -10.7, 6, 0.52, 0.55, 4.6],
   // Around house 80: large maples and a hazel where the photographs of December 2026 show old fruit trees and one thin shrub, see GARDEN_TREES.
@@ -247,6 +253,9 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  // Red gate: spruce of the bed on the road, blue spruce and a slimmer one by the drive, bare shrub at the rail fence.
+  [-211.25, -122.4, 4.0, 3.3, 0.66, 0.48, 11], [-204.15, -124.0, 5.3, 4.4, 0.62, 0.55, 11], // junipers of chalet 113
+  [-193.92, -99.3, 5.4, 3.5, 0.5, 0.42, 0], [-202.2, -90.4, 6.4, 3.3, 0.1, 0.6, 0], [-206.8, -91.9, 5.0, 1.9, 0.25, 0.42, 0], [-198.4, -90.6, 2.3, 1.7, 0.6, 0.55, 3],
   // Old pruned fruit trees before the farm with crossed balconies and its workshop, walnut at the corner of its parking.
   [61.7, -22.6, 5.2, 4.2, 0.5, 0.55, 6], [53.8, -27.3, 4.4, 3.0, 0.55, 0.5, 6], [51.8, -28.3, 3.8, 2.8, 0.5, 0.55, 6], [54.9, -23.1, 3.6, 3.0, 0.5, 0.55, 6], [41.7, -28.2, 5.4, 4.2, 0.52, 0.5, 6], [45.0, -26.9, 3.8, 3.0, 0.52, 0.5, 6], [37.8, -29.6, 5.0, 3.8, 0.52, 0.5, 5], [69.6, -17.6, 4.6, 4.4, 0.5, 0.55, 6], [63.4, -12.6, 4.2, 3.4, 0.5, 0.55, 6], [74.9, -24.4, 12.2, 8.2, 0.72, 0.6, 3],
   // Old pruned fruit trees below house 80, thin shrub above its concrete wall.

@@ -44,7 +44,6 @@ import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./la
 
 /** Overhangs and half-hips of the roofs drawn from a LiDAR profile (panoramas 2iQTcb, ldxdWf and psfAJA, October 2024). */
 const PROFILE_ROOFS={
-  tredard:[.61],
   next:[{left:1.2,right:.7,back:.54,front:1.95},{from:3.95,slope:.47}],
 };
 
@@ -181,6 +180,10 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583876")continue; // 36, barn under the roof of 125
     if(fid==="BATIMENT0000000012689856"){landmarks.addPlankGarage();continue;}
     if(fid==="BATIMENT0000000216586901"){landmarks.addPaleChalet();continue;}
+    if(fid==="BATIMENT0000000295082984"){landmarks.addFretworkChalet();landmarks.addTredardGarden();landmarks.addRedGateChalet();continue;} // With its small neighbour, too recent for the BD TOPO
+    if(fid==="BATIMENT0000000012689500"){landmarks.addRoundLogChalet();continue;}
+    if(fid==="BATIMENT0000000216586883"){landmarks.addBridgeChalet();continue;}
+    if(fid==="BATIMENT0000000216586884")continue; // footbridge of 93, drawn with it
     if(fid==="BATIMENT0000000216586926"){landmarks.addCrossedFarm();continue;}
     if(fid==="BATIMENT0000000216586925")continue; // East dwelling of the same farm, drawn by addCrossedFarm
     if(fid==="BATIMENT0000000216583863"){landmarks.addLarchHouse();continue;}
@@ -238,7 +241,7 @@ export async function addBuildings(ctx = null, list = null) {
         const groundA=close?Math.min(base+.05,ground(a[0],a[1]))-.20:base-.29;
         const groundB=close?Math.min(base+.05,ground(b[0],b[1]))-.20:base-.29;
         const shed=lodging==="roadBarnWest"||lodging==="roadBarnEast";
-        const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="next"?59.12:lodging==="tredard"?base+3.11:
+        const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="next"?59.12:
           // 129: only the lower (north) volume has boards under its eaves; the tall volume is ochre render up
           // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
           lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:

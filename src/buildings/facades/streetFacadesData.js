@@ -41,8 +41,6 @@ export const streetFacades = {
   BATIMENT0000000216583830:{number:115,wall:0xb9bcb2,stone:0xabaeaa,block:true,roof:0xb0bdba,plainRoof:true},
   BATIMENT0000000216583831:{number:116,wall:0xc2bdb1,stone:0xb7b8af,block:true,split:40,plainRoof:true},
   BATIMENT0000000216583892:{number:6, stretches:porchHouseWalls, wall:0xbcb1a8, stone:0xb6ad9f, wood:0x978b80, plainRoof:true},
-  BATIMENT0000000216586883:{number:93, wall:0xd8d4c4, wood:0x927458, roof:0x7d8993,
-    split:e=>(e.a[0]+e.b[0])*.5> -194?71.50:70.51},
   BATIMENT0000000216586912:{number:92, wall:0x989b91, stone:0x9da1a2, roof:0x88948d, fascia:0xc3c8bd, block:true, roofType:"rustedZinc", plainRoof:true},
   BATIMENT0000000216586909:{number:95, wall:0xdbd0bc, stone:0xb5a89a, wood:0x7d6552, roof:0x9da7a5, split:72.05, plainRoof:true},
   BATIMENT0000000216586907:{number:78, stretches:doubleHouseWalls, wall:0x8f8d84, stone:0x99948a, wood:0x5a3d30, roof:0x9ba09a, split:72.2, plainRoof:true},
@@ -51,8 +49,6 @@ export const streetFacades = {
     split:5.61, roofType:"zinc", plainRoof:true},
   BATIMENT0000002244653928:{number:102, wall:0xd7cbb8, stone:0xb4aa96, wood:0xdc9a68, roof:0x788487,
     floor:72.64, split:72.64, horizontal:true, fascia:0xb6bdba, plainRoof:true},
-  BATIMENT0000000012689500:{number:113, wall:0xc9beaa, stone:0xa99b86, wood:0x795b45, roof:0x777f84,
-    masonry:false, split:92.91, plainRoof:true},
   BATIMENT0000002223236623:{number:155,wall:0xa69b87,stone:0xaca898,wood:0x95765b,
     split:34.04,roofType:"zinc",roof:0x788087,plainRoof:true},
   BATIMENT0000000216586895:{number:48, wall:0x7d5d43, stone:0x8d8a84, wood:0x7a5a40, split:59.0, masonry:()=>false,
@@ -61,7 +57,6 @@ export const streetFacades = {
     stretches:e=>e.normal[0]>.8?[{to:99, bands:[[62.3,"zinc",0xf4f6f4,true],[99,"timber",0x93583c]]}]:[{to:99, bands:[[99,"timber",0x86705a]]}]},
   BATIMENT0000000216586906:{number:94, aged:true, wall:0xa9a8a1, stone:0xa79f90, wood:0x8a5c3c, masonry:()=>false, split:70.6, plainRoof:true},
   // Le Tredard (gite 73G113117): Gites de France Savoie listing photos and Street View VZtcjb (2024).
-  BATIMENT0000000295082984:{number:24, wall:0xe9e5dc, stone:0xd8d5cd, wood:0xa36a40, roof:0x4d5256, masonry:true},
   BATIMENT0000000216586924:{number:97, wall:0xe6dcc0, stone:0xb2ab9c, wood:0x8a5f40, masonry:()=>false, split:78.6,
     roof:0x6f5d50, roofType:"slate", plainRoof:true},
   // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.

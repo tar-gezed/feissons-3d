@@ -26,7 +26,7 @@ const worn = (shade, k) => color(shade).multiplyScalar(0.84 + 0.3 * noise(k * 3.
 const opening = (a, b, y0, y1, depth = 0.26, more = {}) => ({ a, b, y0, y1, depth, ...more });
 
 /** Window or French window at the back of its reveal: frame, sashes with `bars` cross bars; `dusty`: the white panes of the workshop. */
-function sash(s, h, n = 2, { shade = BROWN, bars = 0, pane = 0x5c6466, dusty = false, kick = 0 } = {}) {
+export function sash(s, h, n = 2, { shade = BROWN, bars = 0, pane = 0x5c6466, dusty = false, kick = 0 } = {}) {
   const d = 0.05 - h.depth, a = Math.min(h.a, h.b), b = Math.max(h.a, h.b), put = (t, y, w, tall, o = 0) => s.put("timber", t, y, d + o, w, tall, 0.055, worn(shade, t * 3 + y)), rim = 0.05, w = (b - a - 2 * rim) / n, bar = 0.065, [low, top] = [h.y0 + rim, h.y1 - rim];
   s.put(dusty ? "paint" : "glass", (a + b) / 2, (h.y0 + h.y1) / 2, d - 0.016, b - a - 0.02, h.y1 - h.y0 - 0.02, 0.012, dusty ? 0xb4b5ae : pane);
   for (const t of [a + rim / 2, b - rim / 2]) put(t, (h.y0 + h.y1) / 2, rim, h.y1 - h.y0);
@@ -49,7 +49,7 @@ function surround(s, h, wide = 0.11, floor = false) {
 }
 
 /** Closed leaf of upright planks with its two strap hinges, in the opening. */
-function leaf(s, h, shade, { d = -0.05, n = Math.round((h.b - h.a) / 0.14), hinge = 1 } = {}) {
+export function leaf(s, h, shade, { d = -0.05, n = Math.round((h.b - h.a) / 0.14), hinge = 1 } = {}) {
   const w = (h.b - h.a) / n, y = (h.y0 + h.y1) / 2;
   for (let k = 0; k < n; k++) s.put("timber", h.a + w * (k + 0.5), y, d, w - 0.006, h.y1 - h.y0 - 0.012, 0.035, worn(shade, k * 2.3 + h.a));
   for (const q of [0.16, 0.84]) s.put("iron", mix(h.a, h.b, 0.5 + 0.24 * hinge), mix(h.y0, h.y1, q), d + 0.022, 0.46 * (h.b - h.a), 0.035, 0.008, 0x2b2725);

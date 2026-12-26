@@ -16,7 +16,7 @@ import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 import { addLouvredHouse } from "../landmarks/louvredHouse.js";
 import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
 
-const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 54, 59, 70, 78, 92, 93, 102, 110, 113, 144, 146, 147, 150, 153, 154, 172, 173, 174]);
+const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 54, 59, 70, 78, 92, 102, 110, 113, 144, 146, 147, 150, 153, 154, 172, 173, 174]);
 
 export function buildCouventFacade(model, _site, _ctx) {
   const number = model.number;
@@ -51,96 +51,6 @@ export function buildCouventFacade(model, _site, _ctx) {
         beam("timber",e.at(u,h,-.14),e.at(u,h,.31),.14,0xa27a5a,true);
       }
     }
-    break;
-  }
-  case 93: {
-    const { edges } = _site;
-    const { face, window, door, sheet } = _h;
-    const front=edges[0],north=face(0,-1);
-    const strip=segment([-195.35,-84.46],[-195.35,-74.95],1);
-    for(const [f,width] of [[.17,1.74],[.50,2.13],[.82,1.62]]){
-      const u=strip.len*f;
-      fixtureBox(strip,"timber",u,76.17,.026,width+.14,.64,.10,0x977b5e);
-      fixtureBox(strip,"glass",u,76.18,.088,width,.48,.031,0x58646a);
-      fixtureBox(strip,"timber",u,76.18,.110,.066,.53,.036,0x917657);
-      if(f!==.50)fixtureBox(strip,"paint",u,76.19,.119,width-.10,.38,.036,0xbdb8ae);
-    }
-    window(front,.095,73.04,1.28,.56,0x8a7259);
-    window(front,.45,72.40,1.28,.66,0x8a7259);
-    fixtureBox(front,"plaster",front.len*.45,72.60,.135,1.24,.37,.038,0xd9d5cd);
-    door(front,.095,68.66,.97,2.40,0x85674e);
-    window(north,.70,73.47,.59,.69,0x785c44);
-    for(const [x,z,bottom,top,shade] of [
-      [-201.79,-76.63,78.62,80.36,0xaea496],[-200.90,-84.37,78.94,80.20,0xb9b2a3]
-    ]){
-      box("block",x,(bottom+top)/2,z,.47,top-bottom,.44,0,shade);
-      box("zinc",x,top,z,.60,.09,.56,0,0x595b57);
-    }
-    const northWest=edges[2],w=northWest.len;
-    facadePanel(northWest,"plaster",.09,w,74.46,74.41,79.06,76.99,color(0xd0cbbb),.022);
-    const deckY=74.79;
-    const entry=w*.50;
-    fixtureBox(northWest,"timber",entry,deckY+1.07,.041,2.36,2.18,.11,0x90826b);
-    fixtureBox(northWest,"timber",entry,deckY+1.035,.104,2.19,2.06,.065,0x726653);
-    for(const u of [entry-1.11,entry+1.11])
-      fixtureBox(northWest,"timber",u,deckY+1.073,.141,.074,2.15,.063,0xa1957b);
-    fixtureBox(northWest,"iron",entry+.82,deckY+1.04,.145,.11,.045,.046,0x77766d);
-    const apron=1.22;
-    fixtureBox(northWest,"plaster",w*.52,deckY-.107,apron*.48,w+.51,.21,apron,0x9c998f);
-    for(const f of [.12,.85]){
-      const u=w*f,[x,,z]=northWest.at(u,0,apron-.14);
-      beam("stone",northWest.at(u,ground(x,z)-.08,apron-.14),northWest.at(u,deckY-.10,apron-.14),.26,0x969286);
-    }
-    const railShade=0x777d70;
-    for(const u of [.14,w*.46,w*.79,w+.16]){
-      beam("iron",northWest.at(u,deckY-.02,apron-.09),northWest.at(u,deckY+.87,apron-.09),.036,railShade,true);
-    }
-    for(const h of [.41,.86])
-      beam("iron",northWest.at(.14,deckY+h,apron-.09),northWest.at(w+.16,deckY+h,apron-.09),.032,railShade,true);
-    for(let i=0;i<4;i++){
-      const u=w+.26+i*.28, h=deckY-(i+1)*.16;
-      const [x,,z]=northWest.at(u,0,.65),base=Math.min(ground(x,z)-.04,h-.14);
-      fixtureBox(northWest,"plaster",u,(h+base)*.5,.65,.30,h-base,1.14,0xa49d8e);
-    }
-    const lamp=northWest.at(entry-1.48,76.91,.145);
-    box("iron",lamp[0],lamp[1],lamp[2],.12,.22,.12,northWest.yaw,0x4e514d);
-
-    const bed=segment([-192.35,-90.53],[-196.04,-90.85],1);
-    const bedBack=segment([-196.04,-90.85],[-192.35,-90.53],1);
-    const height=u=>{
-      const [x,,z]=bed.at(u,0);
-      return ground(x,z);
-    };
-    for(let i=0;i<9;i++){
-      const a=bed.len*i/9,b=bed.len*(i+1)/9;
-      const ha=height(a),hb=height(b);
-      facadePanel(bed,"stone",a,b,ha-.11,hb-.11,ha+.30,hb+.30,color(0xb2aa99),.14);
-      facadePanel(bedBack,"stone",bed.len-b,bed.len-a,hb-.11,ha-.11,hb+.30,ha+.30,color(0x9e9788),.13);
-      sheet("stone",bed.at(a,ha+.30,.14),bed.at(b,hb+.30,.14),bed.at(b,hb+.30,-.13),bed.at(a,ha+.30,-.13),0xb1ab9b,"double");
-    }
-    const foot=height(.05);
-    fixtureBox(bed,"block",.14,foot+.28,.025,.49,.63,.44,0xb0a798);
-    fixtureBox(bed,"paint",.09,foot+.39,.269,.20,.145,.021,0xd88056);
-    for(const f of [.06,.47,.90]){
-      const u=bed.len*f,y=height(u);
-      beam("iron",bed.at(u,y+.24,.025),bed.at(u,y+1.06,.025),.052,0x666953,true);
-    }
-    for(const h of [.41,.72]){
-      beam("iron",bed.at(.18,height(.18)+h,.028),bed.at(bed.len*.90,height(bed.len*.90)+h,.028),.017,0x777760,true);
-    }
-    const [px,,pz]=bed.at(bed.len*.90,0,-.32),py=ground(px,pz);
-    box("timber",px,py+.52,pz,.12,1.13,.13,bed.yaw,0x665e50);
-
-    // Rib direction and length follow the measured roof planes.
-    const ribs=(a,b,c,d,count)=>{
-      for(let i=1;i<count;i++){
-        const t=i/count;
-        const rib=(p,q)=>p.map((v,j)=>mix(v,q[j],t)+(j===1?.054:0));
-        beam("zinc",rib(a,b),rib(c,d),.022,0x838b90);
-      }
-    };
-    ribs([-200.60,79.19,-84.61],[-200.60,79.19,-71.38],[-195.35,76.86,-84.89],[-195.35,76.87,-71.71],67);
-    ribs([-195.35,75.42,-84.90],[-195.35,75.40,-75.18],[-191.61,73.88,-85.10],[-191.15,73.67,-75.10],49);
     break;
   }
   case 144: {

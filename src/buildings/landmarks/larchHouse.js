@@ -10,6 +10,7 @@ import { flight, roofing } from "../houseKit.js";
 import { planSides } from "../planSides.js";
 import { ball, beam, box, plank } from "../primitives.js";
 import { skyward } from "../roofFittings.js";
+import { steelSheets } from "../steelSheets.js";
 import { crazyPaving, renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { getBuildingContext } from "../context.js";
@@ -217,17 +218,7 @@ function balconies() {
 
 /** Ribs of the steel sheets, on the seams of their texture, and in each pan the bars that hold the snow, one pan in two half a row lower. */
 function sheets() {
-  const { batches } = getBuildingContext(), pan = 0.48, dark = color(0x1f2224), lid = color(CAP), first = Math.ceil(ROOF.n / pan), last = Math.floor(ROOF.s / pan);
-  for (const [eave, s] of [[ROOF.w, -1], [ROOF.e, 1]]) {
-    const run = Math.abs(eave - RIDGE), at = (d, z, h) => point(RIDGE + s * d, z, slope(RIDGE + s * d) + h);
-    for (let k = first; k <= last; k++) plank("paint", at(0.12, k * pan, 0.012), at(run - 0.01, k * pan, 0.012), 0.032, 0.034, CAP);
-    for (let k = first; k < last; k++) for (let d = run - 0.16 - (k % 2) * 0.42; d > 0.4; d -= 0.84) {
-      const [a, b] = [k * pan + 0.035, (k + 1) * pan - 0.035], up = [at(d, a, 0.062), at(d, b, 0.062)];
-      const front = [at(d + 0.012, a, 0.004), at(d + 0.012, b, 0.004), up[1], up[0]];
-      batches.paint.quad(...(s > 0 ? front.reverse() : front), dark);
-      batches.paint.quad(...skyward([at(d - 0.13, a, 0.004), at(d - 0.13, b, 0.004), up[1], up[0]]), lid);
-    }
-  }
+  for (const [eave, s] of [[ROOF.w, -1], [ROOF.e, 1]]) steelSheets((d, z, h) => point(RIDGE + s * d, z, slope(RIDGE + s * d) + h), () => Math.abs(eave - RIDGE), ROOF.n, ROOF.s, { cap: CAP, turned: s > 0 });
 }
 
 /** Chimney of pale bricks: corbel, slab on four legs, its blunt cap. */

@@ -44,6 +44,9 @@ import { barnRowEdits, barnRowPatches } from "./barnRow.js";
 import { lowerLaneEdits, lowerLanePatches } from "./lowerLane.js";
 import { paleChaletEdits, paleChaletPatches } from "./paleChalet.js";
 import { crossedFarmEdits, crossedFarmPatches } from "./crossedFarm.js";
+import { bridgeEdits, bridgePatches } from "./bridgeChalet.js";
+import { fretworkEdits, fretworkPatches } from "./fretworkChalet.js";
+import { redGateEdits, redGatePatches } from "./redGate.js";
 import { larchHouseEdits, larchHousePatches } from "./larchHouse.js";
 import { saletteRowEdits, saletteRowPatches } from "./saletteRow.js";
 import { laneHouseEdits, laneHousePatches } from "./laneHouses.js";
@@ -373,6 +376,9 @@ export const terrainEdits = [
   ...paleChaletEdits,
   ...larchHouseEdits,
   ...crossedFarmEdits,
+  ...redGateEdits,
+  ...fretworkEdits,
+  ...bridgeEdits,
   ...lowerLaneEdits,
   ...roadFountainEdits,
   ...terraceHouseEdits,
@@ -548,6 +554,9 @@ export const finePatches = [
   ...paleChaletPatches,
   ...larchHousePatches,
   ...crossedFarmPatches,
+  ...redGatePatches,
+  ...fretworkPatches,
+  ...bridgePatches,
   ...lowerLanePatches,
   ...evenGroundPatches,
   ...churchYardPatches,

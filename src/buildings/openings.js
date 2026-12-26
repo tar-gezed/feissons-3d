@@ -83,7 +83,7 @@ export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, open
     }
     if (depth === 0) continue;
     const ring = [[u0, y0], ...inner, [u1, y0]];
-    if (arch) ring.splice(1, 1, [u0, spring]);
+    if (arch && !Array.isArray(arch)) ring.splice(1, 1, [u0, spring]);
     for (let i = 1; i < ring.length + (o.solid ? 0 : 1); i++) {
       const p = ring[i - 1], q = ring[i % ring.length];
       wallQuad(edge, "plaster", [[...p, 0], [...q, 0], [...q, -depth], [...p, -depth]], eye, reveal);

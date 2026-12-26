@@ -49,7 +49,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216583914: 0xb4aba4, // 132: small faded tiles, PCRS median b5b4ae
   BATIMENT0000000216583839: 0xc8d4d5, // 1: tint 7e8d9e (palette), PCRS median c8d4d5
   BATIMENT0000000216586880: 0xbcc6be, // 144: tint 87908f (recon), PCRS median bcc6be
-  BATIMENT0000000295082984: 0x848e8f, // 24: tint 4d5256 (street), PCRS median 848e8f
   // Second batch: red/grey class mismatches (value error below 0.2) checked on the PCRS sheets.
   BATIMENT0000000216583925: 0xc7c7c1, // 10: light grey sheet with rust streaks (kept rustedZinc)
   BATIMENT0000000216586895: 0x6a7478, // 48: grey sheet
@@ -67,7 +66,6 @@ export const pcrsRoofTint = {
   // Fourth batch, from the sheets of buildings 91-120.
   BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
   BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
-  BATIMENT0000000216586883: 0x5d686d, // 93: dark grey sheet, Street View (the ortho catches its glint)
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14

@@ -6,6 +6,7 @@ import { getBuildingContext } from "../context.js";
 import { plantFlower } from "../planting.js";
 import { beam, box, facadePanel, fixtureBox, plank, polygonSurface, segment } from "../primitives.js";
 import { boulder, rubbleWall } from "../stonework.js";
+import { thuja } from "../thuja.js";
 import { wireMesh } from "../wireMesh.js";
 
 const CONCRETE = 0x8b8b80, RUST = 0x5e4438, THICK = 0.26;
@@ -101,24 +102,7 @@ function hedge() {
     const list = [ring[0], ring[j], ring[j + 1]];
     batches.hedge.tri(...(turned ? list.reverse() : list), tone(), [[0, 0], [1, 0], [1, 1]]);
   }
-  thuja(20.9, 6.2, 3.7, 1.5);
-}
-
-/** Thuja left to grow at the end of the row: one skin of sprays, fuller at a third of its height. */
-function thuja(t, w, high, wide) {
-  const { batches } = getBuildingContext(), random = seedRandom(10523), [cx, cz] = chaletAt(t, w), y = ground(cx, cz) - 0.15, turns = 26, rows = 15;
-  const reach = Array.from({ length: rows + 1 }, () => Array.from({ length: turns }, () => 0.94 + 0.12 * random()));
-  const at = (row, k) => {
-    const v = row / rows, a = (k * 2 * Math.PI) / turns + 0.12 * Math.sin(row * 1.9), body = wide * Math.min(1, 0.72 + 0.9 * v) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.32) / 0.68) ** 2.2));
-    const r = body * reach[row][k % turns] * (1 + 0.07 * Math.sin(3 * a + v * 5));
-    return [cx + r * Math.cos(a), y + high * v + (row && row < rows ? 0.13 * (reach[row][(k + 5) % turns] - 1) : 0), cz + r * Math.sin(a)];
-  };
-  const tones = [0x445820, 0x41551e, 0x475b21, 0x43571f];
-  for (let row = 0; row < rows; row++) for (let k = 0; k < turns; k++) {
-    const shade = color(tones[Math.floor(random() * 4)]);
-    if (row === rows - 1) batches.hedge.tri(at(row, k), at(rows, k), at(row, k + 1), shade, [[0, 0], [1, 1], [1, 0]]);
-    else batches.hedge.quad(at(row, k), at(row + 1, k), at(row + 1, k + 1), at(row, k + 1), shade);
-  }
+  thuja(chaletAt(20.9, 6.2), 3.7, 1.5);
 }
 
 /** Wire fence on old round posts, along the grass bank over the drive and then over the road. */
