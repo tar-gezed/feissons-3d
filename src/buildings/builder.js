@@ -38,7 +38,6 @@ import {
 } from "./roofs.js";
 import { eaveCarpentry, roofNeighbours } from "./roofEaves.js";
 import { drawStretches } from "./wallRenders.js";
-import { workshopWalls } from "./landmarks/workshop.js";
 import { addStreetFacade, bindFacades, preloadFacades, streetFacades } from "./facades/index.js";
 import { civicParts, coveredBasins, highlightedHouseId, lodgingById } from "./landmarks/ids.js";
 
@@ -184,7 +183,9 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000012689500"){landmarks.addRoundLogChalet();continue;}
     if(fid==="BATIMENT0000000216586929"){landmarks.addSquaredLogChalet();continue;}
     if(fid==="BATIMENT0000000216586924"){landmarks.addPinkHouse();continue;}
-    if(fid==="BATIMENT0000000216586885")continue;
+    if(fid==="BATIMENT0000000216586885"||fid==="BATIMENT0000000216583830")continue;
+    if(fid==="BATIMENT0000000216583831"){landmarks.addCinderBarn();continue;}
+    if(fid==="BATIMENT0000002008963796"){landmarks.addWorkshop();continue;}
     if(fid==="BATIMENT0000000216586886"){landmarks.addDeckChalet();continue;}
     if(fid==="BATIMENT0000000216586923")continue; // porch of 97, drawn with it
     if(fid==="BATIMENT0000000216586913"){landmarks.addHalfHipBarn();continue;}
@@ -252,11 +253,10 @@ export async function addBuildings(ctx = null, list = null) {
         const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="next"?59.12:
           // 129: only the lower (north) volume has boards under its eaves; the tall volume is ochre render up
           // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
-          lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:
-          lodging==="schoolSoutheast"?(e.normal[0]<-.88&&e.a[0]>18&&e.b[0]>18?base+.35:base+2.87):Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
+          lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
         const streetFloor=typeof street?.floor==="function"?street.floor(e,i):street?.floor;
-        const plinth=lodging==="schoolSoutheast"?Math.min(groundA,groundB):streetFloor??Math.min(roofMin-.24,base+(street?.number===35?.15:isVillardChapel?.22:close?.61:.28));
-        const concreteBlock=lodging==="schoolSoutheast"?true:typeof street?.block==="function"?street.block(e):street?.block;
+        const plinth=streetFloor??Math.min(roofMin-.24,base+(street?.number===35?.15:isVillardChapel?.22:close?.61:.28));
+        const concreteBlock=typeof street?.block==="function"?street.block(e):street?.block;
         const masonry=typeof facade?.masonry==="function"?facade.masonry(e):facade?.masonry??(typeof street?.masonry==="function"?street.masonry(e,i):oldWall);
         const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;
         const limed=typeof street?.limed==="function"?street.limed(e,i):street?.limed;
@@ -335,7 +335,7 @@ export async function addBuildings(ctx = null, list = null) {
             return levels.slice(1).map((t,k)=>[levels[k],t,height(levels[k]),height(t)]);
           });
         }
-        const stretches=j===0?street?.stretches?.(e,i)??(lodging==="schoolSoutheast"?workshopWalls(e):null):null;
+        const stretches=j===0?street?.stretches?.(e,i):null;
         if(stretches){drawStretches(e,spans,stretches,groundA,groundB);continue;}
         if(close&&streetFloor==null){
           const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===151||street?.number===45||lodging==="next";

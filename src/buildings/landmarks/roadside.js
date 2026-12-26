@@ -311,7 +311,7 @@ export function addFixtures(sites, ctx = null) {
   addVillageHall(ctx);
   addWayside();
   addStreetIron(batches);
-  addLodgingFronts(sites, ctx);
+  addLodgingFronts(sites);
   addCoveredBasins(ctx);
   addGardenFences(ctx);
   // Dry-stone wall holding the bank of barn 57 along the ruelle de la Chapelle.

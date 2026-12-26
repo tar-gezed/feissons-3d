@@ -148,6 +148,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-103, 133.8, -1, 0, 0], // spruce before the barn of cinder blocks, on no photograph
   [-159.4, -67.4, -1, 0, 0], [-152.6, -70.6, -1, 0, 0], [-144.7, -68.2, -1, 0, 0], [-147.2, -68.2, -1, 0, 0], // round the deck chalet: its blue spruce and its cherry stand elsewhere (0NAm4D, CdxSmu)
   [-194.8, -70.4, -1, 0, 0], // before the solar collector of house 93, on no photograph
   // Red gate: shrubs that stood on the place of the chalet and of its court, leafless ash and birch of December on the slope, see GARDEN_TREES.

@@ -1,4 +1,3 @@
-import * as T from "three";
 import { color, mix } from "../core/utils.js";
 import {
   beam,
@@ -499,97 +498,6 @@ export function roofCovers(mesh, x, z) {
 // Roofs whose step faces (the wall between a lower and a higher roof piece) are rendered like the walls
 // below, not boarded. 129: the ochre wall of the tall volume above the porch roof (UvUQ2PsK, b4DaA_LM).
 export const renderedStepWalls = new Set(["BATIMENT0000000216583896"]);
-export const carpentryWorkshopId = "BATIMENT0000002008963796";
-
-export function carpentryWorkshopRoof(footprint) {
-  // PCRS eaves in the workshop's local frame. The four heights are fits to
-  // separate groups of IGN building returns, away from stacked materials.
-  const east = new T.Vector2(0.9375, 0.348).normalize();
-  const local = ([x, z]) => [(x - 20) * east.x + (z - 36) * east.y, (z - 36) * east.x - (x - 20) * east.y];
-  const world = (u, v, y) => [20 + u * east.x - v * east.y, 36 + u * east.y + v * east.x, y];
-  const lower = {
-    limits: [-14.47, 3.25, -11.94, 2.76],
-    west: (u, v) => 53.8691 + 0.296546 * u + 0.005245 * v,
-    east: (u, v) => 51.34606 - 0.29824 * u - 0.001741 * v,
-    ridge: (v) => (51.34606 - 53.8691 - (0.005245 + 0.001741) * v) / (0.296546 + 0.29824),
-    shade: 0xaab4b8,
-  };
-  const taller = {
-    limits: [2.44, 18.23, -12.03, 8.62],
-    west: (u, v) => 51.23316 + 0.354302 * u + 0.006136 * v,
-    east: (u, v) => 58.69713 - 0.357267 * u - 0.007594 * v,
-    ridge: (v) => (58.69713 - 51.23316 - (0.006136 + 0.007594) * v) / (0.354302 + 0.357267),
-    shade: 0x767b7f,
-  };
-  const height = (wing, u, v) => Math.min(wing.west(u, v), wing.east(u, v));
-  const mesh = [];
-  const eaves = [];
-  const materialRuns = [];
-  const trim = [];
-  for (const wing of [lower, taller]) {
-    const [u0, u1, v0, v1] = wing.limits;
-    const point = (u, v) => world(u, v, height(wing, u, v));
-    const a = point(u0, v0);
-    const b = point(wing.ridge(v0), v0);
-    const c = point(u1, v0);
-    const d = point(u0, v1);
-    const e = point(wing.ridge(v1), v1);
-    const f = point(u1, v1);
-    trim.push({
-      gable: [d, e, f].map(([x, z, y]) => [x, y, z]),
-      gutters: [
-        [a, d],
-        [c, f],
-      ].map((edge) => edge.map(([x, z, y]) => [x, y, z])),
-    });
-    mesh.push(...a, ...b, ...e, ...a, ...e, ...d, ...b, ...c, ...f, ...b, ...f, ...e);
-    materialRuns.push([mesh.length / 9, "zinc", wing.shade]);
-    for (const [p, q] of [
-      [a, b],
-      [b, c],
-      [c, f],
-      [f, e],
-      [e, d],
-      [d, a],
-    ]) {
-      eaves.push(...p, ...q);
-    }
-  }
-  // Split both gable wall profiles at each measured ridge and keep the
-  // change of height at the shared wall instead of interpolating across it.
-  const wallRoof = (wing, [u, v]) => height(wing, u, v) - 0.075;
-  const joins = footprint.map((p, i) => {
-    const a = local(p);
-    const b = local(footprint[(i + 1) % footprint.length]);
-    const at = (t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
-    const split = (2.82 - a[0]) / (b[0] - a[0]);
-    const wings = i === 2 ? [[0, split, taller], [split, 1, lower]] : [[0, 1, i < 2 || i >= 5 ? taller : lower]];
-    return wings.flatMap(([start, end, wing]) => {
-      const delta = (t) => {
-        const [u, v] = at(t);
-        return u - wing.ridge(v);
-      };
-      const da = delta(start);
-      const db = delta(end);
-      const cut = mix(start, end, da / (da - db));
-      const cuts = da * db < 0 ? [start, cut, end] : [start, end];
-      const top = (t) => wallRoof(wing, at(t));
-      return cuts.slice(1).map((t, j) => [cuts[j], t, top(cuts[j]), top(t)]);
-    });
-  });
-  const back = local(footprint[2]);
-  const front = local(footprint[5]);
-  const rearCorner = local(footprint[3]);
-  const atJoin = (v) => mix(front[0], taller.limits[0] + 0.28, (front[1] - v) / (front[1] - back[1]));
-  const joinAt = (v, wing) => world(atJoin(v), v, height(wing, atJoin(v), v) - 0.07);
-  // This short section of cladding is exposed above the leaner west wing.
-  // The lower roof extends under the taller roof overhang at the join.
-  const rear = Math.max(rearCorner[1], lower.limits[2] + 0.2);
-  const step = [joinAt(rear, lower), joinAt(front[1], lower), joinAt(front[1], taller), joinAt(rear, taller)];
-  const steps = [step];
-  const rings = [footprint.map(([x, z], i) => [x, z, joins[i][0][2]])];
-  return { rings, joins, mesh, eaves, steps, materialRuns, trim, minHeight: 49.62, maxHeight: 55.0, material: "zinc", color: 0x858e93 };
-}
 
 export const reconstructedFacades = {
   BATIMENT0000000216583933: { stone: 0x9b9282, wood: 0x847461, masonry: true, split: -15.76 },
@@ -599,7 +507,6 @@ export const reconstructedFacades = {
 export const reconstructedRoofFixtures = {
   // 6: rendered stack by the ridge, steel flue on the slope of the car port (PCRS, kfnzgX).
   BATIMENT0000000216583892: [[36.95, 120.0, 41.7, 42.95, 0.6, "plaster", 0xa79788], [35.1, 118.25, 40.7, 42.9, 0.3, "zinc", 0x8c9089]],
-  [carpentryWorkshopId]: [[13.8, 29.7, 51.44, 52.02, 0.33, "zinc", 0x8c9089]],
 };
 
 export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, spans, _ctx = null) {

@@ -85,7 +85,7 @@ import { bindBuildings } from "./buildings/context.js";
 import { addBuildings, createContextBuildingSystem, loadLandmarks } from "./buildings/builder.js";
 import { extendRoofEaves } from "./buildings/roofEaves.js";
 import { insetWalls } from "./buildings/wallInsets.js";
-import { carpentryWorkshopId, carpentryWorkshopRoof, repairReconstructedRoofs, repairRoofScans } from "./buildings/roofs.js";
+import { repairReconstructedRoofs, repairRoofScans } from "./buildings/roofs.js";
 import { commitSigns, loadSignSheet } from "./buildings/signBoards.js";
 import { bindFacades, preloadFacades } from "./buildings/facades/index.js";
 import { createBakedTreeSystem, freezeMatrices } from "./foliage/bakedTrees.js";
@@ -217,8 +217,6 @@ async function init() {
     setGridContext(geo);
     geo.reconstructedRoofs = roofData.roofs ?? {};
     repairReconstructedRoofs(geo.reconstructedRoofs);
-    const workshop = geo.buildings.find((building) => building[8] === carpentryWorkshopId);
-    if (workshop) geo.reconstructedRoofs[carpentryWorkshopId] = carpentryWorkshopRoof(workshop[0][0]);
     for (const [id, triangles] of Object.entries(roofData.patches ?? {})) {
       const scan = geo.roofScans[id];
       scan.fill = (scan.fill ?? []).concat(triangles);

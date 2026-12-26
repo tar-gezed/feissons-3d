@@ -37,8 +37,6 @@ export const streetFacades = {
   BATIMENT0000000216586893:{number:17,stretches:(e,i)=>i===9||i===10?[{to:i===10?4.6:99,bands:[[99,"masonry",0xb3a593]]},{to:99,bands:[[74.7,"limed",0xbdaa94],[99,"masonry",0xb3a593]]}]:i===11||i===12?[{to:99,bands:[[74.7,"limed",0xbdaa94],[99,"masonry",0xb3a593]]}]:null,
     wall:0xb0a594,stone:0xada290,wood:0x8e7f70,
     split:(e,i)=>i>=5&&i<=8?77.78:i>=9&&i<=12?99.0:i<=4?78.68:i===15?73.4:77.06,masonry:()=>true,plainRoof:true},
-  BATIMENT0000000216583830:{number:115,wall:0xb9bcb2,stone:0xabaeaa,block:true,roof:0xb0bdba,plainRoof:true},
-  BATIMENT0000000216583831:{number:116,wall:0xc2bdb1,stone:0xb7b8af,block:true,split:40,plainRoof:true},
   BATIMENT0000000216583892:{number:6, stretches:porchHouseWalls, wall:0xbcb1a8, stone:0xb6ad9f, wood:0x978b80, plainRoof:true},
   BATIMENT0000000216586912:{number:92, wall:0x989b91, stone:0x9da1a2, roof:0x88948d, fascia:0xc3c8bd, block:true, roofType:"rustedZinc", plainRoof:true},
   BATIMENT0000000216586909:{number:95, wall:0xdbd0bc, stone:0xb5a89a, wood:0x7d6552, roof:0x9da7a5, split:72.05, plainRoof:true},

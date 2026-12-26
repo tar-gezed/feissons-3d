@@ -9,7 +9,7 @@ import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 34, 36, 38, 45, 58, 60, 63, 76, 114, 115, 116, 120, 121, 125, 127, 133, 136, 141, 169]);
+const HANDLED = new Set([4, 5, 6, 7, 8, 9, 10, 31, 34, 36, 38, 45, 58, 60, 63, 76, 114, 120, 121, 125, 127, 133, 136, 141, 169]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -128,71 +128,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     for(const k of [-1,0,1])fixtureBox(gable,"timber",w+k*.31,41.49,.141,.025,1.74,.026,0x685444);
     // The low yard is mostly screened by trees in the oblique drone views.
     window(edges[0],.55,35.91,.52,.68,wood);
-    break;
-  }
-  case 115: {
-
-    // The parallel rear lean-to is visible in DJI_0144 and the PCRS. Keep its hidden openings plain.
-    const rear=segment([-113.36,112.16],[-100.22,122.91],1);
-    const a=rear.at(0,23.72,.16),b=rear.at(rear.len,24.08,.16);
-    beam("zinc",a,b,.07,0x848f8b,true);
-    for(const u of [.23,rear.len-.28]){
-      const [x,,z]=rear.at(u,0,.17);
-      const y=ground(x,z);
-      beam("zinc",[x,y+.14,z],rear.at(u,mix(a[1],b[1],u/rear.len)-.10,.17),.059,0x858c89,true);
-    }
-    break;
-  }
-  case 116: {
-
-    const house=segment([-123.35,124.95],[-130.60,118.60],1);
-    const front=segment([-110.50,135.60],[-123.34,124.95],1);
-    const end=segment([-103.8,127.4],[-110.50,135.60],1);
-    const wood=0x976346,edgeWood=0x745944;
-    const closure=(e,u,w,low,high,d=.067)=>{
-      fixtureBox(e,"timber",u,(low+high)*.5,d,w,high-low,.12,wood);
-      const n=Math.ceil(w/.19);
-      for(let j=0;j<n;j++)fixtureBox(e,"timber",u-w/2+w*(j+.5)/n,(low+high)*.5,d+.061,
-        w/n*.94,high-low,.035,[0xb17b56,0x98674a,0x9e6747,0x92664f,0x8b6146][j%5]);
-      for(const y of [low+.085,low+(high-low)*.48,high-.09])fixtureBox(e,"timber",u,y,d+.086,w,.12,.047,edgeWood);
-    };
-    const high=front.len*.504,span=front.len*.505;
-    const [dx,,dz]=front.at(high,0,.075);
-    const low=ground(dx,dz)+.055;
-    closure(front,high,span,low,26.64);
-    const vent=(u,y,w,h)=>{
-      fixtureBox(front,"paint",u,y,.155,w,h,.05,0x453e30);
-      for(let i=0;i<6;i++)for(let j=0;j<3;j++){
-        const x=u-w*.41+i*w*.151,Y=y-h*.30+j*h*.30;
-        fixtureBox(front,"timber",x,Y,.184,w*.138,h*.22,.015,[0x9e896d,0xb09b80,0x837359][(i+j)%3]);
-      }
-    };
-    vent(front.len*.836,24.95,1.20,.67);
-    vent(front.len*.427,25.50,1.16,.61);
-    const u=front.len*.62;
-    const [gx,,gz]=front.at(u,0,.153);
-    beam("zinc",front.at(u,26.63,.153),[gx,ground(gx,gz)+.12,gz],.067,0x929c97,true);
-    for(const f of [.27,.72]){
-      const u=house.len*f,y=22.97;
-      windowFrame(house,u,y,1.02,1.27,0xa47350);
-      fixtureBox(house,"timber",u,y-.49,.16,1.10,.11,.09,0xa47350);
-      for(let i=0;i<7;i++)fixtureBox(house,"timber",u-.47+i*.157,y-.73,.165,.07,.47,.064,0xa47350);
-    }
-    const p=end.at(end.len*.71,0,.105),groundY=ground(p[0],p[2]);
-    closure(end,end.len*.67,2.62,groundY+.045,24.58);
-    const loft=end.len*.59;
-    fixtureBox(end,"paint",loft,26.35,.058,1.66,2.06,.042,0x3e3b35);
-    for(const f of [-1,1]){
-      const u=loft+f*1.25;
-      closure(end,u,.78,25.31,27.39,.072);
-      beam("timber",end.at(u-.32,25.48,.169),end.at(u+.32,27.16,.169),.072,edgeWood);
-      beam("iron",end.at(loft+f*.49,27.30,.08),end.at(loft+f*.49,27.30,1.22),.064,0x7f8876);
-      beam("iron",end.at(loft+f*.49,26.67,.08),end.at(loft+f*.49,27.30,1.20),.048,0x7f8876);
-    }
-    beam("iron",end.at(loft-.56,27.30,1.22),end.at(loft+.56,27.30,1.22),.053,0x7f8876);
-    const [x,z]=[-110.6,127.9];
-    box("zinc",x,29.50,z,.21,.63,.20,-.6,0x64706a);
-    box("zinc",x,29.80,z,.31,.087,.27,-.6,0x545d56);
     break;
   }
   case 6: {

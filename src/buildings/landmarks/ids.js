@@ -1,5 +1,3 @@
-import { carpentryWorkshopId } from "../roofs.js";
-
 export const civicParts = new Set([
   "BATIMENT0000000216583908",
   "BATIMENT0000002008963814",
@@ -15,7 +13,6 @@ export const coveredBasins = new Map([
 export const lodgingIds = {
   next: "BATIMENT0000000012689465",
   schoolWest: "BATIMENT0000000216583896",
-  schoolSoutheast: carpentryWorkshopId,
   roadBarnWest: "BATIMENT0000000216583925",
   roadBarnEast: "BATIMENT0000000216583889",
 };
