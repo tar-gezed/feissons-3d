@@ -49,6 +49,8 @@ import { fretworkEdits, fretworkPatches } from "./fretworkChalet.js";
 import { blackGableEdits } from "./blackGableHouse.js";
 import { workshopEdits } from "./carpentryWorkshop.js";
 import { cinderBarnEdits } from "./cinderBarn.js";
+import { oakGarageEdits, oakGarageFloors, oakGaragePatches } from "./oakGarageChalet.js";
+import { yellowLaneEdits, yellowLanePatches } from "./yellowLaneHouse.js";
 import { verandaHouseEdits, verandaHouseFloors, verandaHousePatches } from "./verandaHouse.js";
 import { deckChaletEdits, deckChaletPatches } from "./deckChalet.js";
 import { pinkHouseEdits, pinkHousePatches } from "./pinkHouse.js";
@@ -226,6 +228,7 @@ const drawnRoadside = (patch, x, z) => edgeSmoothing(patch.box, 2, x, z, (a, b) 
 
 export const groundFloors = [
   ...verandaHouseFloors,
+  ...oakGarageFloors,
   // Lavoir on the D89B: the shelter straddles the southern border of the roadside7 patch (z = 18).
   { a: [-71, 24.25], along: [0.731, -0.682], u: [0.0, 6.15], d: [-3.22, 0.1], level: 54.0, feather: 0.1 },
   // Woodshed 44 next to it, dug into the bank: earth floor of the open bay, floor of the closed bay.
@@ -392,6 +395,8 @@ export const terrainEdits = [
   ...deckChaletEdits,
   ...cinderBarnEdits,
   ...verandaHouseEdits,
+  ...yellowLaneEdits,
+  ...oakGarageEdits,
   ...workshopEdits,
   ...squaredLogEdits,
   ...lowerLaneEdits,
@@ -521,6 +526,8 @@ export function addDerivedTerrainPatches(geo) {
 /** Finer grids where walls hold steps that the 50 cm survey cannot follow: box on its 50 cm lines, cell. */
 export const finePatches = [
   ...verandaHousePatches,
+  ...yellowLanePatches,
+  ...oakGaragePatches,
   ["roadsideCarPark", [-58, 28, -26, 42.5], 0.2],
   ["roadsideSchoolBay", [-44, 8, -34, 18], 0.1],
   ["roadsideGardenWall", [113.5, -11, 132, 6], 0.2],

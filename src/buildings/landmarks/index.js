@@ -125,5 +125,8 @@ export { addDeckChalet } from "./deckChalet.js";
 export { addCinderBarn } from "./cinderBarn.js";
 export { addWorkshop } from "./workshop.js";
 export { addLowBarn } from "./lowBarn.js";
+export { addOakGarageChalet } from "./oakGarageChalet.js";
 export { addVerandaHouse } from "./verandaHouse.js";
+export { addYellowLaneHouse } from "./yellowLaneHouse.js";
+export { addRustyShed } from "./rustyShed.js";
 export { addBarnLeanTo } from "./barnLeanTo.js";

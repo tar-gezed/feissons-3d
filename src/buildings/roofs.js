@@ -39,29 +39,22 @@ export function lowestRoofAlong(spans, start, end, fallback) {
 export const pcrsRoofTint = {
   BATIMENT0000000216586881: 0x82868a, // 171: flat grey tiles shared with 46, PCRS and Street View 46:2
   // Clay tiles: greyer when covered with lichen.
-  BATIMENT0000000216583876: 0xbc7d5e, // 36
   BATIMENT0000000216583883: 0x9d7763, // 38
-  BATIMENT0000000216583893: 0x545b61, // 76
   BATIMENT0000002489935190: 0xa89e92, // 107: weathered silver with rust patches, PCRS
   BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
   BATIMENT0000000216583839: 0xc8d4d5, // 1: tint 7e8d9e (palette), PCRS median c8d4d5
   BATIMENT0000000216586880: 0xbcc6be, // 144: tint 87908f (recon), PCRS median bcc6be
   // Second batch: red/grey class mismatches (value error below 0.2) checked on the PCRS sheets.
-  BATIMENT0000000216583925: 0xc7c7c1, // 10: light grey sheet with rust streaks (kept rustedZinc)
   BATIMENT0000000216586895: 0x6a7478, // 48: grey sheet
   BATIMENT0000002223236623: 0x97a0a2, // 155: grey sheet over the log shed
   BATIMENT0000000216583834: 0x9a7262, // 26: rusty corrugated sheet
   BATIMENT0000000216586892: 0xb3a894, // 47: weathered sheet, half rusted
   BATIMENT0000000216586912: 0xb29684, // 92: rusty sheet
-  BATIMENT0000000216583877: 0xb8c8d0, // 125: light blue-grey sheet (the PCRS median mixed in the red tiles next door)
   BATIMENT0000000216583922: 0x96705f, // 136: old brown rust
   BATIMENT0000000216583921: 0x96705f, // 9: same sheets
   // Fifth batch, from the sheets of buildings 121-176.
-  BATIMENT0000000216586923: 0x6c7777, // 152: grey sheet (drawn brown)
   BATIMENT0000000216586904: 0xc9cbcd, // 172: light grey sheet
-  BATIMENT0000000216583918: 0x94a8b0, // 133: light blue-grey sheet
   // Fourth batch, from the sheets of buildings 91-120.
-  BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
@@ -76,18 +69,13 @@ export const pcrsRoofTint = {
 export const pcrsRoofMaterial = {
   BATIMENT0000000216586881: "tiles", // 171 and 46: flat grey tiles
   // Rows of tiles parallel to the ridge on the PCRS, on roofs drawn as folded sheet.
-  BATIMENT0000000216583876: "tiles", // 36
   BATIMENT0000000216583883: "tiles", // 38
-  BATIMENT0000000216583893: "tiles", // 76
   BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
   BATIMENT0000000216583834: "rustedZinc",
   BATIMENT0000000216586892: "rustedZinc",
   BATIMENT0000000216586912: "rustedZinc",
-  BATIMENT0000000216583877: "zinc",
   BATIMENT0000000216586895: "zinc",
   BATIMENT0000002223236623: "zinc",
-  BATIMENT0000000012689856: "rustedZinc",
-  BATIMENT0000000216586923: "zinc",
 };
 
 // Parts of a roof covered otherwise than the rest, read on the PCRS. `faces`: horizontal direction of the slope;
@@ -102,7 +90,6 @@ const roofParts = {
     { material: "zinc", tint: 0x8c959d },
   ],
   // 125: tiles towards 8, sheets on the other slope.
-  BATIMENT0000000216583877: [{ faces: [-1, 0], material: "tiles", tint: 0xb27f64 }, { material: "zinc", tint: 0xb8c8d0 }],
   // 52: tiles on the ridge, rusty sheets on the lower half of the lane slope.
   // 28: corrugated iron, then clay tiles and pale sheets with rust streaks further down.
   BATIMENT0000000216583840: [

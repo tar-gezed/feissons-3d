@@ -18,7 +18,6 @@ import {
   segment,
   signedArea,
   timberColors,
-  topTri,
   windowFrame,
 } from "./primitives.js";
 import { bindBuildings, getBuildingContext } from "./context.js";
@@ -183,7 +182,10 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216586889"||fid==="BATIMENT0000000216586891")continue; // 145 and 146, parts of 16
     if(fid==="BATIMENT0000000216583876")continue; // 36, barn under the roof of 125
     if(fid==="BATIMENT0000000012689856"){landmarks.addPlankGarage();continue;}
+    if(fid==="BATIMENT0000000216583893"){landmarks.addOakGarageChalet();continue;}
     if(fid==="BATIMENT0000000216586901"){landmarks.addPaleChalet();continue;}
+    if(fid==="BATIMENT0000000216583926"){landmarks.addYellowLaneHouse();continue;}
+    if(fid==="BATIMENT0000000216583925"){landmarks.addRustyShed();continue;}
     if(fid==="BATIMENT0000000295082984"){landmarks.addFretworkChalet();landmarks.addTredardGarden();landmarks.addRedGateChalet();continue;} // With its small neighbour, too recent for the BD TOPO
     if(fid==="BATIMENT0000000012689500"){landmarks.addRoundLogChalet();continue;}
     if(fid==="BATIMENT0000000216586929"){landmarks.addSquaredLogChalet();continue;}
@@ -257,13 +259,13 @@ export async function addBuildings(ctx = null, list = null) {
         }
         const groundA=close?Math.min(base+.05,ground(a[0],a[1]))-.20:base-.29;
         const groundB=close?Math.min(base+.05,ground(b[0],b[1]))-.20:base-.29;
-        const shed=lodging==="roadBarnWest"||lodging==="roadBarnEast";
+        const shed=lodging==="roadBarnEast";
         const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="next"?59.12:
           // 129: only the lower (north) volume has boards under its eaves; the tall volume is ochre render up
           // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
           lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
         const streetFloor=typeof street?.floor==="function"?street.floor(e,i):street?.floor;
-        const plinth=streetFloor??Math.min(roofMin-.24,base+(street?.number===35?.15:isVillardChapel?.22:close?.61:.28));
+        const plinth=streetFloor??Math.min(roofMin-.24,base+(isVillardChapel?.22:close?.61:.28));
         const concreteBlock=typeof street?.block==="function"?street.block(e):street?.block;
         const masonry=typeof facade?.masonry==="function"?facade.masonry(e):facade?.masonry??(typeof street?.masonry==="function"?street.masonry(e,i):oldWall);
         const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;
@@ -301,33 +303,13 @@ export async function addBuildings(ctx = null, list = null) {
           }
           spans=clamped;
         }
-        const openGarage=street?.number===76&&j===0&&e.normal[1]>.85&&Math.abs(b[0]-a[0])>.1;
-        // 120: the loggia (BD TOPO 163) opens the gable (edge 5) and its south-east end (edge 6) above
-        // the first floor; the covered terrace (162) opens the north-west band (edges 0-4) under the eave.
-        const gallery=j===0&&street?.number===120&&(i===5||i===6);
-        const terrace120=j===0&&street?.number===120&&i<=4;
-        // Garage 114: open car bay on the north wall, x 4.6-7.8 m (Street View egeor5 / 7DOlno, 2024).
-        const garage114=j===0&&street?.number===114&&(i===4||i===5);
-        const shedOpening=garage114||j===0&&(street?.number===98&&i===0)||terrace120;
         const annexPorch=j===0&&street?.number===34&&i===6;
         const logShed=j===0&&street?.number===155&&(i===4||i===5);
-        const openBayBuilding=j===0&&street&&[34,42,47,98,114,142,155].includes(street.number);
-        const terraceArch=street?.number===29&&i===28;
-        const arches=j!==0?[]:terraceArch?[[e.len*.57,.71,60.27,.65]]:[];
-        const stoneArch=arches.length>0;
-        const archRoof=(u,spanCenter)=>{
-          const [center,radius,spring,rise]=arches.find(([center,radius])=>Math.abs(spanCenter-center)<=radius+e.len*.0001);
-          return spring+rise*Math.sqrt(Math.max(0,1-((u-center)/radius)**2));
-        };
-        const archCuts=arches.flatMap(([center,radius])=>Array.from({length:15},(_,k)=>
-          (center+radius*Math.cos(k*Math.PI/14))/e.len));
-        const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:stoneArch?arches.map(([center,radius])=>
-          [(center-radius)/e.len,(center+radius)/e.len]):openGarage?[[100.51,102.58],[106.24,109.18]].map(
-          interval=>interval.map(x=>(x-a[0])/(b[0]-a[0]))):shedOpening?(garage114?(i===4?[[.55,1]]:[[0,.52]]):street?.number===98?[[.04,.94]]:street?.number===38?[[.214,.925]]:terrace120?[[0,1]]:[[.085,.48]]):gallery?(i===5?[[.5696,1]]:[[0,1]]):[];
-        const gableRecess=openGarage?(107.40-a[0])/(b[0]-a[0]):null;
-        const bounds=ranges.length?[...ranges.flat(),...archCuts,...(gableRecess!=null?[gableRecess]:[])].sort((a,b)=>a-b):null;
+        const openBayBuilding=j===0&&street&&[34,47,155].includes(street.number);
+        const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:[];
+        const bounds=ranges.flat();
         const isOpen=(t)=>ranges.some(([a,b])=>t>=a-.0001&&t<=b+.0001);
-        if(bounds){
+        if(bounds.length){
           spans=spans.flatMap(([a,b,h0,h1])=>{
             const levels=[a,...bounds.filter(t=>t>a+.0001&&t<b-.0001),b];
             const height=t=>mix(h0,h1,(t-a)/(b-a));
@@ -346,58 +328,34 @@ export async function addBuildings(ctx = null, list = null) {
         const stretches=j===0?street?.stretches?.(e,i):null;
         if(stretches){drawStretches(e,spans,stretches,groundA,groundB);continue;}
         if(close&&streetFloor==null){
-          const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===151||street?.number===45||lodging==="next";
+          const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===45||lodging==="next";
           const material=plasterFoot?"plaster":concreteBlock?"block":"stone";
-          const shade=street?.plainFoot?lowerColor:plasterFoot?color(street?.number===151?0xc9c5b5:0xd9d2bf):stone;
-          if(openGarage||shedOpening||stoneArch||logShed||annexPorch){
+          const shade=street?.plainFoot?lowerColor:plasterFoot?color(0xd9d2bf):stone;
+          if(ranges.length){
             for(const [a,b] of spans)if(!isOpen((a+b)*.5)){
               facadePanel(e,material,e.len*a,e.len*b,mix(groundA,groundB,a),mix(groundA,groundB,b),plinth,plinth,shade);
             }
           }else facadePanel(e,material,0,e.len,groundA,groundB,plinth,plinth,shade);
         }
         // Below the boards the render is one panel, whatever the number of slopes above it.
-        const wholeFoot=woodUpper&&close&&!streetFloor&&!boarded&&!ranges.length&&!openBayBuilding&&!gallery&&spans.length>1
+        const wholeFoot=woodUpper&&close&&!streetFloor&&!boarded&&!ranges.length&&!openBayBuilding&&spans.length>1
           &&spans[0][0]<.001&&spans.at(-1)[1]>.999&&splitY>plinth+.05&&spans.every(([,,ha,hb])=>Math.min(ha,hb)>splitY);
         if(wholeFoot)facadePanel(e,lowerMaterial,0,e.len,plinth,plinth,splitY,splitY,lowerColor);
         for(const [start,end,ha,hb] of spans){
           if(logShed&&i>=4)continue; // open gable over the wood piles, see landmarks/logShelters.js
           const x0=e.len*start,x1=e.len*end;
           const opening=isOpen((start+end)*.5);
-          if(gallery&&opening){
-            // Open from the paved entrance up to the eave beam: the recessed walls of both floors, the
-            // loggia and its railing are drawn in the 120 branch.
-            const deck=63.02,headA=Math.max(deck,ha-.2),headB=Math.max(deck,hb-.2);
-            facadePanel(e,lowerMaterial,x0,x1,plinth,plinth,deck,deck,lowerColor);
-            facadePanel(e,"timber",x0,x1,headA,headB,ha,hb,timber);
-            continue;
-          }
-          const lintel=annexPorch?50.64:logShed?Math.max(ha,hb):openGarage?40.81:shedOpening?Math.min(ha,hb)-.18:72.80;
-          const lowA=opening?(stoneArch?archRoof(x0,(x0+x1)*.5):Math.max(plinth,Math.min(ha,lintel))):close?plinth:mix(groundA,groundB,start);
-          const lowB=opening?(stoneArch?archRoof(x1,(x0+x1)*.5):Math.max(plinth,Math.min(hb,lintel))):close?plinth:mix(groundA,groundB,end);
+          const lintel=annexPorch?50.64:Math.max(ha,hb);
+          const lowA=opening?Math.max(plinth,Math.min(ha,lintel)):close?plinth:mix(groundA,groundB,start);
+          const lowB=opening?Math.max(plinth,Math.min(hb,lintel)):close?plinth:mix(groundA,groundB,end);
           const ta=Math.max(lowA+.025,ha),tb=Math.max(lowB+.025,hb);
-          const bayX=e.at((x0+x1)*.5,0)[0];
-          if(street?.number===27&&e.normal[1]<-.91&&bayX<-104.82)continue;
           if(woodUpper&&close){
             const middle=(x0+x1)/2,foot=!boarded?splitY:middle>boarded[0]&&middle<boarded[1]?boarded[2]:99;
             const splitA=clamp(foot,lowA,ta),splitB=clamp(foot,lowB,tb);
             if(!streetFloor&&!wholeFoot)facadePanel(e,lowerMaterial,x0,x1,lowA,lowB,splitA,splitB,lowerColor);
-            if(street?.number===32){
-              const eaves=51.76;
-              const h0=clamp(eaves,splitA,ta),h1=clamp(eaves,splitB,tb);
-               facadePanel(e,"freshTimber",x0,x1,splitA,splitB,h0,h1,timber,0,true);
-               facadePanel(e,"freshTimber",x0,x1,h0,h1,ta,tb,timber);
-            }else if(gableRecess==null||(start+end)*.5<gableRecess){
-              facadePanel(e,"timber",x0,x1,splitA,splitB,ta,tb,timber,0,street?.horizontal);
-            }
+            facadePanel(e,"timber",x0,x1,splitA,splitB,ta,tb,timber,0,street?.horizontal);
           }else{
             facadePanel(e,lowerMaterial,x0,x1,lowA,lowB,ta,tb,lowerColor);
-          }
-          if(street?.number===120&&(i===8||i===9)){
-            const inEdge=segment(e.b,e.a,orientation);
-            const ix0=e.len-x1,ix1=e.len-x0;
-            const splitA=clamp(splitY,lowA,ta),splitB=clamp(splitY,lowB,tb);
-            facadePanel(inEdge,lowerMaterial,ix0,ix1,lowB,lowA,splitB,splitA,lowerColor,.03);
-            facadePanel(inEdge,"timber",ix0,ix1,splitB,splitA,tb,ta,timber,.03);
           }
           if(openBayBuilding&&close&&!opening&&!(logShed&&i>=4)){
             const inEdge=segment(e.b,e.a,orientation);
@@ -416,31 +374,6 @@ export async function addBuildings(ctx = null, list = null) {
           }
           if(close&&eaveBoards&&!reconstructed&&!logShed&&lodging!=="schoolWest"&&e.len>1.1&&x1-x0>.025){
             beam("timber",e.at(x0,ta-.04,.10),e.at(x1,tb-.04,.10),.13,timber);
-          }
-        }
-        if(openGarage){
-          const dark=color(0x2b2824),floorY=Math.min(groundA,groundB)-.2;
-          for(const [r0,r1] of ranges){
-            const x0=e.len*r0,x1=e.len*r1;
-            if(x1-x0<=.05)continue;
-            const bayX=e.at((x0+x1)*.5,0)[0],shift=bayX<104?-3.55:-3.72,soffit=40.81;
-            facadePanel(e,"paint",x0,x1,floorY,floorY,soffit+.14,soffit+.14,dark,shift);
-            for(const [u,dir] of [[x0,1],[x1,-1]]){
-              const p0=e.at(u,0,0),p1=e.at(u,0,shift);
-              const s=segment([p1[0],p1[2]],[p0[0],p0[2]],1);
-              const dot=s.normal[0]*e.along[0]+s.normal[1]*e.along[1];
-              const side=dot*dir>0?s:segment([p1[0],p1[2]],[p0[0],p0[2]],-1);
-              facadePanel(side,"paint",0,side.len,floorY,floorY,soffit+.14,soffit+.14,dark);
-            }
-            bottomTri(batches.paint,e.at(x0,soffit,0),e.at(x1,soffit,0),e.at(x1,soffit,shift),dark);
-            bottomTri(batches.paint,e.at(x0,soffit,0),e.at(x1,soffit,shift),e.at(x0,soffit,shift),dark);
-            if(bayX>=104){
-              const [bx0,,bz0]=e.at(x0,0,shift),[bx1,,bz1]=e.at(x1,0,shift);
-              const f0=e.at(x0,mix(groundA,groundB,r0)-.02,0),f1=e.at(x1,mix(groundA,groundB,r1)-.02,0);
-              const b0=[bx0,ground(bx0,bz0)+.08,bz0],b1=[bx1,ground(bx1,bz1)+.08,bz1];
-              topTri(batches.paint,f0,f1,b1,dark);
-              topTri(batches.paint,f0,b1,b0,dark);
-            }
           }
         }
         if(!close||landmark||isVillardChapel||lodging||street||j>0||e.len<2.2)continue;

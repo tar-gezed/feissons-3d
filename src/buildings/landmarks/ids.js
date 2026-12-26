@@ -13,7 +13,6 @@ export const coveredBasins = new Map([
 export const lodgingIds = {
   next: "BATIMENT0000000012689465",
   schoolWest: "BATIMENT0000000216583896",
-  roadBarnWest: "BATIMENT0000000216583925",
   roadBarnEast: "BATIMENT0000000216583889",
 };
 

@@ -7,7 +7,6 @@ import { skyward } from "./roofFittings.js";
 
 /** Metres between two snow stops of a sheet where the panoramas do not show the usual 1.2: none on old corrugated sheets and small sheds. */
 export const sheetStops = {
-  BATIMENT0000000216583925: Infinity, // 10
   BATIMENT0000000216586895: Infinity, // 48
   BATIMENT0000000216583833: Infinity, // 159
   BATIMENT0000000216583889: Infinity, // 63
