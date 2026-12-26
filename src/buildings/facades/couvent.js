@@ -2,7 +2,7 @@ import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { PORCH_FLOOR } from "../../world/saletteRow.js";
 import {
-  beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, segment, setDoor, signedArea, sphereGeometry, windowFrame,
+  beam, box, facadePanel, fixtureBox, object, openGlazing, segment, setDoor, signedArea, sphereGeometry, windowFrame,
 } from "../primitives.js";
 import { addGardenCorner } from "../landmarks/gardenCorner.js";
 import { boardWall, createFacadeHelpers, glazedShutters } from "./helpers.js";
@@ -16,7 +16,7 @@ import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 import { addLouvredHouse } from "../landmarks/louvredHouse.js";
 import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
 
-const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 59, 78, 92, 110, 113, 144, 146, 147, 150, 154, 172, 173, 174]);
+const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 59, 78, 92, 144, 146, 147, 150, 154, 172, 173, 174]);
 
 export function buildCouventFacade(model, _site, _ctx) {
   const number = model.number;
@@ -246,34 +246,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     const flank=edges[3];
     for(const f of [.24,.51])window(flank,f,76.58,.83,.91,0x917055,true);
     chimney(-145.73,-88.68,82.20,0xa4a6a2);
-    break;
-  }
-  case 110: {
-    const { edges } = _site;
-    const { door } = _h;
-    const south=edges[0];
-    facadePanel(south,"timber",.07,south.len-.07,72.31,72.31,72.49,72.49,color(0x7e6857),.033);
-    const [x,,z]=south.at(south.len*.64,0,.12),low=ground(x,z)+.08;
-    door(south,.64,low,.87,1.75,0x846953);
-    break;
-  }
-  case 113: {
-    const { edges } = _site;
-    const { window, door, eaves } = _h;
-    const front=segment([-206.60,-127.20],[-218.60,-127.30],1),w=front.len,wood=0x80634d;
-    for(const [y,span,depth] of [[93.04,.97,1.52],[95.31,.82,1.23]]){
-      fittedBalcony(front,w*.51,y,w*span,depth,wood);
-      for(const f of [.35,.65])openGlazing(front,w*f,y+.88,.85,1.60,0x856951,true);
-    }
-    const side=edges[2];
-    fittedBalcony(side,side.len*.76,93.04,side.len*.43,1.24,wood);
-    window(side,.66,94.21,.82,.95,wood);
-    window(front,.53,91.34,.89,.91,0x887258);
-    door(front,.20,88.94,.95,1.94,0x8e6d50);
-    const roofAt=(x,z)=>Math.min(99.0843+.4045*(x+212)-.0156*(z+132),98.5355-.3971*(x+212)+.003*(z+132));
-    eaves([front,side],roofAt,.75);
-    box("stone",-212.16,99.40,-129.98,.46,1.34,.46,0,0xaaa392);
-    box("zinc",-212.16,100.12,-129.98,.60,.12,.58,0,0x747772);
     break;
   }
   case 78:

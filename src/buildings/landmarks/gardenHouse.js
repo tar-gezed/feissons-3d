@@ -4,6 +4,7 @@
 import { color, mix } from "../../core/utils.js";
 import { GARAGE, garageAt, GARDEN_WALL, TERRACE, YARD } from "../../world/gardenHouse.js";
 import { ground } from "../../world/grids.js";
+import { asphaltShingles } from "../asphaltShingles.js";
 import { getBuildingContext } from "../context.js";
 import { glazedShutters, lattice } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
@@ -16,7 +17,7 @@ import { barRail, slab } from "./boardedValley.js";
 import { crib } from "./logShelters.js";
 import { DRAINS } from "../../world/roadIron.js";
 
-const CREAM = 0xddd5c5, CEMENT = 0xaaa396, LOFT = 0x7c5440, BROWN = 0x6d4330, SHUTTER = 0x8c6a50, IRON = 0x7e3b30, DARK = 0x2c251f, GREY_WOOD = [0x98938a, 0xae937b], LOG = 0x9a604c, TILE = 0xb27f64, SHEET = 0xb8c8d0;
+const CREAM = 0xddd5c5, CEMENT = 0xaaa396, LOFT = 0x7c5440, BROWN = 0x6d4330, SHUTTER = 0x8c6a50, IRON = 0x7e3b30, DARK = 0x2c251f, GREY_WOOD = [0x98938a, 0xae937b], LOG = 0xa0624a, FELT = 0x8a7a72, TILE = 0xb27f64, SHEET = 0xb8c8d0;
 const { side, wall } = houseKit((x, z) => [x, z]);
 const RIDGE = -10.8, FRONT = -3.75, W = -18.2, N = 83, S = 92.3, S2 = 93.2, NOTCH = -6.6, OUT = -2.6, SILL = 40.95;
 const BARN = { w: -17.8, e: -10.9, n: 77.3, door: 39.3 }, SHED = { e: -6.1, n: 77.4, s: 79.75 };
@@ -262,15 +263,26 @@ function shed() {
 function garage() {
   const kit = houseKit(garageAt), [w, e, s] = [-2.5, 2.25, 6.5], height = (x) => 35.87 - (x > 0 ? 0.245 : 0.165) * Math.abs(x), plan = (list) => list.map((p) => garageAt(...p));
   const across = (x, z) => (x - 6.7) * 0.997 + (z - 93.6) * 0.074, roofAt = (x, z) => height(across(x, z));
-  roofing([[plan([[0, -0.75], [2.8, -0.75], [2.8, s + 0.45], [0, s + 0.45]]), roofAt, "paint", 0x5f554d], [plan([[-3.1, -0.75], [0, -0.75], [0, s + 0.45], [-3.1, s + 0.45]]), roofAt, "zinc", 0x9c4a44]], ([x, y, z]) => [z * 0.28, x * 0.25 + y * 0.14], { fascia: 0x5b4238, timber: 0x7a5845 });
+  // Half hips at both gables: a low triangle of felt between the two slopes.
+  const [n0, n1, cut, apex] = [-0.75, s + 0.45, 0.8, 1.55], [a, b] = [height(-cut), height(cut)], hip = (from, sign) => (x, z) => mix((a + b) / 2, 35.87, (sign * ((z - 93.6) * 0.997 - (x - 6.7) * 0.074 - from)) / apex) + ((b - a) / 2 / cut) * across(x, z);
+  const felt = [
+    [plan([[0, n0 + apex], [cut, n0], [2.8, n0], [2.8, n1], [cut, n1], [0, n1 - apex]]), roofAt],
+    [plan([[-cut, n0], [cut, n0], [0, n0 + apex]]), hip(n0, 1)],
+    [plan([[cut, n1], [-cut, n1], [0, n1 - apex]]), hip(n1, -1)],
+  ];
+  roofing([
+    [plan([[-3.1, n0], [-cut, n0], [0, n0 + apex], [0, n1 - apex], [-cut, n1], [-3.1, n1]]), roofAt, "zinc", 0x7e4540],
+    ...felt.map(([outline, plane]) => [outline, plane, "asphalt", 0x3a3230]),
+  ], ([x, y, z]) => [z * 0.28, x * 0.25 + y * 0.14], { fascia: 0x5b4238, timber: 0x7a5845, skip: (p, q) => Math.abs(p[2] - q[2]) < 1 });
+  felt.forEach(([outline, plane], k) => asphaltShingles(outline, plane, FELT, { seed: 114 + k }));
   const FOOT = 32.95, planks = [99, "timber", LOG, true], stone = [FOOT, "stone", 0xb5ac9b], [o0, o1, HEAD] = [-1.45, 1.15, 34.65];
-  const flat = (x) => height(x), door = kit.side([w, 0], [e, 0], 1), u = (x) => x - w;
-  kit.wall([w, 0], [o0, 0], 1, flat, all(planks));
-  kit.wall([o1, 0], [e, 0], 1, flat, all(planks));
-  kit.wall([o0, 0], [o1, 0], 1, flat, all(planks), { foot: HEAD, ridge: 0 });
+  const flat = (x) => height(x), cap = mix((a + b) / 2, 35.87, -n0 / apex) - 0.02, gable = (x) => mix(height(x < 0 ? w : e), cap, 1 - x / (x < 0 ? w : e)), door = kit.side([w, 0], [e, 0], 1), u = (x) => x - w;
+  kit.wall([w, 0], [o0, 0], 1, gable, all(planks));
+  kit.wall([o1, 0], [e, 0], 1, gable, all(planks));
+  kit.wall([o0, 0], [o1, 0], 1, gable, all(planks), { foot: HEAD, ridge: 0 });
   kit.wall([e, 0], [e, s], 1, flat, all([FOOT, "stone", 0xb5ac9b], planks));
   kit.wall([w, 0], [w, s], -1, flat, all(stone, planks));
-  kit.wall([w, s], [e, s], -1, flat, all(stone, planks), { ridge: 0 });
+  kit.wall([w, s], [e, s], -1, gable, all(stone, planks), { ridge: 0 });
   // Inside: floor, three walls and the boards under the roof, in the dark.
   const { batches } = getBuildingContext(), inner = [[[w + 0.08, 0], [w + 0.08, s - 0.08], 1], [[e - 0.08, 0], [e - 0.08, s - 0.08], -1], [[w, s - 0.08], [e, s - 0.08], 1]];
   polygonSurface(plan([[w, 0], [e, 0], [e, s], [w, s]]), batches.aged ?? batches.plaster, color(0x8d8a84), () => GARAGE);

@@ -264,7 +264,6 @@ export const GARDEN_TREES = [
   [-163.8, -68.5, 11, 4.4, 0.05, 1.1, 0], [-152.2, -71.1, 9, 6.8, 0.35, 0.95, 9], // blue spruce before the deck chalet, golden cherry of its drive (0NAm4D, CdxSmu)
   [-48.7, -98.4, 8.3, 2.3, 0.5, 0.8, 0], [68.7, -68.3, 7.7, 3.7, 0.55, 0.5, 7], [64.6, -66.2, 6.6, 3.2, 0.6, 0.5, 7], // pines between house 54 and the larch chalet (December 2026)
   // Red gate: spruce of the bed on the road, blue spruce and a slimmer one by the drive, bare shrub at the rail fence.
-  [-211.25, -122.4, 4.0, 3.3, 0.66, 0.48, 11], [-204.15, -124.0, 5.3, 4.4, 0.62, 0.55, 11], // junipers of chalet 113
   [-193.92, -99.3, 5.4, 3.5, 0.5, 0.42, 0], [-202.2, -90.4, 6.4, 3.3, 0.1, 0.6, 0], [-206.8, -91.9, 5.0, 1.9, 0.25, 0.42, 0], [-198.4, -90.6, 2.3, 1.7, 0.6, 0.55, 3],
   // Old pruned fruit trees before the farm with crossed balconies and its workshop, walnut at the corner of its parking.
   [61.7, -22.6, 5.2, 4.2, 0.5, 0.55, 6], [53.8, -27.3, 4.4, 3.0, 0.55, 0.5, 6], [51.8, -28.3, 3.8, 2.8, 0.5, 0.55, 6], [54.9, -23.1, 3.6, 3.0, 0.5, 0.55, 6], [41.7, -28.2, 5.4, 4.2, 0.52, 0.5, 6], [45.0, -26.9, 3.8, 3.0, 0.52, 0.5, 6], [37.8, -29.6, 5.0, 3.8, 0.52, 0.5, 5], [69.6, -17.6, 4.6, 4.4, 0.5, 0.55, 6], [63.4, -12.6, 4.2, 3.4, 0.5, 0.55, 6], [74.9, -24.4, 12.2, 8.2, 0.72, 0.6, 3],

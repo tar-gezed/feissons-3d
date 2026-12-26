@@ -10,7 +10,7 @@ import { memorial, nameBoard, shieldAndFlags } from "./townHallSigns.js";
 import { beam, box, chimneyHead, facadePanel, fixtureBox, segment, topTri } from "../primitives.js";
 
 const EAVE = 62.87, WALL_TOP = 62.5, OVERHANG = 0.8;
-const RENDER = 0xf8dabf, GREY = 0xc9cfd6, REVEAL = 0xd6dad9, WOOD = 0xb8764a, SHUTTER = 0xb0714e;
+const RENDER = 0xf2c7a3, GREY = 0xc9cfd6, REVEAL = 0xd6dad9, WOOD = 0xb8764a, SHUTTER = 0xb0714e;
 
 /** Two-leaved casement standing at the back of its opening. */
 function casement(edge, u0, u1, y0, y1, depth, { transom = 0, wood = WOOD, rail = 0.055 } = {}) {
