@@ -11,6 +11,7 @@ import { all, flight, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, object, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofStack } from "../roofFittings.js";
+import { steelSheets } from "../steelSheets.js";
 import { rubbleWall } from "../stonework.js";
 
 // Origin in the corner between the house and its wing: u towards the east along the front, v towards the road.
@@ -20,7 +21,7 @@ const slope = (dx, dz, level) => (x, z) => level + dx * (x + 118.5) + dz * (z + 
 const EAST = slope(-0.514, -0.0451, 91.435), WEST = slope(0.5072, 0.0462, 92.487), WING = slope(0.1763, 0.031, 90.005), LOW = slope(0.0978, 0.0099, 86.946);
 const onPlan = (roof) => (u, v) => roof(...plan(u, v));
 const main = (u, v) => Math.min(onPlan(EAST)(u, v), onPlan(WEST)(u, v)), wing = onPlan(WING), low = onPlan(LOW);
-const RENDER = 0xe6e2d9, RED = 0xa55e40, SHUTTER = 0xba7a50, SALMON = 0xb08264, CONCRETE = 0xb6b2a6, PLANK = 0xa68e74, METAL = 0x4d5659;
+const RENDER = 0xe6e2d9, RED = 0x8e4a34, SHUTTER = 0x94583c, SALMON = 0xb08264, CONCRETE = 0xb6b2a6, PLANK = 0xa68e74, METAL = 0x4d5659;
 const DECK = 83.33, HIGH = 85.36, STEP = 2.0;
 
 /** Boards of a wall from their uneven lower ends to the roof: they are the wall there. `spans`: [end, bottom]. */
@@ -123,12 +124,19 @@ function walls() {
 }
 
 function roofs() {
-  const uv = ([x, y, z]) => { const [u, v] = local(x, z); return [v * 0.28, u * 0.25 + y * 0.14]; }, tone = 0x6b767b, look = { fascia: METAL, timber: 0x8a5138 };
+  const uv = ([x, y, z]) => { const [u, v] = local(x, z); return [v * 0.28, u * 0.25 + y * 0.14]; }, tone = 0x4b5358, look = { fascia: METAL, timber: 0x8a5138 };
   const at = (z) => { const k = -(1.052 + 0.0913 * (z + 120)) / 1.0212; return [k - 118.5, z]; }, [south, north] = [at(-119.47), at(-130.63)];
-  roofing([[[south, [-114.5, -118.87], [-113.45, -129.55], north], EAST, "slate", tone], [[north, [-123.35, -131.68], [-124.45, -120.1], south], WEST, "slate", tone]], uv, look);
+  roofing([[[south, [-114.5, -118.87], [-113.45, -129.55], north], EAST, "paint", tone], [[north, [-123.35, -131.68], [-124.45, -120.1], south], WEST, "paint", tone]], uv, look);
+  // Ribs and staggered snow stops, as on photograph p88 of December 2026.
+  const long = 10.9, ribs = (roof, [a, b], turned) => {
+    const to = (d, v) => { const t = v / long, p = [mix(south[0], north[0], t), mix(south[1], north[1], t)], q = [mix(a[0], b[0], t), mix(a[1], b[1], t)], k = d / Math.hypot(q[0] - p[0], q[1] - p[1]); return [mix(p[0], q[0], k), mix(p[1], q[1], k)]; };
+    steelSheets((d, v, h) => { const [x, z] = to(d, v); return [x, roof(x, z) + h, z]; }, (v) => { const t = v / long; return Math.hypot(mix(a[0], b[0], t) - mix(south[0], north[0], t), mix(a[1], b[1], t) - mix(south[1], north[1], t)); }, 0.1, long - 0.1, { cap: 0x565f64, dark: 0x23282b, stops: 1.9, turned });
+  };
+  ribs(EAST, [[-114.5, -118.87], [-113.45, -129.55]], true);
+  ribs(WEST, [[-124.45, -120.1], [-123.35, -131.68]], false);
   const corner = plan(-0.05, 0.02);
-  roofing([[[[-128.12, -127.05], plan(-0.1, -5.15), corner, plan(-0.05, 2.7), [-128.95, -118.7]], WING, "slate", 0x707b80], [[corner, plan(0.64, 0.02), plan(0.64, 2.7), plan(-0.05, 2.7)], WING, "slate", 0x707b80]], uv, look);
-  roofing([[[plan(-5.42, STEP + 0.03), plan(0.48, STEP + 0.03), plan(0.48, 7.85), plan(-5.44, 8.02)], LOW, "slate", 0x707b80]], uv, look);
+  roofing([[[[-128.12, -127.05], plan(-0.1, -5.15), corner, plan(-0.05, 2.7), [-128.95, -118.7]], WING, "paint", tone], [[corner, plan(0.64, 0.02), plan(0.64, 2.7), plan(-0.05, 2.7)], WING, "paint", tone]], uv, look);
+  roofing([[[plan(-5.42, STEP + 0.03), plan(0.48, STEP + 0.03), plan(0.48, 7.85), plan(-5.44, 8.02)], LOW, "paint", tone]], uv, look);
   roofStack([-117.38, -124.17], EAST(-117.38, -124.17) - 0.4, 92.5, 0.46, -0.124, 0xa8a59d);
   roofStack([-118.34, -129.3], EAST(-118.34, -129.3) - 0.4, 92.78, 0.46, -0.124, 0xa8a59d);
   roofStack([-126.95, -120.2], WING(-126.95, -120.2) - 0.4, 90.0, 0.42, -0.124, 0x8d8a83);

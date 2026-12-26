@@ -64,7 +64,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216586904: 0xc9cbcd, // 172: light grey sheet
   BATIMENT0000000216583918: 0x94a8b0, // 133: light blue-grey sheet
   // Fourth batch, from the sheets of buildings 91-120.
-  BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
   BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
@@ -92,7 +91,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216583877: "zinc",
   BATIMENT0000000216586895: "zinc",
   BATIMENT0000002223236623: "zinc",
-  BATIMENT0000000216586924: "zinc",
   BATIMENT0000000012689856: "rustedZinc",
   BATIMENT0000000216586923: "zinc",
 };
@@ -116,11 +114,6 @@ const roofParts = {
     { inside: [[-0.71, -0.7, -131.7], [-0.62, 0.78, 309.6]], material: "tiles", tint: 0xc88862 },
     { inside: [[0.71, 0.7, 131.7], [-0.62, 0.78, 309.6]], material: "rustedZinc", tint: 0xcdc4bb },
     { faces: [-0.87, -0.5], inside: [[-0.78, -0.62, -100.4], [-0.62, 0.78, 302.5]], material: "rustedZinc", tint: 0xa58a7c },
-  ],
-  // 77: stone slabs on both sides of the ridge, rusty sheets along the eaves.
-  BATIMENT0000000216586913: [
-    { inside: [[0.855, 0.52, 95.7], [-0.855, -0.52, -102]], material: "tiles", tint: SCHIST },
-    { material: "rustedZinc", tint: 0xb9a49c },
   ],
   // 17: rust all over at the north end, pale sheets patched with rust further down, orange sheets on the lane corner.
   BATIMENT0000000216586893: [

@@ -120,3 +120,5 @@ export { addBridgeChalet } from "./bridgeChalet.js";
 export { addLarchCube } from "./larchCube.js";
 export { addBlackGableHouse } from "./blackGableHouse.js";
 export { addSquaredLogChalet } from "./squaredLogChalet.js";
+export { addHalfHipBarn } from "./halfHipBarn.js";
+export { addPinkHouse } from "./pinkHouse.js";

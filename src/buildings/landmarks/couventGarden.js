@@ -2,11 +2,13 @@
 // 9zSi7Q and ESHjD5 (Oct. 2024), plan in world/couventGarden.js.
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { aside, COURT_WALL, LOT_WALL } from "../../world/couventGarden.js";
+import { aside, COURT_WALL, LOT_WALL, TRACK_WALL } from "../../world/couventGarden.js";
+import { wallTop } from "../../world/wallBanks.js";
 import { getBuildingContext } from "../context.js";
 import { flowerBed } from "../flowerBeds.js";
 import { beam, box, facadePanel, groundPolygon, plank, polygonSurface, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
+import { rubbleWall } from "../stonework.js";
 import { vegetableRow } from "./kitchenGardens.js";
 
 const BROWN = 0x54402f, WIRE = 0x9aa39c, CAST = 0xa19d92;
@@ -127,6 +129,15 @@ function bays() {
   ]) { stroke([ax, az], [bx, bz]); if (ax > -105) stroke([ax - 0.42, az + 0.07], [ax + 0.42, az - 0.07]); }
 }
 
+/** Stone wall of the track and the bar that closes the track to cars. */
+function track() {
+  rubbleWall(TRACK_WALL.map(([x, z]) => [x, z]), { width: 0.42, shade: 0xa8a598, cap: 0x9a968a, seed: 88, topAt: (x, z) => wallTop(TRACK_WALL, x, z) });
+  const posts = [[-65.7, -118.0], [-65.2, -114.9]].map(([x, z]) => [x, ground(x, z), z]), wood = color(0x8c7a62).multiplyScalar(1.4);
+  for (const [x, y, z] of posts) beam("timber", [x, y - 0.3, z], [x, y + 0.98, z], 0.15, wood, true);
+  const [a, b] = posts.map(([x, y, z]) => [x + 0.13, y + 0.8, z]);
+  plank("timber", a, b, 0.05, 0.13, wood);
+}
+
 export function addCouventGarden() {
   copedWall(COURT_WALL, { material: "stone", shade: 0xd2ccbd, cap: 0x9d978a, width: 0.42 });
   copedWall(LOT_WALL, { material: "aged", shade: 0xb4b0a4, cap: 0x9b968a, width: 0.24, lip: 0, thick: 0.03 });
@@ -137,4 +148,5 @@ export function addCouventGarden() {
   recess();
   laneSign();
   bays();
+  track();
 }

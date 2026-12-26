@@ -94,13 +94,13 @@ export function boardGuard(e, { from = 0, to = e.len, top, foot, rails, posts, p
   for (const [k, u] of posts.entries()) beam("timber", e.at(u, under, d - 0.075), e.at(u, top, d - 0.075), size, wood(post, k + 1));
 }
 
-/** Vertical boards of a side of `planSides`, one in two laid over its neighbours (`lap`), old ones uneven (`wear`), `out` before the wall; `holes`: { a, b, y0, y1 }. */
+/** Vertical boards of a side of `planSides`, one in two laid over its neighbours (`lap`), old ones uneven (`wear`), `out` before the wall; `holes`: { a, b, y0, y1 }; `low`: level or function. */
 export function lappedBoards(f, a, b, low, high, shade, { pitch = 0.172, holes = [], lap = true, wear = null, out = 0, batch = "freshTimber" } = {}) {
   const n = Math.round((b - a) / pitch), wide = (b - a) / n;
   for (let k = 0; k < n; k++) {
     const t = a + wide * (k + 0.5), over = lap && k % 2, w = over ? wide * 1.12 : wide * (lap ? 0.99 : 0.965), tone = wear ? color(shade).multiplyScalar(0.66 + 0.62 * noise(k * 6.29 + a * 3.7)) : color(shade).multiplyScalar(0.86 + 0.26 * noise(k * 5.3 + a));
-    const top = high(t) + (wear ? 0 : 0.03), cut = holes.filter((h) => t + w / 2 > h.a + 0.004 && t - w / 2 < h.b - 0.004).sort((p, q) => p.y0 - q.y0);
-    let y = low - (wear ? 0.05 * noise(k * 2.9) : 0);
+    const sloped = typeof low === "function", top = high(t) + (wear || sloped ? 0 : 0.03), cut = holes.filter((h) => t + w / 2 > h.a + 0.004 && t - w / 2 < h.b - 0.004).sort((p, q) => p.y0 - q.y0);
+    let y = sloped ? low(t) : low - (wear ? 0.05 * noise(k * 2.9) : 0);
     for (const h of [...cut, { y0: top }]) {
       const put = (p, q, y0, y1) => { if (q - p > 0.012 && y1 - y0 > 0.03) f.put(batch, (p + q) / 2, (y0 + y1) / 2, out + (over ? 0.046 : 0.024), q - p, y1 - y0, 0.026, tone); }, [p, q] = [t - w / 2, t + w / 2];
       put(p, q, y, h.y0);

@@ -9,6 +9,7 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  [-50.4, -82.7, 0.75, 1.05, BURGUNDY], [-50.0, -81.2, 0.7, 0.95, RED], [-49.9, -79.9, 0.6, 0.8, AUTUMN], [-41.4, -90.7, 0.8, 1.3, GOLD], [-41.3, -92.1, 0.7, 1.0, BOXY], // on the dry wall of 97 and beside its thujas (lVZC)
   // Chalet 24: mixed shrubs between its lawn and the drive, larger ones at the corner of the awning (NcGh, PCRS).
   [-238.4, -101.5, 0.8, 1.2, AUTUMN], [-236.2, -101.8, 0.6, 0.9, RED], [-233.6, -100.9, 0.8, 1.1, BOXY], [-231.1, -101.0, 1.1, 1.7, AUTUMN], [-228.6, -101.6, 0.8, 1.2, GOLD], [-226.2, -99.8, 1.0, 1.4, BOXY], [-223.2, -101.0, 0.9, 1.5, RED], [-220.9, -100.6, 0.7, 1.0, AUTUMN], [-204.3, -101.6, 0.8, 1.2, RED],
   [-193.3, -96.75, 0.2, 1.45, BOXY], // dwarf spruce in the planter of the red gate
@@ -174,6 +175,10 @@ const RECOGNIZED = [
   [157.4, 160.6, -1, 0, 0], [157.8, 153.8, -1, 0, 0], [156.2, 153.8, -1, 0, 0], [153.8, 154.8, -1, 0, 0], [161.8, 155.8, -1, 0, 0], // felled before the house with the iron balconies (December 2026)
   [168.6, 173.4, 3, 0.85, 0.9, 3.6], [168.6, 182.6, 3, 0.8, 0.9, 6], // nearly bare on the slope behind them
   [150.3, 136.3, 3, 0.5, 0.6, 2.2], // thin bare shrub under the lane of house n° 40 (photograph of December 2026)
+  [67.9, -74.6, -1, 0, 0], [68.8, -67.2, -1, 0, 0], [65.3, -65.8, -1, 0, 0], [72.6, -61.6, -1, 0, 0], // garden west of the larch chalet: its two pines are in GARDEN_TREES
+  [-47.2, -99.7, -1, 0, 0], [-41.8, -87.2, -1, 0, 0], [-53.8, -80.2, -1, 0, 0], // house 97: spruce behind it, thujas on the east
+  [-75.4, -140.2, -1, 0, 0], [-72.2, -128.2, -1, 0, 0], [-66.6, -128.6, 6, 0.7, 0.85, 1.9], [-69.2, -144.2, 6, 0.7, 0.85, 1.9], [-58.5, -129.7, -1, 0, 0], [-60.2, -125.2, -1, 0, 0], [-60.8, -136.8, -1, 0, 0], [-57.2, -135.2, -1, 0, 0], [-58.8, -124.2, -1, 0, 0], [-61.2, -132.8, -1, 0, 0], [-56.2, -133.2, -1, 0, 0], [-58.8, -135.2, -1, 0, 0], [-62.2, -123.2, -1, 0, 0], [-62.2, -125.2, -1, 0, 0], [-69.2, -108.2, -1, 0, 0], // meadow side of the big yellow house: two pollards, nothing before the steps
+  [120.6, -26.6, -1, 0, 0], [124.8, -32.8, -1, 0, 0], [125.2, -33.8, -1, 0, 0], [124.6, -46.6, 10, 0.75, 0.9, 3.3], // barn 77: tree felled, open west side, ash before it
   [57.2, -69.8, -1, 0, 0], [57.8, -71.2, -1, 0, 0], [56.4, -80.8, 3, 0.5, 0.8, 5.5], // house 54: gallery free of trees, ash with several stems behind (December 2026)
   [-102.6, 54.6, -1, 0, 0], [-106.2, 67.8, -1, 0, 0], // farm 126: tree set beside its pool in GARDEN_TREES, rail of the lane taken for a shrub
   // Chalet 73: a great ash, not a bush, before the south front; car, trampoline and long shed taken for shrubs.
@@ -220,7 +225,7 @@ const RECOGNIZED = [
   [182.2, 236.2, -1, 0, 0], [179.8, 236.8, -1, 0, 0], [183.2, 237.8, -1, 0, 0], [178.8, 233.8, -1, 0, 0], [177.8, 234.8, -1, 0, 0], [183.8, 234.2, -1, 0, 0], // piles of firewood, not shrubs: see meadowShed.js
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
   [31.4, 56.6, -1, 0, 0], // over the drive of 124, a row of low maples: see GARDEN_TREES
-  [-78.6, -117.4, 0, 0.5, 0.7, 6.4], [-105.4, -111.4, -1, 0, 0], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
+  [-78.6, -117.4, -1, 0, 0], [-105.4, -111.4, -1, 0, 0], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
   [-167, -75, 5, 0.2, 0.3], // cherry tree beside 70
   [91, 221, 1, 0.72, 0.6], [91, 237, 3, 0.7, 0.6], [75, 211, 1, 0.8, 0.8], [71.2, 209, 1, 0.5, 0.6], // gardens of 84
   [37, 219, 3, 0.6, 0.4], [31, 211, 3, 0.4, 0.4], [53, 195, 3, 0.4, 0.6], [21, 189, 3, 0.45, 0.6], [19, 197, 1, 0.45, 0.6],
@@ -254,6 +259,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-48.7, -98.4, 8.3, 2.3, 0.5, 0.8, 0], [68.7, -68.3, 7.7, 3.7, 0.55, 0.5, 7], [64.6, -66.2, 6.6, 3.2, 0.6, 0.5, 7], // pines between house 54 and the larch chalet (December 2026)
   // Red gate: spruce of the bed on the road, blue spruce and a slimmer one by the drive, bare shrub at the rail fence.
   [-211.25, -122.4, 4.0, 3.3, 0.66, 0.48, 11], [-204.15, -124.0, 5.3, 4.4, 0.62, 0.55, 11], // junipers of chalet 113
   [-193.92, -99.3, 5.4, 3.5, 0.5, 0.42, 0], [-202.2, -90.4, 6.4, 3.3, 0.1, 0.6, 0], [-206.8, -91.9, 5.0, 1.9, 0.25, 0.42, 0], [-198.4, -90.6, 2.3, 1.7, 0.6, 0.55, 3],

@@ -183,6 +183,9 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000295082984"){landmarks.addFretworkChalet();landmarks.addTredardGarden();landmarks.addRedGateChalet();continue;} // With its small neighbour, too recent for the BD TOPO
     if(fid==="BATIMENT0000000012689500"){landmarks.addRoundLogChalet();continue;}
     if(fid==="BATIMENT0000000216586929"){landmarks.addSquaredLogChalet();continue;}
+    if(fid==="BATIMENT0000000216586924"){landmarks.addPinkHouse();continue;}
+    if(fid==="BATIMENT0000000216586923")continue; // porch of 97, drawn with it
+    if(fid==="BATIMENT0000000216586913"){landmarks.addHalfHipBarn();continue;}
     if(fid==="BATIMENT0000000216586927"){landmarks.addBlackGableHouse();continue;}
     if(fid==="BATIMENT0000002244653928"){landmarks.addLarchCube();continue;}
     if(fid==="BATIMENT0000000216586883"){landmarks.addBridgeChalet();continue;}

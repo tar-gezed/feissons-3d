@@ -52,10 +52,7 @@ export const streetFacades = {
     roof:0x4b4f52, roofType:"zinc", plainRoof:true,
     // White corrugated sheets under the boards of the lane side (MMMds5, yUX9ug).
     stretches:e=>e.normal[0]>.8?[{to:99, bands:[[62.3,"zinc",0xf4f6f4,true],[99,"timber",0x93583c]]}]:[{to:99, bands:[[99,"timber",0x86705a]]}]},
-  BATIMENT0000000216586906:{number:94, aged:true, wall:0xa9a8a1, stone:0xa79f90, wood:0x8a5c3c, masonry:()=>false, split:70.6, plainRoof:true},
-  // Le Tredard (gite 73G113117): Gites de France Savoie listing photos and Street View VZtcjb (2024).
-  BATIMENT0000000216586924:{number:97, wall:0xe6dcc0, stone:0xb2ab9c, wood:0x8a5f40, masonry:()=>false, split:78.6,
-    roof:0x6f5d50, roofType:"slate", plainRoof:true},
+  BATIMENT0000000216586906:{number:94, aged:true, wall:0xa9a8a1, stone:0xa79f90, wood:0x6e665c, masonry:()=>false, split:70.6, plainRoof:true},
   // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.
   BATIMENT0000000216586903:{number:20, wall:0xc0aa91, wood:0x876048, roof:0xc3c6c3, roofType:"zinc"},
   BATIMENT0000000012689456:{number:109, wall:0xb9b2a3, roof:0xc8cbc8, roofType:"zinc"},

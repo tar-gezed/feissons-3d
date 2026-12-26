@@ -1,23 +1,24 @@
 // Big yellow house of Le Couvent: rendered street front with its stepped concrete balconies and a gallery of sawn fir trees under the boarded eave, old
 // farm behind it (red boards, rough render, weathered balcony, workshop), garage under a slab in the bank. Roof from the IGN LiDAR; walls and openings
-// from Street View panoramas (October 2024) solved on it: V9nlIK, DOLXK2, sDH9N- and Jor1NF on the front, fjIb4o, NyFLvc, lXp490 and S1Rk1U on the west side.
+// from Street View panoramas (October 2024) solved on it: V9nlIK, DOLXK2, sDH9N- and Jor1NF on the front, fjIb4o, NyFLvc, lXp490 and S1Rk1U on the west side. The meadow side is in yellowHouseMeadow.js.
 import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { DRIVE, SLAB, SLAB_TOP } from "../../world/yellowHouse.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
-import { beam, benchAt, box, fixtureBox, object, openGlazing, sawnBoard, setDoor, setWindow, topTri } from "../primitives.js";
+import { beam, benchAt, box, fixtureBox, object, openGlazing, profile, sawnBoard, setDoor, setWindow, topTri } from "../primitives.js";
 import { roofStack, snowStops } from "../roofFittings.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { pipe, scalloped } from "./heartChalet.js";
 import { corrugated } from "./logShelters.js";
+import { meadowSide } from "./yellowHouseMeadow.js";
 
 const YELLOW = 0xdeb262, CREAM = 0xe9dfc6, PLINTH = 0x7d7e70, ROUGH = 0xa39a84, STONES = 0x9a9184, BLOCKS = 0xbdb7a8, CAST = 0xd6d2c8;
 const JOINERY = 0x8c4f30, LEAF = 0xd58a58, SLATS = 0xd0c79c, RAIL = 0x7c4c34, FIR = 0x93a887, HONEY = 0xd08f48, OLD = 0xd9bd8c, RED = 0x64362f, GREY = 0x7b716a, WHITE = 0xe8e5dc, DARK = 0x35302c;
 /** Corners of the walls; floors of the front; levels. */
-const W = -91.05, E = -74.55, FRONT = -127.95, SEAM = -79.5, WING = -135, BACK = [[-93.3, -146], [-81.3, -148.15]], COURT = 83.78, FLOORS = [86.8, 89.2, 91.9], BOARDED = 91.8;
+const W = -91.05, E = -74.55, FRONT = -127.95, SEAM = -79.5, WING = -134.35, BACK = [[-93.3, -146], [-81.3, -148.15]], COURT = 83.78, FLOORS = [86.8, 89.2, 91.9], BOARDED = 91.8;
 
 // Planes of the roof; knees of both half hips, ridge ends, valley between the great roof and the wing.
 const west = (x, z) => 0.4366 * x - 0.0697 * z + 124.41, east = (x, z) => -0.4395 * x + 0.0626 * z + 67.198;
@@ -249,17 +250,21 @@ function backs() {
   door(3.4, 2.3, 2.1);
   door(8.6, 0.95, 1.95);
   for (const u of [4.2, 7.6]) openGlazing(n, u, 91.0, 0.85, 1.05, 0x7a4430);
-  const s = kit.wall([SEAM, WING], ne, -1, under, all([85.2, "masonry", STONES], [91.7, "roughcast", ROUGH], [99, "timber", RED]), { foot: 83.4 });
-  for (const u of [2.6, 5.4, 9.4]) openGlazing(s, u, 90.55, 0.85, 1.15, 0x7a4430);
-  for (const u of [5.4, 9.4]) openGlazing(s, u, 88.3, 0.75, 0.95, 0x7a4430);
-  const wing = all([84.22, "plaster", PLINTH], [BOARDED, "plaster", YELLOW], [99, "timber", 0xe2ab74]);
-  const b = kit.wall([SEAM, WING], [E, WING], 1, under, wing, { foot: 82.7 }), side = kit.wall([E, WING], [E, FRONT], 1, under, [[2.23, wing[0][1]], [3.61, wing[0][1]], [5.16, wing[0][1]], [99, wing[0][1]]], { foot: 82.6 });
-  for (const [e, u] of [[side, 3.5], [b, 2.9]]) for (const y of [87.9, 90.4]) { opening(e, u, y - 0.62, y + 0.62, 0.8, { folded: false }); openShutters(e, u - 0.46, u + 0.46, y - 0.64, y + 0.66, LEAF, { louvres: true, gap: 0.12 }); sill(e, u, y - 0.68, 1.25); }
+  meadowSide({ E, SEAM, WING, FRONT, end: ne, under });
   // Lean-to: sheets from the wall to a beam on posts.
-  const lie = kit.side([-93.05, -146.05], [-81.7, -148.1], 1), deep = 2.45, level = (d) => 90.15 - 0.32 * d;
+  const lie = kit.side([-93.05, -146.05], [-81.7, -148.1], 1), deep = 2.45, level = (d) => 90.5 - 0.28 * d;
   for (let k = 0; k < 6; k++) { const [p, q] = [(lie.len * k) / 6, (lie.len * (k + 1)) / 6 + 0.04], y = 0.012 * (k % 2), at = (u, d) => lie.at(u, level(d) + y, d); corrugated([at(p, deep), at(q, deep), at(q, 0.04), at(p, 0.04)], [0x8f9391, 0x9a9b97, 0x7d8280][k % 3], { rust: 0.3, seed: 510 + k }); }
   for (const d of [0.12, 1.2, deep - 0.2]) beam("timber", lie.at(0.05, level(d) - 0.09, d), lie.at(lie.len - 0.05, level(d) - 0.09, d), 0.12, wood(0x7a6250, Math.round(d * 3)), false, 0.13);
   for (let k = 0; k <= 4; k++) { const u = mix(0.15, lie.len - 0.15, k / 4); beam("timber", lie.at(u, 86.9, deep - 0.2), lie.at(u, level(deep - 0.2) - 0.14, deep - 0.2), 0.15, wood(0x7a6250, k), false, 0.15); }
+  // East end closed by grey boards, brown under the sheets, with an old white door.
+  const [p, q] = [lie.at(lie.len - 0.12, 0, 0.04), lie.at(lie.len - 0.12, 0, deep - 0.12)], close = kit.side([p[0], p[2]], [q[0], q[2]], p[0] < q[0] ? 1 : -1), gable = close.normal[0] > 0 ? close : kit.side([p[0], p[2]], [q[0], q[2]], p[0] < q[0] ? -1 : 1), n2 = 14;
+  for (let i = 0; i < n2; i++) {
+    const u = (gable.len * (i + 0.5)) / n2, w = gable.len / n2 - 0.006, head = level(0.04 + u) - 0.05, split = head - 0.35 - 0.12 * ((i * 5) % 4), low = u > 0.4 && u < 1.24 ? 89.62 : 87.2;
+    if (split > low) fixtureBox(gable, "timber", u, (low + split) / 2, 0, w, split - low, 0.03, wood(0xa39c94, i));
+    fixtureBox(gable, "timber", u, (Math.max(split, low) + head) / 2, 0, w, head - Math.max(split, low), 0.03, wood(0xa8734a, i));
+  }
+  fixtureBox(gable, "paint", 0.82, 88.6, 0.01, 0.82, 2.0, 0.045, 0xd9d8d2);
+  for (const u of [0.63, 1.01]) for (let i = 0; i < 5; i++) fixtureBox(gable, "paint", u, 87.86 + 0.38 * i, 0.036, 0.3, 0.3, 0.012, 0xc6c6c2);
 }
 
 /** Garage open on the drive: slab level with the yard of the workshop, retaining walls on the bank side. */
@@ -285,6 +290,10 @@ function roofs() {
   const eave = (z) => -92.1 + 0.1143 * (z - EAVE);
   snowStops((z, u, y) => [eave(z) + u, y, z], (u, z) => west(eave(z) + u, z), 9, [-145.6, -127.8], [0.7, 1.9]);
   for (const [x, z, w, rise, shade] of [[-85.75, -135.75, 0.92, 1.5, 0x8e867a], [-87.3, -135.4, 0.5, 2.1, 0x7e756b], [-84.55, -140.6, 0.52, 1.4, 0xa39a8c], [-75.2, -132.7, 0.5, 1.3, 0xb9ae9c]]) roofStack([x, z], roof(x, z) - 0.4, roof(x, z) + rise, w, -0.125, shade);
+  const rim = (z) => -78.1 + 0.1822 * (z + 135.4);
+  snowStops((z, u, y) => [rim(z) - u, y, z], (u, z) => east(rim(z) - u, z), 9, [-148, -136.4], [0.8, 2.3]);
+  // Finials of glazed clay on the ends of the ridges.
+  for (const [[x, z], shade] of [[F, 0x8a8a80], [B, 0xa89084], [G, 0xa89084]]) profile(x, roof(x, z) - 0.02, z, [[0.09, 0], [0.1, 0.12], [0.04, 0.16], [0.045, 0.22], [0.1, 0.32], [0.085, 0.42], [0.03, 0.55], [0, 0.6]], 0, "tiles", shade, 14);
   // Purlins under the front half hip and the eaves of the wing.
   for (const x of [-90.2, -78.9]) beam("timber", [x, roof(x, FRONT) - 0.27, FRONT - 0.1], [x, roof(x, EAVE + -0.1) - 0.27, EAVE - 0.1], 0.14, HONEY, false, 0.18);
 }

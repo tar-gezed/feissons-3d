@@ -47,6 +47,7 @@ import { crossedFarmEdits, crossedFarmPatches } from "./crossedFarm.js";
 import { bridgeEdits, bridgePatches } from "./bridgeChalet.js";
 import { fretworkEdits, fretworkPatches } from "./fretworkChalet.js";
 import { blackGableEdits } from "./blackGableHouse.js";
+import { pinkHouseEdits, pinkHousePatches } from "./pinkHouse.js";
 import { squaredLogEdits } from "./squaredLogChalet.js";
 import { larchCubeEdits, larchCubePatches } from "./larchCube.js";
 import { redGateEdits, redGatePatches } from "./redGate.js";
@@ -66,7 +67,7 @@ import { churchParking, evenGroundPatches, evenGrounds } from "./evenGrounds.js"
 import { farmEndEdits, farmEndPatches } from "./farmEnd.js";
 import { hayBarnEdits, hayBarnPatches } from "./hayBarn.js";
 import { villardGardenEdits, villardGardenPatches } from "./villardGarden.js";
-import { couventGardenEdits } from "./couventGarden.js";
+import { couventGardenEdits, couventGardenPatches } from "./couventGarden.js";
 import { hallYardEdits } from "./hallYard.js";
 import { villageHallEdits } from "./villageHall.js";
 import { waysideEdits, waysidePatches } from "./wayside.js";
@@ -384,6 +385,7 @@ export const terrainEdits = [
   ...bridgeEdits,
   ...larchCubeEdits,
   ...blackGableEdits,
+  ...pinkHouseEdits,
   ...squaredLogEdits,
   ...lowerLaneEdits,
   ...roadFountainEdits,
@@ -547,7 +549,7 @@ export const finePatches = [
   ...terraceFarmPatches,
   ...latticeHousePatches,
   ...hipBarnPatches,
-  ...bendFarmPatches,
+  ...pinkHousePatches, ...bendFarmPatches,
   ...diamondPatches,
   ...ironPatches,
   ...carvedChaletPatches,
@@ -565,7 +567,7 @@ export const finePatches = [
   ...bridgePatches,
   ...larchCubePatches,
   ...lowerLanePatches,
-  ...evenGroundPatches,
+  ...evenGroundPatches, ...couventGardenPatches,
   ...churchYardPatches,
   ...schoolStreetPatches,
   ...orangeHousePatches,
