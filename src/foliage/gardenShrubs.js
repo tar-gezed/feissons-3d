@@ -148,6 +148,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-159.4, -67.4, -1, 0, 0], [-152.6, -70.6, -1, 0, 0], [-144.7, -68.2, -1, 0, 0], [-147.2, -68.2, -1, 0, 0], // round the deck chalet: its blue spruce and its cherry stand elsewhere (0NAm4D, CdxSmu)
   [-194.8, -70.4, -1, 0, 0], // before the solar collector of house 93, on no photograph
   // Red gate: shrubs that stood on the place of the chalet and of its court, leafless ash and birch of December on the slope, see GARDEN_TREES.
   [-193.2, -98.2, -1, 0, 0], [-195.8, -101.8, -1, 0, 0], [-198.2, -101.8, -1, 0, 0], [-202.2, -89.8, -1, 0, 0], [-206.1, -91.4, -1, 0, 0], [-197.5, -90.1, -1, 0, 0], [-214.6, -92.6, 3, 0.5, 0.6, 5], [-222.8, -115.1, 3, 0.6, 0.6, 5], [-211, -121.4, -1, 0, 0], [-205.2, -122.8, -1, 0, 0],
@@ -259,6 +260,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-163.8, -68.5, 11, 4.4, 0.05, 1.1, 0], [-152.2, -71.1, 9, 6.8, 0.35, 0.95, 9], // blue spruce before the deck chalet, golden cherry of its drive (0NAm4D, CdxSmu)
   [-48.7, -98.4, 8.3, 2.3, 0.5, 0.8, 0], [68.7, -68.3, 7.7, 3.7, 0.55, 0.5, 7], [64.6, -66.2, 6.6, 3.2, 0.6, 0.5, 7], // pines between house 54 and the larch chalet (December 2026)
   // Red gate: spruce of the bed on the road, blue spruce and a slimmer one by the drive, bare shrub at the rail fence.
   [-211.25, -122.4, 4.0, 3.3, 0.66, 0.48, 11], [-204.15, -124.0, 5.3, 4.4, 0.62, 0.55, 11], // junipers of chalet 113
@@ -329,7 +331,6 @@ export const GARDEN_TREES = [
   [187.7, 35.9, 6.5, 5.6, 0.8, 0.7], // apple tree in front of shed 45
   // Weeping willow over the fountain.
   [261.4, 16.4, 11.6, 11.6, 0.18, 1.12, 4],
-  [-179, -79.6, 8, 3.6, 0.55, 0.8], // birch beside 70
   [-104.9, -112.95, 11.5, 5, 0.2, 0.5, 0], // spruce at the head of the garden of 51
   // Route du Couvent before 154 and 174: birch, ash in several stems, weeping willow; sumac and hazel by the parking.
   [-12.8, -47, 10.4, 6, 0.9, 0.3], [-9.2, -44.3, 9.6, 7, 0.55, 0.5, 3], [-8.6, -44.8, 8.2, 5.2, 0.56, 0.6], [-7.2, -45.4, 7.4, 5, 0.66, 0.5, 3],

@@ -47,6 +47,7 @@ import { crossedFarmEdits, crossedFarmPatches } from "./crossedFarm.js";
 import { bridgeEdits, bridgePatches } from "./bridgeChalet.js";
 import { fretworkEdits, fretworkPatches } from "./fretworkChalet.js";
 import { blackGableEdits } from "./blackGableHouse.js";
+import { deckChaletEdits, deckChaletPatches } from "./deckChalet.js";
 import { pinkHouseEdits, pinkHousePatches } from "./pinkHouse.js";
 import { squaredLogEdits } from "./squaredLogChalet.js";
 import { larchCubeEdits, larchCubePatches } from "./larchCube.js";
@@ -386,6 +387,7 @@ export const terrainEdits = [
   ...larchCubeEdits,
   ...blackGableEdits,
   ...pinkHouseEdits,
+  ...deckChaletEdits,
   ...squaredLogEdits,
   ...lowerLaneEdits,
   ...roadFountainEdits,
@@ -549,7 +551,7 @@ export const finePatches = [
   ...terraceFarmPatches,
   ...latticeHousePatches,
   ...hipBarnPatches,
-  ...pinkHousePatches, ...bendFarmPatches,
+  ...pinkHousePatches, ...deckChaletPatches, ...bendFarmPatches,
   ...diamondPatches,
   ...ironPatches,
   ...carvedChaletPatches,

@@ -122,3 +122,4 @@ export { addBlackGableHouse } from "./blackGableHouse.js";
 export { addSquaredLogChalet } from "./squaredLogChalet.js";
 export { addHalfHipBarn } from "./halfHipBarn.js";
 export { addPinkHouse } from "./pinkHouse.js";
+export { addDeckChalet } from "./deckChalet.js";
