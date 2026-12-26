@@ -51,7 +51,7 @@ const PROFILE_ROOFS={
 // 46 and 171: the porch front (edge 6) is drawn by sharedPorch.js.
 const STONE_PORCH_HOUSE = "BATIMENT0000000216586881";
 // Walls that the façade module of the house draws in full, or that stand inside a house of two parcels.
-const drawnApart = { 5: [5], 17: [5, 6, 7, 8, 13, 14], 47: [0, 1, 2, 3], 73: [0, 1], 175: [1] };
+const drawnApart = { 5: [5], 17: [5, 6, 7, 8, 13, 14], 47: [0, 1, 2, 3], 73: [0, 1] };
 
 /** Footprints of the cadastre that hold no building of their own: nothing on the photographs, or 161, a piece of 1. */
 const unbuiltFootprints = (geo) =>
@@ -181,6 +181,8 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583876")continue; // 36, barn under the roof of 125
     if(fid==="BATIMENT0000000012689856"){landmarks.addPlankGarage();continue;}
     if(fid==="BATIMENT0000000216586901"){landmarks.addPaleChalet();continue;}
+    if(fid==="BATIMENT0000000216586926"){landmarks.addCrossedFarm();continue;}
+    if(fid==="BATIMENT0000000216586925")continue; // East dwelling of the same farm, drawn by addCrossedFarm
     if(fid==="BATIMENT0000000216583863"){landmarks.addLarchHouse();continue;}
     if(fid==="BATIMENT0000000216586915"){landmarks.addTrunkFountainHouse();continue;}
     if(fid==="BATIMENT0000000216586917")continue; // 21, back of the same house

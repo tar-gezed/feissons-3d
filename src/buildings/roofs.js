@@ -75,8 +75,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
   BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
-  BATIMENT0000000216586926: 0xbcc2ca, // 22: east slope of new pale sheets, PCRS b9bfcb
-  BATIMENT0000000216586925: 0xbcc2ca, // 175: same slope as 22
   BATIMENT0000000216583833: 0x97a1a3, // 159: tint 6c7780 (palette), PCRS 97a1a3, dv +0.14
 };
 
@@ -104,7 +102,6 @@ export const pcrsRoofMaterial = {
 // Parts of a roof covered otherwise than the rest, read on the PCRS. `faces`: horizontal direction of the slope;
 // `inside`: half-planes [a, b, c] keeping the points where a x + b z >= c. The first rule that applies wins.
 const roofParts = {
-  BATIMENT0000000216586926: [{ faces: [-0.81, -0.59], material: "rustedZinc", tint: 0x8d8480 }], // 22: old sheets towards the north-west
   // 41: old clay tiles between the pale sheets of the north part and the dark ones of the south part.
   BATIMENT0000000216583905: [
     { inside: [[0.367, 1, 270.2], [-0.367, -1, -278]], material: "tiles", tint: 0xb5805f },

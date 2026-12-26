@@ -96,12 +96,7 @@ export const streetFacades = {
     split:69.93,masonry:()=>false,roofType:"zinc",roof:0x8c9493,plainRoof:true},
   BATIMENT0000000216586904:{number:172,stretches:balconyHouseWalls,wall:0x948b7d,stone:0xa7a087,wood:0x8b8375,
     split:(e,i)=>i<2?74.29:i===2?73.83:80.0,masonry:()=>false,roofType:"zinc",roof:0x909393,plainRoof:true},
-  BATIMENT0000000216586925:{number:175,wall:0xd5cdb8,stone:0xa6a08e,wood:0x827764,
-    split:(e,i)=>i===0?71.25:70.97,masonry:(e,i)=>i===0||i===3,roofType:"zinc",roof:0x8f9392,plainRoof:true},
   // lALM4H / jFlrzw (2024): the road wall is grey lime render worn to "pierre vue" over rubble.
-  BATIMENT0000000216586926:{number:22,wall:0xf1eee6,stone:0xb29d80,wood:0x8f7663,
-    split:(e,i)=>i===4?70.42:i===7?72.15:i===8?72.98:i===9?71.01:70.93,
-    masonry:(e,i)=>i===0||i===7||i===8||i===9,roofType:"zinc",roof:0x8f9693,plainRoof:true},
   BATIMENT0000000216586927:{number:153,wall:0xe0d8c7,stone:0xb0a492,wood:0x80705a,
     split:(e,i)=>i>=5?75.69:74.80,masonry:()=>false,roofType:"zinc",roof:0x888d8b,plainRoof:true},
   BATIMENT0000000216586911:{number:174,wall:0xf4f2ec,stone:0xbdb5a4,wood:0x6e4a36,plainFoot:true,

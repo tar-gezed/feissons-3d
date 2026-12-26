@@ -144,6 +144,8 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  // Around the farm with crossed balconies: broad leafy crowns where the photographs of December 2026 show old pruned fruit trees and a walnut, see GARDEN_TREES.
+  [51.8, -25.3, -1, 0, 0], [56.9, -21.5, -1, 0, 0], [46.4, -24, -1, 0, 0], [77.2, -20.3, -1, 0, 0], [65.2, -15.8, -1, 0, 0], [40.6, -22.4, 6, 0.55, 0.5, 4.2], [64.2, -13.8, -1, 0, 0], [73.4, -11.4, -1, 0, 0], [66.8, -9.2, -1, 0, 0], [50.1, -10.7, 6, 0.52, 0.55, 4.6],
   // Around house 80: large maples and a hazel where the photographs of December 2026 show old fruit trees and one thin shrub, see GARDEN_TREES.
   [0.6, 60.2, -1, 0, 0], [5.6, 71.4, -1, 0, 0], [-10.6, 60.6, -1, 0, 0], [-4.8, 48.8, -1, 0, 0], [-15.8, 53.8, -1, 0, 0], [-17.8, 53.2, -1, 0, 0], [19.4, 58.6, 6, 0.5, 0.55], [17.4, 64.6, 6, 0.55, 0.5],
   [-67.6, -68.5, -1, 0, 0], // ash in the shed of house 96: see GARDEN_TREES
@@ -245,6 +247,8 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  // Old pruned fruit trees before the farm with crossed balconies and its workshop, walnut at the corner of its parking.
+  [61.7, -22.6, 5.2, 4.2, 0.5, 0.55, 6], [53.8, -27.3, 4.4, 3.0, 0.55, 0.5, 6], [51.8, -28.3, 3.8, 2.8, 0.5, 0.55, 6], [54.9, -23.1, 3.6, 3.0, 0.5, 0.55, 6], [41.7, -28.2, 5.4, 4.2, 0.52, 0.5, 6], [45.0, -26.9, 3.8, 3.0, 0.52, 0.5, 6], [37.8, -29.6, 5.0, 3.8, 0.52, 0.5, 5], [69.6, -17.6, 4.6, 4.4, 0.5, 0.55, 6], [63.4, -12.6, 4.2, 3.4, 0.5, 0.55, 6], [74.9, -24.4, 12.2, 8.2, 0.72, 0.6, 3],
   // Old pruned fruit trees below house 80, thin shrub above its concrete wall.
   [4.2, 61.0, 3.4, 2.6, 0.5, 0.55, 6], [7.4, 63.2, 3.2, 2.8, 0.55, 0.5, 6], [6.1, 70.8, 4.6, 3.6, 0.5, 0.55, 6], [-10.6, 61.4, 7.6, 5.6, 0.6, 0.5, 5], [-2.9, 49.15, 2.3, 1.1, 0.6, 0.6, 3],
   [-67.3, -72.2, 6.2, 3.2, 0.8, 0.7, 3], // ash behind the shed of house 96
