@@ -8,6 +8,7 @@ import { flight, roofing } from "../houseKit.js";
 import { jitter, lath } from "../joinery.js";
 import { headOf, pierceWall, wallQuad } from "../openings.js";
 import { ball, beam, box, facadePanel, fixtureBox, plank, profile, segment } from "../primitives.js";
+import { skyward } from "../roofFittings.js";
 import { signBoard } from "../signBoards.js";
 
 const COS = 0.9146, SIN = -0.4044, YAW = -Math.atan2(SIN, COS);
@@ -23,8 +24,8 @@ const roofAt = (u, v) => Math.min(south(u, v), north(u, v), hip(u)), lean = (v) 
 /** Springing of the belfry, its opening, the edge of the dome. */
 const BELFRY = 82.95, SILL = 83.6, CROWN = 86.2, DOME = 87.93;
 
-const WHITE = color(0xbdbcb6), BEIGE = color(0xe8ddc4), LIME = color(0xe9ebdc), BASE = color(0xe3e1d8), STONE = color(0xb5b3ac);
-const RED = color(0x8c675c), RED_DARK = color(0x4d322c), OCHRE = color(0x8f6d3f), GOLD = color(0xbf8d40), OAK = 0x8a6547, OLD = 0x7d5f49, IRON = 0x2f2c2b, PIPE = 0x43352e, SHEET = 0xa5b1bd, FOLD = 0x666e76, DARK = color(0x1d1b1a);
+const WHITE = color(0xc1bbae), BEIGE = color(0xe8ddc4), LIME = color(0xe9ebdc), BASE = color(0xe3e1d8), STONE = color(0xb5b3ac);
+const RED = color(0x8c675c), RED_DARK = color(0x4d322c), OCHRE = color(0x8f6d3f), GOLD = color(0xbf8d40), OAK = 0x8a6547, OLD = 0x7d5f49, IRON = 0x2f2c2b, PIPE = 0x43352e, SHEET = 0xa5b1bd, FOLD = 0x666e76, VERGE_SHEET = 0xa8a596, DARK = color(0x1d1b1a);
 
 /** How far the north wall stands out at the level `y`: one slope from the eave to the ground, shared by both its corners. */
 const batter = (y) => (78.86 - y) * 0.0448;
@@ -419,6 +420,14 @@ function roof() {
   roofing([[world(shed), over((_u, v) => lean(v)), "slate", SHEET]], uv, look);
   const cap = (a, b, h, lift = 0.012, wide = 0.36) => plank("paint", up(...a, h(...a) + lift), up(...b, h(...b) + lift), wide, 0.025, FOLD);
   cap([VERGE, RIDGE], [APEX, RIDGE], roofAt);
+  const { batches } = getBuildingContext();
+  // Pale sheet folded over the verge of the front: it catches the evening sun (owner's photograph of Christmas 2026).
+  for (const [end, h] of [[EAVES[1], south], [EAVES[0], north]]) {
+    const edge = VERGE - 0.03, q = (u, v, d) => up(u, v, h(u, v) + d), [a, b] = [RIDGE, end];
+    batches.paint.quad(...skyward([q(edge, a, 0.035), q(edge, b, 0.035), q(VERGE + 0.13, b, 0.03), q(VERGE + 0.13, a, 0.03)]), color(VERGE_SHEET));
+    const face = [q(edge, b, 0.035), q(edge, a, 0.035), q(edge, a, -0.17), q(edge, b, -0.17)];
+    outward(batches.paint, face, at(4, RIDGE), color(VERGE_SHEET));
+  }
   cap(peak, tail, roofAt, 0.012, 0.3);
   cap(peak, [TAIL, hipN(TAIL)], roofAt, 0.012, 0.3);
   cap([u0 - 0.17, v0 - 0.1], [u0 - 0.17, EAVES[1]], south, 0.014, 0.34);

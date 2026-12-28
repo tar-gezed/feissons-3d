@@ -3,7 +3,7 @@
 // roof; plan of the terrace from the PCRS orthophoto. The fronts on the terrace are seen by no photograph: their openings follow the storeys.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { GARAGE, PAVING, presbyteryAt as at, TERRACE, VAULT } from "../../world/presbytery.js";
+import { GARAGE, MEADOW_WALL, PAVING, presbyteryAt as at, TERRACE, VAULT } from "../../world/presbytery.js";
 import { getBuildingContext } from "../context.js";
 import { climber } from "../facades/helpers.js";
 import { roofing } from "../houseKit.js";
@@ -13,7 +13,7 @@ import { pierceWall, wallQuad } from "../openings.js";
 import { plantFlower } from "../planting.js";
 import { beam, box, facadePanel, fixtureBox, polygonSurface, profile, segment } from "../primitives.js";
 import { roofWindow } from "../roofFittings.js";
-import { crazyPaving } from "../stonework.js";
+import { crazyPaving, rubbleWall } from "../stonework.js";
 
 const west = (u) => 75.8787 + 0.4701 * u, north = (u, v) => 75.0835 + 0.0233 * u + 0.4595 * v, south = (u, v) => 82.5839 + 0.0104 * u - 0.4301 * v;
 const roofAt = (u, v) => Math.min(west(u), north(u, v), south(u, v));
@@ -25,7 +25,7 @@ const EAVE = { w: -1.6, n: -1.45, back: -0.4, e: 13.15, s: 17.2, court: 13.45, s
 /** Along the lane, where the hip of the churchyard side reaches the eaves. */
 const HIP = (west(EAVE.w) - 75.0835 - 0.0233 * EAVE.w) / 0.4595;
 const WALL = { w: -1.0, n: -0.75, back: 0.3, e: 12.6, s: 16.6, court: 12.9, step: 7.4, wing: 7.6 };
-const RENDER = color(0xcfcbc1), REVEAL = color(0xc9c5ba), SHUTTER = 0x4a352c, FRAME = 0x4a3f38, LAUZE = 0x949aa2, OLD = 0x6b5446, PIPE = 0x7f898c;
+const RENDER = color(0xd0cabb), REVEAL = color(0xc9c5ba), SHUTTER = 0x4a352c, FRAME = 0x4a3f38, LAUZE = 0x8f8d81, OLD = 0x6b5446, PIPE = 0x7f898c;
 const SLAB = 0.12, STRIP = { w: -2.3, e: 0.32, from: 17.02, to: 30.9, joint: 21.9 };
 const strip = (u) => 70.4 + 0.27 * (u - STRIP.w), annex = (_u, v) => 72.58 - 0.085 * v, shed = (u) => 72.38 + 0.29 * (u - 16);
 
@@ -292,6 +292,12 @@ function outbuildings() {
   logPile(rear, 0.4, 4.6, () => TERRACE, (u) => TERRACE + 1.45 + 0.08 * Math.sin(u * 3.1), 0.5, 47);
 }
 
+/** The dry stones at the foot of the bank, level with the soil they hold. */
+function meadowWall() {
+  const ends = [MEADOW_WALL[0], MEADOW_WALL.at(-1)], near = (x, z) => Math.min(...ends.map((p) => Math.hypot(x - p[0], z - p[1])));
+  rubbleWall(MEADOW_WALL, { width: 0.5, shade: 0xb9ad94, cap: 0xaaa08a, seed: 49, topAt: (x, z) => ground(x - 0.6, z) + 0.12 + 0.55 * Math.min(1, near(x, z) / 1.8) });
+}
+
 export function addPresbytery() {
   roofs();
   lane();
@@ -300,4 +306,5 @@ export function addPresbytery() {
   terrace();
   pool();
   outbuildings();
+  meadowWall();
 }
