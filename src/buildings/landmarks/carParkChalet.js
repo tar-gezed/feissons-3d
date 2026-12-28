@@ -20,7 +20,7 @@ import { leaf } from "./crossedFarm.js";
 
 const W = 2.42, E = 10.3, N = 0.92, S = 14.93, RIDGE = 10.5, ROOF = { w: 0, e: 11.15, n: 0, s: 16.35 };
 const BASE = 56.06, DECK = 52.67, LOGGIA = 56.02, FRONT = 0.28, YAW = Math.atan2(0.4155, 0.9096);
-const WHITE = 0xebdcb8, BOARDS = color(0xc87a30).multiplyScalar(1.7), HONEY = 0xe0ac5a, FRAME = 0x4b2c20, SHEET = 0x535f5f, TIMBER = 0x9a6238, CAP = 0x6a6c66, GUTTER = 0x6f7676, PIPE = 0xaab0b0, BACKING = 0x2e1c14;
+const WHITE = 0xefe5cc, BOARDS = color(0xc87a30).multiplyScalar(1.7), HONEY = 0xe0ac5a, FRAME = 0x4b2c20, SHEET = 0x4f5d69, TIMBER = 0x9a6238, CAP = 0x6a6c66, GUTTER = 0x6f7676, PIPE = 0xaab0b0, BACKING = 0x2e1c14;
 const GOLD = color(0xd2861c).multiplyScalar(1.45), SHUTTER = color(0xc88a20).multiplyScalar(1.45), FADED = color(0xb8866a).multiplyScalar(1.4), PALE = color(0xa27c5e).multiplyScalar(1.45), POST = color(0xa06c36).multiplyScalar(1.4), BEAM = color(0xba7426).multiplyScalar(1.45), FASCIA = color(0xd6a050).multiplyScalar(1.6);
 const kit = houseKit(plan), point = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const { south, north, east } = planSides(plan, { across: [W, E], along: [N, S] });
@@ -191,7 +191,7 @@ function roof(cut) {
     object(cut.swan, "timber", x, y, z, 0.26, 0.24, 0.17, YAW + (out < 0 ? Math.PI : 0), wood(FASCIA, k).multiplyScalar(0.7));
   }
   // Ribbed sheets with their joint across the slope and the staggered snow stops (photographs p44 and p45 of December 2026).
-  const sheets = { cap: 0x66726f, dark: 0x1d2224, stops: 2.05 }, long = ROOF.e - ROOF.w;
+  const sheets = { cap: 0x5e6c78, dark: 0x1d2224, stops: 2.05 }, long = ROOF.e - ROOF.w;
   steelSheets((d, u0, h) => point(ROOF.w + u0, RIDGE - d, slope(RIDGE - d) + h), () => RIDGE - ROOF.n, 0.1, long - 0.1, { ...sheets, turned: true });
   steelSheets((d, u0, h) => point(ROOF.w + u0, RIDGE + d, slope(RIDGE + d) + h), () => ROOF.s - RIDGE, 0.1, long - 0.1, sheets);
   plank("paint", point(ROOF.w + 0.05, 5.9, slope(5.9) + 0.012), point(ROOF.e - 0.05, 5.9, slope(5.9) + 0.012), 0.05, 0.012, sheets.cap);

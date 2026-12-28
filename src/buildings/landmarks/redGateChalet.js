@@ -18,7 +18,7 @@ import { sash } from "./crossedFarm.js";
 const W = 0.42, E = 6.24, N = 2.98, SILL = 76.0, PLATE = 78.15, HEAD = 78.35, RIDGE = 3.3, ROOF = { w: -0.62, e: 7.12, s: -0.46, n: 3.42 };
 const slope = (u) => 79.96 - 0.385 * Math.abs(u - RIDGE);
 const GOLD = color(0xc98c2e).multiplyScalar(1.42), SUNNY = color(0xd6963a).multiplyScalar(1.8), PALE = color(0xb89868).multiplyScalar(1.45), OLD = color(0x9c8464).multiplyScalar(1.4), OAK = color(0xb07a34).multiplyScalar(1.3);
-const RASPBERRY = color(0x8e3044).multiplyScalar(1.12), RED = 0x741522, CONCRETE = 0xb3b3ab, PLANTER = 0x5d656d, STONE = 0xb4ad9c, SLATES = 0x5e6467, ZINC = 0x7d8486, BACKING = 0x2c1c10;
+const RASPBERRY = color(0x8e3044).multiplyScalar(1.12), RED = color(0x86182a).multiplyScalar(1.45), CONCRETE = 0xb3b3ab, PLANTER = 0x5d656d, STONE = 0xb4ad9c, SLATES = 0x7c8386, ZINC = 0x7d8486, BACKING = 0x2c1c10;
 const f = planSides(cabinAt, { across: [W, E], along: [N, 0] }), south = f.south(0), north = f.north(N), east = f.east(E), west = f.west(W);
 const at = (u, v, y) => { const [x, z] = cabinAt(u, v); return [x, y, z]; };
 const opening = (a, b, y0, y1, depth = 0.13, more = {}) => ({ a, b, y0, y1, depth, reveal: OAK, ...more });

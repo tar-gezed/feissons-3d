@@ -31,7 +31,7 @@ export const lowRust = (x, z) => 54.497 - 0.2751 * x + 0.0141 * z;
 export const ROAD = -53.0, OLD_EAST = -96.25, SOUTH_WALL = -57.12, GARDEN = -91.97, EAST = 11.65;
 export const TOP = 6.72, RISE = { cream: 5.9, back: 7.15 };
 
-const SHEETS = { old: 0x737c82, cream: 0xc6d0d2, back: 0x8f9da6, white: 0x9fadac, pink: 0x7f9db6, green: 0xabb9b2, shed: 0x7f949f };
+const SHEETS = { old: 0x737c82, cream: 0xc6d0d2, back: 0x8f9da6, white: 0x9fadac, pink: 0x7f9db6, green: 0x7f9a96, shed: 0x7f949f };
 const ring = (...points) => points.map((p) => plan(...p));
 export const LINE = 21.95;
 /** Edge of the old roof over the road, square to the map. */
@@ -62,8 +62,8 @@ function slopes() {
   ], along, wood);
   roofing([[ring([4.95, 32.85], [11.2, 32.85], [11.0, 36.0], [4.95, 36.0]), on(shedRoof), "slate", SHEETS.shed]], ([x, , z]) => { const [u, t] = laneOf(x, z); return [u * 0.28, t * 0.3]; }, wood);
   roofing([[[plan(6.05, 16.35), [-91.5, -73], [-91.2, -68], plan(7.1, 12.0), plan(6.05, 12.1)], greenRoof, "slate", SHEETS.green]], onMap, wood);
-  roofing([[[plan(7.1, 12.0), [-91.2, -67.95], [-90.7, -61.6], [-97.4, -61.6]], rustRoof, "rustedZinc", 0xc9bfb4]], onMap, wood);
-  roofing([[[plan(7.17, 6.6), [-90.95, -61.6], [-90.95, -56.4], plan(7.17, 1.45)], lowRust, "rustedZinc", 0xbdb3a8]], onMap, wood);
+  roofing([[[plan(7.1, 12.0), [-91.2, -67.95], [-90.7, -61.6], [-97.4, -61.6]], rustRoof, "rustedZinc", 0x9a7468]], onMap, wood);
+  roofing([[[plan(7.17, 6.6), [-90.95, -61.6], [-90.95, -56.4], plan(7.17, 1.45)], lowRust, "rustedZinc", 0x9c8478]], onMap, wood);
 }
 
 /** Flat cap over a ridge. */

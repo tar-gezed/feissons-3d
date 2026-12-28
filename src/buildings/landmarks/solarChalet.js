@@ -21,8 +21,8 @@ import { vegetableRow } from "./kitchenGardens.js";
 /** Walls: yard, road, north side, terrace; shelter from `OPEN` to `SOUTH`, as deep as `BACK`; `EDGE`: edge of the terrace and of the balcony. */
 const W = 0.3, E = 9.05, N = 0.9, S = 11.4, OPEN = 7.6, SOUTH = 14.5, BACK = 5.2, EDGE = -0.85, UPPER = 55.36;
 const RIDGE = 6.22, ROOF = { w: -0.72, e: 10.2, n: -0.6, s: 13.3 }, YAW = Math.atan2(0.41469, 0.90996), SOFFIT = TERRACE - 0.26;
-const RENDER = 0xece1cb, STEEL = 0x535f5f, CAP = 0x6a6c66, GUTTER = 0x6f7676, PIPE = 0xaab0b0, BACKING = 0x2e1c14, CAST = 0xb9b1a1;
-const HONEY = color(0xca801c).multiplyScalar(1.4), AGED = color(0x9c6620).multiplyScalar(1.35), NORTH = color(0xc87a30).multiplyScalar(1.95), SHUTTER = color(0xaa6c1e).multiplyScalar(1.35), YELLOW = color(0xc08620).multiplyScalar(1.45);
+const RENDER = 0xf1e8d6, STEEL = 0x4f5d69, CAP = 0x6a6c66, GUTTER = 0x6f7676, PIPE = 0xaab0b0, BACKING = 0x2e1c14, CAST = 0xb9b1a1;
+const HONEY = color(0xca801c).multiplyScalar(1.4), AGED = color(0x9c6620).multiplyScalar(1.35), NORTH = color(0xc8722c).multiplyScalar(2.05), SHUTTER = color(0xaa6c1e).multiplyScalar(1.35), YELLOW = color(0xc08620).multiplyScalar(1.45);
 const GUARD = color(0x986434).multiplyScalar(1.5), POST = color(0x5e4030).multiplyScalar(1.3), RAIL = color(0x9a8468).multiplyScalar(1.25), BEAM = color(0xc2722a).multiplyScalar(1.6), GREY = color(0x8f887c).multiplyScalar(1.2);
 const kit = houseKit(plan), point = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const slope = (v) => 59.485 - 0.3795 * Math.abs(v - RIDGE), under = (_u, v) => slope(v) - 0.12;
@@ -200,7 +200,7 @@ function roof(cut) {
     if (k > 3 && out < 0) beam("timber", point(W - 0.05, line, y - 1.12), point(b + 0.02 * out, line, y - 0.1), 0.13, wood(BEAM, k + 2), false, 0.15);
   }
   // Ribbed sheets with their joint across the slope and the staggered snow stops (photographs p44 and p45 of December 2026).
-  const sheets = { cap: 0x66726f, dark: 0x1d2224, stops: 2.05 }, long = ROOF.e - ROOF.w;
+  const sheets = { cap: 0x5e6c78, dark: 0x1d2224, stops: 2.05 }, long = ROOF.e - ROOF.w;
   steelSheets((d, u0, h) => point(ROOF.w + u0, RIDGE - d, slope(RIDGE - d) + h), () => RIDGE - ROOF.n, 0.1, long - 0.1, { ...sheets, turned: true });
   steelSheets((d, u0, h) => point(ROOF.w + u0, RIDGE + d, slope(RIDGE + d) + h), () => ROOF.s - RIDGE, 0.1, long - 0.1, { ...sheets, stops: Infinity });
   plank("paint", point(ROOF.w + 0.05, 3.3, slope(3.3) + 0.012), point(ROOF.e - 0.05, 3.3, slope(3.3) + 0.012), 0.05, 0.012, sheets.cap);
