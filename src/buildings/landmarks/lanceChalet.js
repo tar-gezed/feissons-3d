@@ -1,9 +1,10 @@
 // Chalet above the bend of the D89B: brown boards on a stone ground floor, two long balconies whose boards are sawn with lances, garages of
 // upright boards, terrace on the valley side with its stone pillar and its stair. Roof from the IGN LiDAR; walls and openings from eight Street
-// View panoramas (October 2024) solved on it: rOtLvX, 9Eurrm and ddJnDV on the drive, NzDP1L and Kj05x7 on the valley side, 99ikw8, PEJ0tc, MZWWl0.
+// View panoramas (October 2024) and photograph 6 of Christmas 2026 solved on it: rOtLvX, 9Eurrm and ddJnDV on the drive, NzDP1L and Kj05x7 on the valley side, 99ikw8, PEJ0tc, MZWWl0.
 import * as T from "three";
-import { color, mix } from "../../core/utils.js";
+import { color, mix, noise } from "../../core/utils.js";
 import { FRONT, HOLD, LANDING, lanceChaletAt, STAIR_SIDE, TERRACE, YARD } from "../../world/lanceChalet.js";
+import { weathered } from "../boardFronts.js";
 import { climber, closedShutters, glazedShutters, openShutters } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
 import { beam, fixtureBox, object, openGlazing, paneWindow, sawnBoard, setDoor, setWindow } from "../primitives.js";
@@ -14,8 +15,9 @@ import { slab } from "./boardedValley.js";
 import { pipe, scalloped } from "./heartChalet.js";
 import { addMeadowShed } from "./meadowShed.js";
 
-const STONES = 0xa79f92, TILES = 0x656c71, GLASS = 0x5b666e, CONCRETE = 0x9c9d99;
-const BOARDS = 0xa06a4a, WOOD = 0xb87c52, SHUTTERS = 0x9c6244, GUARD = 0x82604a, SILL = 0x8d8175, GARAGE = 0x8a5f4c, STEEL = 0x45423e, BEAMS = 0x8a5a42, RAIL = 0x7d5c48;
+const STONES = 0xc6bda6, TILES = 0x656c71, GLASS = 0x5b666e, CONCRETE = 0x9c9d99;
+const WOOD = 0xc88a50, SHUTTERS = 0xb48440, GUARD = 0x9c7052, SILL = 0xa89c88, GARAGE = 0xb4885c, STEEL = 0x45423e, BEAMS = 0x9a6a40, RAIL = 0x7d5c48;
+const GOLD = color(0xb87a22).multiplyScalar(1.3), BROWN = color(0xa06c30).multiplyScalar(1.4), RUST = color(0xa05c28).multiplyScalar(1.4), DARK = color(0x6e4e30).multiplyScalar(1.4), SHADED = color(0xa06c30).multiplyScalar(1.9);
 /** North, south and back walls, ridge; floors and top of the stone. */
 const NORTH = 1.12, SOUTH = 12.07, BACK = 0.66, RIDGE = 4.94, BASE = 35.32, FLOOR = 35.52, UPPER = 38.38;
 const EDGE = 10.95, LOFT = 10.5;
@@ -34,8 +36,8 @@ function guard(e, a, b, floor, d, bays) {
   for (let k = 0; k < n; k++) { const [x, y, z] = e.at(a + pitch * (k + 0.5), floor + 0.48, d); object(lance, "timber", x, y, z, pitch - 0.002, 0.8, 0.024, yaw, wood(GUARD, k)); }
   for (const h of [0.17, 0.81]) fixtureBox(e, "timber", (a + b) / 2, floor + h, d - 0.04, run, 0.07, 0.05, GUARD);
   fixtureBox(e, "timber", (a + b) / 2, floor + 0.915, d - 0.01, run + 0.08, 0.05, 0.13, SILL);
-  for (let k = 0; k <= bays; k++) fixtureBox(e, "timber", mix(a + 0.03, b - 0.03, k / bays), floor + 0.36, d - 0.085, 0.08, 1.04, 0.07, BEAMS);
-  fixtureBox(e, "timber", (a + b) / 2, floor - 0.08, d + 0.01, run + 0.06, 0.2, 0.05, SILL);
+  for (let k = 0; k <= bays; k++) fixtureBox(e, "timber", mix(a + 0.03, b - 0.03, k / bays), floor + 0.36, d + 0.047, 0.075, 1.06, 0.07, 0x5e4838);
+  fixtureBox(e, "timber", (a + b) / 2, floor - 0.08, d - 0.012, run + 0.06, 0.2, 0.05, SILL);
 }
 
 function balcony(f, a, b, edge, floor, bays) {
@@ -52,7 +54,10 @@ function glazed(e, a, b, low, high, { door = false, columns = 2 } = {}) {
 }
 function shuttered(e, a, b, low, high, options = {}) {
   glazed(e, a, b, low, high, options);
-  glazedShutters(e, (a + b) / 2, (low + high) / 2, b - a - 0.14, high - low - 0.14, SHUTTERS);
+  glazedShutters(e, (a + b) / 2, (low + high) / 2, b - a - 0.14, high - low - 0.14, SHUTTERS, { off: 0.05 });
+  // Slanting brace of each leaf, up towards the window.
+  const leaf = (b - a) / 2;
+  for (const s of [-1, 1]) { const near = (s < 0 ? a : b) + s * 0.07, far = near + s * (leaf - 0.1); beam("timber", e.at(far, low + 0.28, 0.137), e.at(near, high - 0.28, 0.137), 0.09, wood(SHUTTERS, s + 3), false, 0.022); }
 }
 
 /** Twin tilting doors of narrow upright boards, each in its dark steel frame under a cast lintel. */
@@ -70,19 +75,24 @@ function garage(e, a, b) {
 }
 
 function walls() {
-  const skin = all([BASE, "masonry", STONES], [99, "timber", BOARDS]), u = (x) => x - NORTH, v = (s) => s - BACK;
+  const skin = all([BASE, "masonry", STONES], [99, "timber", 0x5a3c22]), u = (x) => x - NORTH, v = (s) => s - BACK;
   const f = kit.wall([NORTH, FRONT], [SOUTH, FRONT], -1, under, skin, { foot: YARD - 0.3, ridge: RIDGE });
   const n = kit.wall([NORTH, BACK], [NORTH, FRONT], -1, under, skin, { foot: YARD - 0.3 });
   const s = kit.wall([SOUTH, BACK], [SOUTH, FRONT], 1, under, skin, { foot: YARD - 0.3 });
   const b = kit.wall([NORTH, BACK], [SOUTH, BACK], 1, under, skin, { foot: 34.6, ridge: RIDGE });
+  boarding(f, n, s, b);
   // Beams between the storeys, posts of the corners.
   for (const [from, to] of [[NORTH, 2.4], [7.25, SOUTH]]) fixtureBox(f, "timber", u((from + to) / 2), 38.2, 0.04, to - from, 0.2, 0.08, BEAMS);
   fixtureBox(n, "timber", n.len / 2, 38.2, 0.04, n.len, 0.2, 0.08, BEAMS);
   fixtureBox(b, "timber", u(5.6), 38.2, 0.04, 8.9, 0.2, 0.08, BEAMS);
 
   for (const [from, to] of [[2.76, 3.84], [5.82, 6.86]]) shuttered(f, u(from), u(to), FLOOR + 0.02, 37.6, { door: true });
-  for (const [from, to] of [[3.38, 4.26], [5.52, 6.4]]) glazed(f, u(from), u(to), UPPER + 0.02, 40.32, { door: true });
-  glazed(f, u(8.52), u(10.85), FLOOR + 0.02, 37.6, { door: true });
+  for (const [from, to] of [[3.38, 4.26], [5.52, 6.4]]) shuttered(f, u(from), u(to), UPPER + 0.02, 40.32, { door: true });
+  // Wide window under its beam: boards of another red above it, up to the slanting batten that follows the roof, and a brace on its right.
+  glazed(f, u(8.44), u(10.98), FLOOR + 0.02, 37.72, { door: true });
+  fixtureBox(f, "timber", u(9.71), 36.6, 0.02, 0.13, 2.1, 0.06, WOOD);
+  fixtureBox(f, "timber", u(9.95), 37.87, 0.07, 3.16, 0.17, 0.07, DARK);
+  beam("timber", f.at(u(11.12), 37.7, 0.075), f.at(u(11.98), 36.5, 0.075), 0.14, BEAMS, false, 0.035);
   for (const [from, to] of GARAGES) garage(f, u(from), u(to));
   // Window and glazed door of the ground floor, side by side in one frame.
   glazed(f, u(6.08), u(6.9), 34, 34.92, { columns: 1 });
@@ -107,6 +117,17 @@ function walls() {
 
   for (const [from, to, low, high] of [[2.6, 3.7, 36.4, 37.55], [8.2, 9.3, 36.4, 37.55], [3.4, 4.35, 38.95, 40], [5.7, 6.65, 38.95, 40]]) shuttered(b, u(from), u(to), low, high);
   return f;
+}
+
+/** Upright boards of the four sides, no two alike, over their dark lining. */
+function boarding(f, n, s, b) {
+  const side = (e, from) => ({ point: (t, y, d) => e.at(t - from, y, d) }), top = (t) => under(t) - 0.02;
+  const tint = (seed, tones) => (k, t) => { const own = tones(t).clone().lerp(DARK, 0.75 * noise(k * 6.1 + seed) ** 2).multiplyScalar(0.8 + 0.34 * noise(k * 3.3 + seed)); return { shade: () => own }; };
+  const hole = ([a, b], y0, y1) => ({ a, b, y0, y1 }), options = { pitch: 0.19, lap: 0.014, ragged: 0.03 };
+  weathered(side(f, NORTH), NORTH, SOUTH, BASE, top, tint(1, (t) => (t < 8.4 ? GOLD : t < 11.1 ? RUST : BROWN)), { ...options, holes: [...[[2.76, 3.84], [5.82, 6.86]].map((h) => hole(h, FLOOR, 37.6)), ...[[3.38, 4.26], [5.52, 6.4]].map((h) => hole(h, UPPER, 40.32)), hole([8.44, 10.98], FLOOR, 37.72)] });
+  weathered(side(n, BACK), BACK, FRONT, BASE, () => under(NORTH) - 0.02, tint(2, () => SHADED), { ...options, holes: [[6.85, 7.9], [3.1, 4.15]].map((h) => hole(h, 36.45, 37.6)) });
+  weathered(side(s, BACK), BACK, FRONT, BASE, () => under(SOUTH) - 0.02, tint(3, () => BROWN), { ...options, holes: [hole([4.15, 5.05], TERRACE, 37.46), hole([2.3, 3.7], 36.5, 37.74)] });
+  weathered(side(b, NORTH), NORTH, SOUTH, BASE, top, tint(4, () => SHADED), { ...options, holes: [[2.6, 3.7, 36.4, 37.55], [8.2, 9.3, 36.4, 37.55], [3.4, 4.35, 38.95, 40], [5.7, 6.65, 38.95, 40]].map(([p, q, y0, y1]) => hole([p, q], y0, y1)) });
 }
 
 /** Stone pillar under the eave, wall of the terrace, stair in two flights with its rails. */
@@ -136,16 +157,19 @@ function terrace() {
 function roofs() {
   const plan = (...points) => points.map((p) => lanceChaletAt(...p)), across = (x, z) => 0.40674 * (x - 154.9) + 0.91355 * (z - 199.9), on = (g) => (x, z) => g(across(x, z)), [W, E, N, S] = [-0.08, 13.28, -0.1, 11.06];
   roofing([[plan([W, N], [RIDGE, N], [RIDGE, S], [W, S]), on(north), "tiles", TILES], [plan([RIDGE, N], [E, N], [E, S], [RIDGE, S]), on(south), "tiles", TILES]],
-    ([x, , z]) => [(0.40674 * (z - 199.9) - 0.91355 * (x - 154.9)) / 1.6, across(x, z) / 1.6], { fascia: 0x6b7176, timber: 0x98664a });
+    ([x, , z]) => [(0.40674 * (z - 199.9) - 0.91355 * (x - 154.9)) / 1.6, across(x, z) / 1.6], { fascia: 0xa8978e, timber: color(0xa8602c).multiplyScalar(1.3) });
   snowStops((v, u, y) => point(u, v, y), (u) => roof(u), RIDGE, [0.2, 10.8], [0.9, 2, 9.2, 10.6, 12]);
   roofStack(lanceChaletAt(8.1, 1.75), 40.1, 41.75, 0.8, Math.atan2(-0.91355, 0.40674), 0x96918a);
   roofWindow(lanceChaletAt, 11, 5, (u) => roof(u), 1.05, 1.15);
-  // Purlins and their braces under both verges; the one of the terrace rests on the pillar.
+  // Verges: metal fascia the colour of clay under the last tiles, turned down over them.
+  for (const v of [S + 0.02, N - 0.02]) for (const [a, b] of [[W, RIDGE], [RIDGE, E]]) {
+    for (const [h, tall, d, shade] of [[-0.13, 0.24, 0, 0x857872], [0.02, 0.1, 0.02, TILES]]) { const w = v + Math.sign(v) * d; beam("paint", point(a, w, roof(a) + h), point(b, w, roof(b) + h), 0.03, shade, false, tall); }
+  }
+  // Purlins under both verges; the one of the terrace rests on the pillar.
   for (const u of [0.55, NORTH + 0.1, 3, RIDGE, 7.3, 9.7, SOUTH - 0.1]) {
     const y = roof(u) - 0.3;
     beam("timber", point(u, FRONT - 0.1, y), point(u, 10.92, y), 0.17, BEAMS, false, 0.23);
     beam("timber", point(u, BACK + 0.1, y), point(u, 0.04, y), 0.17, BEAMS, false, 0.23);
-    if (u > NORTH) beam("timber", point(u, FRONT + 0.02, y - 0.72), point(u, FRONT + 0.78, y - 0.1), 0.12, BEAMS, false, 0.14);
   }
   beam("timber", point(12.92, 0.04, roof(12.92) - 0.22), point(12.92, 10.92, roof(12.92) - 0.22), 0.16, 0xb97a4e, false, 0.2);
   pipe(point(-0.14, 0.3, 39.7), point(0, 0.45, 39.5), point(NORTH - 0.08, BACK + 0.12, 38.9), point(NORTH - 0.08, BACK + 0.12, 34.7));
@@ -154,8 +178,8 @@ function roofs() {
 
 export function addLanceChalet() {
   const f = walls();
-  balcony(f, 1.82, 12.48, EDGE, FLOOR, 5);
-  balcony(f, 2.4, 7.25, LOFT, UPPER, 2);
+  balcony(f, 1.52, 12.12, EDGE, FLOOR, 7);
+  balcony(f, 2.42, 7.32, LOFT, UPPER, 3);
   terrace();
   roofs();
   addMeadowShed();
