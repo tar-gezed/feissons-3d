@@ -219,6 +219,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216586915"){landmarks.addTrunkFountainHouse();continue;}
     if(fid==="BATIMENT0000000216586917")continue; // 21, back of the same house
     if(fid==="BATIMENT0000000012689462")continue; // shed 110, pulled down with the cellar before it
+    if(fid==="BATIMENT0000000216583832"){landmarks.addBusBarn();continue;} // 117
     if(fid==="BATIMENT0000000216583854")continue; // 119, balcony of the same farm
     if(fid==="BATIMENT0000000334738873"){landmarks.addLowerVillardChalet(resolved);continue;}
     if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.josephBarn.id||civicParts.has(fid)||coveredBasins.has(fid))continue;

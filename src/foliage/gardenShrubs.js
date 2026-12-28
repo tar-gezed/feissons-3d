@@ -213,6 +213,8 @@ const RECOGNIZED = [
   [-41.4, -1.4, -1, 0, 0], // great lilac in front of 149, no tree: see SHRUBS
   [-36.75, -55.75, -1, 0, 0], // on the gravel in front of the block shed, Route du Couvent
   [-122.2, 235.2, 1, 0.66, 0.85, 5.2], // plum thicket beside the yard of the barn 160
+  [-136.6, 245.4, -1, 0, 0], // the thujas of the barn 117: see GARDEN_TREES
+  [-147.2, 231.8, 10, 0.62, 0.9], [-145.2, 234.2, 10, 0.6, 0.95], [-146.2, 233.2, 10, 0.66, 0.9], [-145.2, 228.2, -1, 0, 0], [-144.2, 227.8, -1, 0, 0], [-143.2, 227.2, -1, 0, 0], // young ashes below the street (iW2WS_80)
   [-143.4, 230.6, -1, 0, 0], // a tall laurel, no tree: see SHRUBS
   [-71.9, 298.7, 9, 0.5, 1, 6.5], [-68.6, 293.4, 1, 0.3, 0.75, 4.6], [-74.6, 295.4, 1, 0.42, 0.8, 5.5], [-73.2, 298.6, -1, 0, 0], // terrace of farm 42: golden cherry and two greener trees (rkezi0, PCRS)
   [-63.4, 304.6, 6, 0.62, 0.55, 5.6], [-70.6, 300.6, -1, 0, 0], // apple tree above the reed fence of 41; the cherry stood in the roof of the shelter: see GARDEN_TREES
@@ -227,6 +229,7 @@ const RECOGNIZED = [
   [273.4, 13.4, 3, 0.75, 0.5], // ash by the workshop of 119
   [238.8, 63.8, -1, 0, 0], [272.8, 59.2, 0, 0.35, 0.6], // not a tree but a lamp on the church bank; fir of the cemetery
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
+  [117.3, 181.8, -1], [117.2, 167.2, -1], [118.2, 178.2, -1], // the firewood along the farm track, taken for bushes by the survey
   [217.4, 28.6, 0, 0.33, 0.62], [212, 29.2, -1], [225.75, 33.75, -1], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
   [144.8, 171.8, -1, 0, 0], [145.8, 170.8, -1, 0, 0], [137.8, 164.2, -1, 0, 0], [137.8, 166.2, -1, 0, 0], // lawn of 135
   [143, 203.4, -1, 0, 0], [156.6, 230.6, 7, 0.42, 0.75, 9], [163.4, 231.4, 7, 0.5, 0.95, 7.5], [171.4, 222.6, 0, 0.4, 0.75, 6], [184.6, 228.6, -1, 0, 0],
@@ -270,6 +273,8 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-145.2, 228.2, 4.4, 2.8, 0.45, 0.95, 10], [-143.4, 227.2, 3.9, 2.6, 0.5, 0.9, 10], [-135.1, 243.7, 8.4, 4.4, 0.82, 1.6, 0], [-132.8, 245.3, 7.6, 4.2, 0.86, 1.5, 0], [-137.2, 246.6, 9, 4.4, 0.8, 1.6, 0], [-131.2, 243.2, 4.4, 3.4, 0.84, 1.6, 0], [-134.3, 247.4, 10.5, 5.2, 0.55, 1, 10], // great thujas grown together below barn 117, an ash above them (L4sGqdo5)
+  [167.4, 231.6, 13.5, 6.4, 0.5, 1, 2], [171.8, 259.6, 6.4, 3.4, 0.5, 0.9, 3], [174.2, 262.4, 5.4, 2.8, 0.45, 0.85, 3], // larch beside the great pine of the bend
   [-163.8, -68.5, 11, 4.4, 0.05, 1.1, 0], [-152.2, -71.1, 9, 6.8, 0.35, 0.95, 9], // blue spruce before the deck chalet, golden cherry of its drive (0NAm4D, CdxSmu)
   [-48.7, -98.4, 8.3, 2.3, 0.5, 0.8, 0], [68.7, -68.3, 7.7, 3.7, 0.55, 0.5, 7], [64.6, -66.2, 6.6, 3.2, 0.6, 0.5, 7], // pines between house 54 and the larch chalet (December 2026)
   // Red gate: spruce of the bed on the road, blue spruce and a slimmer one by the drive, bare shrub at the rail fence.
@@ -317,6 +322,8 @@ export const GARDEN_TREES = [
   [-44.8, -43, 8.2, 6, 0.5, 0.45], [-38.6, -38.6, 6.4, 5.2, 0.4, 0.4], [-43.4, -38.4, 7.4, 6, 0.56, 0.5],
   [-74.4, 308.8, 5.2, 3, 0.2, 0.5, 0], [-73.2, 298.6, 5.6, 5.4, 0.85, 0.7], // cypress and maple in the upper garden of 41
   [17.2, 173.6, 6, 5, 0.45, 0.5, 3], [22.5, 179.5, 8.5, 7.5, 0.5, 0.5], [27.5, 181.5, 8, 7, 0.56, 0.5], // thicket under the bend of the D89B
+  // Fruit trees before the west wall of 84, on the photograph of Christmas 2026.
+  [66.5, 211.6, 5, 4.4, 0.2, 0.3, 6], [64.3, 212.7, 3.6, 3.4, 0.2, 0.35, 6], [64.5, 204.8, 2.8, 2.6, 0.2, 0.3, 6],
   // Behind the tunnel and the log store below 84: thuja, two apple trees in yellow leaf.
   [69.7, 208, 9.6, 3.2, 0.12, 0.3, 0], [72.7, 207.6, 5, 4.6, 0.6, 0.75], [76.3, 212.3, 5.4, 5.4, 0.68, 0.85],
   [-56.4, 206.3, 4.4, 5, 0.6, 0.3, 5], [-46.5, 199.1, 4.6, 5.6, 0.55, 0.4, 5], // cherry trees below the Maison du Villard
@@ -324,8 +331,6 @@ export const GARDEN_TREES = [
   [46.7, 63.2, 2.9, 3.4, 0.86, 0.25], [52.7, 58.4, 3.5, 3, 0.66, 0.9], [36.2, 48.2, 4.2, 3.4, 0.62, 0.85], [35.3, 51, 2.8, 2.8, 0.95, 0.1],
   // Bank below 88 (88:0, 88:1): hazel at the corner, two sumacs, a rowan and an old bare plum tree.
   [134, 205.8, 4.2, 3.8, 0.42, 0.6], [144.1, 216.4, 3.1, 2.8, 0.99, 0], [147.6, 220, 3.4, 2.8, 0.99, 0], [150.5, 219.1, 5.2, 4.2, 0.6, 0.5, 3],
-  // Fruit trees before the west wall of 84, on the photograph of Christmas 2026.
-  [66.5, 211.6, 5, 4.4, 0.2, 0.3, 6], [64.3, 212.7, 3.6, 3.4, 0.2, 0.35, 6], [64.5, 204.8, 2.8, 2.6, 0.2, 0.3, 6],
   // Behind the log shed 155: walnut over the second pile, plum trees, young spruce.
   [139.4, 180.8, 8.6, 8.8, 0.74, 0.75], [143.6, 184.2, 6, 5, 0.5, 0.35], [147.5, 187.6, 9, 4.2, 0.1, 0.4, 0],
   [-102.7, 219.6, 5.2, 4.6, 0.72, 0.4], [-105.9, 213.4, 4.6, 4.2, 0.6, 0.45], [-109.9, 215.2, 6.2, 5.2, 0.18, 0.3], // orchard above the garden of 57

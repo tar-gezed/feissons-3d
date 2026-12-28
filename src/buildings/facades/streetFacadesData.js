@@ -80,6 +80,4 @@ export const streetFacades = {
     roof:0x465156,roofType:"zinc",masonry:false,plainRoof:true},
   BATIMENT0000000216583933:{number:44, wall:0xad9b85, stone:0xa69b85, wood:0x8c7058,
     masonry:()=>true, split:-16.09, plainRoof:true},
-  BATIMENT0000000216583832:{number:117, wall:0xa29d8d, stone:0xa3a18e, wood:0x8c7864, roof:0x869491,
-    masonry:()=>true, split:e=>e.normal[0]>.48&&e.normal[1]<-.45?-15.35:-15.58, roofType:"zinc", plainRoof:true},
 };

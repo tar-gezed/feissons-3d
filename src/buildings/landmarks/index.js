@@ -133,6 +133,7 @@ export { addBlockGarage } from "./blockGarage.js";
 export { addToolShed } from "./toolShed.js";
 export { addDrivewayHouse } from "./drivewayHouse.js";
 export { addSolarFarm } from "./solarFarm.js";
+export { addBusBarn } from "./busBarn.js";
 export { addLongShed } from "./longShed.js";
 export { addLaneHut } from "./laneHut.js";
 export { addBankFence, addHayBarn, addHayWing, addYardWicket } from "./hayBarn.js";

@@ -87,6 +87,7 @@ import { fountainEdits } from "./fountainCorner.js";
 import { virageBasinEdits, virageBasinPatches } from "./virageBasin.js";
 import { roadFountainEdits } from "./roadFountain.js";
 import { logShedEdits } from "./logShedYard.js";
+import { busBarnEdits, busBarnPatches } from "./busBarn.js";
 import { solarFarmEdits } from "./solarFarm.js";
 import { rockWallEdits } from "./rockWall.js";
 import { SALETTE_GRID, saletteEdits } from "./salette.js";
@@ -382,7 +383,7 @@ export const terrainEdits = [
   ...saletteEdits,
   ...rockWallEdits,
   ...carParkEdits,
-  ...logShedEdits, ...solarFarmEdits,
+  ...logShedEdits, ...solarFarmEdits, ...busBarnEdits,
   ...fountainEdits,
   ...virageBasinEdits,
   ...basinHouseEdits,
@@ -535,6 +536,7 @@ export function addDerivedTerrainPatches(geo) {
 
 /** Finer grids where walls hold steps that the 50 cm survey cannot follow: box on its 50 cm lines, cell. */
 export const finePatches = [
+  ...busBarnPatches,
   ...verandaHousePatches,
   ...yellowLanePatches,
   ...blockGaragePatches,

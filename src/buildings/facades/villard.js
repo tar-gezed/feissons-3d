@@ -19,7 +19,7 @@ import { addTrackLogs } from "../landmarks/trackLogs.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, createFacadeHelpers } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 28, 41, 111, 117, 130, 155, 159]);
+const HANDLED = new Set([1, 3, 11, 28, 41, 111, 130, 155, 159]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -154,26 +154,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     }
     chimney(-67.3,238.9,.32,0xa8a394);
     chimney(-67.7,242.7,.31,0xa09887);
-    break;
-  }
-  case 117: {
-    const { edges } = _site;
-    const { eaves } = _h;
-    const front=segment([-136.77,240.56],[-140.52,236.50],-1),w=front.len;
-    const sill=-14.95,head=-11.72,first=.60,last=w-.39,doorWidth=last-first;
-    const shades=[0x7c7769,0x958a77,0x897866,0xa29881,0x756a58,0x9c8268,0x898375];
-    for(let j=0;j<28;j++){
-      const u=first+(j+.5)*doorWidth/28,depth=.087+(j%3)*.009;
-      fixtureBox(front,"timber",u,(sill+head)/2,depth,doorWidth/28-.012,head-sill,.105,shades[j%shades.length]);
-      facadePanel(front,"timber",u-.073,u+.073,sill,sill,sill+.81,sill+.64,color(0x9d9a85),depth+.056);
-    }
-    fixtureBox(front,"timber",(first+last)/2,sill+.035,.114,doorWidth+.10,.10,.17,0x827667);
-    fixtureBox(front,"timber",w*.50,head+.11,.105,w-.13,.21,.24,0x9c8770);
-    fixtureBox(front,"iron",(first+last)/2,head-.105,.178,doorWidth+.06,.044,.048,0x686964);
-    fixtureBox(front,"iron",(first+last)/2,sill+.54,.183,.073,1.08,.055,0xb0ad99);
-    for(const u of [first,last])fixtureBox(front,"timber",u,sill+1.59,.127,.12,3.18,.15,0x716453);
-    const roofAt=(x,z)=>Math.min(-9.743-.4011*(x+140)-.4217*(z-240),-8.9099+.4*(x+140)+.4142*(z-240));
-    eaves(edges.filter(e=>e.len>1.45),roofAt,.43);
     break;
   }
   case 111: {
