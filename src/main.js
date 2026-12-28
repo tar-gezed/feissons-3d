@@ -451,7 +451,6 @@ async function init() {
       () => landmarks.addFixtures(sites, buildingCtx),
       () => landmarks.addSurveyHouse(buildingCtx),
       () => landmarks.addJosephBarn(buildingCtx),
-      () => landmarks.addFarmAboveVillard(buildingCtx),
     ]) {
       await slice();
       step();

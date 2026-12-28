@@ -87,6 +87,7 @@ import { fountainEdits } from "./fountainCorner.js";
 import { virageBasinEdits, virageBasinPatches } from "./virageBasin.js";
 import { roadFountainEdits } from "./roadFountain.js";
 import { logShedEdits } from "./logShedYard.js";
+import { solarFarmEdits } from "./solarFarm.js";
 import { rockWallEdits } from "./rockWall.js";
 import { SALETTE_GRID, saletteEdits } from "./salette.js";
 
@@ -381,7 +382,7 @@ export const terrainEdits = [
   ...saletteEdits,
   ...rockWallEdits,
   ...carParkEdits,
-  ...logShedEdits,
+  ...logShedEdits, ...solarFarmEdits,
   ...fountainEdits,
   ...virageBasinEdits,
   ...basinHouseEdits,
@@ -459,7 +460,6 @@ export const terrainEdits = [
   },
   // Foot of the west wall of chalet 4, down the lane.
   { width: 1.5, feather: 0.4, points: [[-59.2, 48.9, 48.4], [-58.95, 50.4, 48.35], [-58.7, 52, 48.05]] },
-  { width: 5.0, feather: 1.0, points: [[-138.42, 238.43, -14.98], [-137.5, 237.58, -14.76], [-135.68, 235.88, -14.36]] },
   ...villardYardEdits,
   ...virageYardEdits, ...peachChaletEdits, ...boulderYardEdits, ...tulipChaletEdits,
   ...villageHallEdits,

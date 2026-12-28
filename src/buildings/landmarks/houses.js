@@ -1,5 +1,5 @@
 import * as T from "three";
-import { color, mix, noise, vector } from "../../core/utils.js";
+import { color, mix, vector } from "../../core/utils.js";
 import {
   beam,
   bottomTri,
@@ -13,97 +13,7 @@ import {
   topTri,
   windowFrame,
 } from "../primitives.js";
-import { emitOrientedStep, planesHeightAt } from "../roofs.js";
-import { bindBuildings, getBuildingContext } from "../context.js";
-
-export function addFarmAboveVillard(ctx = null) {
-  const { geo, batches, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
-  const {planes,walls,steps}=geo.farm101;
-  const toWorld=([x,z,y])=>[x,y,z];
-  const uv=([x,y,z])=>[(x*.5522+z*.8337)*.27,(-x*.8337+z*.5522)*.31+y*.08];
-  // Savoie PCRS 5 cm: mid blue-grey steel sheet on every plane (the darker planes read navy).
-  const roofColors=[0x8a9ba6,0x9aa9b2,0x8e9fa9,0x9aa9b2,0x92a3ad,0x95a5af,0x90a0aa];
-  const measuredSlopes=[
-    [-.0019,-.3098,47.0816],[-.0019,-.3031,44.1685],
-    [-.0013,-.2943,46.1162],[-.0003,-.2871,39.9351]
-  ];
-  const rows=[
-    [0,-20.87,11.88,-8.05,-3.88,20],[0,15.82,39.10,-8.05,-3.88,14],
-    [1,-46.95,-17.75,.48,4.53,18],[1,-47.02,-17.75,7.06,11.16,18],
-    [2,-10.25,13.73,3.27,7.62,15],[2,-10.25,13.73,11.49,15.77,15],
-    [2,16.08,34.89,.44,3.28,12],[3,17.31,35.71,7.57,11.54,12]
-  ];
-  // The orthophoto resolves discrete dark strips across the south-facing sheets.
-  // Their construction is unclear from above, so reproduce the visible footprints.
-  for(const [plane,u0,u1,v0,v1,count] of rows){
-    const [a,b,c]=measuredSlopes[plane];
-    const at=(u,v,lift)=>[255.4+.5522*u-.8337*v,a*u+b*v+c+lift,344.5+.8337*u+.5522*v];
-    const patch=(ua,ub,va,vb,lift,shade)=>{
-      const p=at(ua,va,lift),q=at(ub,va,lift),r=at(ub,vb,lift),s=at(ua,vb,lift);
-      topTri(batches.paint,p,q,r,shade,[[0,0],[1,0],[1,1]]);
-      topTri(batches.paint,p,r,s,shade,[[0,0],[1,1],[0,1]]);
-    };
-    const width=(u1-u0)/count;
-    for(let j=0;j<count;j++){
-      const lo=u0+width*j+.12,hi=u0+width*(j+1)-.10;
-      patch(lo,hi,v0,v1,.069,color(0x8e959b));
-      patch(lo+.045,hi-.045,v0+.052,v1-.052,.082,color(0x414c5a).multiplyScalar(.90+.17*noise(j*3.2+v0)));
-    }
-  }
-  const drop=([x,y,z])=>[x,y-.06,z];
-  const roofEdges=new Map();
-  const edgeKey=(p,q)=>{const ka=p.map(v=>v.toFixed(3)).join(","),kb=q.map(v=>v.toFixed(3)).join(",");return ka<kb?`${ka}|${kb}`:`${kb}|${ka}`;};
-  for(const [j,vertices] of planes.entries()){
-    const shade=color(roofColors[j]);
-    const underShade=shade.clone().multiplyScalar(.8);
-    for(let i=0;i<vertices.length;i+=9){
-      const a=toWorld(vertices.slice(i,i+3)),b=toWorld(vertices.slice(i+3,i+6)),c=toWorld(vertices.slice(i+6,i+9));
-      topTri(batches.zinc,a,b,c,shade,[uv(a),uv(b),uv(c)]);
-      bottomTri(batches.zinc,drop(a),drop(b),drop(c),underShade,[uv(a),uv(b),uv(c)]);
-      for(const [p,q] of [[a,b],[b,c],[c,a]]){
-        const k=edgeKey(p,q);
-        if(roofEdges.has(k))roofEdges.delete(k);
-        else roofEdges.set(k,[p,q,shade]);
-      }
-    }
-  }
-  for(const [a,b,shade] of roofEdges.values()){
-    const c=drop(b),d=drop(a);
-    const dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
-    let flip=false,skip=false;
-    if(len>1e-6){
-      const nx=dz/len,nz=-dx/len,mx=(a[0]+b[0])*.5,mz=(a[2]+b[2])*.5;
-      for(const dist of [.08,.25,.55]){
-        const hP=planesHeightAt(planes,mx+nx*dist,mz+nz*dist),hM=planesHeightAt(planes,mx-nx*dist,mz-nz*dist);
-        if((hP!==null)!==(hM!==null)){flip=hP!==null;break;}
-        if(hP!==null&&hM!==null){if(Math.abs(hP-hM)>.08){flip=hP>hM;break;}if(dist===.08)skip=true;}
-      }
-    }
-    if(!skip)batches.zinc.quad(...(flip?[b,a,d,c]:[a,b,c,d]),shade);
-  }
-  const stepHeightAt=(x,z)=>planesHeightAt(planes,x,z);
-  for(const vertices of steps){
-    emitOrientedStep(batches.zinc,vertices.map(toWorld),color(0x81868c),stepHeightAt);
-  }
-  for(const [a,b,j] of walls){
-    let e=segment(a,b,1);
-    if(e.len<.04)continue;
-    const mx=(a[0]+b[0])*.5,mz=(a[1]+b[1])*.5;
-    let flip=false;
-    for(const dist of [.9,1.8,.35]){
-      const hP=planesHeightAt(planes,mx+e.normal[0]*dist,mz+e.normal[1]*dist);
-      const hM=planesHeightAt(planes,mx-e.normal[0]*dist,mz-e.normal[1]*dist);
-      if((hP!==null)!==(hM!==null)){flip=hP!==null;break;}
-      if(hP!==null&&hM!==null&&Math.abs(hP-hM)>.08){flip=hP>hM;break;}
-    }
-    if(flip)e=segment(a,b,-1);
-    const ya=Math.min(a[2]-.18,ground(a[0],a[1])-.25),yb=Math.min(b[2]-.18,ground(b[0],b[1])-.25);
-    const topA=a[2],topB=b[2],skirtA=Math.min(topA,ya+1.14),skirtB=Math.min(topB,yb+1.14);
-    facadePanel(e,"stone",0,e.len,ya,yb,skirtA,skirtB,color(0xb3afa2));
-    facadePanel(e,"zinc",0,e.len,skirtA,skirtB,topA,topB,color(j<2?0xa8aaa3:0xa9a69e));
-    beam("zinc",e.at(0,topA-.09,.13),e.at(e.len,topB-.09,.13),.10,0x92999a);
-  }
-}
+import { getBuildingContext } from "../context.js";
 
 export function addVillardTrackShelter(ctx = null) {
   const { batches, ground } = getBuildingContext(ctx);

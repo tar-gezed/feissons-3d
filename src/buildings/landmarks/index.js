@@ -31,7 +31,6 @@ export {
 } from "./roadside.js";
 export { addSharedStonePorch, addStoneGable46 } from "./sharedPorch.js";
 export {
-  addFarmAboveVillard,
   addVillardTrackShelter,
   addLowerVillardChalet,
 } from "./houses.js";
@@ -133,6 +132,7 @@ export { addShelterGarage } from "./shelterGarage.js";
 export { addBlockGarage } from "./blockGarage.js";
 export { addToolShed } from "./toolShed.js";
 export { addDrivewayHouse } from "./drivewayHouse.js";
+export { addSolarFarm } from "./solarFarm.js";
 export { addLongShed } from "./longShed.js";
 export { addLaneHut } from "./laneHut.js";
 export { addBankFence, addHayBarn, addHayWing, addYardWicket } from "./hayBarn.js";

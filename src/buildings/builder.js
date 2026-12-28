@@ -53,7 +53,7 @@ const drawnApart = { 5: [5], 17: [5, 6, 7, 8, 13, 14], 47: [0, 1, 2, 3], 73: [0,
 
 /** Footprints of the cadastre that hold no building of their own: nothing on the photographs, or 161, a piece of 1. */
 const unbuiltFootprints = (geo) =>
-  new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930", "BATIMENT0000000216583838"]);
+  new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930", "BATIMENT0000000216583838", "BATIMENT0000000012689436"]);
 
 /** The woods were read on boards in the shade: the timber texture halves them, the panoramas show them this much lighter. */
 const WOOD_LIGHT = 1.4;
@@ -144,6 +144,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000002331805702"){landmarks.addHeartChalet();continue;}
     if(fid==="BATIMENT0000002331805688"){landmarks.addBlockHouse();continue;}
     if(fid==="BATIMENT0000000129537808"){landmarks.addLongFarm();continue;}
+    if(fid===geo.farm101.id){landmarks.addSolarFarm();continue;}
     if(fid==="BATIMENT0000000216583924"){landmarks.addBalconyFarm();continue;}
     if(fid==="BATIMENT0000000129537822"){landmarks.addFirChalet();continue;}
     if(fid==="BATIMENT0000000216583923"){landmarks.addTwinGarage();continue;}
@@ -220,7 +221,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000012689462")continue; // shed 110, pulled down with the cellar before it
     if(fid==="BATIMENT0000000216583854")continue; // 119, balcony of the same farm
     if(fid==="BATIMENT0000000334738873"){landmarks.addLowerVillardChalet(resolved);continue;}
-    if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.josephBarn.id||fid===geo.farm101.id||civicParts.has(fid)||coveredBasins.has(fid))continue;
+    if(sharedExtensions.has(fid)||fid===highlightedHouseId||fid===geo.josephBarn.id||civicParts.has(fid)||coveredBasins.has(fid))continue;
     const scan=geo.roofScans[fid];
     const reconstructed=scan?.streetModel?null:geo.reconstructedRoofs[fid];
     const detailedScan=scan;
