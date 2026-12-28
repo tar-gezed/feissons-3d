@@ -113,10 +113,10 @@ vec2 swardSlope=vec2(0.);
   float near=1.-smoothstep(40.,260.,distance(cameraPosition,vWorld));
   if(near>0.){
     vec2 clump=swardClump(xz);
-    grass*=mix(vec3(1.),mix(vec3(.70,.83,.49),vec3(.84,.82,.72),bank),near);
+    grass*=mix(vec3(1.),mix(vec3(1.20,1.12,.84),vec3(1.02,.96,.80),bank),near);
     // Close by, the green foot of the blades hides most of the thatch.
     float foot=1.-smoothstep(12.,70.,distance(cameraPosition,vWorld));
-    grass=mix(grass,mix(vec3(.066,.112,.024),vec3(.165,.160,.066),smoothstep(.40,.95,clump.y+smoothstep(.45,1.,dryness)*.65))*(.45+1.1*s0.r),foot*(.70-.45*bank));
+    grass=mix(grass,mix(vec3(.122,.142,.044),vec3(.205,.190,.084),smoothstep(.40,.95,clump.y+smoothstep(.45,1.,dryness)*.65))*(.45+1.1*s0.r),foot*(.70-.45*bank));
     grass*=mix(vec3(1.),mix(.66,1.14,clump.x)*mix(vec3(.88,1.04,.84),vec3(1.10,1.,1.02),clump.y),near);
   }
 #endif
@@ -137,7 +137,7 @@ float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
 // The 3D grass bake (foliage/grass.js) wants the blades' colour, seen from the side.
 topDown=0.;
 #endif
-grass=mix(grass*vec3(.74,1.02,.66),grass*vec3(1.08,1.,1.02)+vec3(.006,.004,.004),topDown);
+grass=mix(grass*vec3(.90,1.02,.76),grass*vec3(1.08,1.,1.02)+vec3(.006,.004,.004),topDown);
 float forest=smoothstep(.12,.64,mask.r);
 // Forest floor. The IGN forest polygons also take in clearings, edges and open larch woods, where
 // the photos show grass between the trees (the canopy and its baked shadows darken the rest): a
@@ -245,7 +245,9 @@ if(roads){
   // Dark gravel and stony earth of the yard before the pale chalet, « Montée de la Salette ».
   float quarry=smoothstep(-93.,-90.5,xz.x)*smoothstep(-70.,-71.5,xz.x)*smoothstep(-86.,-84.,xz.y)*smoothstep(-51.,-53.,xz.y);
   gravel=mix(gravel,mix(vec3(.052,.050,.047),vec3(.215,.210,.198),g0.r*g0.r)*(.42+.62*g0.a)*(.70+.45*g1.a)*(.74+.60*patches),quarry*.92);
-  trail=mix(mix(stone,dirt,.45+fines*.45),roadSurface,margin*(.18+.35*wear));
+  // Farm tracks: broken grey stone rolled into brown earth, darker and damp along the turf (nklP1u, 8OSBMf).
+  trail=mix(stone*vec3(.74,.75,.77),dirt*vec3(.70,.66,.60),smoothstep(.15,.85,fines*.7+patches*.3)*.62)*(.72+.5*g0.r);
+  trail=mix(trail*(1.-.35*margin),roadSurface,margin*(.18+.35*wear));
   vec3 soil=mix(vec3(.098,.074,.050),vec3(.205,.158,.108),g1.r*.55+wear*.25+g0.r*.2)*(.50+.62*g0.a)*(.80+.34*patches);
   soil=mix(soil,mix(vec3(.082,.071,.056),vec3(.205,.190,.162),g0.r*g1.r)*(.45+.70*g0.a),quarry*.85);
   concrete*=.80+.40*groundLayer(7.,xz*.6,dx*.6,dy*.6).r;

@@ -184,14 +184,15 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
         "float tSunVis=mix(vAlpineShade.r,1.0,tInSunShadow);",
         "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,vAlpineShade.g)),1.0,tInSunShadow*0.85)*mix(alpineGroundSky,1.,.25*vGrassT);",
         "reflectedLight.directDiffuse*=tSunVis;",
-        "reflectedLight.directSpecular*=tSunVis*.3;",
+        "reflectedLight.directSpecular*=tSunVis*.05;",
         "reflectedLight.indirectDiffuse*=tValleyAo;",
-        // The faces of a blade point everywhere: seen flat, a meadow does not whiten like one smooth sheet.
-        "reflectedLight.indirectSpecular*=tValleyAo*.3;",
-        // Sunlight through the blades, seen against the sun.
+        // The faces of a blade point everywhere: seen flat, against the sun, a meadow does not whiten like one smooth sheet. More than
+        // this, and the blades stood out as a mint-coloured carpet on the ground behind them.
+        "reflectedLight.indirectSpecular*=tValleyAo*.08;",
+        // Sunlight through the blades, seen against the sun; the ground has none, so it fades before the last blades.
         "#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )",
         "float gBack=pow(saturate(dot(-geometryViewDir,directionalLights[0].direction)),4.);",
-        "reflectedLight.directDiffuse+=directionalLights[0].color*alpineSunShadow*tSunVis*diffuseColor.rgb*vec3(.85,1.,.45)*gBack*vGrassT*.32;",
+        "reflectedLight.directDiffuse+=directionalLights[0].color*alpineSunShadow*tSunVis*diffuseColor.rgb*vec3(.85,1.,.45)*gBack*vGrassT*.26*(1.-smoothstep(5.,24.,length(vViewPosition)));",
         "#endif",
       ].join("\n"),
     }

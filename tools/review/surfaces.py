@@ -14,7 +14,7 @@ wheel tracks of the farm tracks with their grass strip.
 tidy() then removes what the photo mistook for paving (edges of grey roofs, crumbs in the meadows) and lays earth
 instead of grass where hardly any sky reaches the ground (alleys, undersides of barns, from ground_sky.webp).
 
-surfaces.json: {"surfaces": [{"kind": "asphalt|gravel|trail|concrete|grass", "points": [[x, z], ...],
+surfaces.json: {"surfaces": [{"kind": "asphalt|gravel|trail|worn|concrete|soil|grass", "points": [[x, z], ...],
 "note": "..."}]}. "grass" erases; "final": true applies the
 polygon after the fit as well. Polygons are antialiased (4x supersampling).
 
@@ -43,6 +43,8 @@ PX = 4  # pixels per metre
 SKY_BOX = (-360, -265, 385, 450)  # VILLAGE_REGION (src/world/lighting.js)
 KIND = {"asphalt": (255, 0, 0, 255), "gravel": (0, 255, 0, 255), "trail": (0, 0, 255, 255),
         "concrete": (0, 0, 0, 255), "grass": (0, 0, 0, 0),
+        # A track half eaten by the turf: the shader draws the line between them with the tussocks.
+        "worn": (0, 0, 102, 102),
         # Tilled earth: the three channels at once, which no border between two other materials gives.
         "soil": (85, 85, 85, 255)}
 SURFACE_BOX_RE = rb"(?:export\s+)?(?:const|let|var)\s+villageSurfaceBox\s*=\s*\[([-\d.,\s]+)\]"
