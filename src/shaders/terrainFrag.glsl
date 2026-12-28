@@ -73,7 +73,10 @@ dryness+=((parcel-.5)*.80+(tufts.g-.5)*.45)*grassCover;
 #endif
 dryness=mix(dryness,mix(.18+fieldTone.g*.72,fieldTone.g*.92,fieldTone.b)+(patches-.5)*mix(.30,.14,fieldTone.b),toneEdge*mix(.7,.95,fieldTone.b));
 dryness=mix(dryness,clamp(dryness+.06,.44,.58),bank*(1.-fieldTone.b));
-vec3 grass=meadowColor(dryness,lush);
+// Gardens and verges between the houses: green in the panoramas of October. The meadows keep the tone of the photograph.
+float lawn=(1.-smoothstep(195.,265.,distance(xz*vec2(.9,1.),vec2(0.,60.))+(patches-.5)*40.))*(1.-toneEdge*.8);
+dryness=mix(dryness,dryness*.42+(patches-.5)*.14,lawn);
+vec3 grass=meadowColor(dryness,lush)*mix(vec3(1.),vec3(.97,1.03,.74),lawn);
 grass*=1.+(fieldTone.r-.5)*.55*toneEdge;
 // The freshest meadows of the photograph are a cooler green.
 grass*=mix(vec3(1.),vec3(.86,1.02,1.12),(1.-smoothstep(.10,.55,fieldTone.g))*fieldTone.b*toneEdge);
