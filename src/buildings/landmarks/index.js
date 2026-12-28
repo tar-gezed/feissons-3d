@@ -130,4 +130,6 @@ export { addVerandaHouse } from "./verandaHouse.js";
 export { addYellowLaneHouse } from "./yellowLaneHouse.js";
 export { addRustyShed } from "./rustyShed.js";
 export { addShelterGarage } from "./shelterGarage.js";
+export { addBlockGarage } from "./blockGarage.js";
+export { addBankFence, addHayBarn, addHayWing, addYardWicket } from "./hayBarn.js";
 export { addBarnLeanTo } from "./barnLeanTo.js";

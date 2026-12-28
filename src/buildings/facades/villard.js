@@ -18,7 +18,7 @@ import { addLogShelters } from "../landmarks/logShelters.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, createFacadeHelpers } from "./helpers.js";
 
-const HANDLED = new Set([1, 3, 11, 26, 27, 28, 37, 41, 111, 117, 130, 155, 159]);
+const HANDLED = new Set([1, 3, 11, 27, 28, 37, 41, 111, 117, 130, 155, 159]);
 
 export function buildVillardFacade(model, _site, _ctx) {
   const number = model.number;
@@ -379,43 +379,6 @@ export function buildVillardFacade(model, _site, _ctx) {
     };
     lean(.7,2.9,.15,1.7,-14.35,-14.85,"timber",0x77736c);
     lean(4.3,6.9,.6,2.6,-14.9,-15.4,"zinc",0xa3a5a4);
-    break;
-  }
-  case 26: {
-    const { face, window, door, chimney } = _h;
-    const upper=face(.78,-.62),side=face(-.59,-.81);
-    const y=-11.57, wood=0x786458;
-    door(upper,.64,y,2.08,2.25,0x6f6252);
-    // JEnTYS / m0DXS1 (2024): concrete-block road gable up to the roof; the right bay is closed by
-    // grey corrugated sheet held by three weathered rails.
-    fixtureBox(upper,"zinc",upper.len*.30,y+1.18,.08,2.10,2.32,.095,0xa3a7a5);
-    for(let k=1;k<21;k++)fixtureBox(upper,"zinc",upper.len*.30-1.05+k*.10,y+1.18,.13,.022,2.3,.014,0x7d8280);
-    for(const f of [.13,.46])fixtureBox(upper,"timber",upper.len*f,y+1.15,.16,.13,2.40,.10,0x837765);
-    for(const dy of [.07,1.19,2.29])fixtureBox(upper,"timber",upper.len*.30,y+dy,.17,2.23,.145,.105,0x837765);
-    const edge=segment([-159.83,203.33],[-154.85,202.44],-1);
-    const crest=(u)=>{const [x,,z]=edge.at(u,0,-.22);return ground(x,z)+.065;};
-    const toe=(u)=>{const [x,,z]=edge.at(u,0,.37);return Math.min(ground(x,z)-.15,crest(u)-.37);};
-    for(let i=0;i<10;i++){
-      const a=edge.len*i/10,b=edge.len*(i+1)/10;
-      facadePanel(edge,"stone",a,b,toe(a),toe(b),crest(a),crest(b),color(0x8a8474),.07);
-      beam("stone",edge.at(a,crest(a),-.02),edge.at(b,crest(b),-.02),.12,0x969085);
-    }
-    for(const u of [.12,1.80,3.48,4.83]){
-      const h=crest(u);
-      beam("timber",edge.at(u,h-.05,-.11),edge.at(u,h+.79,-.11),.11,0x675745);
-    }
-    for(const h of [.34,.71])beam("timber",edge.at(.08,crest(.08)+h,-.11),edge.at(4.86,crest(4.86)+h,-.11),.082,0x76634f);
-    for(const f of [.13,.34,.58,.82]){
-      const u=upper.len*f;
-      beam("timber",upper.at(u,-7.24,-.05),upper.at(u,-7.29,.40),.106,0x685848);
-    }
-    const southeast=face(.59,.81);
-    window(southeast,.55,-10.04,.87,1.18,0xb2a68f);
-    fixtureBox(southeast,"timber",southeast.len*.27,-10.14,.08,.84,1.16,.11,0x8a5847);
-    door(southeast,.58,-16.78,.91,1.85,wood);
-    window(southeast,.29,-15.60,.53,.77,wood);
-    for(const e of [southeast,side])facadePanel(e,"block",0,e.len,-13.36,-13.36,-13.08,-13.08,color(0xe4e0d0),.025);
-    chimney(-166.63,201.08,-7.85,0xada493);
     break;
   }
   case 27: {

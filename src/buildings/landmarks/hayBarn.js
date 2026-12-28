@@ -1,18 +1,28 @@
 // Hay barn 9 and its open wing 136 on the Route du Couvent, from the panoramas 2SNm3K, pA-qMT and inScsJ (October 2024)
 // solved on the corners of the LiDAR roofs. Rubble walls half a metre behind the eaves, lime left on the front, drying
-// gallery closed with old boards, roof carried by an open frame.
+// gallery closed with old boards, roof carried by an open frame. Two roofs of rusty corrugated sheets, that of the wing half a metre lower: planes of the LiDAR,
+// edges and patches of bare zinc of the Savoie PCRS.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { BANK_FENCE, CORNER, EAST, WING_FLOOR, WING_WEST } from "../../world/hayBarn.js";
 import { getBuildingContext } from "../context.js";
-import { archFace, beam, facadePanel, fixtureBox, followMovedWalls, plank, segment } from "../primitives.js";
-import { roofHeightAt } from "../roofs.js";
+import { archFace, beam, facadePanel, fixtureBox, plank, segment } from "../primitives.js";
+import { rustySheets, zincPatches } from "../rustySheets.js";
 
 const STONE = 0xdccdaf, LIME = 0xe8dfcb, OAK = 0xb6957a, OLD = 0x94765f, THICK = 0.5;
 const LOFT = 47.86, NORTH_WEST = [-39.21, 61.44], NORTH_EAST = [-28.71, 58.72], WING_NORTH = [-45.05, 63.35];
 
-/** The walls of both outlines are drawn here, not by the builder. */
-export const hayBarnWalls = () => [{ to: 99, bands: [[99, null]] }];
+/** Plan of the roofs: u along the front from the corner of the barn, v towards the road. Planes of both roofs, top of the sheets. */
+const [C, D] = [0.968, 0.2507], RIDGE = 5.25, EAVE = 0.95, BACK = -6.95;
+const place = (u, v) => [CORNER[0] + C * u + D * v, CORNER[1] - D * u + C * v], along = (x, z) => C * (x - CORNER[0]) - D * (z - CORNER[1]);
+const barnRoof = (u) => 52.42 - 0.373 * Math.abs(u - RIDGE), wingRoof = (u) => 49.05 + 0.31 * (u + 3);
+
+/** Sheets of a roof on their battens: from `u0`, the high side, to `u1`. */
+function sheets(level, u0, u1, v0, more) {
+  const way = Math.sign(u1 - u0), run = Math.abs(u1 - u0), long = v0 - BACK, at = (d, t, h) => { const u = u0 + way * d, [x, z] = place(u, v0 - t); return [x, level(u) + h, z]; };
+  rustySheets(at, run, long, more);
+  for (let k = 0, n = Math.round(run / 0.8); k <= n; k++) { const d = mix(0.12, run - 0.1, k / n); beam("timber", at(d, 0.06, -0.045), at(d, long - 0.06, -0.045), 0.06, OLD); }
+}
 
 const flat = (p) => [p[0], p[2]];
 const lowest = (e, a, b, d) => Math.min(...[a, (a + b) / 2, b].map((u) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); })) - 0.25;
@@ -34,9 +44,9 @@ function wall(p, q, orient, head, bands, { ends = [true, true] } = {}) {
 }
 
 export function addHayBarn() {
-  followMovedWalls(null); // the walls are at their measured place already
-  const { geo } = getBuildingContext(), id = "BATIMENT0000000216583921", mesh = (geo.reconstructedRoofs?.[id] ?? geo.roofScans[id]).mesh;
-  const roof = (e, u, d) => { const [x, , z] = e.at(u, 0, d); return (roofHeightAt(mesh, x, z) ?? 50) - 0.2; };
+  const roof = (e, u, d) => { const [x, , z] = e.at(u, 0, d); return barnRoof(along(x, z)) - 0.22; };
+  sheets(barnRoof, RIDGE, -1.4, EAVE, { seed: 3, cap: 0.34, bare: zincPatches([[0.35, 1.05, 0.1, 1.3, 0.8], [0.3, 1, 2, 2.5, 0.7], [0.35, 1.05, 3, 4.1, 0.85], [0.3, 1.1, 5.3, 6.4, 0.85], [0.4, 1, 6.9, 7.5, 0.6], [3, 3.9, 5, 5.45, 0.75], [1.2, 2.6, 0, 0.25, 0.6]]) });
+  sheets(barnRoof, RIDGE, 11.85, EAVE, { seed: 8, cap: 0.34, bare: zincPatches([[0.2, 2.6, 7.3, 7.7, 0.6], [2.1, 3.1, 2.4, 3.5, 0.8], [2.7, 3.3, 4.4, 5.2, 0.7], [0.4, 3, 1.5, 1.7, 0.45], [0.5, 2.9, 5.5, 5.65, 0.4], [4.5, 4.8, 6.4, 7.2, 0.6]]) });
   const high = LOFT - 0.12;
   const front = segment(CORNER, EAST, -1), w = front.len, low = lowest(front, 0, w, 0.2), door = [2.46, 3.3], top = low + 0.25 + 1.95;
   // Rubble corner up to the roof plate, whitewash worn off on both sides of the boards.
@@ -117,8 +127,8 @@ function frame(e, w, roof, plain = false) {
   // Common rafters, seen from the road under the overhang and through the frame.
   for (const back of [0.42, -1.15, -2.1, -3.05, -4]) {
     const y = (u) => roof(u, back) + 0.05;
-    beam("timber", e.at(-0.35, y(-0.35), back), e.at((w * peak) / n, y((w * peak) / n), back), 0.13, OLD);
-    beam("timber", e.at((w * peak) / n, y((w * peak) / n), back), e.at(w + 0.3, y(w + 0.3), back), 0.13, OLD);
+    beam("timber", e.at(-1.3, y(-1.3), back), e.at((w * peak) / n, y((w * peak) / n), back), 0.13, OLD);
+    beam("timber", e.at((w * peak) / n, y((w * peak) / n), back), e.at(w + 0.9, y(w + 0.9), back), 0.13, OLD);
   }
   beam("timber", e.at(2.35, tie, d), e.at((w * peak) / n - 0.5, roof((w * peak) / n - 0.5, d) - 0.2, d), 0.12, OAK);
   beam("timber", e.at(8.9, tie, d), e.at((w * peak) / n + 0.5, roof((w * peak) / n + 0.5, d) - 0.2, d), 0.12, OAK);
@@ -126,11 +136,9 @@ function frame(e, w, roof, plain = false) {
 
 /** Open wing: low rubble wall level with the lawn behind it, posts and rail on the wall, boards at the back. */
 export function addHayWing() {
-  followMovedWalls(null);
-  const { geo } = getBuildingContext(), id = "BATIMENT0000000216583922", mesh = (geo.reconstructedRoofs?.[id] ?? geo.roofScans[id]).mesh;
-  const read = (e, u, d) => { const [x, , z] = e.at(u, 0, d); return (roofHeightAt(mesh, x, z) ?? 47.8) - 0.18; };
-  // One flat slope: read well inside its outline and carried on to the ends of each wall.
-  const at = (e, u, d) => { const p = e.len * 0.2, q = e.len * 0.8; return mix(read(e, p, d), read(e, q, d), (u - p) / (q - p)); };
+  const at = (e, u, d) => { const [x, , z] = e.at(u, 0, d); return wingRoof(along(x, z)) - 0.21; };
+  // One sheet of clear plastic lights the wing.
+  sheets(wingRoof, -0.7, -6.6, 0.4, { seed: 5, bare: zincPatches([[1.1, 2.85, 2.75, 4.25, 1.3], [1, 1.55, 0, 1.9, 0.5]]) });
   const front = wall(WING_WEST, CORNER, -1, WING_FLOOR + 0.06, null, { ends: [true, false] }), w = front.len, base = WING_FLOOR + 0.05, d = -0.2;
   for (const [u, from] of [[0.1, base], [2, 46.78], [3.65, 46.6], [w - 0.14, base]]) beam("timber", front.at(u, from, d), front.at(u, at(front, u, d) - 0.05, d), 0.16, OAK);
   beam("timber", front.at(0, at(front, 0.02, d) - 0.12, d), front.at(w, at(front, w - 0.02, d) - 0.12, d), 0.17, OAK);
@@ -139,7 +147,7 @@ export function addHayWing() {
   beam("timber", front.at(0.3, at(front, 0.3, d) - 0.2, d), front.at(0.95, 46.88, d), 0.11, OAK);
   beam("timber", front.at(w - 0.2, 45.15, d), front.at(w - 1.45, 46.6, d), 0.12, OAK);
   beam("timber", front.at(w - 0.95, 46.55, d), front.at(w - 0.2, 47.35, d), 0.11, OAK);
-  for (const back of [0.35, -1, -1.9, -2.8, -3.7]) beam("timber", front.at(-0.3, at(front, -0.3, back) + 0.03, back), front.at(w - 0.05, at(front, w - 0.05, back) + 0.03, back), 0.12, OLD);
+  for (const back of [0.35, -1, -1.9, -2.8, -3.7]) beam("timber", front.at(-0.8, at(front, -0.8, back) + 0.03, back), front.at(w - 0.05, at(front, w - 0.05, back) + 0.03, back), 0.12, OLD);
   // Slates and planks left flat on the wall head hide its joint with the floor.
   for (const [a, b, off, tone] of [[0.4, 2.3, -0.1, 0xa8a195], [1.7, 4.1, -0.28, 0x9b8f80], [3.6, w - 0.5, -0.12, 0xb0a99d]]) plank("timber", front.at(a, base + 0.05, off), front.at(b, base + 0.05, off - 0.05), 0.2, 0.04, tone);
 

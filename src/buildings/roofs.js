@@ -47,11 +47,8 @@ export const pcrsRoofTint = {
   // Second batch: red/grey class mismatches (value error below 0.2) checked on the PCRS sheets.
   BATIMENT0000000216586895: 0x6a7478, // 48: grey sheet
   BATIMENT0000002223236623: 0x97a0a2, // 155: grey sheet over the log shed
-  BATIMENT0000000216583834: 0x9a7262, // 26: rusty corrugated sheet
   BATIMENT0000000216586892: 0xb3a894, // 47: weathered sheet, half rusted
   BATIMENT0000000216586912: 0xb29684, // 92: rusty sheet
-  BATIMENT0000000216583922: 0x96705f, // 136: old brown rust
-  BATIMENT0000000216583921: 0x96705f, // 9: same sheets
   // Fifth batch, from the sheets of buildings 121-176.
   BATIMENT0000000216586904: 0xc9cbcd, // 172: light grey sheet
   // Fourth batch, from the sheets of buildings 91-120.
@@ -71,7 +68,6 @@ export const pcrsRoofMaterial = {
   // Rows of tiles parallel to the ridge on the PCRS, on roofs drawn as folded sheet.
   BATIMENT0000000216583883: "tiles", // 38
   BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
-  BATIMENT0000000216583834: "rustedZinc",
   BATIMENT0000000216586892: "rustedZinc",
   BATIMENT0000000216586912: "rustedZinc",
   BATIMENT0000000216586895: "zinc",

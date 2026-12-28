@@ -5,7 +5,6 @@ import { chaletWalls } from "../landmarks/villardChalet.js";
 import { toolShedWalls } from "../landmarks/toolShed.js";
 import { rowEndWalls } from "../landmarks/villardCorner.js";
 import { laneChaletWalls } from "../landmarks/laneChalet.js";
-import { hayBarnWalls } from "../landmarks/hayBarn.js";
 import { boardedHouseWalls } from "../landmarks/boardedHouse.js";
 import { terraceHouseWalls } from "../landmarks/terraceHouse.js";
 import { villardRowWalls } from "../landmarks/villardRow.js";
@@ -20,9 +19,6 @@ export const streetFacades = {
   BATIMENT0000000216583839:{number:1, wall:0xe3cdba, wood:0xc06a2a, split:-10.23,
     stretches:(e,i)=>i===0?[{to:99,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:i===1?[{to:1.73,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]},{to:99,bands:[[-12.7,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:null, overhang:.94},
   BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xefe9d8:0xc3c1ba, wood:0xc29463, split:60.41, overhang:.83},
-  // JEnTYS / m0DXS1 (2024): grey rubble walls, the upper part of the road front boarded in grey
-  // weathered planks (no concrete block).
-  BATIMENT0000000216583834:{number:26, masonry:()=>true, block:e=>e.normal[1]<-.5, stone:0xb8b6ae, wood:0x9e9a8e, split:e=>e.normal[1]<-.5?0:-12.2, roof:0xa8adae, overhang:.61},
   BATIMENT0000000216583836:{number:27, stretches:toolShedWalls, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
   BATIMENT0000000216583879:{number:37, wood:0x9c5a22, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, stretches:roadBarnWalls, masonry:true, stone:0xa89e8c, wood:0xb3ad9f, split:52.2, plainRoof:true},
@@ -60,10 +56,6 @@ export const streetFacades = {
     split:e=>e.normal[1]>.59?61.42:66},
   BATIMENT0000000216583889:{number:63,wall:0xb4a391,stone:0xaaa18e,wood:0x7a5445,
     split:46.62,masonry:()=>true,roofType:"zinc",roof:0x929595,plainRoof:true},
-  BATIMENT0000000216583921:{number:9,stretches:hayBarnWalls,wall:0xd8cfb8,stone:0xbcb29a,wood:0x91735c,
-    split:47.72,masonry:()=>true,plainRoof:true},
-  BATIMENT0000000216583922:{number:136,stretches:hayBarnWalls,wall:0xc4baa4,stone:0xb4ad9b,wood:0x8d755d,
-    split:46.24,masonry:()=>true,plainRoof:true,roof:0x8a6456},
   BATIMENT0000000216583936:{number:141,wall:0xcfccc4,stone:0xc6c3ba,block:()=>true,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586908:{number:150,wall:0xa7a69f,stone:0xa79d88,wood:0x6f6053,
     split:69.93,masonry:()=>false,roofType:"zinc",roof:0x8c9493,plainRoof:true},

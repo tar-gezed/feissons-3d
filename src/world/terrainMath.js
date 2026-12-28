@@ -50,6 +50,7 @@ import { blackGableEdits } from "./blackGableHouse.js";
 import { workshopEdits } from "./carpentryWorkshop.js";
 import { cinderBarnEdits } from "./cinderBarn.js";
 import { oakGarageEdits, oakGarageFloors, oakGaragePatches } from "./oakGarageChalet.js";
+import { blockGarageEdits, blockGaragePatches } from "./blockGarage.js";
 import { shelterGarageEdits } from "./shelterGarage.js";
 import { yellowLaneEdits, yellowLanePatches } from "./yellowLaneHouse.js";
 import { verandaHouseEdits, verandaHouseFloors, verandaHousePatches } from "./verandaHouse.js";
@@ -398,6 +399,7 @@ export const terrainEdits = [
   ...verandaHouseEdits,
   ...yellowLaneEdits,
   ...shelterGarageEdits,
+  ...blockGarageEdits,
   ...oakGarageEdits,
   ...workshopEdits,
   ...squaredLogEdits,
@@ -529,6 +531,7 @@ export function addDerivedTerrainPatches(geo) {
 export const finePatches = [
   ...verandaHousePatches,
   ...yellowLanePatches,
+  ...blockGaragePatches,
   ...oakGaragePatches,
   ["roadsideCarPark", [-58, 28, -26, 42.5], 0.2],
   ["roadsideSchoolBay", [-44, 8, -34, 18], 0.1],
@@ -681,7 +684,7 @@ export function addFineTerrainPatches(geo) {
 }
 
 /** Weight and level of an edit at a point: a strip along `points`, or the inside of the polygon `area` whose level is a function of the place. */
-function editAt({ width, points, area, level }, x, z) {
+function editAt({ width, points, area, level }, x, z, present) {
   let best = Infinity, height = 0, inside = false;
   const line = points ?? area, n = line.length;
   for (let k = points ? 1 : 0; k < n; k++) {
@@ -690,7 +693,7 @@ function editAt({ width, points, area, level }, x, z) {
     if (d < best) { best = d; height = points ? mix(ph, qh, t) : 0; }
     if (area && pz > z !== qz > z && x < ((qx - px) * (z - pz)) / (qz - pz) + px) inside = !inside;
   }
-  return points ? [Math.max(0, best - width / 2), height] : [inside ? 0 : best, level(x, z)];
+  return points ? [Math.max(0, best - width / 2), height] : [inside ? 0 : best, level(x, z, present)];
 }
 
 export function applyTerrainEdits() {
@@ -713,9 +716,8 @@ export function applyTerrainEdits() {
         for (let i = i0; i <= i1; i++) {
           const x = x0 + i * cx;
           const z = z0 + j * cz;
-          const [beyond, level] = editAt(edit, x, z);
+          const k = j * grid.w + i, [beyond, level] = editAt(edit, x, z, grid.heights[k]);
           if (beyond < feather) {
-            const k = j * grid.w + i;
             grid.heights[k] = mix(grid.heights[k], level, 1 - smooth(0, feather, beyond));
           }
         }

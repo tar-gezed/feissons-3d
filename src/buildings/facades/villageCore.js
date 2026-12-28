@@ -1,5 +1,4 @@
 import { addGardenWall } from "../landmarks/gardenCorner.js";
-import { addBankFence, addHayBarn, addHayWing, addYardWicket } from "../landmarks/hayBarn.js";
 import { addRoadBarn } from "../landmarks/roadBarn.js";
 import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { color, mix, noise } from "../../core/utils.js";
@@ -8,7 +7,7 @@ import { beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, polygon
 import { signBoard } from "../signBoards.js";
 import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([5, 6, 7, 9, 34, 36, 38, 45, 58, 60, 63, 114, 125, 127, 133, 136, 141]);
+const HANDLED = new Set([5, 6, 7, 34, 36, 38, 45, 58, 60, 63, 114, 125, 127, 133, 141]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -143,14 +142,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     }
     break;
   }
-  case 9:
-    addHayBarn();
-    addYardWicket();
-    addBankFence();
-    break;
-  case 136:
-    addHayWing();
-    break;
   case 141: {
     const { edges } = _site;
     const road=edges[0],w=road.len;
