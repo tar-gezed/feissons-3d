@@ -22,6 +22,7 @@ import { addChapels } from "./chapels.js";
 import { addCivicCampus } from "./civic.js";
 import { addVillageHall } from "./villageHall.js";
 import { addBelvedere } from "./belvedere.js";
+import { addMissionCross } from "./missionCross.js";
 import { addWayside } from "./wayside.js";
 import { basin, cupuleSign } from "./heritage.js";
 import { addCoveredBasins } from "./coveredBasins.js";
@@ -325,6 +326,7 @@ export function addFixtures(sites, ctx = null) {
   // Basins of the survey that another function draws from photos.
   addVirageBasin();
   addRoadFountain();
+  addMissionCross();
   const drawnBasins=[[84.08,-31.06,1],[-48.17,-54.59,1],[-70.44,20.45,.45],[-42.14,262.06,.45],[-96.95,261.5,2]];
   for(const [kind,x,z] of geo.fixtures){
     const y=ground(x,z);

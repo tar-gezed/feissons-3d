@@ -15,6 +15,7 @@ import { addBarnGable } from "../landmarks/toolShed.js";
 import { addGreenHouse } from "../landmarks/greenHouse.js";
 import { addVillardRow } from "../landmarks/villardRow.js";
 import { addLogShelters } from "../landmarks/logShelters.js";
+import { addTrackLogs } from "../landmarks/trackLogs.js";
 import { roofHeightAt } from "../roofs.js";
 import { boardWall, createFacadeHelpers } from "./helpers.js";
 
@@ -47,6 +48,7 @@ export function buildVillardFacade(model, _site, _ctx) {
     break;
   case 155:
     addLogShelters();
+    addTrackLogs();
     break;
   case 130: {
     const { edges } = _site;

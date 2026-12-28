@@ -11,7 +11,7 @@ export const ROAD_WALL = [
 export const DRIVE_WALL = [
   [131.2, 199.75, 30.92, 32.2], [134.2, 200.1, 31.3, 32.42], [138.3, 202.9, 31.92, 32.95], [141.9, 205.5, 32.3, 33.2], [144.3, 204.5, 32.85, 33.3],
 ];
-export const ROAD_WALL_WIDTH = 0.28;
+export const ROAD_WALL_WIDTH = 0.32;
 
 /** The line moved `by` metres to its left (north-east here), at the level `column` plus `lift`. */
 function beside(line, by, column, lift = 0) {
@@ -24,6 +24,6 @@ function beside(line, by, column, lift = 0) {
 export const logShedEdits = [
   { width: 1.1, feather: 0.7, points: beside(ROAD_WALL, 0.83, 3, -0.06) },
   { width: 1.1, feather: 0.7, points: beside(DRIVE_WALL, 0.78, 3, -0.08) },
-  { width: 1.0, feather: 0.04, points: beside(ROAD_WALL, -0.38, 2) },
+  { width: 1.18, feather: 0.04, points: beside(ROAD_WALL, -0.38, 2) },
   { width: 1.0, feather: 0.04, points: beside(DRIVE_WALL, -0.52, 2) },
 ];

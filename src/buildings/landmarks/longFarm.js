@@ -14,7 +14,7 @@ import { addBarnYard } from "./barnYard.js";
 import { slab } from "./boardedValley.js";
 import { pipe } from "./heartChalet.js";
 
-const RENDER = 0xe9e2d1, CEMENT = 0x9d978a, BOARDS = 0xa9674a, OLD_BOARDS = 0x8c604c, POST = 0xa8604c, FRAME = 0x9a6a4c, PALE = 0xcfc9ba, GLASS = 0x5b666e, SHEETS = 0xb9c4c8, NEW_SHEETS = 0x6c7f86, DARK = 0x2c251f;
+const RENDER = 0xe9e2d1, CEMENT = 0x9d978a, BOARDS = 0xa9674a, OLD_BOARDS = 0x8c604c, POST = 0xa8604c, FRAME = 0x9a6a4c, PALE = 0xcfc9ba, GLASS = 0x5b666e, SHEETS = 0xb9c4c8, NEW_SHEETS = 0x54656e, DARK = 0x2c251f;
 /** Upright boards stand clear of the dark wall behind them: closer, the wall counts as covered and the gaps between them would show the sky. */
 const PLANKS = { width: 0.23, depth: 0.09, spread: 0.5, back: null };
 /** Walls: east and south of the house, south, east and north of the barn, north of the hay bay, and the return between both. */
@@ -200,8 +200,8 @@ function roofs() {
   const inValley = (p) => { const [s, t] = [along(p), across(p)]; return Math.abs(t - (5.376 - 0.9329 * s)) < 0.03 || Math.abs(t - (0.9988 * s - 5.838)) < 0.03; }, skip = (p, q) => inValley(p) && inValley(q);
   const [N, SOUTH, WEST, EAST] = [north, south, west, east].map(onRoof), vw = [W, 6.309], ve = [12.29, 6.437];
   roofing([
-    [plan([W, r(W)], [8, r(8)], [8, -7.6], [W, -7.6]), N, "zinc", SHEETS], [plan([8, r(8)], [32, r(32)], [32, -12.49], [8, -12.49]), N, "zinc", SHEETS], [plan([32, r(32)], [48.11, r(48.11)], [48.11, -12.49], [32, -12.49]), N, "zinc", NEW_SHEETS],
-    [plan([W, r(W)], J, vw), SOUTH, "zinc", SHEETS], [plan([W, r(W)], [J[0], r(J[0])], J), SOUTH, "zinc", SHEETS], [plan([J[0], r(J[0])], [12.29, r(12.29)], ve, J), SOUTH, "zinc", SHEETS], [plan([12.29, r(12.29)], [32, r(32)], [32, 6.64], [12.29, 6.64]), SOUTH, "zinc", SHEETS], [plan([32, r(32)], [48.11, r(48.11)], [48.11, 6.64], [32, 6.64]), SOUTH, "zinc", NEW_SHEETS],
+    [plan([W, r(W)], [8, r(8)], [8, -7.6], [W, -7.6]), N, "zinc", SHEETS], [plan([8, r(8)], [32, r(32)], [32, -12.49], [8, -12.49]), N, "zinc", NEW_SHEETS], [plan([32, r(32)], [48.11, r(48.11)], [48.11, -12.49], [32, -12.49]), N, "zinc", NEW_SHEETS],
+    [plan([W, r(W)], J, vw), SOUTH, "zinc", SHEETS], [plan([W, r(W)], [J[0], r(J[0])], J), SOUTH, "zinc", SHEETS], [plan([J[0], r(J[0])], [12.29, r(12.29)], ve, J), SOUTH, "zinc", SHEETS], [plan([12.29, r(12.29)], [32, r(32)], [32, 6.64], [12.29, 6.64]), SOUTH, "zinc", NEW_SHEETS], [plan([32, r(32)], [48.11, r(48.11)], [48.11, 6.64], [32, 6.64]), SOUTH, "zinc", NEW_SHEETS],
   ], down, { ...wood, skip });
   roofing([[plan(vw, J, [5.513, 17.52], [W, 17.52]), WEST, "zinc", SHEETS], [plan(J, ve, [12.29, 17.52], [5.513, 17.52]), EAST, "zinc", SHEETS]], sideways, { ...wood, skip });
   // Canopy round the south-east corner of the barn.

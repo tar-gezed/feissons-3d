@@ -897,6 +897,31 @@ def _(pen):
     pen.text(0.54, 0.595, "BEAUFORT, TOMME, RACLETTE", "arialbold", 0.048, "#e8c62c", fit=0.94)
 
 
+@board("chefLieu", 1.3, 0.62, 560)
+def _(pen):
+    """Name of the village at the crossing of the D89, under the number of the road; grey rims, red border."""
+    pen.box(0.45, 0, 0.375, 0.2, "#6d6460", 0.04)
+    pen.box(0.468, 0.02, 0.339, 0.18, "#e09a1c", 0.02)
+    pen.text(0.6375, 0.1, "D 89", "road", 0.125, "#23211d", track=0.012)
+    pen.box(0, 0.168, 1.3, 0.452, "#6d6460", 0.04)
+    pen.box(0.025, 0.193, 1.25, 0.402, "#e6e6e2", 0.024)
+    pen.box(0.045, 0.213, 1.21, 0.362, "#b3202c", 0.012)
+    pen.box(0.072, 0.24, 1.156, 0.308, "#e6e6e2", 0.006)
+    # Set twice, a hair apart: the letters of the road signs are bold.
+    for bold in (0, 0.004):
+        x = 0.118 + bold
+        for words, size, lift, space in (("FEISSONS", 0.107, 0, 0), ("s", 0.06, -0.018, 0.026), ("/", 0.107, 0, 0), ("SALINS", 0.107, 0, 0.03)):
+            x += space
+            x += pen.text(x, 0.346 + lift, words, "road", size, "#1e2a33", "left", 0.005 if len(words) > 1 else 0)
+        pen.text(0.65 + bold, 0.471, "Chef-Lieu", "road", 0.1, "#1e2a33", track=0.016)
+
+
+@board("mission", 0.62, 0.075, 560)
+def _(pen):
+    """Letters cut in the arm of the mission cross: nothing but their grooves."""
+    pen.text(0.31, 0.037, "MISSION", "georgia", 0.078, "#3a3329", track=0.03)
+
+
 @board("stJoseph", 0.65, 0.128, 560)
 def _(pen):
     pen.grain("#74503a", 6, 0.12)

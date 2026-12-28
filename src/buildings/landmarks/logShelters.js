@@ -165,11 +165,11 @@ function walls() {
     const n = Math.ceil(e.len / 1.2);
     for (let k = 0; k < n; k++) {
       const u = (e.len * k) / n, v = (e.len * (k + 1)) / n, y = (t) => mix(ah, bh, t / e.len), l = (t) => mix(al, bl, t / e.len) - 0.3;
-      const quad = (batch, a, b, c, d, uv, tint = cement) => (east < 0 ? batch.quad(a, b, c, d, tint, uv) : batch.quad(b, a, d, c, tint, [uv[1], uv[0], uv[3], uv[2]]));
+      const quad = (batch, a, b, c, d, uv, tint = cement) => (east > 0 ? batch.quad(a, b, c, d, tint, uv) : batch.quad(b, a, d, c, tint, [uv[1], uv[0], uv[3], uv[2]]));
       const uv = (h0, h1) => [[u, h0], [v, h0], [v, h1], [u, h1]].map(([s, t]) => [s * 0.5, t * 0.5]);
       const p = (t, h, d) => e.at(t, h, d * east);
       quad(batches.aged, p(u, l(u), 0), p(v, l(v), 0), p(v, y(v), 0), p(u, y(u), 0), uv(0, 1));
-      quad(batches.stone, p(u, y(u), 0), p(v, y(v), 0), p(v, y(v), W), p(u, y(u), W), uv(0, 0.28), top);
+      quad(batches.aged, p(u, y(u), 0), p(v, y(v), 0), p(v, y(v), W), p(u, y(u), W), uv(0, 0.28), top);
       quad(batches.aged, p(v, l(v), W), p(u, l(u), W), p(u, y(u), W), p(v, y(v), W), uv(0, 1));
     }
   }
