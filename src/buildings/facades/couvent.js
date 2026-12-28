@@ -227,12 +227,6 @@ export function buildCouventFacade(model, _site, _ctx) {
       const u=w*(i+.30)/10.55;
       beam("timber",front.at(u,slope(u)-.26,-.046),front.at(u,slope(u)-.32,.34),.093,0x987253);
     }
-    const [sx,,sz]=front.at(w*.68,0,.16);
-    box("iron",sx,80.21,sz,.21,.24,.14,front.yaw,0x858581);
-    const mast=front.at(w*.68,80.20,.21),tip=front.at(w*.68,80.63,.33);
-    beam("iron",mast,tip,.047,0x7a7972,true);
-    const dish=front.at(w*.69,80.54,.38);
-    object(sphereGeometry,"paint",dish[0],dish[1],dish[2],.46,.39,.13,front.yaw+.28,0xd4d6ce);
     const back=segment([-138.8,-92.6],[-149.4,-95.3],-1);
     // Slope side, on the couvent lane (17BTV6): French window with its guard and a window in the boards, two windows
     // under them, every shutter folded back on the wall.

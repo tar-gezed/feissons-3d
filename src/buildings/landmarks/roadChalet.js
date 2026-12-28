@@ -11,7 +11,6 @@ import { flight, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { archedPane, headOf, pierceWall, wallQuad } from "../openings.js";
 import { beam, box, facadePanel, fixtureBox, object, paneWindow, polygonSurface, sawnBoard, segment, setDoor } from "../primitives.js";
-import { satelliteDish } from "../roofFittings.js";
 import { renderedWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 
@@ -217,7 +216,6 @@ function balconies() {
   slab([[l, F], [l, deep], [r, deep], [r, F]], LOFT, LOFT - 0.13, [0, 1, 2]);
   guard([[l + 0.06, F + 0.02], [l + 0.06, deep - 0.08], [r - 0.06, deep - 0.08], [r - 0.06, F + 0.02]], LOFT, board, { seed: 4, returns: true });
   board.dispose();
-  satelliteDish(side([W, F], [E, F], -1), front(4.72), 21.35, 0.95, 0.34, [front(r - 0.06), 21, 0.82]);
 }
 
 /** Split logs: dry under the balcony, on its ledge, and a round heap against the west side. */

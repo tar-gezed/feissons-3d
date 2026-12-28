@@ -6,7 +6,7 @@ import { gableAt as plan, ROAD } from "../../world/laneHouses.js";
 import { roofing } from "../houseKit.js";
 import { battens, planSides } from "../planSides.js";
 import { beam, box } from "../primitives.js";
-import { roofStack, roofWindow, satelliteDish } from "../roofFittings.js";
+import { roofStack, roofWindow } from "../roofFittings.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 import { glazing } from "./rowHouse.js";
 
@@ -120,13 +120,11 @@ function roof() {
   place(-90.5, -40.9, 1.15, 1.0);
   place(-88.0, -33.2, 1.15, 1.0);
   const yaw = 0.316, base = (x, z) => slope(...local(x, z)) - 0.4;
-  // Old stack of rubble with its slab, the dish and the aerial on it; two small ones.
+  // Old stack of rubble with its slab and the aerial on it; two small ones.
   const [sx, sz] = [-93.0, -42.8], b = base(sx, sz);
   box("stone", sx, (b + 77.85) / 2, sz, 0.75, 77.85 - b, 0.95, yaw, 0xb5aa9c);
   for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [u, v] = local(sx, sz); box("aged", ...at(u + i * 0.28, v + j * 0.37, 77.97), 0.16, 0.24, 0.16, yaw, 0x9a9184); }
   box("rock", sx, 78.13, sz, 0.95, 0.08, 1.15, yaw, 0x8f8b84);
-  const [du, dv] = local(sx, sz), d = south(dv + 0.5);
-  satelliteDish(d.e, d.map(du), 77.5, 0.25, 0.3, [d.map(du), 77.3, 0]);
   roofStack([-88.7, -42.6], base(-88.7, -42.6), 76.55, 0.4, yaw, 0xb8b2a4);
   roofStack([-86.0, -33.6], base(-86, -33.6), 76.5, 0.42, yaw, 0xcfcdc5);
 }

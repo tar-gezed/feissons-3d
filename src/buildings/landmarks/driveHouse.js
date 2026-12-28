@@ -9,11 +9,10 @@ import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, flowerBox, object, paneWindow, plank, polygonSurface, pottedFlowers, profile, ribbedDoor, sawnBoard, segment, setDoor } from "../primitives.js";
 import { plantFlower } from "../planting.js";
-import { satelliteDish } from "../roofFittings.js";
 import { rock, rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 
-const { side, wall } = houseKit(plan);
+const { wall } = houseKit(plan);
 const local = (x, z) => { const dx = x + 12.11, dz = z - 139.2; return [0.9961 * dx - 0.0886 * dz, 0.0886 * dx + 0.9961 * dz]; };
 const RIDGE = 30.18, SLOPE = 0.6, EAVE_W = -7.05, EAVE_E = 7.1, BACK = -11, HIP = 2.1, HIP_HALF = 2.03;
 const slope = (u) => RIDGE - SLOPE * Math.abs(u), hip = (v) => RIDGE - (SLOPE * HIP_HALF * (v + HIP)) / HIP;
@@ -225,9 +224,6 @@ function balconies() {
   for (const u of [left + 0.1, -0.4]) beam("timber", at(u, R, LOFT - 0.24), at(u, face, LOFT - 0.24), 0.15, 0x9c6545, false, 0.16);
   guard([[left, R + 0.02], [left, face + 0.08], [C - 0.02, face + 0.08]], LOFT - 0.02, 26.78, board, [0xa9795a, 0xc49a78], []);
   board.dispose();
-  // Dish on the first post.
-  const e = side([W, F], [C, F], -1);
-  satelliteDish(e, 0.36, 25.28, 0.16, 0.31, [0.14, 25.05, 0.02]);
 }
 
 /** Doorstep, stepping stones and slabs of the path down to the corner of the drive; stones at the foot of the east front. */

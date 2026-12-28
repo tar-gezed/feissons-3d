@@ -1,8 +1,7 @@
 // What stands on a roof: windows, chimney stacks and solar panels, laid on the drawn slope.
-import * as T from "three";
 import { color, noise } from "../core/utils.js";
 import { getBuildingContext } from "./context.js";
-import { ball, beam, box, chimneyHead, object, topTri } from "./primitives.js";
+import { beam, box, chimneyHead, topTri } from "./primitives.js";
 
 /** Window lying in a roof: raised frame and pane, sides along the slope. `at(u, v)`: plan, `height(u, v)`: roof. */
 export function roofWindow(at, u, v, height, along = 0.78, down = 1, pane = 0x2c363d) {
@@ -65,19 +64,4 @@ export function tvAerial(x, y, z, high = 1.75, yaw = 0) {
   rod([x, y, z], [x, y + high, z], 0.02);
   rod(at(-0.38, 0), at(0.38, 0), 0.012);
   for (let k = 0; k < 7; k++) rod(at(-0.33 + 0.11 * k, -0.26 + 0.016 * k), at(-0.33 + 0.11 * k, 0.26 - 0.016 * k), 0.006);
-}
-
-/** Bowl of radius 1 and its back, turned towards +z and a little up. */
-const bowl = [];
-for (let k = 0; k <= 5; k++) bowl.push(new T.Vector2(k / 5, 0.2 * (k / 5) ** 2 - 0.035));
-for (let k = 5; k >= 0; k--) bowl.push(new T.Vector2(k / 5, 0.2 * (k / 5) ** 2));
-const dishGeometry = new T.LatheGeometry(bowl, 28).rotateX(Math.PI / 2 - 0.2);
-
-/** Offset dish on its arm, turned to the south. */
-export function satelliteDish(e, u, y, d, r, foot) {
-  const [x, , z] = e.at(u, y, d);
-  beam("paint", e.at(...foot), e.at(u, y - 0.1, d - 0.08), 0.022, 0x8d9092, true);
-  object(dishGeometry, "paint", x, y, z, r, r, r, 0.35, 0xb4b5b1);
-  beam("paint", [x, y - 0.3, z], [x + 0.13, y - 0.06, z + 0.42], 0.012, 0x7f8385, true);
-  ball("paint", x + 0.13, y - 0.05, z + 0.43, 0.04, 0.04, 0.06, 0, 0x6d7072);
 }

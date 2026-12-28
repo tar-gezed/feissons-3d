@@ -6,7 +6,7 @@ import { ground } from "../../world/grids.js";
 import { GARDEN_WALL } from "../../world/terraceHouseYard.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, glazedShutters, openShutters } from "../facades/helpers.js";
-import { ball, beam, box, facadePanel, fixtureBox, object, openGlazing, polygonSurface, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, object, openGlazing, polygonSurface, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
 
 /** Local frame: s runs down the ridge from the north-east gable, t towards the north-west side. */
@@ -220,7 +220,7 @@ function press() {
   beam("iron", [x - 0.35, y + 1.52, z - 0.2], [x + 0.35, y + 1.52, z + 0.2], 0.02, 0x8e3f34, true);
 }
 
-/** What stands in front of the house: garden wall, bench, dish and a garden chair. */
+/** What stands in front of the house: garden wall, bench and a garden chair. */
 function yard() {
   rubbleWall(GARDEN_WALL.map(([x, z]) => [x, z]), {
     width: 0.45, shade: 0x959592, flat: 0x8f8d82, seed: 159,
@@ -237,9 +237,6 @@ function yard() {
   const g = gable(), side = (t) => (g.at(1, 0)[0] < g.at(0, 0)[0] ? t : -t), base = foot(g, side(-2.9), 0.6);
   fixtureBox(g, "timber", side(-2.9), base + 0.46, 0.62, 2.0, 0.06, 0.32, 0x9f8a6c);
   for (const s of [-0.75, 0.75]) fixtureBox(g, "timber", side(-2.9) + s, base + 0.2, 0.62, 0.09, 0.48, 0.28, 0x84705a);
-  const [dx, , dz] = g.at(side(-4.75), -11.0, 0.42);
-  beam("iron", g.at(side(-4.75), -11.0, 0), [dx, -11.0, dz], 0.02, 0x8c8c88, true);
-  ball("paint", dx, -10.95, dz, 0.42, 0.42, 0.1, g.yaw + 0.3, 0xc9c9c4);
   const e = east();
   const u = 8.95, d = 0.75, y = foot(e, u, d), white = 0xd8d8d3;
   for (const [i, j] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) beam("paint", e.at(u + i * 0.24, y, d + j * 0.22), e.at(u + i * 0.2, y + 0.42, d + j * 0.19), 0.035, white);

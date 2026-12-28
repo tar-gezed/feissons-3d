@@ -7,7 +7,7 @@ import { getBuildingContext } from "../context.js";
 import { roofing } from "../houseKit.js";
 import { beam, polygonSurface } from "../primitives.js";
 import { battens, carvedGuard, planSides, roller, sawn, shutters } from "../planSides.js";
-import { roofWindow, satelliteDish } from "../roofFittings.js";
+import { roofWindow } from "../roofFittings.js";
 import { castSlab } from "../trough.js";
 
 export const { side, south, north, east, west } = planSides(plan, { across: [-12, 18], along: [16, -4] });
@@ -126,7 +126,6 @@ function carpentry() {
   for (const [a, y, b, h] of [[INNER + 0.1, top(INNER) - 0.25, RIDGE - 0.12, foot + 0.17], [7.55, top(7.55) - 0.15, RIDGE + 0.12, foot + 0.2], [7.75, top(7.75) - 0.2, 8.85, foot + 0.17], [9.02, top(9.02) - 0.18, 10.1, foot + 0.17]]) beam("timber", p(a, y), p(b, h), 0.12, wood);
   beam("timber", p(10.5, foot - 0.13), p(11.33, foot - 1.05), 0.13, wood);
   beam("timber", at(11.43, v + 0.1, foot - 1.0), at(11.43, WALL, foot - 0.2), 0.13, wood);
-  satelliteDish(south(v).e, 12 + 5.72, 71.78, 0.24, 0.27, [12 + 5.72, foot + 0.1, 0.08]);
   // Aerial on the west rafter of the gable.
   const mast = at(1.2, 0.35, 71.0), metal = 0x9a9c9c;
   beam("paint", at(1.2, BLOCK, 71.05), mast, 0.025, metal, true);

@@ -8,7 +8,7 @@ import { TERRACE } from "../../world/terraceChalet.js";
 import { getBuildingContext } from "../context.js";
 import { climber, closedShutters } from "../facades/helpers.js";
 import { all, houseKit } from "../houseKit.js";
-import { addProfileRoof, ball, beam, box, facadePanel, fixtureBox, flowerBox, object, openGlazing, paneWindow, panelDoor, plank, polygonSurface, roofProfileShape, sawnBoard, segment, setDoor, signedArea } from "../primitives.js";
+import { addProfileRoof, beam, box, facadePanel, fixtureBox, flowerBox, object, openGlazing, paneWindow, panelDoor, plank, polygonSurface, roofProfileShape, sawnBoard, segment, setDoor, signedArea } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 
@@ -282,12 +282,6 @@ function balconies(roof) {
       if (level === first) for (const s of [a - 0.42, b + 0.42]) openShutter(front, u(s), level + 0.05, 0.62, top - level - 0.05);
     }
   }
-  // Satellite dish on an elbow of the middle post, all of it under the eaves; its receiver on an arm (V0HAc4, q8Vq25).
-  beam("paint", at(3.76, EDGE + 0.02, 69.62), at(4.08, EDGE + 0.12, 69.68), 0.04, 0x9b9d9c);
-  beam("paint", at(4.08, EDGE + 0.12, 69.68), at(4.1, EDGE + 0.14, 69.92), 0.04, 0x9b9d9c);
-  ball("paint", 4.1, 69.95, EDGE + 0.17, 0.27, 0.29, 0.04, 0.3, 0xcfcfca);
-  beam("paint", at(4.1, EDGE + 0.17, 69.68), at(4.18, EDGE + 0.52, 69.86), 0.02, 0x9b9d9c);
-  beam("paint", at(4.16, EDGE + 0.5, 69.87), at(4.18, EDGE + 0.56, 69.9), 0.05, 0x8b8d8c);
 }
 
 /** Straight stair along the front, up to the landing of the terrace. */
