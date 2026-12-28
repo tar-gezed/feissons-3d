@@ -108,7 +108,7 @@ function entranceDoor(e, u0, u1, y0, y1) {
 }
 
 /** Lantern of black iron: bracket on the wall, six tapering panes, a pointed hat. */
-function lantern(e, u, y) {
+export function lantern(e, u, y) {
   const at = (r, k, h) => { const t = (k * Math.PI) / 3; return e.at(u + r * Math.cos(t), y + h, 0.19 + r * Math.sin(t)); };
   const { batches } = getBuildingContext(), centre = e.at(u, y, 0.19);
   fixtureBox(e, "iron", u, y + 0.02, 0.012, 0.07, 0.17, 0.02, BLACK);

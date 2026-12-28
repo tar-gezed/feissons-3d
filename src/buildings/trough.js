@@ -72,12 +72,12 @@ export function trough(at, { length, width, top, foot, wall = 0.12, lean = 0.05,
   if (water !== null) stillWater(ring(wall + 0.03 * (top - water) / (top - low), water).map(point), spout);
 }
 
-/** Slab cast on the ground: `at(u, v, y)`, its outline in (u, v), the level of its top `level(u, v)` and `low` under its open edges. */
-export function castSlab(at, outline, level, low, shade, open = outline.length) {
+/** Slab cast on the ground: `at(u, v, y)`, its outline in (u, v), the level of its top `level(u, v)` and `low` under its open edges; no `lid`: edges alone, round a paving. */
+export function castSlab(at, outline, level, low, shade, open = outline.length, lid = true) {
   const { plaster } = getBuildingContext().batches, tone = color(shade), top = ([u, v]) => at(u, v, level(u, v));
   const [o, a, b] = [at(0, 0, 0), at(1, 0, 0), at(0, 1, 0)], direct = (a[2] - o[2]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[2] - o[2]) > 0;
   const area = outline.reduce((sum, p, k) => { const q = outline[(k + 1) % outline.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) > 0, up = area === direct;
-  for (let k = 1; k + 1 < outline.length; k++) {
+  for (let k = 1; lid && k + 1 < outline.length; k++) {
     const three = [outline[0], outline[k], outline[k + 1]];
     if (!up) three.reverse();
     plaster.tri(...three.map(top), tone, three);
