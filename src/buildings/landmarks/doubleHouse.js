@@ -18,7 +18,7 @@ const line = (u0, b0, u1, b1) => segment(plan(u0, b0), plan(u1, b1), 1);
 /** Walls of the front: [u, back] of the corners 5 to 15 of the footprint. */
 export const CORNERS = { 5: [0, 0.03], 6: [3.45, 0.12], 7: [3.46, 0.32], 8: [6, 0.41], 9: [8.95, 0.52], 10: [8.96, 1], 11: [10.3, 1], 12: [12, 1], 13: [18.6, 1], 14: [18.62, 0.5], 15: [24, 0.7] };
 
-const GREY = 0x7f8079, FOOT = 0x72716b, PALE = 0x98948a, LOFT = 0x714633, PEACH = 0x9c8066, DARK = 0x43332b, OCHRE = 0xa98a6e;
+const GREY = 0xa2a298, FOOT = 0xa8a69b, PALE = 0x98948a, LOFT = 0x714633, PEACH = 0x9c8066, DARK = 0x43332b, OCHRE = 0xa98a6e;
 const EAVES = 72.2, SLAB = 67.35, UNDER = 67.12, PARAPET = 67.85, GLASS = 69.75, STREET_BAY = 1.15, PASSAGE_BAY = 1.7;
 const FRAME = 0x5d4535, LOUVRE = 0x74462f, WHITE = 0xdcdad2;
 
@@ -88,14 +88,14 @@ function hungBaluster() {
 /** Gallery of the peach house: floor of long boards on heavy brackets, posts that run below it, ten hung balusters to a bay. */
 function gallery(e, from, to, y, baluster, seed) {
   const depth = 1.12, front = depth - 0.07, bays = Math.round((to - from) / 1.87), post = (q) => mix(from + 0.05, to - 0.05, q / bays);
-  const FLOOR = 0x8a4c30, DARK_WOOD = 0x6b4430, tones = [0x94583a, 0x7b4a33, 0xa5633d, 0x6a4232, 0x8a5136], tone = (k) => tones[(k * 7 + seed) % 5];
+  const FLOOR = 0x7a4a34, DARK_WOOD = 0x573a2c, tones = [0x7c4c36, 0x603e2f, 0x8c5a3e, 0x55392d, 0x724934], tone = (k) => tones[(k * 7 + seed) % 5];
   for (let k = 0; k < 6; k++) fixtureBox(e, "timber", (from + to) / 2, y - 0.03, (depth * (k + 0.5)) / 6, to - from, 0.05, depth / 6 - 0.008, k % 2 ? FLOOR : 0x7c452d);
   for (let q = 0; q <= bays; q++) {
     const u = post(q);
     fixtureBox(e, "timber", u, y + 0.42, front, 0.1, 1.12, 0.1, DARK_WOOD);
     // Bracket: a deep beam whose underside rises to the front.
-    beam("timber", e.at(u, y - 0.15, -0.05), e.at(u, y - 0.12, front - 0.05), 0.14, 0x75452f, false, 0.17);
-    beam("timber", e.at(u, y - 0.33, -0.05), e.at(u, y - 0.22, 0.72), 0.13, 0x75452f, false, 0.12);
+    beam("timber", e.at(u, y - 0.15, -0.05), e.at(u, y - 0.12, front - 0.05), 0.14, 0x64402f, false, 0.17);
+    beam("timber", e.at(u, y - 0.33, -0.05), e.at(u, y - 0.22, 0.72), 0.13, 0x64402f, false, 0.12);
   }
   const rail = (a, b) => {
     for (const [h, tall, wide, out] of [[0.97, 0.05, 0.13, 0], [0.89, 0.11, 0.035, -0.035]]) beam("timber", e.at(a[0], y + h, a[1] + out), e.at(b[0], y + h, b[1] + out), wide, DARK_WOOD, false, tall);
@@ -143,7 +143,7 @@ function eastFront() {
 
 /** Grey render of the west house: one surface with its embrasures, the lane block a little forward. */
 function westWalls() {
-  const grey = color(GREY), reveal = color(0x76766f), upper = line(10.3, 1, 18.6, 1), lane = line(18.62, 0.5, 24, 0.7);
+  const grey = color(GREY), reveal = color(0x94948a), upper = line(10.3, 1, 18.6, 1), lane = line(18.62, 0.5, 24, 0.7);
   const U = (w) => 24 - w - 10.3, V = (w) => 24 - w - 18.62, hole = (at, w0, w1, y0, y1, depth, more = {}) => ({ u0: at(w1), u1: at(w0), y0, y1, depth, reveal, ...more });
   const french = hole(U, 11.4, 12.75, SLAB, 69.45, 0.3, { solid: true });
   pierceWall(upper, "aged", { low: () => 67.0, high: EAVES, openings: [french], shade: grey });
@@ -167,21 +167,21 @@ function westWalls() {
 
 /** Thick ground storey under the concrete balcony, with its bare rubble, a cellar door and two small windows. */
 function lowerWall() {
-  const e = line(10.3, 0.45, 19.65, 0.45), W = (w) => 24 - w - 10.3, shade = color(FOOT), reveal = color(0x6b6a64), low = (u) => footOf(e, u) - 0.25, l = e.len;
+  const e = line(10.3, 0.45, 19.65, 0.45), W = (w) => 24 - w - 10.3, shade = color(FOOT), reveal = color(0x8f8d84), low = (u) => footOf(e, u) - 0.25, l = e.len;
   const hole = (w0, w1, y0, y1, depth, more = {}) => ({ u0: W(w1), u1: W(w0), y0, y1, depth, reveal, ...more });
   const door = hole(10.65, 11.6, 0, 66.25, 0.5, { solid: true }), red = hole(7.5, 8.25, 65.8, 66.92, 0.24, { arch: false }), side = hole(12.5, 13.25, 65.75, 66.85, 0.3);
   door.y0 = low(door.u0);
   // Rubble laid bare where the cement was hacked off.
   const rubble = [W(7.1), W(4.55)];
-  pierceWall(e, "plaster", { to: rubble[0], low, high: UNDER, openings: [door, red, side], shade });
-  pierceWall(e, "plaster", { from: rubble[0], to: rubble[1], low, high: 65.35, shade });
+  pierceWall(e, "aged", { to: rubble[0], low, high: UNDER, openings: [door, red, side], shade });
+  pierceWall(e, "aged", { from: rubble[0], to: rubble[1], low, high: 65.35, shade });
   pierceWall(e, "stone", { from: rubble[0], to: rubble[1], low: () => 65.35, high: 66.85, shade: color(0x7c7b74) });
-  pierceWall(e, "plaster", { from: rubble[0], to: rubble[1], low: () => 66.85, high: UNDER, shade });
-  pierceWall(e, "plaster", { from: rubble[1], to: l, low, high: UNDER, shade });
+  pierceWall(e, "aged", { from: rubble[0], to: rubble[1], low: () => 66.85, high: UNDER, shade });
+  pierceWall(e, "aged", { from: rubble[1], to: l, low, high: UNDER, shade });
   const over = [l / 2, 70, 0.2];
-  for (const [u0, u1, depth] of [[0, W(13.2), 0.55], [W(5.43), l, 0.1]]) wallQuad(e, "plaster", [[u0, UNDER, 0], [u1, UNDER, 0], [u1, UNDER, -depth], [u0, UNDER, -depth]], over, shade);
-  wallQuad(e, "plaster", [[0, low(0), 0], [0, low(0), -0.55], [0, UNDER, -0.55], [0, UNDER, 0]], [-5, 65, 0], shade);
-  wallQuad(e, "plaster", [[l, low(l), 0], [l, low(l), -0.12], [l, UNDER, -0.12], [l, UNDER, 0]], [l + 5, 65, 0], shade);
+  for (const [u0, u1, depth] of [[0, W(13.2), 0.55], [W(5.43), l, 0.1]]) wallQuad(e, "aged", [[u0, UNDER, 0], [u1, UNDER, 0], [u1, UNDER, -depth], [u0, UNDER, -depth]], over, shade);
+  wallQuad(e, "aged", [[0, low(0), 0], [0, low(0), -0.55], [0, UNDER, -0.55], [0, UNDER, 0]], [-5, 65, 0], shade);
+  wallQuad(e, "aged", [[l, low(l), 0], [l, low(l), -0.12], [l, UNDER, -0.12], [l, UNDER, 0]], [l + 5, 65, 0], shade);
   sunkWindow(e, [red.u0, red.u1, red.y0, red.y1], 0.18, 0x92552f, { rows: 3, curtain: 0x8f9aa0 });
   sunkWindow(e, [side.u0, side.u1, side.y0, side.y1], 0.24, 0x7c5a42, { rows: 2 });
   const sill = footOf(e, (door.u0 + door.u1) / 2) - 0.04, n = 6, w = (door.u1 - door.u0) / n;
@@ -214,7 +214,7 @@ function cornerBay(street, passage) {
 function concreteBalcony() {
   const e = line(10.3, 1, 18.58, 1), W = (w) => 24 - w - 10.3, a = W(13.2), b = W(5.42), out = 1.08, dark = 0x4c443c;
   const [cx, , cz] = e.at((a + b) / 2, 0, out / 2);
-  box("plaster", cx, (SLAB + UNDER) / 2, cz, b - a, SLAB - UNDER, out, e.yaw, 0x74726a);
+  box("plaster", cx, (SLAB + UNDER) / 2, cz, b - a, SLAB - UNDER, out, e.yaw, 0xa29f94);
   const d = out - 0.07, posts = [5.48, 7.33, 9.22, 11.2, 13.14].map(W).reverse();
   posts.forEach((u, k) => fixtureBox(e, "timber", u, SLAB + 0.5, d, 0.09, 1.0, 0.09, k === 2 || k === 3 ? 0xa8a59a : dark));
   fixtureBox(e, "timber", (a + b) / 2, SLAB + 0.98, d, b - a, 0.05, 0.08, dark);

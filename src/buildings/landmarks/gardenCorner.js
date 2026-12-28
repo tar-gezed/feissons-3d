@@ -11,7 +11,7 @@ import { rubbleWall } from "../stonework.js";
 import { DRAINS } from "../../world/roadIron.js";
 
 const THICK = 0.35, LEDGE = 65.64, UNDER_BALCONY = 66.2, RECESS_END = 3.4;
-const CEMENT = 0x72716b, IRON = 0x2f3331, SIGN_WOOD = 0x6a3d27;
+const CEMENT = 0xa8a69b, IRON = 0x2f3331, SIGN_WOOD = 0x6a3d27;
 
 /** Garden side of the wall line: the gate post, the corner at the road, then along the lane. */
 const GARDEN_WALL = [[117.1, -3.5], [116.85, -1.95], [117.35, -0.4], [118.2, 0.75], [119.75, 1.68], [122.69, 2.4], [124.75, 3.07], [126.9, 3.66]];
@@ -24,15 +24,15 @@ export function addGardenCorner(site) {
   const upper = segment(edges[5].a, edges[9].b, turn), shift = (p) => [p[0] + upper.normal[0] * THICK, p[1] + upper.normal[1] * THICK];
   const front = segment(shift(upper.a), shift(edges[9].b), turn), l = front.len, shade = color(CEMENT);
   const low = (u) => footOf(front, u) - 0.25;
-  const doorway = { u0: 5.2, u1: 6.26, y0: footOf(front, 5.7) - 0.2, y1: 65.3, depth: THICK + 0.02, reveal: color(0x62625e), solid: true };
-  const niche = { u0: 1.8, u1: 2.38, y0: 64.57, y1: 65.27, depth: 0.28, reveal: color(0x62625e) };
-  pierceWall(front, "plaster", { from: 0, to: RECESS_END, low, high: UNDER_BALCONY, openings: [niche], shade });
-  pierceWall(front, "plaster", { from: RECESS_END, to: l, low, high: LEDGE, openings: [doorway], shade });
+  const doorway = { u0: 5.2, u1: 6.26, y0: footOf(front, 5.7) - 0.2, y1: 65.3, depth: THICK + 0.02, reveal: color(0x8f8d84), solid: true };
+  const niche = { u0: 1.8, u1: 2.38, y0: 64.57, y1: 65.27, depth: 0.28, reveal: color(0x8f8d84) };
+  pierceWall(front, "aged", { from: 0, to: RECESS_END, low, high: UNDER_BALCONY, openings: [niche], shade });
+  pierceWall(front, "aged", { from: RECESS_END, to: l, low, high: LEDGE, openings: [doorway], shade });
   const over = [l / 2, 70, 0.2];
-  const cap = (u0, u1, y) => wallQuad(front, "plaster", [[u0, y, 0], [u1, y, 0], [u1, y, -THICK], [u0, y, -THICK]], over, shade);
+  const cap = (u0, u1, y) => wallQuad(front, "aged", [[u0, y, 0], [u1, y, 0], [u1, y, -THICK], [u0, y, -THICK]], over, shade);
   cap(0, RECESS_END, UNDER_BALCONY);
   cap(RECESS_END, l, LEDGE);
-  const side = (u, y0, y1, eye) => wallQuad(front, "plaster", [[u, y0, 0], [u, y0, -THICK], [u, y1, -THICK], [u, y1, 0]], [eye, 65, 0], shade);
+  const side = (u, y0, y1, eye) => wallQuad(front, "aged", [[u, y0, 0], [u, y0, -THICK], [u, y1, -THICK], [u, y1, 0]], [eye, 65, 0], shade);
   side(0, low(0), UNDER_BALCONY, -5);
   side(RECESS_END, LEDGE, UNDER_BALCONY, l);
   side(l, low(l), LEDGE, l + 5);
