@@ -75,8 +75,11 @@ const STYLES = {
 export const FENCES = [
   // Stakes round the kitchen garden below the big yellow house (p88, PCRS).
   ["pales", [[-65.6, -121.1], [-72.7, -121.7], [-73.1, -124.3], [-72.7, -126.5], [-71, -127.6], [-68.6, -128.1]], { height: 0.95, width: 0.045, gap: 0.07, shade: 0x8f8474 }],
-  // One heavy weathered log between the meadow and the drive of 97 (p79, lVZC).
-  ["rails", [[-39.6, -98.6], [-39.1, -94.8], [-38.7, -90.8], [-38.4, -87], [-37.4, -83.4], [-35.6, -80.2]], { height: 0.85, count: 1, thick: 0.17, shade: 0xa69e8e, step: 3.4 }],
+  // Heavy weathered logs between the meadow and house 97, in the stretches still standing (p79, lVZC, photographs 96 and 109 of Christmas 2026).
+  ["rails", [[-40.05, -99.55], [-39.75, -97.2], [-39.4, -94.85]], { height: 0.98, count: 1, thick: 0.17, shade: 0x968e80, step: 2.4 }],
+  ["rails", [[-39.55, -92.2], [-39.5, -89.95]], { height: 0.95, count: 1, thick: 0.16, shade: 0x968e80, step: 2.4 }],
+  ["rails", [[-38.4, -87], [-37.4, -83.4], [-35.6, -80.2]], { height: 0.85, count: 1, thick: 0.17, shade: 0xa69e8e, step: 3.4 }],
+  ["rails", [[-44.2, -101.1], [-46.4, -101.05]], { height: 0.85, count: 1, thick: 0.16, shade: 0x968e80, step: 2.4 }],
   ["mesh", [[207.4, 31.35], [210.4, 30.75], [213.85, 29.95], [216.3, 29.3], [218.4, 28.75], [220.6, 28.0], [223.0, 26.1], [225.6, 24.0], [227.5, 22.65]], { height: 1.05, post: 0x2f6b4c, wood: false, step: 2.2, wire: 0x3f7a5c }],
   // One weathered rail in front of the thicket of 154 (rIJnm9).
   ["rails", [[-46.4, -49.3], [-41.6, -49.15], [-37.2, -49]], { height: 0.72, count: 1, thick: 0.12, shade: 0x8a7d6c }],

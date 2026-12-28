@@ -18,8 +18,9 @@ import { castSlab } from "../trough.js";
 const HALF = 5.33, S = 1.4, N = 9.97, BAY = { u: -1.9, v: 5.2 };
 const FLOOR = 72.9, DECK = 72.72, EAVE = 6.35, RUN = [-0.05, 11.05];
 const slope = (u) => 80.17 - 0.504 * Math.abs(u), under = (u) => slope(u) - 0.24;
-const LARCH = color(0xc08436).multiplyScalar(1.5), PALE = color(0xcaa06a).multiplyScalar(1.85), SILVER = color(0xaa9678).multiplyScalar(1.85), SOFFIT = color(0xc88a3e).multiplyScalar(1.45), REVEAL = color(0xb07a48).multiplyScalar(1.3), OLD = color(0x9a8c78).multiplyScalar(1.15);
-const BACKING = 0x2c2018, SASH = 0x2f353a, PANEL = 0x3b434a, ZINC = 0x646e74, STEEL = 0x3d4448, SHEET = 0x3e4344, CONCRETE = 0xb9b3a4;
+// The boards have turned golden on the valley side, they are still red on the meadow (photograph 117 of Christmas 2026).
+const LARCH = color(0xc08436).multiplyScalar(1.5), RED = color(0xb0603c).multiplyScalar(1.5), PALE = color(0xcaa06a).multiplyScalar(1.85), SILVER = color(0xaa9678).multiplyScalar(1.85), SOFFIT = color(0xc88a3e).multiplyScalar(1.45), REVEAL = color(0xb07a48).multiplyScalar(1.3), OLD = color(0x9a8c78).multiplyScalar(1.15);
+const BACKING = 0x2c2018, SASH = 0x2f353a, PANEL = 0x3b434a, ZINC = 0x646e74, STEEL = 0x3d4448, SHEET = 0x3c4550, CONCRETE = 0xb9b3a4;
 const at = (u, v, y) => { const [x, z] = larchCubeAt(u, v); return [x, y, z]; }, foot = (u, v) => ground(...larchCubeAt(u, v)) - 0.3;
 const f = planSides(larchCubeAt, { across: [-HALF, HALF], along: [N, S] }), north = f.north(N), south = f.south(S), east = f.east(HALF), west = f.west(-HALF);
 const opening = (a, b, y0, y1, more = {}) => ({ a, b, y0, y1, depth: 0.2, ...more }), solid = { solid: true };
@@ -70,7 +71,7 @@ function backGable() {
 
 function sides() {
   const french = opening(2.3, 4.27, FLOOR + 0.12, 75.1, solid), small = opening(6.45, 7.52, 74.02, 75.06);
-  clad(east, S, N, FLOOR - 0.15, under(HALF), [french, small], LARCH, 31);
+  clad(east, S, N, FLOOR - 0.15, under(HALF), [french, small], RED, 31);
   pane(east, french, { bars: [3.28] });
   pane(east, small);
   for (const h of [french, small]) casing(east, h, REVEAL, { wide: 0.03, out: 0.03, ears: 0, foot: !h.solid });

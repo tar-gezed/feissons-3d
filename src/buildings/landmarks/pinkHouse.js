@@ -1,5 +1,5 @@
 // House 97: pale pink render under brown boards with a ragged lower edge, open porch on the south-west corner, two balconies over the garage on the valley side,
-// stair along the front. East and north sides from the photograph p79 of December 2026, valley front from the panoramas lVZC and oIJi of 2024, placed on that photograph.
+// stair along the front. East and north sides from the photographs p79, 96 and 109 of December 2026, valley front from the panoramas lVZC and oIJi of 2024, placed on that photograph.
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { DRIVE, pinkHouseAt, STAIR, TERRACE } from "../../world/pinkHouse.js";
@@ -19,8 +19,8 @@ import { sash } from "./crossedFarm.js";
 const W = 0.8, E = 12.28, N = 0.95, S = 9.17, PORCH = { e: 2.3, n: 5.4 }, BOARDS = 77.42, LOFT = 77.5, FLOOR = 74.72;
 const ROOF = { w: 0, e: 13.25, n: 0, s: 10.05 }, RIDGE = 6.65;
 const slope = (u) => 81.2 - (u < RIDGE ? 0.415 : 0.402) * Math.abs(u - RIDGE), under = (u) => slope(u) - 0.18;
-const RENDER = 0xf0e4d6, BOARD = color(0x70472c).multiplyScalar(1.6), SUNNY = color(0x946a48).multiplyScalar(1.7), SHUTTER = color(0x7c5e48).multiplyScalar(1.75), FRAME = color(0xb07038).multiplyScalar(1.45), DOOR = color(0xc07c3c).multiplyScalar(1.6), GUARD = color(0xa87850).multiplyScalar(1.5), LINTEL = color(0x66462f).multiplyScalar(1.7);
-const SHEET = 0x4d5458, STEEL = 0x424a4e, GUTTER = 0x5a6468, CONCRETE = 0xb4ac9c;
+const RENDER = 0xf2dbcf, BOARD = color(0x70472c).multiplyScalar(1.6), GABLE = color(0x9a7a4a).multiplyScalar(1.75), SUNNY = color(0x946a48).multiplyScalar(1.7), SHUTTER = color(0x7c5e48).multiplyScalar(1.75), FRAME = color(0xb07038).multiplyScalar(1.45), DOOR = color(0xc07c3c).multiplyScalar(1.6), GUARD = color(0xa87850).multiplyScalar(1.5), LINTEL = color(0x66462f).multiplyScalar(1.7);
+const SHEET = 0x4a5562, STEEL = 0x424a4e, GUTTER = 0x5a6468, CONCRETE = 0xb4ac9c;
 const at = (u, v, y) => { const [x, z] = pinkHouseAt(u, v); return [x, y, z]; }, foot = (u, v) => ground(...pinkHouseAt(u, v)) - 0.3;
 const f = planSides(pinkHouseAt, { across: [W, E], along: [N, S] }), north = f.north(N), south = f.south(S), east = f.east(E), west = f.west(W), porch = f.west(PORCH.e), back = f.south(PORCH.n);
 const opening = (a, b, y0, y1, more = {}) => ({ a, b, y0, y1, depth: 0.24, ...more }), solid = { solid: true };
@@ -56,11 +56,11 @@ function walls() {
   dressed(east, wins[1], 0.6);
   sash(east, cellar, 2, { shade: LINTEL });
 
-  // North gable: closed shutters of the loft, two windows under the boards.
-  const loft = opening(4.0, 5.4, 77.85, 79.25), rear = [opening(3.2, 4.2, 75.8, 76.95), opening(8.2, 9.2, 75.8, 76.95)], edge = 77.25;
+  // North gable: closed shutters of the loft, one window under the boards.
+  const loft = opening(4.0, 5.4, 77.85, 79.25), rear = [opening(6.45, 7.5, 76.1, 77.12)], edge = 77.34;
   north.panel("plaster", W, E, (u) => foot(u, N - 0.2), edge, RENDER, rear);
   north.panel("paint", W, E, edge, under, 0x2a1c14, [loft], [RIDGE]);
-  ragged(north, W, E, edge, under, BOARD, [loft]);
+  ragged(north, W, E, edge, under, GABLE, [loft]);
   for (const h of rear) dressed(north, h, 0.52);
   plankDoor(north, { ...loft, b: 4.69 }, SHUTTER, 5);
   plankDoor(north, { ...loft, a: 4.71 }, SHUTTER, 5);
@@ -158,9 +158,20 @@ function roof() {
   for (let i = 1; i < pipe.length; i++) beam("paint", pipe[i - 1], pipe[i], 0.045, GUTTER, true);
 }
 
+/** Logs of the old fence that have slipped: one end still on its post, the other in the grass. */
+function fallenRails() {
+  const grey = color(0x968e80), post = (x, z, high) => beam("timber", [x, ground(x, z) - 0.15, z], [x, ground(x, z) + high, z], 0.11, grey);
+  const log = ([x, z, y], [u, v]) => beam("timber", [x, ground(x, z) + y, z], [u, ground(u, v) + 0.1, v], 0.17, worn(grey, x));
+  post(-40.6, -101.8, 0.95);
+  log([-40.6, -101.8, 0.88], [-40.25, -100.0]);
+  log([-46.4, -101.05, 0.72], [-48.5, -101.1]);
+  log([-39.5, -89.95, 0.82], [-39.65, -88.4]);
+}
+
 export function addPinkHouse() {
   walls();
   front();
   approach();
+  fallenRails();
   roof();
 }

@@ -12,7 +12,7 @@ export const SHRUBS = [
   // Hedge of the garden of garage 4, against the court of 169 and above barn 136 (Savoie PCRS 5 cm).
   [-45.5, 54.4, 0.75, 1.5, BOXY], [-45.3, 55.8, 0.9, 1.8, BOXY], [-45.0, 57.1, 0.85, 1.6, BOXY], [-44.8, 58.4, 0.9, 1.8, BOXY],
   [-46.4, 60.1, 0.6, 1.1, BOXY], [-47.9, 60.6, 0.6, 1.2, BOXY], [-49.4, 60.95, 0.6, 1.0, BOXY], [-50.9, 61.25, 0.55, 1.1, BOXY],
-  [-50.4, -82.7, 0.75, 1.05, BURGUNDY], [-50.0, -81.2, 0.7, 0.95, RED], [-49.9, -79.9, 0.6, 0.8, AUTUMN], [-41.4, -90.7, 0.8, 1.3, GOLD], [-41.3, -92.1, 0.7, 1.0, BOXY], // on the dry wall of 97 and beside its thujas (lVZC)
+  [-50.4, -82.7, 0.75, 1.05, BURGUNDY], [-50.4, -81.1, 1.05, 1.3, EVERGREEN], [-51.3, -79.4, 1.7, 1.9, EVERGREEN], [-41.4, -90.7, 0.8, 1.3, GOLD], [-41.3, -92.1, 0.7, 1.0, BOXY], // on the dry wall of 97 and beside its thujas (lVZC)
   // Chalet 24: mixed shrubs between its lawn and the drive, larger ones at the corner of the awning (NcGh, PCRS).
   [-238.4, -101.5, 0.8, 1.2, AUTUMN], [-236.2, -101.8, 0.6, 0.9, RED], [-233.6, -100.9, 0.8, 1.1, BOXY], [-231.1, -101.0, 1.1, 1.7, AUTUMN], [-228.6, -101.6, 0.8, 1.2, GOLD], [-226.2, -99.8, 1.0, 1.4, BOXY], [-223.2, -101.0, 0.9, 1.5, RED], [-220.9, -100.6, 0.7, 1.0, AUTUMN], [-204.3, -101.6, 0.8, 1.2, RED],
   [-193.3, -96.75, 0.2, 1.45, BOXY], // dwarf spruce in the planter of the red gate
@@ -184,7 +184,7 @@ const RECOGNIZED = [
   [168.6, 173.4, 3, 0.85, 0.9, 3.6], [168.6, 182.6, 3, 0.8, 0.9, 6], // nearly bare on the slope behind them
   [150.3, 136.3, 3, 0.5, 0.6, 2.2], // thin bare shrub under the lane of house n° 40 (photograph of December 2026)
   [67.9, -74.6, -1, 0, 0], [68.8, -67.2, -1, 0, 0], [65.3, -65.8, -1, 0, 0], [72.6, -61.6, -1, 0, 0], // garden west of the larch chalet: its two pines are in GARDEN_TREES
-  [-47.2, -99.7, -1, 0, 0], [-41.8, -87.2, -1, 0, 0], [-53.8, -80.2, -1, 0, 0], // house 97: spruce behind it, thujas on the east
+  [-47.2, -99.7, -1, 0, 0], [-41.2, -99.8, -1, 0, 0], [-63.7, -94.9, 2, 0.4, 0.8, 4], [-41.8, -87.2, -1, 0, 0], [-53.8, -80.2, -1, 0, 0], // house 97: larches behind it, spruce at the corner of the meadow, thujas on the east
   [-75.4, -140.2, -1, 0, 0], [-72.2, -128.2, -1, 0, 0], [-66.6, -128.6, 6, 0.7, 0.85, 1.9], [-69.2, -144.2, 6, 0.7, 0.85, 1.9], [-58.5, -129.7, -1, 0, 0], [-60.2, -125.2, -1, 0, 0], [-60.8, -136.8, -1, 0, 0], [-57.2, -135.2, -1, 0, 0], [-58.8, -124.2, -1, 0, 0], [-61.2, -132.8, -1, 0, 0], [-56.2, -133.2, -1, 0, 0], [-58.8, -135.2, -1, 0, 0], [-62.2, -123.2, -1, 0, 0], [-62.2, -125.2, -1, 0, 0], [-69.2, -108.2, -1, 0, 0], // meadow side of the big yellow house: two pollards, nothing before the steps
   [120.6, -26.6, -1, 0, 0], [124.8, -32.8, -1, 0, 0], [125.2, -33.8, -1, 0, 0], [124.6, -46.6, 10, 0.75, 0.9, 3.3], // barn 77: tree felled, open west side, ash before it
   [57.2, -69.8, -1, 0, 0], [57.8, -71.2, -1, 0, 0], [56.4, -80.8, 3, 0.5, 0.8, 5.5], // house 54: gallery free of trees, ash with several stems behind (December 2026)
@@ -202,7 +202,7 @@ const RECOGNIZED = [
   [-136.2, -34.2, -1, 0, 0], [-133.8, -33.2, -1, 0, 0], [-134.8, -28.2, -1, 0, 0], [-129.8, -23.8, -1, 0, 0], [-128.8, -23.2, -1, 0, 0], [-130.8, -24.8, -1, 0, 0], [-137.2, -41.2, -1, 0, 0], // plots and shed below 46, open ground (PCRS, DJI_0114)
   [-106.2, -16.8, -1, 0, 0], [-109.8, -14.8, -1, 0, 0], [-106.8, -17.8, -1, 0, 0], // foot of the stair of 170, open ground (KVqp8K)
   [195.3, 112.8, 1, 0.84, 0.9], [191.8, 113, 1, 0.8, 0.85], [184.6, 128.6, -1, 0, 0], // orange cherries before the terrace of 121, golden ash on the drive of 31 (BGK_W6, PCRS): see GARDEN_TREES
-  [240.6, 97.4, -1, 0, 0], [246.6, 108.6, -1, 0, 0], [250.6, 98.6, 1, 0.56, 0.95, 6], // end of the car park of the church (8mpWlK, PCRS): see GARDEN_TREES
+  [240.6, 97.4, -1, 0, 0], [241.8, 102.8, -1, 0, 0], [246.6, 108.6, -1, 0, 0], [250.6, 98.6, 1, 0.56, 0.95, 6], // end of the car park of the church (8mpWlK, PCRS): see GARDEN_TREES
   [-29.4, -3.4, -1, 0, 0], [-28.6, -11.4, 1, 0.6, 0.9, 5.4], [7.4, 11.4, -1, 0, 0], // golden cherry on the wall before the town hall, thicket of ashes below its car park: see GARDEN_TREES
   // Garden east of the car park (jtmMMu): golden apple tree, one with russet leaves, round evergreen by the fence.
   [22.2, 3.8, -1, 0, 0], [22.2, 6.2, -1, 0, 0], // rows of the kitchen garden, taken for bushes by the survey
@@ -276,7 +276,7 @@ export const GARDEN_TREES = [
   [-145.2, 228.2, 4.4, 2.8, 0.45, 0.95, 10], [-143.4, 227.2, 3.9, 2.6, 0.5, 0.9, 10], [-135.1, 243.7, 8.4, 4.4, 0.82, 1.6, 0], [-132.8, 245.3, 7.6, 4.2, 0.86, 1.5, 0], [-137.2, 246.6, 9, 4.4, 0.8, 1.6, 0], [-131.2, 243.2, 4.4, 3.4, 0.84, 1.6, 0], [-134.3, 247.4, 10.5, 5.2, 0.55, 1, 10], // great thujas grown together below barn 117, an ash above them (L4sGqdo5)
   [167.4, 231.6, 13.5, 6.4, 0.5, 1, 2], [171.8, 259.6, 6.4, 3.4, 0.5, 0.9, 3], [174.2, 262.4, 5.4, 2.8, 0.45, 0.85, 3], // larch beside the great pine of the bend
   [-163.8, -68.5, 11, 4.4, 0.05, 1.1, 0], [-152.2, -71.1, 9, 6.8, 0.35, 0.95, 9], // blue spruce before the deck chalet, golden cherry of its drive (0NAm4D, CdxSmu)
-  [-48.7, -98.4, 8.3, 2.3, 0.5, 0.8, 0], [68.7, -68.3, 7.7, 3.7, 0.55, 0.5, 7], [64.6, -66.2, 6.6, 3.2, 0.6, 0.5, 7], // pines between house 54 and the larch chalet (December 2026)
+  [-48.3, -99.5, 8.3, 4.6, 0.4, 0.75, 2], [-41.5, -100.4, 6.9, 5.0, 0.55, 0.7, 0], [68.7, -68.3, 7.7, 3.7, 0.55, 0.5, 7], [64.6, -66.2, 6.6, 3.2, 0.6, 0.5, 7], // pines between house 54 and the larch chalet (December 2026)
   // Red gate: spruce of the bed on the road, blue spruce and a slimmer one by the drive, bare shrub at the rail fence.
   [-193.92, -99.3, 5.4, 3.5, 0.5, 0.42, 0], [-202.2, -90.4, 6.4, 3.3, 0.1, 0.6, 0], [-206.8, -91.9, 5.0, 1.9, 0.25, 0.42, 0], [-198.4, -90.6, 2.3, 1.7, 0.6, 0.55, 3],
   // Old pruned fruit trees before the farm with crossed balconies and its workshop, walnut at the corner of its parking.
