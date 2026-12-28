@@ -2,20 +2,20 @@
 // by slope, drawn in the neutral paint of the other steel roofs, then ribbed as `steelSheets` does for the houses drawn by hand.
 import { mix } from "../core/utils.js";
 import { getBuildingContext } from "./context.js";
-import { plank, topTri } from "./primitives.js";
+import { topTri } from "./primitives.js";
 import { skyward } from "./roofFittings.js";
+import { PAN, sheetRib, snowStop } from "./steelSheets.js";
 
 /** Metres between two snow stops of a sheet where the panoramas do not show the usual 1.2: none on old corrugated sheets and small sheds. */
 export const sheetStops = {
   BATIMENT0000000216586895: Infinity, // 48
   BATIMENT0000000216583833: Infinity, // 159
-  BATIMENT0000000216583889: Infinity, // 63
   BATIMENT0000000012689474: Infinity, // 111
   BATIMENT0000000216586911: Infinity, // 174
   BATIMENT0000000129537800: Infinity, // 59
 };
 
-const PAN = 0.48, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** The tints were measured for a sheet that mirrors the sky; paint takes the light directly and needs a darker, greyer one. */
 export function painted(tint) {
@@ -65,23 +65,19 @@ function covered(faces, out, down, at) {
 
 /** Ribs and snow stops of one slope. */
 function ribs({ normal, level, faces, shade }, stops) {
-  const { paint } = getBuildingContext().batches, fall = Math.hypot(normal[0], normal[2]);
+  const fall = Math.hypot(normal[0], normal[2]);
   if (fall < 0.06) return;
-  const down = [normal[0] / fall, normal[2] / fall], out = [-down[1], down[0]], lid = shade.clone().multiplyScalar(1.18), hollow = shade.clone().multiplyScalar(0.4);
+  const down = [normal[0] / fall, normal[2] / fall], out = [-down[1], down[0]], lid = shade.clone().multiplyScalar(1.1), hollow = shade.clone().multiplyScalar(0.4);
   const at = (d, v, h) => { const x = down[0] * d + out[0] * v, z = down[1] * d + out[1] * v; return [x, (level - normal[0] * x - normal[2] * z) / normal[1] + h, z]; };
   const across = faces.flat().map((p) => p[0] * out[0] + p[2] * out[1]), first = Math.ceil((Math.min(...across) + 0.02) / PAN), last = Math.floor((Math.max(...across) - 0.02) / PAN), lines = [];
   for (let k = first; k <= last; k++) {
     lines[k - first] = covered(faces, out, down, k * PAN);
-    for (const [a, b] of lines[k - first]) if (b - a > 0.3) plank("paint", at(a + 0.06, k * PAN, 0.012), at(b - 0.01, k * PAN, 0.012), 0.032, 0.034, lid);
+    for (const [a, b] of lines[k - first]) if (b - a > 0.3) sheetRib(at, k * PAN, a + 0.04, b - 0.01, lid);
   }
   if (!Number.isFinite(stops)) return;
   for (let k = first; k < last; k++) for (const [a0, a1] of lines[k - first]) for (const [b0, b1] of lines[k - first + 1]) {
-    const from = Math.max(a0, b0), to = Math.min(a1, b1), [v, w] = [k * PAN + 0.035, (k + 1) * PAN - 0.035];
-    for (let d = to - 0.16 - (Math.abs(k % 2) * stops) / 2; d > from + 0.35; d -= stops) {
-      const up = [at(d, v, 0.062), at(d, w, 0.062)];
-      paint.quad(at(d + 0.012, w, 0.004), at(d + 0.012, v, 0.004), up[0], up[1], hollow);
-      paint.quad(...skyward([at(d - 0.13, v, 0.004), at(d - 0.13, w, 0.004), up[1], up[0]]), lid);
-    }
+    const from = Math.max(a0, b0), to = Math.min(a1, b1), [v, w] = [k * PAN + 0.04, (k + 1) * PAN - 0.04];
+    for (let d = to - 0.16 - (Math.abs(k % 2) * stops) / 2; d > from + 0.35; d -= stops) snowStop(at, v, w, d, lid, hollow);
   }
 }
 
