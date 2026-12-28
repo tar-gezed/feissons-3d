@@ -2,7 +2,6 @@ import { louvredHouseWalls } from "../landmarks/louvredHouse.js";
 import { stoneHouseWalls } from "../landmarks/stoneHouse.js";
 import { greenHouseWalls } from "../landmarks/greenHouse.js";
 import { chaletWalls } from "../landmarks/villardChalet.js";
-import { toolShedWalls } from "../landmarks/toolShed.js";
 import { rowEndWalls } from "../landmarks/villardCorner.js";
 import { laneChaletWalls } from "../landmarks/laneChalet.js";
 import { boardedHouseWalls } from "../landmarks/boardedHouse.js";
@@ -16,11 +15,9 @@ import { roadShedWalls } from "../landmarks/roadShed.js";
 
 // Distance along the southwest wall of the lower Villard barn, opening radius, spring and rise.
 export const streetFacades = {
-  BATIMENT0000000216583839:{number:1, wall:0xe3cdba, wood:0xc06a2a, split:-10.23,
+  BATIMENT0000000216583839:{number:1, aged:true, wall:0xf6d2b2, wood:0xb8642c, split:-10.23,
     stretches:(e,i)=>i===0?[{to:99,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:i===1?[{to:1.73,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]},{to:99,bands:[[-12.7,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:null, overhang:.94},
   BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xefe9d8:0xc3c1ba, wood:0xc29463, split:60.41, overhang:.83},
-  BATIMENT0000000216583836:{number:27, stretches:toolShedWalls, block:true, stone:0xacaaa0, wood:0x8a5940, split:e=>e.normal[0]<-.9?-21:e.normal[1]>.9?-26.45:-24.52, roof:0x939ba0},
-  BATIMENT0000000216583879:{number:37, wood:0x9c5a22, floor:-27.11, split:-27.11, roof:0x606669, overhang:.46},
   BATIMENT0000000216583883:{number:38, stretches:roadBarnWalls, masonry:true, stone:0xa89e8c, wood:0xb3ad9f, split:52.2, plainRoof:true},
   BATIMENT0000000216586881:{number:46, stretches:stoneHouseWalls, stone:0xa9afb6, wood:0x9d9388, plainRoof:true},
   BATIMENT0000000216583882:{number:62, masonry:false, limed:true, wall:0xcdbd9c, wood:0x927456, split:e=>e.normal[1]<-.90?54.70:56.52, roof:0x909797},
@@ -54,8 +51,6 @@ export const streetFacades = {
     // sun (tD2nWTwU shows its shaded strips). Dark boards on the west wall (l5l04WEE, cBqVvCkF, Oct. 2024) and on the school side, above the porch (n21lfl, LqfyHsav).
     boarded:e=>e.normal[0]<-.8?(e.len>7?[1.36,5.36,56.28]:[0,0,99]):e.normal[0]>.8?(e.len>6?[0,5.55,57.04]:[0,0,99]):null,
     split:e=>e.normal[1]>.59?61.42:66},
-  BATIMENT0000000216583889:{number:63,wall:0xb4a391,stone:0xaaa18e,wood:0x7a5445,
-    split:46.62,masonry:()=>true,roofType:"zinc",roof:0x929595,plainRoof:true},
   BATIMENT0000000216583936:{number:141,wall:0xcfccc4,stone:0xc6c3ba,block:()=>true,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586908:{number:150,wall:0xa7a69f,stone:0xa79d88,wood:0x6f6053,
     split:69.93,masonry:()=>false,roofType:"zinc",roof:0x8c9493,plainRoof:true},
@@ -70,12 +65,6 @@ export const streetFacades = {
     split:(e,i)=>i>=4?78.26:i===1||i===2?78.2:77.45,masonry:()=>false,horizontal:true,roofType:"zinc",plainRoof:true},
   BATIMENT0000002223236621:{number:58,wall:0xbbae9a,stone:0xb4a994,wood:0xcf8a68,
     split:59.12,horizontal:true,masonry:()=>true,roof:0x747d83,plainRoof:true},
-  // 34: ZxNbo3 (Oct. 2024) shows a cool blue-grey roughcast above the white plinth, not beige.
-  BATIMENT0000000216583873:{number:34,wall:0x8e918e,stone:0xb9b2a1,wood:0x76543c,
-    split:(e,i)=>i===2||i===3?50.95:i===4?51.19:51.03,masonry:()=>false,
-    roofType:"zinc",roof:0x828b8b,plainRoof:true},
-  BATIMENT0000000216583872:{number:124,wall:0x9a9b94,stone:0xb8b2a2,wood:0x76543c,
-    split:50.22,roofType:"zinc",roof:0x8b8d87,plainRoof:true},
   BATIMENT0000000216583927:{number:11, stretches:laneChaletWalls, wall:0xbdb5a4, stone:0xbdb5a4, wood:0x5c4334, split:9, plainRoof:true},
   BATIMENT0000000216583905:{number:41, stretches:(e,i)=>villardRowWalls(e)??rowEndWalls(e)??chaletWalls(e,i), wall:0xcbc6bc, stone:0xa39d91, wood:0x74533f,
     masonry:(e,i)=>i===25||i===26||e.normal[0]>.58, split:(e,i)=>i===26?-19.66:-19.8,

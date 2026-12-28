@@ -55,7 +55,6 @@ export const pcrsRoofTint = {
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
-  BATIMENT0000000216583879: 0x828c8d, // 37: tint 606669 (street), PCRS 828c8d, dv +0.14
   BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
   BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
@@ -590,29 +589,5 @@ export function repairReconstructedRoofs(roofs) {
     r130.mesh = kept(r130.mesh, 9);
     if (r130.eaves) r130.eaves = kept(r130.eaves, 6);
     if (r130.steps) r130.steps = r130.steps.filter((face) => face.every(([x]) => x < -49));
-  }
-  const r27 = roofs?.BATIMENT0000000216583836;
-  if (r27) {
-    if (r27.mesh?.length === 12 * 9) {
-      const cleanMesh = [];
-      for (let t = 0; t < 12; t++) {
-        if (t === 1 || t === 6) continue;
-        cleanMesh.push(...r27.mesh.slice(t * 9, (t + 1) * 9));
-      }
-      r27.mesh = cleanMesh;
-    }
-    if (r27.eaves?.length === 13 * 6) {
-      r27.eaves = [
-        ...r27.eaves.slice(0, 2 * 6),
-        -100.402, 326.477, -22.072, -104.636, 325.729, -22.075,
-        ...r27.eaves.slice(4 * 6, 6 * 6),
-        -104.037, 330.986, -21.63, -103.575, 331.075, -21.63,
-        ...r27.eaves.slice(8 * 6),
-      ];
-    }
-    if (r27.wallJoins?.[0]?.length >= 21) {
-      r27.wallJoins[0][19] = [[0, 1, -24.35, -24.42]];
-      r27.wallJoins[0][20] = [[0, 1, -24.42, -24.54]];
-    }
   }
 }

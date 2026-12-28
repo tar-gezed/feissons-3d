@@ -188,6 +188,11 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583925"){landmarks.addRustyShed();continue;}
     if(fid==="BATIMENT0000000216583890"){landmarks.addShelterGarage();continue;}
     if(fid==="BATIMENT0000000216583834"){landmarks.addBlockGarage();continue;}
+    if(fid==="BATIMENT0000000216583836"){landmarks.addToolShed();continue;}
+    if(fid==="BATIMENT0000000216583873"){landmarks.addDrivewayHouse();continue;}
+    if(fid==="BATIMENT0000000216583889"){landmarks.addLongShed();continue;}
+    if(fid==="BATIMENT0000000216583879"){landmarks.addLaneHut();continue;}
+    if(fid==="BATIMENT0000000216583872")continue; // 124, store behind the same house
     if(fid==="BATIMENT0000000216583921"){landmarks.addHayBarn();landmarks.addYardWicket();landmarks.addBankFence();continue;}
     if(fid==="BATIMENT0000000216583922"){landmarks.addHayWing();continue;}
     if(fid==="BATIMENT0000000295082984"){landmarks.addFretworkChalet();landmarks.addTredardGarden();landmarks.addRedGateChalet();continue;} // With its small neighbour, too recent for the BD TOPO
@@ -246,7 +251,7 @@ export async function addBuildings(ctx = null, list = null) {
     const roofType=pcrsRoofMaterial[fid]??reconstructed?.material??street?.roofType??(street?.rust||evidence?.rust?"rustedZinc":street||evidence||metal?"zinc":"slate");
     const edges=[];
     const verandas=facade?.balcony??(evidence?Boolean(evidence.balcony):close&&!isBarn&&!landmark&&!isVillardChapel&&random()<.58);
-    const eaveBoards=(woodUpper||metal)&&street?.number!==40&&street?.number!==27&&street?.number!==46&&street?.number!==54&&street?.number!==89&&street?.number!==93&&!street?.plainRoof;
+    const eaveBoards=(woodUpper||metal)&&street?.number!==40&&street?.number!==46&&street?.number!==54&&street?.number!==89&&street?.number!==93&&!street?.plainRoof;
     const wallRings=reconstructed?(reconstructed.rings??rings):roofProfile?[roofProfile.ring]:scan?.wallRing?[scan.wallRing]:rings;
     for(const [j,r] of wallRings.entries()){
       const isHole=j>0&&pointInRing(r[0][0],r[0][1],wallRings[0]);
@@ -263,11 +268,10 @@ export async function addBuildings(ctx = null, list = null) {
         }
         const groundA=close?Math.min(base+.05,ground(a[0],a[1]))-.20:base-.29;
         const groundB=close?Math.min(base+.05,ground(b[0],b[1]))-.20:base-.29;
-        const shed=lodging==="roadBarnEast";
         const splitY=(typeof facade?.split==="function"?facade.split(e):facade?.split)??(typeof street?.split==="function"?street.split(e,i):street?.split)??(lodging==="next"?59.12:
           // 129: only the lower (north) volume has boards under its eaves; the tall volume is ochre render up
           // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
-          lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):shed?base+.74:Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
+          lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
         const streetFloor=typeof street?.floor==="function"?street.floor(e,i):street?.floor;
         const plinth=streetFloor??Math.min(roofMin-.24,base+(isVillardChapel?.22:close?.61:.28));
         const concreteBlock=typeof street?.block==="function"?street.block(e):street?.block;
@@ -307,10 +311,9 @@ export async function addBuildings(ctx = null, list = null) {
           }
           spans=clamped;
         }
-        const annexPorch=j===0&&street?.number===34&&i===6;
         const logShed=j===0&&street?.number===155&&(i===4||i===5);
-        const openBayBuilding=j===0&&street&&[34,47,155].includes(street.number);
-        const ranges=annexPorch?[[.06,.92]]:logShed?[[0,1]]:[];
+        const openBayBuilding=j===0&&street&&[47,155].includes(street.number);
+        const ranges=logShed?[[0,1]]:[];
         const bounds=ranges.flat();
         const isOpen=(t)=>ranges.some(([a,b])=>t>=a-.0001&&t<=b+.0001);
         if(bounds.length){
@@ -349,7 +352,7 @@ export async function addBuildings(ctx = null, list = null) {
           if(logShed&&i>=4)continue; // open gable over the wood piles, see landmarks/logShelters.js
           const x0=e.len*start,x1=e.len*end;
           const opening=isOpen((start+end)*.5);
-          const lintel=annexPorch?50.64:Math.max(ha,hb);
+          const lintel=Math.max(ha,hb);
           const lowA=opening?Math.max(plinth,Math.min(ha,lintel)):close?plinth:mix(groundA,groundB,start);
           const lowB=opening?Math.max(plinth,Math.min(hb,lintel)):close?plinth:mix(groundA,groundB,end);
           const ta=Math.max(lowA+.025,ha),tb=Math.max(lowB+.025,hb);

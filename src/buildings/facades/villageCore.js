@@ -3,11 +3,11 @@ import { addRoadBarn } from "../landmarks/roadBarn.js";
 import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, polygonSurface, segment, topTri, windowFrame } from "../primitives.js";
+import { beam, facadePanel, fittedBalcony, fixtureBox, openGlazing, polygonSurface, segment, topTri, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { boardWall, closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
+import { closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([5, 6, 7, 34, 36, 38, 45, 58, 60, 63, 114, 125, 127, 133, 141]);
+const HANDLED = new Set([5, 6, 7, 36, 38, 45, 58, 60, 114, 125, 127, 133, 141]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -16,130 +16,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
   switch (number) {
   case 6: {
     addPorchHouse(_site);
-    break;
-  }
-  case 34: {
-    const { edges } = _site;
-    const { batches } = _ctx;
-    const { window, door, sheet, rail } = _h;
-    const front=segment([38.7,51.4],[48,57],-1),w=front.len;
-    const side=edges[4], oak=0x9e754f,deck=47.77, groundFloor=45.12;
-    const verge=[[-.39,52.27],[5.63,54.14],[11.23,52.40]];
-    for(let i=0;i<verge.length-1;i++){
-      const [a,ha]=verge[i],[b,hb]=verge[i+1];
-      const point=(u,d,lift)=>front.at(u,mix(ha,hb,(u-a)/(b-a))+lift,d);
-      const p=point(a,.35,.023),q=point(b,.35,.023),r=point(b,.93,.021),t=point(a,.93,.021);
-      const uv=([x,y,z])=>[(x*.856+z*.516)*.29,(x*.516-z*.856)*.28+y*.13];
-      const tint=color(0x838d8e);
-      topTri(batches.zinc,p,q,r,tint,[uv(p),uv(q),uv(r)]);
-      topTri(batches.zinc,p,r,t,tint,[uv(p),uv(r),uv(t)]);
-      sheet("timber",point(a,.036,-.108),point(b,.036,-.108),
-        point(b,.88,-.108),point(a,.88,-.108),0x765742,"bottom");
-      beam("zinc",point(a,.923,-.039),point(b,.923,-.039),.103,0x8f9691);
-      beam("timber",point(a,.875,-.136),point(b,.875,-.136),.13,0x8e694b);
-      for(let u=a+.29;u<b-.05;u+=.57){
-        beam("timber",point(u,.88,-.155),point(u,.035,-.173),.104,0x977457);
-      }
-    }
-    const l=-.30,r=w+1.04,d=1.09;
-    fixtureBox(front,"plaster",(l+r)*.5,deck-.116,d*.49,r-l,.226,d,0xc7c1ae);
-    rail(front,l,r,deck,d-.047,oak);
-    const corner=[front.at(w,deck,0),front.at(r,deck,d),side.at(2.60,deck,1.10),side.at(2.60,deck,0)];
-    sheet("plaster",...corner,0xc2bba9);
-    sheet("plaster",...corner.map(([x,y,z])=>[x,y-.226,z]),0xb2ab9a,"bottom");
-    const [,outer,far,backWall]=corner;
-    for(const [a,b] of [[outer,far],[far,backWall]])beam("plaster",[a[0],deck-.118,a[2]],[b[0],deck-.118,b[2]],.21,0xc4bdac);
-    const a=front.at(r,deck,d-.04),b=side.at(2.60,deck,1.22);
-    const end=segment([a[0],a[2]],[b[0],b[2]],1);
-    rail(end,0,end.len,deck,.009,oak);
-    for(const f of [.19,.49,.792]){
-      const u=w*f,y=deck+1.02;
-      openGlazing(front,u,y,1.09,1.91,0xc48e58,true);
-      fixtureBox(front,"timber",u,y+.38,.169,1.07,.053,.041,0x8e6a50);
-      fixtureBox(front,"timber",u,y+1.025,.087,1.38,.135,.145,0x997253);
-    }
-    for(const f of [.425,.668]){
-      const u=w*f;
-      openGlazing(front,u,51.86,.75,.76,0x937653);
-      for(const lift of [-.20,0,.20]){
-        fixtureBox(front,"timber",u,51.86+lift,.177,.735,.053,.039,0x997654);
-      }
-    }
-    facadePanel(front,"plaster",.02,w-.035,44.94,45.06,46.15,46.16,color(0xe4decc),.019);
-    door(front,.20,groundFloor,2.38,2.17,0xa57550,.139);
-    for(let i=1;i<5;i++){
-      fixtureBox(front,"timber",w*.20,groundFloor+.43*i,.214,2.34,.035,.026,0x946649);
-    }
-    fixtureBox(front,"plaster",w*.20,groundFloor+2.24,.133,2.57,.13,.144,0xbaaf9a);
-    for(const f of [.52,.797]){
-      const u=w*f;
-      openGlazing(front,u,46.55,.99,.88,0xc48e58);
-      fixtureBox(front,"plaster",u,46.04,.14,1.19,.106,.21,0xc8bdac);
-    }
-    const leaf=w*.20+.12,leafW=.79,leafH=1.76;
-    for(const u of [leaf-leafW*.5,leaf+leafW*.5]){
-      fixtureBox(front,"timber",u,groundFloor+leafH*.51,.215,.023,leafH,.027,0x624c3b);
-    }
-    fixtureBox(front,"timber",leaf,groundFloor+leafH,.216,leafW,.023,.027,0x624c3b);
-    fixtureBox(front,"iron",leaf+leafW*.40,groundFloor+.94,.228,.105,.025,.052,0xa4a49a);
-    const hoopCenter=w*.22;
-    fixtureBox(front,"plaster",hoopCenter,deck+.12,d+.061,.52,.341,.047,0xdedbd0);
-    const ring=(a,r,y)=>front.at(hoopCenter+Math.cos(a)*r,y,d+.296+Math.sin(a)*r);
-    for(let i=0;i<16;i++){
-      const a=i*Math.PI/8,b=(i+1)*Math.PI/8;
-      beam("iron",ring(a,.168,deck-.043),ring(b,.168,deck-.043),.022,0x9c7763,true);
-      beam("paint",ring(a,.165,deck-.046),ring(b,.087,deck-.249),.013,0xbdb6a6,true);
-    }
-    beam("iron",front.at(hoopCenter,deck-.039,d+.08),front.at(hoopCenter,deck-.039,d+.192),.032,0x847367);
-    fixtureBox(front,"timber",w*.35,46.56,.105,.21,.32,.121,0xa58362);
-    window(side,.56,49.13,.69,.76,0x967554,true);
-    const low=segment([52.1,52.9],[54.0,50.0],-1);
-    for(const f of [.08,.94]){
-      const u=f*low.len, p=low.at(u,0,.10);
-      beam("timber",low.at(u,ground(p[0],p[2])+.04,.10),low.at(u,50.99,.10),.143,0x87654a);
-    }
-    const back=segment([51.33,52.34],[53.10,49.50],-1);
-    facadePanel(back,"timber",0,back.len,47.42,47.67,50.42,50.72,color(0x74634d));
-    const west=segment([38.7,51.4],[43.6,43.6],1);
-    const sideGrade=(u,d)=>{const [x,,z]=west.at(u,0,d);return ground(x,z);};
-    const from=.34,to=3.01,stairOffset=.63;
-    const bottom=sideGrade(from,stairOffset)+.064,top=sideGrade(to,stairOffset)+.18;
-    const steps=Math.max(5,Math.round((top-bottom)/.164)),run=(to-from)/steps;
-    for(let k=0;k<steps;k++){
-      const u=from+(k+.5)*run,level=mix(bottom,top,(k+1)/steps);
-      const base=Math.min(sideGrade(u,stairOffset)-.14,level-.22);
-      fixtureBox(west,"stone",u,(base+level)*.5,stairOffset,run+.018,level-base,.99,0xb9b09f);
-      fixtureBox(west,"plaster",u,level-.03,stairOffset,run+.025,.065,1.01,0xc8beac);
-    }
-    for(let k=0;k<5;k++){
-      const a=from+(to-from)*k/5,b=from+(to-from)*(k+1)/5,d=1.22;
-      const y=sideGrade(a,d),h=sideGrade(b,d);
-      facadePanel(west,"stone",a,b,y-.22,h-.22,y+.26,h+.26,color(0xb3a795),d);
-      beam("stone",west.at(a,y+.27,d),west.at(b,h+.27,d),.15,0xbbaf9c);
-    }
-    box("plaster",47.8,54.30,50.93,.37,1.02,.39,-.53,0xb6af9c);
-    box("zinc",47.8,54.81,50.93,.48,.08,.50,-.53,0x74756b);
-    break;
-  }
-  case 63: {
-    const { edges } = _site;
-    const front=segment([-17.0,43.0],[-6.9,42.1],1),w=front.len,top=50.07;
-    const floor=u=>{const [x,,z]=front.at(u,0,.16);return ground(x,z)+.06;};
-    // Lane side: weathered grey planks between posts.
-    for(let j=0;j<4;j++){
-      const a=w*(.035+.923*j/4),b=w*(.035+.923*(j+1)/4);
-      boardWall(front,a+.025,b-.024,floor,()=>top,0x8c8a86,{width:.19,depth:.05,seed:j*9,spread:.45});
-      for(const d of [.22,.48,.77])beam("timber",front.at(a+.035,mix(floor(a),top,d),.097),front.at(b-.026,mix(floor(b),top,d),.10),.052,0x82796b);
-      beam("timber",front.at(a+.028,floor(a),.097),front.at(a+.028,top,.097),.067,0x81776b);
-      if(j%2===1)fixtureBox(front,"iron",a+.19,floor((a+b)*.5)+.98,.12,.068,.16,.054,0x6c675e);
-    }
-    beam("timber",front.at(.04,50.13,.086),front.at(w-.04,50.13,.086),.075,0x82766a);
-    // Gable walls: red-brown boards, black towards the ground, rusted sheets at the foot.
-    for(const [e,ya,yb] of [[edges[1],51.28,50.45],[edges[3],50.47,51.28],[edges[4],51.28,50.88],[edges[0],51.04,51.28]]){
-      const low=u=>{const [x,,z]=e.at(u,0,.16);return ground(x,z)+.05;};
-      facadePanel(e,"timber",0,e.len,low(0)-.2,low(e.len)-.2,low(0)+.95,low(e.len)+.95,color(0x6a3b30),.03);
-      boardWall(e,.02,e.len-.02,u=>low(u)+.85,u=>mix(ya,yb,u/e.len)-.06,0x6a4a40,{width:.17,depth:.04,seed:e.len*7|0,spread:.55});
-    }
     break;
   }
   case 141: {

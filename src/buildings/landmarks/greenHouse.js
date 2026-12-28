@@ -14,9 +14,9 @@ const NORTHWEST = [-112.8, 281.8], NOSE = [-107.1, 284.35], NOOK = [-107.78, 285
 /** Corners of the footprint that move (see wallInsets.js). */
 export const GREEN_HOUSE = { origin: [0, 0], along: [1, 0], inward: [0, 1], corners: { 0: CORNER, 1: JOINT, 2: SOUTH, 15: NORTHWEST, 16: NOSE, 17: NOOK } };
 
-const GREEN = 0x929d7f, WHITE = 0xd6d1c6, BEIGE = 0xb9b1a2, FOOT = 0xa69a8d, STONE = 0x98938a, BOARDS = 0x96705a, OAK = 0x9c6244, TRIM = 0xdedad0, JOINERY = 0x9a643b;
+const GREEN = 0x929d7f, WHITE = 0xd6d1c6, BEIGE = 0xe6d8bc, FOOT = 0xa69a8d, STONE = 0x98938a, BOARDS = 0xa8745a, OAK = 0xb87650, TRIM = 0xdedad0, JOINERY = 0xba7c4a;
 const { on, at, level, fix, bar, pipe, planks, cellarDoor, openShutter, guard } = laneFront([CORNER, JOINT, SOUTH], 1);
-const plaster = (top, shade) => [top, "plaster", shade], wood = [99, "timber", BOARDS];
+const plaster = (top, shade) => [top, "plaster", shade], lime = (top, shade) => [top, "aged", shade], wood = [99, "timber", BOARDS];
 
 const LOGGIA = { z: 294.05, r: 1.22, spring: -15.75, rise: 1.2, floor: -17, depth: 4.4 }, HEAD = LOGGIA.spring + LOGGIA.rise;
 const HATCH = { z: 306.6, w: 0.86, low: -17.7, high: -16.95 };
@@ -26,19 +26,19 @@ const BAYS = [
   [295.7, [[HEAD, null], plaster(-13.65, GREEN), wood]],
   [296.8, [plaster(-13.65, WHITE), wood]],
   [304.45, [plaster(-14.2, WHITE), wood]],
-  [307.8, [plaster(99, BEIGE)]],
-  [309.4, [[-20.5, null], plaster(99, BEIGE)]],
-  [330, [[-20.5, null], plaster(-17.8, BEIGE), wood]],
+  [307.8, [lime(99, BEIGE)]],
+  [309.4, [[-20.5, null], lime(99, BEIGE)]],
+  [330, [[-20.5, null], lime(-17.8, BEIGE), wood]],
 ];
 
 /** Walls drawn by builder.js, edge by edge (see wallRenders.js). */
 export function greenHouseWalls(e, i) {
   if (i >= 15) return [{ to: 99, bands: [plaster(-12.05, GREEN), wood] }];
-  if (i === 3) return [{ to: 99, bands: [plaster(-19.7, BEIGE), [99, "block", 0xa59f8f]] }];
-  if (i >= 2 && i < 7) return [{ to: 99, bands: [plaster(99, BEIGE)] }];
+  if (i === 3) return [{ to: 99, bands: [lime(-19.7, BEIGE), [99, "block", 0xa59f8f]] }];
+  if (i >= 2 && i < 7) return [{ to: 99, bands: [lime(99, BEIGE)] }];
   // Barn above the kitchen garden: blocks raised on an older render, the joint follows the roof.
-  if (i === 7) return [{ to: 99, bands: [plaster([-21.6, -19.75], 0x9d9486), [99, "block", 0x92928d]] }];
-  if (i === 8) return [{ to: 99, bands: [plaster([-19.75, -19.9], 0x9d9486), [99, "block", 0x92928d]] }];
+  if (i === 7) return [{ to: 99, bands: [lime([-21.6, -19.75], 0xbeb6a6), [99, "block", 0x92928d]] }];
+  if (i === 8) return [{ to: 99, bands: [lime([-19.75, -19.9], 0xbeb6a6), [99, "block", 0x92928d]] }];
   if (i > 1) return null;
   const [za, zb] = [e.a[1], e.b[1]], ends = [...BAYS.map(([end]) => end).filter((z) => z > za + 0.01 && z < zb - 0.01), zb];
   let from = za;
@@ -109,9 +109,9 @@ function greenFront() {
   setDoor(inside, inside.len / 2, floor, 0.9, 2.02, 0x6b4a38);
   // Rail between the landing and the stair.
   const edge = u + r - wide - 0.04;
-  for (const h of [0.5, 1]) beam("paint", e.at(edge, floor + h, -0.05), e.at(edge, floor + h, top - run), 0.035, 0x7d3f33, true);
-  for (let k = 0; k < 4; k++) beam("paint", e.at(edge, floor, mix(-0.05, top - run, k / 3)), e.at(edge, floor + 1, mix(-0.05, top - run, k / 3)), 0.035, 0x7d3f33, true);
-  beam("paint", e.at(edge, floor + 0.95, top - run), e.at(edge, base + 1.1, 0), 0.035, 0x7d3f33, true);
+  for (const h of [0.5, 1]) beam("paint", e.at(edge, floor + h, -0.05), e.at(edge, floor + h, top - run), 0.035, 0x94503f, true);
+  for (let k = 0; k < 4; k++) beam("paint", e.at(edge, floor, mix(-0.05, top - run, k / 3)), e.at(edge, floor + 1, mix(-0.05, top - run, k / 3)), 0.035, 0x94503f, true);
+  beam("paint", e.at(edge, floor + 0.95, top - run), e.at(edge, base + 1.1, 0), 0.035, 0x94503f, true);
   // Balcony of the loggia.
   fix("plaster", 293.75, floor - 0.08, 0.4, 3.6, 0.16, 0.8, 0xaaa59a);
   guard([[291.98, 0.05], [291.98, 0.75], [295.5, 0.75], [295.5, 0.05]], floor, OAK, { spacing: 0.17, posts: 3.6 });
@@ -119,16 +119,16 @@ function greenFront() {
 }
 
 function whiteFront() {
-  const FLOOR = -19, OUT = 1, [N, S] = [295.98, 302.95], WOOD = 0xb07350;
+  const FLOOR = -19, OUT = 1, [N, S] = [295.98, 302.95], WOOD = 0xc98660;
   openGlazing(...on(296.68), FLOOR + 0.98, 0.92, 1.95, 0x6b4a38, true);
   openGlazing(...on(298.25), -17.35, 1.05, 1.02, JOINERY);
   openGlazing(...on(301.5), -17.38, 0.75, 0.9, JOINERY);
   openGlazing(...on(298.25), -14.98, 0.62, 1.15, JOINERY);
-  for (const s of [-1, 1]) openShutter(298.25 + s * 0.58, -14.955, 0.373, 1.22, 0xa5714d);
-  closedShutters(...on(301.45), -14.95, 0.85, 1.3, 0xa5714d);
+  for (const s of [-1, 1]) openShutter(298.25 + s * 0.58, -14.955, 0.373, 1.22, 0xc88c62);
+  closedShutters(...on(301.45), -14.95, 0.85, 1.3, 0xc88c62);
   // Gallery on its brackets, boards cut to a scallop below the floor, and four steps down to the lane.
   const { batches } = getBuildingContext(), [e] = on(299);
-  fix("timber", (N + S) / 2, FLOOR - 0.05, OUT / 2, S - N, 0.1, OUT, 0x84614c);
+  fix("timber", (N + S) / 2, FLOOR - 0.05, OUT / 2, S - N, 0.1, OUT, 0x9c7660);
   guard([[N, OUT - 0.05, 0], [S, OUT - 0.05, 0], [S, 0.05, 0]], FLOOR, WOOD, { dive: 0.24, spacing: 0.175, posts: 1.8 });
   const n = Math.round((S - N) / 0.175);
   for (let k = 0; k < n; k++) {
@@ -136,8 +136,8 @@ function whiteFront() {
     fix("timber", z, FLOOR - 0.2, OUT - 0.02, 0.168, 0.2 + 0.05 * (k % 2), 0.025, tone);
   }
   for (const z of [297.6, 299.9, 302.2]) {
-    bar("timber", [z, FLOOR - 0.17, 0.02], [z, FLOOR - 0.17, OUT - 0.08], 0.13, 0x84614c);
-    bar("timber", [z, FLOOR - 0.95, 0.04], [z, FLOOR - 0.2, OUT - 0.25], 0.11, 0x84614c);
+    bar("timber", [z, FLOOR - 0.17, 0.02], [z, FLOOR - 0.17, OUT - 0.08], 0.13, 0x9c7660);
+    bar("timber", [z, FLOOR - 0.95, 0.04], [z, FLOOR - 0.2, OUT - 0.25], 0.11, 0x9c7660);
   }
   const low = level(294.7, 0.5), count = Math.max(3, Math.round((FLOOR - low) / 0.18));
   for (let k = 1; k < count; k++) {
@@ -148,7 +148,7 @@ function whiteFront() {
   guard([[N, OUT - 0.05, 0], [last, OUT - 0.05, low - FLOOR]], FLOOR, WOOD, { spacing: 0.175, posts: 9 });
   // Hood over the door, dark sheets on two brackets.
   const [h0, h1] = [295.45, 297.75];
-  sheet(batches, "zinc", at(h0, -16.35, 0.98), at(h1, -16.35, 0.98), at(h1, -15.85, 0.02), at(h0, -15.85, 0.02), 0x4d5356, "double");
+  sheet(batches, "paint", at(h0, -16.35, 0.98), at(h1, -16.35, 0.98), at(h1, -15.85, 0.02), at(h0, -15.85, 0.02), 0x4d5356, "double");
   bar("timber", [h0 + 0.04, -16.47, 0.88], [h1 - 0.04, -16.47, 0.88], 0.11, OAK);
   for (const z of [h0 + 0.2, h1 - 0.2]) {
     bar("timber", [z, -17.5, 0.06], [z, -15.98, 0.06], 0.11, OAK);
@@ -170,11 +170,11 @@ function whiteFront() {
 function barnFront() {
   const { batches } = getBuildingContext(), edge = (z) => -21.05 - (z - 307.8) * 0.19;
   slope("stone", 307.8, SOUTH[1], foot, edge, STONE);
-  slope("plaster", 307.8, SOUTH[1], edge, () => -20.5, BEIGE);
+  slope("limed", 307.8, SOUTH[1], edge, () => -20.5, BEIGE);
   // Tall plank door, half of it renewed: glazed panel, wicket with its own pane, concrete apron.
   const [a, b] = [304.68, 307.7], sill = Math.max(level(a, 0.15), level(b, 0.15) + 0.35), top = -18.1;
-  planks(a, 306.1, () => sill, () => top, 0.05, 0xb5a28c, { seed: 5, width: 0.16, thick: 0.05 });
-  planks(306.1, b, () => sill, () => top, 0.05, 0xd8935e, { seed: 9, width: 0.15, thick: 0.05 });
+  planks(a, 306.1, () => sill, () => top, 0.05, 0xcdb8a0, { seed: 5, width: 0.16, thick: 0.05 });
+  planks(306.1, b, () => sill, () => top, 0.05, 0xeaa66e, { seed: 9, width: 0.15, thick: 0.05 });
   bar("timber", [a - 0.05, top + 0.05, 0.06], [b + 0.05, top + 0.05, 0.06], 0.11, 0x7a5a45);
   fix("timber", 306.1, (sill + top) / 2, 0.09, 0.05, top - sill, 0.03, 0x6e5443);
   for (const [z, y, w, h] of [[306.27, -18.95, 0.74, 1.5], [305.35, -20.15, 0.78, 0.52]]) {
@@ -189,10 +189,10 @@ function barnFront() {
   for (const z of [a - 0.1, b + 0.1]) facing(batches.plaster, [lip(z), at(z, sill, 0.02), at(z, level(z, 0.1) - 0.2, 0.02), lip(z).map((v, i) => v - (i === 1 ? 0.2 : 0))], [0, 0, z < 306 ? -1 : 1], grey);
   openGlazing(...on(HATCH.z), (HATCH.low + HATCH.high) / 2, HATCH.w, HATCH.high - HATCH.low, 0xa57e57);
   // Windows and the small door of the stable under its arch of stones.
-  openGlazing(...on(309.92), -20, 0.62, 1.02, 0x8f6547);
+  openGlazing(...on(309.92), -20, 0.62, 1.02, 0xb07c58);
   for (let k = 0; k < 7; k++) { const t = ((k - 3) / 3) * 0.4; fix("rock", 309.92 + t, -19.24 - 0.45 * t * t, 0.03, 0.12, 0.24, 0.07, [0x9d8e78, 0x8b7f6e, 0xaa9a80][k % 3]); }
-  openGlazing(...on(309.92), -17.45, 0.5, 1.15, 0x7a5a48);
-  cellarDoor(312.1, 0.95, -22.2, 0.22, 0xb98a5c, 0.2);
+  openGlazing(...on(309.92), -17.45, 0.5, 1.15, 0x9a725c);
+  cellarDoor(312.1, 0.95, -22.2, 0.22, 0xd8a470, 0.2);
 }
 
 /** North gable: windows of both parts, the balcony slab in the corner and the tiled lean-to. */
@@ -228,7 +228,7 @@ function yard() {
   const recess = segment([-108.5, 310.7], [-110.5, 314.3], -1), wing = segment([-108.7, 316.1], [-110.67, 318.95], -1), gable = segment(SOUTH, [-108.5, 310.7], -1);
   const flip = [recess, wing, gable].map((e) => (e.normal[0] * 0.8 + e.normal[1] * 0.6 < 0 ? segment([e.a[0], e.a[1]], [e.b[0], e.b[1]], 1) : e)), [r, g, s] = flip;
   // Double door above the vaulted cellar, hay opening under the roof, small vent.
-  setDoor(r, 1.08, -22.75, 1.7, 2.0, 0x8a5745);
+  setDoor(r, 1.08, -22.75, 1.7, 2.0, 0xa86c58);
   fixtureBox(r, "plaster", 1.08, -22.84, 0.1, 2.0, 0.16, 0.3, 0x9f998c);
   for (let k = 0; k < 11; k++) { const t = ((k - 5) / 5) * 0.95; fixtureBox(r, "rock", 1.08 + t, -20.6 - 0.16 * t * t, 0.03, 0.17, 0.2, 0.07, [0xa39378, 0x8f826c, 0xb09e80][k % 3]); }
   fixtureBox(r, "paint", 3.05, -21.35, 0.012, 0.34, 0.42, 0.02, 0x211d1a);
@@ -237,8 +237,8 @@ function yard() {
   setDoor(r, 3, base, 1.5, head - base, 0x5a4537);
   for (let k = 0; k < 11; k++) { const t = ((k - 5) / 5) * 0.86; fixtureBox(r, "rock", 3 + t, head + 0.16 - 0.2 * t * t, 0.03, 0.17, 0.24, 0.07, [0x94886f, 0xa3957b, 0x867b68][k % 3]); }
   fixtureBox(g, "timber", 2.3, -20.25, 0.02, 1.3, 0.85, 0.04, 0x33291f);
-  openGlazing(s, 2.4, -17.7, 0.6, 1.2, 0x8a5745);
-  openGlazing(s, 1.5, -20.6, 0.5, 0.8, 0x8a5745);
+  openGlazing(s, 2.4, -17.7, 0.6, 1.2, 0xa86c58);
+  openGlazing(s, 1.5, -20.6, 0.5, 0.8, 0xa86c58);
 
   // Shed under rusty sheets, against the wing.
   const c = [[-108.7, 315.7], [-105.05, 317.05], [-105.5, 320.0], [-111.0, 319.6]], roof = [-23.0, -23.15, -24.0, -24.0], lift = (i) => [c[i][0], roof[i], c[i][1]];

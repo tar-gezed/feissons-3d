@@ -64,6 +64,31 @@ export function lying(f, a, b, y0, y1, holes, shade, { high = 0.23, seed = 0, ou
   }
 }
 
+/**
+ * Upright boards that the weather has coloured along their length, one in two in front and lapping its neighbours. `tint(k, t)`: colour of board `k`, standing at
+ * `t`, as { shade(y), levels }, the levels between which it changes. `low`, `high`: levels or functions of the place; `ragged`: how uneven the feet are.
+ */
+export function weathered(f, a, b, low, high, tint, { pitch = 0.185, lap = 0.012, out = 0.03, holes = [], ragged = 0.035, batch = "timber" } = {}) {
+  const target = getBuildingContext().batches[batch], n = Math.round((b - a) / pitch), w = (b - a) / n, level = (l, t) => (typeof l === "function" ? l(t) : l);
+  const [o, e, d] = [f.point(a, 0, 0), f.point(b, 0, 0), f.point(a, 0, 1)], turned = (e[2] - o[2]) * (d[0] - o[0]) - (e[0] - o[0]) * (d[2] - o[2]) < 0;
+  const draw = (face, tints, grain, flip) => { if (flip) for (const list of [face, tints, grain]) list.reverse(); target.blend(face, tints, grain); };
+  for (let k = 0; k < n; k++) {
+    const over = k % 2, p = a + w * k - (over ? lap : 0), q = a + w * (k + 1) + (over ? lap : 0), t = (p + q) / 2, front = out + (over ? 0.022 : 0);
+    const { shade, levels = [] } = tint(k, t), top = level(high, t);
+    let y = level(low, t) - ragged * noise(k * 5.3 + a * 2.1);
+    for (const h of [...holes.filter((h) => t > h.a - 0.01 && t < h.b + 0.01), { y0: top }]) {
+      const cuts = [y, ...levels.filter((l) => l > y + 0.05 && l < h.y0 - 0.05), h.y0], uv = (x, l) => [k * 0.31 + x, l];
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        const [l, m] = [cuts[i], cuts[i + 1]], [c, g] = [shade(l), shade(m)];
+        draw([f.point(q, l, front), f.point(p, l, front), f.point(p, m, front), f.point(q, m, front)], [c, c, g, g], [uv(w, l), uv(0, l), uv(0, m), uv(w, m)], turned);
+        // Its two edges.
+        if (over) for (const [x, way] of [[p, 1], [q, -1]]) draw([f.point(x, l, front), f.point(x, l, out - 0.01), f.point(x, m, out - 0.01), f.point(x, m, front)], [c, c, g, g].map((s) => s.clone().multiplyScalar(0.8)), [[0, l], [0.03, l], [0.03, m], [0, m]], way > 0 === turned);
+      }
+      y = h.y1;
+    }
+  }
+}
+
 /** Half-round logs laid on each other from `a` to `b` (functions of the level under a slope), each `high`; `out`: how far their axis stands before the wall. */
 export function logs(f, a, b, y0, y1, holes, shade, { high = 0.17, out = 0, seed = 0 } = {}) {
   const at = (side, y) => (typeof side === "function" ? side(y) : side), rows = Math.floor((y1 - y0) / high + 0.01);

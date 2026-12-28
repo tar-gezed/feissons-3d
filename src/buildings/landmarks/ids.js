@@ -13,7 +13,6 @@ export const coveredBasins = new Map([
 export const lodgingIds = {
   next: "BATIMENT0000000012689465",
   schoolWest: "BATIMENT0000000216583896",
-  roadBarnEast: "BATIMENT0000000216583889",
 };
 
 export const lodgingById = new Map(Object.entries(lodgingIds).map(([name, id]) => [id, name]));
