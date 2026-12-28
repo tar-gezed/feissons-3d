@@ -6,7 +6,10 @@ profiles: console, shaders, precomputed shade up to date, walls, plants, sun bak
                                                geometry has changed (scripts/bake_wall_shade.py, bake_pane_views.py)
 
 Exits with 1 when something fails. Each step runs beside the others: the total is the time of the slowest one.
+A page of the village takes about 5 GB: fewer are open at once when memory is short.
 """
+import ctypes
+import os
 import subprocess
 import sys
 import time
@@ -18,6 +21,15 @@ from pages import ROOT, village
 
 START = time.perf_counter()
 PROFILES = ("pc-low", "phone-low", "phone-high", "phone-ultra", "pc-ultra")
+
+
+def pages_at_once() -> int:
+    """How many pages fit in the free memory, one of them left for the views of the panes."""
+    if os.name != "nt":
+        return 7
+    status = (ctypes.c_ulonglong * 8)(64)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
+    return max(1, min(7, int(min(status[2] * 1.3, status[4]) / 5e9) - 1))
 
 
 def run(name, command):
@@ -67,7 +79,7 @@ def bake(name):
 
 def main() -> int:
     good = True
-    with ThreadPoolExecutor(10) as pool:
+    with ThreadPoolExecutor(4) as pool, ThreadPoolExecutor(pages_at_once()) as pages:
         first = [pool.submit(run, "lint", "npx eslint . --cache --cache-location node_modules/.cache/eslint/"), pool.submit(run, "unit tests", "npx vitest run"), pool.submit(build)]
         for job in first:
             good &= say(*job.result())
@@ -78,8 +90,8 @@ def main() -> int:
             views = pool.submit(bake, "bake_pane_views") if good else None
         if not good:
             return 1
-        bare, whole = pool.submit(check_walls.bare), pool.submit(full)
-        others = {profile: pool.submit(start, profile) for profile in PROFILES}
+        bare, whole = pages.submit(check_walls.bare), pages.submit(full)
+        others = {profile: pages.submit(start, profile) for profile in PROFILES}
         for profile, job in others.items():
             faults, seconds = job.result()
             good &= say(f"start of {profile}", not faults, seconds, "\n".join(faults))

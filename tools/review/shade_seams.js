@@ -26,6 +26,8 @@
           return [c.getX(at) * sky, c.getY(at) * sky, c.getZ(at) * sky];
         }),
       };
+      // The near-black lining behind the boards of a wall is never seen.
+      if (Math.max(...[0, 1, 2].map((k) => c.getX(ix.getX(i + k)))) < 0.09) continue;
       face.width = l / Math.max(...[0, 1, 2].map((k) => Math.hypot(...[0, 1, 2].map((m) => q[k][m] - q[(k + 1) % 3][m]))));
       faces.push(face);
       const xs = q.map((s) => s[0]), zs = q.map((s) => s[2]);
