@@ -10,7 +10,8 @@ import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, panelDoor, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofStack, roofWindow } from "../roofFittings.js";
-import { rubbleWall } from "../stonework.js";
+import { curvedEdge, mortaredRubble, rubbleWall } from "../stonework.js";
+import { wallLantern } from "../wallLantern.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 
 const { side, wall } = houseKit((x, z) => [x, z]);
@@ -23,6 +24,7 @@ const L = { se: [-78.2, 36.57], ne: [-78.86, 29.12], sw: [-94.0, 35.05], nw: [-9
 const M = { se: [-79.05, 29.12], ne: [-80.07, 19.22], sw: [-93.15, 29.0], nw: [-92.2, 19.25] };
 const U = { se: [-79.83, 19.22], step: [-82.11, 13.67], notch: [-83.22, 13.68], ne: [-84.94, 9.65], nw: [-91.6, 9.2], sw: [-92.1, 19.25] };
 const WHITE = 0xddd6c9, BEIGE = 0xbfb0a3, OCHRE = 0xc9b99a, CONCRETE = 0xb4b0a6, SHUTTER = 0x6b4c40, DARK = 0x4b382d;
+const PIER = [0xcdbf9f, 0xbab09a, 0xdac59b, 0xada58f, 0xc6ac82, 0xc0b69f].map((hex) => color(hex).multiplyScalar(1.35));
 const PLUM = [0x5f4a43, 0x7b625a], OLD = [0x6b4233, 0x7d4e3d], BLACKENED = [0x54402f, 0x5f4938], CARVED = 0xc98d56, DECK = 57.3;
 
 const onWall = (a, b, roof) => (t) => roof(mix(a[0], b[0], t), mix(a[1], b[1], t));
@@ -92,21 +94,24 @@ function whiteHouse() {
   const sill = 53.76;
   setDoor(e, 1.765, sill, 2.23, 56.06 - sill, 0x7d5642);
   fixtureBox(e, "plaster", 1.77, sill - 0.3, 0.05, 2.4, 0.6, 0.18, CONCRETE);
-  // Relieving arch of thin stones on edge.
-  const [u, y, r] = [1.73, 55.29, 1.36], half = Math.asin(1.45 / 1.69), n = 27;
-  for (let k = 0; k < n; k++) {
-    const a = -half + (2 * half * (k + 0.5)) / n, long = 0.29 + 0.08 * (((k * 7) % 5) / 4), d = 0.035 + 0.02 * ((k * 3) % 2);
-    beam("rock", e.at(u + r * Math.sin(a), y + r * Math.cos(a), d), e.at(u + (r + long) * Math.sin(a), y + (r + long) * Math.cos(a), d), 0.075 + 0.03 * (((k * 5) % 4) / 3), color(0xd2cbbb).multiplyScalar(0.82 + 0.3 * (((k * 11) % 7) / 6)), false, 0.07);
-  }
-  beam("paint", e.at(u, 56.72, 0.03), e.at(u, 56.72, 0.24), 0.022, 0x33383a);
-  fixtureBox(e, "paint", u, 56.5, 0.24, 0.17, 0.3, 0.17, 0x596061);
-  signBoard("lePariou", e, 2.43, 56.28, 0.12, { thick: 0.02 });
+  // Relieving arch of thin rough stones on edge, a little proud of the render, each with its own length (MKbOq9, 49FxC9).
+  const [u, y, r] = [1.74, 55.05, 1.57], half = Math.asin(1.25 / 1.57), ragged = (s) => 0.02 * Math.sin(s * 31) + 0.025 * Math.sin(s * 57 + 1);
+  const arch = (s, up, out) => { const a = -half + s / r, l = r + up; return e.at(u + l * Math.sin(a), y + l * Math.cos(a), out + 0.004); };
+  mortaredRubble({ length: 2 * half * r, low: (s) => 0.012 + 0.5 * ragged(s + 3), high: (s) => 0.33 + ragged(s), place: arch, tones: [0xd8d3c6, 0xc3bfb4, 0xb3b1a8, 0xcfc4ad, 0xa7a9a5].map((hex) => color(hex).multiplyScalar(1.3)), size: [0.088, 0.33], joint: 0.006, proud: 0.055, seed: 60 });
+  // Lantern under its crown, board of the house on the render beside it.
+  wallLantern(e, u, 56.7, { reach: 0.3, drop: 0.09, bar: 0.016, high: 0.23, sides: 4, hat: "chapel", iron: 0x4a534c, coat: "paint" });
+  signBoard("lePariou", e, 2.42, 56.16, 0.026, { thick: 0.022 });
   fixtureBox(e, "paint", 6.65, 55.82, 0.03, 0.48, 0.48, 0.04, 0xcfccc2);
   // Low wall that holds the bank beside the ramp, letter box on its post.
   rubbleWall([[-78.4, 33.42], [-76.7, 33.3]], { width: 0.34, shade: 0xa39e92, seed: 60, topAt: (x) => mix(54.42, 54.1, (x + 78.4) / 1.7) });
   const post = e.at(3.75, 0, 0.75), foot = ground(post[0], post[2]);
   beam("iron", [post[0], foot - 0.1, post[2]], [post[0], foot + 0.4, post[2]], 0.045, 0x9a9b96);
-  box("paint", post[0], foot + 0.55, post[2], 0.42, 0.32, 0.3, e.yaw, 0xcac3b2);
+  box("paint", post[0], foot + 0.55, post[2], 0.4, 0.3, 0.28, e.yaw, 0xcac3b2);
+  box("paint", post[0], foot + 0.707, post[2], 0.43, 0.016, 0.31, e.yaw, 0xd3cdbd);
+  const face = e.at(3.75, 0, 0.892);
+  box("paint", face[0], foot + 0.535, face[2], 0.35, 0.235, 0.006, e.yaw, 0xd5cfbf);
+  box("paint", face[0], foot + 0.61, face[2], 0.24, 0.03, 0.011, e.yaw, 0x8f8a7e);
+  box("paint", face[0], foot + 0.525, face[2], 0.09, 0.03, 0.011, e.yaw, 0xefece2);
   // South front: six shuttered windows, boards and loggia under the gable, two blind arches at the foot.
   const s = southWall();
   for (const [a, b, y0, y1] of [[0.79, 1.41, 57.45, 58.62], [2.55, 3.15, 57.45, 58.62], [5.36, 5.76, 57.97, 58.42], [6.6, 7.2, 57.45, 58.62], [7.75, 8.45, 57.45, 58.62], [10.45, 11.05, 57.45, 58.62], [2.86, 3.46, 60.17, 61.06], [10.2, 10.8, 60.03, 61.06], [11.7, 12.1, 60.62, 61.02], [13.63, 14.2, 60.17, 61.06]]) glass(s, a, b, y0, y1);
@@ -187,8 +192,9 @@ function oldHouse(plank) {
   panel("paint", BAY[0], 4.02, 54.7, HEAD, 0x565e60, DEPTH);
   panel("plaster", 4.02, BAY[1], 54.7, HEAD, CONCRETE, DEPTH);
   for (let k = 1; k < 5; k++) { const p = e.at(BAY[0], 54.9 + k * 0.43, DEPTH + 0.01), q = e.at(4.02, 54.9 + k * 0.43, DEPTH + 0.01); beam("paint", p, q, 0.02, 0x3a4041); }
-  // Pier of rough stones against the white house, thicker at its foot.
-  rubbleWall([[-78.6, 28.98], [-78.62, 28.0]], { width: 0.75, shade: 0xb0a999, seed: 61, topAt: () => DECK - 0.22 });
+  // Pier of rough stones against the white house, thicker at its foot: the stones of the corner show on both faces.
+  const pier = curvedEdge([[-78.95, 29.06], [-78.27, 29.06], [-78.29, 28.06], [-79.2, 28.06]], -1), head = DECK - 0.24;
+  mortaredRubble({ length: pier.len, corners: [0.68, 1.68], low: (s) => { const [x, , z] = pier.at(s, 0, 0.1); return Math.min(ground(x, z), head - 1) - 0.15; }, high: () => head, place: (s, h, out) => pier.at(s, h, out + 0.045 * (head - h)), tones: PIER, mortar: 0x6d675c, size: [0.4, 0.125], joint: 0.02, proud: 0.04, seed: 61 });
   // Living floor: ochre roughcast worn down to the stones, old boards above.
   panel(rubble, 0, 1.5, DECK, 61.85, OCHRE);
   panel(lime, 1.5, 5.4, DECK, 60.46, OCHRE);
@@ -227,8 +233,13 @@ function oldHouse(plank) {
     const t = (k + 0.4) / 13, p = [mix(S[0], N[0], t), mix(S[1], N[1], t)], q = [mix(back[0][0], back[1][0], t), mix(back[0][1], back[1][1], t)];
     beam("timber", [p[0], DECK - 0.14, p[1]], [q[0], DECK - 0.14, q[1]], 0.1, 0xa06c44, false, 0.16);
   }
-  beam("timber", [-78.05, 55.5, 27.9], [-78.05, DECK - 0.22, 27.9], 0.17, 0xb87845);
-  beam("timber", [-78.0, 55.75, 27.9], [-77.02, DECK - 0.24, 27.92], 0.15, 0xb87845);
+  // Downpipe of the eaves, bent across the pier down to its foot (CWw02z).
+  const spout = [[-78.2, DECK - 0.3, 28.5], [-78.12, 56.2, 28.42], [-77.98, 55.35, 28.3], [-77.9, ground(-77.9, 28.24) - 0.05, 28.24]];
+  for (let k = 1; k < spout.length; k++) beam("zinc", spout[k - 1], spout[k], k === 3 ? 0.052 : 0.045, 0xa9adac, true);
+  // Wall post of the strut: from the ground, against the pier.
+  const sole = ground(-78.36, 27.93) - 0.1;
+  beam("timber", [-78.36, sole, 27.93], [-78.36, DECK - 0.22, 27.93], 0.17, 0xb87845);
+  beam("timber", [-78.33, 55.75, 27.93], [-77.02, DECK - 0.24, 27.95], 0.15, 0xb87845);
   // Garden side.
   const w = wall(M.sw, M.nw, 1, middle, all([60.4, lime, OCHRE], [99, "timber", OLD[0]]));
   for (const u of [2.5, 6.8]) glass(w, u - 0.35, u + 0.35, 58.0, 59.2);
@@ -300,9 +311,12 @@ function roofs() {
   }
   // Down pipes: corner of the white house, both joints of the row.
   const pipe = (points, shade = 0x9aa0a0) => { for (let k = 1; k < points.length; k++) beam("zinc", points[k - 1], points[k], 0.07, shade, true); };
-  pipe([[-76.95, 61.5, 37.4], [-78.12, 60.9, 36.75], [-78.12, 52.6, 36.75]]);
-  pipe([[-76.35, 62.35, 29.15], [-78.72, 60.7, 29.0], [-78.72, 58.4, 29.0]]);
-  pipe([[-78.9, 64.1, 19.9], [-79.78, 63.3, 19.42], [-79.78, 57.3, 19.42]]);
+  pipe([[-76.95, 61.5, 37.4], [-78.276, 60.9, 36.63], [-78.276, 53.62, 36.63]]);
+  // Its foot in cast iron, and the collars that hold it to the corner.
+  beam("paint", [-78.276, 53.66, 36.63], [-78.276, 52.6, 36.63], 0.045, 0x4a4a48, true);
+  for (const y of [54.6, 56.7, 58.8, 60.6]) { beam("zinc", [-78.276, y - 0.014, 36.63], [-78.276, y + 0.014, 36.63], 0.041, 0x8d9393, true); beam("zinc", [-78.27, y, 36.57], [-78.274, y, 36.61], 0.014, 0x8d9393, true); }
+  pipe([[-76.35, 62.35, 29.15], [-78.82, 60.7, 29.0], [-78.82, 58.4, 29.0]]);
+  pipe([[-78.9, 64.1, 19.9], [-79.975, 63.3, 19.42], [-79.975, 57.3, 19.42]]);
 }
 
 /** Garden south of the white house: gate of uneven planks across the drive, pale fence on the low wall of the lane. */
