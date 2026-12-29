@@ -128,6 +128,15 @@ After any change to a building:
 - Folded back, a leaf stays on its own wall and clear of the next window, door and shutter.
 - Garage doors, windows or bays that stand side by side in the same wall have one size, unless a photo shows both in full and different. A door half hidden by a car is not a measurement.
 
+### Stone Corners, Renders and Fixtures on the Walls
+
+- **The same stones turn round a corner.** `joinCorners()` (`src/buildings/stoneCorners.js`) shifts the drawing of each stone wall so that it runs on past the angle. It works only when both walls have the same material and the same shade: two walls, or two joined houses, that are one rubble wall in the photographs get one material and one colour.
+- **Renders** (`plaster`, `cleanPlaster`, `roughcast`) read layers 10 (pressed with the float) and 11 (left as thrown) of the ground layers, twice each through `renderCoat()`, so that no tile shows. They are made by `python scripts/bake_relief.py --layers`.
+- **Wooden reveals**: `pierceWall()` draws the sides of an opening as wood when their tint is that of wood. Do not line them with a render painted brown.
+- **Lanterns** go through `wallLantern()` / `hungLantern()` (`src/buildings/wallLantern.js`): plate, arm, cage and glass in one piece. Look at them from the side: the plate touches the wall.
+- **Pipes, boards, lanterns, posts**: nothing hangs in the air. Look along the wall, with the sky behind: no gap between the piece and what carries it. A pipe follows the corner of the wall, held by collars.
+- **Lettering**: no comic typeface. Hand-painted or burnt boards use the strokes of `written()` (`scripts/build_signs.py`), joined handwriting its own drawn strokes (`lePariou`).
+
 ### Balustrades, Railings and Fences — MANDATORY CHECK
 
 Rows of thin, evenly spaced pieces are what flickers first when the camera moves, and what looks wrong first from close up. Whenever one is drawn, redrawn or corrected:
@@ -150,9 +159,10 @@ After adding, moving or removing a basin, or changing what stands around one:
 2. look at it from three sides, one low against the light, one from above: the bottom shows, the rings are centred on the jet, no blue sheet, no line across the water;
 3. compare it with the other basins side by side, on pc-high and on a phone profile.
 
-On the desktop profiles with `groundLayers`, the windows and the basins mirror small views taken in front of them once and for all: `assets/textures/pane_views.webp` (about 660 views: 256 x 128 in front of the 250 large panes and basins, more than 2 m², 128 x 64 for the others) and `assets/data/pane-views.json` (their places). Phones and light computers download nothing of it.
+On the desktop profiles with `groundLayers`, the windows and the basins mirror small views taken in front of them once and for all: `assets/textures/pane_views.webp` (about 660 views: 256 x 128 in front of the 250 large panes and basins, more than 2 m², 128 x 64 for the others) and `assets/data/pane-views.json` (their places). `assets/textures/pane_depths.webp` holds their distances, smoothed and eight times smaller: it slides the view with the eye without bending it like rubber. Phones and light computers download nothing of it.
 
 - Take them again after a change that shows from the windows (building, tree, ground, sun): `npm run build && python scripts/bake_pane_views.py && npm run build`, about a minute. Always **last**, after the shade: the views show the shaded walls. Old views are not wrong, only old: a pane without a view in front of it mirrors the sky and the mountains.
+- **Curtains** are drawn by the shader of the panes (`curtain` in `src/materials/materials.js`), never as geometry behind the glass: nets, tied-back or half curtains, openwork, drapes, or none. Each window draws its style once and its leaves share it (`drawCurtains()` in `src/world/paneViews.js`, stored in `aView.w`). When a photograph shows a net curtain, give the pane the colour `NET_PANE`; coordinates above 1 mean no curtain at all.
 - The views are taken with the profile pc-ultra, each image 1024 pixels wide before it is reduced. `recordViews()` sets the levels of the trees, the grass and the shadow maps for each pane, as the loop does for the camera of a visitor: without that the trees were those of the starting camera, dark blurs, and the ground had no grass.
 - What stands behind a pane (`roomFragment`) takes little of the sun: a dark room lit like a wall showed the shadow of the eaves as a line across the glass, and a brown band under it. The curtains keep the full light.
 - Files: `src/bake/recordViews.js` (views, in the page), `src/world/paneViews.js` (loading, choice of a view per face, shader), `mirrorLightsEnd` and `basinWater` in `src/materials/materials.js`.

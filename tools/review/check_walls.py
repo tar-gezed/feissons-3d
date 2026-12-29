@@ -18,7 +18,7 @@ from pages import script, village
 WALLS = {"plaster", "aged", "limed", "roughcast", "masonry", "block", "boards", "stone", "cleanPlaster"}
 VILLAGE = 420
 LIMITS = {
-    "touching (under 9 cm)": 45, "plates (9 to 45 cm)": 106, "hanging edges": 3.2,
+    "touching (under 9 cm)": 40, "plates (9 to 45 cm)": 60, "hanging edges": 3.2,
     # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
     "pieces through a roof": 120, "stacks above their roof": 6, "windows behind a wall": 15,
     # Metres of slivers thinner than 6 mm across a pane: a badly cut opening, seen as a pale line on the glass.
