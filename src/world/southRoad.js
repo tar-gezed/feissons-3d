@@ -47,10 +47,12 @@ export const SCREE_TOP = [
 ];
 /** Broken stone between that edge and the wall. */
 export const SCREE = [...beside(INNER.slice(13, 28), -1.0).map(([x, z]) => [x, z]), ...SCREE_TOP];
+/** Verge between the wall and the asphalt, where the small stones end. */
+export const VERGE = [...beside(INNER.slice(13, 27), -0.12), ...beside(INNER.slice(13, 27), -0.95).reverse()].map(([x, z]) => [x, z]);
 
 const level = (line) => line.map(([x, z, y]) => [x, z, y]);
 const foot = (line) => line.map(([x, z, , y]) => [x, z, y]);
-const crest = ({ line, batter }) => beside(line.map(([x, z, y, h]) => [x, z, y + h - 0.06, h]), -1).map(([x, z, y, h], i) => [line[i][0] + (x - line[i][0]) * (h * batter + 0.8), line[i][1] + (z - line[i][1]) * (h * batter + 0.8), y]);
+const crest = ({ line, batter }, set = 0.8) => beside(line.map(([x, z, y, h]) => [x, z, y + h - 0.06, h]), -1).map(([x, z, y, h], i) => [line[i][0] + (x - line[i][0]) * (h * batter + set), line[i][1] + (z - line[i][1]) * (h * batter + set), y]);
 export const southRoadEdits = [
   { width: 1.6, feather: 0.45, points: level(beside(INNER, 0.2)) },
   { width: 1, feather: 0.4, points: level(beside(BANK, -0.4)) },
@@ -59,7 +61,9 @@ export const southRoadEdits = [
     { width: 1.5, feather: 0.35, points: level(beside(line, -0.5)) },
     { width: 0.9, feather: 0.55, points: foot(beside(line, 1.2)) },
   ]),
-  ...BOULDER_WALLS.slice(0, 2).map((wall) => ({ width: 0.8, feather: 0.65, points: crest(wall) })),
+  { width: 0.8, feather: 0.65, points: crest(BOULDER_WALLS[0]) },
+  // Behind the second wall the broken stone climbs at once: a narrow edge, no bench.
+  { width: 0.4, feather: 0.3, points: crest(BOULDER_WALLS[1], 0.3) },
 ];
 /** Fine ground: a row of tiles along the two roads. Cells of 25 cm, of which the 2 m between two tiles hold a whole number: the sides they share have the same points. */
 export const southRoadPatches = [
