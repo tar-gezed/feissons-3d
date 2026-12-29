@@ -1,10 +1,10 @@
 // Covered fountain of the lane, against the bank (Street View I0BsssgAAj, cxVDCIrfwNDD, WMmd_q, October 2024): two troughs
 // end to end on a cast step, rubble wall with old boards and ivy above it, corrugated roof with its gutter. Cameras solved
 // on the slab, whose ends come from the Savoie PCRS; levels checked on the LiDAR road.
-import { mix } from "../../core/utils.js";
+import { mix, noise, smooth } from "../../core/utils.js";
 import { climber } from "../facades/helpers.js";
-import { roofing } from "../houseKit.js";
 import { beam, box, fixtureBox, plank, pottedFlowers, profile, segment } from "../primitives.js";
+import { rustySheets } from "../rustySheets.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab, trough, waterJet } from "../trough.js";
 import { weatheredBoards } from "../weatheredBoards.js";
@@ -49,15 +49,10 @@ function shelter() {
 }
 
 function roof() {
-  const height = (x, z) => roofAt((x + 0.75) * 0.459 - (z - 73.79) * 0.888), pieces = [];
-  const cuts = [[WEST, 0xa88474], [0.9, 0xc4b4aa], [2.3, 0x9d7362], [3.4, 0xb8a297], [4.8, 0xccc4bd], [EAST]];
-  for (let k = 1; k < cuts.length; k++) {
-    const [a, b] = [cuts[k - 1][0], cuts[k][0]];
-    for (const v of [EAVE, REAR]) pieces.push([[plan(a, RIDGE), plan(b, RIDGE), plan(b, v), plan(a, v)], height, k % 2 ? "rustedZinc" : "streakedZinc", cuts[v === EAVE ? k - 1 : (k + 2) % 5][1]]);
-  }
-  roofing(pieces, ([x, , z]) => [x * 0.28, z * 0.25], { fascia: 0x8d8880, timber: 0x6a4a38, overhang: false });
-  for (const s of [-1, 1]) plank("zinc", at(WEST, RIDGE + s * 0.09, roofAt(RIDGE) - 0.012), at(EAST, RIDGE + s * 0.09, roofAt(RIDGE) - 0.012), 0.2, 0.012, 0xb4b9b7);
-  // Gutter on its hooks and the pipe that comes back to the post.
+  // Old zinc, still pale on the crests, gone to rust in the hollows and towards the east (XKZTkz31).
+  const WAVE = 0.0764, hollow = (t) => ((t / WAVE) % 1) > 0.5;
+  const worn = (d, t) => 0.94 - 0.2 * smooth(0.9, 3.4, t + 0.7 * Math.sin(d * 2.3 + t)) - (hollow(t) ? 0.3 + 0.4 * noise(Math.floor(t / WAVE)) : 0);
+  for (const [way, reach] of [[-1, RIDGE - EAVE], [1, REAR - RIDGE]]) rustySheets((d, t, h) => at(WEST + t, RIDGE + way * d, roofAt(RIDGE + d) + h), reach, EAST - WEST, { seed: 140 + way, zinc: 0x777d7c, bare: worn, cap: 0.16, capBare: 0.8, hollows: 0.38 });
   const g = EAVE - 0.07, y = roofAt(EAVE) - 0.09;
   beam("paint", at(WEST - 0.05, g, y + 0.02), at(EAST + 0.1, g, y - 0.03), 0.065, 0x6f7678, true);
   const pipe = [[EAST - 0.05, g, y - 0.05], [EAST - 0.05, g, y - 0.3], [5.62, 0.12, y - 0.72], [5.62, 0.12, 35.95]];
@@ -140,7 +135,7 @@ function ivy() {
   const post = segment(plan(5.3, 0.12), plan(5.54, 0.12), -1);
   climber(post, [[[0.02, 35.5], [0.1, 36.3], [0, 37.2]], [[0.2, 36.2], [0.1, 37.25]], [[-0.3, 37.0], [0.05, 37.3]]], { tones: IVY, size: 0.075, perMetre: 120, spread: 0.3, seed: 11 });
   const gable = segment(plan(5.56, WALL + 0.2), plan(5.56, 0.4), 1);
-  climber(gable, [[[0.1, 35.6], [0.25, 37], [0.5, 38]], [[0.5, 35.7], [0.6, 36.9], [0.8, 37.75]], [[0.3, 36.4], [0.1, 37.7]], [[0.95, 37.2], [0.7, 37.9]], [[0.3, 35.5], [0.7, 36.3], [0.35, 37.2], [0.6, 38.1]], [[1.0, 35.6], [0.9, 36.6], [1.15, 37.5]], [[1.3, 36.9], [1.5, 37.3]]], { tones: IVY, size: 0.085, perMetre: 110, spread: 0.55, seed: 29 });
+  climber(gable, [[[0.1, 35.6], [0.25, 37], [0.45, 37.6]], [[0.5, 35.7], [0.6, 36.9], [0.8, 37.45]], [[0.3, 36.4], [0.1, 37.35]], [[0.95, 37.2], [0.7, 37.5]], [[0.3, 35.5], [0.7, 36.3], [0.35, 37.2], [0.6, 37.65]], [[1.0, 35.6], [0.9, 36.6], [1.15, 37.5]], [[1.3, 36.9], [1.5, 37.3]]], { tones: IVY, size: 0.085, perMetre: 110, spread: 0.55, seed: 29 });
 }
 
 export function addLaneFountain() {
