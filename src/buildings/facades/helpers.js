@@ -45,7 +45,9 @@ export function closedShutters(e, u, y, w, h, shade, { leaves = 2, lintel = null
     }
     const n = Math.max(2, Math.round(leaf / 0.13));
     for (let k = 0; k < n; k++) {
-      fixtureBox(e, "timber", c - leaf / 2 + (leaf * (k + 0.5)) / n, y, 0.05 + off, leaf / n - 0.008, h, 0.05, color(shade).multiplyScalar(0.9 + 0.2 * (((k * 7 + i * 3) % 5) / 4)));
+      // Tongued boards: every other one 5 mm back, its edges behind its neighbours, no daylight between them.
+      const back = k % 2;
+      fixtureBox(e, "timber", c - leaf / 2 + (leaf * (k + 0.5)) / n, y, 0.05 + off - 0.005 * back, leaf / n + (back && k < n - 1 ? 0.004 : -0.002), h - 0.004 * back, 0.05, color(shade).multiplyScalar(0.9 + 0.2 * (((k * 7 + i * 3) % 5) / 4)));
     }
     for (const v of [-0.33, 0.33]) fixtureBox(e, "timber", c, y + h * v, 0.09 + off, leaf - 0.05, 0.08, 0.03, shade);
   }

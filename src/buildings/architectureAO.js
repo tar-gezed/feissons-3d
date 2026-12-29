@@ -218,8 +218,9 @@ function aoAt(ctx, groundFn, x, y, z, nx, nz) {
     }
   }
 
-  // (b) Overhang / eave / balcony / loggia AO (0 - 0.70 m)
-  let minDy = Infinity;
+  // (b) Overhang / eave / balcony / loggia AO (0 - 0.70 m). A sill or a cornice met by the first probe only hides little
+  // of the sky, and none 20 cm lower.
+  let minDy = Infinity, narrow = true;
   {
     const { overhangTris, overhangs } = ctx, { starts, ids, lows, highs } = overhangs;
     for (let pIdx = 0; pIdx < 2; pIdx++) {
@@ -244,14 +245,16 @@ function aoAt(ctx, groundFn, x, y, z, nx, nz) {
         if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
         const yHit = l1 * ay + l2 * by + l3 * cy;
         const dy = yHit - y;
-        if (dy > 0.01 && dy <= 0.70 && dy < minDy) minDy = dy;
+        if (dy <= 0.01 || dy > 0.70) continue;
+        if (dy < minDy) minDy = dy;
+        if (pIdx) narrow = false;
       }
     }
   }
   let aoEave = 1.0;
   if (minDy <= 0.70) {
-    const t = clamp(minDy / 0.70, 0, 1);
-    aoEave = 0.64 + 0.36 * (t * t * (3 - 2 * t));
+    const t = clamp(minDy / (narrow ? 0.22 : 0.70), 0, 1), most = narrow ? 0.2 : 0.36;
+    aoEave = 1 - most + most * (t * t * (3 - 2 * t));
   }
 
   // (c) Re-entrant wall corner AO (dist <= 0.55 m, proj > 0.15 m, dotN <= 0.70)
