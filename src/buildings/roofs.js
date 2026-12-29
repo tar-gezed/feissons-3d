@@ -1,7 +1,6 @@
 import { color, mix } from "../core/utils.js";
 import {
   beam,
-  fixtureBox,
   topTri,
 } from "./primitives.js";
 import { getBuildingContext } from "./context.js";
@@ -479,18 +478,6 @@ export const reconstructedRoofFixtures = {
   // 6: rendered stack by the ridge, steel flue on the slope of the car port (PCRS, kfnzgX).
   BATIMENT0000000216583892: [[36.95, 120.0, 41.7, 42.95, 0.6, "plaster", 0xa79788], [35.1, 118.25, 40.7, 42.9, 0.3, "zinc", 0x8c9089]],
 };
-
-export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, spans, _ctx = null) {
-  if (fid === "BATIMENT0000000216583936") {
-    if (i === 0) {
-      fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.068, e.len * 0.68, 2.02, 0.13, 0x715845);
-      fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.144, 0.045, 2.02, 0.028, 0x514438);
-    }
-    return true;
-  }
-  return false;
-}
-
 /** Roof of 122: two plain gables, the main one well over the front wall, the lower one over garage and carport. */
 /**
  * 173: its sheets run up to the wall of 78, under the eave of the big roof (C7anFV, PCRS). The survey stopped them
@@ -514,7 +501,7 @@ function cornerHouseRoofs(scans, roofs) {
   const street = [95.6, -17.1], hipFoot = [102.08, -11.2], hipEnd = [107.26, -6.48], apex = [107.4, -11.5], garden = [114.7, 0.3];
   const joint = [103.7, -23.1], ridge = [111.0, -17.7], corner = [121.9, -12.3], inner = [105.1, -25.7], back = [101.63, -27.8];
   const north = [107.5, -30], end = [115.3, -24.99], far = [123.9, -19.4];
-  const main = 0x9ba09a, upper = 0x87939a, mesh = [], materialRuns = [];
+  const main = color(0xcfe2cc).multiplyScalar(2.2), upper = color(0xc4d6d4).multiplyScalar(1.5), mesh = [], materialRuns = [];
   for (const [outline, height, shade] of [
     [[apex, ridge, joint, inner, back, street, hipFoot], low, main],
     [[apex, hipFoot, hipEnd], low, main],
@@ -527,7 +514,7 @@ function cornerHouseRoofs(scans, roofs) {
   }
   const steps = [[joint, ridge], [ridge, corner], [inner, joint]].map(([a, b]) => [[...a, low(...a)], [...b, low(...b)], [...b, tall(...b)], [...a, tall(...a)]]);
   const id = (n) => "BATIMENT0000000216586" + n;
-  roofs[id(907)] = { mesh, materialRuns, steps, eaves: [], wallJoins: [[]], overhang: true };
+  roofs[id(907)] = { mesh, materialRuns, steps, stepWall: ["timber", color(0x98a09c).multiplyScalar(1.15)], eaves: [], wallJoins: [[]], overhang: true };
   // The same sheets over the neighbours: only the height of their walls is read there.
   const cover = (points) => points.slice(1, -1).flatMap((p, k) => [points[0], p, points[k + 2]].flatMap((q) => [...q, low(...q)]));
   roofs[id(908)] = { mesh: cover([[98.9, -23], [101.6, -28], [106.8, -24.6], [103.9, -19.8]]), eaves: [], drawnWith: id(907) };

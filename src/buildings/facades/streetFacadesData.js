@@ -10,6 +10,7 @@ import { villardRowWalls } from "../landmarks/villardRow.js";
 import { roadBarnWalls } from "../landmarks/roadBarn.js";
 import { porchHouseWalls } from "../landmarks/porchHouse.js";
 import { doubleHouseWalls } from "../landmarks/doubleHouse.js";
+import { gardenLoggiaWalls } from "../landmarks/gardenLoggia.js";
 import { roadShedWalls } from "../landmarks/roadShed.js";
 
 // Distance along the southwest wall of the lower Villard barn, opening radius, spring and rise.
@@ -27,7 +28,7 @@ export const streetFacades = {
     wall:0xb0a594,stone:0xada290,wood:0x8e7f70,
     split:(e,i)=>i>=5&&i<=8?77.78:i>=9&&i<=12?99.0:i<=4?78.68:i===15?73.4:77.06,masonry:()=>true,plainRoof:true},
   BATIMENT0000000216583892:{number:6, stretches:porchHouseWalls, wall:0xbcb1a8, stone:0xb6ad9f, wood:0x978b80, plainRoof:true},
-  BATIMENT0000000216586909:{number:95, wall:0xdbd0bc, stone:0xb5a89a, wood:0x7d6552, roof:0x9da7a5, split:72.05, plainRoof:true},
+  BATIMENT0000000216586909:{number:95, stretches:gardenLoggiaWalls, wall:0xdbd0bc, stone:0xb5a89a, wood:0x7d6552, roof:0x9da7a5, split:72.05, plainRoof:true},
   BATIMENT0000000216586907:{number:78, stretches:doubleHouseWalls, wall:0x8f8d84, stone:0x99948a, wood:0x5a3d30, roof:0x9ba09a, split:72.2, plainRoof:true},
   BATIMENT0000000216586910:{number:173, stretches:roadShedWalls, wall:0xb4ab98, wood:0x7a6c5e, roof:0x9da6a5, roofType:"zinc", split:e=>e.normal[0]<-.50?66.87:66.05, plainRoof:true},
   BATIMENT0000000012689474:{number:111, wall:0xb5ab98, stone:0xa89d8c, wood:0x87745f, roof:0xa1adac,
@@ -49,7 +50,6 @@ export const streetFacades = {
     // sun (tD2nWTwU shows its shaded strips). Dark boards on the west wall (l5l04WEE, cBqVvCkF, Oct. 2024) and on the school side, above the porch (n21lfl, LqfyHsav).
     boarded:e=>e.normal[0]<-.8?(e.len>7?[1.36,5.36,56.28]:[0,0,99]):e.normal[0]>.8?(e.len>6?[0,5.55,57.04]:[0,0,99]):null,
     split:e=>e.normal[1]>.59?61.42:66},
-  BATIMENT0000000216583936:{number:141,wall:0xcfccc4,stone:0xc6c3ba,block:()=>true,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586908:{number:150,wall:0xa7a69f,stone:0xa79d88,wood:0x6f6053,
     split:69.93,masonry:()=>false,roofType:"zinc",roof:0x8c9493,plainRoof:true},
   // lALM4H / jFlrzw (2024): the road wall is grey lime render worn to "pierre vue" over rubble.

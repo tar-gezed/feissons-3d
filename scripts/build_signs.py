@@ -1141,6 +1141,14 @@ def _(pen):
         pen.line([(x, 0.17), (x + (0.03 if x < 0.6 else -0.03), 0.235)], "#a5a095", 0.008)
 
 
+@board("routeQuatreBassins", 0.7, 0.4, 620)
+def _(pen):
+    """Name of the road, routed in a brown plank against the wall of the garden of 78."""
+    pen.grain("#6a3a26", 141, 0.2)
+    pen.text(0.35, 0.135, "Route des", "road", 0.088, "#e6ddcf")
+    pen.text(0.35, 0.27, "Quatre Bassins", "road", 0.088, "#e6ddcf", fit=0.6)
+
+
 @board("quatreBassinsPlate", 0.78, 0.115, 620)
 def _(pen):
     """The same name on enamelled squares, one for each letter, under the arch."""

@@ -80,7 +80,7 @@ export const SHRUBS = [
   [113.6, -1.6, 0.7, 2.1, EVERGREEN], [115.0, -2.2, 0.35, 0.6, GOLD], [107.4, -8.0, 0.95, 2.7, EVERGREEN],
   [125.8, 3.1, 0.8, 0.5, BOXY], [124.3, 2.6, 0.9, 0.55, AUTUMN], [122.6, 2.1, 0.9, 0.5, BOXY], [120.8, 1.7, 0.9, 0.5, EVERGREEN], [119.2, 0.9, 0.8, 0.5, BOXY], [117.9, -0.5, 0.7, 0.6, AUTUMN], [117.5, -2.6, 0.7, 0.9, BOXY],
   // Tufts over its wall, and the big dark hazel behind the signpost.
-  [117.6, -0.75, 0.5, 0.75, AUTUMN], [118.2, 0.25, 0.55, 0.7, GOLD], [118.9, 0.75, 0.5, 0.65, AUTUMN], [119.7, 1.25, 0.6, 0.75, BOXY], [120.5, 1.5, 0.5, 0.6, AUTUMN], [121.3, 1.72, 0.6, 0.75, GOLD], [122.2, 1.95, 0.5, 0.65, AUTUMN], [123.3, 2.25, 0.6, 0.7, BOXY], [124.4, 2.6, 0.5, 0.6, AUTUMN], [125.6, 2.95, 0.55, 0.7, EVERGREEN], [126.5, 3.2, 0.45, 0.55, GOLD],
+  [117.6, -0.75, 0.5, 0.75, AUTUMN], [118.2, 0.25, 0.55, 0.7, GOLD], [118.9, 0.75, 0.5, 0.65, AUTUMN], [119.7, 1.25, 0.6, 0.75, BOXY], [120.5, 1.5, 0.5, 0.6, AUTUMN], [121.3, 1.72, 0.6, 0.75, GOLD], [122.2, 1.95, 0.5, 0.65, AUTUMN], [123.3, 2.25, 0.6, 0.7, BOXY], [124.4, 2.6, 0.5, 0.6, AUTUMN], [125.6, 2.95, 0.55, 0.7, EVERGREEN], [126.95, 2.3, 1.35, 2.8, BOXY],
   [119.6, 0.0, 1.35, 1.9, EVERGREEN], [118.5, -0.9, 0.9, 1.5, AUTUMN], [122.2, 0.6, 1.1, 1.5, EVERGREEN], [124.2, 1.3, 1.0, 1.4, GOLD],
   // Yard of 170: euphorbia and lavender on the wall, elder behind the house.
   [-102.3, -31.4, 0.75, 0.8, BOXY], [-103.7, -31.2, 0.85, 0.95, EVERGREEN], [-100.9, -31.0, 0.6, 0.6, GOLD], [-105.4, -31.4, 0.8, 1.2, GOLD],
@@ -151,6 +151,8 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  // Only meadow stands along the east wall of garage 141.
+  [134.8, 1.2, -1], [134.2, 2.2, -1],
   [105.8, 39.8, -1, 0, 0, 0], // on the felt of the garage of chalet 72
   [-30.2, 67.8, -1, 0, 0], [-29.2, 68.8, -1, 0, 0], // birches before the hay barn 9, on no panorama
   [-161.2, 207.2, -1, 0, 0], // before the south side of garage 26, on no photograph
@@ -340,7 +342,7 @@ export const GARDEN_TREES = [
   [-100.7, 239.8, 6.2, 4.4, 0.62, 0.7, 3], // young ash of 79:2
   [-122.7, 256.8, 7.2, 5, 0.12, 0.5, 0], [-124.8, 254.6, 6.6, 4.4, 0.36, 0.6], // thuja and ash by the rail before 1
   // Overgrown garden between 78 and garage 141: spindle tree, elder, old apple trees.
-  [126.6, 0.9, 4.6, 4.2, 0.92, 0.4], [122.8, -0.9, 5, 4.6, 0.3, 0.4], [119.6, -2.4, 6.6, 5, 0.6, 0.7], [131.6, -5.6, 6.4, 6, 0.74, 0.8],
+  [122.8, -0.9, 3.3, 3.4, 0.66, 0.6], [119.4, -1.9, 4.4, 3.8, 0.6, 0.8], [131.6, -5.6, 6.4, 6, 0.74, 0.8],
   [-46.25, 276.4, 3.3, 1.7, 0.1, 0.45, 0], // thuja on the lawn of 3
   [-55.2, 256.2, 9.5, 8.4, 0.66, 0.35], // walnut over the shed 44 (VDHGHQ, PCRS)
   [-64.1, 321.2, 10, 9.8, 0.8, 0.12, 3], // old pear tree over the lane below 41 (z9s3lG)

@@ -53,6 +53,7 @@ import { workshopEdits } from "./carpentryWorkshop.js";
 import { cinderBarnEdits } from "./cinderBarn.js";
 import { oakGarageEdits, oakGarageFloors, oakGaragePatches } from "./oakGarageChalet.js";
 import { blockGarageEdits, blockGaragePatches } from "./blockGarage.js";
+import { fourBasinsEdits, fourBasinsPatches } from "./fourBasinsGarage.js";
 import { laneHutEdits } from "./laneHut.js";
 import { laneShedEdits } from "./laneShed.js";
 import { longShedEdits } from "./longShed.js";
@@ -407,6 +408,7 @@ export const terrainEdits = [
   ...yellowLaneEdits,
   ...shelterGarageEdits,
   ...blockGarageEdits,
+  ...fourBasinsEdits,
   ...laneShedEdits,
   ...laneHutEdits,
   ...longShedEdits,
@@ -543,6 +545,7 @@ export const finePatches = [
   ...verandaHousePatches,
   ...yellowLanePatches,
   ...blockGaragePatches,
+  ...fourBasinsPatches,
   ...oakGaragePatches,
   ["roadsideCarPark", [-58, 28, -26, 42.5], 0.2],
   ["roadsideSchoolBay", [-44, 8, -34, 18], 0.1],

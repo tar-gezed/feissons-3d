@@ -1,4 +1,3 @@
-import { addGardenWall } from "../landmarks/gardenCorner.js";
 import { addRoadBarn } from "../landmarks/roadBarn.js";
 import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { color, mix, noise } from "../../core/utils.js";
@@ -7,7 +6,7 @@ import { beam, facadePanel, fittedBalcony, fixtureBox, openGlazing, polygonSurfa
 import { signBoard } from "../signBoards.js";
 import { closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([5, 6, 7, 36, 38, 45, 58, 60, 114, 125, 127, 133, 141]);
+const HANDLED = new Set([5, 6, 7, 36, 38, 45, 58, 60, 114, 125, 127, 133]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -16,33 +15,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
   switch (number) {
   case 6: {
     addPorchHouse(_site);
-    break;
-  }
-  case 141: {
-    const { edges } = _site;
-    const road=edges[0],w=road.len;
-    const xz=u=>{const [x,,z]=road.at(u,0,.23);return ground(x,z)+.013;};
-    const a=w*.21,b=w*.81,y0=Math.min(xz(a),xz(b))-.02,lintel=65.57;
-    const doorW=b-a,center=(a+b)*.5;
-    fixtureBox(road,"timber",center,(y0+lintel)*.5,.047,doorW,lintel-y0,.093,0x675647);
-    const n=Math.max(8,Math.ceil(doorW/.167));
-    for(let i=0;i<n;i++){
-      const u=mix(a,b,(i+.5)/n),p=xz(u);
-      fixtureBox(road,"timber",u,(p+lintel)*.5,.100,doorW/n-.013,lintel-p,.069,
-        [0x84755f,0x776a57,0x8e7963,0x716658][i%4]);
-    }
-    fixtureBox(road,"timber",center,lintel+.052,.128,doorW+.15,.124,.16,0x61594d);
-    for(const d of [-1,1]){
-      const u=center+d*.25;
-      fixtureBox(road,"timber",u,lintel-.70,.139,.27,.75,.032,0x615646);
-      for(let r=0;r<12;r++)fixtureBox(road,"timber",u,lintel-1.024+r*.054,.163,.247,.024,.024,0x8e7c62);
-      fixtureBox(road,"iron",center+d*doorW*.43,lintel-1.28,.141,.127,.047,.041,0x53574c);
-    }
-    const east=edges[3];
-    const start=east.at(east.len*.95,65.91,.14),bend=east.at(east.len*.93,65.54,.107);
-    beam("zinc",start,bend,.069,0x8b8d80,true);
-    beam("zinc",bend,east.at(east.len*.93,xz(w*.13)-.04,.107),.067,0x828576,true);
-    addGardenWall();
     break;
   }
   case 58: {

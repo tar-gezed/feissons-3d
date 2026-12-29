@@ -11,6 +11,7 @@ import { beam, box, fixtureBox, object, plank, sawnBoard, segment, windowFrame }
 import { roofHeightAt } from "../roofs.js";
 import { roofWindow } from "../roofFittings.js";
 import { boardWall } from "../facades/helpers.js";
+import { addGardenLoggia } from "./gardenLoggia.js";
 
 const plan = (u, back) => [114.5 - 0.751 * u + 0.66 * back, -1.8 - 0.66 * u - 0.751 * back];
 const line = (u0, b0, u1, b1) => segment(plan(u0, b0), plan(u1, b1), 1);
@@ -25,7 +26,7 @@ const FRAME = 0x5d4535, LOUVRE = 0x74462f, WHITE = 0xdcdad2;
 /** Bands of the walls drawn with the footprint; the grey render of the west house is pierced below. */
 export function doubleHouseWalls(e, i) {
   const loft = [99, "timber", LOFT], whole = (...bands) => [{ to: e.len, bands }];
-  if (i === 4) return whole([99, "plaster", PEACH]);
+  if (i === 4) return whole([99, null]);
   if (i === 5) return whole([66.05, null], [71.55, "plaster", PEACH], loft);
   if (i >= 6 && i <= 8) return whole([65.5, null], [66.32, "plaster", FOOT], [71.78, "plaster", PEACH], loft);
   if (i === 9) return whole([71.9, "aged", PALE], loft);
@@ -43,6 +44,7 @@ export function doubleHouseWalls(e, i) {
 
 export function addDoubleHouse(edges) {
   meadowGable(edges[18], edges[19]);
+  addGardenLoggia(edges[4]);
   eastFront();
   westWalls();
   lowerWall();
@@ -61,9 +63,12 @@ export function addDoubleHouse(edges) {
 function meadowGable(west, east) {
   const holes = [[11.6, 12.75, 74.2, 75.15], [9.25, 10.45, 73.95, 75.15], [7.2, 7.92, 73.95, 75.15], [4.8, 6.03, 73.8, 75.15]].map(([u0, u1, y0, y1]) => ({ u0, u1, y0, y1, depth: 0.18, reveal: color(0x94948a) })), small = [[13.0, 73.8], [11.43, 73.85], [9, 74.7], [7.55, 73.45]];
   const tint = (from) => (u, y) => color(0xb4ab9c).multiplyScalar(1.08 + 0.05 * Math.sin((u + from) * 1.3) * Math.sin(y * 1.7)).lerp(color(0xd0c8ba), 0.7 * Math.max(0, 1 - Math.abs(y - 72.9) / 0.22));
+  const { mesh } = getBuildingContext().geo.reconstructedRoofs.BATIMENT0000000216586907;
+  // Under the sheets where they come down lower than the band.
+  const below = (e) => (u) => { const [x, , z] = e.at(u, 0, -0.02), y = roofHeightAt(mesh, x, z); return y === null ? MEADOW : Math.min(MEADOW, y - 0.06); };
   for (const [e, from] of [[west, 0], [east, west.len]]) {
     const own = holes.filter((h) => h.u0 > from && h.u1 < from + e.len).map((h) => ({ ...h, u0: h.u0 - from, u1: h.u1 - from }));
-    pierceWall(e, "aged", { from: 0, to: e.len, low: (u) => footOf(e, u, 0.2) - 0.35, high: MEADOW, openings: own, shade: GREY, tint: tint(from) });
+    pierceWall(e, "aged", { from: 0, to: e.len, low: (u) => footOf(e, u, 0.2) - 0.35, high: below(e), openings: own, shade: GREY, tint: tint(from) });
     for (const [k, h] of own.entries()) {
       const u = (h.u0 + h.u1) / 2, y = (h.y0 + h.y1) / 2, w = h.u1 - h.u0, high = h.y1 - h.y0;
       if (from && k === 0) fixtureBox(e, "paint", u, y, -0.16, w, high, 0.02, 0x15130f);
@@ -339,18 +344,18 @@ function roofPieces() {
   snowStops(heightAt, [[111, -8.5, 0.873, 0.488, 4, 15, 11], [104.5, -16.5, -0.87, -0.494, 6, 14, 14], [116, -20, 0.87, 0.494, 4, 10, 9], [109, -23.5, -0.87, -0.5, 3, 8, 9]]);
 }
 
-/** Staggered rows of dark stops: centre, direction down the slope, half count of rows, stops of a row. */
+/** Staggered rows of stops, a pale lid over a dark hollow: centre, direction down the slope, half count of rows, stops of a row. */
 export function snowStops(heightAt, fields, { row = 1.05, pitch = 1.3, wide = 0.3 } = {}) {
-  const { batches } = getBuildingContext(), shade = color(0x4d5457);
+  const { batches } = getBuildingContext(), lid = color(0x97a295), hollow = color(0x68736a);
   for (const [x0, z0, dx, dz, rows, count] of fields) for (let i = -rows; i <= rows; i++) for (let k = -count; k <= count; k++) {
     const v = i * row, u = (k + (i & 1 ? 0.5 : 0)) * pitch, x = x0 + dx * v - dz * u, z = z0 + dz * v + dx * u;
     const p = (a, b, lift) => { const X = x - dz * a + dx * b, Z = z + dx * a + dz * b; return [X, heightAt(X, Z) + lift, Z]; }, h = wide / 2;
     // Only where the same slope runs on around the stop.
     const probe = [[-h, 0.35], [h, 0.35], [-h, -0.35], [h, -0.35]].map(([a, b]) => heightAt(x - dz * a + dx * b, z + dx * a + dz * b));
     if (probe.includes(null) || Math.abs(probe[0] - probe[1]) > 0.05 || probe[2] - probe[0] < 0.15 || probe[2] - probe[0] > 0.4) continue;
-    const [a, b, c, d] = [p(-h, 0.02, 0.075), p(h, 0.02, 0.075), p(h, -0.12, 0.012), p(-h, -0.12, 0.012)], [e, f] = [p(-h, 0.035, 0), p(h, 0.035, 0)];
-    batches.paint.quad(...faceUp([a, b, c, d], [0, 1, 0]), shade);
-    batches.paint.quad(...faceUp([e, f, b, a], [dx, 0, dz]), shade);
+    const [a, b, c, d] = [p(-h, 0.02, 0.05), p(h, 0.02, 0.05), p(h, -0.12, 0.012), p(-h, -0.12, 0.012)], [e, f] = [p(-h, 0.035, 0), p(h, 0.035, 0)];
+    batches.paint.quad(...faceUp([a, b, c, d], [0, 1, 0]), lid);
+    batches.paint.quad(...faceUp([e, f, b, a], [dx, 0, dz]), hollow);
   }
 }
 

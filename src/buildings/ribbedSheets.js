@@ -13,6 +13,7 @@ export const sheetStops = {
   BATIMENT0000000012689474: Infinity, // 111
   BATIMENT0000000216586911: Infinity, // 174
   BATIMENT0000000129537800: Infinity, // 59
+  BATIMENT0000000216586907: Infinity, // 78: its own rows are drawn in landmarks/doubleHouse.js
 };
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

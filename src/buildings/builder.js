@@ -22,7 +22,6 @@ import {
 } from "./primitives.js";
 import { bindBuildings, getBuildingContext } from "./context.js";
 import {
-  addReconstructedFacadeDetails,
   addReconstructedRoof,
   emitOrientedStep,
   lowestRoofAlong,
@@ -189,6 +188,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583925"){landmarks.addRustyShed();continue;}
     if(fid==="BATIMENT0000000216583890"){landmarks.addShelterGarage();continue;}
     if(fid==="BATIMENT0000000216583834"){landmarks.addBlockGarage();continue;}
+    if(fid==="BATIMENT0000000216583936"){landmarks.addFourBasinsGarage();continue;}
     if(fid==="BATIMENT0000000216583836"){landmarks.addToolShed();continue;}
     if(fid==="BATIMENT0000000216583873"){landmarks.addDrivewayHouse();continue;}
     if(fid==="BATIMENT0000000216583889"){landmarks.addLongShed();continue;}
@@ -392,7 +392,6 @@ export async function addBuildings(ctx = null, list = null) {
         const edgeHeight=roofJoins?.length?Math.max(...spans.flatMap(span=>span.slice(2))):Math.min(a[2],b[2]);
         const h=edgeHeight-low;
         if(h<2.0)continue;
-        if(reconstructed&&addReconstructedFacadeDetails(fid, e, i, low, edgeHeight, timber, spans, resolved))continue;
         if(evidence?.loft&&e.normal[1]>.48&&e.len>3.0){
           const opening=e.len*.52,center=e.len*.49;
           const reveal=Math.min(1.28,h*.31);
@@ -465,7 +464,7 @@ export async function addBuildings(ctx = null, list = null) {
       // Purlin ends under the verges are off: where a verge has little or no overhang they stood on
       // the wall or in the air ("crochets dans le vide", owner's review, 22 Nov 2026).
       if(!reconstructed.drawnWith)addReconstructedRoof(reconstructed, roofType, roofColor, fascia, timber, roofUv, false,
-        renderedStepWalls.has(fid) ? ["plaster", plaster] : null, resolved, fid, sheets);
+        renderedStepWalls.has(fid) ? ["plaster", plaster] : reconstructed.stepWall ?? null, resolved, fid, sheets);
       if(close&&!reconstructed.drawnWith)eaveCarpentry(batches,reconstructed.mesh,meshOutline(reconstructed.mesh),timber,!isBarn,reconstructed.overhang,(...edge)=>carriesOn(fid,...edge));
       for(const [x,z,foot,top,width,mat,shade] of reconstructedRoofFixtures[fid]??[]){
         const yaw=-Math.atan2(axis[1],axis[0]);

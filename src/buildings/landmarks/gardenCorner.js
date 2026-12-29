@@ -2,6 +2,7 @@
 // of the garden and signpost, from the panoramas VlOQLu and ANC0ER (October 2024; camera of the second one placed
 // again from the corner of the house and the middle of the road).
 import { color } from "../../core/utils.js";
+import { GARDEN_WALL } from "../../world/fourBasinsGarage.js";
 import { ground } from "../../world/grids.js";
 import { pierceWall, wallQuad } from "../openings.js";
 import { plantFlower } from "../planting.js";
@@ -12,9 +13,6 @@ import { DRAINS } from "../../world/roadIron.js";
 
 const THICK = 0.35, LEDGE = 65.64, UNDER_BALCONY = 66.2, RECESS_END = 3.4;
 const CEMENT = 0xa8a69b, IRON = 0x2f3331, SIGN_WOOD = 0x6a3d27;
-
-/** Garden side of the wall line: the gate post, the corner at the road, then along the lane. */
-const GARDEN_WALL = [[117.1, -3.5], [116.85, -1.95], [117.35, -0.4], [118.2, 0.75], [119.75, 1.68], [122.69, 2.4], [124.75, 3.07], [126.9, 3.66]];
 
 const footOf = (e, u, d = 0.05) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); };
 
@@ -95,9 +93,11 @@ function gate(hinge) {
   fixtureBox(g, "paint", l - 0.07, base + 1.0, 0.02, 0.05, 0.14, 0.03, 0x1f2221);
 }
 
+export const gardenWallTop = (x) => (x < 117.4 ? 64.95 : x < 119.75 ? 64.95 - (x - 117.4) * 0.2 : 64.48);
+
 /** Rubble wall that holds the garden above the lane, and the signpost at its foot. */
 export function addGardenWall() {
-  rubbleWall(GARDEN_WALL, { width: 0.44, shade: 0x7e8284, cap: 0x969488, seed: 31, topAt: (x) => (x < 117.4 ? 64.95 : x < 119.75 ? 64.95 - (x - 117.4) * 0.2 : 64.48) });
+  rubbleWall(GARDEN_WALL, { width: 0.44, shade: 0x7e8284, cap: 0x969488, seed: 31, topAt: gardenWallTop });
 
   const [px, pz] = [117.92, 0.98], y = ground(px, pz), e = segment([px - 1, pz], [px + 1, pz], -1);
   const plate = e.normal[1] > 0 ? e : segment([px - 1, pz], [px + 1, pz], 1);

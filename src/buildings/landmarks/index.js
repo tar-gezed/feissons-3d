@@ -132,6 +132,7 @@ export { addYellowLaneHouse } from "./yellowLaneHouse.js";
 export { addRustyShed } from "./rustyShed.js";
 export { addShelterGarage } from "./shelterGarage.js";
 export { addBlockGarage } from "./blockGarage.js";
+export { addFourBasinsGarage } from "./fourBasinsGarage.js";
 export { addToolShed } from "./toolShed.js";
 export { addDrivewayHouse } from "./drivewayHouse.js";
 export { addSolarFarm } from "./solarFarm.js";
