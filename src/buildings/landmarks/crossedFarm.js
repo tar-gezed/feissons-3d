@@ -2,7 +2,7 @@
 // crossed bars on the valley, loggia and terrace on the east side, rubble wall on the road, workshop of old boards at the west corner.
 // Valley and east sides from three photographs of December 2026, road and north-west sides from the panoramas lALM4HHS, jFlrzwrp, CGH9qL5D, OwuV7a_V.
 import { color, mix, noise } from "../../core/utils.js";
-import { farmAt, GATE, PARKING, TERRACE, workshopAt, yard, YARD_WALL } from "../../world/crossedFarm.js";
+import { farmAt, GATE, PARKING, SLATES, TERRACE, workshopAt, yard, YARD_WALL } from "../../world/crossedFarm.js";
 import { ground } from "../../world/grids.js";
 import { flatSheet, lappedBoards, leaves } from "../chaletJoinery.js";
 import { boardWall } from "../facades/helpers.js";
@@ -19,7 +19,7 @@ const E = 17.9, L0 = -6.2, L1 = -11.3, BACK = 16.2, NW = [0.3, -9.55], NE = [E, 
 const RIDGE = 7.1, BREAK = 10, slope = (u) => (u < RIDGE ? 72.72 + 0.37 * u : u < BREAK ? 75.35 - 0.43 * (u - RIDGE) : 74.1 - 0.288 * (u - BREAK)), under = (u) => slope(u) - 0.12;
 /** Floors of the gallery, of the balcony, of the loft balcony and of the loggia. */
 const GALLERY = 66.47, MIDDLE = 68.8, LOFT = 71.35, DECK = 69.2;
-const WHITE = 0xe9e6dd, LAVENDER = 0xd0d6ee, CREAM = 0xe6e0d2, EARTH = 0xb9ab92, BACKING = 0x2a1812, SLAB = 0xcac7bf;
+const WHITE = 0xe9e6dd, LAVENDER = 0xcdd6f0, CREAM = 0xe6e0d2, EARTH = 0xb9ab92, BACKING = 0x2a1812, SLAB = 0xcac7bf;
 const BOARDS = color(0x6e3c28).multiplyScalar(1.15), GOLD = color(0xc8882c).multiplyScalar(1.35), BROWN = color(0x8a5634).multiplyScalar(1.2), CROSSED = color(0x8c5236).multiplyScalar(1.2), GREY = color(0x877a6c).multiplyScalar(1.2), RED = color(0x8e3c22).multiplyScalar(1.25);
 const f = planSides(farmAt, { across: [0, E], along: [-12, 0] }), valley = f.south(0), east = f.east(E), at = (u, v, y) => { const [x, z] = farmAt(u, v); return [x, y, z]; };
 const worn = (shade, k) => color(shade).multiplyScalar(0.84 + 0.3 * noise(k * 3.7 + 1.3)), foot = (u, v) => ground(...farmAt(u, v)) - 0.3;
@@ -235,7 +235,7 @@ function eastSide() {
   const face = 17.3, slab = [[BACK - 0.05, L0], [face, L0], [face, L1], [BACK - 0.05, L1]];
   castSlab((u, v, y) => at(u, v, y), [slab[1], slab[2], slab[3], slab[0]], () => DECK, DECK - 0.17, 0xe9e6de, 1);
   flatSheet(slab.map(([u, v]) => at(u, v, DECK - 0.17)), 0xe0dccf, "plaster");
-  slatted([face - 0.08, L0 - 0.03], [face - 0.08, L1 + 0.03], () => DECK, color(0x9a5a34).multiplyScalar(1.2), 0.97, 0.13);
+  slatted([face - 0.08, L0 - 0.03], [face - 0.08, L1 + 0.03], () => DECK, color(0xb06c34).multiplyScalar(1.35), 0.97, 0.13);
   beam("timber", at(E - 0.12, L0, under(E) - 0.13), at(E - 0.12, L1, under(E) - 0.13), 0.2, 0x4c3022, false, 0.24);
   flatSheet([at(BACK, L0, under(BACK) - 0.03), at(18.42, L0, under(18.42) - 0.03), at(18.42, L1, under(18.42) - 0.03), at(BACK, L1, under(BACK) - 0.03)], 0x8a5a3c, "timber");
 }
@@ -257,18 +257,20 @@ function eastGround() {
   for (const v of [-1.2, -4.4]) for (const s of [0, 1]) plank("aged", at(E, v, level - 0.3 - 0.16 * s), at(edge - 0.25 - 0.45 * s, v, level - 0.25 - 0.08 * s), 0.22, 0.16, 0xa8a499);
   slatted([edge - 0.07, from - 0.07], [edge - 0.07, to], () => level, grey);
   slatted([E + 0.05, from - 0.07], [edge - 0.2, from - 0.07], () => level, grey);
-  const line = [[edge - 0.07, to - 0.15], [21.3, -6.92], [24.5, -7.62]], heights = [level, PARKING, PARKING + 0.2];
-  for (let k = 1; k < line.length; k++) slatted(line[k - 1], line[k], (t) => mix(heights[k - 1], heights[k], t), k > 1 ? color(0xb08a5c).multiplyScalar(1.25) : grey);
-  // Thin slates stacked dry under the edge of the parking.
-  const edgeOf = [[19.5, -6.68], [21.35, -6.76], [24.7, -7.48]];
-  for (let i = 1; i < edgeOf.length; i++) {
-    const [p, q] = [edgeOf[i - 1], edgeOf[i]], len = Math.hypot(q[0] - p[0], q[1] - p[1]), yaw = -0.5714 - Math.atan2(q[1] - p[1], q[0] - p[0]);
-    for (let row = 0; row < 26; row++) for (let t = -0.2 * noise(row * 3.1), k = 0; t < len; k++) {
-      const long = 0.35 + 0.55 * noise(row * 7.3 + k * 2.9 + i * 5), m = Math.min(1, (t + long / 2) / len), y = PARKING - 0.03 - row * 0.052, [x, z] = farmAt(mix(p[0], q[0], m), mix(p[1], q[1], m) - 0.1 + 0.05 * noise(row * 5.7 + k * 3.3));
-      if (y > ground(...farmAt(mix(p[0], q[0], m), mix(p[1], q[1], m) + 0.3)) - 0.12) box("rock", x, y - 0.02, z, long - 0.012, 0.042, 0.42, yaw, color([0x8c9094, 0x7c8084, 0x9a9a98, 0x868078][(row * 3 + k) % 4]).multiplyScalar(1.5));
+  // The guard goes on along the parking in paler boards, then turns back (photograph 137 of Christmas 2026).
+  const line = [[edge - 0.07, to - 0.15], [20.7, -6.8], [22.1, -7.08], [22.35, -8.0]], heights = [level, PARKING, PARKING + 0.04, PARKING + 0.05], silver = color(0xa39a8a).multiplyScalar(1.5);
+  for (let k = 1; k < line.length; k++) slatted(line[k - 1], line[k], (t) => mix(heights[k - 1], heights[k], t), k > 1 ? silver : grey);
+  // Thin slates stacked dry, holding the bank below the parking: long and short ones, none quite level, black gaps between them.
+  for (let i = 1; i < SLATES.length; i++) {
+    const [p, q] = [SLATES[i - 1], SLATES[i]], len = Math.hypot(q[0] - p[0], q[1] - p[1]), yaw = -0.5714 - Math.atan2(q[1] - p[1], q[0] - p[0]), foot = (m) => ground(...farmAt(mix(p[0], q[0], m), mix(p[1], q[1], m) + 0.35)) - 0.1;
+    for (let row = 0; row < 34; row++) for (let t = -0.3 * noise(row * 3.1), k = 0; t < len; k++) {
+      const n = row * 7.3 + k * 2.9 + i * 5, long = 0.28 + 0.62 * noise(n), m = Math.max(0, Math.min(1, (t + long / 2) / len)), y = 65.86 - row * 0.046 + 0.05 * Math.sin((t + i * 3) * 1.7), out = 0.09 * noise(row * 5.7 + k * 3.3), [x, z] = farmAt(mix(p[0], q[0], m), mix(p[1], q[1], m) - 0.12 + out);
+      if (y > foot(m)) box("rock", x, y - 0.02, z, long - 0.02, 0.026 + 0.014 * noise(n + 1), 0.4, yaw + 0.12 * (noise(n + 2) - 0.5), color([0x6c6a64, 0x57595a, 0x7a766c, 0x625c52][(row * 3 + k) % 4]).multiplyScalar(0.85 + 0.5 * noise(n + 3)));
       t += long;
     }
   }
+  // Low edge of stones round the parking.
+  rubbleWall([[22.45, -7.42], [24.7, -7.95], [27.3, -8.6]].map(([u, v]) => farmAt(u, v)), { width: 0.3, material: "stone", shade: 0xa8a294, seed: 137, topAt: (x, z) => PARKING + 0.08 + 0.035 * Math.max(0, 0.8412 * (x - 50.716) + 0.5407 * (z + 32.476) - 21.4) });
   // Split logs under the slab, out of the rain.
   const stack = f.side([18.75, -3.4], [18.75, -0.9], 1);
   logPile(stack, 0, stack.len, (u) => ground(...farmAt(18.75, u - 3.4)) - 0.02, (u) => 65.62 + 0.04 * Math.sin(u * 5), 0, 2261, 0xf2d4a4, 0.42);
