@@ -1,11 +1,15 @@
 // Walls with real openings: the wall is one surface cut round its doors and windows, and the reveals run back
 // into its thickness. Nothing is laid over the render, painted surrounds included.
+import { color } from "../core/utils.js";
 import { getBuildingContext } from "./context.js";
 import { facadePanel } from "./primitives.js";
 
 const ARCH = 14;
 
 /** Quad between two pairs of points of a wall [u, y, depth], turned towards the point `eye` [u, y, depth]. */
+/** Tint of wood: red-brown, against the yellows and the peach of the renders. */
+const isWood = ({ r, g, b }) => r > 4.3 * b && g < 0.5 * r;
+
 export function wallQuad(edge, mat, points, eye, shade) {
   const { batches } = getBuildingContext();
   const [a, b, c, d] = points.map(([u, y, depth]) => edge.at(u, y, depth)), o = edge.at(...eye);
@@ -60,9 +64,19 @@ function tintedPanel(edge, mat, a, b, y0a, y0b, y1a, y1b, tint) {
  * [u, y] from left to right; `cuts`: positions where the line `high` turns; with `depth` 0 the hole has no reveal, another surface fills it level with the wall.
  * `tint(u, y)`: colour of the wall at each place, for an old render the weather has washed and stained; it takes the place of `shade`.
  */
+const TURNS = 0.55;
 export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, openings = [], cuts: corners = [], shade, tint = null }) {
   const holes = openings.map((o) => ({ ...o, head: headOf(o, o.band ?? 0) }));
-  const cuts = [from, to, ...corners], top = typeof high === "function" ? high : () => high;
+  // A curved limit is a broken line with fixed turns: the two walls that share it meet along the same line, wherever their windows are.
+  const broken = (line) => {
+    if (typeof line !== "function") return () => line;
+    const turns = [...new Set([from, to, ...corners, ...Array.from({ length: Math.max(0, Math.ceil(to / TURNS) - Math.floor(from / TURNS) - 1) }, (_, k) => (Math.floor(from / TURNS) + 1 + k) * TURNS)])].sort((a, b) => a - b), levels = turns.map(line);
+    const straight = levels.every((y, k) => Math.abs(y - (levels[0] + ((levels.at(-1) - levels[0]) * (turns[k] - from)) / (to - from || 1))) < 0.002);
+    if (straight) return line;
+    cuts.push(...turns);
+    return (u) => { const i = Math.max(1, turns.findIndex((v) => v >= u - 1e-6)), t = Math.max(0, Math.min(1, (u - turns[i - 1]) / (turns[i] - turns[i - 1]))); return levels[i - 1] + (levels[i] - levels[i - 1]) * t; };
+  };
+  const cuts = [from, to, ...corners], bottom = broken(low), top = broken(high);
   for (const { head } of holes) cuts.push(...head.map(([u]) => u));
   const sorted = [...new Set(cuts.map((u) => Math.round(u * 1e4) / 1e4))].filter((u) => u >= from - 1e-4 && u <= to + 1e-4).sort((a, b) => a - b);
   const lines = [sorted[0]];
@@ -77,7 +91,7 @@ export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, open
   };
   for (let i = 1; i < lines.length; i++) {
     const a = lines[i - 1], b = lines[i], m = (a + b) / 2;
-    let foot = [low(a), low(b)];
+    let foot = [bottom(a), bottom(b)];
     const inside = holes.filter(({ head }) => head[0][0] < m && head[head.length - 1][0] > m).sort((p, q) => p.y0 - q.y0);
     for (const hole of inside) {
       if (hole.y0 > Math.max(...foot) + 0.02) sheet(a, b, ...foot, hole.y0, hole.y0);
@@ -95,11 +109,11 @@ export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, open
       for (let i = 1; i < inner.length; i++) wallQuad(edge, "plaster", [inner[i - 1], inner[i], o.head[i], o.head[i - 1]].map((p) => [...p, 0]), [middle, y0, 1], bandShade);
     }
     if (depth === 0) continue;
-    const ring = [[u0, y0], ...inner, [u1, y0]];
+    const ring = [[u0, y0], ...inner, [u1, y0]], wood = reveal != null && isWood(color(reveal));
     if (arch && !Array.isArray(arch)) ring.splice(1, 1, [u0, spring]);
     for (let i = 1; i < ring.length + (o.solid ? 0 : 1); i++) {
       const p = ring[i - 1], q = ring[i % ring.length];
-      wallQuad(edge, "plaster", [[...p, 0], [...q, 0], [...q, -depth], [...p, -depth]], eye, reveal);
+      wallQuad(edge, wood ? "timber" : "plaster", [[...p, 0], [...q, 0], [...q, -depth], [...p, -depth]], eye, wood ? color(reveal).multiplyScalar(1.4) : reveal);
     }
   }
 }
