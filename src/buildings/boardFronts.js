@@ -38,7 +38,7 @@ function mitre(f, batch, t, tip, low, over, reach, d, thick, shade) {
 /** Lying boards of the side `f` from `a` to `b`, about `high` each, left out in the holes { a, b, y0, y1, arch }; a course where a window starts is cut in two.
  * `y1` may be a function of the place, under a slope of the roof: the ends of the boards are then cut along it, as they are along a sloping lintel (`arch`: its
  * two ends). `shade` may be a function of the level. */
-export function lying(f, a, b, y0, y1, holes, shade, { high = 0.23, seed = 0, out = 0.012, batch = "timber" } = {}) {
+export function lying(f, a, b, y0, y1, holes, shade, { high = 0.23, seed = 0, out = 0.012, batch = "timber", spread = 0.3 } = {}) {
   const slope = typeof y1 === "function" ? y1 : null, places = Array.from({ length: 161 }, (_, i) => a + ((b - a) * i) / 160), top = slope ? Math.max(...places.map(slope)) : y1;
   const rows = Math.max(1, Math.round((top - y0) / high)), step = (top - y0) / rows, thick = 0.026;
   // Reach of the course under the roof at the level `y`, null above it.
@@ -54,7 +54,7 @@ export function lying(f, a, b, y0, y1, holes, shade, { high = 0.23, seed = 0, ou
     for (let i = 1; i < cuts.length; i++) {
       const [foot, head] = [cuts[i - 1], cuts[i] - (i === cuts.length - 1 ? 0.008 : 0)], middle = parts((foot + head) / 2), [under, above] = [parts(foot + 0.001), parts(head - 0.001)], mitred = under.length === middle.length && above.length === middle.length;
       for (const [n, [p, q]] of middle.entries()) {
-        const [l0, r0] = mitred ? under[n] : [p, q], [l1, r1] = mitred ? above[n] : [p, q], [left, right] = [Math.max(l0, l1), Math.min(r0, r1)], tone = worn(typeof shade === "function" ? shade(low) : shade, k * 5.3 + seed + (p > a + 0.01 ? 2.9 : 0));
+        const [l0, r0] = mitred ? under[n] : [p, q], [l1, r1] = mitred ? above[n] : [p, q], [left, right] = [Math.max(l0, l1), Math.min(r0, r1)], tone = worn(typeof shade === "function" ? shade(low) : shade, k * 5.3 + seed + (p > a + 0.01 ? 2.9 : 0), spread);
         if (right - left < 0.01) continue;
         f.put(batch, (left + right) / 2, (foot + head) / 2, out + thick / 2, right - left, head - foot, thick, tone);
         mitre(f, batch, left, Math.min(l0, l1), foot, head, l0 < l1 ? foot : head, out + thick, thick, tone);

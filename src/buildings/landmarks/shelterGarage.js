@@ -18,7 +18,7 @@ import { sash } from "./crossedFarm.js";
 
 const E = 3.62, S = 8.55, RIDGE = -0.2, FLOOR = 50.78, DECK = 50.8, SOFFIT = 50.45, CLOSED = 4.95;
 const tone = (hex, k) => color(hex).multiplyScalar(k);
-const BOARDS = tone(0xd2b492, 1.45), RED = tone(0xb46e5a, 1.45), TRIM = tone(0xc0a08c, 1.3), DOOR = tone(0xd27a44, 1.6), LINING = tone(0xa07a62, 1.5), OLD = tone(0x9c948a, 1.5);
+const BOARDS = tone(0xb8977a, 1), RED = tone(0xb46e5a, 1.45), TRIM = tone(0xc0a08c, 1.3), DOOR = tone(0xa8623e, 1), LINING = tone(0xa07a62, 1.5), OLD = tone(0x9c948a, 1.5);
 const SHEET = 0x4c565a, RIB = 0x5a656a, GUTTER = 0x59615f, STEEL = 0x5c5e5e, CEMENT = 0xb4b0a4;
 const roof = (u) => 55.5 - (u < RIDGE ? 0.41 * (RIDGE - u) : 0.44 * (u - RIDGE)), under = (u) => roof(u) - 0.13;
 const at = (u, v, y) => { const [x, z] = shelterGarageAt(u, v); return [x, y, z]; }, soil = (u, v) => ground(...shelterGarageAt(u, v));
@@ -28,9 +28,9 @@ const W = west(-0.2), f = planSides(shelterGarageAt, { across: [-6, 5], along: [
 const road = planSides((u, v) => shelterGarageAt(u, north(u) + v), { across: [-6, 5], along: [-1, 1] }).north(0), lane = planSides((u, v) => shelterGarageAt(west(v) + u, v), { across: [-1, 1], along: [-1, 10] }).west(0);
 
 /** Lying boards on their dark backing. */
-function boarded(s, a, b, low, top, shade, holes = [], cuts = []) {
+function boarded(s, a, b, low, top, shade, holes = [], cuts = [], batch = "paint") {
   s.panel("paint", a, b, low, top, 0x2a211b, holes, cuts);
-  lying(s, a, b, low, typeof top === "function" ? (t) => top(t) - 0.02 : top, holes, shade, { high: 0.148, seed: a * 3 + low, batch: "freshTimber" });
+  lying(s, a, b, low, typeof top === "function" ? (t) => top(t) - 0.02 : top, holes, shade, { high: 0.148, seed: a * 3 + low, batch, spread: batch === "paint" ? 0.07 : 0.3 });
 }
 const post = (s, t, low, top, w = 0.15, d = 0.03) => s.put("timber", t, (low + top) / 2, d, w, top - low, 0.06, worn(TRIM, t + low));
 
@@ -50,14 +50,14 @@ function court() {
   for (const [a, b, count] of [[n - 0.062, 0.83, 3], [6.43, 6.88, 3], [7.6, 8.12, 3]]) for (let k = 0; k < count; k++) { const w = (b - a) / count, y0 = a < 0.5 && k < 2 ? FLOOR + 0.8 : FLOOR - 0.02; s.put("timber", a + w * (k + 0.5), (y0 + head) / 2, 0.015, w - 0.008, head - y0, 0.03, worn(BOARDS, k * 2.1 + a)); }
   s.put("aged", n + 0.135, FLOOR + 0.38, 0.03, 0.39, 0.8, 0.06, CEMENT);
   boarded(s, 8.12, S, DECK, 53.42, BOARDS);
-  s.put("timber", (6.88 + 7.6) / 2, (side.y1 + head) / 2, 0.015, 0.72, head - side.y1, 0.03, worn(BOARDS, 5));
+  s.put("timber", (6.88 + 7.6) / 2, (side.y1 + head) / 2, 0.015, 0.72, head - side.y1, 0.03, worn(BOARDS, 5, 0.05));
   post(s, S - 0.08, DECK, 53.42);
   s.put("timber", 3.63, (FLOOR + head) / 2, -0.03, 0.28, head - FLOOR, 0.3, worn(TRIM, 2));
   for (const v of [6.52, 8.12]) s.put("timber", v, (FLOOR + head) / 2, 0.05, 0.2, head - FLOOR, 0.12, worn(TRIM, v));
   // Sectional doors: each section with its groove, wood grain along it.
   for (const { a, b } of doors) for (let k = 0; k < 10; k++) {
     const rise = (head - FLOOR) / 10, y = FLOOR + rise * (k + 0.5);
-    s.put("freshTimber", (a + b) / 2, y, -0.27, b - a, rise - (k % 2 ? 0.012 : 0.006), 0.04, worn(DOOR, k + a, 0.08));
+    s.put("paint", (a + b) / 2, y, -0.27, b - a, rise - (k % 2 ? 0.012 : 0.006), 0.04, worn(DOOR, k + a, 0.05));
     s.put("paint", (a + b) / 2, y + rise / 2, -0.275, b - a, 0.016, 0.03, 0x5a2814);
   }
   for (const { a, b } of doors) s.put("aged", (a + b) / 2, FLOOR - 0.05, -0.02, b - a, 0.13, 0.5, 0xb6b2a6);
@@ -81,7 +81,7 @@ function lowerSides() {
   squaredRubble({ length, low: (s) => ground(...shelterGarageAt(west(s) - 0.1, s - 0.19)) - 0.15, high: 49.66, place: (s, y, out) => at(west(s - 0.19) - out, s - 0.19, y), tones: stones, mortar: tone(0xaaa498, 1.3), module: [0.3, 0.2], seed: 4 });
 
   const s = f.south(S), w = west(S), windows = [[-2.0, -0.22], [-0.05, 1.73]].map(([a, b]) => ({ a, b, y0: 52.2, y1: 52.98, depth: 0.2, reveal: TRIM }));
-  boarded(s, w, E, DECK, under, RED, windows, [RIDGE]);
+  boarded(s, w, E, DECK, under, RED, windows, [RIDGE], "freshTimber");
   for (const u of [w + 0.08, E - 0.08]) post(s, u, DECK, under(u) - 0.03);
   for (const h of windows) {
     sash(s, h, 2, { shade: TRIM });
