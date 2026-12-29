@@ -44,10 +44,14 @@ function stoneGeometry() {
   return g;
 }
 
-const inside = (ring, x, z) => ring.reduce((odd, [ax, az], i) => {
-  const [bx, bz] = ring[(i + 1) % ring.length];
-  return az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax) ? !odd : odd;
-}, false);
+const inside = (ring, x, z) => {
+  let odd = false;
+  for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) {
+    const a = ring[k], b = ring[i];
+    if (a[1] > z !== b[1] > z && x < a[0] + ((z - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) odd = !odd;
+  }
+  return odd;
+};
 
 export function createScree({ ground, quality }) {
   const total = quality.scree ?? 9000, group = new T.Group(), rng = seedRandom(9071);

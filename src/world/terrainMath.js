@@ -707,20 +707,25 @@ export function addFineTerrainPatches(geo) {
   setGridContext(geo);
 }
 
-/** Weight and level of an edit at a point: a strip along `points`, or the inside of the polygon `area` whose level is a function of the place. */
-function editAt({ width, points, area, level }, x, z, present) {
+/** Distance beyond an edit and, along `points`, its height there. Inside a polygon `area` the level is a function of the place, asked only where it counts. */
+function editAt({ width, points, area }, x, z, out) {
   let best = Infinity, height = 0, inside = false;
   const line = points ?? area, n = line.length;
   for (let k = points ? 1 : 0; k < n; k++) {
-    const [px, pz, ph] = line[(k + n - 1) % n], [qx, qz, qh] = line[k], dx = qx - px, dz = qz - pz;
-    const t = clamp(((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - px - dx * t, z - pz - dz * t);
-    if (d < best) { best = d; height = points ? mix(ph, qh, t) : 0; }
-    if (area && pz > z !== qz > z && x < ((qx - px) * (z - pz)) / (qz - pz) + px) inside = !inside;
+    const p = line[k ? k - 1 : n - 1], q = line[k], px = p[0], pz = p[1], dx = q[0] - px, dz = q[1] - pz;
+    let t = ((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz);
+    t = t > 0 ? (t < 1 ? t : 1) : 0;
+    const rx = x - px - dx * t, rz = z - pz - dz * t, d = rx * rx + rz * rz;
+    if (d < best) { best = d; if (points) height = p[2] + (q[2] - p[2]) * t; }
+    if (area && pz > z !== q[1] > z && x < (dx * (z - pz)) / dz + px) inside = !inside;
   }
-  return points ? [Math.max(0, best - width / 2), height] : [inside ? 0 : best, level(x, z, present)];
+  best = Math.sqrt(best);
+  out[0] = points ? Math.max(0, best - width / 2) : inside ? 0 : best;
+  out[1] = height;
 }
 
 export function applyTerrainEdits() {
+  const at = [0, 0];
   for (const edit of terrainEdits) {
     const points = edit.points ?? edit.area, { feather } = edit;
     const reach = (edit.width ?? 0) / 2 + feather;
@@ -740,9 +745,11 @@ export function applyTerrainEdits() {
         for (let i = i0; i <= i1; i++) {
           const x = x0 + i * cx;
           const z = z0 + j * cz;
-          const k = j * grid.w + i, [beyond, level] = editAt(edit, x, z, grid.heights[k]);
-          if (beyond < feather) {
-            grid.heights[k] = mix(grid.heights[k], level, 1 - smooth(0, feather, beyond));
+          const k = j * grid.w + i, present = grid.heights[k];
+          editAt(edit, x, z, at);
+          if (at[0] < feather) {
+            const level = edit.area ? edit.level(x, z, present) : at[1];
+            grid.heights[k] = mix(present, level, 1 - smooth(0, feather, at[0]));
           }
         }
       }

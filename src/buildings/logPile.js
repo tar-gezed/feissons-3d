@@ -12,7 +12,12 @@ const BARK = { bark: true };
 
 /** The part of `poly` nearer to the origin than to (x, y), less the gap; keeps which neighbour cut each side. */
 function nearer(poly, x, y, id) {
-  const l = Math.hypot(x, y), nx = x / l, ny = y / l, d = l / 2 - GAP, out = [];
+  const l = Math.sqrt(x * x + y * y), nx = x / l, ny = y / l, d = l / 2 - GAP;
+  // Most neighbours are too far to cut anything.
+  let cuts = false;
+  for (const p of poly) if (p[0] * nx + p[1] * ny > d) { cuts = true; break; }
+  if (!cuts) return poly;
+  const out = [];
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i], b = poly[(i + 1) % poly.length], da = a[0] * nx + a[1] * ny - d, db = b[0] * nx + b[1] * ny - d;
     if (da <= 0) out.push(a);
@@ -86,7 +91,7 @@ export function logPile(e, left, right, baseAt, topAt, front, seed, shade = 0xa8
       const other = rows[r]?.[c];
       if (!other || other === log) continue;
       const x = other.u - log.u, y = other.y - log.y;
-      nearest = Math.min(nearest, Math.hypot(x, y) / 2 - GAP);
+      nearest = Math.min(nearest, Math.sqrt(x * x + y * y) / 2 - GAP);
       cell = nearer(cell, x, y, other);
       if (cell.length < 3) return;
     }
