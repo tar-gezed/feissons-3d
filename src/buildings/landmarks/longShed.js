@@ -53,11 +53,11 @@ function gable(s, u, sun) {
   const n = 30, w = (S - N) / n;
   for (let k = 0; k < n; k++) {
     const v = N + w * (k + 0.5), own = noise(k * 5.7 + u), low = FOOT - 0.05 - 0.05 * own, high = under(u, v) + 0.03 * w, bleached = !sun && [5, 8, 11, 24, 25].includes(k);
-    const board = bleached ? TAR.clone().lerp(PALE, 0.35 + 0.4 * own) : shade.clone().lerp(sun ? TAR : GREY, (sun ? 0.5 : 0.18) * own);
+    const board = bleached ? TAR.clone().lerp(PALE, 0.08 + 0.14 * own) : shade.clone().lerp(sun ? TAR : GREY, (sun ? 0.5 : 0.07) * own);
     s.put("timber", v, (low + high) / 2, k % 2 ? 0.052 : 0.03, w + (k % 2 ? 0.02 : 0), high - low, 0.024, board.multiplyScalar(0.8 + 0.35 * noise(k * 3.3)));
     if (sun && k % 2) s.put("timber", v + w / 2, (low + high) / 2, 0.072, 0.035, high - low - 0.04, 0.022, TAR.clone().multiplyScalar(0.9 + 0.3 * own));
   }
-  s.put("timber", (N + S) / 2, FOOT - 0.09, 0, S - N, 0.13, 0.14, worn(BEAM, u));
+  s.put("timber", (N + S) / 2, FOOT - 0.09, 0, S - N, 0.13, 0.14, worn(sun ? BEAM : TAR, u));
   const hatch = { a: 2.25, b: 3.42 }, foot = 47.4, m = 24, p = (LOW - N) / m;
   for (let k = 0; k < m; k++) {
     const v = N + p * (k + 0.5), own = noise(k * 8.1 + u * 2), low = base(v) + 0.3, here = sun && v > hatch.a && v < hatch.b;

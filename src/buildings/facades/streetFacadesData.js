@@ -49,7 +49,7 @@ export const streetFacades = {
   // lALM4H / jFlrzw (2024): the road wall is grey lime render worn to "pierre vue" over rubble.
   BATIMENT0000000216586911:{number:174,wall:0xf4f2ec,stone:0xbdb5a4,wood:0x6e4a36,plainFoot:true,
     split:(e,i)=>i===4||i===5?68.45:69.42,masonry:()=>false,roofType:"zinc",roof:0x9fa4a5,plainRoof:true},
-  BATIMENT0000000129537800:{number:59,wall:0xbcb29a,stone:0xa79f8a,wood:0x8c7158,
+  BATIMENT0000000129537800:{number:59,wall:0xbcb29a,stone:0xa79f8a,wood:0x7c4a30,
     split:65.36,masonry:()=>true,roofType:"zinc",roof:0x757e7d,plainRoof:true},
   BATIMENT0000000216583927:{number:11, stretches:laneChaletWalls, wall:0xbdb5a4, stone:0xbdb5a4, wood:0x5c4334, split:9, plainRoof:true},
   BATIMENT0000000216583905:{number:41, stretches:(e,i)=>villardRowWalls(e)??rowEndWalls(e)??chaletWalls(e,i), wall:0xcbc6bc, stone:0xa39d91, wood:0x74533f,

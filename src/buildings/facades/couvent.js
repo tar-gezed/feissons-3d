@@ -1,4 +1,4 @@
-import { color, mix, noise } from "../../core/utils.js";
+import { color } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { PORCH_FLOOR } from "../../world/saletteRow.js";
 import {
@@ -92,25 +92,10 @@ export function buildCouventFacade(model, _site, _ctx) {
     const { ring } = _site;
     const { door } = _h;
     const front=segment([-71.8,-32.6],[-66.2,-33.2],Math.sign(signedArea(ring))),w=front.len;
-    const [x,,z]=front.at(w*.65,0,.16),base=ground(x,z)+.022;
-    door(front,.65,base,.89,1.84,0x8d6e51);
-    for(let i=0;i<5;i++)fixtureBox(front,"timber",w*.65+(i-2)*.162,base+.92,.155,.145,1.78,.027,
-      [0x8e6e53,0x957456,0x8c6a50][i%3]);
-    const ridge=w*.46;
-    const y=u=>u<ridge?mix(67.59,68.64,u/ridge):mix(68.64,67.10,(u-ridge)/(w-ridge));
-    for(const u of [-.19,w+.16]){
-      beam("zinc",front.at(u,y(u)-.015,.28),front.at(ridge,68.63,.28),.087,0x8f9896);
-    }
-    const fence=segment([-73.81,-35.02],[-67.09,-35.29],1),n=Math.ceil(fence.len/.26);
-    const foot=u=>{const [x,,z]=fence.at(u,0);return ground(x,z);};
-    for(let j=0;j<n;j++){
-      const u=fence.len*(j+.5)/n,y=foot(u),h=.80+.063*noise(j*.42);
-      fixtureBox(fence,"timber",u,y+h*.5-.03,.02,.107,h,.071,color(j%4===0?0xa8a28c:0x969078).multiplyScalar(1.6));
-    }
-    for(const h of [.21,.62])for(let j=1;j<=6;j++){
-      const a=fence.len*(j-1)/6,b=fence.len*j/6;
-      beam("timber",fence.at(a,foot(a)+h,-.041),fence.at(b,foot(b)+h,-.041),.054,color(0x807966).multiplyScalar(1.6));
-    }
+    const [x,,z]=front.at(w*.4,0,.16),base=ground(x,z)+.022;
+    door(front,.4,base,.89,1.84,0x8a5230);
+    for(let i=0;i<5;i++)fixtureBox(front,"timber",w*.4+(i-2)*.162,base+.92,.155,.145,1.78,.027,
+      [0x8a5230,0x965a36,0x844c2c][i%3]);
     break;
   }
   case 78:

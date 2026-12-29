@@ -183,7 +183,7 @@ function veranda() {
     const w = (b - a) / count, m = (a + b) / 2;
     face.put("paint", m, (FLOOR + sill) / 2, 0, b - a, sill - FLOOR, 0.06, FRAME);
     face.put("paint", m, (head + top) / 2, 0, b - a, top - head, 0.06, 0x3f4547);
-    for (let k = 0; k < count; k++) face.put("balustradeGlass", a + w * (k + 0.5), (sill + head) / 2, 0, w - 0.06, head - sill - 0.06, 0.012, 0xd2dada);
+    for (let k = 0; k < count; k++) face.put("balustradeGlass", a + w * (k + 0.5), (sill + head) / 2, 0, w - 0.06, head - sill - 0.06, 0.012, 0x4e5b60);
     for (let k = 0; k <= count; k++) face.put("paint", mix(a + 0.03, b - 0.03, k / count), (FLOOR + head) / 2, 0.005, 0.06, head - FLOOR, 0.075, FRAME);
     for (const y of [sill, head]) face.put("paint", m, y, 0.007, b - a, 0.06, 0.08, FRAME);
   };
