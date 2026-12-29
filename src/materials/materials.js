@@ -920,7 +920,7 @@ export async function materials({ anisotropy, groundDetail, roadDetailUniforms, 
       #endif
       float wear=n2(xz*1.15);
       vec4 grains=groundGrains(xz,wide,patches);
-      diffuseColor.rgb=asphaltColor(patches,wear,grains,roadWearAt(xz,dFdx(xz),dFdy(xz)),0.,roadVerge(wear,grains.b),xz,dFdx(xz),dFdy(xz));`,
+      diffuseColor.rgb=asphaltColor(patches,wear,grains,roadWearAt(xz,dFdx(xz),dFdy(xz)),0.,roadVerge(wear,grains.b),xz,dFdx(xz),dFdy(xz),0.);`,
       // Lit as the roads of the terrain, which have no gloss and get the light of the slopes.
       lightsEnd: quality.groundLayers
         ? "reflectedLight.indirectDiffuse*=vec3(1.20,1.02,.80);reflectedLight.indirectSpecular=vec3(0.);reflectedLight.directSpecular=vec3(0.);"

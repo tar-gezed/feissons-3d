@@ -70,9 +70,10 @@ float plateJoint(vec2 q,float size,float halfWide,float pixel){
   float away=(b-a)/max(2.*length(nb-na),1e-4)*size,soft=max(pixel*.7,.0015);
   return (1.-smoothstep(halfWide-soft,halfWide+soft,away))*min(1.,2.*halfWide/max(pixel,1e-5));
 }
+// `fresh`: the coat laid again on the main lanes a few years ago, darker and still whole (tools/review/surfaces.py resurfaced()).
 // Village asphalt (bake_relief.py asphalt()): grey aggregate, cracks, stains, repairs, and the grit and
 // dust that traffic pushes to the edges. Measured on Street View, October 2024.
-vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margin,vec3 verge,vec2 xz,vec2 dx,vec2 dy){
+vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margin,vec3 verge,vec2 xz,vec2 dx,vec2 dy,float fresh){
   mat2 r=mat2(.92,.39,-.39,.92);
   vec2 p=r*xz,px=r*dx,py=r*dy;
   float stones=groundLayer(7.,p*.83,px*.83,py*.83).r;
@@ -80,14 +81,14 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
   vec4 broad=groundLayer(7.,p*.0476+.3,px*.0476,py*.0476);
   float dust=smoothstep(.45,1.,broad.a*.75+margin*.65);
   vec3 c=mix(vec3(.150,.151,.150),vec3(.246,.243,.236),broad.b*.8+patches*.2);
-  c*=(.54+.98*stones)*vec3(1.035,1.01,.965);
-  c=mix(c,vec3(.262,.242,.206)*(.6+.8*stones),dust*.30);
+  c*=(.54+.98*stones)*vec3(1.035,1.01,.965)*mix(vec3(1.07),vec3(.50,.50,.515),fresh);
+  c=mix(c,vec3(.262,.242,.206)*(.6+.8*stones),dust*mix(.30,.12,fresh));
   // Cracks in the tired places only: near the edges, and here and there; the panoramas show clean coats elsewhere.
-  float tired=smoothstep(.62,.86,n2(xz*.071+7.3)+margin*.22);
+  float tired=smoothstep(.62,.86,n2(xz*.071+7.3)+margin*.22)*(1.-.85*fresh);
   c*=1.-.55*smoothstep(.05,.6,cracks)*(.05+.95*tired);
   // The oldest coats break into plates: a net of fine cracks as wide as a hand, and joints a few feet apart where moss and
   // grass take root. On the most tired lanes, before the church and the Maison du Villard most of all (Street View 8mpWlK, BGK_W6, tCNFEQ).
-  float worn=n2(xz*.13+4.7),old=max(smoothstep(.62,.80,n2(xz*.052+19.7)),1.-smoothstep(9.,17.,min(distance(xz,vec2(243.,61.)),distance(xz,vec2(-62.,186.3))+1.5)));
+  float worn=n2(xz*.13+4.7),old=max(smoothstep(.62,.80,n2(xz*.052+19.7)),1.-smoothstep(9.,17.,min(distance(xz,vec2(243.,61.)),distance(xz,vec2(-62.,186.3))+1.5)))*(1.-smoothstep(.1,.5,fresh));
   if(old>0.){
     float pixel=sqrt(max(dot(dx,dx),dot(dy,dy)));
     vec2 q=xz+vec2(n2(xz*2.3),n2(xz*2.3+17.))*.34+vec2(n2(xz*9.+3.),n2(xz*9.+31.))*.07;
@@ -101,8 +102,8 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
   return mix(c,verge,roadWear.b*.50);
 }
 #else
-vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margin,vec3 verge,vec2 xz,vec2 dx,vec2 dy){
-  vec3 asphalt=mix(vec3(.196,.196,.193),vec3(.276,.273,.262),patches)*(.92+.16*wear);
+vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margin,vec3 verge,vec2 xz,vec2 dx,vec2 dy,float fresh){
+  vec3 asphalt=mix(vec3(.196,.196,.193),vec3(.276,.273,.262),patches)*(.92+.16*wear)*mix(1.05,.54,fresh);
   asphalt=mix(asphalt,vec3(.240,.222,.192),margin*(.20+.22*wear));
   asphalt*=1.-.32*smoothstep(.075,.56,roadWear.r)-.24*roadWear.g;
   return mix(asphalt,verge,roadWear.b*.50)*(1.+grains.r*.75);

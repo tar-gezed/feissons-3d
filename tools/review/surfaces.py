@@ -41,8 +41,9 @@ BASE_BOX = (-480, -360, 410, 260)
 BOX = (-480, -360, 410, 450)
 PX = 4  # pixels per metre
 SKY_BOX = (-360, -265, 385, 450)  # VILLAGE_REGION (src/world/lighting.js)
+FRESH_BOX = (-230, -150, 300, 350)  # where the PCRS photo was read for the age of the asphalt
 KIND = {"asphalt": (255, 0, 0, 255), "gravel": (0, 255, 0, 255), "trail": (0, 0, 255, 255),
-        "concrete": (0, 0, 0, 255), "grass": (0, 0, 0, 0),
+        "concrete": (0, 0, 0, 255), "tar": (204, 0, 0, 255), "grass": (0, 0, 0, 0),
         # A track half eaten by the turf: the shader draws the line between them with the tussocks.
         "worn": (0, 0, 102, 102),
         # Tilled earth: the three channels at once, which no border between two other materials gives.
@@ -270,6 +271,42 @@ def tidy(mask, traced, buildings):
     return mask
 
 
+def resurfaced(mask):
+    """Reads the age of the asphalt on the PCRS: the coat of the last years is dark (100 to 130 of brightness), the oldest nearly white (190).
+    What lies in the shade (dark, or bluer than any coat) and the parked cars follow the nearest road seen in the sun. Written as up to one
+    fifth of concrete mixed into the asphalt (terrainFrag.glsl), so that the edges of the roads keep their coverage."""
+    from pcrs import pcrs_crop
+    from scipy import ndimage
+
+    x0, z0, x1, z1 = FRESH_BOX
+    left, top = (x0 - BOX[0]) * PX, (z0 - BOX[1]) * PX
+    part = mask[top : top + (z1 - z0) * PX, left : left + (x1 - x0) * PX]
+    road = (part[..., 0] > 220) & (part[..., 3] > 220)
+    seen = np.zeros((*road.shape, 3), np.float32)
+    for z in range(z0, z1, 50):
+        for x in range(x0, x1, 50):
+            xe, ze = min(x + 50, x1), min(z + 50, z1)
+            tile = np.asarray(pcrs_crop([x, z, xe, ze], 2 * PX), np.float32)
+            seen[(z - z0) * PX : (ze - z0) * PX, (x - x0) * PX : (xe - x0) * PX] = tile.reshape((ze - z) * PX, 2, (xe - x) * PX, 2, 3).mean((1, 3))
+    seen = np.stack([ndimage.median_filter(seen[..., k], 5) for k in range(3)], -1)
+    light, blue = seen @ np.array([0.3, 0.59, 0.11]), seen[..., 2] / np.maximum(seen[..., 0], 1)
+    sunny = ndimage.binary_opening(road & (light > 80) & (blue < 1.045) & (blue > 0.82), iterations=1)
+    age = np.clip((180 - light) / (180 - 122), 0, 1)
+    islands, _ = ndimage.label(sunny & (age > 0.6))
+    small = np.bincount(islands.ravel()) < 12 * PX**2
+    small[0] = False
+    sunny &= ~small[islands]
+    near = ndimage.distance_transform_edt(~sunny, return_distances=False, return_indices=True)
+    age = np.where(sunny, age, age[near[0], near[1]])
+    inside = np.maximum(ndimage.gaussian_filter(road.astype(np.float32), 1.6), 1e-3)
+    age = ndimage.gaussian_filter(np.where(road, ndimage.median_filter(age, 5), 0), 1.6) / inside
+    share = np.clip(age, 0, 1) * (part[..., 0] > 0) * (part[..., 0] == part[..., 3]) * (part[..., 1] == 0) * (part[..., 2] == 0)
+    mask = mask.copy()
+    mask[top : top + road.shape[0], left : left + road.shape[1], 0] = np.round(part[..., 0] * (1 - 0.2 * share))
+    print(f"asphalt: {(road & (age > 0.5)).sum() / PX**2:.0f} m2 of recent coat out of {road.sum() / PX**2:.0f}")
+    return mask
+
+
 def main():
     ap = argparse.ArgumentParser(description="Rebuild or check the village surface mask and villageSurfaceBox.")
     ap.add_argument("--check", action="store_true", help="Report size and verify villageSurfaceBox without writing")
@@ -299,7 +336,7 @@ def main():
             shape = Image.new("L", ((right - left) * 4, (low - top) * 4), 0)
             ImageDraw.Draw(shape).polygon([((x - left) * 4, (z - top) * 4) for x, z in points], fill=255)
             mask.paste(KIND[surface["kind"]], (left, top), shape.resize((right - left, low - top), Image.Resampling.BOX))
-        mask = Image.fromarray(tidy(np.asarray(mask), traced, geography()["buildings"]), "RGBA")
+        mask = Image.fromarray(resurfaced(tidy(np.asarray(mask), traced, geography()["buildings"])), "RGBA")
     buffer = io.BytesIO()
     if mode == "html":
         mask.save(buffer, "PNG", optimize=True)

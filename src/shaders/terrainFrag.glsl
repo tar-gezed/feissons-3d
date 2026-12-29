@@ -191,6 +191,11 @@ float remotePaved=smoothstep(.51,.79,mask.b);
 vec4 weights=vec4(roadData.r,roadData.b,roadData.g,max(0.,roadData.a-dot(roadData.rgb,vec3(1.))))*coreRoadCover;
 weights.xy+=remoteRoad*vec2(remotePaved,1.-remotePaved);
 weights/=max(1.,dot(weights,vec4(1.)));
+// The age of the asphalt is written as up to one fifth of concrete mixed into it, a mix that no border keeps wider than a joint.
+float fresh=roadData.a>.02?weights.w/max(weights.x+weights.w,1e-4):0.;
+float mixed=(1.-smoothstep(.27,.40,fresh))*step(2.*weights.w,weights.x);
+fresh=clamp((fresh-.012)/.17,0.,1.)*mixed;
+weights.xw+=vec2(1.,-1.)*weights.w*mixed;
 // The masks are 0.25-1 m per texel: threshold them into a crisp carriageway edge, frayed by the
 // tussocks of the sward so the grass reaches unevenly over it. fwidth keeps distant edges smooth.
 float rawCover=dot(weights,vec4(1.));
@@ -224,7 +229,7 @@ vec2 stoneSlope=vec2(0.);
 vec3 verge=roadVerge(wear,grains.b);
 if(verges)surface=mix(surface,verge,roadWear.b*.69);
 if(roads){
-  vec3 asphalt=asphaltColor(patches,wear,grains,roadWear,margin,verge,xz,dx,dy);
+  vec3 asphalt=asphaltColor(patches,wear,grains,roadWear,margin,verge,xz,dx,dy,fresh);
   vec3 trail=mix(vec3(.205,.168,.118),vec3(.330,.290,.222),patches*.65+wear*.35);
   trail=mix(trail,roadSurface,margin*(.18+.35*wear));
   vec3 gravel=mix(vec3(.205,.190,.160),vec3(.310,.292,.250),patches*.65+wear*.35);
