@@ -1,3 +1,4 @@
+import { compacted, thinGrid } from "./groundThinning.js";
 import { carParkEdits } from "./carPark.js";
 import { villardYardEdits } from "./villardYard.js";
 import { halfHipBarnEdits } from "./halfHipBarn.js";
@@ -861,9 +862,9 @@ export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
   const h = Math.ceil((z1 - z0) / steps) + 1;
   if (w < 2 || h < 2) return [];
   const pos = new Float32Array(w * h * 3);
-  const idx = new Uint32Array((w - 1) * (h - 1) * 6);
+  const cells = new Uint8Array((w - 1) * (h - 1));
+  const flips = new Uint8Array(cells.length);
   let index = 0;
-  let face = 0;
   // `around`: step of the mesh around this one. The border has a point on each of its corners, or a slit would open between the two.
   const { around } = options;
   const knot = (v, lo, hi) => {
@@ -890,60 +891,13 @@ export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
       }
       const a = j * w + i;
       const b = a + w;
-      if (Math.abs(pos[a * 3 + 1] - pos[(b + 1) * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[(a + 1) * 3 + 1])) {
-        idx[face++] = a;
-        idx[face++] = b;
-        idx[face++] = b + 1;
-        idx[face++] = a;
-        idx[face++] = b + 1;
-        idx[face++] = a + 1;
-      } else {
-        idx[face++] = a;
-        idx[face++] = b;
-        idx[face++] = a + 1;
-        idx[face++] = a + 1;
-        idx[face++] = b;
-        idx[face++] = b + 1;
-      }
+      const cell = j * (w - 1) + i;
+      cells[cell] = 1;
+      // Cut along the diagonal that climbs least.
+      flips[cell] = Math.abs(pos[a * 3 + 1] - pos[(b + 1) * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[(a + 1) * 3 + 1]) ? 0 : 1;
     }
   }
-  let allPos = pos;
-  let finalIdx;
-  let ring = null;
-  if (options.skirt) {
-    ring = [];
-    for (let i = 0; i < w; i++) ring.push(i);
-    for (let j = 1; j < h; j++) ring.push(j * w + w - 1);
-    for (let i = w - 2; i >= 0; i--) ring.push((h - 1) * w + i);
-    for (let j = h - 2; j > 0; j--) ring.push(j * w);
-    const base = w * h;
-    allPos = new Float32Array((base + ring.length) * 3);
-    finalIdx = new Uint32Array(face + ring.length * 6);
-    allPos.set(pos);
-    finalIdx.set(idx.subarray(0, face));
-    for (let k = 0; k < ring.length; k++) {
-      const v = ring[k];
-      allPos[(base + k) * 3] = pos[v * 3];
-      allPos[(base + k) * 3 + 1] = pos[v * 3 + 1] - options.skirt;
-      allPos[(base + k) * 3 + 2] = pos[v * 3 + 2];
-    }
-    let f = face;
-    for (let k = 0; k < ring.length; k++) {
-      const a = ring[k];
-      const b = ring[(k + 1) % ring.length];
-      const c = base + k;
-      const d = base + ((k + 1) % ring.length);
-      finalIdx[f++] = a;
-      finalIdx[f++] = c;
-      finalIdx[f++] = b;
-      finalIdx[f++] = b;
-      finalIdx[f++] = c;
-      finalIdx[f++] = d;
-    }
-  } else {
-    finalIdx = idx.slice(0, face);
-  }
-  const nor = new Float32Array(allPos.length);
+  const nor = new Float32Array(pos.length);
   const dx = (x1 - x0) / (w - 1);
   const dz = (z1 - z0) / (h - 1);
   const kx = Math.max(1, Math.round(Math.max(2, steps) / dx));
@@ -961,27 +915,46 @@ export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
       nor[v + 2] = -gz / l;
     }
   }
-  if (options.skirt && ring) {
+  if (options.chunk) {
+    return terrainChunksRaw(pos, nor, w, h, options.chunk).map((chunk) => ({ ...chunk, receiveShadow: steps <= 12, castShadow: steps <= 5 }));
+  }
+  const finalIdx = thinGrid(pos, nor, w, h, cells, flips, steps);
+  let allPos = pos;
+  let allNor = nor;
+  if (options.skirt) {
+    const ring = [];
+    for (let i = 0; i < w; i++) ring.push(i);
+    for (let j = 1; j < h; j++) ring.push(j * w + w - 1);
+    for (let i = w - 2; i >= 0; i--) ring.push((h - 1) * w + i);
+    for (let j = h - 2; j > 0; j--) ring.push(j * w);
     const base = w * h;
+    allPos = new Float32Array((base + ring.length) * 3);
+    const face = finalIdx.length;
+    allNor = new Float32Array(allPos.length);
+    allPos.set(pos);
+    allNor.set(nor);
+    finalIdx.length = face + ring.length * 6;
     for (let k = 0; k < ring.length; k++) {
-      const src = ring[k] * 3;
-      const dst = (base + k) * 3;
-      nor[dst] = nor[src];
-      nor[dst + 1] = nor[src + 1];
-      nor[dst + 2] = nor[src + 2];
+      const v = ring[k];
+      allPos[(base + k) * 3] = pos[v * 3];
+      allPos[(base + k) * 3 + 1] = pos[v * 3 + 1] - options.skirt;
+      allPos[(base + k) * 3 + 2] = pos[v * 3 + 2];
+      for (let c = 0; c < 3; c++) allNor[(base + k) * 3 + c] = nor[v * 3 + c];
+    }
+    let f = face;
+    for (let k = 0; k < ring.length; k++) {
+      const a = ring[k];
+      const b = ring[(k + 1) % ring.length];
+      const c = base + k;
+      const d = base + ((k + 1) % ring.length);
+      finalIdx[f++] = a;
+      finalIdx[f++] = c;
+      finalIdx[f++] = b;
+      finalIdx[f++] = b;
+      finalIdx[f++] = c;
+      finalIdx[f++] = d;
     }
   }
-  if (options.detached) {
-    return { positions: allPos, normals: nor, indices: finalIdx };
-  }
-  const receiveShadow = steps <= 12;
-  const castShadow = steps <= 5;
-  if (options.chunk) {
-    return terrainChunksRaw(allPos, nor, w, h, options.chunk).map((chunk) => ({
-      ...chunk,
-      receiveShadow,
-      castShadow,
-    }));
-  }
-  return [{ positions: allPos, normals: nor, indices: finalIdx, receiveShadow, castShadow }];
+  const mesh = compacted({ positions: allPos, normals: allNor, indices: finalIdx });
+  return options.detached ? mesh : [{ ...mesh, receiveShadow: steps <= 12, castShadow: steps <= 5 }];
 }
