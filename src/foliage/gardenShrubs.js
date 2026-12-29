@@ -10,6 +10,8 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c, THICKET = 0x5a5236;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // House 34: spindle tree and hazel beside the terrace, dark evergreen behind it (XBkEpvUT, fstc6S1Q).
+  [47.6, 64.0, 1.05, 2.7, FRESH], [48.5, 63.4, 0.75, 2.1, AUTUMN], [46.9, 65.0, 0.6, 1.5, RED], [50.9, 61.3, 0.95, 3.3, FRESH], [51.6, 61.9, 0.75, 2.4, FRESH], [56.4, 52.8, 0.95, 2.3, EVERGREEN], [57.5, 51.9, 0.85, 1.9, EVERGREEN],
   [43.9, -7.1, 0.75, 1.5, BOXY], [42.6, -7.5, 0.6, 1.1, GOLD], [45.3, -6.8, 0.45, 0.8, FRESH], [43.1, -10.4, 0.5, 0.9, BOXY], // beside the iron shelter (KS8TqF)
   // Thicket at the top of the bank of the lower hairpin (NEwsx0).
   [-200.5, 90, 1.5, 2.7, THICKET], [-198.6, 88.7, 1.5, 2.8, THICKET], [-201.4, 91.6, 0.8, 1.5, THICKET], [-198.8, 92.2, 1.9, 3.6, THICKET], [-196.9, 90.9, 1.7, 2.8, THICKET], [-199.7, 93.8, 1.0, 1.4, AUTUMN],
@@ -390,7 +392,7 @@ export const GARDEN_TREES = [
   [72.7, 207.6, 5, 4.6, 0.6, 0.75], [76.3, 212.3, 5.4, 5.4, 0.68, 0.85],
   [-56.4, 206.3, 4.4, 5, 0.6, 0.3, 5], [-46.5, 199.1, 4.6, 5.6, 0.55, 0.4, 5], // cherry trees below the Maison du Villard
   [31.2, 56.9, 3.4, 3.6, 0.92, 0.15], [33.4, 54.4, 3, 3.2, 0.92, 0.2], // drive of 34
-  [46.7, 63.2, 2.9, 3.4, 0.86, 0.25], [52.7, 58.4, 3.5, 3, 0.66, 0.9], [36.2, 48.2, 4.2, 3.4, 0.62, 0.85], [35.3, 51, 2.8, 2.8, 0.95, 0.1],
+  [36.2, 48.2, 4.2, 3.4, 0.62, 0.85], [35.3, 51, 2.8, 2.8, 0.95, 0.1],
   // Bank below 88 (88:0, 88:1): hazel at the corner, two sumacs, a rowan and an old bare plum tree.
   [134, 205.8, 4.2, 3.8, 0.42, 0.6], [144.1, 216.4, 3.1, 2.8, 0.99, 0], [147.6, 220, 3.4, 2.8, 0.99, 0], [150.5, 219.1, 5.2, 4.2, 0.6, 0.5, 3],
   // Behind the log shed 155: walnut over the second pile, plum trees, young spruce.
