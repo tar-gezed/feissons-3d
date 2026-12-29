@@ -10,9 +10,10 @@ import { plankGuard } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { ball, beam, box, chimneyHead, facadePanel, fixtureBox, flowerBox, object, openGlazing, plank, polygonSurface, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
+import { steelSheets } from "../steelSheets.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 
-const WHITE = 0xe9e3d6, SALMON = 0xb98a6d, BOARDS = 0xa0634a, FRAME = 0x6b3f2e, DARK = 0x4f3326, STEEL = 0x7f888b, FOLD = 0x3f454a, STONE = 0xd2ccbd, GUARD = 0xe2bc9e, CONCRETE = 0xb3a797, SLATE = 0x5b6066;
+const WHITE = 0xe9e3d6, SALMON = 0xb98a6d, BOARDS = 0xa0634a, FRAME = 0x6b3f2e, DARK = 0x4f3326, STEEL = 0x7f888b, SHEET = 0x465050, RIB = 0x4f595a, FOLD = 0x3f454a, STONE = 0xd2ccbd, GUARD = 0xe2bc9e, CONCRETE = 0xb3a797, SLATE = 0x5b6066;
 const { side, wall } = houseKit(bendAt);
 const W = -10.04, E = -1.2, N = 0.8, S = 8.97, RIDGE = -5.01, LONG = 9.97, BALCONY = 10.27, STORE = -6.55;
 const roof = (x) => -14.67 - (x > RIDGE ? 0.3055 : 0.3145) * Math.abs(x - RIDGE);
@@ -21,7 +22,8 @@ const along = (x) => x - W;
 function mainRoof() {
   const uv = ([x, y, z]) => { const a = x + 50.7, b = z - 276.8; return [(0.423 * a + 0.906 * b) * 0.28, (0.906 * a - 0.423 * b) * 0.25 + y * 0.14]; };
   const height = (x, z) => roof((x + 50.7) * 0.906 - (z - 276.8) * 0.423), piece = (x0, x1) => [[x0, 0], [x1, 0], [x1, LONG], [x0, LONG]].map(([x, t]) => bendAt(x, t));
-  roofing([[piece(RIDGE, 0), height, "slate", STEEL], [piece(-11.15, RIDGE), height, "slate", STEEL]], uv, { fascia: FOLD, timber: BOARDS });
+  roofing([[piece(RIDGE, 0), height, "paint", SHEET], [piece(-11.15, RIDGE), height, "paint", SHEET]], uv, { fascia: FOLD, timber: BOARDS });
+  for (const [side, eave] of [[-1, -11.15], [1, 0]]) steelSheets((d, t, h) => { const x = RIDGE + side * d, [px, pz] = bendAt(x, t); return [px, roof(x) + h, pz]; }, () => Math.abs(eave - RIDGE), 0, LONG, { cap: RIB, stops: 0.9, turned: side > 0 });
   // Scalloped barge boards under the folded edge of both gables.
   const curve = new T.Shape(Array.from({ length: 7 }, (_, k) => new T.Vector2(-0.5 * Math.cos((k * Math.PI) / 6), -Math.sin((k * Math.PI) / 6))));
   const scallop = new T.ExtrudeGeometry(curve, { depth: 1, bevelEnabled: false });
@@ -49,11 +51,11 @@ function blind(e, u, top, width, drop, out) {
     const p = (s, t) => q[0].map((_, i) => mix(mix(q[0][i], q[1][i], s), mix(q[3][i], q[2][i], s), t));
     beam("timber", p((k + 0.5) / n, 0), p((k + 0.5) / n, 1), width / n - 0.006, color(0x9a6a48).multiplyScalar(0.9 + 0.2 * (((k * 3) % 5) / 4)), false, 0.02);
   }
-  for (const s of [-1, 1]) beam("paint", e.at(u + (s * width) / 2, top - 0.75, 0.05), q[s < 0 ? 3 : 2], 0.025, 0x6d5c4c);
+  for (const s of [-1, 1]) beam("paint", e.at(u + (s * width) / 2, top - 0.75, 0.05), q[s < 0 ? 3 : 2], 0.025, 0x8a6a4c);
 }
 
 function walls() {
-  const split = [-16.42, "plaster", WHITE], loft = [99, "timber", BOARDS];
+  const split = [-16.42, "plaster", WHITE], loft = [99, "timber", color(0xb06a3c).multiplyScalar(1.5)];
   wall([W, N], [E, N], 1, roof, all(split, loft), { ridge: RIDGE });
   const west = wall([W, N], [W, S], -1, roof, all(split, loft)), east = wall([E, N], [E, S], 1, roof, all(split, loft));
   const south = wall([W, S], [E, S], -1, roof, [[along(STORE), [split, loft]], [99, [[-21.9, "stone", STONE], [TERRACE - 0.1, "plaster", SALMON], split, loft]]], { ridge: RIDGE });
@@ -64,17 +66,7 @@ function walls() {
   openGlazing(east, v(6.74), -19.78, 1.35, 1.15, FRAME);
   fixtureBox(east, "plaster", v(6.74), -20.4, 0.08, 1.6, 0.08, 0.22, 0xcfc3a8);
   flowerBox(east, v(6.74), -20.2, 0.2, 1.15, [0xc83a78, 0xdc7aa4], { box: DARK, seed: 3 });
-  // Striped awning on its two arms.
-  const [a0, a1] = [v(4.85), v(8.5)], { batches } = getBuildingContext(), stripes = 22;
-  for (let k = 0; k < stripes; k++) {
-    const p = mix(a0, a1, k / stripes), q = mix(a0, a1, (k + 1) / stripes), tone = color(k % 2 ? 0xe3cb98 : 0x8b5c34);
-    const [h, l] = [-18.66, -19.1], A = east.at(p, h, 0.06), B = east.at(q, h, 0.06), C = east.at(q, l, 1.15), D = east.at(p, l, 1.15), C1 = east.at(q, l - 0.17, 1.16), D1 = east.at(p, l - 0.17, 1.16);
-    batches.paint.quad(D, C, B, A, tone); batches.paint.quad(A, B, C, D, tone);
-    batches.paint.quad(D1, C1, C, D, tone); batches.paint.quad(D, C, C1, D1, tone);
-  }
-  beam("paint", east.at(a0, -18.62, 0.07), east.at(a1, -18.62, 0.07), 0.09, 0xcfc8b6, true);
-  for (const u of [a0 + 0.25, a1 - 0.25]) beam("paint", east.at(u, -19.35, 0.05), east.at(u, -19.12, 1.12), 0.03, 0xb8b0a0);
-  // Downhill gable: three windows under their blinds, window and door on the balcony, vent and dish in the boards.
+  // Downhill gable: three windows under their blinds, window and door on the balcony, vent in the boards.
   for (const x of [-3.18, -5.7, -8.2]) {
     openGlazing(south, along(x), -17.12, 1.3, 1.22, FRAME);
     fixtureBox(south, "plaster", along(x), -17.78, 0.08, 1.55, 0.08, 0.2, 0xcfc3a8);
@@ -86,9 +78,6 @@ function walls() {
   const [ox, oy, oz] = south.at(along(RIDGE), -15.4, 0.02);
   ball("paint", ox, oy, oz, 0.3, 0.42, 0.05, south.yaw, DARK);
   ball("glass", ox, oy, oz, 0.22, 0.34, 0.07, south.yaw, 0x2b3036);
-  const [dx, dy, dz] = south.at(along(-6.3), -15.95, 0.5);
-  ball("paint", dx, dy, dz, 0.36, 0.4, 0.05, south.yaw + 0.25, 0xd3d2cc);
-  beam("zinc", south.at(along(-6.3), -16.05, 0), [dx, dy - 0.05, dz], 0.04, 0x8b9294);
   // Uphill gable and west side.
   const north = side([W, N], [E, N], 1);
   windowFrame(north, along(-7.9), -16.86, 0.85, 0.85, FRAME);
@@ -123,7 +112,7 @@ function veranda() {
   // Roof: one slope from the wall with a cross gable over the middle.
   const low = -16.28, high = -15.62, edge = F - 0.32, [r0, r1] = [x0 - 0.22, x1 + 0.28], c = -4.75, half = 0.72, tip = -15.62;
   const at = (x, y, t) => { const [px, pz] = bendAt(x, t); return [px, y, pz]; }, uvs = (p) => [p[0] * 0.28 - p[2] * 0.13, p[2] * 0.25 + p[1] * 0.3];
-  const face = (...p) => { const tone = color(STEEL), low3 = p.map(([x, y, z]) => [x, y - 0.05, z]); for (let k = 1; k < p.length - 1; k++) { topQuad(batches.slate, p[0], p[k], p[k + 1], tone, uvs); topQuad(batches.timber, low3[0], low3[k], low3[k + 1], color(DARK), uvs, true); } };
+  const face = (...p) => { const tone = color(0x3b3d3f), low3 = p.map(([x, y, z]) => [x, y - 0.05, z]); for (let k = 1; k < p.length - 1; k++) { topQuad(batches.asphalt, p[0], p[k], p[k + 1], tone, uvs); topQuad(batches.timber, low3[0], low3[k], low3[k + 1], color(DARK), uvs, true); } };
   const wallLine = N, back = at(c, tip, mix(wallLine, edge, 0.02));
   face(at(r0, low, edge), at(c - half, low, edge), back, at(r0, high, wallLine));
   face(at(c + half, low, edge), at(r1, low, edge), at(r1, high, wallLine), back);
@@ -247,8 +236,9 @@ function logStore() {
   for (const x of [x0 - 0.18, x1 + 0.18]) plank("timber", at(x, top(S) - 0.1, S), at(x, top(out + 0.3) - 0.1, out + 0.3), 0.04, 0.2, 0x8f5a42);
   beam("paint", at(x0 - 0.2, top(out + 0.3) - 0.1, out + 0.34), at(x1 + 0.2, top(out + 0.3) - 0.1, out + 0.34), 0.09, 0x7a6f68, true);
   const front = side([x0, out], [x1, out], -1), east = side([x1, S + 0.1], [x1, out - 0.1], 1), west = side([x0, S + 0.1], [x0, out - 0.1], -1);
-  const n = 24, w = front.len / n, plinth = floor + 0.35;
-  for (let k = 0; k < n; k++) fixtureBox(front, "freshTimber", w * (k + 0.5), (plinth + top(out)) / 2 - 0.05, 0.02, w - 0.008, top(out) - plinth - 0.1, 0.03, [0xfff0d6, 0xf5e3c2, 0xfae9cc][(k * 7) % 3]);
+  const n = 11, w = front.len / n, plinth = floor + 0.35;
+  for (let k = 0; k < n; k++) fixtureBox(front, "freshTimber", w * (k + 0.5), (plinth + top(out)) / 2 - 0.05, 0.02, w - 0.045, top(out) - plinth - 0.1, 0.03, [0xf6d9a0, 0xe9c384, 0xf0cf94][(k * 7) % 3]);
+  fixtureBox(front, "timber", front.len / 2, (plinth + top(out)) / 2 - 0.05, -0.012, front.len, top(out) - plinth - 0.1, 0.03, 0x8a6238);
   const low = (e, u) => { const [x, , z] = e.at(u, 0, 0.15); return ground(x, z) - 0.25; };
   for (let k = 0; k < 6; k++) { const [a, b] = [(front.len * k) / 6, (front.len * (k + 1)) / 6]; facadePanel(front, "stone", a, b, low(front, a), low(front, b), plinth, plinth, color(0xb5ae9f)); }
   for (const t of [S + 0.12, (S + out) / 2, out - 0.06]) for (const x of [x0 + 0.05, x1 - 0.05]) beam("timber", at(x, floor - 0.2, t), at(x, top(t) - 0.08, t), 0.15, 0xa98a62);

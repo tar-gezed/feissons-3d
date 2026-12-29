@@ -15,7 +15,7 @@ import { roadShedWalls } from "../landmarks/roadShed.js";
 
 // Distance along the southwest wall of the lower Villard barn, opening radius, spring and rise.
 export const streetFacades = {
-  BATIMENT0000000216583839:{number:1, aged:true, wall:0xf6d2b2, wood:0xb8642c, split:-10.23,
+  BATIMENT0000000216583839:{number:1, wall:0xe6cfb4, wood:0xb8642c, split:-10.23,
     stretches:(e,i)=>i===0?[{to:99,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:i===1?[{to:1.73,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]},{to:99,bands:[[-12.7,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:null, overhang:.94},
   BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xefe9d8:0xc3c1ba, wood:0xba7c3c, split:60.41, overhang:.83},
   BATIMENT0000000216583883:{number:38, stretches:roadBarnWalls, masonry:true, stone:0xa89e8c, wood:0xb3ad9f, split:52.2, plainRoof:true},
@@ -24,8 +24,8 @@ export const streetFacades = {
   BATIMENT0000000216586880:{number:144, stretches:louvredHouseWalls, wood:0xb8714c, plainRoof:true},
   BATIMENT0000000216586892:{number:47,wall:0xaea392,stone:0xaba293,wood:0x8a7866,
     split:74.14,masonry:()=>true,plainRoof:true},
-  BATIMENT0000000216586893:{number:17,stretches:(e,i)=>i===9||i===10?[{to:i===10?4.6:99,bands:[[99,"masonry",0xb3a593]]},{to:99,bands:[[74.7,"limed",0xbdaa94],[99,"masonry",0xb3a593]]}]:i===11||i===12?[{to:99,bands:[[74.7,"limed",0xbdaa94],[99,"masonry",0xb3a593]]}]:null,
-    wall:0xb0a594,stone:0xada290,wood:0x8e7f70,
+  BATIMENT0000000216586893:{number:17,stretches:(e,i)=>i===9||i===10?[{to:i===10?4.6:99,bands:[[99,"masonry",0xe2d4b8]]},{to:99,bands:[[74.7,"limed",0xd9cbb4],[99,"masonry",0xe2d4b8]]}]:i===11||i===12?[{to:99,bands:[[74.7,"limed",0xd9cbb4],[99,"masonry",0xe2d4b8]]}]:null,
+    wall:0xb0a594,stone:0xd8ccb4,wood:0x8e7f70,
     split:(e,i)=>i>=5&&i<=8?77.78:i>=9&&i<=12?99.0:i<=4?78.68:i===15?73.4:77.06,masonry:()=>true,plainRoof:true},
   BATIMENT0000000216583892:{number:6, stretches:porchHouseWalls, wall:0xbcb1a8, stone:0xb6ad9f, wood:0x978b80, plainRoof:true},
   BATIMENT0000000216586909:{number:95, stretches:gardenLoggiaWalls, wall:0xdbd0bc, stone:0xb5a89a, wood:0x7d6552, roof:0x9da7a5, split:72.05, plainRoof:true},
@@ -68,7 +68,7 @@ export const streetFacades = {
   BATIMENT0000000216583899:{number:130, stretches:boardedHouseWalls, wall:0xc6bfae, stone:0xaea698, wood:0xa8754f,
     split:(e,i)=>i===7?-3.22:i===9?-3.16:i===4?-1.82:i===3?-3.48:i===8?-5.85:-2.45,
     masonry:(e,i)=>i===4||i===8||i===9, plainRoof:true},
-  BATIMENT0000000216583935:{number:45,wall:0xc1bbae,wood:0x847260,split:62.58,horizontal:true,
+  BATIMENT0000000216583935:{number:45,wall:0xe6dfd0,wood:0xa87c42,split:62.58,horizontal:true,
     roof:0x465156,roofType:"zinc",masonry:false,plainRoof:true},
   BATIMENT0000000216583933:{number:44, wall:0xad9b85, stone:0xa69b85, wood:0x8c7058,
     masonry:()=>true, split:-16.09, plainRoof:true},

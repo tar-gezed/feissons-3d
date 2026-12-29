@@ -1,16 +1,18 @@
 // Parish room by the road (35), a low white house under corrugated iron. Roof fitted on the IGN LiDAR HD, front solved on
 // qesK60, 2OGQcn, hBUe91 and p-w0as (October 2024). Frame: u along the front from the west eave, v out to the road.
-import { color } from "../../core/utils.js";
+import { color, noise, smooth } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { all, houseKit, roofing } from "../houseKit.js";
+import { getBuildingContext } from "../context.js";
+import { all, houseKit } from "../houseKit.js";
 import { beam, box, chimneyHead, fixtureBox, panelDoor, paneWindow, plank } from "../primitives.js";
+import { skyward } from "../roofFittings.js";
+import { rustySheets } from "../rustySheets.js";
 import { signBoard } from "../signBoards.js";
 
 const [WEST, EAST, BACK] = [0.6, 11.2, -5.15], RIDGE = 7.55, TOP = 64.73, OAK = 0x7d5238, WOOD = 0x7b5a45;
 const plan = (u, v) => [77.35 + 0.9905 * u - 0.1375 * v, -0.6 + 0.1375 * u + 0.9905 * v];
 const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const roof = (u) => TOP - (u < RIDGE ? 0.372 * (RIDGE - u) : 0.382 * (u - RIDGE));
-const across = (x, z) => 0.9905 * (x - 77.35) + 0.1375 * (z + 0.6);
 
 export function addParishRoom() {
   const { wall } = houseKit(plan), white = all([99, "plaster", 0xe4e1d9]), height = (u) => roof(u);
@@ -26,10 +28,24 @@ export function addParishRoom() {
 }
 
 function covering() {
-  const outline = (a, b) => [plan(a, 0.45), plan(a, BACK - 0.4), plan(b, BACK - 0.4), plan(b, 0.45)], height = (x, z) => roof(across(x, z));
-  const uv = ([x, , z]) => { const u = across(x, z), v = -0.1375 * (x - 77.35) + 0.9905 * (z + 0.6); return [v * 0.28, u * 0.27]; };
-  roofing([[outline(RIDGE, -0.05), height, "streakedZinc", 0xc3c6c4], [outline(RIDGE, 11.75).reverse(), height, "streakedZinc", 0xc0c1bd]], uv, { fascia: 0x9ea4a3, timber: 0x5b4638 });
-  for (const side of [-1, 1]) plank("zinc", at(RIDGE + side * 0.1, BACK - 0.4, roof(RIDGE + side * 0.1) + 0.03), at(RIDGE + side * 0.1, 0.45, roof(RIDGE + side * 0.1) + 0.03), 0.21, 0.012, 0xb4b6b3);
+  // Corrugated sheets once painted light grey, rust in streaks down the waves and below the nails, rows of small snow hooks (p-w0as, PCRS).
+  const { timber } = getBuildingContext().batches, long = 0.85 - BACK;
+  for (const [side, eave] of [[-1, -0.05], [1, 11.75]]) {
+    const run = Math.abs(eave - RIDGE), slope = (d, t, h) => { const u = RIDGE + side * d; return at(u, BACK - 0.4 + t, roof(u) + h); };
+    const bare = (d, t) => {
+      const streak = noise(Math.floor(t / 0.076) * 1.7 + side), band = Math.floor(d / 1.02 + 0.5 * noise(Math.floor(t / 0.45) * 3.3)), along = d / 1.02 + 0.5 * noise(Math.floor(t / 0.45) * 3.3) - band;
+      const heavy = noise(band * 5.7 + Math.floor(t / 0.45) * 2.9 + side) > 0.3 ? smooth(0.2, 0.75, streak) * smooth(0, 0.12, along) * smooth(1, 0.55, along) : 0;
+      return 1 - 0.85 * heavy - 0.1 * streak;
+    };
+    rustySheets(slope, run, long, { seed: 35 + side, bare, zinc: 0x8b8f8d });
+    timber.quad(...skyward([slope(0.03, 0.03, -0.045), slope(0.03, long - 0.03, -0.045), slope(run - 0.03, long - 0.03, -0.045), slope(run - 0.03, 0.03, -0.045)]).reverse(), color(0x8a6a50), [[0, 0], [long, 0], [long, run], [0, run]]);
+    for (const t of [0, long]) plank("paint", slope(-0.01, t, 0.0), slope(run, t, 0.0), 0.02, 0.15, 0x777c7a);
+    for (let row = 0; row < Math.floor(run / 0.95); row++) for (let k = 0; k < 6; k++) {
+      const p = slope(run - 0.35 - row * 0.95, 0.5 + k * 1.02 + (row % 2) * 0.5, 0.03);
+      if (0.5 + k * 1.02 + (row % 2) * 0.5 < long - 0.1) box("paint", ...p, 0.05, 0.06, 0.075, -0.138, 0x4d5552);
+    }
+  }
+  for (const side of [-1, 1]) plank("paint", at(RIDGE + side * 0.1, BACK - 0.4, roof(RIDGE + side * 0.1) + 0.03), at(RIDGE + side * 0.1, 0.45, roof(RIDGE + side * 0.1) + 0.03), 0.21, 0.012, 0x858a88);
   for (const u of [1.3, 3.5, 5.6, RIDGE, 9.4, 11]) beam("timber", at(u, -0.1, roof(u) - (u === RIDGE ? 0.36 : 0.27)), at(u, 0.36, roof(u) - (u === RIDGE ? 0.36 : 0.27)), 0.15, 0x5b4638);
   const [x, y, z] = at(10.05, -4.65, roof(10.05));
   box("plaster", x, y + 0.6, z, 0.46, 1.7, 0.46, -0.138, 0xbcb09c);

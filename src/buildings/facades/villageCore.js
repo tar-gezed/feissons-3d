@@ -28,7 +28,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
         for(let row=0;62.68+row*.194<p[2]-.22;row++){
           if(row%2===end)continue;
           fixtureBox(e,"timber",u+(end?.018:-.018),62.68+row*.194,.019,.222,.177,.188,
-            row%3===0?0x6f6050:0x79664e);
+            color(row%3===0?0x8a6038:0xa0713f).multiplyScalar(1.45));
         }
       }
     }

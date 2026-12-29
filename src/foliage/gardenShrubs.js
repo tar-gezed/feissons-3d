@@ -264,6 +264,7 @@ const RECOGNIZED = [
   [-190.6, -142.6, 1, 0.62, 1], [-192.6, -152.6, 1, 0.64, 0.95], // golden ash of 109
   [73.8, 179.8, -1, 0, 0], // nothing in front of 82
   [10.6, -55.4, -1, 0, 0], [-11.4, -44.6, -1, 0, 0], [-14.6, -34.6, -1, 0, 0], // around garage 174: see GARDEN_TREES
+  [191.9, 53, 10, 0.42, 0.95], // ashes in several stems behind cabin 45
   [41.25, 4.25, -1, 0, 0], // a young pine beside the forecourt of 133: see GARDEN_TREES
   [95.4, -7.4, 0, 0.3, 0.35, 4.6], // spruce behind the information boards
   [26.6, -17.4, -1, 0, 0], [33.2, -14.6, -1, 0, 0], // small red fruit tree and a post above the containers: see GARDEN_TREES
@@ -360,7 +361,7 @@ export const GARDEN_TREES = [
   // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.
   [251.3, 9.7, 5.4, 5.8, 0.72, 0.6, 6], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
   [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 6], [181, 35, 6, 7.2, 0.34, 0.6, 6], // old apple trees in the yard of 122
-  [187.7, 35.9, 6.5, 5.6, 0.8, 0.7], // apple tree in front of shed 45
+  [187.7, 35.9, 7.2, 6.6, 1.05, 1.05], [191.3, 47.2, 13.5, 8, 0.62, 0.55, 0], // old golden pear tree in front of cabin 45, spruce behind it (OA9K5Q, OAoi3F, GlJtp4)
   // Weeping willow over the fountain.
   [261.4, 16.4, 11.6, 11.6, 0.18, 1.12, 4],
   [-104.9, -112.95, 11.5, 5, 0.2, 0.5, 0], // spruce at the head of the garden of 51

@@ -19,7 +19,7 @@ const W = -0.85, E = 8.45, N = 48.5, S = 57.1, RIDGE = 3.68, ROOF = { w: -1.88, 
 /** Foot of the boards on the long sides and on the gable; trim between lying and upright boards. */
 const BOARDED = 48.62, GABLE = 50.3, TRIM = 51.95;
 const WHITE = 0xf3efe6, FOOTING = 0xa8a398, BACKING = 0x3a2415, SHEET = 0x4e4f4d, CAP = 0x424446, GUTTER = 0x666d6f, IRON = 0x24272a, SLATE = 0x5b5d5e;
-const LARCH = color(0xc4771a).multiplyScalar(1.46), EDGE = color(0xc88026).multiplyScalar(1.5), SASH = color(0xb88430).multiplyScalar(1.4), NEW = color(0xd08c38).multiplyScalar(1.45), AGED = color(0x6a5444).multiplyScalar(1.2);
+const LARCH = color(0xc87c22).multiplyScalar(1.95), EDGE = color(0xc88026).multiplyScalar(1.5), SASH = color(0xb88430).multiplyScalar(1.4), NEW = color(0xd08c38).multiplyScalar(1.45), AGED = color(0x6a5444).multiplyScalar(1.2);
 const plan = (x, z) => [x, z], point = (x, z, y) => [x, y, z], slope = (x) => 54.6 - 0.506 * Math.abs(x - RIDGE), under = (x) => slope(x) - 0.1;
 const sides = planSides(plan, { across: [W, E], along: [N, S] }), worn = (shade, k) => color(shade).multiplyScalar(0.84 + 0.3 * noise(k * 3.7 + 1.3));
 const opening = (a, b, y0, y1, depth = 0.2, more = {}) => ({ a: Math.min(a, b), b: Math.max(a, b), y0, y1, depth, ...more });
