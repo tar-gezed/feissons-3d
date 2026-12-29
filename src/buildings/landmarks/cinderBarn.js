@@ -161,7 +161,7 @@ function roofs() {
   const pipe = (...points) => { for (let k = 1; k < points.length; k++) beam("paint", at(...points[k - 1]), at(...points[k]), 0.05, PIPE, true); };
   pipe([17.45, s - 0.02, barn(s) - 0.12], [17.45, s - 0.1, barn(s) - 0.35], [17.45, S + 0.17, barn(s) - 0.95], [17.45, S + 0.17, soil(17.45, S + 0.2)]);
   pipe([10.75, h.s - 0.02, house(h.s) - 0.12], [10.75, h.s - 0.1, house(h.s) - 0.35], [10.75, S + 0.09, house(h.s) - 1], [10.75, S + 0.09, soil(10.75, S + 0.2)]);
-  pipe([E - 0.4, d.n + 0.05, mix(shed(0), shed(1), 0) - 0.1], [E - 0.4, SHED.n - 0.08, shed(0) - 0.35], [E - 0.4, SHED.n - 0.08, soil(E - 0.4, SHED.n - 0.1)]);
+  pipe([E - 0.4, d.n + 0.05, mix(shed(0), shed(1), 0) - 0.1], [E - 0.4, SHED.n - 0.08, shed(0) - 0.35], [E - 0.4, SHED.n - 0.08, soil(E + 0.6, SHED.n - 0.7) - 0.45]);
 }
 
 export function addCinderBarn() {

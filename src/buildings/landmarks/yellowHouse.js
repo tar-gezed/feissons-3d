@@ -239,7 +239,7 @@ function farm() {
   fixtureBox(e, "plaster", 4.87, 85.48, 0.02, 0.7, 0.1, 0.05, WHITE);
   fixtureBox(e, "plaster", 4.87, 84.71, 0.05, 0.84, 0.09, 0.14, WHITE);
   rubbleWall([[2.9, 0.22], [5.4, 0.22]].map(([u, out]) => { const [x, , z] = e.at(u, 0, out); return [x, z]; }), { height: 0.42, width: 0.36, shade: STONES, seed: 511 });
-  const gutter = [[-92.15, 92.75, -127.55], [-91.6, 92.4, -127.85]], [x, , z] = e.at(0.35, 0, 0.08);
+  const gutter = [[-92.19, 92.94, -127.54], [-91.6, 92.4, -127.85]], [x, , z] = e.at(0.35, 0, 0.08);
   pipe(...gutter, [x, 92.05, z], [x, 84, z]);
 }
 

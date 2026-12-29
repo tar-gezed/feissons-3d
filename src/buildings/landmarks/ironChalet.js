@@ -3,6 +3,7 @@
 // and guards measured on three photographs of December 2026 solved on it (a few centimetres). Back and south walls, hidden, follow the plan.
 import { color, mix } from "../../core/utils.js";
 import { ironAt, TERRACE, YARD } from "../../world/ironChalet.js";
+import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { ironGuard } from "../ironwork.js";
@@ -189,7 +190,7 @@ function roofs() {
   chimneyHead(cx, top + 0.3, cz, 0.62, yaw, 0x55524d);
   // Rain pipes at the back corners, dark like the gutters.
   for (const [u, wall, way] of [[-0.1, N, -1], [L + 0.1, S, 1]]) {
-    const high = roof(u < 0 ? 0 : L, 10.7) - 0.16, places = [[u, 10.7, high], [u, 10.75, high - 0.16], [wall + way * 0.07, 10.85, high - 0.75], [wall + way * 0.07, 10.85, 44.2]];
+    const high = roof(u < 0 ? 0 : L, 10.7) - 0.16, places = [[u, 10.7, high], [u, 10.75, high - 0.16], [wall + way * 0.07, 10.85, high - 0.75], [wall + way * 0.07, 10.85, ground(...ironAt(wall + way * 0.07, 10.85)) - 0.05]];
     for (let k = 1; k < places.length; k++) { const [a, b] = [places[k - 1], places[k]]; beam("paint", point(...a), point(...b), 0.046, 0x3f4643, true); }
   }
 }

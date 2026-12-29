@@ -124,7 +124,7 @@ export function lantern(e, u, y) {
 }
 
 /** `east`: wall of the entrance, u from the front corner; `wing`: south wall of the garage wing, u from the inner corner; its foot is below. */
-export function addVillardEntrance(east, wing) {
+export function addVillardEntrance(east, wing, spout) {
   linedWindow(east, 1.0, 2.29, 9.08, 10.14, { white: 0.045 });
   leafShutter(east, 0.42, 0.99, 9.12, 10.1, { hinge: 1, rise: 1, seed: 1 });
   leafShutter(east, 2.3, 2.85, 9.12, 10.1, { hinge: -1, rise: -1, seed: 2 });
@@ -140,7 +140,7 @@ export function addVillardEntrance(east, wing) {
   linedWindow(east, 4.71, 5.52, 10.68, 11.71, { leaves: 1, boards: true });
   leafShutter(east, 4.31, 4.7, 10.72, 11.69, { hinge: 1, rise: -1, shade: DARK, off: 0.06, seed: 4 });
   leafShutter(east, 5.53, 5.94, 10.72, 11.69, { hinge: -1, rise: 1, shade: DARK, off: 0.13, seed: 5 });
-  downpipe([[7.42, 4.66, 12.42], [7.4, 4.68, 12.28], [6.4, 5.8, 11.8], [6.345, 5.85, 11.66]], 0xb9bfbe);
+  downpipe([[spout, 4.83, 12.41], [spout, 4.85, 12.26], [6.4, 5.8, 11.8], [6.345, 5.85, 11.66]], 0xb9bfbe);
   linedWindow(wing, 0.246, 1.085, 8.81, 10.15, { leaves: 1, white: 0.05, sash: 0xf1efe8, plain: true, pane: 0xaab4ba });
   leafShutter(wing, 1.095, 1.9, 8.84, 10.11, { hinge: -1, rise: 1, seed: 6 });
 

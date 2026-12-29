@@ -159,7 +159,7 @@ function whiteFront() {
   const [f, u] = on(300.75), sill = level(300.75, 0.1);
   setDoor(f, u, sill, 0.88, Math.min(1.75, FLOOR - 0.35 - sill), 0x7d5540);
   closedShutters(...on(303.4), -20.35, 0.85, 0.75, 0xc9c4b6, { panels: true });
-  pipe(304.3, -14.4, 0xb4b2ac);
+  pipe(304.3, -12.0, 0xb4b2ac, [0.78, -11.52]);
   // Border of tuff blocks along the foot of the wall.
   for (let k = 0; k < 17; k++) {
     const z = 296.2 + k * 0.245, [x, , w] = at(z, 0, 0.62), size = 0.2 + 0.07 * noise(k * 7.1);

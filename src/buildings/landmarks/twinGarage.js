@@ -49,8 +49,8 @@ export function addTwinGarage() {
     ([x, , z]) => [(0.84805 * (z - 131.1) - 0.52992 * (x - 60.2)) / 1.6, along(x, z) / 1.6], { fascia: 0x474b48, timber: 0xb0694a });
   snowStops((v, s, y) => point(s, v, y), (s) => roof(s), RIDGE, [0.2, 8.2], [0.9, 1.9, 2.9, 6.2, 7.2, 8.2]);
   for (const s of [0.95, 2.7, RIDGE, 6.35, 8.1]) for (const [a, b] of [[FRONT + 0.1, N + 0.15], [BACK - 0.1, S - 0.15]]) beam("timber", point(s, a, roof(s) - 0.36), point(s, b, roof(s) - 0.36), 0.2, BEAMS, false, 0.34);
-  pipe(point(0.02, 8.1, 35.4), point(0.2, 7.9, 35.2), point(WEST - 0.08, BACK + 0.08, 34.7), point(WEST - 0.08, BACK + 0.08, 29.9));
-  pipe(point(9.02, 8.1, 35.35), point(8.85, 7.9, 35.15), point(EAST + 0.08, BACK + 0.08, 34.7), point(EAST + 0.08, BACK + 0.08, 29.6));
+  pipe(point(0.02, 8.1, 35.53), point(0.2, 7.9, 35.2), point(WEST - 0.08, BACK + 0.08, 34.7), point(WEST - 0.08, BACK + 0.08, 29.9));
+  pipe(point(9.02, 8.1, 35.48), point(8.85, 7.9, 35.15), point(EAST + 0.08, BACK + 0.08, 34.7), point(EAST + 0.08, BACK + 0.08, 29.6));
 
   // Concrete wall of the yard above the meadow.
   rubbleWall(YARD_WALL.map(([x, z]) => [x, z]), { height: 1, width: 0.3, material: "aged", shade: 0xbab6aa, flat: 0xc2beb2, seed: 137, topAt: (x, z) => wallTop(YARD_WALL, x, z) });

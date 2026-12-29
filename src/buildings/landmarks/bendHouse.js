@@ -38,8 +38,8 @@ function mainRoof() {
   box("plaster", cx, -14.3, cz, 0.68, 1.1, 0.68, yaw, 0x938d82);
   chimneyHead(cx, -13.42, cz, 0.68, yaw, 0x938d82);
   // Rain pipes from the gutter of the east side, back to the wall and down.
-  for (const [x, t, x1, t1, low] of [[0.06, 0.4, E + 0.08, N + 0.12, LANDING - 0.6], [-11.21, 0.4, W - 0.08, N + 0.12, -20.9]]) {
-    const at = (a, b, y) => { const [px, pz] = bendAt(a, b); return [px, y, pz]; }, y = roof(x);
+  for (const [x, t, x1, t1] of [[0.06, 0.4, E + 0.08, N + 0.12], [-11.21, 0.4, W - 0.08, N + 0.12]]) {
+    const at = (a, b, y) => { const [px, pz] = bendAt(a, b); return [px, y, pz]; }, y = roof(x), low = ground(...bendAt(x1, t1)) - 0.05;
     for (const [a, b] of [[at(x, t, y - 0.1), at(x, t, y - 0.3)], [at(x, t, y - 0.3), at(x1, t1, y - 0.85)], [at(x1, t1, y - 0.85), at(x1, t1, low)]]) beam("paint", a, b, 0.085, FOLD, true);
   }
 }

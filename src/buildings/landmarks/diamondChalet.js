@@ -4,6 +4,7 @@
 import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { diamondAt, TERRACE, YARD } from "../../world/diamondChalet.js";
+import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { boardWall, openShutters } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
@@ -326,8 +327,8 @@ function roofs() {
   beam("iron", point(mast[0] - 0.55, mast[1], tip - 0.1), point(mast[0] + 0.55, mast[1], tip - 0.1), 0.011, 0xa7aaab, true);
   for (let k = 0; k < 8; k++) beam("iron", point(mast[0] - 0.5 + 0.14 * k, mast[1] - 0.17, tip - 0.09), point(mast[0] - 0.5 + 0.14 * k, mast[1] + 0.17, tip - 0.09), 0.006, 0xa7aaab, true);
   // Rain pipes, dark like the gutters.
-  drain(point(L + 0.1, 10.6, roof(L, 10.6) - 0.16), point(L + 0.1, 10.6, roof(L, 10.6) - 0.35), point(S + 0.07, 10.6, roof(S, 10.6) - 0.55), point(S + 0.07, 10.6, 44.4));
-  drain(point(-0.1, 10.75, roof(0, 10.75) - 0.16), point(-0.1, 10.8, roof(0, 10.8) - 0.32), point(1.38, B + 0.08, 47.92), point(1.38, B + 0.08, 44.3));
+  drain(point(L + 0.1, 10.6, roof(L, 10.6) - 0.16), point(L + 0.1, 10.6, roof(L, 10.6) - 0.35), point(S + 0.07, 10.6, roof(S, 10.6) - 0.55), point(S + 0.07, 10.6, ground(...diamondAt(S + 0.07, 10.6)) - 0.05));
+  drain(point(-0.1, 10.75, roof(0, 10.75) - 0.16), point(-0.1, 10.8, roof(0, 10.8) - 0.32), point(1.38, B + 0.08, 47.92), point(1.38, B + 0.08, ground(...diamondAt(1.38, B + 0.08)) - 0.05));
 }
 
 export function addDiamondChalet() {

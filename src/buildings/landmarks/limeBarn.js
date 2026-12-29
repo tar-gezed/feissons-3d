@@ -122,7 +122,7 @@ function westSide(mesh) {
   const e = segment([-122.3, -73.0], [-127.9, -57.3], -1), { eave } = levels(e, mesh, () => 78.4), { batches } = getBuildingContext();
   weatheredBoards(e, 11.4, 14.3, (u) => 74.6 + 0.16 * (chance(Math.round(u * 6)) - 0.5), eave, [0xa39d98, 0x74645f], { seed: 71, width: 0.165, depth: 0.05 });
   const pipe = 15.05, foot = groundUnder(e, pipe, 0.14);
-  beam("paint", e.at(pipe, eave(pipe) + 0.02, 0.62), e.at(pipe, eave(pipe) - 0.35, 0.13), 0.045, 0x84898c, true);
+  beam("paint", e.at(pipe, eave(pipe) + 0.04, 0.3), e.at(pipe, eave(pipe) - 0.35, 0.13), 0.045, 0x84898c, true);
   beam("paint", e.at(pipe, eave(pipe) - 0.35, 0.13), e.at(pipe, foot, 0.13), 0.045, 0x84898c, true);
   for (const y of [71.9, 74.1, 76.2]) beam("paint", e.at(pipe, y, 0.13), e.at(pipe, y + 0.05, 0.13), 0.058, 0x6d7275, true);
   const a = 4.7, b = 7.7, out = 2.15, base = 71.0, low = 73.32, roofOf = (d) => 74.22 - (0.52 * d) / out;

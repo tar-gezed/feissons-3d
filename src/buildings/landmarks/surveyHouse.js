@@ -160,7 +160,8 @@ export function addSurveyHouse(ctx = null) {
     localBeam("homeTimber",[wingU+.02,v,h-.62],[mix(wingU,extU,.62),v,h-.1],.11,RAFTER,false,.12);
   }
   // Swan neck from the back gutter of the garage to its wall (tCNFEQ, wOhI7n).
-  downpipe([[6.95,ext1,extEave-.1],[6.95,ext1-.02,extEave-.26],[6.95,9.6,11.82],[6.95,9.6,11.7]]);
+  const spout=uValley(ext1,extEave)+.07;
+  downpipe([[spout,ext1+.07,extEave-.09],[spout,ext1+.05,extEave-.26],[spout,9.6,11.82],[spout,9.6,11.7]]);
   const f=facades[0],fval=u=>u-wLeft;
   // Drone photo DJI_0134: varnished orange frames, shutters stained like the cladding.
   const woodFrame=0xd08a54,shutterWood=0x8a5038;
@@ -212,7 +213,7 @@ export function addSurveyHouse(ctx = null) {
   }
   addHirondelles(side,5.05,11.60,1.46);
 
-  addVillardEntrance(facades[1],facades[2]);
+  addVillardEntrance(facades[1],facades[2],uValley(ext0,extEave)+.07);
 
   // Garage door on East-North-East gable extension (facades[3], u = wRight + 1.58, v = 5.45..9.05)
   const garage=facades[3];

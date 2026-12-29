@@ -1,10 +1,9 @@
 // Fronts of the old street of Le Villard, placed by the z coordinate of the scene: walls, doors, shutters and guards.
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { getBuildingContext } from "../context.js";
 import { beam, facadePanel, fixtureBox, object, segment, setDoor, shapedBaluster } from "../primitives.js";
+import { mortaredRubble } from "../stonework.js";
 
-const PIPE = 0x96989a;
 
 /** Quad turned towards `dir`. */
 export function facing(batch, points, dir, shade) {
@@ -26,10 +25,10 @@ export function laneFront(line, orientation) {
   const level = (z, d = 0.4) => { const [x, , w] = at(z, 0, d); return ground(x, w); };
   const fix = (mat, z, y, d, sx, sy, sz, shade) => { const [e, u] = on(z); fixtureBox(e, mat, u, y, d, sx, sy, sz, shade); };
   const bar = (mat, a, b, r, shade, round) => beam(mat, at(...a), at(...b), r, shade, round);
-  /** Rainwater pipe with its elbow under the eave. */
-  const pipe = (z, top, shade = PIPE) => {
+  /** Rainwater pipe: from the edge of the roof, `out` before the wall at the level `eave`, back to the wall at `top` and down to the ground. */
+  const pipe = (z, top, shade, [out, eave]) => {
     bar("paint", [z, top, 0.1], [z, level(z, 0.1) + 0.05, 0.1], 0.05, shade, true);
-    bar("paint", [z, top - 0.02, 0.1], [z, top + 0.24, 0.5], 0.05, shade, true);
+    bar("paint", [z, top - 0.02, 0.1], [z, eave, out], 0.05, shade, true);
   };
 
   /** Planks side by side, each with its own tone; `topAt` and `lowAt` take the position across. */
@@ -39,26 +38,20 @@ export function laneFront(line, orientation) {
       const z = mix(z0, z1, (k + 0.5) / n), low = lowAt(z), half = w / 2 - 0.004, [ta, tb] = slanted ? [topAt(z - half), topAt(z + half)] : [topAt(z), topAt(z)];
       const top = Math.min(ta, tb) - ragged * noise(k * 7.7 + seed), tone = color(shade).multiplyScalar(0.82 + 0.34 * noise(k * 4.3 + seed));
       if (top <= low + 0.05) continue;
-      fix("timber", z, (low + top) / 2, d, w - 0.008, top - low, thick, tone);
+      fix("timber", z, (low + top) / 2, d, w - 0.002, top - low, thick, tone);
       if (Math.abs(ta - tb) > 0.01) { const [e, u] = on(z); facadePanel(e, "timber", u - half, u + half, top, top, ta, tb, tone, d + thick / 2); }
     }
   }
 
-  /** Cellar door under an arch of rough stones set on edge; the boards follow the curve. */
+  /** Cellar door under an arch of rough thin stones set on edge, each with its own length (X1r5UQ); the boards follow the curve. */
   function cellarDoor(z, w, spring, rise, shade, stones) {
-    const { batches } = getBuildingContext(), [e, u] = on(z), foot = level(z) - 0.05, n = Math.round((w + 0.3) / 0.13), half = w / 2, wide = half + 0.14;
-    const curve = (v) => spring + rise * (1 - (v / half) ** 2), out = [e.normal[0], 0, e.normal[1]];
+    const [e, u] = on(z), foot = level(z) - 0.05, half = w / 2, wide = half + 0.14, ragged = (s) => stones * (0.09 * Math.sin(s * 31 + z) + 0.11 * Math.sin(s * 57 + z));
+    const curve = (v) => spring + rise * (1 - (Math.min(half, Math.abs(v)) / half) ** 2);
     setDoor(e, u, foot, w, spring - foot, shade);
-    planks(z - half + 0.01, z + half - 0.01, () => spring - 0.03, (at) => curve(at - z), 0.075, shade, { seed: z, thick: 0.05 });
-    for (let k = 0; k < n; k++) {
-      const [a, b] = [-wide + (2 * wide * k) / n, -wide + (2 * wide * (k + 1)) / n], h = stones * (0.85 + 0.35 * noise(k * 5.9 + z)), lean = 1 + 0.12 * stones / half;
-      const slab = color([0x9c9484, 0x8b857a, 0xaaa08d, 0x7f7a70][(k * 3) % 4]), [ya, yb] = [curve(Math.max(-half, a)), curve(Math.min(half, b))];
-      const p = [e.at(u + a, ya, 0.11), e.at(u + b - 0.012, yb, 0.11), e.at(u + b * lean - 0.012, yb + h, 0.11), e.at(u + a * lean, ya + h, 0.11)], inner = (q) => q.map((v, i) => v - out[i] * 0.13);
-      facing(batches.rock, p, out, slab);
-      facing(batches.rock, [p[0], p[1], inner(p[1]), inner(p[0])], [0, -1, 0], slab);
-      facing(batches.rock, [p[3], p[2], inner(p[2]), inner(p[3])], [0, 1, 0], slab);
-      if (k === 0 || k === n - 1) facing(batches.rock, k ? [p[1], p[2], inner(p[2]), inner(p[1])] : [p[0], p[3], inner(p[3]), inner(p[0])], [0, 0, k ? 1 : -1], slab);
-    }
+    planks(z - half + 0.01, z + half - 0.01, () => spring - 0.03, (at) => curve(at - z), 0.075, shade, { seed: z, thick: 0.05, slanted: true });
+    const place = (s, up, out) => { const v = orientation * (wide - s), lean = (0.5 * v) / half; return e.at(u + v + up * lean * 0.8, curve(v) + up * (1 - 0.18 * lean * lean), out + 0.006); };
+    const tones = [0x9c9484, 0x8b857a, 0xaaa08d, 0x8f8d80, 0xa08c70].map((hex) => color(hex).multiplyScalar(1.45));
+    mortaredRubble({ length: 2 * wide, low: (s) => 0.5 * ragged(s + 3), high: (s) => stones + ragged(s), place, tones, size: [0.085, stones], joint: 0.006, proud: 0.05, seed: Math.round(z) });
   }
 
   function openShutter(z, y, w, h, shade) {

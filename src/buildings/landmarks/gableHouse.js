@@ -56,7 +56,7 @@ function roadSide() {
   f.put("paint", -2.83, 71.42, 0.12, 0.56, 0.56, 0.24, 0xc4c3bb);
   f.put("paint", -2.68, 71.52, 0.243, 0.12, 0.16, 0.006, 0xa79f7e);
   const zinc = 0x858a8c;
-  beam("paint", f.point(-3.12, HEAD + 0.02, 0.06), f.point(-3.12, 71.72, 0.06), 0.04, zinc, true);
+  beam("paint", f.point(-3.18, HEAD + 0.02, 0.06), f.point(-3.18, foot(0.06)(-3.18) + 0.2, 0.06), 0.04, zinc, true);
 }
 
 function gardenSide() {

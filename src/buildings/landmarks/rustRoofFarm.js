@@ -164,8 +164,8 @@ function lowHouse() {
   for (const h of [0.28, 0.98, 1.72]) for (const s of [-1, 1]) fixtureBox(e, "paint", x(22.85) + s * 0.72, shop + h, 0.125, 0.62, 0.04, 0.02, 0xd9dad3);
   paneWindow(e, x(22.85), -10.56, 2.1, 0.62, { columns: 5, frame: OAK, pane: 0x5d6d76 });
   paneWindow(e, x(25.15), -10.72, 1.25, 0.86, { columns: 2, frame: OAK, pane: GLASS });
-  downpipe([e.at(e.len - 0.05, -7.2, 0.95), e.at(e.len - 0.06, -7.75, 0.1), e.at(e.len - 0.06, soil(e, e.len - 0.1), 0.1)], 0xc3cac6);
-  downpipe([e.at(-0.7, -6.5, 0.6), e.at(0.1, -7.2, 0.1), e.at(0.1, soil(e, 0.1), 0.1)], 0xb9c4c0);
+  downpipe([e.at(e.len - 0.05, -7.07, 0.95), e.at(e.len - 0.06, -7.75, 0.1), e.at(e.len - 0.06, soil(e, e.len - 0.1), 0.1)], 0xc3cac6);
+  downpipe([e.at(-0.7, -6.36, 0.6), e.at(0.1, -7.2, 0.1), e.at(0.1, soil(e, 0.1), 0.1)], 0xb9c4c0);
 
   low.wall([W, LEAN[2]], [W, S], -1, roof, all([line, "plaster", WHITE], [99, "timber", DARK]));
   low.wall([E, BARN[3]], [E, S], 1, roof, all([split, "plaster", CEMENT], [99, "timber", BOARDS]));
@@ -214,7 +214,7 @@ function barn() {
   // Firewood split and stacked under the eave.
   logPile(lane, x(33), x(37), (u) => soil(lane, u, 0.4) - 0.02, (u) => barnRoof(u + W) - 0.32, 0.45, 1601, 0xf4eadc, 0.42);
   closedShutters(east, 5.4, -8.6, 0.85, 0.95, DARK);
-  downpipe([road.at(road.len + 1.2, -5.35, 0.7), road.at(road.len + 0.06, -6.1, 0.08), road.at(road.len + 0.06, soil(road, road.len), 0.08)], 0xc3cac6);
+  downpipe([road.at(road.len + 1.2, -5.22, 0.7), road.at(road.len + 0.06, -6.1, 0.08), road.at(road.len + 0.06, soil(road, road.len), 0.08)], 0xc3cac6);
 }
 
 /** Yard of the barn: stub of block wall that holds the garden behind the corner, old planks along the bank. */

@@ -14,7 +14,7 @@ const CORNERS = [[1, [-96.8, 285.76]], [0, [-96.05, 291.8]], [33, [-96.05, 296.3
 export const VILLARD_ROW = { origin: [0, 0], along: [1, 0], inward: [0, 1], corners: Object.fromEntries([[2, [-96.9, 284.4]], ...CORNERS, ...CHALET_CORNERS]) };
 const LINE = [[-96.9, 284.4], ...CORNERS.map(([, p]) => p)];
 const wood = (hex, k) => color(hex).multiplyScalar(k);
-const RENDER = 0xd9d1c1, STONE = 0xa9a294, DARK = wood(0x6c4636, 1.35), RED = wood(0x8c5434, 1.35), BARN = wood(0x7a5642, 1.35), JOINERY = wood(0xb8662c, 1.45), SHUTTER = wood(0xac602c, 1.5), CEMENT = 0xb2ac9e;
+const RENDER = 0xdccbb6, STONE = 0xa9a294, DARK = wood(0x6c4636, 1.35), RED = wood(0x8c5434, 1.35), BARN = wood(0x7a5642, 1.35), JOINERY = wood(0xb8662c, 1.45), SHUTTER = wood(0xac602c, 1.5), CEMENT = 0xb2ac9e;
 const render = (level = 99) => [level, "plaster", RENDER], stone = (level = 99) => [level, "stone", STONE], boards = (shade) => [99, "timber", shade];
 
 const { on, at, level, fix, bar, pipe, planks, cellarDoor, openShutter, guard } = laneFront(LINE, -1);
@@ -82,7 +82,7 @@ function northFront() {
   }
   openGlazing(on(287.1)[0], on(287.1)[1], -18.05, 0.42, 0.55, JOINERY);
   cellarDoor(288.55, 1.42, -17.55, 0.32, 0x8a5c43, 0.3);
-  pipe(284.55, -11.5);
+  pipe(284.55, -11.6, 0x8f9596, [0.83, -11.24]);
 }
 
 function middleFront() {
@@ -120,7 +120,7 @@ function middleFront() {
   fix("paint", 296.15, -19.05, 0.012, 0.18, 0.3, 0.02, 0x221f1c);
   cellarDoor(297.68, 0.98, -19.5, 0.22, 0x9a5c40, 0.26);
   fix("paint", 297.75, -18.35, 0.06, 0.5, 0.58, 0.12, 0xb7b2a4);
-  pipe(298.35, -13.35, 0xc9c6bc);
+  pipe(298.35, -13.45, 0xc9c6bc, [0.88, -13.1]);
 }
 
 function workshopFront() {
@@ -143,7 +143,7 @@ function workshopFront() {
     const [x, , w2] = at(z, 0, 1.0), base = ground(x, w2) - 0.02;
     facing(batches.plaster, [[x, base, w2], at(z, low, 0.02), at(z, level(z, 0.1) - 0.2, 0.02), [x, base - 0.2, w2]], [0, 0, z < 300 ? -1 : 1], color(CEMENT));
   }
-  pipe(303.45, -15.0, 0x9ba09f);
+  pipe(303.45, -15.0, 0x9ba09f, [0.76, -14.62]);
 }
 
 function barnFront() {
@@ -192,7 +192,7 @@ function barnFront() {
   bar("timber", [third.z - third.r, third.spring - 0.05, -0.12], [third.z + third.r, third.spring - 0.05, -0.12], 0.11, 0x8d7a66);
   const ground3 = level(third.z, 0.2) - 0.05;
   for (let k = 0; k < 5; k++) fix("timber", third.z, ground3 + 0.12 + k * 0.23, 0.06, third.r * 2 + 0.5, 0.21, 0.04, color(0x93877a).multiplyScalar(0.85 + 0.25 * noise(k * 6.1)));
-  pipe(309.6, -17.1, 0x8f9596);
+  pipe(309.6, -16.0, 0x8f9596, [0.8, -15.6]);
 }
 
 export function addVillardRow() {

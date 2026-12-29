@@ -229,7 +229,7 @@ function roofs() {
   // Rain pipes.
   for (const [s, t, y, wall, foot] of [[12.32, 15.95, 34, HOUSE_E + 0.08, APRON], [-1.02, 16.05, 33.9, -0.08, 24.9]]) pipe(point(s, t, y), point(mix(s, wall, 0.2), t, y - 0.15), point(wall, t, y - 0.75), point(wall, t, foot));
   for (const [s, foot] of [[13.15, DOORSTEP], [30.35, 26]]) pipe(point(s, 6.66, 33.98), point(s, 6.45, 33.8), point(s, BARN_S + 0.09, 33.2), point(s, BARN_S + 0.09, foot));
-  pipe(point(0.35, -7.6, 34.08), point(0.35, -7.4, 33.9), point(0.35, BAY - 0.09, 33.4), point(0.35, BAY - 0.09, 29.2));
+  pipe(point(0.35, -7.6, 34.08), point(0.35, -7.4, 33.9), point(0.35, BAY - 0.09, 33.4), point(0.35, BAY - 0.09, ground(...farmAt(0.35, BAY - 0.09)) - 0.05));
 }
 
 /** Posts, beams, ties and rafters under the canopy. */

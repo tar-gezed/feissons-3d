@@ -136,7 +136,7 @@ function barn(e, under) {
     fixtureBox(e, "timber", u, -7.8, 0.02, w + 0.4, 0.15, 0.06, 0x94796a);
   }
   // Rain pipe from the valley between the two roofs.
-  const pipe = [[2.35, -2.75, 0.75], [4.95, -3.1, 0.09], [4.95, -7.2, 0.09]].map(([u, y, d]) => e.at(u, y, d));
+  const pipe = [[2.35, -2.52, 0.8], [4.95, -3.1, 0.09], [4.95, -7.2, 0.09]].map(([u, y, d]) => e.at(u, y, d));
   for (let k = 1; k < pipe.length; k++) beam("paint", pipe[k - 1], pipe[k], 0.045, 0xa9aca4, true);
   const [x, , z] = pipe[2];
   beam("paint", pipe[2], [x, ground(x, z) - 0.05, z], 0.045, 0xa9aca4, true);

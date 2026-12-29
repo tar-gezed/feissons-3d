@@ -139,7 +139,7 @@ function house() {
   roofing([[[[x0 - 0.2, z0 - 0.3], [x1 + 0.22, z0 - 0.3], [x1 + 0.22, N], [x0 - 0.2, N]], (_x, z) => mix(40.68, 41.22, (z - z0 + 0.3) / (N - z0 + 0.3)), "tiles", 0x8f6a58]], uv, { fascia: BROWN, timber: BROWN });
   setDoor(north, x1 - BARN.e - 1.4, H + 0.02, 0.85, 1.95, BROWN);
   // Rain pipe from the corner of the gutter back to the wall.
-  const pipe = [[-1.0, 41.25, 83.35], [-1.0, 41.05, 83.35], [FRONT + 0.1, 39.7, N + 0.1], [FRONT + 0.1, ground(FRONT + 0.1, N) + 0.1, N + 0.1]];
+  const pipe = [[-1.27, 41.32, 83.37], [-1.25, 41.1, 83.36], [FRONT + 0.1, 39.7, N + 0.1], [FRONT + 0.1, ground(FRONT + 0.1, N) + 0.1, N + 0.1]];
   for (let k = 1; k < pipe.length; k++) beam("zinc", pipe[k - 1], pipe[k], 0.05, 0xc4c8c6, true);
 }
 
