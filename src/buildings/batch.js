@@ -11,7 +11,7 @@ export function releaseOnUpload(geometry) {
   if (!quality.releaseCpuCopies) return geometry;
   if (!geometry.boundingSphere) geometry.computeBoundingSphere();
   for (const attribute of [...Object.values(geometry.attributes), geometry.index]) {
-    attribute?.onUpload(dropArray);
+    (attribute?.data ?? attribute)?.onUpload(dropArray);
   }
   return geometry;
 }
@@ -215,214 +215,86 @@ export async function splitIntoTilesAsync(group, slice = null) {
   }
 }
 
-// The batches hold separate triangles with flat normals. Vertices whose position, normal, uv and
-// colour are bitwise equal (mostly the two corners each quad shares) are stored once and drawn
-// through an index: the same triangles in the same order, with about 40 % fewer vertices to store
-// and transform.
-export async function indexedGeometryAsync(g, slice = null) {
-  const posAttr = g.attributes.position.array;
-  const norAttr = g.attributes.normal.array;
-  const uvAttr = g.attributes.uv.array;
-  const colAttr = g.attributes.color.array;
-  const n = g.attributes.position.count;
-  const pv = new Uint32Array(posAttr.buffer, posAttr.byteOffset, posAttr.length);
-  const nv = new Uint32Array(norAttr.buffer, norAttr.byteOffset, norAttr.length);
-  const uv = new Uint32Array(uvAttr.buffer, uvAttr.byteOffset, uvAttr.length);
-  const cv = new Uint32Array(colAttr.buffer, colAttr.byteOffset, colAttr.length);
-  let size = 1;
-  while (size < n * 2) size <<= 1;
-  const table = new Int32Array(size).fill(-1);
-  const mask = size - 1;
-  const remap = new Uint32Array(n);
-  const first = new Uint32Array(n);
-  let unique = 0;
-  for (let v = 0; v < n; v++) {
-    if (slice && (v & 4095) === 4095) await slice();
-    const v3 = v * 3;
-    const v2 = v * 2;
-    const p0 = pv[v3];
-    const p1 = pv[v3 + 1];
-    const p2 = pv[v3 + 2];
-    const n0 = nv[v3];
-    const n1 = nv[v3 + 1];
-    const n2 = nv[v3 + 2];
-    const u0 = uv[v2];
-    const u1 = uv[v2 + 1];
-    const c0 = cv[v3];
-    const c1 = cv[v3 + 1];
-    const c2 = cv[v3 + 2];
-    let hash = 2166136261;
-    hash = Math.imul(hash ^ p0, 16777619);
-    hash = Math.imul(hash ^ p1, 16777619);
-    hash = Math.imul(hash ^ p2, 16777619);
-    hash = Math.imul(hash ^ n0, 16777619);
-    hash = Math.imul(hash ^ n1, 16777619);
-    hash = Math.imul(hash ^ n2, 16777619);
-    hash = Math.imul(hash ^ u0, 16777619);
-    hash = Math.imul(hash ^ u1, 16777619);
-    hash = Math.imul(hash ^ c0, 16777619);
-    hash = Math.imul(hash ^ c1, 16777619);
-    hash = Math.imul(hash ^ c2, 16777619);
-    for (let slot = (hash ^ (hash >>> 15)) & mask; ; slot = (slot + 1) & mask) {
-      const e = table[slot];
-      if (e < 0) {
-        table[slot] = unique;
-        first[unique] = v;
-        remap[v] = unique++;
-        break;
+// The batches hold separate triangles with flat normals. Vertices with the same position, uv and colour and, to a
+// quarter of a degree, the same normal are stored once and drawn through an index: the same triangles in the same
+// order, with a third fewer vertices to store and transform. The two triangles of a flat quad never have quite the
+// same normal once rounded: compared bit by bit, most of their common corners were kept twice.
+const SAME_NORMAL = 0.004;
+// Twins come one after the other: a small table of the latest vertices finds them and stays in the cache of the processor.
+const RECENT = 1 << 14, WAYS = 4;
+
+class Welder {
+  constructor(g) {
+    const bits = ({ array }) => new Uint32Array(array.buffer, array.byteOffset, array.length);
+    this.sources = ["position", "normal", "uv", "color"].map((name) => g.attributes[name]);
+    const [position, , uv, tone] = this.sources;
+    this.position = bits(position);
+    this.uv = bits(uv);
+    this.tone = bits(tone);
+    this.normal = this.sources[1].array;
+    this.count = position.count;
+    this.remap = new Uint32Array(this.count);
+    this.first = new Uint32Array(this.count);
+    this.table = new Int32Array(RECENT + WAYS).fill(-1);
+    this.unique = 0;
+  }
+  /** Finds the twins of the vertices `from` to `to`. */
+  weld(from, to) {
+    const { position: p, uv: t, tone: c, normal: n, remap, first, table } = this;
+    let unique = this.unique;
+    for (let v = from; v < to; v++) {
+      const a = v * 3, b = v * 2;
+      let hash = Math.imul(p[a] ^ 2166136261, 16777619);
+      hash = Math.imul(hash ^ p[a + 1], 16777619);
+      hash = Math.imul(hash ^ p[a + 2], 16777619);
+      hash = Math.imul(hash ^ t[b], 16777619);
+      hash = Math.imul(hash ^ t[b + 1], 16777619);
+      const slot = (hash ^ (hash >>> 15)) & (RECENT - 1);
+      let found = -1, free = -1;
+      for (let way = slot; way < slot + WAYS; way++) {
+        const e = table[way];
+        if (e < 0) { free = way; break; }
+        const f = first[e] * 3, h = first[e] * 2;
+        if (
+          p[f] === p[a] && p[f + 1] === p[a + 1] && p[f + 2] === p[a + 2] && t[h] === t[b] && t[h + 1] === t[b + 1] &&
+          c[f] === c[a] && c[f + 1] === c[a + 1] && c[f + 2] === c[a + 2] &&
+          Math.abs(n[f] - n[a]) < SAME_NORMAL && Math.abs(n[f + 1] - n[a + 1]) < SAME_NORMAL && Math.abs(n[f + 2] - n[a + 2]) < SAME_NORMAL
+        ) { found = e; break; }
       }
-      const w = first[e];
-      const w3 = w * 3;
-      const w2 = w * 2;
-      if (
-        pv[w3] === p0 &&
-        pv[w3 + 1] === p1 &&
-        pv[w3 + 2] === p2 &&
-        nv[w3] === n0 &&
-        nv[w3 + 1] === n1 &&
-        nv[w3 + 2] === n2 &&
-        uv[w2] === u0 &&
-        uv[w2 + 1] === u1 &&
-        cv[w3] === c0 &&
-        cv[w3 + 1] === c1 &&
-        cv[w3 + 2] === c2
-      ) {
-        remap[v] = e;
-        break;
+      if (found < 0) {
+        found = unique++;
+        first[found] = v;
+        table[free < 0 ? slot + (found % WAYS) : free] = found;
       }
+      remap[v] = found;
     }
+    this.unique = unique;
   }
-  const toP = new Float32Array(unique * 3);
-  const toN = new Float32Array(unique * 3);
-  const toU = new Float32Array(unique * 2);
-  const toC = new Float32Array(unique * 3);
-  for (let e = 0; e < unique; e++) {
-    if (slice && (e & 4095) === 4095) await slice();
-    const src3 = first[e] * 3;
-    const src2 = first[e] * 2;
-    const dst3 = e * 3;
-    const dst2 = e * 2;
-    toP[dst3] = posAttr[src3];
-    toP[dst3 + 1] = posAttr[src3 + 1];
-    toP[dst3 + 2] = posAttr[src3 + 2];
-    toN[dst3] = norAttr[src3];
-    toN[dst3 + 1] = norAttr[src3 + 1];
-    toN[dst3 + 2] = norAttr[src3 + 2];
-    toU[dst2] = uvAttr[src2];
-    toU[dst2 + 1] = uvAttr[src2 + 1];
-    toC[dst3] = colAttr[src3];
-    toC[dst3 + 1] = colAttr[src3 + 1];
-    toC[dst3 + 2] = colAttr[src3 + 2];
+  geometry() {
+    const { unique, first, remap } = this, out = new T.BufferGeometry();
+    ["position", "normal", "uv", "color"].forEach((name, k) => {
+      const { array, itemSize } = this.sources[k], kept = new Float32Array(unique * itemSize);
+      for (let e = 0, to = 0; e < unique; e++) for (let q = 0, at = first[e] * itemSize; q < itemSize; q++) kept[to++] = array[at++];
+      out.setAttribute(name, new T.BufferAttribute(kept, itemSize));
+    });
+    out.setIndex(new T.BufferAttribute(unique < 65536 ? new Uint16Array(remap) : remap, 1));
+    return out;
   }
-  const out = new T.BufferGeometry();
-  out.setAttribute("position", new T.BufferAttribute(toP, 3));
-  out.setAttribute("normal", new T.BufferAttribute(toN, 3));
-  out.setAttribute("uv", new T.BufferAttribute(toU, 2));
-  out.setAttribute("color", new T.BufferAttribute(toC, 3));
-  out.setIndex(new T.BufferAttribute(unique < 65536 ? new Uint16Array(remap) : remap, 1));
-  return out;
+}
+
+export async function indexedGeometryAsync(g, slice = null) {
+  const welder = new Welder(g), step = 32768;
+  for (let v = 0; v < welder.count; v += step) {
+    welder.weld(v, Math.min(v + step, welder.count));
+    if (slice) await slice();
+  }
+  return welder.geometry();
 }
 
 export function indexedGeometry(g) {
-  const posAttr = g.attributes.position.array;
-  const norAttr = g.attributes.normal.array;
-  const uvAttr = g.attributes.uv.array;
-  const colAttr = g.attributes.color.array;
-  const n = g.attributes.position.count;
-  const pv = new Uint32Array(posAttr.buffer, posAttr.byteOffset, posAttr.length);
-  const nv = new Uint32Array(norAttr.buffer, norAttr.byteOffset, norAttr.length);
-  const uv = new Uint32Array(uvAttr.buffer, uvAttr.byteOffset, uvAttr.length);
-  const cv = new Uint32Array(colAttr.buffer, colAttr.byteOffset, colAttr.length);
-  let size = 1;
-  while (size < n * 2) size <<= 1;
-  const table = new Int32Array(size).fill(-1);
-  const mask = size - 1;
-  const remap = new Uint32Array(n);
-  const first = new Uint32Array(n);
-  let unique = 0;
-  for (let v = 0; v < n; v++) {
-    const v3 = v * 3;
-    const v2 = v * 2;
-    const p0 = pv[v3];
-    const p1 = pv[v3 + 1];
-    const p2 = pv[v3 + 2];
-    const n0 = nv[v3];
-    const n1 = nv[v3 + 1];
-    const n2 = nv[v3 + 2];
-    const u0 = uv[v2];
-    const u1 = uv[v2 + 1];
-    const c0 = cv[v3];
-    const c1 = cv[v3 + 1];
-    const c2 = cv[v3 + 2];
-    let hash = 2166136261;
-    hash = Math.imul(hash ^ p0, 16777619);
-    hash = Math.imul(hash ^ p1, 16777619);
-    hash = Math.imul(hash ^ p2, 16777619);
-    hash = Math.imul(hash ^ n0, 16777619);
-    hash = Math.imul(hash ^ n1, 16777619);
-    hash = Math.imul(hash ^ n2, 16777619);
-    hash = Math.imul(hash ^ u0, 16777619);
-    hash = Math.imul(hash ^ u1, 16777619);
-    hash = Math.imul(hash ^ c0, 16777619);
-    hash = Math.imul(hash ^ c1, 16777619);
-    hash = Math.imul(hash ^ c2, 16777619);
-    for (let slot = (hash ^ (hash >>> 15)) & mask; ; slot = (slot + 1) & mask) {
-      const e = table[slot];
-      if (e < 0) {
-        table[slot] = unique;
-        first[unique] = v;
-        remap[v] = unique++;
-        break;
-      }
-      const w = first[e];
-      const w3 = w * 3;
-      const w2 = w * 2;
-      if (
-        pv[w3] === p0 &&
-        pv[w3 + 1] === p1 &&
-        pv[w3 + 2] === p2 &&
-        nv[w3] === n0 &&
-        nv[w3 + 1] === n1 &&
-        nv[w3 + 2] === n2 &&
-        uv[w2] === u0 &&
-        uv[w2 + 1] === u1 &&
-        cv[w3] === c0 &&
-        cv[w3 + 1] === c1 &&
-        cv[w3 + 2] === c2
-      ) {
-        remap[v] = e;
-        break;
-      }
-    }
-  }
-  const toP = new Float32Array(unique * 3);
-  const toN = new Float32Array(unique * 3);
-  const toU = new Float32Array(unique * 2);
-  const toC = new Float32Array(unique * 3);
-  for (let e = 0; e < unique; e++) {
-    const src3 = first[e] * 3;
-    const src2 = first[e] * 2;
-    const dst3 = e * 3;
-    const dst2 = e * 2;
-    toP[dst3] = posAttr[src3];
-    toP[dst3 + 1] = posAttr[src3 + 1];
-    toP[dst3 + 2] = posAttr[src3 + 2];
-    toN[dst3] = norAttr[src3];
-    toN[dst3 + 1] = norAttr[src3 + 1];
-    toN[dst3 + 2] = norAttr[src3 + 2];
-    toU[dst2] = uvAttr[src2];
-    toU[dst2 + 1] = uvAttr[src2 + 1];
-    toC[dst3] = colAttr[src3];
-    toC[dst3 + 1] = colAttr[src3 + 1];
-    toC[dst3 + 2] = colAttr[src3 + 2];
-  }
-  const out = new T.BufferGeometry();
-  out.setAttribute("position", new T.BufferAttribute(toP, 3));
-  out.setAttribute("normal", new T.BufferAttribute(toN, 3));
-  out.setAttribute("uv", new T.BufferAttribute(toU, 2));
-  out.setAttribute("color", new T.BufferAttribute(toC, 3));
-  out.setIndex(new T.BufferAttribute(unique < 65536 ? new Uint16Array(remap) : remap, 1));
-  return out;
+  const welder = new Welder(g);
+  welder.weld(0, welder.count);
+  return welder.geometry();
 }
 
 // Smallest height of a triangle, metres.
@@ -501,6 +373,41 @@ function roundNormals(g) {
       normal.setXYZ(i, x / long, y / long, z / long);
     }
   }
+}
+
+/** Normals on 16 bits. Four numbers, not three: attributes start on multiples of four bytes. */
+export function shortNormals(from) {
+  const n = new Int16Array((from.length / 3) * 4);
+  for (let a = 0, b = 0; a < from.length; a += 3, b += 4) {
+    n[b] = Math.round(from[a] * 32767);
+    n[b + 1] = Math.round(from[a + 1] * 32767);
+    n[b + 2] = Math.round(from[a + 2] * 32767);
+  }
+  return new T.BufferAttribute(n, 4, true);
+}
+
+/** Normals on 16 bits and colours in half floats for the graphics card: a quarter less to store, send and read per vertex. */
+function packed(geometry) {
+  const { normal, color } = geometry.attributes;
+  geometry.setAttribute("normal", shortNormals(normal.array));
+  let tones = color.array;
+  if (color.itemSize === 3) {
+    tones = new Float32Array(color.count * 4);
+    for (let a = 0, b = 0; a < color.array.length; a += 3, b += 4) {
+      tones[b] = color.array[a];
+      tones[b + 1] = color.array[a + 1];
+      tones[b + 2] = color.array[a + 2];
+    }
+  }
+  const half = globalThis.Float16Array ? new Uint16Array(new Float16Array(tones).buffer) : Uint16Array.from(tones, T.DataUtils.toHalfFloat);
+  if (color.itemSize === 4) geometry.setAttribute("color", new T.Float16BufferAttribute(half, 4));
+  else {
+    // Three numbers read out of four: a colour of four would turn on the transparency of three.js.
+    const buffer = new T.InterleavedBuffer(half, 4);
+    buffer.isFloat16BufferAttribute = true;
+    geometry.setAttribute("color", new T.InterleavedBufferAttribute(buffer, 3, 0));
+  }
+  return geometry;
 }
 
 export class Batch {
@@ -692,9 +599,9 @@ export class Batch {
     if (!this.n) return null;
     const n = this.n;
     const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.BufferAttribute(this.p.slice(0, 3 * n), 3));
-    g.setAttribute("uv", new T.BufferAttribute(this.u.slice(0, 2 * n), 2));
-    g.setAttribute("color", new T.BufferAttribute(this.c.slice(0, 3 * n), 3));
+    g.setAttribute("position", new T.BufferAttribute(this.p.subarray(0, 3 * n), 3));
+    g.setAttribute("uv", new T.BufferAttribute(this.u.subarray(0, 2 * n), 2));
+    g.setAttribute("color", new T.BufferAttribute(this.c.subarray(0, 3 * n), 3));
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
     if (this.soft) roundNormals(g);
@@ -707,9 +614,9 @@ export class Batch {
     if (!this.n) return null;
     const n = this.n;
     const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.BufferAttribute(this.p.slice(0, 3 * n), 3));
-    g.setAttribute("uv", new T.BufferAttribute(this.u.slice(0, 2 * n), 2));
-    g.setAttribute("color", new T.BufferAttribute(this.c.slice(0, 3 * n), 3));
+    g.setAttribute("position", new T.BufferAttribute(this.p.subarray(0, 3 * n), 3));
+    g.setAttribute("uv", new T.BufferAttribute(this.u.subarray(0, 2 * n), 2));
+    g.setAttribute("color", new T.BufferAttribute(this.c.subarray(0, 3 * n), 3));
     if (slice) await slice();
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
@@ -722,7 +629,7 @@ export class Batch {
   }
   commitGeometry(geometry, shadow = true, receiveShadow = true) {
     if (!geometry) return null;
-    const m = new T.Mesh(releaseOnUpload(geometry), this.material);
+    const m = new T.Mesh(releaseOnUpload(packed(geometry)), this.material);
     m.castShadow = shadow;
     m.receiveShadow = receiveShadow;
     this.parent.add(m);

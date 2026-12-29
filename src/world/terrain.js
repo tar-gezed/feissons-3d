@@ -2,7 +2,7 @@ import * as T from "three";
 import { clamp, mix, smooth, seedRandom, inBox } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 import { chargement } from "../ui/loading.js";
-import { releaseOnUpload, splitIntoTilesAsync } from "../buildings/batch.js";
+import { releaseOnUpload, shortNormals, splitIntoTilesAsync } from "../buildings/batch.js";
 import { physical } from "../materials/materials.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
@@ -547,7 +547,7 @@ export async function terrainMaterial({
 function geometryFromRaw(raw) {
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.BufferAttribute(raw.positions, 3));
-  g.setAttribute("normal", new T.BufferAttribute(raw.normals, 3));
+  g.setAttribute("normal", shortNormals(raw.normals));
   g.setIndex(new T.BufferAttribute(raw.indices, 1));
   return g;
 }

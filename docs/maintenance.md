@@ -260,6 +260,19 @@ Measured on the RTX 4060 Ti (24 December 2026): the trees around the camera cost
 
 To find where a frame goes, hide one family of meshes at a time and compare the GPU timer frame by frame, then do it again at a quarter of the resolution: what does not get cheaper is vertex work.
 
+### Fewer Vertices, Same Picture
+
+- **Ground** (`src/world/groundThinning.js`): the grids of the village keep their small triangles only where the ground
+  bends. Limits: 4 mm of height, 0.014 on the normal, 8 m at most per triangle. Borders and holes keep every point, so
+  neighbouring meshes still meet. `tests/unit/groundThinning.test.js` checks area, cracks and distance to the surface.
+- **Buildings** (`Welder` in `src/buildings/batch.js`): corners with the same place, uv and colour, and the same normal to
+  a quarter of a degree, are one vertex. Never compare normals bit by bit: the two halves of a flat quad differ by a rounding.
+- **On the card** (`packed()`): normals on 16 bits, colours in half floats, put in place by `commitGeometry()`. Before
+  that call the attributes are plain `Float32Array`s; after it, read them with `getX()` only.
+- The stored shade is one value per vertex: any change here needs `check_all.py --bake`.
+- Measure with `tools/perf/ab_compare.py`, whose last columns tell the change of the picture from its own noise
+  (grass moves with the wind from one frame to the next).
+
 ### Proof That the Ground Is Drawn (`src/world/groundCheck.js`)
 
 The shader of the ground is the longest of the scene and reads 14 textures out of the 16 a stage may have. **Since version
