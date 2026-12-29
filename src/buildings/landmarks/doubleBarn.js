@@ -7,7 +7,7 @@ import { getBuildingContext } from "../context.js";
 import { boardWall, sheet } from "../facades/helpers.js";
 import { houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
-import { beam, box, fixtureBox, polygonSurface } from "../primitives.js";
+import { beam, box, fixtureBox, plank, polygonSurface } from "../primitives.js";
 
 /** u across the ridge, eastwards; v along it, towards the valley. */
 const A = [0.96719, 0.25405], plan = (u, v) => [-125.52 + A[0] * u - A[1] * v, -89.89 + A[1] * u + A[0] * v];
@@ -114,8 +114,11 @@ function bay({ wall, side }) {
   polygonSurface(loft, batches.timber, color(0x8a5f4a), () => LOFT - 0.06, true);
   beam("timber", at(POST + 0.16, S - 0.25, LOFT - 1.15), at(POST + 0.16, S - 1.15, LOFT - 0.3), 0.14, 0xb07a5e);
   box("paint", ...at(POST + 0.2, 0.42, (floor(POST, 0.4) + LOFT - 0.33) / 2), 0.14, LOFT - 0.33 - floor(POST, 0.4), 0.14, yaw, 0xe8e4da);
-  // Boards kept on the loft.
-  for (let k = 0; k < 7; k++) beam("timber", at(10.2 + 0.24 * (k % 3), 1.0 + 0.2 * noise(k * 3.1), LOFT + 0.04 + 0.055 * Math.floor(k / 3)), at(10.3 + 0.24 * (k % 3), 2.5 + 0.3 * noise(k * 5.3), LOFT + 0.04 + 0.055 * Math.floor(k / 3)), 0.22, 0xb78c68, false, 0.045);
+  // Boards kept on the loft, thrown one over the other, their ends over the lane.
+  for (let k = 0; k < 26; k++) {
+    const row = Math.floor(k / 9), v = 0.5 + 0.4 * (k % 9) + 0.12 * noise(k * 3.1), y = LOFT + 0.035 + 0.05 * row, out = POST + 0.12 + 0.5 * noise(k * 5.3), swing = 0.5 * (noise(k * 7.7) - 0.5);
+    plank("timber", at(out - 2.6, v + swing, y), at(out, v, y + 0.03 * noise(k * 2.3)), 0.24, 0.032, color(0xc09a74).multiplyScalar(1.2 + 0.9 * noise(k * 1.9)));
+  }
   // Firewood: long pile behind the post, its cut ends towards the bay, the flanks of its last logs on the lane.
   const level = (e, d) => (s) => { const [x, , z] = e.at(s, 0, d); return ground(x, z) + 0.02; };
   const long = side([BACK, S - 1.35], [POST - 0.1, S - 1.35], 1), low = side([BACK, 0.75], [POST - 0.45, 0.75], -1), back = side([BACK + 0.5, 0.8], [BACK + 0.5, S - 1.4], 1);
@@ -123,9 +126,17 @@ function bay({ wall, side }) {
   logPile(low, 0.05, low.len, level(low, 0.1), (s) => 78.35 + 0.12 * noise(s * 2), 0, 1422, 0xe2d6ca, 0.3);
   logPile(back, 0, back.len, level(back, 0.1), () => 78.95, 0, 1423, 0xd6cbc0, 0.3);
   const base = floor(POST, S - 0.8);
-  for (let k = 0; base + 0.07 + k * 0.118 < 79.02; k++) {
-    const y = base + 0.07 + k * 0.118, u = POST - 0.02 + 0.07 * (noise(k * 2.7) - 0.5), n = 0.12 * (noise(k * 4.1) - 0.5), shade = color([0xd9b48c, 0xc79c74, 0xe0c3a0, 0xb98a64][(k * 7) % 4]);
-    beam("timber", at(u, S - 0.3 + n, y), at(u + 0.05 * (noise(k * 1.3) - 0.5), S - 1.36 + n, y + 0.03 * (noise(k * 6.1) - 0.5)), 0.14, shade, false, 0.105);
+  // Split logs crossed two by two hold the end of the pile, their pale faces and ends sticking out unevenly.
+  const pale = (k) => color([0xe8bd8c, 0xd8a878, 0xf0cfa4, 0xcf9a6a][Math.floor(4 * noise(k * 7.3))]).multiplyScalar(2.1);
+  for (let k = 0; base + 0.06 + k * 0.105 < 79.05; k++) {
+    const y = base + 0.06 + k * 0.105, jog = (s) => noise(k * 4.1 + s * 9.7) - 0.5;
+    if (k % 2) for (const i of [0, 1]) {
+      const u = POST - 0.03 - 0.42 * i + 0.09 * jog(i);
+      beam("timber", at(u, S - 0.3 + 0.16 * jog(i + 2), y), at(u + 0.12 * jog(i + 4), S - 1.36 + 0.16 * jog(i + 6), y + 0.03 * jog(i + 8)), 0.15, pale(k + i * 31), false, 0.1);
+    } else for (let i = 0; i < 5; i++) {
+      const v = S - 0.4 - 0.22 * i + 0.07 * jog(i), out = POST + 0.08 + 0.14 * jog(i + 5), size = 0.13 + 0.04 * jog(i + 11);
+      beam("timber", at(out - 0.7, v, y), at(out, v + 0.05 * jog(i + 13), y + 0.02 * jog(i + 17)), size, pale(k * 3 + i), false, 0.08 + 0.03 * jog(i + 19));
+    }
   }
 }
 

@@ -18,7 +18,7 @@ import { sash } from "./crossedFarm.js";
 
 const E = 3.62, S = 8.55, RIDGE = -0.2, FLOOR = 50.78, DECK = 50.8, SOFFIT = 50.45, CLOSED = 4.95;
 const tone = (hex, k) => color(hex).multiplyScalar(k);
-const BOARDS = tone(0xcaaa8e, 1.55), RED = tone(0xb46e5a, 1.45), TRIM = tone(0xc0a08c, 1.3), DOOR = tone(0xd27a44, 1.6), LINING = tone(0xa07a62, 1.5), OLD = tone(0x9c948a, 1.5);
+const BOARDS = tone(0xd2b492, 1.45), RED = tone(0xb46e5a, 1.45), TRIM = tone(0xc0a08c, 1.3), DOOR = tone(0xd27a44, 1.6), LINING = tone(0xa07a62, 1.5), OLD = tone(0x9c948a, 1.5);
 const SHEET = 0x4c565a, RIB = 0x5a656a, GUTTER = 0x59615f, STEEL = 0x5c5e5e, CEMENT = 0xb4b0a4;
 const roof = (u) => 55.5 - (u < RIDGE ? 0.41 * (RIDGE - u) : 0.44 * (u - RIDGE)), under = (u) => roof(u) - 0.13;
 const at = (u, v, y) => { const [x, z] = shelterGarageAt(u, v); return [x, y, z]; }, soil = (u, v) => ground(...shelterGarageAt(u, v));
@@ -30,7 +30,7 @@ const road = planSides((u, v) => shelterGarageAt(u, north(u) + v), { across: [-6
 /** Lying boards on their dark backing. */
 function boarded(s, a, b, low, top, shade, holes = [], cuts = []) {
   s.panel("paint", a, b, low, top, 0x2a211b, holes, cuts);
-  lying(s, a, b, low, typeof top === "function" ? (t) => top(t) - 0.02 : top, holes, shade, { high: 0.148, seed: a * 3 + low });
+  lying(s, a, b, low, typeof top === "function" ? (t) => top(t) - 0.02 : top, holes, shade, { high: 0.148, seed: a * 3 + low, batch: "freshTimber" });
 }
 const post = (s, t, low, top, w = 0.15, d = 0.03) => s.put("timber", t, (low + top) / 2, d, w, top - low, 0.06, worn(TRIM, t + low));
 
@@ -57,7 +57,7 @@ function court() {
   // Sectional doors: each section with its groove, wood grain along it.
   for (const { a, b } of doors) for (let k = 0; k < 10; k++) {
     const rise = (head - FLOOR) / 10, y = FLOOR + rise * (k + 0.5);
-    s.put("timber", (a + b) / 2, y, -0.27, b - a, rise - (k % 2 ? 0.012 : 0.006), 0.04, worn(DOOR, k + a, 0.08));
+    s.put("freshTimber", (a + b) / 2, y, -0.27, b - a, rise - (k % 2 ? 0.012 : 0.006), 0.04, worn(DOOR, k + a, 0.08));
     s.put("paint", (a + b) / 2, y + rise / 2, -0.275, b - a, 0.016, 0.03, 0x5a2814);
   }
   for (const { a, b } of doors) s.put("aged", (a + b) / 2, FLOOR - 0.05, -0.02, b - a, 0.13, 0.5, 0xb6b2a6);

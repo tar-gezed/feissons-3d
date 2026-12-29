@@ -34,7 +34,7 @@ export function addSurveyHouse(ctx = null) {
   const localBeam=(mat,a,b,r,shade,round=false,depth=r)=>beam(mat,position(...a),position(...b),r,shade,round,depth);
   const height=(u,v)=>ridge-slopeLeft*Math.max(0,crown-u)-slopeRight*Math.max(0,u-crown)+along*v;
   const wLeft=crown-4.9,wRight=crown+4.9,front=0,back=9.24;
-  const timber=color(0xc87c48).multiplyScalar(2.15),timberNorth=color(0xc08c4a).multiplyScalar(2.3),wall=color(0xfaf6ee),STEEL=0x9ba49a,steel=color(STEEL),RAFTER=color(0xd8864f).multiplyScalar(1.8);
+  const timber=color(0xc87c48).multiplyScalar(2.15),timberNorth=color(0xc08c4a).multiplyScalar(2.3),wall=color(0xfaf6ee),STEEL=0x8c8c77,steel=color(STEEL),RAFTER=color(0xd8864f).multiplyScalar(1.8);
   const ext0=4.90,ext1=10.50,extEave=12.50,extPeak=13.87,extU=9.42,wingU=8.28,wing0=5.96,wing1=9.50,ev=(ext0+ext1)*.5;
   const extensionRoof=v=>extPeak-(extPeak-extEave)*Math.abs(v-ev)/((ext1-ext0)*.5);
   const wallRoof=(u,v)=>u>=wRight&&v>=wing0&&v<=wing1?extensionRoof(v):height(u,v);

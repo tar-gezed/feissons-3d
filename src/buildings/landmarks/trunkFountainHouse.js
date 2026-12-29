@@ -17,7 +17,7 @@ import { stillWater, waterJet } from "../trough.js";
 /** Walls, eaves, ridge; height of the eaves; foot of the boards; levels of the landing and of the terrace. */
 const W = -73.9, E = -66.15, N = -65.95, S = -56.75, EAVES = { w: -74.67, e: -65.33, n: -66.55, s: -56 }, RIDGE = -70, EAVE = 76.5, PITCH = 0.577;
 const FOOT = 73.95, LANDING = 71.5, DECK = 71.5, TERRACE = { e: -62.3, n: -63.1, s: -56.2 };
-const BEIGE = 0xdcc8a4, WEST = 0xaaa392, PINK = 0xb89076, WHITE = 0xebe8e0, CREAM = 0xe8dcb8, CAST = 0xb0aa9c, TILES = 0xc88862, BACKING = 0x2a1a12, SOFFIT = 0x3a3032, ZINC = 0x9aa0a0, IRON = 0x737a66;
+const BEIGE = 0xdcc8a4, WEST = 0xaaa392, PINK = 0xb89076, WHITE = 0xebe8e0, CREAM = 0xe8dcb8, CAST = 0xb0aa9c, TILES = 0xe0946a, BACKING = 0x2a1a12, SOFFIT = 0x3a3032, ZINC = 0x9aa0a0, IRON = 0x737a66;
 const RED = color(0x90501c), OAK = color(0xa0683c).multiplyScalar(1.35), LOG = color(0xb8924e).multiplyScalar(1.05), CUT = color(0xa88050), GREY = color(0x6e5a4c).multiplyScalar(1.2);
 const sides = planSides((x, z) => [x, z], { across: [W, E], along: [N, S] });
 const side = (x) => EAVE + PITCH * (EAVES.e - RIDGE - Math.abs(x - RIDGE)), hip = (z) => EAVE + PITCH * (EAVES.s - z), roof = (x, z) => Math.min(side(x), hip(z));

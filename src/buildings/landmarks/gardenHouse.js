@@ -17,7 +17,7 @@ import { barRail, slab } from "./boardedValley.js";
 import { crib } from "./logShelters.js";
 import { DRAINS } from "../../world/roadIron.js";
 
-const CREAM = 0xddd5c5, CEMENT = 0xaaa396, LOFT = 0x7c5440, BROWN = 0x6d4330, SHUTTER = 0x8c6a50, IRON = 0x7e3b30, DARK = 0x2c251f, GREY_WOOD = [0x98938a, 0xae937b], LOG = 0xa0624a, FELT = 0x8a7a72, TILE = 0xb27f64, SHEET = 0xb8c8d0;
+const CREAM = 0xddd5c5, CEMENT = 0xaaa396, LOFT = 0x7c5440, BROWN = 0x6d4330, SHUTTER = 0x8c6a50, IRON = 0x7e3b30, DARK = 0x2c251f, GREY_WOOD = [0x98938a, 0xae937b], FELT = 0x8a7a72, TILE = 0xb27f64, SHEET = 0xb8c8d0, RED_PLANK = color(0xa05a3c).multiplyScalar(1.7);
 const { side, wall } = houseKit((x, z) => [x, z]);
 const RIDGE = -10.8, FRONT = -3.75, W = -18.2, N = 83, S = 92.3, S2 = 93.2, NOTCH = -6.6, OUT = -2.6, SILL = 40.95;
 const BARN = { w: -17.8, e: -10.9, n: 77.3, door: 39.3 }, SHED = { e: -6.1, n: 77.4, s: 79.75 };
@@ -275,7 +275,7 @@ function garage() {
     ...felt.map(([outline, plane]) => [outline, plane, "asphalt", 0x3a3230]),
   ], ([x, y, z]) => [z * 0.28, x * 0.25 + y * 0.14], { fascia: 0x5b4238, timber: 0x7a5845, skip: (p, q) => Math.abs(p[2] - q[2]) < 1 });
   felt.forEach(([outline, plane], k) => asphaltShingles(outline, plane, FELT, { seed: 114 + k }));
-  const FOOT = 32.95, planks = [99, "timber", LOG, true], stone = [FOOT, "stone", 0xb5ac9b], [o0, o1, HEAD] = [-1.45, 1.15, 34.65];
+  const FOOT = 32.95, planks = [99, "timber", RED_PLANK, true], stone = [FOOT, "stone", 0xb5ac9b], [o0, o1, HEAD] = [-1.45, 1.15, 34.65];
   const flat = (x) => height(x), cap = mix((a + b) / 2, 35.87, -n0 / apex) - 0.02, gable = (x) => mix(height(x < 0 ? w : e), cap, 1 - x / (x < 0 ? w : e)), door = kit.side([w, 0], [e, 0], 1), u = (x) => x - w;
   kit.wall([w, 0], [o0, 0], 1, gable, all(planks));
   kit.wall([o1, 0], [e, 0], 1, gable, all(planks));
@@ -295,8 +295,15 @@ function garage() {
     const y = FOOT + 0.1 + k * 0.2, sx = Math.sign(x), sv = v ? 1 : -1;
     if (y > height(x) - 0.15) break;
     const [a, b] = k % 2 ? [[x + sx * 0.2, v - sv * 0.02], [x - sx * 0.05, v - sv * 0.02]] : [[x - sx * 0.02, v + sv * 0.2], [x - sx * 0.02, v - sv * 0.05]], [p, q] = [garageAt(...a), garageAt(...b)];
-    plank("timber", [p[0], y, p[1]], [q[0], y, q[1]], 0.07, 0.17, color(LOG).multiplyScalar(0.8 + 0.1 * (k % 3)));
+    plank("timber", [p[0], y, p[1]], [q[0], y, q[1]], 0.07, 0.17, RED_PLANK.clone().multiplyScalar(0.8 + 0.1 * (k % 3)));
   }
+  // Old wooden plough and long saw hung on the planks (Wn6ca1, TYTQfj).
+  const hung = kit.side([e, 0], [e, s], 1), OAK = color(0xa89272).multiplyScalar(1.5), IRONWORK = 0x4a3c34, p = (t, y, d = 0.1) => hung.at(t, y, d);
+  for (const [a, b, size, thick] of [[[3.7, 34.52], [4.35, 34.24], 0.07, 0.09], [[4.35, 34.24], [5.12, 33.82], 0.075, 0.12], [[5.0, 33.86], [5.32, 33.98], 0.05, 0.06], [[5.32, 33.98], [5.58, 34.16], 0.045, 0.05], [[5.05, 33.92], [5.3, 34.14], 0.045, 0.055], [[5.3, 34.14], [5.5, 34.34], 0.04, 0.045]]) beam("timber", p(...a), p(...b), size, OAK, false, thick);
+  for (const [a, b, size] of [[[3.68, 34.56], [5.14, 34.42], 0.022], [[5.14, 34.42], [5.1, 33.86], 0.022], [[3.72, 34.86], [3.74, 34.5], 0.016]]) beam("paint", p(...a, 0.07), p(...b, 0.07), size, IRONWORK, true);
+  beam("paint", p(4.62, 33.82), p(5.12, 33.68), 0.03, IRONWORK, false, 0.14);
+  beam("paint", p(0.75, 33.72, 0.05), p(2.4, 33.94, 0.05), 0.008, 0x5a4a40, false, 0.13);
+  for (const [t, y] of [[0.75, 33.72], [2.4, 33.94]]) beam("timber", p(t, y - 0.06, 0.06), p(t, y + 0.2, 0.06), 0.035, OAK, true);
   // Rubble ledge along the drive.
   rubbleWall([garageAt(e + 0.3, -0.15), garageAt(e + 0.3, s)], { width: 0.6, topAt: () => FOOT + 0.02, height: 1, shade: 0xb5ac9b, cap: 0xa39a8b, seed: 114 });
 }

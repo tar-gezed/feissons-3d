@@ -106,6 +106,8 @@ function fences() {
     if (k > 1) for (const h of [0.25, 0.6, 0.94]) beam("paint", up(posts[k - 1], h, k - 1), up(p, h, k), 0.006, wire);
   });
   for (const h of [0.1, 0.55, 1.0]) beam("paint", up(posts[0], h, 0), up(posts[1], h, 1), 0.035, rust);
+  // Tall weeds gone to straw on the bank between the pickets and the lane of 97 (oIJib9).
+  dryGrass(batches.timber, 2600, (random) => { const x = -40.2 + 5.4 * random(), z = -62.5 + 8 * random(); return Math.hypot(x + 35.2, z + 60.8) < 0.9 || noise(Math.floor(x * 1.7) + 31 * Math.floor(z * 1.7)) > 0.62 || x > -35.1 - 0.05 * (z + 54) ? null : [x, ground(x, z) - 0.02, z]; }, 982, 0.55);
   dryGrass(batches.timber, 1500, (random) => { const t = random(), x = -52 - 10 * t, z = -53.52 - 0.45 * random(); return [x, ground(x, z - 0.2) - 0.02, z]; }, 981, 0.62);
   // Old pickets, grey and uneven, from the block wall eastwards.
   const pale = segment([-40.33, -54.95], [-35.9, -54.9], -1), n = 23, grey = [0xb0a48c, 0x9c917c, 0xbdb097, 0xa79a80];
