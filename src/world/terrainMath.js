@@ -59,6 +59,7 @@ import { laneShedEdits } from "./laneShed.js";
 import { longShedEdits } from "./longShed.js";
 import { shelterGarageEdits } from "./shelterGarage.js";
 import { cossaireEdits, cossairePatches } from "./cossaireGarage.js";
+import { heartHouseEdits, heartHousePatches } from "./heartBalconyHouse.js";
 import { washHouseEdits } from "./washHouse.js";
 import { yellowLaneEdits, yellowLanePatches } from "./yellowLaneHouse.js";
 import { verandaHouseEdits, verandaHouseFloors, verandaHousePatches } from "./verandaHouse.js";
@@ -409,7 +410,7 @@ export const terrainEdits = [
   ...verandaHouseEdits,
   ...yellowLaneEdits,
   ...shelterGarageEdits,
-  ...cossaireEdits, ...washHouseEdits,
+  ...cossaireEdits, ...washHouseEdits, ...heartHouseEdits,
   ...blockGarageEdits,
   ...fourBasinsEdits,
   ...laneShedEdits,
@@ -549,6 +550,7 @@ export const finePatches = [
   ...yellowLanePatches,
   ...blockGaragePatches,
   ...cossairePatches,
+  ...heartHousePatches,
   ...fourBasinsPatches,
   ...oakGaragePatches,
   ["roadsideCarPark", [-58, 28, -26, 42.5], 0.2],

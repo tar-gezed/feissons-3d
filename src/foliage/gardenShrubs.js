@@ -9,6 +9,8 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Spreading junipers and cotoneaster on the bank beside the log steps of 147 (Qy_pkqWA, eoeyeBpZ).
+  [-151.98, -89.87, 1.1, 1.2, EVERGREEN], [-153.26, -90.86, 1.3, 1.2, BOXY], [-154.84, -91.52, 1.2, 0.95, EVERGREEN], [-156.29, -92.25, 0.9, 0.7, BOXY], [-152.21, -87.96, 0.75, 0.85, EVERGREEN], [-153.23, -88.77, 0.9, 0.75, AUTUMN], [-154.56, -89.57, 0.8, 0.6, EVERGREEN],
   // Raspberry canes along the car port of 6 (V49zEd, PrlOW2).
   [30.1, 110.4, 0.5, 0.95, BOXY], [29.3, 111.6, 0.45, 1.0, GOLD], [28.6, 112.8, 0.45, 0.9, BOXY],
   // Border above the yard of garage 58: photinia, yew and low conifers (LazO7PyS, KVqp8KBO); nettles of the bank under its front.
@@ -156,6 +158,8 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-119, 226.9, 6, 0.55, 1.25, 7], // fruit tree before the barn of 160, yellow and airy (duNlDw)
+  [-153.8, -91.2, -1], [-154.8, -91.8, -1], [-156.2, -91.2, -1], // lawn west of 147 (VGW7u47o)
   [-51.8, 33.8, -1], // birch at the foot of the stair of 7, on no panorama
   [-69.8, -36.8, -1], [-66.2, -37.2, -1], // before the shed 59, whose garden is open
   // Only meadow stands along the east wall of garage 141.
@@ -286,7 +290,7 @@ export const GARDEN_TREES = [
   [56.0, -82.0, 9.4, 5.5, 0.5, 0.8, 3], // ash with several stems north of house 54 (photographs 105 and 122 of Christmas 2026)
   [-145.2, 228.2, 4.4, 2.8, 0.45, 0.95, 10], [-143.4, 227.2, 3.9, 2.6, 0.5, 0.9, 10], [-135.1, 243.7, 8.4, 4.4, 0.82, 1.6, 0], [-132.8, 245.3, 7.6, 4.2, 0.86, 1.5, 0], [-137.2, 246.6, 9, 4.4, 0.8, 1.6, 0], [-131.2, 243.2, 4.4, 3.4, 0.84, 1.6, 0], [-134.3, 247.4, 10.5, 5.2, 0.55, 1, 10], // great thujas grown together below barn 117, an ash above them (L4sGqdo5)
   [167.4, 231.6, 13.5, 6.4, 0.5, 1, 2], [171.8, 259.6, 6.4, 3.4, 0.5, 0.9, 3], [174.2, 262.4, 5.4, 2.8, 0.45, 0.85, 3], // larch beside the great pine of the bend
-  [-163.8, -68.5, 11, 4.4, 0.05, 1.1, 0], [-152.2, -71.1, 9, 6.8, 0.35, 0.95, 9], // blue spruce before the deck chalet, golden cherry of its drive (0NAm4D, CdxSmu)
+  [-163.8, -68.5, 11, 4.4, 0.05, 1.1, 0], [-152.2, -71.1, 9, 6.8, 0.74, 1.2, 10], // blue spruce before the deck chalet, golden cherry of its drive (0NAm4D, CdxSmu)
   [-48.3, -99.5, 8.3, 4.6, 0.4, 0.75, 2], [-41.5, -100.4, 6.9, 5.0, 0.55, 0.7, 0], [68.7, -68.3, 7.7, 3.7, 0.55, 0.5, 7], [64.6, -66.2, 6.6, 3.2, 0.6, 0.5, 7], // pines between house 54 and the larch chalet (December 2026)
   // Red gate: spruce of the bed on the road, blue spruce and a slimmer one by the drive, bare shrub at the rail fence.
   [-193.92, -99.3, 5.4, 3.5, 0.5, 0.42, 0], [-202.2, -90.4, 6.4, 3.3, 0.1, 0.6, 0], [-206.8, -91.9, 5.0, 1.9, 0.25, 0.42, 0], [-198.4, -90.6, 2.3, 1.7, 0.6, 0.55, 3],
