@@ -810,9 +810,14 @@ diffuseColor.rgb=mix(diffuseColor.rgb,pGrain,pTile*.85)*(1.+.4*pBroad);`,
 };
 function surfaceDetail(kind) {
   if (!quality.groundLayers) {
+/** Without the wall layers: the picture and the tint of the wood are both too orange, larch turned to the colour of a fruit. */
+const plainWood = `diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.05,1.,.93),.5);
+${bleached}
+${darkWood}`;
     if (kind === "plaster") return plainRender;
     const sheet = kind === "zinc" || kind === "slate";
     return { key: sheet ? "plain sheet" : "plain surface", lightsEnd: plainUnderside + (sheet ? skySheen(1, true) : "") };
+    if (kind === "timber") return { key: "plain wood", fragment: plainWood, lightsEnd: plainUnderside };
   }
   return {
     key: `surface detail ${kind}`,
