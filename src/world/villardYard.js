@@ -40,6 +40,8 @@ export const STEPS = kerbs.map((near, i) => {
   const next = kerbs[i + 1] ?? [near[0] + up[0] * 0.4, near[1] + up[1] * 0.4], w = wide[i] ?? 1.08;
   return { near, far: [near[0] - up[1] * w, near[1] + up[0] * w], up, wide: w, deep: Math.hypot(next[0] - near[0], next[1] - near[1]), level: 8.05 + (i + 1) * 0.17 };
 });
+/** Apron of white concrete behind the last kerb, down to the asphalt of the road (photograph 1 of Christmas 2026): from its meadow end round to the bank. */
+export const APRON = [[17.5, 12.03], [17.49, 12.4], [17.46, 12.75], [17.37, 12.77], [17.24, 12.63], [17.08, 12.53], [16.9, 12.39], [16.73, 12.32], [16.5, 12.18], [16.27, 12.07], [16.13, 11.97], [16.12, 11.87], [16.2, 11.8], [16.42, 11.88]];
 const middle = ({ near, far, up, deep, level }, by = 0) => [(near[0] + far[0]) / 2 + (up[0] * deep) / 2, (near[1] + far[1]) / 2 + (up[1] * deep) / 2, level + by];
 
 const line = (points, by = 0) => points.map(([u, v, h], i) => {
@@ -109,7 +111,7 @@ export const villardYardEdits = [
   // Steps, the ground a hand under their pavers; then the landing and the slabs, level up to the wall of the parking.
   { width: 1.06, feather: 0.45, points: STEPS.slice(2, 17).map((step) => { const [u, v, h] = middle(step, -0.12); return [...homeAt(u, v), h]; }) },
   ...STEPS.slice(0, 3).map(({ near, far, up, deep, level }) => ({ area: [near, far, [far[0] + up[0] * deep, far[1] + up[1] * deep], [near[0] + up[0] * deep, near[1] + up[1] * deep]].map((p) => homeAt(...p)), level: () => level - 0.13, feather: 0.1 })),
-  { area: [STEPS[17].near, STEPS[17].far, [16.45, 12.5], [17.55, 12.62]].map((p) => homeAt(...p)), level: () => STEPS[17].level - 0.03, feather: 0.14 },
+  { area: [STEPS[17].near, STEPS[17].far, [16.1, 11.95], [17.42, 12.85]].map((p) => homeAt(...p)), level: () => STEPS[17].level - 0.03, feather: 0.14 },
   { area: LANDING.outline.map(([u, v]) => homeAt(u, v)), level: () => LANDING.level - 0.12, feather: 0.16 },
   { area: [[6.2, 1.84], [11.4, 1.84], [11.4, 6.18], [9.1, 6.18], [9.1, 6.4], [6.2, 6.4]].map((p) => homeAt(...p)), level: () => PATIO.level - 0.08, feather: 0.12 },
 ];

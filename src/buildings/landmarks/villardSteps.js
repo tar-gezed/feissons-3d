@@ -3,7 +3,7 @@
 import * as T from "three";
 import { color, mix, noise } from "../../core/utils.js";
 import { quality } from "../../core/quality.js";
-import { BANK_TIERS, bankAt, homeAt, LANDING, PATIO, STEPS } from "../../world/villardYard.js";
+import { APRON, BANK_TIERS, bankAt, homeAt, LANDING, PATIO, STEPS } from "../../world/villardYard.js";
 import { getBuildingContext } from "../context.js";
 import { flowerBed } from "../flowerBeds.js";
 import { castStep, facing, setts } from "../paving.js";
@@ -28,12 +28,33 @@ function landing() {
   }
 }
 
+/** Rough white concrete between the last kerb and the road, its worn edge run out by hand over the asphalt. */
+function apron(h) {
+  const { batches } = getBuildingContext(), tone = color(0xb2b3ae), edge = [];
+  for (let i = 0; i < APRON.length - 1; i++) {
+    const [a, b] = [APRON[i], APRON[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 0.07)), side = [(a[1] - b[1]) / l, (b[0] - a[0]) / l];
+    for (let k = 0; k < n; k++) { const t = k / n, w = i || k ? 0.035 * (noise(i * 7.3 + k * 1.9) - 0.5) : 0; edge.push([mix(a[0], b[0], t) + side[0] * w, mix(a[1], b[1], t) + side[1] * w]); }
+  }
+  edge.push(APRON.at(-1));
+  polygonSurface(edge.map((p) => homeAt(...p)), batches.roughcast, tone, () => h - 0.004);
+  // Its rim, thinned out down to the asphalt; `out` is a hand's breadth away from the slab.
+  const rim = edge.map((p, i) => {
+    const a = edge[Math.max(0, i - 1)], b = edge[Math.min(edge.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = 0.05 + 0.03 * noise(i * 3.7);
+    return [p[0] - ((b[1] - a[1]) / l) * -w, p[1] + ((b[0] - a[0]) / l) * -w];
+  });
+  for (let i = 1; i < edge.length; i++) {
+    const [a, b, c, d] = [edge[i - 1], edge[i], rim[i], rim[i - 1]].map((p) => homeAt(...p));
+    facing(batches.roughcast, [[d[0], h - 0.06, d[1]], [c[0], h - 0.06, c[1]], [b[0], h - 0.004, b[1]], [a[0], h - 0.004, a[1]]], [0, 1, 0], tone, [d, c, b, a].map((p) => p.map((x) => x * 0.38)));
+  }
+}
+
 /** A cast kerb, small pavers behind it up to the next one. */
 function steps() {
   const { batches } = getBuildingContext();
   STEPS.forEach(({ near, far, up, deep, level: h }, k) => {
     const back = toWorld(...up), a = homeAt(...near), b = homeAt(...far), cross = [(b[0] - a[0]), (b[1] - a[1])], wide = Math.hypot(...cross), at = (p, d) => [p[0] + back[0] * d, p[1] + back[1] * d];
     castStep(a, b, h, back, { seed: k + 5, foot: 0.21 });
+    if (k === STEPS.length - 1) return apron(h);
     const next = STEPS[k + 1], ends = next ? [homeAt(...next.far), homeAt(...next.near)] : [at(b, deep), at(a, deep)], c = ends[1], tread = [at(a, 0.08), at(b, 0.08), next ? [ends[0][0] + (b[0] - ends[0][0]) * 0.02, ends[0][1] + (b[1] - ends[0][1]) * 0.02] : ends[0], c];
     setts(tread, h - 0.004, { from: at(a, 0.083), along: cross.map((x) => x / wide), tones: PAVERS, seed: k * 3 + 11, shift: 0 });
     // Sides of the tread, down into the grass and into the bank.
@@ -153,9 +174,9 @@ function lavenders() {
 /** Holly beside the landing, laden with berries: bunches among its outer leaves (the bush itself is in foliage/gardenShrubs.js). */
 function hollyBerries() {
   const [x, z] = homeAt(18.1, 3.75), base = level(18.1, 3.75);
-  for (let k = 0; k < 95; k++) {
-    const y = 0.2 + 0.68 * noise(k * 1.31), a = k * 2.4 + noise(k * 5.1), r = 0.74 * (1 - 0.8 * y * y) * (0.75 + 0.25 * noise(k * 7.3));
-    for (let i = 0; i < 4; i++) object(PEBBLE, "paint", x + Math.cos(a) * r + 0.045 * (noise(k + i * 3.1) - 0.5), base + y * 2.6 + 0.04 * (noise(k * 2 + i * 1.7) - 0.5), z + Math.sin(a) * r + 0.045 * (noise(k * 3 + i * 2.3) - 0.5), 0.0085, 0.0085, 0.0085, 0, i % 3 ? 0xc02a14 : 0xd8461c);
+  for (let k = 0; k < 130; k++) {
+    const y = 0.2 + 0.68 * noise(k * 1.31), a = k * 2.4 + noise(k * 5.1), r = 0.8 * (1 - 0.8 * y * y) * (0.75 + 0.25 * noise(k * 7.3));
+    for (let i = 0; i < 4; i++) object(PEBBLE, "paint", x + Math.cos(a) * r + 0.045 * (noise(k + i * 3.1) - 0.5), base + y * 3.85 + 0.04 * (noise(k * 2 + i * 1.7) - 0.5), z + Math.sin(a) * r + 0.045 * (noise(k * 3 + i * 2.3) - 0.5), 0.0085, 0.0085, 0.0085, 0, i % 3 ? 0xc02a14 : 0xd8461c);
   }
 }
 

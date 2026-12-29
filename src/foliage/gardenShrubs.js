@@ -66,7 +66,7 @@ export const SHRUBS = [
   // Village hall: tall bush at the end of the wing wall (8mpWlK).
   [97.3, 199.3, 1.35, 2.9, GOLD], [277.4, 49.0, 1.2, 2.9, EVERGREEN], [276.3, 49.4, 0.8, 1.7, BOXY],
   // Maison du Villard: holly and bushes of the meadow, bank under the hedge. The lavenders of its bank are in landmarks/villardSteps.js.
-  [-45.37, 194.83, 0.98, 2.7, EVERGREEN], [-45.16, 191.7, 0.95, 1.4, EVERGREEN],
+  [-45.37, 194.83, 0.98, 4, EVERGREEN], [-45.16, 191.7, 0.95, 1.4, EVERGREEN],
   [-62.89, 206.08, 0.75, 1.3, EVERGREEN], [-75.5, 193.21, 0.55, 0.7, BOXY], [-76.08, 193.97, 0.6, 0.7, EVERGREEN], [-74.24, 192.89, 0.5, 0.6, BOXY], [-76.86, 193.55, 0.5, 0.6, BOXY], [-71.86, 192.57, 0.45, 0.5, BOXY],
   [-70.88, 192.35, 0.4, 0.5, BOXY], [-72.95, 192.71, 0.4, 0.5, BOXY], [-69.58, 192.22, 0.35, 0.4, BOXY], [-68.66, 192.26, 0.4, 0.45, EVERGREEN], [-70.14, 193.08, 0.25, 0.25, BOXY], [-73.53, 193.44, 0.28, 0.28, BOXY],
   [-69.05, 192.92, 0.22, 0.22, BOXY],
