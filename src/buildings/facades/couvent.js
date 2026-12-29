@@ -2,11 +2,10 @@ import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { PORCH_FLOOR } from "../../world/saletteRow.js";
 import {
-  beam, box, facadePanel, fixtureBox, object, openGlazing, segment, setDoor, signedArea, sphereGeometry, windowFrame,
+  beam, box, facadePanel, fixtureBox, object, openGlazing, segment, setDoor, signedArea, sphereGeometry,
 } from "../primitives.js";
 import { addGardenCorner } from "../landmarks/gardenCorner.js";
-import { boardWall, createFacadeHelpers, glazedShutters } from "./helpers.js";
-import { addBalconyHouse } from "../landmarks/balconyHouse.js";
+import { createFacadeHelpers, glazedShutters } from "./helpers.js";
 import { addCartPorch } from "../landmarks/cartPorch.js";
 import { addDoubleHouse } from "../landmarks/doubleHouse.js";
 import { addRoadShed } from "../landmarks/roadShed.js";
@@ -16,7 +15,7 @@ import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 import { addLouvredHouse } from "../landmarks/louvredHouse.js";
 import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
 
-const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 59, 78, 92, 144, 146, 147, 150, 154, 172, 173, 174]);
+const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 59, 78, 144, 146, 147, 150, 154, 173, 174]);
 
 export function buildCouventFacade(model, _site, _ctx) {
   const number = model.number;
@@ -84,53 +83,6 @@ export function buildCouventFacade(model, _site, _ctx) {
     for(const z of [base,top])beam("timber",e.at(left,z,.122),e.at(right,z,.122),.109,timber);
     beam("timber",e.at(left,base,.136),e.at(right,top,.136),.112,0x8e7256);
     beam("timber",e.at(right,base,.151),e.at(left,top,.151),.102,0x816852);
-    break;
-  }
-  case 172: {
-    const { ring, edges } = _site;
-    const { sheet } = _h;
-    addBalconyHouse();
-    {
-      // mC3C30 / 9FEW7C (2024): weathered double plank barn door with iron straps under a segmental
-      // arch in the grey render of the west wall (columns projected: right jamb at u = 9.7 m).
-      const W=segment([94.0,-34.7],[101.0,-47.9],Math.sign(signedArea(ring))),u=10.75;
-      const [x,,z]=W.at(u,0,.3),b=ground(x,z)+.04,dw=1.95,dh=2.35;
-      fixtureBox(W,"timber",u,b+dh/2,.04,dw,dh,.08,0x9298a0);
-      // 172:0, 172:1 (Oct. 2024): blue-grey planks, silvered and streaked; battens on the left leaf, strap hinges.
-      boardWall(W,u-dw/2,u+dw/2,()=>b,()=>b+dh,0x7a8ca6,{width:.21,depth:.09,seed:5,spread:.42,back:0x24262a});
-      fixtureBox(W,"timber",u-.02,b+dh/2,.125,.16,dh,.03,0x8596ae);
-      const left=W.at(1,0)[2]<W.at(0,0)[2]?1:-1;
-      for(const [h,t] of [[.75,.17],[1.62,.12]])fixtureBox(W,"timber",u+left*.52,b+h,.135,.92,t,.04,h<1?0xa2a797:0x8d8f90);
-      for(const h of [.3,1.2,2.05])fixtureBox(W,"iron",u+left*.66,b+h,.125,.6,.045,.02,0x3d2c24);
-      for(const h of [.3,2.0])fixtureBox(W,"iron",u-left*.66,b+h,.125,.6,.045,.02,0x4a4d52);
-      for(let k=0;k<12;k++){
-        const t0=Math.PI*(.12+.76*k/12),t1=Math.PI*(.12+.76*(k+1)/12);
-        beam("plaster",W.at(u+Math.cos(t0)*1.12,b+dh-.32+Math.sin(t0)*.42,.04),W.at(u+Math.cos(t1)*1.12,b+dh-.32+Math.sin(t1)*.42,.04),.07,0x8f8c84);
-      }
-      fixtureBox(W,"stone",u,b-.02,.25,dw+.3,.08,.5,0xa8a59c);
-    }
-    const gable=segment(edges[0].a,edges[1].b,Math.sign(signedArea(ring)));
-    const wingStart=gable.len*.58,wingEnd=gable.len*.98;
-    const faceY=74.82,frontY=73.14,d=3.57,gray=0x89867b;
-    const roofBox=[gable.at(wingStart-.28,faceY,-.065),gable.at(wingEnd+.28,faceY,-.065),
-      gable.at(wingEnd+.28,frontY,d+.22),gable.at(wingStart-.28,frontY,d+.22)];
-    sheet("slate",...roofBox,0x8d8071,"double");
-    const upper=[gable.at(wingStart,0,0),gable.at(wingEnd,0,0),gable.at(wingEnd,0,d),gable.at(wingStart,0,d)];
-    for(const [a,b,y,Y] of [[0,3,faceY,frontY],[3,2,frontY,frontY],[2,1,frontY,faceY]]){
-      const q=upper[a],r=upper[b],e=segment([q[0],q[2]],[r[0],r[2]],1);
-      const lowA=ground(q[0],q[2])-.13,lowB=ground(r[0],r[2])-.13;
-      facadePanel(e,"stone",0,e.len,lowA,lowB,lowA+.34,lowB+.34,color(0x9e9987));
-      facadePanel(e,"timber",0,e.len,lowA+.34,lowB+.34,y,Y,color(gray));
-      for(let i=1;i<5;i++)if(a===3)facadePanel(e,"timber",.08,e.len-.06,lowA+.35+i*.18,lowB+.35+i*.18,
-        lowA+.49+i*.18,lowB+.49+i*.18,color(0x99978a),.029,true);
-      beam("timber",e.at(0,y-.055,.124),e.at(e.len,Y-.055,.124),.119,0x7f796a);
-    }
-    const lean=[gable.len*.16,gable.len*.54];
-    const pileGround=gable.at(lean[0],0,.92);
-    const footing=ground(pileGround[0],pileGround[2]);
-    sheet("zinc",gable.at(lean[0],footing+1.51,.025),gable.at(lean[1],footing+1.51,.025),
-      gable.at(lean[1],footing+1.18,1.54),gable.at(lean[0],footing+1.18,1.54),0x706c62,"double");
-    for(const u of lean)beam("timber",gable.at(u,footing-.16,1.45),gable.at(u,footing+1.19,1.45),.097,0x7b7364);
     break;
   }
   case 174:
@@ -249,32 +201,6 @@ export function buildCouventFacade(model, _site, _ctx) {
   case 173:
     addRoadShed(_site.edges);
     break;
-  case 92: {
-    const { edges } = _site;
-    const { door, chimney } = _h;
-    // 9FEW7Cri / umPUcEmp (2024): a low door of horizontal planks near the south corner, a tall sliding barn
-    // door on its rail further up the lane, a barred window on the south wall, a block chimney.
-    const road=edges[0],south=edges[1];
-    {
-      const c=3.55,w=2.3,[gx,,gz]=road.at(c,0,.3),b=ground(gx,gz)+.05,h=2.75;
-      for(let k=0;k<14;k++)fixtureBox(road,"timber",c-w/2+w*(k+.5)/14,b+h/2,.07,w/14-.01,h,.05,[0x5b4031,0x3d2e28,0x6d4c38,0x352a26][(k*5)%4]);
-      fixtureBox(road,"iron",c+1.3,b+h+.1,.09,w+2.7,.05,.05,0x8d7f72);
-      for(const s of [-.8,.8])fixtureBox(road,"iron",c+s,b+h-.12,.11,.05,.55,.03,0x54483f);
-      const s=3.2;
-      windowFrame(south,s,71.72,.98,.95,color(0x6f4a33),false);
-      for(let k=0;k<4;k++)fixtureBox(south,"iron",s+(k-1.5)*.22,71.72,.1,.022,.95,.022,0x3b3a38);
-      fixtureBox(south,"plaster",s,72.28,.02,1.5,.17,.05,0xa7a9a6);
-      chimney(89,-44.7,73.95,0x9a9a94);
-    }
-    const u=7.45;
-    const [x,,z]=road.at(u,0,.30),base=ground(x,z)+.02;
-    door(road,u/road.len,base,.98,2.02,0x74523c);
-    for(let k=1;k<14;k++)fixtureBox(road,"timber",u,base+k*.145,.135,.96,.012,.012,0x35271f);
-    fixtureBox(road,"plaster",u-.2,base+2.24,.02,1.9,.2,.05,0xa7a9a6);
-    for(const side of [-1,1])fixtureBox(road,"timber",u+side*.5,base+1.01,.055,.07,2.10,.14,0x61584c);
-    fixtureBox(road,"timber",u,base+2.07,.055,1.12,.09,.17,0x62564a);
-    break;
-  }
   case 46: {
     addStoneGable46(-Math.sign(signedArea(_site.ring)),_ctx);
     addStoneHouseGarden();

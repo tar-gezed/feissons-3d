@@ -8,7 +8,6 @@ import { boardedHouseWalls } from "../landmarks/boardedHouse.js";
 import { terraceHouseWalls } from "../landmarks/terraceHouse.js";
 import { villardRowWalls } from "../landmarks/villardRow.js";
 import { roadBarnWalls } from "../landmarks/roadBarn.js";
-import { balconyHouseWalls } from "../landmarks/balconyHouse.js";
 import { porchHouseWalls } from "../landmarks/porchHouse.js";
 import { doubleHouseWalls } from "../landmarks/doubleHouse.js";
 import { roadShedWalls } from "../landmarks/roadShed.js";
@@ -28,7 +27,6 @@ export const streetFacades = {
     wall:0xb0a594,stone:0xada290,wood:0x8e7f70,
     split:(e,i)=>i>=5&&i<=8?77.78:i>=9&&i<=12?99.0:i<=4?78.68:i===15?73.4:77.06,masonry:()=>true,plainRoof:true},
   BATIMENT0000000216583892:{number:6, stretches:porchHouseWalls, wall:0xbcb1a8, stone:0xb6ad9f, wood:0x978b80, plainRoof:true},
-  BATIMENT0000000216586912:{number:92, wall:0x989b91, stone:0x9da1a2, roof:0x88948d, fascia:0xc3c8bd, block:true, roofType:"rustedZinc", plainRoof:true},
   BATIMENT0000000216586909:{number:95, wall:0xdbd0bc, stone:0xb5a89a, wood:0x7d6552, roof:0x9da7a5, split:72.05, plainRoof:true},
   BATIMENT0000000216586907:{number:78, stretches:doubleHouseWalls, wall:0x8f8d84, stone:0x99948a, wood:0x5a3d30, roof:0x9ba09a, split:72.2, plainRoof:true},
   BATIMENT0000000216586910:{number:173, stretches:roadShedWalls, wall:0xb4ab98, wood:0x7a6c5e, roof:0x9da6a5, roofType:"zinc", split:e=>e.normal[0]<-.50?66.87:66.05, plainRoof:true},
@@ -54,8 +52,6 @@ export const streetFacades = {
   BATIMENT0000000216583936:{number:141,wall:0xcfccc4,stone:0xc6c3ba,block:()=>true,masonry:()=>false,plainRoof:true},
   BATIMENT0000000216586908:{number:150,wall:0xa7a69f,stone:0xa79d88,wood:0x6f6053,
     split:69.93,masonry:()=>false,roofType:"zinc",roof:0x8c9493,plainRoof:true},
-  BATIMENT0000000216586904:{number:172,stretches:balconyHouseWalls,wall:0x948b7d,stone:0xa7a087,wood:0x8b8375,
-    split:(e,i)=>i<2?74.29:i===2?73.83:80.0,masonry:()=>false,roofType:"zinc",roof:0x909393,plainRoof:true},
   // lALM4H / jFlrzw (2024): the road wall is grey lime render worn to "pierre vue" over rubble.
   BATIMENT0000000216586911:{number:174,wall:0xf4f2ec,stone:0xbdb5a4,wood:0x6e4a36,plainFoot:true,
     split:(e,i)=>i===4||i===5?68.45:69.42,masonry:()=>false,roofType:"zinc",roof:0x9fa4a5,plainRoof:true},

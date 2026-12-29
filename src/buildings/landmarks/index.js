@@ -123,6 +123,8 @@ export { addPinkHouse } from "./pinkHouse.js";
 export { addDeckChalet } from "./deckChalet.js";
 export { addCinderBarn } from "./cinderBarn.js";
 export { addWorkshop } from "./workshop.js";
+export { addLaneCinderGarage } from "./laneCinderGarage.js";
+export { addLaneFarmhouse } from "./laneFarmhouse.js";
 export { addLowBarn } from "./lowBarn.js";
 export { addOakGarageChalet } from "./oakGarageChalet.js";
 export { addVerandaHouse } from "./verandaHouse.js";
