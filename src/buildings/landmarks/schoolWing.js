@@ -9,7 +9,7 @@ import { flag } from "./townHallSigns.js";
 import { beam, box, facadePanel, fixtureBox, polygonSurface, roofSurface, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 
-const DECK = 55.5, LARCH = 0xd48e60, WEATHERED = 0x9c9385, GALVANISED = 0xb4babb, CONCRETE = 0xcac7bd;
+const DECK = 55.5, LARCH = color(0xd08636).multiplyScalar(2.2), WEATHERED = 0x9c9385, GALVANISED = 0xb4babb, CONCRETE = 0xcac7bd;
 /** Valley edge of the terrace, from the school to the east corner. */
 const EDGE = [[-34.15, 23.8], [-10.1, 18.35]];
 /** Along that edge: the four round posts of the porch, the open part under the deck, the lattice of the cellar. */
@@ -86,7 +86,7 @@ function terrace(hall, foot, front) {
   fixtureBox(e, "aged", (OPEN_END + LATTICE_END) / 2, sill - 0.02, -0.2, LATTICE_END - OPEN_END, 0.13, 0.58, 0xd9d6cb);
   // Dark cellar behind the slats.
   const cellar = segment(flat(e.at(OPEN_END, 0, -0.5)), flat(e.at(LATTICE_END, 0, -0.5)), -1);
-  facadePanel(cellar, "timber", 0, cellar.len, sill, sill, DECK - 0.05, DECK - 0.05, color(0x3d271c));
+  facadePanel(cellar, "timber", 0, cellar.len, sill, sill, DECK - 0.05, DECK - 0.05, color(0xb87a3c).multiplyScalar(2.2));
   const floor = sill + 0.05, head = DECK - 0.29, h = head - floor;
   for (let i = 0; i <= 3; i++) {
     const u = mix(OPEN_END + 0.12, LATTICE_END - 0.1, i / 3);
@@ -173,7 +173,7 @@ export function addSchoolWing(roof, hall) {
       wallQuad(e, "paint", [[a, low, d(k)], [b, low, d(k + 1)], [b, high, d(k + 1)], [a, high, d(k)]], [(a + b) / 2, (low + high) / 2, 5], tone);
     }
   };
-  const boards = color(0xc27a52);
+  const boards = color(0xc87c34).multiplyScalar(2.4);
   const entry = segment(corner(0.13, -setback), corner(4.0, -setback), 1), flankWest = segment(corner(4.0, -setback), corner(4.0, 0), 1);
   strips(entry, "timber", 0, entry.len, skirt, boards, 0, true);
   strips(street, "timber", 4.0, bay, 58.2, boards);
@@ -194,7 +194,7 @@ export function addSchoolWing(roof, hall) {
   fixtureBox(entry, "iron", 2.1, 58.1, 0.1, 0.22, 0.1, 0.12, 0x2f3130);
   // Walls of the open bay.
   const reveal = segment(corner(bay, 0), corner(bay, -recess), 1), rear = segment(corner(bay, -recess), party(recess / depth), 1);
-  strips(rear, "timber", 0, rear.len, base, color(0x5a3524));
+  strips(rear, "timber", 0, rear.len, base, color(0xbc7838).multiplyScalar(2));
   const L = street.len, back = street;
   {
     // Horizontal boards with round black portholes, the book cupboard, the green defibrillator box, two bicycles.
@@ -202,7 +202,7 @@ export function addSchoolWing(roof, hall) {
     const [gx, , gz] = back.at((x0 + x1) / 2, 0, 0.1), floor = ground(gx, gz) + 0.04;
     fixtureBox(back, "plaster", (x0 + x1) / 2, floor - 0.2, -recess / 2 + 0.05, x1 - x0 + 0.3, 0.4, recess + 0.1, 0x8f8e8a);
     const rows = Math.ceil((58.2 - floor - 0.3) / 0.16);
-    for (let k = 0; k < rows; k++) fixtureBox(back, "timber", (x0 + x1) / 2, floor + 0.38 + k * 0.16, d, x1 - x0, 0.15, 0.03, color(0xb06a45).multiplyScalar(0.85 + 0.25 * (((k * 7) % 5) / 4)));
+    for (let k = 0; k < rows; k++) fixtureBox(back, "timber", (x0 + x1) / 2, floor + 0.38 + k * 0.16, d, x1 - x0, 0.15, 0.03, color(0xd48c48).multiplyScalar(0.85 + 0.25 * (((k * 7) % 5) / 4)));
     corrugated(back, x0, x1, floor, floor + 0.3, d + 0.01);
     for (const [u, y] of [[8.2, floor + 1.95], [8.75, floor + 1.0], [9.5, floor + 1.25]]) {
       for (const [r, off, tint] of [[0.29, 0.04, 0x3a3936], [0.235, 0.055, 0x15171a]]) beam("iron", back.at(u, y, d), back.at(u, y, d + off), r, tint, true);
@@ -253,7 +253,7 @@ export function addSchoolWing(roof, hall) {
 
   // West side: rough slabs of trunk over the skirt, two windows and a narrow door on the terrace.
   const west = segment(southWest, corner(0.13, -setback), 1), W = west.len, from = (v) => W - v, high = top(west);
-  strips(west, "timber", 0, W, skirt - 0.05, color(0x4b3021), -0.07, true);
+  strips(west, "timber", 0, W, skirt - 0.05, color(0xb87230).multiplyScalar(2.1), -0.07, true);
   pierceWall(west, "aged", { to: from(4.6), low: (u) => ground(...flat(west.at(u, 0, 0.2))) - 0.25, high: DECK - 0.04, shade: color(0x9a978f) });
   corrugated(west, 0, W, DECK - 0.04, skirt - 0.05);
   corrugated(west, from(4.6), W, base, DECK - 0.04);

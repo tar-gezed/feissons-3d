@@ -105,11 +105,11 @@ export function buildCouventFacade(model, _site, _ctx) {
     const foot=u=>{const [x,,z]=fence.at(u,0);return ground(x,z);};
     for(let j=0;j<n;j++){
       const u=fence.len*(j+.5)/n,y=foot(u),h=.80+.063*noise(j*.42);
-      fixtureBox(fence,"timber",u,y+h*.5-.03,.02,.107,h,.071,j%4===0?0x9b967f:0x89816a);
+      fixtureBox(fence,"timber",u,y+h*.5-.03,.02,.107,h,.071,color(j%4===0?0xa8a28c:0x969078).multiplyScalar(1.6));
     }
     for(const h of [.21,.62])for(let j=1;j<=6;j++){
       const a=fence.len*(j-1)/6,b=fence.len*j/6;
-      beam("timber",fence.at(a,foot(a)+h,-.041),fence.at(b,foot(b)+h,-.041),.054,0x807966);
+      beam("timber",fence.at(a,foot(a)+h,-.041),fence.at(b,foot(b)+h,-.041),.054,color(0x807966).multiplyScalar(1.6));
     }
     break;
   }

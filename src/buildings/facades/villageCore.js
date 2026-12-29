@@ -136,21 +136,21 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     }
     window(e,.08,56.9,.62,.9,0x7a6a58,true);
     // Upper balcony: red-brown boards on brackets, glazed doors with their shutters (8E_SH6).
-    const redwood=0x8a5038,upper=58.1;
+    const redwood=color(0xa85c38).multiplyScalar(1.6),upper=58.1;
     fittedBalcony(e,4.9,upper,8.9,.92,redwood);
     for(const v of [1.7,4.2,6.6,8.5]){
       openGlazing(e,v,upper+1.02,.72,2.0,0x9c6a40,true);
       glazedShutters(e,v,upper+1.02,.72,2.0,redwood);
     }
     // Terrace of planks over a rendered room; the room leaves an open corner before the lower garden.
-    const {batches}=_ctx,deck=55.55,grey=0x8b7c6c,white=0xf1ede2,xz=p=>[p[0],p[2]];
+    const {batches}=_ctx,deck=55.55,grey=color(0x988a78).multiplyScalar(1.4),white=0xf1ede2,xz=p=>[p[0],p[2]];
     const edge=[[-62.9,39.05],[-61.8,41],[-59.9,41.25],[-55.7,40.25],[-53.6,36.2],[-52.95,34.65]];
     const slab=[...edge,[-54.2,35.1]];
-    polygonSurface(slab,batches.timber,color(0x7d7062),()=>deck);
+    polygonSurface(slab,batches.timber,color(0x8d8070).multiplyScalar(1.3),()=>deck);
     polygonSurface(slab,batches.plaster,color(0xe9e3d4),()=>deck-.3,true);
     for(let i=1;i<edge.length;i++){
       const s=segment(edge[i-1],edge[i],-1);
-      facadePanel(s,"timber",0,s.len,deck-.32,deck-.32,deck+.02,deck+.02,color(0x6d6259));
+      facadePanel(s,"timber",0,s.len,deck-.32,deck-.32,deck+.02,deck+.02,color(0x7d7268).multiplyScalar(1.3));
       plankGuard(s,0,s.len,deck+.02,.03,grey,{seed:i*3,height:.98});
       if(i>3)continue;
       const g=u=>{const [x,,z]=s.at(u,0,.2);return ground(x,z)-.3;};
@@ -167,7 +167,7 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
     for(const [a,b,low] of [[[-55.55,40.2],[-51.3,38.15],53.05],[[-51.3,38.1],[-52.75,35.05],52.9]]){
       const f=segment(a,b,-1),n=Math.round(f.len/.19);
       for(const h of [.2,.68])fixtureBox(f,"timber",f.len/2,low+h,-.03,f.len,.07,.04,0x77706a);
-      for(let i=0;i<n;i++)fixtureBox(f,"timber",f.len*(i+.5)/n,low+.46+noise(i*1.3)*.05,0,.1,.86+noise(i*1.3)*.1,.025,noise(i*2.9)>.5?0x9a928a:0x857d76);
+      for(let i=0;i<n;i++)fixtureBox(f,"timber",f.len*(i+.5)/n,low+.46+noise(i*1.3)*.05,0,.1,.86+noise(i*1.3)*.1,.025,color(noise(i*2.9)>.5?0x9a928a:0x857d76).multiplyScalar(1.4));
     }
     // Outer stair along the gable, from the terrace to the lane.
     const flight=segment([-52.95,34.65],[-54.6,30.05],-1),low=ground(-54.7,30.2),steps=13;

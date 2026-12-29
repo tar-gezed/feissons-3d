@@ -383,6 +383,8 @@ export function surveyGround(x, z) {
 }
 
 export const terrainEdits = [
+  // Garden before the shed 59: the survey kept its old bushes as a mound.
+  { area: [[-73.8, -39], [-66.4, -39], [-66, -32.6], [-74, -32.4]], feather: 0.9, level: (x, z, present) => Math.min(present, 65.28 - 0.15 * (z + 33)) },
   ...saletteEdits,
   ...rockWallEdits,
   ...carParkEdits,

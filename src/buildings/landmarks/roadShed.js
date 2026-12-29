@@ -6,11 +6,12 @@ import { boardWall } from "../facades/helpers.js";
 import { beam, box, fixtureBox, segment } from "../primitives.js";
 
 const LANDING = 66.85, SILL = 67.42;
-const PLANK = 0x7d7067, DARK = 0x4a3a30;
+// Old planks gone silver and green, always in the shade.
+const tone = (hex, k) => color(hex).multiplyScalar(k), PLANK = tone(0x8b8878, 1.55), DARK = tone(0x817c6c, 1.5), BEAM = tone(0x7f7a6c, 1.45);
 
 export function roadShedWalls(e, i) {
   if (i === 5) return [
-    { to: e.len * 0.55, bands: [[67.85, "plaster", 0x9c9282], [99, "timber", PLANK]] },
+    { to: e.len * 0.55, bands: [[67.85, "aged", tone(0xb0a694, 1.3)], [99, "timber", PLANK]] },
     { to: e.len, bands: [[99, "timber", PLANK]] },
   ];
   return [{ to: e.len, bands: [[99, "timber", i === 0 || i === 6 ? PLANK : DARK]] }];
@@ -23,14 +24,14 @@ export function addRoadShed(edges) {
   const roof = (u) => mix(69.03, 70.7, u / l) - 0.2;
   const hatches = [[4.45, 68.68, 69.24, 0.88, 0xc08b62], [2.5, 67.55, 68.55, 0.92, null]];
   boardWall(road, 0.05, l - 0.05, () => SILL + 0.1, roof, PLANK, { width: 0.19, seed: 3, spread: 0.45 });
-  fixtureBox(road, "timber", l / 2, SILL, 0.07, l, 0.19, 0.16, 0x7b6e62);
-  for (const u of [0.08, 3.0, l - 0.09]) fixtureBox(road, "timber", u, (foot(road, u) + SILL) / 2 - 0.05, 0.07, 0.19, SILL - foot(road, u), 0.18, 0x7b6e62);
+  fixtureBox(road, "timber", l / 2, SILL, 0.07, l, 0.19, 0.16, BEAM);
+  for (const u of [0.08, 3.0, l - 0.09]) fixtureBox(road, "timber", u, (foot(road, u) + SILL) / 2 - 0.05, 0.07, 0.19, SILL - foot(road, u), 0.18, BEAM);
   const slats = 9;
-  for (let k = 0; k < slats; k++) fixtureBox(road, "timber", 1.54, mix(foot(road, 1.5) + 0.12, SILL - 0.2, k / (slats - 1)), 0.05, 2.75, 0.2, 0.035, color(0x8b857d).multiplyScalar(0.8 + 0.4 * (((k * 5) % 7) / 6)));
-  boardWall(road, 3.12, l - 0.2, (u) => foot(road, u) + 0.05, () => SILL - 0.1, 0x6d5747, { width: 0.125, seed: 5, spread: 0.3, depth: 0.05 });
+  for (let k = 0; k < slats; k++) fixtureBox(road, "timber", 1.54, mix(foot(road, 1.5) + 0.12, SILL - 0.2, k / (slats - 1)), 0.05, 2.75, 0.2, 0.035, tone(0x8f8c80, 1.5).multiplyScalar(0.8 + 0.4 * (((k * 5) % 7) / 6)));
+  boardWall(road, 3.12, l - 0.2, (u) => foot(road, u) + 0.05, () => SILL - 0.1, tone(0x7a6654, 1.5), { width: 0.125, seed: 5, spread: 0.3, depth: 0.05 });
   for (const [u, low, high, w, ply] of hatches) {
     if (ply) fixtureBox(road, "timber", u, (low + high) / 2, 0.085, w - 0.08, high - low, 0.02, ply);
-    boardWall(road, u - w / 2, u + w / 2, () => (ply ? 67.6 : low), () => (ply ? low : high), 0x8a837a, { width: 0.17, depth: 0.075, seed: 9, spread: 0.35 });
+    boardWall(road, u - w / 2, u + w / 2, () => (ply ? 67.6 : low), () => (ply ? low : high), tone(0x928e80, 1.5), { width: 0.17, depth: 0.075, seed: 9, spread: 0.35 });
     if (ply) for (const [y, ww, h, c] of [[high, w, 0.07, 0], [(low + high) / 2, 0.07, high - low, -1], [(low + high) / 2, 0.07, high - low, 1]]) fixtureBox(road, "timber", u + (c * w) / 2, y, 0.095, ww, h, 0.06, 0x8b7f73);
   }
   yardEnd(edges, foot);
