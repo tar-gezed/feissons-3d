@@ -6,6 +6,7 @@ import { GARDEN_WALL } from "../../world/fourBasinsGarage.js";
 import { ground } from "../../world/grids.js";
 import { pierceWall, wallQuad } from "../openings.js";
 import { plantFlower } from "../planting.js";
+import { letterBox } from "../boxes.js";
 import { beam, box, fixtureBox, segment, signedArea, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { rubbleWall } from "../stonework.js";
@@ -49,8 +50,7 @@ export function addGardenCorner(site) {
   // Letterbox in the niche, before a closed shutter.
   fixtureBox(front, "paint", 2.09, 64.92, -0.27, 0.56, 0.7, 0.03, 0x55585a);
   fixtureBox(front, "timber", 2.27, 64.95, -0.24, 0.18, 0.66, 0.03, 0x6d4028);
-  fixtureBox(front, "paint", 2.0, 64.72, -0.05, 0.42, 0.33, 0.34, 0x123b30);
-  fixtureBox(front, "paint", 2.0, 64.79, 0.125, 0.26, 0.035, 0.012, 0x6d7672);
+  letterBox(front, 2.0, 64.72, -0.22, { wide: 0.42, high: 0.33, deep: 0.34, shade: 0x123b30 });
   signBoard("rueCarroz", front, 3.1, 65.46, 0.012);
 
   const garden = edges[4], at = (s) => garden.len - s;

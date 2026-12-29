@@ -3,6 +3,7 @@
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { LANDING, rowAt as plan } from "../../world/laneHouses.js";
+import { meterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { flight, roofing } from "../houseKit.js";
 import { wallQuad } from "../openings.js";
@@ -65,7 +66,7 @@ function cellar() {
   for (const y of [64.45, 65.05]) door.put("iron", -11.6, y, 0.05, 0.85, 0.04, 0.012, 0x2b2825);
   // Step on the lane, meter box under its lintel.
   f.put("rock", -11.52, 63.93, 0.12, 1.3, 0.56, 0.3, 0x8f8d86);
-  f.put("paint", -10.335, 65.24, -0.09, 0.42, 0.51, 0.04, 0xc6c5bd);
+  meterBox(f.e, f.map(-10.335), 65.24, { wide: 0.42, high: 0.51, deep: 0.05, back: -0.12, shade: 0xc6c5bd });
   f.put("timber", -10.335, 65.57, 0.02, 0.72, 0.13, 0.12, 0x7a4e36);
   south(-9.57).panel("stone", STONES, 0.65, foot(STONES)(-9.57), SOFFIT, STONE);
   // Recess over the ledge: pale render, closed shutters.

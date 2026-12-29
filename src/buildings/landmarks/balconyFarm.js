@@ -7,6 +7,7 @@ import { ground } from "../../world/grids.js";
 import { boardWall, climber, closedShutters, lattice } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
 import { plantFlower } from "../planting.js";
+import { letterBox, meterBox } from "../boxes.js";
 import { beam, fixtureBox, paneWindow, setWindow } from "../primitives.js";
 import { roofStack, snowStops } from "../roofFittings.js";
 import { castSlab } from "../trough.js";
@@ -107,7 +108,7 @@ function houseWalls() {
   fixtureBox(e, "timber", (a + b) / 2, TERRACE + 0.42, 0.075, b - a - 0.1, 0.76, 0.05, FRAME);
   for (const y of [39.35, 39.95]) fixtureBox(e, "timber", (a + b) / 2, y, 0.075, b - a - 0.1, 0.05, 0.05, FRAME);
   fixtureBox(e, "paint", u(4.55), 41.15, 0.07, 0.2, 0.2, 0.1, 0xf0eee6);
-  fixtureBox(e, "paint", u(1.35), 39.75, 0.14, 0.4, 0.28, 0.22, 0xe4e2da);
+  letterBox(e, u(1.35), 39.75, 0.03, { wide: 0.4, high: 0.28, deep: 0.22, shade: 0xd6d3c8 });
 
   const r = kit.wall([RETURN, HOUSE], [RETURN, BARN], 1, under, all([99, "roughcast", RENDER]), { foot: 35 });
   return { s, e, r };
@@ -154,7 +155,7 @@ function barnWalls() {
   const kerb = (a, b, rise) => { const at = (u, v) => ground(...balconyFarmAt(EAST - u, ROAD - v)); castSlab((u, v, y) => n.at(out(u), y, v), [[a, 0], [b, 0], [b, 0.16], [a, 0.16]], (u) => at(u, 0.3) + rise, 38, CONCRETE); };
   kerb(0.05, 8.9, 0.14);
   kerb(15.5, 21.1, 0.22);
-  fixtureBox(n, "paint", out(1.05), 39.75, 0.12, 0.42, 0.55, 0.22, 0xd9d3c0);
+  meterBox(n, out(1.05), 39.75, { wide: 0.42, high: 0.55, deep: 0.22, shade: 0xc9c3b1 });
   beam("paint", n.at(out(1.35), 38.3, 0.12), n.at(out(1.35), 39.6, 0.12), 0.03, 0xb9b8b0, true);
   beam("paint", n.at(out(0.85), 39.6, 0.06), n.at(out(0.85), 45, 0.06), 0.018, 0x3f3f3d, true);
   kit.wall([WEST, ROAD], [WEST, BARN], -1, under, all(...blocks), { foot: 34.8 });
@@ -249,7 +250,7 @@ function roofs() {
     beam("timber", point(s, yard[0] - 0.1, y), point(s, yard[1], y), 0.12, 0x8f6550, false, 0.18);
   }
   // Rain pipes: over the blocks of the barn, and at the corner of the rose.
-  pipe(point(-0.28, BARN + 0.4, 42.85), point(0.7, BARN + 0.1, 42.65), point(5.9, BARN + 0.1, 41.35), point(6.05, BARN + 0.1, 41.1), point(6.05, BARN + 0.1, 37.6));
+  pipe(point(-0.28, BARN + 0.4, 42.85), point(0.7, BARN + 0.1, 42.65), point(5.9, BARN + 0.1, 41.35), point(6.05, BARN + 0.1, 41.1), point(6.05, BARN + 0.1, ground(point(6.05, BARN + 0.1, 0)[0], point(6.05, BARN + 0.1, 0)[2]) - 0.05));
   pipe(point(28.08, 8.75, 45.2), point(27.9, 8.75, 45), point(EAST + 0.09, 8.75, 44.4), point(EAST + 0.09, 8.75, 35.4));
   // Low shed against the west gable, under the trees.
   const shed = (s) => 38.35 + 0.42 * (s - WEST), low = Math.min(...[5.3, 10.4].map((t) => ground(...balconyFarmAt(-1.8, t)))) - 0.1;

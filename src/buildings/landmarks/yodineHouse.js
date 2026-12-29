@@ -5,11 +5,12 @@ import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { TERRACE } from "../../world/terraceChalet.js";
+import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { climber, closedShutters } from "../facades/helpers.js";
 import { all, houseKit } from "../houseKit.js";
 import { addProfileRoof, beam, box, facadePanel, fixtureBox, flowerBox, object, openGlazing, paneWindow, panelDoor, plank, polygonSurface, roofProfileShape, sawnBoard, segment, setDoor, signedArea } from "../primitives.js";
-import { signBoard } from "../signBoards.js";
+import { pinned, signBoard } from "../signBoards.js";
 import { waneyBoards } from "../waneyBoards.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 
@@ -73,8 +74,7 @@ function entrances() {
   for (const [a, b, o] of [[[1.6, FRONT + 0.12], [JOINT, FRONT + 0.12], -1], [[JAMB, DEEP], [1.6, FRONT + 0.12], -1], [[JOINT, FRONT], [JOINT, FRONT + 0.12], 1]]) wall(a, b, o, () => step + 0.05, all([99, "plaster", 0xa49e92]));
   entry(inner, s(2.38), step);
   noticeHouse(inner, s(3.12), 57.9);
-  fixtureBox(inner, "paint", s(3.36), 57.25, 0.09, 0.42, 0.3, 0.17, 0x6b2338);
-  fixtureBox(inner, "paint", s(3.36), 57.38, 0.18, 0.34, 0.03, 0.01, 0x3d1220);
+  letterBox(inner, s(3.36), 57.25, 0.005, { wide: 0.42, high: 0.3, deep: 0.17, shade: 0x6b2338 });
   // The menu under its small chalet roof, the board of the restaurant, the logo between the windows and the row over the doors.
   menuCase(front, u(0.43));
   for (const [name, x, y] of [["yodineLogo", -0.843, 59.9], ["yodineRestaurant", 0.4, 56.985], ["yodineSummer", -3.605, 59.015], ["yodineGite", -0.825, 59.015], ["yodineWinter", 2.0, 59.015]]) signBoard(name, front, u(x), y, 0.026, { thick: 0.022 });
@@ -88,7 +88,7 @@ function entrances() {
   fixtureBox(stone, "freshTimber", g(5.45), 58.83, 0.05, 1.64, 0.2, 0.14, BROWN);
   sectionalDoor(stone, g(7.02), g(10.28), foot(8.6) + 0.02, 58.74);
   fixtureBox(stone, "freshTimber", g(9), 58.86, 0.06, 4.2, 0.21, 0.16, BROWN);
-  fixtureBox(stone, "paint", g(10.98), 58.12, 0.1, 0.42, 0.4, 0.2, 0x2f6a4a);
+  letterBox(stone, g(10.98), 58.12, 0, { wide: 0.42, high: 0.4, deep: 0.2, shade: 0x2f6a4a });
   fixtureBox(stone, "timber", g(11.54), 58.14, 0.1, 0.34, 0.42, 0.2, 0x8f5a3a);
   setDoor(stone, g(12.17), foot(12.17) + 0.02, 0.86, 58.66 - foot(12.17), color(0xb06f48));
   roseTub();
@@ -106,7 +106,8 @@ function entry(e, u, sill) {
 
 function noticeHouse(e, u, y) {
   fixtureBox(e, "timber", u, y, 0.05, 0.34, 0.38, 0.1, 0x7a4e37);
-  fixtureBox(e, "paint", u, y - 0.02, 0.105, 0.24, 0.28, 0.01, 0xd8d8d4);
+  fixtureBox(e, "paint", u, y - 0.02, 0.105, 0.27, 0.31, 0.01, 0x8f6a4c);
+  pinned(1, e, u, y - 0.02, 0.11, 0.19);
   for (const s of [-1, 1]) plank("timber", e.at(u - s * 0.012, y + 0.335, 0.08), e.at(u + s * 0.26, y + 0.165, 0.08), 0.2, 0.025, 0x7a4e37);
 }
 
@@ -161,7 +162,7 @@ function windows() {
     if (y > 66) for (const s of [-1, 1]) openShutter(east, w(z) + s * (wide * 0.75 + 0.06), y - h / 2, wide / 2, h, 0.095, 0x7a4334);
   }
   // Downpipe of the west gutter.
-  const pipe = [[-6.86, 67.25, -8.6], [WEST - 0.07, 66.3, FRONT - 0.15], [WEST - 0.07, TERRACE + 0.05, FRONT - 0.15]];
+  const pipe = [[-6.86, 67.25, -8.6], [WEST - 0.07, 66.3, FRONT - 0.15], [WEST - 0.07, ground(WEST - 0.07, FRONT - 0.15) - 0.05, FRONT - 0.15]];
   for (let k = 1; k < pipe.length; k++) beam("zinc", pipe[k - 1], pipe[k], 0.045, 0x8d9496, true);
 }
 

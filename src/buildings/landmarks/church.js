@@ -3,6 +3,7 @@
 // 8mpWlK and BGK_W6 (October 2024). Local frame: u from the front to the chancel, v from the axis of the nave to the south.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
+import { meterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { flight, roofing } from "../houseKit.js";
 import { jitter, lath } from "../joinery.js";
@@ -261,7 +262,7 @@ function sides() {
   tube([[su(3.12), 70.4, 0.11], [su(3.12), 69.4, 0.11]], 0.062, 0xc9c8c2);
   tube([[su(2.7), 78.6, 0.03], [su(2.7), 70.9, 0.03], [su(2.68), 70.75, 0.03]], 0.028, 0xdddcd6);
   for (const y of [77.4, 75.6, 73.8, 72.0]) { fixtureBox(s, "paint", su(3.12), y, 0.06, 0.13, 0.025, 0.13, 0x6e7678); fixtureBox(s, "paint", su(2.7), y + 0.3, 0.03, 0.08, 0.02, 0.07, 0x4c4b48); }
-  fixtureBox(s, "paint", su(2.55), 70.72, 0.07, 0.52, 0.56, 0.14, 0xb4b3ad);
+  meterBox(s, su(2.55), 70.72, { wide: 0.52, high: 0.56, deep: 0.14, shade: 0xb4b3ad });
 
   // North wall: its foot stands 40 cm out of its top.
   const flatN = segment(at(FRONT, NORTH), at(NAVE, NORTH), 1), n = { ...flatN, at: (u, y, d) => flatN.at(u, y, d + batter(y)) };

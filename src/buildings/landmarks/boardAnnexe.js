@@ -3,6 +3,7 @@
 import { color, mix, noise } from "../../core/utils.js";
 import { annexeAt as plan, BLOCK, DECK } from "../../world/barnRow.js";
 import { ground } from "../../world/grids.js";
+import { meterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { roofing } from "../houseKit.js";
 import { carvedGuard, planSides, sawn, stoneArch, throat } from "../planSides.js";
@@ -60,7 +61,7 @@ function southGable() {
   guard(f, window.a, window.b, 63.6, 63.98);
   glazing(f, bay.a, bay.b, bay.y0, bay.y1, { wood: 0xb58a60, bars: [2.07, 3.13], depth: 0.22 });
   // Meter box at the corner.
-  f.put("paint", 5.25, 59.72, 0.09, 0.46, 0.5, 0.18, 0xbdbbb2);
+  meterBox(f.e, f.map(5.25), 59.72, { wide: 0.46, high: 0.5, deep: 0.18, shade: 0xbdbbb2 });
 }
 
 function westSide() {

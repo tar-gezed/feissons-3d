@@ -1,6 +1,7 @@
 // Large farm with crossed balconies (BD TOPO 86926 and 86925), « Route du Couvent » 51: white and lavender render, dark red boards, three balconies of
 // crossed bars on the valley, loggia and terrace on the east side, rubble wall on the road, workshop of old boards at the west corner.
 // Valley and east sides from three photographs of December 2026, road and north-west sides from the panoramas lALM4HHS, jFlrzwrp, CGH9qL5D, OwuV7a_V.
+import { letterBox, standing } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { farmAt, GATE, PARKING, SLATES, TERRACE, workshopAt, yard, YARD_WALL } from "../../world/crossedFarm.js";
@@ -280,8 +281,7 @@ function eastGround() {
   const wall = [farmAt(18.05, -11.8), farmAt(21.98, -11.05)], top = (x, z) => ground(x, z) + 0.55;
   renderedWall(wall, { width: 0.36, topAt: (x, z) => Math.max(top(x, z), PARKING + 0.72), shade: 0xa8a498, material: "aged" });
   const [x, , z] = at(18.85, -11.54, 0);
-  box("paint", x, PARKING + 0.86, z, 0.36, 0.27, 0.27, -0.57, 0x274a38);
-  box("paint", x, PARKING + 1.0, z, 0.39, 0.025, 0.3, -0.57, 0x203d2f);
+  letterBox(standing(x, z, -0.57 + Math.PI), 0, PARKING + 0.86, -0.135, { wide: 0.36, high: 0.27, deep: 0.27, shade: 0x274a38 });
 }
 
 /** Road wall: concrete blocks at the east end, ochre rubble under a worn band of lime, silver boards in the gable. */

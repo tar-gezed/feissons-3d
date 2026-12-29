@@ -3,6 +3,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { climber, sheet } from "../facades/helpers.js";
+import { letterBox, standing } from "../boxes.js";
 import { beam, box, facadePanel, fixtureBox, segment, signedArea } from "../primitives.js";
 
 export function addCouventGarage({ ring, edges }, { batches }) {
@@ -54,7 +55,7 @@ function doorFront(ring, batches) {
 function letterbox() {
   const [x, z] = [-7.02, -55.21], foot = ground(x, z);
   box("timber", x, foot + 0.26, z, 0.056, 0.52, 0.061, 0, 0x86806b);
-  box("paint", x, foot + 0.6, z, 0.295, 0.32, 0.23, -0.01, 0x497448);
+  letterBox(standing(x, z, -0.01), 0, foot + 0.66, -0.115, { wide: 0.295, high: 0.32, deep: 0.23, shade: 0x497448 });
   beam("timber", [x - 1.0, ground(x - 1, z + 0.1) + 0.08, z + 0.1], [x - 0.1, foot + 0.16, z + 0.02], 0.13, 0x9a9284, false, 0.07);
 }
 

@@ -2,6 +2,7 @@
 // cameras solved together and their heights set on the LiDAR roof; garden front from vZoXp2, DJI_0118 and DJI_0114.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
+import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { boardWall, closedShutters, glazedShutters, openShutters } from "../facades/helpers.js";
 import { flight } from "../houseKit.js";
@@ -89,13 +90,11 @@ function eastFront() {
   for (const y of [70.62, 71.14]) fixtureBox(e, "paint", 7.45, y, 0.075, 0.94, 0.03, 0.014, 0x3a3532);
   paneWindow(e, 2.62, 76.02, 0.74, 0.86, { columns: 2, frame: HONEY, pane: 0x6a7076 });
   // Letter box, plates, downpipe with its elbow under the gutter.
-  fixtureBox(e, "paint", 1.52, 70.78, 0.19, 0.37, 0.34, 0.34, 0xd8d0bb);
-  fixtureBox(e, "paint", 1.52, 70.87, 0.365, 0.27, 0.05, 0.012, 0xa9aaa6);
+  letterBox(e, 1.52, 70.78, 0.02, { wide: 0.37, high: 0.34, deep: 0.34, shade: 0xd8d0bb });
   signBoard("monteeCossaire", e, 0.33, 72.7, 0.05, { thick: 0.02 });
   signBoard("number79", e, 1.72, 71.3, 0.045, { thick: 0.015 });
   const pipe = e.len - 0.55;
-  beam("paint", e.at(pipe, 74.1, 0.09), e.at(pipe, floor(pipe) - 0.05, 0.09), 0.05, STEEL, true);
-  beam("paint", e.at(pipe, 74.1, 0.09), e.at(pipe, 74.66, 0.78), 0.05, STEEL, true);
+  beam("paint", e.at(pipe, 74.52, 0.09), e.at(pipe, floor(pipe) - 0.05, 0.09), 0.05, STEEL, true);
 }
 
 /** Guard between two points of the front: posts, bars between two rails, wide handrail; the ends may differ in level. */
@@ -151,7 +150,7 @@ export function addLouvredHouse() {
   const west = facing(SW, NW, -1, 0), pipe = west.len - 0.3;
   boards(west, () => FOOT.west, 11);
   beam("paint", west.at(pipe, 73.7, 0.09), west.at(pipe, floorOf(west)(pipe) - 0.05, 0.09), 0.05, STEEL, true);
-  beam("paint", west.at(pipe, 73.7, 0.09), west.at(pipe, 74.66, 1.25), 0.05, STEEL, true);
+  beam("paint", west.at(pipe, 73.7, 0.09), west.at(pipe, 74.8, 1.85), 0.05, STEEL, true);
   const north = [0.02, -1], south = [0.22, 0.975];
   for (const [p, q, out] of [[N0, RN, north], [RN, N1, north], [S0, RS, south], [RS, S1, south]]) bargeBoard(...[p, q].map(([x, z, y]) => [x + out[0] * 0.02, y - 0.04, z + out[1] * 0.02]), out);
   roofStack([-107.75, -41.75], 77.7, 79.55, 0.62, 0.32, 0xc6bca9);

@@ -4,6 +4,7 @@
 import { color, mix, noise, smooth } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { CHAPEL_LANE_WALL, villardChapelAt } from "../../world/villardChapel.js";
+import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { dryGrass } from "../dryGrass.js";
 import { climber } from "../facades/helpers.js";
@@ -58,9 +59,7 @@ function walls() {
   beam("timber", front.point(4.4, HEAD - 0.6, -0.13), front.point(4.68, HEAD - 0.1, -0.13), 0.04, tone(0x8a4a30, 1.3));
   front.put("iron", 2.27, HEAD - 0.32, 0.008, 0.14, 0.25, 0.016, 0x5f5c52);
   // Letter box in cream paint.
-  front.put("paint", 5.28, HEAD - 0.78, 0.075, 0.27, 0.36, 0.15, 0xd8c9a0);
-  front.put("paint", 5.28, HEAD - 0.61, 0.085, 0.29, 0.03, 0.18, 0xcbbb90);
-  front.put("paint", 5.28, HEAD - 0.68, 0.152, 0.19, 0.03, 0.006, 0x6f6650);
+  letterBox(front.e, front.map(5.28), HEAD - 0.78, 0, { wide: 0.27, high: 0.36, deep: 0.15, shade: 0xd8c9a0 });
   signBoard("stJoseph", front.e, front.map(3.1), HEAD + 0.235, 0.045, { thick: 0.035, rear: 0x6b3a26 });
   // Thick slab before the door, a lower one that runs on to the east.
   for (const [a, b, out, top, shade] of [[2.38, 4.05, 0.42, SILL, 0xa6a194], [2.3, 4.55, 0.72, SILL - 0.17, 0x9d998d]]) castSlab((u, v, y) => at(u, v, y), [[a, 0], [b, 0], [b - 0.02, out], [a + 0.03, out - 0.02]], () => top, -9.2, color(shade));
@@ -142,8 +141,7 @@ function plankHut() {
   for (const v of door) west.put("timber", v, (low + head) / 2, 0.015, 0.07, head - low + 0.05, 0.08, tone(0x5a4a3e, 1.35));
   west.put("rock", mid, low - 0.07, 0.13, 0.86, 0.12, 0.3, 0x9a968a);
   for (const [u, v] of [[w, s], [w, n + 0.06]]) plank("timber", at(u, v, soil(u, v) - 0.2), at(u, v, over(u) - 0.1), 0.15, 0.15, tone(0x5a4a3e, 1.05));
-  west.put("paint", -4.68, low + 1.13, 0.075, 0.32, 0.3, 0.12, 0xd9d2bb);
-  west.put("paint", -4.68, low + 1.22, 0.137, 0.24, 0.03, 0.006, 0x8a836c);
+  letterBox(west.e, west.map(-4.68), low + 1.13, 0.015, { wide: 0.32, high: 0.3, deep: 0.12, shade: 0xd9d2bb });
   signBoard("ruelleChapelle", front, 0.42, over(w + 0.42) - 0.75, 0.05, { thick: 0.017, rear: 0x6b3a26 });
 
   // Sheets: plane, a little bent, four lengths one over the other.

@@ -3,6 +3,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { BANK_STAIR, basinHouseAt as plan, DECK, PAVED, PAVING, SHELTER, yardAt } from "../../world/basinHouse.js";
+import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { flight, roofing } from "../houseKit.js";
 import { ball, beam, box, polygonSurface, segment } from "../primitives.js";
@@ -154,8 +155,7 @@ function workshops() {
   f.put("timber", -0.145, 63.59, 0.03, 1.76, 0.04, 0.1, 0xa07a5c);
   f.panel("timber", 0.71, 1.15, low, 64.95, DARK);
   battens(f, 0.74, 1.12, low, 64.95, DARK, 0.18);
-  f.put("paint", 0.93, 64.13, 0.09, 0.27, 0.34, 0.12, 0x6d7274);
-  f.put("paint", 0.93, 64.23, 0.155, 0.2, 0.03, 0.012, 0x3c4042);
+  letterBox(f.e, f.map(0.93), 64.13, 0.03, { wide: 0.27, high: 0.34, deep: 0.12, shade: 0x6d7274 });
   // West end, as far as the stair.
   west(W).panel("stone", 0.05, 1.3, (v) => Math.min(ground(...plan(W - 0.15, v)), 66) - 0.3, (v) => (v < 0.9 ? 65.2 + 0.713 * (v + 0.25) : 66.0), STONE, [], [0.9]);
   // Shake roof up to the parapet of the terrace, zinc along its eave and against the parapet.

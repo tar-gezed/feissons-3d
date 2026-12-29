@@ -1,6 +1,7 @@
 // Uphill front of 171 and 46, one stone house under a single roof of flat grey tiles: porch with its two leaves,
 // pier, walled niche, buttress and boarded loft. Positions measured on Street View 46:0-2 and 148:0-2 (Oct. 2024).
 import { color } from "../../core/utils.js";
+import { letterBox } from "../boxes.js";
 import { archFace, beam, facadePanel, fixtureBox, segment } from "../primitives.js";
 import { boardWall, sheet } from "../facades/helpers.js";
 import { getBuildingContext } from "../context.js";
@@ -93,7 +94,7 @@ export function addSharedStonePorch(e, ctx = null) {
   bracedPurlin(e, right + 1.35, roof(right + 1.35) - 0.32, 0.85);
   // Letter box on its post.
   fixtureBox(e, "paint", right + 1.62, floor(7) + 0.45, 0.4, 0.06, 0.9, 0.06, 0x5e6062);
-  fixtureBox(e, "paint", right + 1.62, floor(7) + 1.02, 0.42, 0.42, 0.3, 0.34, 0xc3b59a);
+  letterBox(e, right + 1.62, floor(7) + 1.02, 0.25, { wide: 0.42, high: 0.3, deep: 0.34, shade: 0xc3b59a });
   // Palisade of silver planks in front of 144.
   const pale = segment([-115.7, -46.95], [-113.3, -47.75], 1), side = e.normal[0] * pale.normal[0] + e.normal[1] * pale.normal[1] < 0 ? -1 : 1;
   for (let k = 0; k < 15; k++) {
@@ -159,7 +160,7 @@ export function addStoneGable46(turn, ctx = null) {
   fixtureBox(face, "timber", 3.0, low(3.0) + 1.4, 0.05, 0.86, 1.5, 0.06, 0x8a5b45);
   fixtureBox(face, "paint", 1.0, 70.9, 0.05, 0.6, 0.9, 0.04, 0x55575a);
   const corner = e.at(len + 0.14, 0, 0.1);
-  beam("zinc", [corner[0], 73.7, corner[2]], [corner[0], ground(corner[0], corner[2]), corner[2]], 0.05, 0xa7acac, true);
+  beam("zinc", [corner[0], 73.87, corner[2]], [corner[0], ground(corner[0], corner[2]), corner[2]], 0.05, 0xa7acac, true);
 
   for (const [a, b, ya, yb] of STONE_HOUSE_VERGES) {
     const v = segment(a, b, 1), out = v.normal[0] * e.normal[0] + v.normal[1] * e.normal[1] > 0 ? v : segment(a, b, -1);

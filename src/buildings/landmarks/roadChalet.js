@@ -4,6 +4,7 @@ import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { FLOOR, GARDEN_SLAB, GARDEN_WALL, LEDGE_WALL, LOFT, roadChaletAt as plan, YARD } from "../../world/roadChalet.js";
+import { letterBox, meterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
 import { flowerBed, groundCover, trailingBank } from "../flowerBeds.js";
@@ -64,8 +65,7 @@ function porch(e) {
   for (let i = 1; i < head.length; i++) wallQuad(e, "plaster", [[...head[i - 1], -PORCH.depth], [...head[i], -PORCH.depth], [head[i][0], ceiling, -PORCH.depth], [head[i - 1][0], ceiling, -PORCH.depth]], [front(0.1), 16, -1.2], tone);
   polygonSurface([[u0, back], [u1, back], [u1, inner], [u0, inner]].map(([u, v]) => plan(u, v)), batches.timber, color(0x8a5438), () => ceiling, true);
   castSlab(at, [[u0, back], [u1, back], [u1, F], [u0, F]], () => YARD + 0.03, YARD - 0.2, 0x9b978c);
-  fixtureBox(stub, "paint", 0.34, 15.5, 0.1, 0.36, 0.3, 0.2, 0xc9c8c0);
-  fixtureBox(stub, "paint", 0.34, 15.58, 0.205, 0.26, 0.035, 0.012, 0x3c3c3a);
+  letterBox(stub, 0.34, 15.5, 0, { wide: 0.36, high: 0.3, deep: 0.2, shade: 0xc9c8c0 });
   const [lx, lz] = plan(0.18, -2.2);
   box("paint", lx, ceiling - 0.06, lz, 0.24, 0.12, 0.17, 0.01, 0xd8d2bd);
   // Carved door: a narrow leaf, then the wide one, panels in two tiers of frames.
@@ -107,7 +107,9 @@ function walls() {
     opening(upper, front(a), front(b), LOFT + 0.03, 22.24, 1, 0x3b4347);
     leaves(upper, front(a), front(b), LOFT + 0.03, 22.24, 1, 1, 0x7a4c38);
   }
-  fixtureBox(upper, "paint", front(-0.3), 23.35, 0.02, 0.24, 0.3, 0.03, 0xb7b2a6);
+  // Small white window of two panes under the ridge.
+  fixtureBox(upper, "paint", front(-0.3), 23.35, 0.012, 0.34, 0.32, 0.03, 0x2a2f33);
+  for (const [dx, dy, w, h] of [[0, 0.15, 0.36, 0.035], [0, -0.15, 0.36, 0.035], [-0.165, 0, 0.035, 0.3], [0, 0, 0.03, 0.3], [0.165, 0, 0.035, 0.3]]) fixtureBox(upper, "paint", front(-0.3) + dx, 23.35 + dy, 0.03, w, h, 0.03, 0xc9c7bd);
   // East front: boards under the eaves, two shuttered windows on the balcony.
   const east = wall([E, N], [E, F], 1, under, [[along(-9.4), plain], [along(-3.1), [[19.78, "plaster", RENDER], [99, "timber", BOARDS]]], [99, plain]]);
   for (const [a, b] of [[-4.68, -3.45], [-8.9, -7.62]]) {
@@ -120,7 +122,7 @@ function walls() {
     opening(west, along(a), along(b), foot, top, right && left ? 2 : 1, 0x343c42);
     leaves(west, along(a), along(b), foot, top, left, right, OLD_SHUTTER);
   }
-  fixtureBox(west, "paint", along(-1.95), 16.05, 0.06, 0.42, 0.58, 0.12, 0xc6c4bb);
+  meterBox(west, along(-1.95), 16.05, { wide: 0.42, high: 0.58, deep: 0.12, shade: 0xb9b7ae });
   // Back, seen from no photograph: door level with the upper road, two windows, boards in the gable.
   const north = wall([W, N], [E, N], 1, under, [[99, [[LOFT, "plaster", RENDER], [99, "timber", BOARDS]]]], { ridge: AXIS });
   setDoor(north, front(1.6), FLOOR - 0.05, 0.95, 2.1, color(0x7a4c38));

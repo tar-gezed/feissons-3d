@@ -3,6 +3,7 @@
 // the east, OwuV7a, CGH9qL, lALM4H and jFlrzw from the south; north gable, west side and their shelters from the photographs p84 and p86 of December 2026,
 // solved on the same roof to a few centimetres. Frame: `u` from the west eave, `v` from the north eave down to the car park.
 import * as T from "three";
+import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
@@ -235,7 +236,7 @@ function laneWall() {
   // The box stands on the last blocks before the parking (jFlrzw).
   const f = segment(e.at(e.len - 2.05, 0, -0.12).filter((_, i) => i !== 1), e.at(e.len - 1.55, 0, -0.12).filter((_, i) => i !== 1), -1), low = top(e.len - 1.8) + 0.03, wood = color(0xc07038).multiplyScalar(1.6);
   fixtureBox(f, "timber", 0.25, low + 0.19, 0, 0.5, 0.36, 0.34, wood);
-  fixtureBox(f, "paint", 0.25, low + 0.2, 0.175, 0.22, 0.26, 0.012, 0xf0eee6);
+  letterBox(f, 0.25, low + 0.19, 0.12, { wide: 0.26, high: 0.28, deep: 0.06, shade: 0xd9d6cb });
   const { batches } = getBuildingContext(), roof = color(0x5c5048), gable = wood, uv = [[0, 0], [0.5, 0], [0.5, 0.36], [0, 0.36]];
   for (const s of [-1, 1]) {
     const slope = [f.at(0.25 + s * 0.34, low + 0.34, 0.26), f.at(0.25 + s * 0.34, low + 0.34, -0.26), f.at(0.25, low + 0.53, -0.26), f.at(0.25, low + 0.53, 0.26)];

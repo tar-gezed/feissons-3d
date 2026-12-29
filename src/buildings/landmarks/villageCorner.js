@@ -4,6 +4,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { TERRACE } from "../../world/villageCorner.js";
+import { letterBox, meterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { plantFlower } from "../planting.js";
 import { roofing } from "../houseKit.js";
@@ -45,7 +46,7 @@ function lane() {
   closing(low[0], -1, 0xae7546);
   closing(low[1], 1, SHUTTER);
   // Meter box, cable duct from the eave.
-  fixtureBox(e, "paint", 3.5, -15.45, 0.055, 0.27, 0.42, 0.11, 0xc9c8c0);
+  meterBox(e, 3.5, -15.45, { wide: 0.27, high: 0.42, deep: 0.11, shade: 0xc9c8c0 });
   const duct = [[3.34, PLATE], [3.35, -12.6], [3.33, -12.78], [3.25, -12.93]];
   for (let k = 1; k < duct.length; k++) beam("paint", e.at(...duct[k - 1], 0.02), e.at(...duct[k], 0.02), 0.016, 0xa39c90, true);
   for (const y of [-10.7, -11.5, -12.3]) fixtureBox(e, "paint", 3.345, y, 0.018, 0.05, 0.03, 0.045, 0x4a4844);
@@ -117,8 +118,7 @@ function loggia() {
   bay(...short(gate, corner, 0.05), TERRACE, top, wood, PALE);
   bay(...short(hung, gate, 0.065), TERRACE - 0.02, top - 0.03, OAK, OAK);
   const latch = segment(gate, corner, 1);
-  fixtureBox(latch, "paint", latch.len / 2, TERRACE + 0.86, 0.12, 0.3, 0.34, 0.15, 0x34302e);
-  fixtureBox(latch, "paint", latch.len / 2, TERRACE + 0.97, 0.198, 0.22, 0.03, 0.006, 0x8a8780);
+  letterBox(latch, latch.len / 2, TERRACE + 0.86, 0.045, { wide: 0.3, high: 0.34, deep: 0.15, shade: 0x34302e });
 
   // Balcony: boards on three red joists that come out of the back wall.
   const floor = [[-90.52, 275.42], [-89.3, 275.32], [-88.98, 277.78], IN], under = floor.map(([x, z]) => [x, z]);
@@ -166,10 +166,11 @@ function forward() {
     casement(e, o, { shade: CREAM });
     leaf(e, o.u0 - 0.7, o.u0 - 0.03, o.y0, o.y1, o.y0 > -12 ? 0xb57a56 : 0xa87350, { rise: o.rise });
   }
+  // The back was never rendered: rubble under a grey wash of cement, seen in the step of the lane (X1r5UQ).
   const back = segment(SW, SE, -1);
   for (let k = 0; k < 9; k++) {
     const [a, b] = [(back.len * k) / 9, (back.len * (k + 1)) / 9], y = [a, b].map((u) => { const [x, , z] = back.at(u, 0, 0); return [ground(x, z) - 0.3, roofAt(x, z) - 0.1]; });
-    facadePanel(back, "roughcast", a, b, y[0][0], y[1][0], y[0][1], y[1][1], ROUGH);
+    facadePanel(back, "limed", a, b, y[0][0], y[1][0], y[0][1], y[1][1], color(0x8d8474));
   }
   return e;
 }
@@ -226,14 +227,14 @@ function roof() {
     row(inward(a, b, 0.36), b, 5, into, 2.5, [0.05, 0.998]);
   }
   // Half-round gutter on three sides; its pipe goes back to the lane wall and down.
-  const tube = 0x7f898c, lip = ([x, z], out) => [x + out[0], roofAt(x, z) - 0.1, z + out[1]];
+  const tube = 0xa9afad, lip = ([x, z], out) => [x + out[0], roofAt(x, z) - 0.1, z + out[1]];
   beam("paint", lip(nw, [-0.06, -0.06]), lip(ne, [0.06, -0.06]), 0.062, tube, true);
   beam("paint", lip(nw, [-0.06, -0.06]), lip(sw, [-0.06, 0]), 0.062, tube, true);
   beam("paint", lip(ne, [0.06, -0.06]), lip(se, [0.06, 0]), 0.062, tube, true);
   const e = segment(NW, SW, -1), high = e.at(0.24, -10.45, 0.07), [x, , z] = high, turn = [-98.34, -9.86, 275.55], floor = ground(x, z);
   beam("paint", turn, high, 0.04, tube, true);
   beam("paint", high, [x, floor - 0.05, z], 0.04, tube, true);
-  for (const y of [-11.0, -12.9, -14.6]) beam("paint", [x, y, z], [x, y - 0.05, z], 0.05, 0x868e90, true);
+  for (const y of [-11.0, -12.9, -14.6]) beam("paint", [x, y, z], [x, y - 0.05, z], 0.05, 0x9aa09e, true);
   // Chimney with its lid on four posts, television aerial against it.
   const [cx, cz] = [-93.95, 278.65], lid = -5.52, foot = -7.75, tone = color(0xb3a794);
   box("plaster", cx, (foot + lid - 0.3) / 2, cz, 0.95, lid - 0.3 - foot, 0.88, 0.1, tone);

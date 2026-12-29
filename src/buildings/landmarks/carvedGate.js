@@ -5,6 +5,7 @@ import { ground } from "../../world/grids.js";
 import { FLOOR, LAWN_WALL, WEST_WALL, YARD, YARD_RING, at } from "../../world/carvedChalet.js";
 import { wallTop } from "../../world/wallBanks.js";
 import { worn } from "../boardFronts.js";
+import { letterBox, standing } from "../boxes.js";
 import { ball, beam, box, object, pottedFlowers, segment } from "../primitives.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
@@ -42,8 +43,9 @@ function pillar(x, z, letters) {
   box("aged", x, top + 0.025, z, 0.53, 0.07, 0.53, yaw, 0x7c7562);
   box("aged", x, top + 0.075, z, 0.44, 0.03, 0.44, yaw, 0x6d6a54);
   if (letters) {
-    const [px, pz] = face(-0.05, 0.215), [qx, qz] = face(-0.05, 0.222);
-    box("paint", px, top - 0.34, pz, 0.36, 0.38, 0.03, yaw, 0x3c2f28); box("paint", qx, top - 0.34, qz, 0.31, 0.33, 0.03, yaw, 0xe0ddd2); box("paint", ...((p) => [p[0], top - 0.25, p[1]])(face(-0.05, 0.239)), 0.2, 0.03, 0.006, yaw, 0x55524c);
+    const [px, pz] = face(-0.05, 0.215);
+    box("paint", px, top - 0.34, pz, 0.36, 0.38, 0.03, yaw, 0x3c2f28);
+    letterBox(standing(x, z, yaw), -0.05, top - 0.345, 0.205, { wide: 0.31, high: 0.32, deep: 0.04, shade: 0xd6d3c8 });
   }
   // The eagle, cast in pale concrete, on its rock.
   const stone = 0xf0e6d0, spot = top + 0.09, put = (dx, dy, dz, rx, ry, rz, shade = stone) => { const [px, pz] = face(dx, dz); ball("plaster", px, spot + dy, pz, rx, ry, rz, yaw, shade); };

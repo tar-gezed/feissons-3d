@@ -4,6 +4,7 @@
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { GARDEN_WALL } from "../../world/terraceHouseYard.js";
+import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, glazedShutters, openShutters } from "../facades/helpers.js";
 import { beam, box, facadePanel, fixtureBox, object, openGlazing, polygonSurface, segment, setDoor, shapedBaluster, windowFrame } from "../primitives.js";
@@ -196,7 +197,7 @@ function garage() {
   roller(e, u(-12.1), 4.6, foot(e, u(-12.1), 0.2) - 0.12, -10.62, 0x4b4744);
   for (const t of [-6.7, -12.1]) { fixtureBox(e, "iron", u(t), -10.33, 0.1, 0.24, 0.13, 0.09, 0x3a3b3c); fixtureBox(e, "iron", u(t), -10.38, 0.04, 0.05, 0.05, 0.1, 0x3a3b3c); }
   // Letterbox at the corner of the house.
-  fixtureBox(e, "paint", u(-5.4), -11.05, 0.13, 0.36, 0.24, 0.24, 0x1f5a43);
+  letterBox(e, u(-5.4), -11.05, 0.01, { wide: 0.36, high: 0.26, deep: 0.24, shade: 0x1f5a43 });
   // Wing wall that holds the lane, sloping down to the road.
   const line = [[5.25, -15.1], [10.6, -13.6]], W = 0.24;
   for (const side of [-1, 1]) {

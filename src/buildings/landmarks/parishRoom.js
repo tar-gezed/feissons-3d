@@ -2,12 +2,13 @@
 // qesK60, 2OGQcn, hBUe91 and p-w0as (October 2024). Frame: u along the front from the west eave, v out to the road.
 import { color, noise, smooth } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
+import { meterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { all, houseKit } from "../houseKit.js";
 import { beam, box, chimneyHead, fixtureBox, paneWindow, plank, setWindow } from "../primitives.js";
 import { skyward } from "../roofFittings.js";
 import { rustySheets } from "../rustySheets.js";
-import { signBoard } from "../signBoards.js";
+import { pinned, signBoard } from "../signBoards.js";
 import { NET_PANE } from "../../world/paneViews.js";
 
 const [WEST, EAST, BACK] = [0.6, 11.2, -5.15], RIDGE = 7.55, TOP = 64.73, OAK = 0x7d5238, WOOD = 0x7b5a45;
@@ -24,7 +25,7 @@ export function addParishRoom() {
   covering();
   front(e, (u) => u - WEST);
   // Meter box of the lane side, on its two tubes.
-  fixtureBox(west, "paint", west.len - 1.55, 61.1, 0.09, 0.62, 0.42, 0.18, 0xb3aa94);
+  meterBox(west, west.len - 1.55, 61.1, { wide: 0.62, high: 0.42, deep: 0.18, shade: 0xb3aa94 });
   for (const s of [-0.14, 0.02]) beam("paint", west.at(west.len - 1.55 + s, 60.9, 0.06), west.at(west.len - 1.55 + s, ground(...plan(WEST, -1.5)) - 0.05, 0.06), 0.025, 0x9b9484, true);
 }
 
@@ -110,8 +111,8 @@ function front(e, s) {
   const n = s(6.57), y = 61.99;
   fixtureBox(e, "timber", n, y, 0.05, 0.6, 0.5, 0.09, 0x80543c);
   fixtureBox(e, "timber", n, y, 0.1, 0.52, 0.42, 0.012, 0x5f3c2b);
-  fixtureBox(e, "paint", n - 0.1, y + 0.02, 0.108, 0.2, 0.3, 0.004, 0xc9cac6);
-  for (const [dx, dy, shade] of [[-0.14, 0.09, 0x4c6f9e], [-0.05, 0.09, 0x9e5a4c], [-0.1, -0.06, 0x5b7f58]]) fixtureBox(e, "paint", n + dx, y + dy, 0.111, 0.07, 0.07, 0.003, shade);
+  pinned(1, e, n - 0.12, y + 0.01, 0.107);
+  pinned(4, e, n + 0.12, y + 0.03, 0.107, 0.19);
   for (const t of [-1, 1]) {
     plank("timber", e.at(n - t * 0.012, y + 0.43, 0.1), e.at(n + t * 0.41, y + 0.25, 0.1), 0.24, 0.028, WOOD);
     fixtureBox(e, "timber", n + t * 0.27, y + 0.25, 0.06, 0.04, 0.1, 0.12, WOOD);

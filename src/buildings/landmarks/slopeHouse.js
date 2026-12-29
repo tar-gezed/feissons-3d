@@ -2,6 +2,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { COURT, slopeHouseAt as plan, SOUTH_FLOOR, YARD_FLOOR } from "../../world/slopeHouse.js";
+import { letterBox, meterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
@@ -53,7 +54,8 @@ function walls() {
   }
   paneWindow(street, 0.22 - W, 60.4, 0.48, 0.66, { columns: 1, frame: 0x6b4a38, pane: 0x8b8d80 });
   // Meters, letter box.
-  for (const [x, y, wide, high, shade] of [[3.98, 58.42, 0.36, 0.62, 0xd9d7cd], [4.35, 58.36, 0.3, 0.72, 0xd9d7cd], [4.2, 57.6, 0.32, 0.38, 0xb9ac8c]]) fixtureBox(street, "paint", x - W, y, 0.09, wide, high, 0.16, shade);
+  for (const [x, y, wide, high] of [[3.98, 58.42, 0.36, 0.62], [4.35, 58.36, 0.3, 0.72]]) meterBox(street, x - W, y, { wide, high, deep: 0.17, shade: 0xc9c7bd });
+  letterBox(street, 4.2 - W, 57.6, 0.01, { wide: 0.32, high: 0.38, deep: 0.16, shade: 0xb9ac8c });
   // Upper west front, then the lower half, 65 cm further out.
   const west = wall([W, N], [W, JOINT], -1, both(upper), all(...boarded(56.72, OLD)));
   battens(west, 0, west.len, () => 56.72, () => upper(W) - 0.1, OLD);

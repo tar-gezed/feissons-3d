@@ -2,12 +2,13 @@
 // ivCDTt, 50X9Ev, C3051e, qFhOdK (valley side), UvUQ2P, n21lfl (street side), and the PCRS orthophoto for the plan.
 import { color, mix } from "../../core/utils.js";
 import { paintedWheelchair } from "./hallYard.js";
+import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { BAY_WALL } from "../../world/carPark.js";
 import { pierceWall, wallQuad } from "../openings.js";
 import { flag } from "./townHallSigns.js";
 import { beam, box, facadePanel, fixtureBox, polygonSurface, roofSurface, segment } from "../primitives.js";
-import { signBoard } from "../signBoards.js";
+import { pinned, signBoard } from "../signBoards.js";
 
 const DECK = 55.5, LARCH = color(0xd08636).multiplyScalar(2.2), WEATHERED = 0x9c9385, GALVANISED = 0xb4babb, CONCRETE = 0xcac7bd;
 /** Valley edge of the terrace, from the school to the east corner. */
@@ -149,7 +150,7 @@ export function addSchoolWing(roof, hall) {
   const lip = segment(eave[0], eave[1], 1), drop = (u) => height(...flat(lip.at(u, 0, 0))) - 0.1, steel = 0x8f9591;
   beam("zinc", lip.at(-0.04, drop(0), 0.1), lip.at(lip.len, drop(lip.len), 0.1), 0.068, steel, true);
   for (let u = 0.25; u < lip.len; u += 0.6) beam("zinc", lip.at(u, drop(u) + 0.075, 0.03), lip.at(u, drop(u) + 0.075, 0.17), 0.012, steel, false, 0.02);
-  const pipe = [[lip.len - 0.12, drop(lip.len) - 0.05, 0.1], [lip.len - 0.14, drop(lip.len) - 0.3, 0.06], [lip.len - 0.18, drop(lip.len) - 0.55, -0.2], [lip.len - 0.18, 55.7, -0.2]];
+  const pipe = [[lip.len - 0.12, drop(lip.len) - 0.05, 0.1], [lip.len - 0.14, drop(lip.len) - 0.3, 0.06], [lip.len - 0.18, drop(lip.len) - 0.55, -0.2], [lip.len - 0.18, 55.34, -0.2]];
   for (let k = 1; k < pipe.length; k++) beam("zinc", lip.at(...pipe[k - 1]), lip.at(...pipe[k]), 0.045, steel, true);
 
   // Street side: a porch of corrugated sheet comes out to the eave, its door on the west flank; red-brown boards set
@@ -190,7 +191,7 @@ export function addSchoolWing(roof, hall) {
     fixtureBox(entry, "timber", 2.95 - u0, s > 0 ? pane.y1 : pane.y0, 0.03, 0.58, 0.07, 0.07, 0x4a3a30);
   }
   fixtureBox(entry, "paint", 1.65, 57.0, 0.035, 0.86, 0.62, 0.05, 0xd8b98a);
-  for (const [u, y, w, h, tone] of [[1.42, 57.1, 0.2, 0.28, 0xf5f4ee], [1.66, 57.12, 0.19, 0.26, 0xf1e9c0], [1.9, 57.08, 0.18, 0.27, 0xf3f3f0], [1.5, 56.82, 0.2, 0.16, 0xefd37a]]) fixtureBox(entry, "paint", u, y, 0.063, w, h, 0.004, tone);
+  for (const [k, [u, y]] of [[1.4, 57.1], [1.65, 57.12], [1.9, 57.08]].entries()) pinned(k + 2, entry, u, y, 0.061, 0.19);
   fixtureBox(entry, "iron", 2.1, 58.1, 0.1, 0.22, 0.1, 0.12, 0x2f3130);
   // Walls of the open bay.
   const reveal = segment(corner(bay, 0), corner(bay, -recess), 1), rear = segment(corner(bay, -recess), party(recess / depth), 1);
@@ -210,6 +211,11 @@ export function addSchoolWing(roof, hall) {
     fixtureBox(back, "timber", 9.05, floor + 1.85, d + 0.13, 0.5, 0.85, 0.24, 0xa5683f);
     for (const s of [-1, 1]) fixtureBox(back, "glass", 9.05 + s * 0.12, floor + 1.88, d + 0.26, 0.16, 0.62, 0.02, 0x5d6a6e);
     fixtureBox(back, "paint", 7.98, floor + 1.35, d + 0.1, 0.42, 0.42, 0.16, 0x2f8f57);
+    // Its window over the case, the handle and the hinge of the lid.
+    fixtureBox(back, "paint", 7.98, floor + 1.38, d + 0.184, 0.27, 0.23, 0.008, 0x1d2a24);
+    fixtureBox(back, "paint", 7.98, floor + 1.37, d + 0.19, 0.2, 0.15, 0.006, 0xb9c2ba);
+    fixtureBox(back, "paint", 7.98, floor + 1.2, d + 0.19, 0.12, 0.03, 0.02, 0xe4e6e0);
+    fixtureBox(back, "paint", 7.98, floor + 1.565, d + 0.105, 0.44, 0.018, 0.18, 0x25784a);
     for (const [u, tint, off] of [[8.3, 0xc98aa0, 0.75], [9.4, 0x3b4a3e, 0.95]]) {
       const z = d + off, P = (a, h) => back.at(u + a, floor + h, z);
       for (const w of [-0.48, 0.48]) {
@@ -226,10 +232,13 @@ export function addSchoolWing(roof, hall) {
     for (const s of [-1, 1]) facadePanel(segment(corner(bay + 0.03, 0.02), corner(bay + 0.03, -recess), s), "zinc", 0, recess, floor, floor, 58.24, 58.24, color(0x9aa09f), 0.004);
     // Yellow letterbox, then the yellow and green one, on the return wall of the town hall.
     const flank = segment(corner0, corner3, -1), post = 55.4;
-    fixtureBox(flank, "paint", 0.3, post + 1.4, 0.15, 0.36, 0.52, 0.3, 0xd8c583);
-    fixtureBox(flank, "paint", 0.3, post + 1.45, 0.305, 0.24, 0.2, 0.012, 0xc9b469);
+    letterBox(flank, 0.3, post + 1.4, 0, { wide: 0.36, high: 0.52, deep: 0.3, shade: 0xd8c583 });
     fixtureBox(flank, "paint", 0.82, post + 1.52, 0.15, 0.42, 0.3, 0.3, 0xd8c583);
     fixtureBox(flank, "paint", 0.82, post + 1.23, 0.15, 0.42, 0.28, 0.3, 0x2c5a44);
+    fixtureBox(flank, "paint", 0.82, post + 1.68, 0.16, 0.45, 0.02, 0.33, 0xe0cf90);
+    fixtureBox(flank, "paint", 0.82, post + 1.58, 0.302, 0.28, 0.05, 0.006, 0x2a2822);
+    fixtureBox(flank, "paint", 0.82, post + 1.59, 0.31, 0.27, 0.036, 0.01, 0xc9b469);
+    fixtureBox(flank, "paint", 0.82, post + 1.45, 0.303, 0.3, 0.12, 0.006, 0xefece0);
   }
   fixtureBox(back, "iron", 2.1, 58.1, 0.1, 0.22, 0.1, 0.12, 0x2f3130);
   strips(reveal, "timber", 0, reveal.len, 58.2, boards);

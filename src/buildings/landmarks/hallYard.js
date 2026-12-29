@@ -3,6 +3,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { WING, YARD } from "../../world/hallYard.js";
+import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { beam, box, facadePanel, fixtureBox, groundPolygon, segment } from "../primitives.js";
 
@@ -63,7 +64,7 @@ function wingWall() {
   fixtureBox(yard, "timber", u(0.95), YARD + 1.03, half + 0.05, 0.94, 2.02, 0.05, 0xb0713c);
   fixtureBox(yard, "iron", u(1.32), YARD + 1.02, half + 0.09, 0.03, 0.14, 0.05, 0x9a9c9a);
   fixtureBox(yard, "plaster", u(2.15), YARD + 0.98, half + 0.14, 1.05, 1.96, 0.28, 0xc9c6bb);
-  fixtureBox(yard, "paint", u(4.35), YARD + 1.45, half + 0.1, 0.55, 0.42, 0.2, 0x5e2f22);
+  letterBox(yard, u(4.35), YARD + 1.45, half, { wide: 0.55, high: 0.42, deep: 0.2, shade: 0x5e2f22 });
   fixtureBox(yard, "iron", u(4.4), YARD + 1.12, half + 0.05, 0.16, 0.26, 0.08, 0x2c2e30);
   beam("zinc", yard.at(u(1.55), 73.42, half + 0.06), yard.at(u(1.55), YARD, half + 0.06), 0.045, GALVANISED, true);
 }

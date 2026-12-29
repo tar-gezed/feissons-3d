@@ -6,6 +6,7 @@ import { ground } from "../../world/grids.js";
 import { roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { battens, planSides, shutters, stoneArch, throat } from "../planSides.js";
+import { meterBox } from "../boxes.js";
 import { beam } from "../primitives.js";
 import { roofStack } from "../roofFittings.js";
 import { SHEET, WHITE } from "./boardAnnexe.js";
@@ -70,7 +71,7 @@ function front() {
     shutters(f, a, b, y0, y1, 0x9a6455, leaves);
     if (y0 !== UPPER + 0.02) f.put("aged", (a + b) / 2, y0 - 0.05, 0.05, b - a + 0.2, 0.08, 0.14, 0xb8b3a7);
   }
-  f.put("paint", 9.75, 60.2, 0.09, 0.42, 0.5, 0.16, 0xbdbbb2);
+  meterBox(f.e, f.map(9.75), 60.2, { wide: 0.42, high: 0.5, deep: 0.16, shade: 0xbdbbb2 });
   const level = (t) => ground(f.e.at(t, 0, 0.3)[0], f.e.at(t, 0, 0.3)[2]) + 0.04;
   logPile(f.e, f.map(12.25), f.map(13.6), level, () => 60.42, 0.45, 149, 0xb8a893);
   for (const u of [12.2, 13.66]) f.put("timber", u, 59.6, 0.24, 0.07, 1.75, 0.42, 0x6d5140);

@@ -6,6 +6,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { virageAt } from "../../world/virageYard.js";
+import { letterBox, meterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, groundPolygon, plank, polygonSurface, profile, setWindow } from "../primitives.js";
@@ -100,8 +101,7 @@ function walls() {
   kit.wall([BARN, NORTH], [BARN, WING], -1, barn, white);
   const n = kit.wall([BARN, NORTH], [EAST, NORTH], 1, barn, [[1.2, [[99, "plaster", RENDER]]], [99, [[63.2, "aged", 0x6c6a64], upper]]]);
   boarded(n, 1.2, n.len - 0.01, () => 63.2, () => barn(0, NORTH) + 0.05, LARCH, { ...boards, width: 0.075, seed: 29 });
-  fixtureBox(n, "paint", 12.1 - BARN, 64.31, 0.09, 0.36, 0.3, 0.12, 0x2f3230);
-  fixtureBox(n, "paint", 12.13 - BARN, 64.33, 0.152, 0.12, 0.03, 0.006, 0xd9d7cf);
+  letterBox(n, 12.1 - BARN, 64.31, 0.03, { wide: 0.36, high: 0.3, deep: 0.12, shade: 0x2f3230 });
   // Its west gable above the gravel.
   const g = kit.wall([BARN, WING], [BARN, 3.3], -1, barn, all(upper), { foot: GRAVEL - 0.05, ridge: 0 });
   boarded(g, 0.01, g.len - 0.01, () => GRAVEL + 0.02, (q) => barn(0, WING + q) + 0.05, LARCH, { ...boards, seed: 41 }, [around(v(-0.03), 66.3, 67.14, 0.74)]);
@@ -133,7 +133,7 @@ function east(boards, upper, skin) {
   beam("paint", point(EAST + 0.12, 3.14, SOFFIT), point(EAST + 0.12, 3.14, DECK - 0.1), 0.045, GUTTER, true);
 
   // Twin meter boxes at the corner, number of the house in black figures.
-  for (const k of [0, 1]) fixtureBox(a, "paint", v(-3.79 + 0.235 * k), 63.43, 0.14, 0.222, 0.6, 0.2, 0xd9d8cf);
+  for (const k of [0, 1]) meterBox(a, v(-3.79 + 0.235 * k), 63.43, { wide: 0.222, high: 0.6, deep: 0.2, back: 0.04, shade: 0xc9c8bf });
   const digit = (t, y, w, h) => fixtureBox(a, "paint", v(-3.74 + t), 64.58 + y, 0.055, w, h, 0.012, 0x26282a);
   digit(0.05, 0, 0.018, 0.13);
   for (const [t, y, w, h] of [[-0.018, 0, 0.018, 0.13], [-0.055, 0.056, 0.056, 0.018], [-0.055, 0, 0.056, 0.018], [-0.055, -0.056, 0.056, 0.018], [-0.074, -0.028, 0.018, 0.038]]) digit(t, y, w, h);

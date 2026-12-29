@@ -4,6 +4,7 @@ import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { BANK_WALL, DRIVE_CAP, DRIVE_WALL, driveHouseAt as plan, FLOOR, LOFT, PATH } from "../../world/driveHouse.js";
 import { ground } from "../../world/grids.js";
+import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
@@ -252,8 +253,7 @@ function letterPillar() {
   const e = segment([-31.86, 149.18], [-32.36, 149.6], 1), out = e.normal[0] * 0.64 + e.normal[1] * 0.77 > 0 ? e : segment([-32.36, 149.6], [-31.86, 149.18], 1), u = out.len / 2;
   const foot = ground(-31.9, 149.7) - 0.25, top = 19.66;
   fixtureBox(out, "masonry", u, (foot + top) / 2, -0.26, 0.62, top - foot, 0.52, 0xe2dccd);
-  fixtureBox(out, "paint", u, top - 0.32, 0.02, 0.38, 0.28, 0.04, 0xf1eee6);
-  fixtureBox(out, "paint", u, top - 0.24, 0.045, 0.27, 0.035, 0.012, 0x6d6a64);
+  letterBox(out, u, top - 0.32, 0, { wide: 0.38, high: 0.28, deep: 0.05, shade: 0xe2dfd6 });
   // Two slopes with their thickness, gables closed.
   const { batches } = getBuildingContext(), tone = color(0x8d7f74), [front, back, half, ridge] = [0.12, -0.64, 0.44, top + 0.27], p = (s, y, d) => out.at(u + s * half, y, d);
   for (const [lift, turn] of [[0, false], [-0.05, true]]) for (const s of [-1, 1]) {

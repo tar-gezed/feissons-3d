@@ -4,6 +4,7 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { ENDS, laneAt as plan, laneOf } from "../../world/saletteRow.js";
 import { boardGuard, lappedBoards } from "../chaletJoinery.js";
+import { meterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { flight } from "../houseKit.js";
 import { beam, plank, polygonSurface } from "../primitives.js";
@@ -65,8 +66,7 @@ function annexe() {
   // Meter cabinet on the road: base, door, sloping lid.
   const [x, w, box] = [-95.7, 0.74, 0x9f9c8c], y = ground(x, -52.4), split = y + 0.44, high = y + 1.1;
   f.put("paint", x, (y - 0.1 + split) / 2, 0.15, w, split - y + 0.1, 0.3, box);
-  f.put("paint", x, (split + high) / 2 + 0.006, 0.146, w - 0.012, high - split - 0.012, 0.292, box);
-  f.put("paint", x, high + 0.012, 0.16, w + 0.03, 0.026, 0.33, 0x96937f);
+  meterBox(f.e, f.map(x), (split + high) / 2 + 0.006, { wide: w - 0.012, high: high - split - 0.012, deep: 0.292, shade: box });
 }
 
 /** Terrace of the annexe, the stair climbing beside it, its landing and the walkway to the doors of the two houses. */
@@ -127,7 +127,7 @@ function trackSide() {
   planks(f, hatch.a, hatch.b, hatch.y0, hatch.y1, -hatch.depth + 0.03, FRESH, 0.2);
   glazing(f, window.a, window.b, window.y0, window.y1, { wood: 0xe4e2da, bars: [(window.a + window.b) / 2], depth: window.depth - 0.05 });
   f.put("timber", 23.67, 79.33, 0.06, 1.2, 0.24, 0.22, tones(0x7d6a58, 2));
-  f.put("paint", (small.a + small.b) / 2, (small.y0 + small.y1) / 2, -small.depth + 0.03, small.b - small.a, small.y1 - small.y0, 0.02, 0xdfe2e4);
+  glazing(f, small.a, small.b, small.y0, small.y1, { wood: 0xd3d5d4, bars: [], depth: small.depth - 0.05 });
   planks(f, door.a, door.b, door.y0, door.y1, -door.depth + 0.03, FRESH, 0.22);
   for (const y of [DECK + 0.3, DECK + 1.1, door.y1 - 0.12]) f.put("timber", (door.a + door.b) / 2 + 0.3, y, -door.depth + 0.065, door.b - door.a - 0.7, 0.12, 0.03, FRESH);
   // White jambs of the door and its flat concrete arch.

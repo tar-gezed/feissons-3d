@@ -3,11 +3,12 @@
 import * as T from "three";
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { KERB, END_WALL, FORECOURT_WALL, LANE_WALL, RAIL_WALL, TRACK_WALL } from "../../world/churchYard.js";
+import { standing } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { plantFlower } from "../planting.js";
 import { jitter, lath } from "../joinery.js";
 import { beam, box, fixtureBox, groundPolygon, object, profile, sawnBoard, segment } from "../primitives.js";
-import { signBoard } from "../signBoards.js";
+import { pinned, signBoard } from "../signBoards.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { drainGrate } from "../trough.js";
 import { DRAINS } from "../../world/roadIron.js";
@@ -159,6 +160,7 @@ function cemetery() {
   box("aged", at[0], y + 0.52, at[2], 0.42, 1.26, 0.34, wall.yaw, 0x85888a);
   profile(at[0], y + 1.15, at[2], [[0.2, 0], [0.17, 0.06], [0.08, 0.1], [0, 0.11]], wall.yaw, "aged", 0x85888a, 12);
   fixtureBox(wall, "paint", 3.15, y + 0.78, 0.6, 0.33, 0.6, 0.014, 0xc9c9c4);
+  for (const [k, up] of [[0, 0.92], [4, 0.63]]) pinned(k, wall, 3.15, y + up, 0.608, 0.19);
   fixtureBox(wall, "paint", 3.15, y + 0.27, 0.6, 0.33, 0.16, 0.014, 0xb9b9b4);
   weeds();
   const [gx, gz] = DRAINS.churchTrough[0];
@@ -220,7 +222,7 @@ function gate() {
   // Notice under its small copper roof, on the post of the lane.
   const n = e.normal, [x, z] = q, sign = n[1] < 0 ? 1 : -1;
   box("paint", x + n[0] * 0.235 * sign, y + 1.08, z + n[1] * 0.235 * sign, 0.3, 0.42, 0.03, e.yaw, 0x8b6d45);
-  box("paint", x + n[0] * 0.252 * sign, y + 1.09, z + n[1] * 0.252 * sign, 0.21, 0.29, 0.006, e.yaw, 0xd2d1ca);
+  pinned(3, standing(x, z, Math.atan2(n[0] * sign, n[1] * sign)), 0, y + 1.09, 0.25);
   box("paint", x + n[0] * 0.26 * sign, y + 1.32, z + n[1] * 0.26 * sign, 0.36, 0.025, 0.09, e.yaw, 0x6d4632);
 }
 
