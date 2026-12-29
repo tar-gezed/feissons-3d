@@ -1,6 +1,7 @@
 // Large farm with crossed balconies (BD TOPO 86926 and 86925), « Route du Couvent » 51: white and lavender render, dark red boards, three balconies of
 // crossed bars on the valley, loggia and terrace on the east side, rubble wall on the road, workshop of old boards at the west corner.
 // Valley and east sides from three photographs of December 2026, road and north-west sides from the panoramas lALM4HHS, jFlrzwrp, CGH9qL5D, OwuV7a_V.
+import { getBuildingContext } from "../context.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { farmAt, GATE, PARKING, SLATES, TERRACE, workshopAt, yard, YARD_WALL } from "../../world/crossedFarm.js";
 import { ground } from "../../world/grids.js";
@@ -287,16 +288,21 @@ function roadWall() {
   const face = f.side(NE, NW, Math.sign(-1)), len = face.len, roofAt = (u) => under(mix(NE[0], NW[0], u / len)), shift = 2.1, footAt = (u) => { const [x, , z] = face.at(u, 0, 0.1); return ground(x, z); };
   const cuts = [...new Set([0, 2.1, 5.7, (E - BREAK) / 0.992, (E - RIDGE) / 0.992, len])].sort((a, b) => a - b), panel = (mat, a, b, low, high, shade, d = 0) => facadePanel(face, mat, a, b, low(a), low(b), high(a), high(b), color(shade), d), flat = (y) => () => y;
   const deep = (u) => footAt(u) - 0.4;
-  panel("block", 0, 2.1, deep, roofAt, 0xc0bcb2);
-  panel("masonry", 2.1, 5.7, deep, flat(71.45), 0xb29d80);
-  panel("block", 2.1, 5.7, flat(71.45), roofAt, 0xc4beb0);
-  for (let k = 1; k < cuts.length; k++) if (cuts[k - 1] >= 5.7) for (let a = cuts[k - 1], n = Math.ceil((cuts[k] - a) / 3), i = 0; i < n; i++) panel("masonry", mix(a, cuts[k], i / n), mix(a, cuts[k], (i + 1) / n), deep, roofAt, 0xb29d80);
-  const band = (u) => [footAt(u) + 0.72 + 0.13 * Math.sin(u * 1.9) + 0.09 * Math.sin(u * 5.3 + 1) + 0.05 * Math.sin(u * 11), 70.45 + 0.012 * u + 0.16 * Math.sin(u * 1.1 + 2) + 0.09 * Math.sin(u * 4.1) + 0.06 * Math.sin(u * 9.7)], parts = 60;
-  for (let j = 0; j < parts; j++) { const a = mix(2.1, len, j / parts), b = mix(2.1, len, (j + 1) / parts), A = band(a), B = band(b); facadePanel(face, "roughcast", a, b, A[0], B[0], A[1], B[1], color(a < 5.2 ? 0xb5a88f : 0xc6b497), 0.018); }
-  facadePanel(face, "roughcast", 3.3 + shift, 5 + shift, footAt(6.2) + 0.9, footAt(6.2) + 0.9, 69.35, 69.35, color(0xd0bfa2), 0.024);
+  panel("block", 0, 2.1, deep, roofAt, 0xd6d3ca);
+  panel("block", 2.1, 5.7, flat(71.45), roofAt, 0xd6d1c4);
+  // One skin: rubble at the foot, worn lime with the stones showing through it, rubble again up to the boards (lALM4H, jFlrzw).
+  const steps = [2.1];
+  for (const end of cuts.filter((u) => u >= 5.7)) for (let from = steps.at(-1), n = Math.ceil((end - from) / 0.3), i = 1; i <= n; i++) steps.push(mix(from, end, i / n));
+  const worn = (u) => footAt(u) + 0.34 + 0.2 * Math.sin(u * 0.9 + 1) + 0.1 * Math.sin(u * 2.7) + 0.07 * Math.sin(u * 7.3 + 1), lime = (u) => 70.45 + 0.012 * u + 0.18 * Math.sin(u * 1.1 + 2) + 0.1 * Math.sin(u * 4.1) + 0.08 * Math.sin(u * 9.7);
+  for (let k = 1; k < steps.length; k++) {
+    const [p, q] = [steps[k - 1], steps[k]];
+    panel("masonry", p, q, deep, worn, 0xd9c4ac);
+    panel(getBuildingContext().batches.limed ? "limed" : "roughcast", p, q, worn, lime, 0xead9c4);
+    panel("masonry", p, q, lime, q <= 5.71 ? flat(71.45) : roofAt, 0xd9c4ac);
+  }
   fixtureBox(face, "stone", 6.4 + shift, footAt(8.5) + 1.62, 0.05, 0.86, 0.24, 0.12, 0xb3aea2);
-  fixtureBox(face, "timber", 6.4 + shift, footAt(8.5) + 1.0, 0.05, 0.6, 1.02, 0.07, 0x9a5a48);
-  const silver = 0xa6a29a, high = (u) => roofAt(u) - 0.03;
+  fixtureBox(face, "timber", 6.4 + shift, footAt(8.5) + 1.0, 0.05, 0.6, 1.02, 0.07, color(0xa04a3a).multiplyScalar(1.5));
+  const silver = 0xccc8c0, high = (u) => roofAt(u) - 0.03;
   boardWall(face, 3.7 + shift, 5.9 + shift, () => 70.95, () => 72.25, silver, { width: 0.2, depth: 0.05, seed: 3 });
   for (const [a, b, low, seed] of [[5.7, cuts[3], 72.12, 5], [cuts[3], cuts[4], 72.12, 6], [cuts[4], 16.5, 72.94, 1]]) if (b - a > 0.3) boardWall(face, a, b, () => low, high, silver, { width: 0.21, depth: 0.06, seed });
 }
