@@ -28,7 +28,7 @@ FACES = {
     "stencil": "STENCIL.TTF",
     "medium": "Montserrat-Medium.ttf", "semi": "Montserrat-SemiBold.ttf", "bold": "Montserrat-Bold.ttf", "italic": "Montserrat-MediumItalic.ttf",
     "regular": "Montserrat-Regular.ttf", "arial": "arial.ttf", "arialbold": "arialbd.ttf", "arialnarrow": "ARIALNB.TTF", "black": "ariblk.ttf", "road": "bahnschrift.ttf",
-    "poster": "BebasNeue-Regular.ttf", "posterbold": "BebasNeue Bold.ttf", "hand": "segoeprb.ttf", "frenchscript": "FRSCRIPT.TTF", "georgia": "georgiab.ttf", "georgiaitalic": "georgiaz.ttf",
+    "poster": "BebasNeue-Regular.ttf", "posterbold": "BebasNeue Bold.ttf", "frenchscript": "FRSCRIPT.TTF", "georgia": "georgiab.ttf", "georgiaitalic": "georgiaz.ttf",
 }
 SMOOTH, WIDTH, GAP = 2, 4096, 6
 BOARDS: dict[str, tuple] = {}
@@ -426,13 +426,62 @@ def _(pen):
         pen.disc(x, 0.32, 0.012, "#1b49a8")
 
 
+def smooth(points, steps=10):
+    """Curve through all the points (Catmull-Rom)."""
+    full = [points[0], *points, points[-1]]
+    out = []
+    for a, b, c, d in zip(full, full[1:], full[2:], full[3:]):
+        for k in range(steps):
+            t = k / steps
+            out.append(tuple(0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t**3) for p, q, r, s in zip(a, b, c, d)))
+    return [*out, points[-1]]
+
+
+# Capitals written with a marker or burnt into the wood by hand, one stroke after another: width, then strokes of (x, y), height 1, baseline 0.
+_ROUND = [(0.62, 0.86), (0.42, 1.0), (0.18, 0.88), (0.04, 0.52), (0.16, 0.12), (0.4, 0)]
+MARKER = {
+    "A": (0.68, [[(0, 0), (0.36, 1.02), (0.68, 0)], [(0.13, 0.36), (0.56, 0.34)]]),
+    "C": (0.62, [smooth([(0.6, 0.86), (0.4, 1.0), (0.16, 0.86), (0.03, 0.5), (0.16, 0.12), (0.4, 0), (0.62, 0.14)], 6)]),
+    "E": (0.52, [[(0.5, 0.98), (0.02, 1.0), (0, 0), (0.52, 0.02)], [(0.01, 0.52), (0.42, 0.54)]]),
+    "F": (0.52, [[(0.52, 0.99), (0.02, 1.0), (0, 0)], [(0.01, 0.52), (0.42, 0.54)]]),
+    "I": (0.08, [[(0.05, 1.0), (0.03, 0)]]), "i": (0.1, [[(0.05, 0.72), (0.05, 0)], [(0.05, 1.0), (0.055, 0.985)]]),
+    "L": (0.5, [[(0.03, 1.0), (0, 0), (0.5, 0.03)]]),
+    "M": (0.82, [[(0, 0), (0.1, 1.0), (0.41, 0.3), (0.74, 1.0), (0.82, 0)]]),
+    "N": (0.64, [[(0, 0), (0.04, 1.0), (0.6, 0), (0.64, 1.02)]]),
+    "O": (0.72, [smooth([*_ROUND, (0.64, 0.2), (0.71, 0.55), (0.58, 0.9), (0.38, 1.0)], 6)]),
+    "P": (0.56, [[(0.02, 0), (0.03, 1.0)], smooth([(0.02, 0.98), (0.36, 0.98), (0.56, 0.78), (0.42, 0.5), (0.03, 0.46)], 6)]),
+    "R": (0.6, [[(0.02, 0), (0.03, 1.0)], smooth([(0.02, 0.98), (0.36, 0.98), (0.55, 0.78), (0.42, 0.52), (0.04, 0.48)], 6), [(0.24, 0.48), (0.6, 0)]]),
+    "S": (0.54, [smooth([(0.52, 0.88), (0.32, 1.0), (0.1, 0.9), (0.08, 0.68), (0.28, 0.53), (0.48, 0.36), (0.46, 0.1), (0.24, 0), (0, 0.13)], 6)]),
+    "U": (0.64, [smooth([(0, 1.0), (0.02, 0.4), (0.14, 0.05), (0.38, 0), (0.58, 0.2), (0.62, 0.6), (0.64, 1.0)], 6)]),
+    "X": (0.62, [[(0.03, 1.0), (0.62, 0)], [(0.6, 1.0), (0, 0)]]),
+    "Y": (0.62, [[(0, 1.0), (0.32, 0.5)], [(0.62, 1.02), (0.32, 0.5), (0.28, 0)]]),
+    "Z": (0.6, [[(0.04, 0.98), (0.58, 1.0), (0, 0.01), (0.6, 0.03)]]),
+    ",": (0.12, [[(0.1, 0.1), (0.02, -0.16)]]), "!": (0.1, [[(0.08, 1.0), (0.05, 0.28)], [(0.04, 0.03), (0.045, 0.02)]]), " ": (0.34, []),
+}
+MARKER["À"] = (0.68, [*MARKER["A"][1], [(0.2, 1.36), (0.38, 1.14)]])
+
+
+def written(pen, x, y, text, high, shade, thick, wide=None, slant=0.0, seed=0, gap=0.24):
+    """A line of MARKER capitals centred on (x, y), each a little higher, wider and more upright than the next; `wide`: its whole length."""
+    rng = np.random.default_rng(seed)
+    long = sum(MARKER[c][0] + gap for c in text) - gap
+    stretch = wide / (long * high) if wide else 1.0
+    at = x - long * high * stretch / 2
+    for c in text:
+        w, strokes = MARKER[c]
+        lift, tall, lean = rng.normal(0, 0.03), 1 + rng.normal(0, 0.04), slant + rng.normal(0, 0.025)
+        for stroke in strokes:
+            pen.line([(at + (px + lean * py) * high * stretch, y + high / 2 - (py * tall + lift) * high) for px, py in stroke], shade, thick)
+        at += (w + gap) * high * stretch
+
+
 @board("driveSlowly", 0.64, 0.7, 480)
 def _(pen):
     """Hand-painted board of the bus stop: two children running."""
     pen.fill("#c2c3bd")
     pen.box(0, 0, 0.64, 0.7, None, 0, "#b03440", 0.017)
-    pen.text(0.32, 0.085, "SOYEZ SYMPAS,", "hand", 0.066, "#2c3036", fit=0.56)
-    pen.text(0.32, 0.625, "ROULEZ AU PAS !", "hand", 0.066, "#2c3036", fit=0.56)
+    written(pen, 0.31, 0.088, "SOYEZ SYMPAS,", 0.072, "#33363a", 0.0072, wide=0.52, slant=0.2, seed=3)
+    written(pen, 0.31, 0.622, "ROULEZ AU PAS !", 0.066, "#33363a", 0.0072, wide=0.52, slant=0.24, seed=5)
     for x in (0.12, 0.215, 0.31, 0.405):
         pen.shape([(x + 0.03, 0.47), (x + 0.075, 0.47), (x + 0.045, 0.555), (x, 0.555)], "#e9e8e2")
     for x, y, top, legs, hair in ((0.2, 0.2, "#e4e2da", "#54633f", "#a8323a"), (0.39, 0.18, "#b9333d", "#5c7d52", "#d9b25c")):
@@ -667,8 +716,14 @@ def _(pen):
 
 @board("salleParoissiale", 0.96, 0.24, 620)
 def _(pen):
-    pen.grain("#6d4a39", 3, 0.2)
-    pen.text(0.48, 0.12, "SALLE PAROISSIALE", "hand", 0.092, "#2a1710", track=0.006, fit=0.86)
+    """Slab of wood, bark left on both edges, the letters burnt in with an iron (hBUe91)."""
+    pen.grain("#8a6a5a", 3, 0.2)
+    rng = np.random.default_rng(12)
+    for edge, side in ((0.0, 1), (0.24, -1)):
+        for shade, deep in (("#a98d74", 0.03), ("#5b3a2a", 0.021), ("#3a251b", 0.009)):
+            line = [(0.96 * k / 40, edge + side * deep * (0.65 + 0.7 * rng.random())) for k in range(41)]
+            pen.shape([(0, edge), *line, (0.96, edge)], shade)
+    written(pen, 0.5, 0.12, "SALLE PAROiSSiALE", 0.062, "#2a1710", 0.0085, wide=0.66, seed=8)
 
 
 # ------------------------------------------------------------------------------------- Street names, numbers, arrows
@@ -696,8 +751,8 @@ street("piedRoche", "Chemin du", "Pied de la Roche")
 def _(pen):
     """Hand-made board of the bread oven: two lines of marker, children drawn in green between them."""
     pen.fill("#e9e8e2")
-    pen.text(0.31, 0.085, "PENSEZ À EUX,", "hand", 0.062, "#3a3d3c", fit=0.54)
-    pen.text(0.31, 0.605, "FREINEZ UN PEU !", "hand", 0.062, "#3a3d3c", fit=0.54)
+    written(pen, 0.31, 0.092, "PENSEZ À EUX,", 0.064, "#3a3d3c", 0.0066, wide=0.5, slant=0.05, seed=11)
+    written(pen, 0.31, 0.602, "FREINEZ UN PEU !", 0.062, "#3a3d3c", 0.0066, wide=0.52, slant=0.04, seed=13)
     for x, y, r, lean, tint in ((0.17, 0.27, 0.032, 0.05, "#7fae9a"), (0.31, 0.31, 0.027, -0.04, "#8fb7a6"), (0.45, 0.25, 0.034, 0.03, "#74a690")):
         pen.disc(x, y, r, tint)
         hip = (x - lean, y + r * 4.2)
@@ -732,8 +787,8 @@ def _(pen):
     sheet(0.4, 0.16, 0.13, 0.18, "#6a4630", "FOUR", ink="#e3d3bd", lines=False)
     sheet(0.62, 0.1, 0.15, 0.2, "#c9c08f", "PAIN")
     pen.box(0.55, 0.42, 0.28, 0.4, "#cfd6da")
-    pen.text(0.69, 0.5, "Concours", "hand", 0.06, "#b3275c", fit=0.24)
-    pen.text(0.69, 0.58, "de pétanque", "hand", 0.06, "#b3275c", fit=0.24)
+    pen.text(0.69, 0.5, "Concours", "georgiaitalic", 0.06, "#b3275c", fit=0.24)
+    pen.text(0.69, 0.58, "de pétanque", "georgiaitalic", 0.06, "#b3275c", fit=0.24)
     pen.box(0.6, 0.67, 0.18, 0.03, "#5c6165")
     pen.box(0.6, 0.73, 0.12, 0.02, "#5c6165")
     pen.box(1.05, 0.66, 0.25, 0.19, "#3f6d9a")
@@ -1010,10 +1065,31 @@ def _(pen):
     notices(pen, 0.69, 0.92, 1, 5)
 
 
-@board("lePariou", 0.6, 0.16, 520)
+# "Le Pariou" as the owner burnt it into the board, one stroke per letter group: x-height 1, baseline 0 (MKbOq9).
+PARIOU = [
+    [(0.15, 2.1), (0.35, 1.75), (0.75, 1.65), (1.2, 1.75), (1.35, 2.05), (1.1, 2.25), (0.75, 2.0), (0.6, 1.5), (0.58, 0.8), (0.68, 0.25), (0.45, 0.02), (0.15, 0), (0.05, 0.18), (0.3, 0.25),
+     (0.75, 0.05), (1.05, 0.05), (1.35, 0.25), (1.8, 0.55), (2.15, 0.8), (2.0, 1.03), (1.65, 0.9), (1.42, 0.5), (1.55, 0.1), (1.9, -0.02), (2.3, 0.18)],
+    [(4.35, 1.6), (4.3, 1.0), (4.15, 0.3), (3.9, 0), (3.6, 0), (3.58, 0.22)],
+    [(3.65, 1.5), (3.6, 1.85), (3.9, 2.2), (4.5, 2.25), (5.05, 2.0), (5.2, 1.65), (5.0, 1.35), (4.72, 1.37)],
+    [(5.5, 0.93), (5.15, 1.03), (4.8, 0.8), (4.7, 0.4), (4.87, 0.05), (5.17, 0.04), (5.45, 0.4), (5.55, 0.95)],
+    [(5.55, 0.98), (5.53, 0.4), (5.64, 0.05), (5.85, 0.12), (6.0, 0.6), (6.1, 1.02), (6.25, 0.88), (6.5, 0.9), (6.6, 0.75), (6.6, 0.35), (6.72, 0.04), (6.95, 0.12), (7.15, 0.55), (7.28, 0.98)],
+    [(7.28, 0.98), (7.27, 0.4), (7.4, 0.04), (7.65, 0.12), (7.84, 0.4)],
+    [(8.3, 0.98), (7.95, 0.85), (7.8, 0.45), (7.95, 0.07), (8.3, 0), (8.6, 0.3), (8.6, 0.75), (8.3, 0.98), (8.5, 0.86), (8.85, 0.86), (9.08, 0.98)],
+    [(9.08, 0.98), (9.07, 0.4), (9.25, 0.04), (9.55, 0.1), (9.75, 0.5), (9.83, 0.98)],
+    [(9.83, 0.98), (9.82, 0.4), (9.95, 0.04), (10.25, 0.16)],
+    [(7.33, 1.46), (7.36, 1.5)],
+]
+
+
+@board("lePariou", 0.62, 0.15, 900)
 def _(pen):
-    pen.grain("#a9683d", 12, 0.12)
-    pen.text(0.3, 0.08, "Le Pariou", "hand", 0.094, "#3c2113")
+    pen.grain("#9a5c40", 9, 0.12)
+    unit, left, base = 0.0455, 0.05, 0.118
+    for stroke in PARIOU:
+        pen.line([(left + x * unit, base - y * unit) for x, y in smooth(stroke)], "#33190d", 0.0062)
+    # Small fir branch at the end of the board.
+    for k in range(-2, 3):
+        pen.line(smooth([(0.575, 0.075), (0.563 + 0.006 * abs(k), 0.052 + 0.006 * abs(k)), (0.575 + 0.013 * k, 0.03 + 0.007 * abs(k))], 5), "#5a2c18", 0.0022)
 
 
 @board("auFour", 1.05, 0.5, 420)
