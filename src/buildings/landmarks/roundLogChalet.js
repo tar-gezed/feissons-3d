@@ -15,7 +15,7 @@ import { thuja } from "../thuja.js";
 import { steelSheets } from "../steelSheets.js";
 import { rubbleWall } from "../stonework.js";
 
-const JUNIPER = [0x6a6e26, 0x5c6424, 0x747428, 0x525c22];
+const JUNIPER = [0x56651f, 0x4a5a1c, 0x616c24, 0x40501a];
 
 const W = -4.75, E = 4.35, S = 1.15, N = 8.45, FIRST = 93.24, LOFT = 95.2, PITCH = 0.415, HIGH = 0.175, ROOF = { w: -6.2, e: 6.55, n: 9.25 };
 const slope = (u) => 98.93 - PITCH * Math.abs(u), under = (u) => slope(u) - 0.17, uOf = (x, z) => 0.9996 * (x + 212.65) - 0.029 * (z + 127.1), vOf = (x, z) => -0.029 * (x + 212.65) - 0.9996 * (z + 127.1);
@@ -128,6 +128,6 @@ export function addRoundLogChalet() {
   roof();
   firewood();
   // Junipers left to grow on the bank, golden at the end of the season (8XNttiz9, VZtcjbLa).
-  thuja([-211.25, -122.4], 3.9, 1.45, { tones: JUNIPER, seed: 113, tip: 0.45 });
-  thuja([-204.15, -124.0], 5.5, 1.75, { tones: JUNIPER, seed: 1130, tip: 0.8 });
+  thuja([-211.25, -122.4], 3.9, 1.45, { tones: JUNIPER, seed: 113, tip: 0.45, wild: 0.42 });
+  thuja([-204.15, -124.0], 5.5, 1.75, { tones: JUNIPER, seed: 1130, tip: 0.8, wild: 0.42 });
 }

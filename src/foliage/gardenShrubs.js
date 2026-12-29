@@ -296,7 +296,7 @@ const RECOGNIZED = [
   [54.6, -11, -1, 0, 0], [34.6, -33.4, 10, 0.86, 1.1], [41.8, -39.2, -1, 0, 0], [40.8, -40.2, -1, 0, 0], [39.2, -41.8, -1, 0, 0], [43.2, -38.2, -1, 0, 0], [35.8, -43.2, 10, 0.86, 1], [33.2, -42.8, -1, 0, 0], [31.2, -42.2, -1, 0, 0], [37.8, -42.8, -1, 0, 0], // hazels of the garden beside the rescue centre, coppery clump above (KS8TqF, 1pC0OY): see GARDEN_TREES
   [-125.4, 178.6, -1, 0, 0], [-139.5, 168.2, 3, 0.5, 0.7], // old ash at the edge of the road, nearly bare (hfUy0L): see GARDEN_TREES
   [-185.4, 112.6, -1, 0, 0], [-177.4, 112.6, 3, 0.72, 0.4, 7], [-192.6, 104.6, -1, 0, 0], [-198.6, 98.6, 3, 0.7, 0.35, 6], // bare thicket at the top of the bank (NEwsx0)
-  [-215, -117, 3, 0.3, 0.6], [-193, -117, 3, 0.3, 0.4], [-225.4, -128.6, 3, 0.8, 0.8], // hill of 109
+  [-215, -117, 3, 0.3, 0.6], [-193, -117, 6, 0.6, 0.35], [-225.4, -128.6, 3, 0.8, 0.8], // hill of 109
   [-190.6, -142.6, 1, 0.62, 1], [-192.6, -152.6, 1, 0.64, 0.95], // golden ash of 109
   [73.8, 179.8, -1, 0, 0], // nothing in front of 82
   [10.6, -55.4, -1, 0, 0], [-11.4, -44.6, -1, 0, 0], [-14.6, -34.6, -1, 0, 0], // around garage 174: see GARDEN_TREES
@@ -375,7 +375,7 @@ export const GARDEN_TREES = [
   [7.3, 85.3, 4.8, 4.4, 0.5, 1.05], [2.4, 88.4, 4, 3, 0.52, 1], // kitchen garden of 125
   [16.8, 81, 14, 8.4, 0.7, 0.8, 3], // tall tree already bare above the lane of 125 (kfnzgX, PCRS)
   [-6.3, 70.6, 14, 8, 0.45, 1.05, 10], // ash up the bank of the lane fountain (VnzVAU)
-  [132.6, 172.6, 5.4, 6, 0.2, 0.8, 6], // apple tree still green before chalet 135 (UlsyIO)
+  [132.6, 172.6, 5.6, 4.6, 0.25, 0.5, 11], // apple tree still green before chalet 135 (UlsyIO)
   [10.2, -24.4, 4.8, 5, 0.98, 1.15, 1], // red shrub behind the Yodine (KS8TqF, Sc-tHg)
   [-6.3, 100, 4.6, 3.6, 0.36, 0.5], [-3.5, 99.6, 4.8, 3.4, 0.42, 0.5], // orchard below 125
   [-27.2, 66.9, 5.6, 4.4, 0.62, 0.7], // ash against the east end of the hay barn 9

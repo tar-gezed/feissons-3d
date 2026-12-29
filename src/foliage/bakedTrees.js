@@ -28,13 +28,14 @@ import treeMeshGLSL from "../shaders/treeMesh.vert.glsl?raw";
 // The order of the instances never changes: per-tree data is explained in forestLayout.js.
 
 // Trees grown year by year, with leaves and a bark of their own (tools/foliage/orchard_models.py, wild_models.py).
-// `bark`: the kind that lends its bark; `shoot`: colour of the last shoots; `grey`, `limb`: what the bark of the trunk becomes on the limbs (LIMB of bake_trees.py).
+// `bark`: the kind that lends its bark; `shoot`: colour of the last shoots; `grey`, `limb`: what the bark of the trunk becomes on the limbs (LIMB of bake_trees.py);
+// `trunk`: its light in the sun; `cork`: share of the height where the foot of an old birch is black and cracked.
 const FRUIT = { grey: ".55", limb: "vec3(2.75,2.78,2.86)" };
 const GROWN = {
   spruce: { shoot: "vec3(.150,.085,.040)", grey: ".45", limb: "vec3(1.15,1.12,1.05)", needles: true },
   larch: { shoot: "vec3(.300,.190,.080)", grey: ".40", limb: "vec3(1.20,1.10,1.00)", needles: true },
   ash: { shoot: "vec3(.150,.130,.095)", grey: ".40", limb: "vec3(1.25,1.24,1.18)" },
-  birch: { shoot: "vec3(.085,.048,.036)", grey: ".40", limb: "vec3(.62,.56,.50)" },
+  birch: { shoot: "vec3(.085,.048,.036)", grey: ".40", limb: "vec3(.62,.56,.50)", trunk: "vec3(.60,.60,.59)", cork: 0.075 },
   maple: { shoot: "vec3(.150,.105,.070)", grey: ".35", limb: "vec3(1.10,1.08,1.04)" },
   cherry: { shoot: "vec3(.165,.068,.044)", ...FRUIT },
   goldcherry: { shoot: "vec3(.165,.068,.044)", ...FRUIT, bark: "cherry" },
@@ -294,6 +295,7 @@ export function createBakedTreeSystem({
           // Bark: dark on the trunk, bleached on top of the limbs, red-brown on the last shoots (bake_trees.py, orchard_material).
           `vec3 tWood=texture2D(uTreeBark,vTreeUv*${BARK_REPEAT}.).rgb;`,
           "if(tBark){",
+          ...(wood.cork ? [`float tCork=1.-smoothstep(.25,1.05,vTreeLeaf.z/${wood.cork}+.9*dot(texture2D(uTreeBark,vTreeUv*${BARK_REPEAT * 0.37}).rgb,vec3(.33))-.55);`, `tWood*=mix(${wood.trunk},vec3(.13,.115,.10),tCork);`] : []),
           `tWood=mix(tWood,mix(tWood,vec3(dot(tWood,vec3(.2126,.7152,.0722))),${wood.grey})*${wood.limb},vTreeWood.x);`,
           `tCard=vec4(mix(tWood,${wood.shoot},saturate((1.-vTreeLeaf.y)*11.1)),1.);`,
           "if(vTreeWood.y<fract(tNoise*5.17+.21))discard;",
