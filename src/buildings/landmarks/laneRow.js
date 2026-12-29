@@ -7,7 +7,7 @@ import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
-import { beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, panelDoor, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
+import { beam, box, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, panelDoor, paneWindow, plank, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofStack, roofWindow } from "../roofFittings.js";
 import { curvedEdge, mortaredRubble, rubbleWall } from "../stonework.js";
@@ -23,9 +23,9 @@ const upper = (x, z) => Math.min(UW(x, z), UE(x, z)), middle = (x, z) => Math.mi
 const L = { se: [-78.2, 36.57], ne: [-78.86, 29.12], sw: [-94.0, 35.05], nw: [-93.15, 29.0] };
 const M = { se: [-79.05, 29.12], ne: [-80.07, 19.22], sw: [-93.15, 29.0], nw: [-92.2, 19.25] };
 const U = { se: [-79.83, 19.22], step: [-82.11, 13.67], notch: [-83.22, 13.68], ne: [-84.94, 9.65], nw: [-91.6, 9.2], sw: [-92.1, 19.25] };
-const WHITE = 0xddd6c9, BEIGE = 0xbfb0a3, OCHRE = 0xc9b99a, CONCRETE = 0xb4b0a6, SHUTTER = 0x6b4c40, DARK = 0x4b382d;
+const WHITE = 0xe0d3ba, BEIGE = 0xc6a888, OCHRE = 0xc9b99a, CONCRETE = 0xb4b0a6, SHUTTER = 0x83594a, DARK = 0x4b382d;
 const PIER = [0xcdbf9f, 0xbab09a, 0xdac59b, 0xada58f, 0xc6ac82, 0xc0b69f].map((hex) => color(hex).multiplyScalar(1.35));
-const PLUM = [0x5f4a43, 0x7b625a], OLD = [0x6b4233, 0x7d4e3d], BLACKENED = [0x54402f, 0x5f4938], CARVED = 0xc98d56, DECK = 57.3;
+const PLUM = [0x84665b, 0xa08074], OLD = [0x6b4233, 0x7d4e3d], BLACKENED = [0x6b523d, 0x7a5e48], CARVED = 0xc98d56, DECK = 57.3;
 
 const onWall = (a, b, roof) => (t) => roof(mix(a[0], b[0], t), mix(a[1], b[1], t));
 /** Where a gable meets the ridge, on the axis used by `wall`. */
@@ -84,15 +84,17 @@ function carvedGuard(plank, a, b, bays, floor) {
 function whiteHouse() {
   // Front on the lane: arched door, windows between their open shutters, dark cladding under the eaves.
   const e = wall(L.se, L.ne, -1, lower, [[3.2, [[61.25, "plaster", WHITE]]], [99, [[59.8, "plaster", WHITE]]]]);
-  boards(e, L.se, L.ne, lower, 0, 3.2, 61.18, PLUM, { width: 0.115, seed: 3 });
-  boards(e, L.se, L.ne, lower, 3.2, 99, 59.72, PLUM, { width: 0.115, seed: 31, depth: 0.05, holes: [[6.7, 7.1, 59.78, 60.2]] });
+  boards(e, L.se, L.ne, lower, 0, 3.2, 61.18, PLUM, { width: 0.115, seed: 3, ragged: 0 });
+  boards(e, L.se, L.ne, lower, 3.2, 99, 59.72, PLUM, { width: 0.115, seed: 31, depth: 0.05, ragged: 0, holes: [[6.7, 7.1, 59.78, 60.2]] });
   glass(e, 6.68, 7.12, 59.76, 60.2);
-  for (const [a, b, y0, y1] of [[2.21, 3.23, 57.52, 58.68], [0.7, 1.38, 60.2, 61.14], [2.45, 3.12, 60.2, 61.14], [4.77, 5.14, 58.5, 58.94], [4.77, 5.14, 56.68, 57.1]]) glass(e, a, b, y0, y1);
-  beside(e, 2.21, 3.23, 57.52, 58.68, "both");
+  for (const [a, b, y0, y1] of [[4.77, 5.14, 58.5, 58.94], [4.77, 5.14, 56.68, 57.1]]) glass(e, a, b, y0, y1);
+  // Undivided panes in brown frames; the window over the arch has a leaf of its own width on each side (MKbOq9).
+  for (const [a, b, y0, y1] of [[2.33, 3.05, 57.52, 58.68], [0.7, 1.38, 60.2, 61.14], [2.45, 3.12, 60.2, 61.14]]) paneWindow(e, (a + b) / 2, (y0 + y1) / 2, b - a, y1 - y0, { columns: 1, frame: DARK, pane: 0x5a6268 });
+  for (const a of [1.36, 3.16]) leaf(e, a, a + 0.74, 57.5, 58.68);
   beside(e, 0.7, 1.38, 60.2, 61.14, "right", 2);
   beside(e, 2.45, 3.12, 60.2, 61.14, "left", 2);
   const sill = 53.76;
-  setDoor(e, 1.765, sill, 2.23, 56.06 - sill, 0x7d5642);
+  setDoor(e, 1.765, sill, 2.23, 56.06 - sill, 0x9c6a4c);
   fixtureBox(e, "plaster", 1.77, sill - 0.3, 0.05, 2.4, 0.6, 0.18, CONCRETE);
   // Relieving arch of thin rough stones on edge, a little proud of the render, each with its own length (MKbOq9, 49FxC9).
   const [u, y, r] = [1.74, 55.05, 1.57], half = Math.asin(1.25 / 1.57), ragged = (s) => 0.02 * Math.sin(s * 31) + 0.025 * Math.sin(s * 57 + 1);
@@ -113,7 +115,12 @@ function whiteHouse() {
   box("paint", face[0], foot + 0.61, face[2], 0.24, 0.03, 0.011, e.yaw, 0x8f8a7e);
   box("paint", face[0], foot + 0.525, face[2], 0.09, 0.03, 0.011, e.yaw, 0xefece2);
   // South front: six shuttered windows, boards and loggia under the gable, two blind arches at the foot.
-  const s = southWall();
+  const s = southWall(), rake = onWall(L.se, L.sw, lower);
+  // Purlins that carry the overhang of the gable (49FxC9, CWw02z).
+  for (const u of [0.35, 1.75, 3.15, 4.55, 5.95, 7.3, 8.7, 10.1, 11.5, 12.9, 14.3, 15.6]) {
+    const y = rake(u / s.len) - 0.24;
+    plank("timber", s.at(u, y, -0.05), s.at(u, y, 0.98), 0.13, 0.19, 0xb5785a);
+  }
   for (const [a, b, y0, y1] of [[0.79, 1.41, 57.45, 58.62], [2.55, 3.15, 57.45, 58.62], [5.36, 5.76, 57.97, 58.42], [6.6, 7.2, 57.45, 58.62], [7.75, 8.45, 57.45, 58.62], [10.45, 11.05, 57.45, 58.62], [2.86, 3.46, 60.17, 61.06], [10.2, 10.8, 60.03, 61.06], [11.7, 12.1, 60.62, 61.02], [13.63, 14.2, 60.17, 61.06]]) glass(s, a, b, y0, y1);
   for (const [a, b, sides] of [[0.79, 1.41, "right"], [2.55, 3.15, "right"], [6.6, 7.2, "left"], [7.75, 8.45, "right"], [10.45, 11.05, "left"]]) beside(s, a, b, 57.45, 58.62, sides);
   beside(s, 5.36, 5.76, 57.97, 58.42, "left");
@@ -172,7 +179,7 @@ function southWall() {
   for (let k = -1; k < 2; k++) beam("iron", e.at(mid - 0.15 + k * 0.15, 55.07, BACK + 0.06), e.at(mid - 0.15 + k * 0.15, 55.63, BACK + 0.06), 0.022, 0x4d4a44);
   fixtureBox(e, "glass", 13.1, 55.35, BACK + 0.02, 0.56, 0.5, 0.03, 0x3a4042);
   const h = (v) => roof(v / e.len) - 0.07, tones = [0x744b3c, 0x8a5644];
-  for (const [from, to, seed] of [[2.07, peak, 7], [peak, 14.3, 90]]) weatheredBoards(e, from, to, () => FOOT - 0.07, h, tones, { width: 0.17, seed, holes: [[5.68, 7.4, 61.8, 63.85], [9.0, 10.66, 62.5, 63.6]] });
+  for (const [from, to, seed] of [[2.07, peak, 7], [peak, 14.3, 90]]) weatheredBoards(e, from, to, () => FOOT - 0.07, h, tones, { width: 0.17, seed, ragged: 0, holes: [[5.68, 7.4, 61.8, 63.85], [9.0, 10.66, 62.5, 63.6]] });
   return e;
 }
 
@@ -287,7 +294,7 @@ function betweenRoofs() {
 
 function roofs() {
   const uv = ([x, y, z]) => [z * 0.28, x * 0.25 + y * 0.14], top = (west, east) => (z) => { const f = (x) => west(x, z) - east(x, z), k = f(-85) / (f(-84) - f(-85)); return [-85 - k, z]; };
-  const [u, m, l] = [top(UW, UE), top(MW, ME), top(LW, LE)], dark = { fascia: 0x596063, timber: 0x6b4c3b };
+  const [u, m, l] = [top(UW, UE), top(MW, ME), top(LW, LE)], dark = { fascia: 0x596063, timber: 0xb07a60, gutters: 0x9aa2a2 };
   roofing([
     [[u(9.25), [-83.95, 9.2], [-82.45, 13.25], [-81.65, 13.25], [-78.95, 19.6], u(19.55)], UE, "slate", 0x9b9f9f],
     [[u(19.55), [-93.2, 19.5], [-92.95, 8.8], u(9.25)], UW, "slate", 0x9b9f9f],
@@ -310,11 +317,11 @@ function roofs() {
     for (let k = 0; k < 5; k++) { const [q, y, z] = p(30.2 + k * 1.35); beam("paint", [q, y - 0.1, z], [q, y, z], 0.035, 0xa3a8a8); }
   }
   // Down pipes: corner of the white house, both joints of the row.
-  const pipe = (points, shade = 0x9aa0a0) => { for (let k = 1; k < points.length; k++) beam("zinc", points[k - 1], points[k], 0.07, shade, true); };
+  const pipe = (points, shade = 0xa2a9a9) => { for (let k = 1; k < points.length; k++) beam("paint", points[k - 1], points[k], 0.048, shade, true); };
   pipe([[-76.95, 61.5, 37.4], [-78.276, 60.9, 36.63], [-78.276, 53.62, 36.63]]);
   // Its foot in cast iron, and the collars that hold it to the corner.
   beam("paint", [-78.276, 53.66, 36.63], [-78.276, 52.6, 36.63], 0.045, 0x4a4a48, true);
-  for (const y of [54.6, 56.7, 58.8, 60.6]) { beam("zinc", [-78.276, y - 0.014, 36.63], [-78.276, y + 0.014, 36.63], 0.041, 0x8d9393, true); beam("zinc", [-78.27, y, 36.57], [-78.274, y, 36.61], 0.014, 0x8d9393, true); }
+  for (const y of [54.6, 56.7, 58.8, 60.6]) { beam("paint", [-78.276, y - 0.014, 36.63], [-78.276, y + 0.014, 36.63], 0.055, 0x8d9393, true); beam("zinc", [-78.27, y, 36.57], [-78.274, y, 36.61], 0.014, 0x8d9393, true); }
   pipe([[-76.35, 62.35, 29.15], [-78.82, 60.7, 29.0], [-78.82, 58.4, 29.0]]);
   pipe([[-78.9, 64.1, 19.9], [-79.975, 63.3, 19.42], [-79.975, 57.3, 19.42]]);
 }
