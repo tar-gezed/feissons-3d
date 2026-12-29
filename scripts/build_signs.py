@@ -689,6 +689,8 @@ street("monteeCossaire", "Montée du", "Cossaire")
 street("monteeSalette", "Montée de", "la Salette")
 street("ruePrairie", "Rue", "Prairie de la Ville")
 street("rueVillard", "Rue du", "Villard")
+street("ruelleChapelle", "Ruelle de la", "Chapelle")
+street("monteiller", "Chemin du", "Monteiller")
 street("piedRoche", "Chemin du", "Pied de la Roche")
 @board("pensezAEux", 0.62, 0.68, 420)
 def _(pen):
@@ -923,10 +925,10 @@ def _(pen):
     pen.text(0.31, 0.037, "MISSION", "georgia", 0.078, "#3a3329", track=0.03)
 
 
-@board("stJoseph", 0.65, 0.128, 560)
+@board("stJoseph", 1.02, 0.2, 560)
 def _(pen):
-    pen.grain("#74503a", 6, 0.12)
-    pen.text(0.325, 0.064, "ST · JOSEPH", "georgia", 0.084, "#eadcbd", track=0.004, fit=0.56)
+    pen.grain("#8c4a30", 6, 0.12)
+    pen.text(0.51, 0.1, "ST-JOSEPH", "arialbold", 0.135, "#f0ece0", track=0.02, fit=0.86)
 
 
 @board("cupules", 0.584, 0.228, 620)

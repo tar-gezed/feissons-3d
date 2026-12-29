@@ -1,4 +1,4 @@
-import { color, mix, seedRandom } from "../../core/utils.js";
+import { color, mix } from "../../core/utils.js";
 import { archFace, beam, box, facadePanel, fittedBalcony, fixtureBox, openGlazing, segment, windowFrame } from "../primitives.js";
 import { planesHeightAt } from "../roofs.js";
 import { addJosephGarden } from "./josephSurroundings.js";
@@ -8,30 +8,12 @@ import { addTunnelYard } from "./tunnelYard.js";
 import { addChaletDrive } from "./chaletDrive.js";
 import { addWoodYard } from "./woodYard.js";
 import { addKitchenGardens } from "./kitchenGardens.js";
-import { LEAN_TO_DROP, addJosephRoofs, josephRoofHeights } from "./josephRoofs.js";
+import { addJosephRoofs, josephRoofHeights } from "./josephRoofs.js";
 import { boardWall } from "../facades/helpers.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
 
 // Position along (east) and across (south) the walls of the building, as in josephRoofs.js.
 const frameOf = (x, z) => [0.992 * (x + 90) + 0.1263 * (z - 225), 0.992 * (z - 225) - 0.1263 * (x + 90)];
-
-/** Wall of old level planks, each with its own grey or brown and a little proud of its neighbours, cut by the slopes. */
-function oldPlanks(e, low, high, seed) {
-  const chance = (k) => Math.abs(Math.sin((k + seed) * 127.1) * 4375.85) % 1;
-  const foot = Math.min(low(0), low(e.len)), head = Math.max(high(0), high(e.len));
-  for (let y = foot, k = 0; y < head; k++) {
-    const next = y + 0.15 + 0.09 * chance(k), d = 0.02 * chance(k + 50), tone = color([0xa99b88, 0x9c7a5e, 0x8f8474, 0xb0a08a][Math.floor(chance(k + 9) * 4)]).multiplyScalar(0.8 + 0.35 * chance(k + 31));
-    // Where the plank meets the slope of the roof, it is sawn along it.
-    const cuts = [0, e.len];
-    for (const level of [y, next]) { const t = (level - high(0)) / (high(e.len) - high(0) || 1); if (t > 0 && t < 1) cuts.push(t * e.len); }
-    cuts.sort((p, q) => p - q);
-    for (let j = 1; j < cuts.length; j++) {
-      const [a, b] = [cuts[j - 1], cuts[j]], [ha, hb] = [Math.min(next, high(a)), Math.min(next, high(b))];
-      if (b - a > 0.01 && (ha > y + 0.005 || hb > y + 0.005)) facadePanel(e, "timber", a, b, y, y, Math.max(y, ha), Math.max(y, hb), tone, d, true);
-    }
-    y = next;
-  }
-}
 
 export function addJosephBarn(ctx = null) {
   const { geo, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
@@ -62,18 +44,11 @@ export function addJosephBarn(ctx = null) {
   const eastHouse = segment([-80.956, 226.615], [-85.723, 226.008], 1);
   facadePanel(eastHouse, "plaster", 0, eastHouse.len, 0.203, 2.181, 2.563 - 0.08, 4.887 - 0.08, color(0xe6e2d6));
   addSouthFront(heights);
-  for (const [from, to, surveyed] of walls) {
-    let [a, b] = [from, to];
-    if (surveyed === 5) continue;
-    const [across, down] = frameOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+  for (const [a, b, k] of walls) {
+    if (k >= 4) continue; // hut and wood shed of the chapel, villardChapel.js
+    const down = frameOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)[1];
     // Drawn by addSouthFront: the whole south front of the barn, one wall from corner to corner.
-    const front = (surveyed === 2 || surveyed === 3) && down > 7.5;
-    // The west wall of the lean-to runs up to that front; the survey gave its last metre to the barn.
-    const k = front && across < -3.5 && Math.abs(b[1] - a[1]) > 0.1 ? 4 : surveyed;
-    if (front && k !== 4) continue;
-    if (front) [a, b] = [a, b].map(([x, z]) => [x, z, heights[4](x, z)]);
-    // Sides of the lean-to against the barn and the chapel: their walls stand there.
-    if (k === 4 && across > -2.5 && down < 12) continue;
+    if ((k === 2 || k === 3) && down > 7.5) continue;
     let e = segment(a, b, 1);
     if (e.len < 0.06) continue;
     const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
@@ -85,39 +60,18 @@ export function addJosephBarn(ctx = null) {
       if (hP !== null && hM !== null && Math.abs(hP - hM) > 0.08) { flip = hP > hM; break; }
     }
     if (flip) e = segment(a, b, -1);
-    // The roof of the north barn and the lean-to are lower than the surveyed planes (josephRoofs.js).
+    // The roof of the north barn is lower than the surveyed planes (josephRoofs.js).
     const north = Math.min(a[1], b[1]) - 225 < -0.1273 * (90 + a[0]) - 10.5;
-    const under = 0.08 + (k === 4 ? LEAN_TO_DROP : north && k < 2 ? 0.13 : 0);
+    const under = 0.08 + (north && k < 2 ? 0.13 : 0);
     const [ha, hb] = [a[2] - under, b[2] - under];
     const y0 = Math.min(ha - 0.2, ground(a[0], a[1]) - 0.28);
     const y1 = Math.min(hb - 0.2, ground(b[0], b[1]) - 0.28);
     const frontal = e.normal[0] * -0.1263 + e.normal[1] * 0.992;
-    const lowWing = k >= 4;
     const northGable = k < 2 && frontal < -0.66;
     const eastHouse = k === 1 && e.normal[0] > 0.79 && Math.min(a[1], b[1]) >= 216.18;
     if (northGable || eastHouse) {
       facadePanel(e, northGable ? "timber" : "plaster", 0, e.len, y0, y1, ha, hb, color(northGable ? 0x8d8173 : 0xe6e2d6));
       if (northGable) beam("timber", e.at(0, ha - 0.1, 0.15), e.at(e.len, hb - 0.1, 0.15), 0.119, 0x6d6254);
-      continue;
-    }
-    const opening = k === 6 && frontal > 0.38 && e.len > 1.65;
-    if (opening) {
-      const foot = Math.max(y0, y1) + 0.07;
-      const head = Math.min(ha, hb) - 0.14;
-      facadePanel(e, "timber", 0, 0.21, y0, y0, ha, ha, color(0x62554a));
-      facadePanel(e, "timber", e.len - 0.18, e.len, y1, y1, hb, hb, color(0x62554a));
-      facadePanel(e, "timber", 0.2, e.len - 0.18, head, head, ha, hb, color(0x62554a));
-      facadePanel(e, "paint", 0.18, e.len - 0.17, foot, foot, head, head, color(0x3e3329), -0.48);
-      beam("timber", e.at(0.14, head, 0.075), e.at(e.len - 0.12, head, 0.075), 0.115, 0x68564a);
-      const rnd = seedRandom(6293 + Math.round(a[0] * 113));
-      for (let row = 0; row < 9; row++) {
-        for (let j = 0.28; j < e.len - 0.2; ) {
-          const r = 0.047 + rnd() * 0.065;
-          const y = foot + 0.11 + row * 0.141 + (rnd() - 0.5) * 0.04;
-          if (y + r < head) beam("timber", e.at(j, y, -0.43), e.at(j, y, -0.04 + rnd() * 0.055), r, 0x9e825f, true);
-          j += r * 1.98;
-        }
-      }
       continue;
     }
     // Oct. 2024 Street View K6VuW5 (the owner's photo of 45 ruelle de la Chapelle), -q5yMr, J2ej4F
@@ -160,8 +114,7 @@ export function addJosephBarn(ctx = null) {
         panel(0, cut, atEnd ? "timber" : "stone", atEnd ? 0x8f6a52 : 0xb3ad9f);
         panel(cut, e.len, atEnd ? "stone" : "timber", atEnd ? 0xb3ad9f : 0x8f6a52);
       }
-    } else if (lowWing) oldPlanks(e, (u) => mix(y0, y1, u / e.len), (u) => mix(ha, hb, u / e.len), Math.round(a[0] * 7));
-    else facadePanel(e, "stone", 0, e.len, y0, y1, ha, hb, color(0xc4c5bf));
+    } else facadePanel(e, "stone", 0, e.len, y0, y1, ha, hb, color(0xc4c5bf));
     // The grey cement band at the wall foot was a guess and read as a separate beige plinth; the
     // photographs show the rubble down to the ground, with the lime-washed chapel next to it.
   }
@@ -229,14 +182,6 @@ export function addJosephBarn(ctx = null) {
       windowFrame(ws, L * 0.55, 1.0, 0.66, 0.95, color(0x5c4a3c), true);
       windowFrame(ws, L * 0.5, -2.0, 0.7, 1.0, color(0x3d3a36), true);
     }
-    // Front lean-to (piece 4) on the lane, K6VuW5: a weathered plank door in its log wall with a
-    // small white notice beside it.
-    const w4 = segment([-94.6, 236.9], [-95.05, 233.75], 1);
-    const g4 = grade(w4, 1.35);
-    fixtureBox(w4, "timber", 1.35, g4 + 0.95, 0.06, 0.95, 1.9, 0.07, 0x6a5c4c);
-    for (let k = 0; k < 6; k++) fixtureBox(w4, "timber", 1.35 - 0.4 + k * 0.16, g4 + 0.95, 0.1, 0.012, 1.86, 0.015, 0x4a3f34);
-    for (const h of [0.35, 1.55]) fixtureBox(w4, "timber", 1.35, g4 + h, 0.105, 0.9, 0.12, 0.03, 0x5e5244);
-    fixtureBox(w4, "paint", 2.15, g4 + 1.5, 0.07, 0.3, 0.24, 0.015, 0xeeebe3);
     // Tall west house: shuttered windows on its rendered west front.
     const w0 = segment([-98.2, 221.05], [-97.63, 216.58], 1);
     for (const f of [0.28, 0.72]) windowFrame(w0, w0.len * f, 0.15, 0.66, 1.02, color(0x7a6250), true);

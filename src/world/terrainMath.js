@@ -62,6 +62,7 @@ import { cossaireEdits, cossairePatches } from "./cossaireGarage.js";
 import { heartHouseEdits, heartHousePatches } from "./heartBalconyHouse.js";
 import { washHouseEdits } from "./washHouse.js";
 import { yellowLaneEdits, yellowLanePatches } from "./yellowLaneHouse.js";
+import { villardChapelEdits, villardChapelPatches } from "./villardChapel.js";
 import { verandaHouseEdits, verandaHouseFloors, verandaHousePatches } from "./verandaHouse.js";
 import { deckChaletEdits, deckChaletPatches } from "./deckChalet.js";
 import { pinkHouseEdits, pinkHousePatches } from "./pinkHouse.js";
@@ -424,10 +425,7 @@ export const terrainEdits = [
   ...lowerLaneEdits,
   ...roadFountainEdits,
   ...terraceHouseEdits,
-  // Ruelle de la Chapelle, below barn 57: the lane lies flat at the foot of the dry-stone wall and the
-  // bank starts level with its top (Street View, landmarks/roadside.js).
-  { width: 1.5, feather: 0.5, points: [[-83.4, 236.3, -8.1], [-80.0, 234.9, -7.8], [-76.6, 232.1, -7.05], [-74.6, 231.2, -6.75]] },
-  { width: 1.0, feather: 0.9, points: [[-83.2, 233.7, -6.45], [-81.3, 232.4, -6.2], [-77.8, 229.6, -5.6], [-75.4, 228.7, -5.55]] },
+  ...villardChapelEdits,
   // House 6: the lane runs level into the car port; steps go down to the yard along the porch (landmarks/porchHouse.js).
   { width: 1.7, feather: 0.5, points: [[31.00, 110.33, 32.57], [33.81, 112.07, 32.58], [36.36, 113.64, 32.58], [47.35, 120.21, 32.55]] },
   { width: 1.1, feather: 0.6, points: [[46.04, 120.87, 32.0], [44.01, 124.14, 29.72], [43.83, 124.44, 29.92], [43.07, 125.67, 29.9]] },
@@ -550,6 +548,7 @@ export function addDerivedTerrainPatches(geo) {
 export const finePatches = [
   ...busBarnPatches,
   ...verandaHousePatches,
+  ...villardChapelPatches,
   ...yellowLanePatches,
   ...blockGaragePatches,
   ...cossairePatches,

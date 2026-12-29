@@ -123,6 +123,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000295082921"){landmarks.addStepChalet();continue;}
     if(fid==="BATIMENT0000000216586931"){landmarks.addCouventFountain();continue;}
     if(landmark==="chapel"){landmarks.addSalette();continue;}
+    if(fid==="BATIMENT0000000334738825"){landmarks.addVillardChapel();continue;}
     if(fid==="BATIMENT0000000216583932"){landmarks.addBlockBarn();continue;}
     if(fid==="BATIMENT0000000216583855"){landmarks.addFarmEnd();continue;}
     if(fid==="BATIMENT0000000012689489"){landmarks.addYodineHouse();continue;}
@@ -242,23 +243,22 @@ export async function addBuildings(ctx = null, list = null) {
     const name=lodging==="next"?"yodineNeighbor":lodging;
     const roofProfile=name&&geo.roofProfiles?.[name]?roofProfileShape(geo.roofProfiles[name],...(PROFILE_ROOFS[lodging]??[.54])):null;
     const isMairie=landmark==="mairie";
-    const isVillardChapel=fid==="BATIMENT0000000334738825";
     const roofMin=reconstructed?.minHeight??Math.min(...ring.map(p=>p[2]));
     const roofTop=reconstructed?.maxHeight??Math.max(...ring.map(p=>p[2]));
-    const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(isVillardChapel?0xf4f2ec:isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
+    const plaster=color((typeof facade?.wall==="function"?null:facade?.wall)||street?.wall||evidence?.wall||(isMairie?0xe4c2a9:facadeColors[Math.floor(random()*facadeColors.length)]));
     const timber=color(facade?.wood||street?.wood||evidence?.wood||timberColors[Math.floor(random()*timberColors.length)]).clone().multiplyScalar(WOOD_LIGHT);
     const stone=color(facade?.stone||street?.stone||0xb1a18f).multiplyScalar(facade?.stone||street?.stone?1:.84+random()*.24);
     // The village rubble is grey gneiss and schist: keep each tint's value but take 60 % of its
     // beige cast out, which the warm evening light would otherwise push to tan (Street View 2024).
     {const l=(stone.r+stone.g+stone.b)/3;stone.r=mix(stone.r,l,.6);stone.g=mix(stone.g,l,.6);stone.b=mix(stone.b,l*1.02,.6);}
     const isBarn=facade?.balcony?false:evidence?Boolean(evidence.simple):style===1||random()<.14;
-    const oldWall=street?.masonry??(evidence?Boolean(evidence.stone):close&&!isMairie&&!isVillardChapel&&random()<.35);
-    const woodUpper=facade?.wood?true:street?Boolean(street.wood):evidence?Boolean(evidence.wood):!isMairie&&!isVillardChapel&&(isBarn||random()<.70);
+    const oldWall=street?.masonry??(evidence?Boolean(evidence.stone):close&&!isMairie&&random()<.35);
+    const woodUpper=facade?.wood?true:street?Boolean(street.wood):evidence?Boolean(evidence.wood):!isMairie&&(isBarn||random()<.70);
     const roofColor=pcrsRoofTint[fid]!=null?color(pcrsRoofTint[fid]):reconstructed?.color!=null?color(reconstructed.color):street?.roof?color(street.roof):evidence?color(evidence.roof):new T.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,T.SRGBColorSpace);
     const metal=isMairie||random()<.72;
     const roofType=pcrsRoofMaterial[fid]??reconstructed?.material??street?.roofType??(street?.rust||evidence?.rust?"rustedZinc":street||evidence||metal?"zinc":"slate");
     const edges=[];
-    const verandas=facade?.balcony??(evidence?Boolean(evidence.balcony):close&&!isBarn&&!landmark&&!isVillardChapel&&random()<.58);
+    const verandas=facade?.balcony??(evidence?Boolean(evidence.balcony):close&&!isBarn&&!landmark&&random()<.58);
     const eaveBoards=(woodUpper||metal)&&street?.number!==40&&street?.number!==46&&street?.number!==54&&street?.number!==89&&street?.number!==93&&!street?.plainRoof;
     const wallRings=reconstructed?(reconstructed.rings??rings):roofProfile?[roofProfile.ring]:scan?.wallRing?[scan.wallRing]:rings;
     for(const [j,r] of wallRings.entries()){
@@ -281,7 +281,7 @@ export async function addBuildings(ctx = null, list = null) {
           // to the roof (UvUQ2PsK, b4DaA_LM, MRh4PNag).
           lodging==="schoolWest"?(i>=10&&i<=14?59.44:99):Math.min(roofMin-.29,base+Math.max(2.2,(roofMin-base)*.58)));
         const streetFloor=typeof street?.floor==="function"?street.floor(e,i):street?.floor;
-        const plinth=streetFloor??Math.min(roofMin-.24,base+(isVillardChapel?.22:close?.61:.28));
+        const plinth=streetFloor??Math.min(roofMin-.24,base+(close?.61:.28));
         const concreteBlock=typeof street?.block==="function"?street.block(e):street?.block;
         const masonry=typeof facade?.masonry==="function"?facade.masonry(e):facade?.masonry??(typeof street?.masonry==="function"?street.masonry(e,i):oldWall);
         const aged=typeof street?.aged==="function"?street.aged(e,i):street?.aged;
@@ -291,8 +291,7 @@ export async function addBuildings(ctx = null, list = null) {
         const useScanWall=detailedScan&&!reconstructed&&!roofProfile&&j===0;
         const roofA=useScanWall?scan.wall[i]:a[2];
         const roofB=useScanWall?scan.wall[(i+1)%r.length]:b[2];
-        // The walls of the Villard chapel stay under the roof built in finishSaintJoseph.
-        const dip=isVillardChapel?.13:0,upperA=Math.max(roofA,groundA+1)-dip,upperB=Math.max(roofB,groundB+1)-dip;
+        const upperA=Math.max(roofA,groundA+1),upperB=Math.max(roofB,groundB+1);
         const roofJoins=reconstructed?.wallJoins?.[j]?.[i]??(j===0?reconstructed?.joins?.[i]:null);
         const repair=reconstructed?roofJoins:!roofProfile&&j===0?scan?.joins?.[i]:null;
         let spans=roofWallSpans(repair,upperA,upperB,reconstructed?0:.035);
@@ -343,7 +342,7 @@ export async function addBuildings(ctx = null, list = null) {
         const stretches=j===0?street?.stretches?.(e,i):null;
         if(stretches){drawStretches(e,spans,stretches,groundA,groundB);continue;}
         if(close&&streetFloor==null){
-          const plasterFoot=isVillardChapel||street?.plainFoot||street?.number===45||lodging==="next";
+          const plasterFoot=street?.plainFoot||street?.number===45||lodging==="next";
           const material=plasterFoot?"plaster":concreteBlock?"block":"stone";
           const shade=street?.plainFoot?lowerColor:plasterFoot?color(0xd9d2bf):stone;
           if(ranges.length){
@@ -391,7 +390,7 @@ export async function addBuildings(ctx = null, list = null) {
             beam("timber",e.at(x0,ta-.04,.10),e.at(x1,tb-.04,.10),.13,timber);
           }
         }
-        if(!close||landmark||isVillardChapel||lodging||street||j>0||e.len<2.2)continue;
+        if(!close||landmark||lodging||street||j>0||e.len<2.2)continue;
         const low=Math.max(ground(e.at(e.len*.5,0,.3)[0],e.at(e.len*.5,0,.3)[2]),base);
         const edgeHeight=roofJoins?.length?Math.max(...spans.flatMap(span=>span.slice(2))):Math.min(a[2],b[2]);
         const h=edgeHeight-low;
@@ -451,7 +450,7 @@ export async function addBuildings(ctx = null, list = null) {
       }
     }
     const fall=[-axis[1],axis[0]];
-    const overhang=close?(street?.overhang??(isVillardChapel?.63:isMairie?.16:.38)):.03;
+    const overhang=close?(street?.overhang??(isMairie?.16:.38)):.03;
     const roofUv=(p)=>[(p[0]*axis[0]+p[2]*axis[1])*.28,(p[0]*fall[0]+p[2]*fall[1])*.25+p[1]*.14];
     const expand=(x,z,y)=>{
       const r=Math.hypot(x-center[0],z-center[1]);
@@ -460,9 +459,7 @@ export async function addBuildings(ctx = null, list = null) {
     };
     const sheets=close?[]:null,steel=sheets&&roofType==="zinc",edgeBatch=batches[steel?"paint":"zinc"];
     const cover=(uv,...face)=>steel?sheets.push({face,tint:roofColor,uv}):batches[roofType].tri(...face,roofColor,uv);
-    if(isVillardChapel){
-      // Its separate eaves and open bell gable are built in finishSaintJoseph.
-    }else if(reconstructed){
+    if(reconstructed){
       const fascia=street?.fascia?color(street.fascia):roofColor;
       reconstructed.pcrsTint=pcrsRoofTint[fid]!=null;
       // Purlin ends under the verges are off: where a verge has little or no overhang they stood on
@@ -546,13 +543,13 @@ export async function addBuildings(ctx = null, list = null) {
       }
     }
     if(sheets?.length)ribbedSheets(sheets,sheetStops[fid]);
-    if(close&&!reconstructed&&!evidence&&!street?.plainRoof&&roofTop-roofMin>.47&&!landmark&&!isVillardChapel&&!isBarn&&random()<.60){
+    if(close&&!reconstructed&&!evidence&&!street?.plainRoof&&roofTop-roofMin>.47&&!landmark&&!isBarn&&random()<.60){
       const x=center[0]+axis[0]*.82,z=center[1]+axis[1]*.82;
       box("stone",x,roofTop+.21,z,.58,1.07,.61,-Math.atan2(axis[1],axis[0]),0xa18b7d);
       box("iron",x,roofTop+.80,z,.71,.12,.75,-Math.atan2(axis[1],axis[0]),0x504945);
     }
     if(street)addStreetFacade(street, { edges, center, roofTop, ring, fid }, resolved);
-    if(landmark||isVillardChapel||lodging)accent.set(lodging||landmark||"villardChapel",{edges,roofTop,base,axis,center,ring});
+    if(landmark||lodging)accent.set(lodging||landmark,{edges,roofTop,base,axis,center,ring});
   }
   return accent;
 }

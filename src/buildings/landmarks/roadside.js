@@ -11,14 +11,12 @@ import { YARD_WALL } from "../../world/hayBarn.js";
 import { LANE_WALL } from "../../world/lowerLane.js";
 import { wireMesh } from "../wireMesh.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
-import { clamp, color, mix } from "../../core/utils.js";
+import { color, mix } from "../../core/utils.js";
 import { beam, benchAt, box, facadePanel, fixtureBox, segment, topTri } from "../primitives.js";
 import { flowerBed } from "../flowerBeds.js";
 import { logPile } from "../logPile.js";
 import { signBoard } from "../signBoards.js";
-import { rock, rubbleWall } from "../stonework.js";
 import { bindBuildings, getBuildingContext } from "../context.js";
-import { addChapels } from "./chapels.js";
 import { addCivicCampus } from "./civic.js";
 import { addVillageHall } from "./villageHall.js";
 import { addBelvedere } from "./belvedere.js";
@@ -307,7 +305,6 @@ export function addVillardBendFixtures(ctx = null) {
 export function addFixtures(sites, ctx = null) {
   const { geo, ground, batches } = ctx ? bindBuildings(ctx) : getBuildingContext();
   addChurchYard();
-  addChapels(sites.get("villardChapel"), ctx);
   addCivicCampus(ctx);
   addVillageHall(ctx);
   addWayside();
@@ -315,9 +312,6 @@ export function addFixtures(sites, ctx = null) {
   addLodgingFronts(sites);
   addCoveredBasins(ctx);
   addGardenFences(ctx);
-  // Dry-stone wall holding the bank of barn 57 along the ruelle de la Chapelle.
-  rubbleWall([[-83.1, 234.95], [-80.5, 233.5], [-77.0, 230.75], [-75.2, 230.0], [-74.9, 229.2]], { topAt: (x) => -6.2 + clamp((x + 83.1) / 8.2) * 0.75, width: 0.44, shade: 0xb9b4a8, cap: 0xb3aea2, seed: 57 });
-  for (const [x, z, s] of [[-83.4, 235.5, 0.75], [-82.5, 235.35, 0.5], [-83.9, 235.9, 0.45]]) rock(x, ground(x, z) + s * 0.25, z, s, s * 0.7, s * 0.8, x * 3.1, 0xb9b2a4);
   // Hollyhocks at the end of their season above it, dry iris behind them (_gWUoN, J2ej4F).
   flowerBed("hollyhock", [[-77.3, 229.5], [-76.6, 228.9, 0.85]], [0xb05a92, 0xd08ab4]);
   flowerBed("dry", [[-79.2, 228.4, 1.5], [-79.6, 228.0, 1.7], [-79.0, 227.9, 1.4]], [0xffffff, 0xffffff]);

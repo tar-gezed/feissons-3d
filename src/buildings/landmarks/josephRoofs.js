@@ -22,9 +22,6 @@ function planeHeight(vertices) {
   return best;
 }
 
-// The survey sees the lean-to and the eaves of the chapel above it as one surface.
-export const LEAN_TO_DROP = 0.45;
-
 // Slopes of house 57 and its barns: plane of the LiDAR survey, covering and tint (Savoie PCRS 5 cm), outline with
 // its overhangs, then the sides of the outline that carry a board. Each slope is one surface.
 const slopes = [
@@ -36,9 +33,6 @@ const slopes = [
   // South barn, under the wall of the house.
   { plane: 2, material: "rustedZinc", tint: 0xd3cec6, outline: [[-5.75, 0.5], [1.73, 0.5], [1.73, 9.15], [-5.75, 9.15]], boards: [2, 3] },
   { plane: 3, material: "rustedZinc", tint: 0xc9c2b8, outline: [[1.73, 0.5], [8.55, 0.5], [8.55, 9.15], [1.73, 9.15]], boards: [1, 2] },
-  // Lean-to west of the chapel, under its eaves (K6VuW5, RhUU0z), then the wood shed east of it.
-  { plane: 4, drop: LEAN_TO_DROP, material: "rustedZinc", tint: 0xd3cec6, outline: [[-4.5, 8.38], [-1.2, 8.38], [-1.2, 12.68], [-3.35, 12.62]], boards: [2, 3] },
-  { plane: 6, material: "rustedZinc", tint: 0xd3cec6, outline: [[4.37, 8.38], [8, 8.38], [7.14, 9.32], [5.41, 11], [4.37, 11.29]], boards: [1, 2, 3] },
 ];
 
 // Lower edges with rafter tails: plane, façade, reach of the roof beyond it, band of old boards hung on the wall.
