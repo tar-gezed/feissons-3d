@@ -388,6 +388,8 @@ float rFlat=length(sN.xz);
 // Gutters and pipes are rolled from one sheet: no seam on a surface that curves.
 bool rCurved=length(fwidth(sN))>.003,rLaid=rFlat>.045&&rFlat<.93&&!rCurved;
 float rOwn=rLaid||rCurved?1.:0.;
+// Nor the dark of a roof seen from the street: a galvanised pipe is a pale grey from every side.
+if(rCurved)diffuseColor.rgb*=vec3(1.48,1.45,1.38)/mix(.62,.97,rAbove);
 if(rOwn>.5)diffuseColor.rgb*=${mean}/max(dot(sampledDiffuseColor.rgb,vec3(.3333)),.05);
 // Sheet and place along it, for the rust of the old roofs.
 vec2 rPos=vMapUv*vec2(2.9,1.25),rRun=vMapUv*vec2(44.,3.2);
