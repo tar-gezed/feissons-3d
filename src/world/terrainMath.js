@@ -58,6 +58,8 @@ import { laneHutEdits } from "./laneHut.js";
 import { laneShedEdits } from "./laneShed.js";
 import { longShedEdits } from "./longShed.js";
 import { shelterGarageEdits } from "./shelterGarage.js";
+import { cossaireEdits, cossairePatches } from "./cossaireGarage.js";
+import { washHouseEdits } from "./washHouse.js";
 import { yellowLaneEdits, yellowLanePatches } from "./yellowLaneHouse.js";
 import { verandaHouseEdits, verandaHouseFloors, verandaHousePatches } from "./verandaHouse.js";
 import { deckChaletEdits, deckChaletPatches } from "./deckChalet.js";
@@ -253,8 +255,6 @@ export const groundFloors = [
   { a: [131, 5.1], along: [-0.939, -0.344], u: [-0.2, 4.6], d: [-1.7, 5.6], level: 63.3, feather: 0.5 },
   // Log store in front of 3: the survey kept its roof as a mound of earth.
   { a: [-56.8, 290.7], along: [0.906, -0.423], u: [-0.2, 5.9], d: [0, 5.1], level: -24.85, feather: 0.4 },
-  // Drive of the garage 58, dug behind a rendered wall that the survey smoothed into a slope.
-  { a: [-83, 2.6], along: [0.968, -0.251], u: [1.5, 9.4], d: [-0.3, 3], level: 59.62, feather: 0.3 },
   // Covered fountain of the lane, dug into the bank.
   { a: [-0.75, 73.79], along: [0.888, 0.459], u: [-0.15, 5.77], d: [-2.0, 0], level: 34.95, feather: 0.1 },
   // Garage of the Yodine: the slope rose 40 cm behind its sliding door.
@@ -409,6 +409,7 @@ export const terrainEdits = [
   ...verandaHouseEdits,
   ...yellowLaneEdits,
   ...shelterGarageEdits,
+  ...cossaireEdits, ...washHouseEdits,
   ...blockGarageEdits,
   ...fourBasinsEdits,
   ...laneShedEdits,
@@ -547,6 +548,7 @@ export const finePatches = [
   ...verandaHousePatches,
   ...yellowLanePatches,
   ...blockGaragePatches,
+  ...cossairePatches,
   ...fourBasinsPatches,
   ...oakGaragePatches,
   ["roadsideCarPark", [-58, 28, -26, 42.5], 0.2],

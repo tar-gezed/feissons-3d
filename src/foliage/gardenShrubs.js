@@ -9,6 +9,11 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Raspberry canes along the car port of 6 (V49zEd, PrlOW2).
+  [30.1, 110.4, 0.5, 0.95, BOXY], [29.3, 111.6, 0.45, 1.0, GOLD], [28.6, 112.8, 0.45, 0.9, BOXY],
+  // Border above the yard of garage 58: photinia, yew and low conifers (LazO7PyS, KVqp8KBO); nettles of the bank under its front.
+  [-78.3, 0.9, 1.25, 3.2, BOXY], [-77.3, 1.3, 0.7, 2.3, BURGUNDY], [-81.0, -0.35, 0.7, 2.2, EVERGREEN], [-80.1, 0.75, 0.45, 1.0, EVERGREEN],
+  [-65.4, 9.1, 0.6, 0.4, BOXY], [-64.7, 9.6, 0.65, 0.45, BOXY], [-65.7, 10.0, 0.5, 0.35, BOXY], [-64.5, 10.5, 0.5, 0.4, BOXY],
   // Hedge of the garden of garage 4, against the court of 169 and above barn 136 (Savoie PCRS 5 cm).
   [-45.5, 54.4, 0.75, 1.5, BOXY], [-45.3, 55.8, 0.9, 1.8, BOXY], [-45.0, 57.1, 0.85, 1.6, BOXY], [-44.8, 58.4, 0.9, 1.8, BOXY],
   [-46.4, 60.1, 0.6, 1.1, BOXY], [-47.9, 60.6, 0.6, 1.2, BOXY], [-49.4, 60.95, 0.6, 1.0, BOXY], [-50.9, 61.25, 0.55, 1.1, BOXY],
@@ -107,7 +112,7 @@ export const SHRUBS = [
   // Garden of 18: hornbeam hedge under the large panes (vhLdBV).
   [-85.83, -42.94, 0.75, 2.3, GOLD], [-85.4, -42.03, 0.85, 2.5, AUTUMN], [-85.21, -41.04, 0.8, 2.3, GOLD], [-84.78, -40.13, 0.85, 2.4, AUTUMN], [-84.58, -39.14, 0.8, 2.2, GOLD], [-84.16, -38.23, 0.8, 2.1, AUTUMN], [-83.96, -37.24, 0.75, 2.0, GOLD], [-83.54, -36.33, 0.7, 1.8, AUTUMN],
   // Yard of 49: geranium pots left out; vines and shrubs on the bank in front of its cellars, spruce and red shrubs of the border.
-  [-78.6, -11.6, 0.6, 1.5, BOXY], [-77.4, -11.8, 0.65, 1.7, GOLD], [-76.2, -12.0, 0.6, 1.4, BOXY], [-75.1, -12.2, 0.55, 1.3, GOLD], [-81.2, 0.7, 0.8, 1.6, EVERGREEN], [-79.0, -0.4, 1.0, 2.5, EVERGREEN], [-77.6, -0.5, 1.1, 2.8, EVERGREEN], [-76.3, -0.8, 0.9, 2.3, EVERGREEN],
+  [-78.6, -11.6, 0.6, 1.5, BOXY], [-77.4, -11.8, 0.65, 1.7, GOLD], [-76.2, -12.0, 0.6, 1.4, BOXY], [-75.1, -12.2, 0.55, 1.3, GOLD], [-79.3, -0.6, 0.9, 2.2, EVERGREEN], [-76.3, -0.8, 0.9, 2.3, EVERGREEN],
   // Garden of 57: holly by the post, currant bushes and weeds along the wire.
   // Chalet 105: russet shrubs before its small chalet, thicket of the bank along the lane.
   [-125.1, 200.4, 1.3, 2.7, RED], [-126.3, 202.3, 1.0, 1.9, RED], [-123.4, 201.3, 1.4, 3.4, AUTUMN], [-122.6, 199.4, 1.1, 2.6, GOLD],
@@ -151,13 +156,13 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-51.8, 33.8, -1], // birch at the foot of the stair of 7, on no panorama
+  [-69.8, -36.8, -1], [-66.2, -37.2, -1], // before the shed 59, whose garden is open
   // Only meadow stands along the east wall of garage 141.
   [134.8, 1.2, -1], [134.2, 2.2, -1],
   [105.8, 39.8, -1, 0, 0, 0], // on the felt of the garage of chalet 72
   [-30.2, 67.8, -1, 0, 0], [-29.2, 68.8, -1, 0, 0], // birches before the hay barn 9, on no panorama
   [-161.2, 207.2, -1, 0, 0], // before the south side of garage 26, on no photograph
-  [-51.8, 33.8, -1], // birch at the foot of the stair of 7, on no panorama
-  [-69.8, -36.8, -1], [-66.2, -37.2, -1], // before the shed 59, whose garden is open
   [-52.6, 62.6, -1, 0, 0], [-44.8, 58.2, -1, 0, 0], [-45.2, 56.8, -1, 0, 0], [-45.8, 55.8, -1, 0, 0], [-48.2, 61.2, -1, 0, 0], // garden of garage 4: thuja and hedge drawn from the panoramas
   [-103, 133.8, -1, 0, 0], // spruce before the barn of cinder blocks, on no photograph
   [-159.4, -67.4, -1, 0, 0], [-152.6, -70.6, -1, 0, 0], [-144.7, -68.2, -1, 0, 0], [-147.2, -68.2, -1, 0, 0], // round the deck chalet: its blue spruce and its cherry stand elsewhere (0NAm4D, CdxSmu)

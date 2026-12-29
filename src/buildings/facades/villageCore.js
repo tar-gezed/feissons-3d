@@ -3,10 +3,9 @@ import { addPorchHouse } from "../landmarks/porchHouse.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { beam, facadePanel, fittedBalcony, fixtureBox, openGlazing, polygonSurface, segment, topTri, windowFrame } from "../primitives.js";
-import { signBoard } from "../signBoards.js";
 import { closedShutters, createFacadeHelpers, glazedShutters, plankGuard } from "./helpers.js";
 
-const HANDLED = new Set([5, 6, 7, 36, 38, 45, 58, 60, 114, 125, 127, 133]);
+const HANDLED = new Set([5, 6, 7, 36, 38, 45, 60, 114, 125, 127, 133]);
 
 export function buildVillageCoreFacade(model, _site, _ctx) {
   const number = model.number;
@@ -15,86 +14,6 @@ export function buildVillageCoreFacade(model, _site, _ctx) {
   switch (number) {
   case 6: {
     addPorchHouse(_site);
-    break;
-  }
-  case 58: {
-    const { edges } = _site;
-    const { window, door } = _h;
-    const front=segment([-66.50,7.90],[-72.30,10.20],1),w=front.len;
-    const ridge=w*.37,floor=59.18,cross=61.71,cap=63.56;
-    const oak=0xc08a64,board=0xc48c66;
-    door(front,.68,floor,.91,1.88,0xb08d71);
-    fixtureBox(front,"timber",w*.68,floor+1.98,.106,1.26,.11,.15,0xc2a48b);
-    window(front,.29,60.58,.67,.83,0xb8906a);
-    const roofAt=u=>u<ridge?mix(62.48,cap,u/ridge):mix(cap,61.97,(u-ridge)/(w-ridge));
-    for(const dir of [-1,1]){
-      const outer=ridge+dir*(dir<0?ridge*.67:(w-ridge)*.71);
-      const inner=ridge+dir*.145;
-      const l=Math.min(inner,outer),r=Math.max(inner,outer);
-      const glassY=u=>Math.max(cross+.095,roofAt(u)-.30);
-      facadePanel(front,"glass",l,r,cross+.09,cross+.09,glassY(l),glassY(r),color(0x526168),.095);
-      beam("timber",front.at(outer,cross+.087,.132),front.at(inner,glassY(inner),.132),.104,oak);
-      const corner=dir<0?.17:w-.17;
-      beam("timber",front.at(corner,floor+.31,.145),front.at(corner+dir*-.60,cross,.145),.102,board);
-      const outside=dir<0?-.13:w+.13;
-      beam("timber",front.at(outside,roofAt(outside)-.12,.31),front.at(ridge,cap-.16,.31),.115,oak);
-    }
-    beam("timber",front.at(.08,cross,.126),front.at(w-.08,cross,.126),.18,oak);
-    beam("timber",front.at(ridge,cross,.142),front.at(ridge,cap-.18,.142),.159,oak);
-    for(let j=0;j<9;j++){
-      const u=mix(.19,w-.16,j/8),y=roofAt(u)-.26;
-      beam("timber",front.at(u,y,-.08),front.at(u,y,.44),.106,board);
-    }
-    const ridgeLine=[[-71.688,63.805,.363],[-68.766,63.737,9.208]];
-    const eaveLine=[[-75.269,62.044,1.556],[-72.546,61.842,10.707]];
-    const roofPoint=(f,r)=>ridgeLine[0].map((v,j)=>mix(mix(v,ridgeLine[1][j],f),
-      mix(eaveLine[0][j],eaveLine[1][j],f),r)+(j===1?.058:0));
-    for(const r of [.35,.66,.82]){
-      for(let j=0;j<15;j++){
-        const f=.061+j*.062+(r===.66?.018:0);
-        beam("iron",roofPoint(f-.008,r),roofPoint(f+.008,r),.058,0x51575b);
-      }
-    }
-    const signEdge=segment([-64.79,10.85],[-65.52,11.08],1);
-    const signY=ground(-65.15,10.97);
-    beam("iron",signEdge.at(.38,signY-.06),signEdge.at(.38,signY+1.21),.048,0x8c8b83,true);
-    signBoard("monteeCossaire",signEdge,.38,signY+1.00,.095,{thick:.02,rear:0x6b3a26});
-    const garage=edges[5],g=garage.len;
-    const apronBase=59.78,head=61.82;
-    for(const [f1,f2] of [[.19,.475],[.5,.765]]){
-      const a=g*f1,b=g*f2,u=(a+b)*.5;
-      facadePanel(garage,"timber",a,b,apronBase,apronBase,head,head,color(0x4a3a2e),.035,true);
-      for(let j=1;j<6;j++)fixtureBox(garage,"timber",u,mix(apronBase,head,j/6),.067,b-a,.022,.036,0x3a2e25);
-      for(const p of [a,b])fixtureBox(garage,"timber",p,(head+apronBase)*.5,.083,.124,head-apronBase,.18,oak);
-    }
-    fixtureBox(garage,"timber",g*.46,head+.049,.087,g*.605,.163,.21,oak);
-    // High rendered wall that holds the bank left of the yard, with its log rail (LazO7P, 2024).
-    const bank=segment([-83,2.6],[-73.9,.24],1),out=bank.normal[1]>0?1:-1,bankBack=segment([-73.9,.24],[-83,2.6],1);
-    for(let j=0;j<10;j++){
-      const a=bank.len*j/10,b=bank.len*(j+1)/10;
-      const foot=u=>{const [x,,z]=bank.at(u,0,out*.35);return ground(x,z)-.25;},top=u=>mix(62.45,62.95,u/bank.len);
-      for(const [face,x0,x1] of [[bank,a,b],[bankBack,bank.len-b,bank.len-a]]){
-        const at=u=>face===bank?u:bank.len-u;
-        facadePanel(face,"aged",x0,x1,foot(at(x0)),foot(at(x1)),top(at(x0)),top(at(x1)),color(0xc6c1b1),.12);
-      }
-      beam("aged",bank.at(a,top(a)+.03),bank.at(b,top(b)+.03),.34,0xa9a598,false,.09);
-      if(j%2===0)beam("timber",bank.at(a+.1,top(a)),bank.at(a+.1,top(a)+.78),.1,0x8a8176);
-      for(const h of [.32,.68])beam("timber",bank.at(a,top(a)+h),bank.at(b,top(b)+h),.045,0x978c7f,false,.13);
-    }
-    const ledge=[[-76.66,11.50],[-74.12,10.95],[-72.27,10.29],[-66.40,8.03]];
-    for(let k=1;k<ledge.length;k++){
-      const e=segment(ledge[k-1],ledge[k],-1),l=e.len;
-      const y=u=>{const [x,,z]=e.at(u,0,-.32);return ground(x,z)+.26;};
-      const N=Math.max(2,Math.ceil(l/.65));
-      for(let j=0;j<N;j++){
-        const a=l*j/N,b=l*(j+1)/N;
-        facadePanel(e,"stone",a,b,y(a)-.67,y(b)-.67,y(a),y(b),color(0xb6ad9b),.025);
-        beam("stone",e.at(a,y(a),-.03),e.at(b,y(b),-.03),.084,0xbfb9aa);
-      }
-      if(k>2)continue;
-      for(const f of [0,.5,1])beam("timber",e.at(l*f,y(l*f)-.02),e.at(l*f,y(l*f)+.76),.095,0x817765);
-      for(const h of [.34,.72])beam("timber",e.at(0,y(0)+h),e.at(l,y(l)+h),.092,0xa9a28e);
-    }
     break;
   }
   case 45: {

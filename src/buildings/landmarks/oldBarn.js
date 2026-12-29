@@ -17,7 +17,7 @@ const ring = (...points) => points.map((p) => plan(...p)), foot = (u, v) => grou
 
 const RIDGE = 9.42, WING = -0.15, W = 2.9, E = 16.9, N = -17.2, S = -9.0, FRONT = -1.55, STEP = -6.3, CHEEK = 4.2, MIDDLE = 11.0, END = 10.0;
 const main = (u, v = 0) => (u < RIDGE ? 68.49 + 0.4104 * u : 75.897 - 0.3975 * u - 0.023 * v), wing = (u, v = 0) => 66.886 + 0.4208 * u - 0.007 * v, shed = (u) => 71.6 - 0.6385 * u;
-const LIME = 0xc4bcab, RUBBLE = 0xb4ada0, BACKING = 0x5c4d42, OLD = [0x8c857b, 0x85654f], BROWN = [0x86695a, 0x925f48];
+const LIME = 0xc4bcab, RUBBLE = 0xb4ada0, BACKING = 0x5c4d42, OLD = [0x8c857b, 0x85654f], BROWN = [0x86695a, 0x925f48], SILVER = [0xc4b8a4, 0xb08a64];
 const tones = (shade, k) => color(shade).multiplyScalar(0.84 + 0.3 * noise(k * 4.3));
 
 /** Old boards on a dark backing, `low` and `high` levels of the plan coordinate; `holes` { a, b, y0, y1 }. */
@@ -57,14 +57,14 @@ function gardenSide() {
   f.panel("limed", WING, END, (u) => foot(u, FRONT + 0.3), SILL, LIME, [window]);
   glazing(f, window.a, window.b, window.y0, window.y1, { wood: 0xb9b3a4, bars: [1.42], depth: 0.18 });
   f.put("aged", 1.42, 63.36, 0.05, 1.35, 0.08, 0.14, 0xb5b0a4);
-  boards(f, WING, END, SILL, seam, OLD, 5, { depth: 0.05 });
+  boards(f, WING, END, SILL, seam, SILVER, 5, { depth: 0.05 });
   const head = (u) => wing(u, FRONT) - 0.3;
-  boards(f, WING, loft.a, seam, roof, OLD, 41);
+  boards(f, WING, loft.a, seam, roof, SILVER, 41);
   f.panel("timber", loft.a, loft.b, head, roof, 0x6b5648);
   // From here on the boards stand on the roof of the annexe.
   const JOINT = 8.26, annexe = (u) => annexeRoof(...annexeLocal(...plan(u, FRONT)));
-  boards(f, loft.b, JOINT, seam, roof, [0x8f8275, 0x8f6a50], 57);
-  boards(f, JOINT, END, annexe, roof, [0x8f8275, 0x8f6a50], 83);
+  boards(f, loft.b, JOINT, seam, roof, SILVER, 57);
+  boards(f, JOINT, END, annexe, roof, SILVER, 83);
   // The dark of the loft behind its opening, a rail and a raking strut across.
   south(FRONT - 1.6).panel("timber", loft.a - 0.6, loft.b + 0.6, seam, (u) => wing(u) - 0.1, 0x2b241f);
   for (const u of [loft.a, loft.b]) (u < 2 ? east(u) : west(u)).panel("timber", FRONT - 1.6, FRONT, seam(u), wing(u) - 0.12, 0x3a3029);

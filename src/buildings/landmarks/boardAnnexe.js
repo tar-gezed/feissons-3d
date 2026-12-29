@@ -14,7 +14,8 @@ const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 export const annexeLocal = (x, z) => [0.89 * (x + 56.67) - 0.456 * (z - 4.945), 0.456 * (x + 56.67) + 0.89 * (z - 4.945)];
 const ring = (...points) => points.map((p) => plan(...p));
 
-const LARCH = 0xea9c5c;
+/** New larch: cladding and cover strips in the sun, both in the shade of the street side. */
+const LARCH = 0xea9c5c, SUNNY = 0xa8622c, STRIP = 0xc27a38;
 export const WHITE = 0xcfcdc5, SHEET = 0x75797c;
 const FRAME = 0xd09058, DARK = 0x8a6750, GREY = 0x8f8a82, RED = 0xa8623f, E = 5.8, N = -8.7;
 const EAVES = { u: [-0.65, 8.3], v: [N - 0.05, 0.65] };
@@ -24,10 +25,10 @@ const foot = (u, v) => ground(...plan(u, v)) - 0.25;
 const shades = (shade, k) => color(shade).multiplyScalar(0.84 + 0.3 * noise(k * 3.9));
 
 /** Cover strips on the joints of the boards, stopped by every opening { a, b, y0, y1 }, y1 a level or a function of the place. */
-function strips(f, a, b, low, high, holes = []) {
+function strips(f, a, b, low, high, holes = [], larch = LARCH) {
   const n = Math.round((b - a) / 0.2);
   for (let k = 0; k <= n; k++) {
-    const t = mix(a + 0.035, b - 0.035, k / n), tone = shades(LARCH, k + a);
+    const t = mix(a + 0.035, b - 0.035, k / n), tone = shades(larch, k + a);
     let from = low;
     const cuts = holes.filter((h) => t > h.a - 0.035 && t < h.b + 0.035).sort((p, q) => p.y0 - q.y0).map((h) => [h.y0, typeof h.y1 === "function" ? h.y1(t) : h.y1]);
     for (const [y0, y1] of [...cuts, [high(t) - 0.02, 0]]) {
@@ -48,8 +49,8 @@ function southGable() {
   const f = south(0), LOW = 60.05, head = (u) => mix(66.75, 65.78, (u - 1.8) / 2.4), roof = (u) => under(u, 0);
   const slit = { a: 1.8, b: 4.2, y0: 65.72, y1: 66.75, arch: [[1.8, 66.75], [4.2, 65.78]] }, window = { a: 2.6, b: 4.5, y0: 63.5, y1: 64.65 }, bay = { a: 1.0, b: 4.2, y0: DECK + 0.02, y1: 62.35, solid: true };
   f.panel("plaster", 0, E, (u) => foot(u, 0.3), LOW, WHITE);
-  f.panel("freshTimber", 0, E, LOW, roof, LARCH, [slit, window, bay].map((h) => ({ ...h, depth: 0.25, reveal: FRAME })));
-  strips(f, 0, E, LOW - 0.03, roof, [{ ...slit, y1: head }, window, bay]);
+  f.panel("freshTimber", 0, E, LOW, roof, SUNNY, [slit, window, bay].map((h) => ({ ...h, depth: 0.25, reveal: FRAME })));
+  strips(f, 0, E, LOW - 0.03, roof, [{ ...slit, y1: head }, window, bay], STRIP);
   // Slanted pane under the roof, its frame along the slope.
   f.put("glass", 3, 66.23, -0.24, 2.4, 1.1, 0.012, 0x4a5a66);
   f.put("timber", 3, 65.76, -0.2, 2.4, 0.08, 0.06, 0xc49a70);
@@ -65,8 +66,8 @@ function southGable() {
 function westSide() {
   const f = west(0), LEDGE = 64.8, roof = (v) => under(0, v), windows = [{ a: -6.95, b: -5.05, y0: 65.95, y1: 67.02 }, { a: -2.5, b: -1.95, y0: 66.2, y1: 67.22 }];
   f.panel("plaster", N, 0, (v) => foot(-0.3, v), LEDGE, WHITE);
-  f.panel("freshTimber", N, 0, LEDGE, roof, LARCH, windows.map((h) => ({ ...h, depth: 0.28, reveal: FRAME })));
-  strips(f, N, 0, LEDGE - 0.02, roof, windows);
+  f.panel("freshTimber", N, 0, LEDGE, roof, SUNNY, windows.map((h) => ({ ...h, depth: 0.28, reveal: FRAME })));
+  strips(f, N, 0, LEDGE - 0.02, roof, windows, STRIP);
   f.put("paint", N / 2, LEDGE - 0.02, 0.03, -N, 0.03, 0.08, 0x4d5154);
   glazing(f, -6.95, -5.05, 65.95, 67.02, { wood: 0x9c6b46, bars: [-6.2, -5.55], depth: 0.24 });
   glazing(f, -2.5, -1.95, 66.2, 67.22, { wood: 0x9c6b46, depth: 0.24 });

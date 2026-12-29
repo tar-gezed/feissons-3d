@@ -107,6 +107,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(vacantFootprints.has(fid))continue;
     if(fid==="BATIMENT0000000216583934"){landmarks.addLaneFountain();continue;}
     if(fid==="BATIMENT0000000216583868"){landmarks.addVirageChalet();continue;}
+    if(fid==="BATIMENT0000002223236621"){landmarks.addCossaireGarage();continue;}
     if(fid==="BATIMENT0000000216583866"){landmarks.addPeachChalet();continue;}
     if(fid==="BATIMENT0000000334738770"){landmarks.addBoulderChalet();continue;}
     if(fid==="BATIMENT0000000216583878"){landmarks.addTulipChalet();continue;}

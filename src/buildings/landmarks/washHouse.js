@@ -3,25 +3,23 @@
 // Savoie PCRS; roof planes and road levels from the LiDAR.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
+import { BACK, RIDGE, SIDES, washAt as plan, washRoof as roofAt, WIDE } from "../../world/washHouse.js";
 import { roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, plank, pottedFlowers, profile, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
+import { steelSheets } from "../steelSheets.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab, drainGrate, trough, waterJet } from "../trough.js";
 import { DRAINS } from "../../world/roadIron.js";
 
-const WIDE = 6.15, BACK = 3.0, RIDGE = 3.08, WHITE = 0xd6d3c9, LARCH = 0xd39a6c, YAW = Math.atan2(0.682, 0.731);
+const WHITE = 0xd6d3c9, LARCH = 0xd39a6c, YAW = Math.atan2(0.682, 0.731);
 /** Along the front from its west corner, then into the bank. */
-const at = (u, d, y) => [-71 + 0.731 * u - 0.682 * d, y, 24.25 - 0.682 * u - 0.731 * d];
-const plan = (u, d) => { const [x, , z] = at(u, d, 0); return [x, z]; };
-const roofAt = (u) => 57.62 - 0.3 * Math.abs(u - RIDGE);
+const at = (u, d, y) => { const [x, z] = plan(u, d); return [x, y, z]; };
 const floorAt = (u, d) => 54.13 + 0.02 * u + 0.02 * d;
 
 function walls() {
-  // The side walls: low at the road, a chamfer, then up with the bank to the underside of the roof.
-  const top = [[0, 55.32], [0.4, 55.53], [2.15, 56.42], [BACK + 0.2, 56.42]];
   for (const u of [0.13, WIDE - 0.13]) {
-    const line = top.map(([d]) => plan(u, d)), levels = new Map(line.map((p, k) => [p.join(), top[k][1]]));
+    const line = SIDES.map(([d]) => plan(u, d)), levels = new Map(line.map((p, k) => [p.join(), SIDES[k][1]]));
     renderedWall(line, { width: 0.26, material: "plaster", shade: WHITE, topAt: (x, z) => levels.get([x, z].join()), base: () => 53.8 });
   }
   for (const [d, a, b, orient] of [[BACK, 0.26, WIDE - 0.26, -1], [BACK + 0.2, 0, WIDE, 1]]) {
@@ -55,14 +53,11 @@ function frame() {
 }
 
 function roof() {
-  const rib = 0x8c9698, out = -0.36, rear = BACK + 0.32, height = (x, z) => roofAt((x + 71) * 0.731 - (z - 24.25) * 0.682);
+  const sheet = 0x3b464b, out = -0.36, rear = BACK + 0.32, height = (x, z) => roofAt((x + 71) * 0.731 - (z - 24.25) * 0.682);
   const half = (a, b) => [plan(a, out), plan(b, out), plan(b, rear), plan(a, rear)];
-  roofing([[half(-0.08, RIDGE), height, "slate", rib], [half(RIDGE, WIDE + 0.1), height, "slate", rib]], ([x, , z]) => [x * 0.28, z * 0.28], { fascia: 0x747d80, timber: 0x9a6245, overhang: false });
-  // Snow guards: folded plates between the ribs, two rows on each side.
-  for (const u of [0.12, 1.62, 4.56, WIDE - 0.1]) for (let k = 0; k < 6; k++) {
-    const v = mix(-0.1, BACK + 0.05, k / 5);
-    beam("slate", at(u, v - 0.14, roofAt(u) + 0.05), at(u, v + 0.14, roofAt(u) + 0.05), 0.018, 0x6f787b, false, 0.05);
-  }
+  roofing([[half(-0.08, RIDGE), height, "paint", sheet], [half(RIDGE, WIDE + 0.1), height, "paint", sheet]], ([x, , z]) => [x * 0.28, z * 0.28], { fascia: 0x3f4a4f, timber: 0x9a6245, overhang: false });
+  for (const [way, reach] of [[-1, RIDGE + 0.08], [1, WIDE + 0.1 - RIDGE]]) steelSheets((d, t, h) => at(RIDGE + way * d, out + t, roofAt(RIDGE + d) + h), () => reach, 0, rear - out, { cap: 0x4a565b, stops: 1.5, turned: way > 0 });
+  for (const v of [out - 0.012, rear + 0.012]) for (const u of [-0.08, WIDE + 0.1]) plank("paint", at(RIDGE, v, roofAt(RIDGE) - 0.02), at(u, v, roofAt(u) - 0.02), 0.02, 0.13, 0x4a565b);
 }
 
 function fountain() {

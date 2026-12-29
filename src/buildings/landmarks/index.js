@@ -131,6 +131,7 @@ export { addVerandaHouse } from "./verandaHouse.js";
 export { addYellowLaneHouse } from "./yellowLaneHouse.js";
 export { addRustyShed } from "./rustyShed.js";
 export { addShelterGarage } from "./shelterGarage.js";
+export { addCossaireGarage } from "./cossaireGarage.js";
 export { addBlockGarage } from "./blockGarage.js";
 export { addFourBasinsGarage } from "./fourBasinsGarage.js";
 export { addToolShed } from "./toolShed.js";
