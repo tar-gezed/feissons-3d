@@ -19,7 +19,7 @@ const line = (u0, b0, u1, b1) => segment(plan(u0, b0), plan(u1, b1), 1);
 export const CORNERS = { 5: [0, 0.03], 6: [3.45, 0.12], 7: [3.46, 0.32], 8: [6, 0.41], 9: [8.95, 0.52], 10: [8.96, 1], 11: [10.3, 1], 12: [12, 1], 13: [18.6, 1], 14: [18.62, 0.5], 15: [24, 0.7] };
 
 const GREY = 0xa2a298, FOOT = 0xa8a69b, PALE = 0x98948a, LOFT = 0x714633, PEACH = 0x9c8066, DARK = 0x43332b, OCHRE = 0xa98a6e;
-const EAVES = 72.2, SLAB = 67.35, UNDER = 67.12, PARAPET = 67.85, GLASS = 69.75, STREET_BAY = 1.15, PASSAGE_BAY = 1.7;
+const EAVES = 72.2, MEADOW = 75.2, SLAB = 67.35, UNDER = 67.12, PARAPET = 67.85, GLASS = 69.75, STREET_BAY = 1.15, PASSAGE_BAY = 1.7;
 const FRAME = 0x5d4535, LOUVRE = 0x74462f, WHITE = 0xdcdad2;
 
 /** Bands of the walls drawn with the footprint; the grey render of the west house is pierced below. */
@@ -36,10 +36,13 @@ export function doubleHouseWalls(e, i) {
     { to: PASSAGE_BAY, bands: [[PARAPET, "aged", GREY], [GLASS, null], [71.25, "timber", DARK], [99, "plaster", OCHRE]] },
     { to: e.len, bands: [[67.8, "aged", GREY], [71.25, "timber", DARK], [99, "plaster", OCHRE]] },
   ];
+  if (i === 18 || i === 19) return whole([MEADOW, null], [99, "aged", 0xbbb2a3]);
+  if (i === 0) return whole([99, "aged", GREY]);
   return null;
 }
 
 export function addDoubleHouse(edges) {
+  meadowGable(edges[18], edges[19]);
   eastFront();
   westWalls();
   lowerWall();
@@ -49,6 +52,26 @@ export function addDoubleHouse(edges) {
   loftWindows();
   gableStruts();
   roofPieces();
+}
+
+/**
+ * Rendered gable towards the meadow, from the panorama MOIe4V of October 2024: a barred opening, two small dull windows and one closed with a board, putlog
+ * holes, a paler course of cement along the foot. Distances run from the corner with the neighbour.
+ */
+function meadowGable(west, east) {
+  const holes = [[11.6, 12.75, 74.2, 75.15], [9.25, 10.45, 73.95, 75.15], [7.2, 7.92, 73.95, 75.15], [4.8, 6.03, 73.8, 75.15]].map(([u0, u1, y0, y1]) => ({ u0, u1, y0, y1, depth: 0.18, reveal: color(0x94948a) })), small = [[13.0, 73.8], [11.43, 73.85], [9, 74.7], [7.55, 73.45]];
+  const tint = (from) => (u, y) => color(0xb4ab9c).multiplyScalar(1.08 + 0.05 * Math.sin((u + from) * 1.3) * Math.sin(y * 1.7)).lerp(color(0xd0c8ba), 0.7 * Math.max(0, 1 - Math.abs(y - 72.9) / 0.22));
+  for (const [e, from] of [[west, 0], [east, west.len]]) {
+    const own = holes.filter((h) => h.u0 > from && h.u1 < from + e.len).map((h) => ({ ...h, u0: h.u0 - from, u1: h.u1 - from }));
+    pierceWall(e, "aged", { from: 0, to: e.len, low: (u) => footOf(e, u, 0.2) - 0.35, high: MEADOW, openings: own, shade: GREY, tint: tint(from) });
+    for (const [k, h] of own.entries()) {
+      const u = (h.u0 + h.u1) / 2, y = (h.y0 + h.y1) / 2, w = h.u1 - h.u0, high = h.y1 - h.y0;
+      if (from && k === 0) fixtureBox(e, "paint", u, y, -0.16, w, high, 0.02, 0x15130f);
+      else if (!from && k === 1) fixtureBox(e, "timber", u, y, -0.03, w, high, 0.02, color(0xb98a4c).multiplyScalar(1.7));
+      else sunkWindow(e, [h.u0, h.u1, h.y0, h.y1], 0.15, color(0x6a6258), { leaves: w > 1 ? 2 : 1, pane: 0x474c4c });
+    }
+    for (const [t, y] of small) if (t > from && t < from + e.len) fixtureBox(e, "paint", t - from, y, 0.001, 0.13, 0.26, 0.004, 0x24211c);
+  }
 }
 
 const footOf = (e, u, d = 0.08) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); };

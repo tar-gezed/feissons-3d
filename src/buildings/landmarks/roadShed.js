@@ -44,7 +44,11 @@ function yardEnd(edges, foot) {
     if (base) boardWall(e, 0.03, base, () => 67.85, () => 69.0, PLANK, { width: 0.21, seed: 1, spread: 0.4 });
     boardWall(e, base + 0.02, e.len - 0.03, (u) => foot(e, u) + 0.06, () => 69.0, PLANK, { width: 0.21, seed: 6, spread: 0.4 });
   }
-  const e = edges[5];
+  const e = edges[5], [a, b] = [[91.78, 68.8, -23.27], [94.45, 68.8, -27.37]], [px, , pz] = [94.35, 0, -26.75], zinc = 0x5f686b;
+  // Gutter along the low edge of the sheets, its pipe down the corner.
+  beam("paint", a, b, 0.065, zinc, true);
+  beam("paint", [94.3, 68.78, -27.15], [px, 68.5, pz], 0.042, zinc, true);
+  beam("paint", [px, 68.5, pz], [px, ground(px, pz) + 0.05, pz], 0.042, zinc, true);
   for (const [u, y, s] of [[1.9, 68.1, 0.2], [3.1, 68.3, 0.26]]) fixtureBox(e, "timber", u, y, 0.08, s, s, 0.04, 0x54483f);
 }
 
