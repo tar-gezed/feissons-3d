@@ -274,7 +274,9 @@ def renders(n):
         foot = thrown[int(cy) % n, int(cx) % n] * 0.45 + rng.normal(-0.25, 0.22)
         thrown[where] = np.maximum(thrown[where], np.where(d < 1, foot + (1 - np.minimum(d, 1) ** 2.6) * (0.42 + 0.32 * along) * (r / 18) ** 0.55, -9))
     thrown = warp(ndimage.gaussian_filter(thrown, 0.9, mode="wrap"), spectral(n, 0.8, 20, 90, 31) * 2.2, spectral(n, 0.8, 20, 90, 32) * 2.2)
-    thrown = (thrown - thrown.mean()) / thrown.std() + 0.12 * spectral(n, 0.5, 60, 240, 33) + 0.35 * spectral(n, 1.4, 3, 16, 34)
+    # Mortar sags before it sets: round lumps with a soft lip, not flakes with a slit under them.
+    thrown = 0.22 * thrown + 0.55 * ndimage.gaussian_filter(thrown, 2.2, mode="wrap") + 0.75 * ndimage.gaussian_filter(thrown, 5.5, mode="wrap")
+    thrown = (thrown - thrown.mean()) / thrown.std() + 0.05 * spectral(n, 0.5, 60, 240, 33) + 0.25 * spectral(n, 1.4, 3, 16, 34)
 
     for layer, h in ((10, floated), (11, thrown)):
         gx, gz = gradient(h)
