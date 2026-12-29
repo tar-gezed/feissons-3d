@@ -21,7 +21,7 @@ const roof = (u) => 3.25 - 0.395 * Math.abs(u - RIDGE), under = (u) => roof(u) -
 const at = (u, v, y) => { const [x, z] = verandaHouseAt(u, v); return [x, y, z]; }, foot = (u, v) => ground(...verandaHouseAt(u, v)) - 0.3;
 const tone = (hex, k) => color(hex).multiplyScalar(k);
 const WHITE = 0xebe5d8, CEMENT = 0xa39a88, SLAB = 0xb3aea2, BOARDS = tone(0xb4682c, 1.42), BEAM = tone(0x9c5c2c, 1.3), SOFFIT = tone(0x9c5e34, 1.35), GUARD = tone(0x9a6a44, 1.35), DECK = tone(0x9a7452, 1.45), SCREEN = tone(0x7c421c, 1.2), PVC = 0xdadad4;
-const TILES = 0x9f9d96, STEEL = 0x474d50, FRAME = 0x5d666a, RAIL = 0x43494b, GUTTER = 0x5a6264;
+const TILES = 0x77766f, STEEL = 0x474d50, FRAME = 0x5d666a, RAIL = 0x43494b, GUTTER = 0x5a6264;
 const f = planSides(verandaHouseAt, { across: [-2, 18], along: [-3, 13] });
 const opening = (a, b, y0, y1, more = {}) => ({ a, b, y0, y1, depth: 0.16, ...more }), solid = { solid: true };
 

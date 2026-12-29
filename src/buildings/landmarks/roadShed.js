@@ -7,7 +7,7 @@ import { beam, box, fixtureBox, segment } from "../primitives.js";
 
 const LANDING = 66.85, SILL = 67.42;
 // Old planks gone silver and green, always in the shade.
-const tone = (hex, k) => color(hex).multiplyScalar(k), PLANK = tone(0x8b8878, 1.55), DARK = tone(0x817c6c, 1.5), BEAM = tone(0x7f7a6c, 1.45);
+const tone = (hex, k) => color(hex).multiplyScalar(k), PLANK = tone(0x8f8a7e, 2.3), DARK = tone(0x858073, 2.1), BEAM = tone(0x7f7a6c, 2);
 
 export function roadShedWalls(e, i) {
   if (i === 5) return [

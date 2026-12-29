@@ -4,7 +4,9 @@
 import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { DRIVE, SLAB, SLAB_TOP } from "../../world/yellowHouse.js";
+import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
+import { dryGrass } from "../dryGrass.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, benchAt, box, fixtureBox, object, openGlazing, profile, sawnBoard, setDoor, setWindow, topTri } from "../primitives.js";
@@ -15,8 +17,8 @@ import { pipe, scalloped } from "./heartChalet.js";
 import { corrugated } from "./logShelters.js";
 import { meadowSide } from "./yellowHouseMeadow.js";
 
-const YELLOW = 0xdeb262, CREAM = 0xe9dfc6, PLINTH = 0x7d7e70, ROUGH = 0xa39a84, STONES = 0x9a9184, BLOCKS = 0xbdb7a8, CAST = 0xd6d2c8;
-const JOINERY = 0x8c4f30, LEAF = 0xd58a58, SLATS = 0xd0c79c, RAIL = 0x7c4c34, FIR = 0x93a887, HONEY = 0xd08f48, OLD = 0xd9bd8c, RED = 0x64362f, GREY = 0x7b716a, WHITE = 0xe8e5dc, DARK = 0x35302c;
+const YELLOW = 0xd6b06c, CREAM = 0xe9dfc6, PLINTH = 0x7d7e70, ROUGH = 0xa4987f, STONES = 0x9a9184, BLOCKS = 0xbdb7a8, CAST = 0x9d9a90;
+const JOINERY = 0x8c4f30, LEAF = 0xd58a58, SLATS = 0xd0c79c, RAIL = 0x7c4c34, FIR = 0x93a887, HONEY = 0xd08f48, OLD = 0xc48f4e, RED = 0x64362f, GREY = 0x5f5852, WHITE = 0xe8e5dc, DARK = 0x35302c;
 /** Corners of the walls; floors of the front; levels. */
 const W = -91.05, E = -74.55, FRONT = -127.95, SEAM = -79.5, WING = -134.35, BACK = [[-93.3, -146], [-81.3, -148.15]], COURT = 83.78, FLOORS = [86.8, 89.2, 91.9], BOARDED = 91.8;
 
@@ -193,7 +195,7 @@ function oldGuard(e, a, b, low, high, d, shade, cups, wide = 0.15) {
 }
 
 function farm() {
-  const stone = [87.6, "masonry", STONES], rough = [91.7, "roughcast", ROUGH], red = [99, "timber", RED];
+  const stone = [87.6, "masonry", STONES], rough = [91.7, "limed", ROUGH], red = [99, "timber", RED];
   const e = kit.wall([W, FRONT], BACK[0], 1, under, [[5.55, [[84.22, "plaster", PLINTH], [91.88, "plaster", YELLOW], [99, "timber", OLD]]], [6.95, [stone, rough, red]], [16.85, [[87.05, "masonry", STONES], rough, red]], [17.6, [[87.9, "masonry", STONES], rough, red]], [99, [[87.9, "masonry", STONES], rough, [99, "block", BLOCKS]]]], { foot: 83.4 });
   // Doors of the upper floor in their cement surrounds.
   for (const [a, b] of [[6.6, 7.65], [9.4, 10.45], [11.5, 12.55], [14.85, 15.9]]) {
@@ -304,4 +306,9 @@ export function addYellowHouse() {
   backs();
   garage();
   roofs();
+  // Mound of earth before the workshop, under dead grass and weeds gone to seed (fjIb4oYf).
+  dryGrass(getBuildingContext().batches.timber, 3200, (random) => {
+    const [a, r] = [2 * Math.PI * random(), Math.sqrt(random())], x = -101.8 + 3 * r * Math.cos(a), z = -136.6 + 4.4 * r * Math.sin(a);
+    return [x, ground(x, z), z];
+  }, 51, 1.05, [0xd8bd8c, 0xa9a262, 0x7f8c44, 0x8f9a50, 0xc9ad78, 0x6f7d3a]);
 }

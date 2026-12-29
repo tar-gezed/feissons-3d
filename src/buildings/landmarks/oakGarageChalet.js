@@ -228,5 +228,5 @@ export function addOakGarageChalet() {
   balconies();
   covering();
   // Slender conifer at the corner of the garden (G5ee0bgW, oqpeEL-R).
-  thuja([112.1, 107.3], 6.8, 0.62, { seed: 76, tip: 0.6 });
+  thuja([112.1, 107.3], 6.8, 0.52, { seed: 76, tip: 0.3, tones: [0x24361a, 0x1f2e15, 0x293c1d, 0x223318] });
 }

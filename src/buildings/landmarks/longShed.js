@@ -15,7 +15,7 @@ import { rock } from "../stonework.js";
 
 const U = 10.2, N = 0.15, S = 5.45, LOW = 4.95, FOOT = 48.1, WEST = -0.42, EAST = 10.68, TOP = -0.28, EAVE = 5.74;
 const tone = (hex, k) => color(hex).multiplyScalar(k), roof = (u, v) => 51.6 - 0.2355 * v - 0.0155 * u, under = (u, v) => roof(u, v) - 0.11;
-const SILVER = tone(0xa49a8e, 1.95), GREY = tone(0x7e746a, 1.85), RED = tone(0x96441e, 1.75), TAR = tone(0x3e2a22, 1.3), PALE = tone(0x86705e, 1.4), BEAM = tone(0x5a4436, 1.4), RUST = 0x5a3a30;
+const SILVER = tone(0xa49a8e, 1.95), GREY = tone(0x7e746a, 1.85), RED = tone(0x96441e, 1.75), TAR = tone(0x2a1e1b, 0.55), PALE = tone(0x86705e, 1.4), BEAM = tone(0x5a4436, 1.4), RUST = 0x5a3a30;
 const at = (u, v, y) => { const [x, z] = longShedAt(u, v); return [x, y, z]; }, soil = (u, v) => ground(...longShedAt(u, v)), f = planSides(longShedAt, { across: [0, U], along: [N, S] });
 
 /** Doors of the lane: silvered planks, no two alike, under a skirt of boards that hangs from the eave. */

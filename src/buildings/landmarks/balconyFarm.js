@@ -29,8 +29,8 @@ function inset(e, a, b, low, high, draw, sill = null) {
   setWindow(e, u, y, b - a, high - low, 0, 0.1, [() => draw(u, y, b - a, high - low), null]);
   if (sill !== null) fixtureBox(e, "plaster", u, low - 0.05, 0.08, b - a + 0.22, 0.09, 0.26, sill);
 }
-const panes = (e, a, b, low, high, { columns = 2, sill = WHITE, frame = FRAME } = {}) => {
-  paneWindow(e, (a + b) / 2, (low + high) / 2, b - a, high - low, { columns, frame, pane: GLASS });
+const panes = (e, a, b, low, high, { columns = 2, sill = WHITE, frame = FRAME, pane = GLASS } = {}) => {
+  paneWindow(e, (a + b) / 2, (low + high) / 2, b - a, high - low, { columns, frame, pane });
   if (sill !== null) fixtureBox(e, "plaster", (a + b) / 2, low - 0.05, 0.08, b - a + 0.22, 0.09, 0.26, sill);
 };
 const shutters = (e, a, b, low, high, options = {}, sill = null) => inset(e, a, b, low, high, (u, y, w, h) => {
@@ -97,7 +97,7 @@ function houseWalls() {
   // East gable: door of the terrace between two windows, the same two above, loft under the eave.
   const u = (t) => t - ROAD, e = kit.wall([EAST, ROAD], [EAST, HOUSE], 1, under, [[u(TERRACE_S), [[99, "roughcast", RENDER]]], [99, stones]], { foot: 35 });
   for (const [a, b] of [[1.83, 3.17], [6.35, 7.67]].map((q) => q.map(u))) {
-    panes(e, a, b, 39.3, 40.58);
+    panes(e, a, b, 39.3, 40.58, { pane: 0xa8283a }); // red curtains
     panes(e, a, b, 42.03, 43.36);
     for (const [low, high] of [[39.3, 40.58], [42.03, 43.36]]) for (const v of [a - 0.035, b + 0.035]) fixtureBox(e, "timber", v, (low + high) / 2, 0.045, 0.045, high - low, 0.07, ORANGE);
     slats(e, a, b, 44.72, 45.22);

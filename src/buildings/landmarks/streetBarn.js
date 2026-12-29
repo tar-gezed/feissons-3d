@@ -52,34 +52,37 @@ function gardenSide(e, foot, roofOver, tiles) {
   boardWall(e, gap, e.len, low, roofOver(e, sheets), 0x633f31, { width: 0.15, seed: 12, spread: 0.65 });
 }
 
+/** Old boards of the shaded side: read on a panorama under an open sky (C7anFVgT). */
+const lit = (shade) => color(shade).multiplyScalar(1.9);
+
 /** Road side: silver planks in two rows with the great door, then the wing of lying planks and its small door. */
 function roadSide(gable, wing, foot, roofOver, tiles) {
   const low = foot(gable, 0.06), w = gable.len;
-  boardWall(gable, 0, w, () => SILL, roofOver(gable, tiles, 0.12), SHADY, { width: 0.15, depth: 0.2, seed: 11, spread: 0.6 });
-  boardWall(gable, 0, w, low, () => SILL + 0.1, 0x82888b, { width: 0.21, seed: 3, spread: 0.45 });
-  fixtureBox(gable, "timber", w / 2, SILL - 0.1, 0.1, w, 0.17, 0.16, 0x5f5850);
-  for (const u of [0.06, w - 0.06]) { const top = roofOver(gable, tiles, 0.12)(u); fixtureBox(gable, "timber", u, (SILL + top) / 2, 0.08, 0.12, top - SILL, 0.27, 0x6f7274); }
+  boardWall(gable, 0, w, () => SILL, roofOver(gable, tiles, 0.12), lit(SHADY), { width: 0.15, depth: 0.2, seed: 11, spread: 0.6 });
+  boardWall(gable, 0, w, low, () => SILL + 0.1, lit(0x82888b), { width: 0.21, seed: 3, spread: 0.45 });
+  fixtureBox(gable, "timber", w / 2, SILL - 0.1, 0.1, w, 0.17, 0.16, lit(0x5f5850));
+  for (const u of [0.06, w - 0.06]) { const top = roofOver(gable, tiles, 0.12)(u); fixtureBox(gable, "timber", u, (SILL + top) / 2, 0.08, 0.12, top - SILL, 0.27, lit(0x6f7274)); }
   // Great door in two leaves; a sliding wicket hangs from its rail in the right one.
-  for (const h of [0.35, 1.12]) fixtureBox(gable, "timber", w * 0.68, low(w * 0.68) + h, 0.075, w * 0.5, 0.1, 0.04, 0x6b645b);
-  boardWall(gable, 1.2, 2.05, (u) => low(u) + 0.42, () => 67.18, 0x8c9294, { width: 0.21, depth: 0.09, seed: 5, spread: 0.3 });
-  for (const y of [66.35, 66.95]) fixtureBox(gable, "timber", 1.62, y, 0.135, 0.85, 0.09, 0.035, 0x605950);
-  for (const u of [0.1, w - 0.1]) fixtureBox(gable, "timber", u, (low(u) + SILL) / 2, 0.08, 0.2, SILL - low(u), 0.16, FRAME);
+  for (const h of [0.35, 1.12]) fixtureBox(gable, "timber", w * 0.68, low(w * 0.68) + h, 0.075, w * 0.5, 0.1, 0.04, lit(0x6b645b));
+  boardWall(gable, 1.2, 2.05, (u) => low(u) + 0.42, () => 67.18, lit(0x8c9294), { width: 0.21, depth: 0.09, seed: 5, spread: 0.3 });
+  for (const y of [66.35, 66.95]) fixtureBox(gable, "timber", 1.62, y, 0.135, 0.85, 0.09, 0.035, lit(0x605950));
+  for (const u of [0.1, w - 0.1]) fixtureBox(gable, "timber", u, (low(u) + SILL) / 2, 0.08, 0.2, SILL - low(u), 0.16, lit(FRAME));
 
   const l = wing.len, base = foot(wing, 0.12), split = (u) => mix(67.35, 67.15, u / l), door = [4.55, 5.35];
-  boardWall(wing, 0, l, split, roofOver(wing, sheets), 0x857b6f, { width: 0.17, depth: 0.07, seed: 2, spread: 0.55 });
+  boardWall(wing, 0, l, split, roofOver(wing, sheets), lit(0x857b6f), { width: 0.17, depth: 0.07, seed: 2, spread: 0.55 });
   const rows = 10;
   for (const [a, b] of [[0, door[0]], [door[1], l]]) {
     const m = (a + b) / 2;
     for (let k = 0; k < rows; k++) {
       const [y0, y1] = [k, k + 1].map((n) => mix(base(m), split(m), n / rows));
-      fixtureBox(wing, "timber", m, (y0 + y1) / 2, 0.03 + (k % 3) * 0.006, b - a, y1 - y0 - 0.012, 0.05, color(SLATS).multiplyScalar(0.72 + 0.42 * (((k * 5 + 2) % 7) / 6)));
+      fixtureBox(wing, "timber", m, (y0 + y1) / 2, 0.03 + (k % 3) * 0.006, b - a, y1 - y0 - 0.012, 0.05, color(SLATS).multiplyScalar(1.35 + 0.75 * (((k * 5 + 2) % 7) / 6)));
     }
-    fixtureBox(wing, "rock", m, base(m) - 0.2, 0, b - a, 0.42, 0.14, 0x8f887c);
+    fixtureBox(wing, "rock", m, base(m) - 0.2, 0, b - a, 0.42, 0.14, lit(0x8f887c));
   }
-  boardWall(wing, ...door, (u) => base(u) + 0.02, split, 0x989083, { width: 0.16, seed: 7, spread: 0.35 });
-  fixtureBox(wing, "rock", (door[0] + door[1]) / 2, base(4.95) - 0.12, 0.1, 0.9, 0.24, 0.34, 0x8f887c);
-  for (const u of door) fixtureBox(wing, "timber", u, (base(u) + split(u)) / 2, 0.06, 0.12, split(u) - base(u), 0.11, 0x6b6359);
-  fixtureBox(wing, "iron", 4.68, 66.3, 0.07, 0.06, 0.12, 0.04, 0x6a6a66);
+  boardWall(wing, ...door, (u) => base(u) + 0.02, split, lit(0x989083), { width: 0.16, seed: 7, spread: 0.35 });
+  fixtureBox(wing, "rock", (door[0] + door[1]) / 2, base(4.95) - 0.12, 0.1, 0.9, 0.24, 0.34, lit(0x8f887c));
+  for (const u of door) fixtureBox(wing, "timber", u, (base(u) + split(u)) / 2, 0.06, 0.12, split(u) - base(u), 0.11, lit(0x6b6359));
+  fixtureBox(wing, "iron", 4.68, 66.3, 0.07, 0.06, 0.12, 0.04, lit(0x6a6a66));
 }
 
 /** Posts and plate of the open lean-to on the garden. */
