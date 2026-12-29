@@ -179,6 +179,8 @@ async function loadMaterialTextures(type, anisotropy, renderer = null) {
   return [type, { albedo, normal, roughness }];
 }
 
+// Light profiles draw no curtain: a pane whose tint asks for its net (NET_PANE, world/paneViews.js) is pale cloth in plain folds.
+const plainNets = "\n#ifdef USE_COLOR\nif(vColor.b>vColor.r*3.2&&vColor.b>vColor.g*2.9)diffuseColor.rgb=vec3(.245,.24,.222)*(.86+.14*sin((vWorld.x-vWorld.z)*52.+sin(vWorld.y*3.)));\n#endif";
 const glassFragment = [
   "float glassLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));",
   "diffuseColor.rgb *= mix(vec3(0.18, 0.22, 0.27), vec3(0.85), smoothstep(0.45, 0.90, glassLuma));",
@@ -796,7 +798,7 @@ reflectedLight.indirectDiffuse=bSky*material.diffuseColor;
 reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,vec3(dot(reflectedLight.indirectSpecular,vec3(.2126,.7152,.0722)))*${share},bDown);
 `;
 // The profiles without ground layers have no baked bounce: their walls keep the light of the environment as it is.
-const plainUnderside = `float bDown=smoothstep(-.3,-.8,inverseTransformDirection(normal,viewMatrix).y);
+const plainUnderside = roughGlint + `float bDown=smoothstep(-.3,-.8,inverseTransformDirection(normal,viewMatrix).y);
 ` + neutralUnderside(".6");
 // A wall sees half of the sky and the ground in front of it once: in the shade it receives .12 of the full beam of the sun,
 // whatever the material (.09 in Blender Cycles with the same walls, ground, sun and sky, where it looks dull on the
@@ -845,7 +847,7 @@ const skySheen = (share, mixed = false) => `
 }`;
 // Paint and iron have no texture but stand on the same walls: the same light in the shade, the same grey undersides.
 const paintedSurface = () => (quality.groundLayers
-  ? { key: "painted surface", uniforms: { ...bounceUniforms }, declarations: bounceGLSL, lightsEnd: shadeLight }
+  ? { key: "painted surface", uniforms: { ...bounceUniforms }, declarations: bounceGLSL, lightsEnd: roughGlint + shadeLight }
   : { key: "plain surface", lightsEnd: plainUnderside });
 // Render of the profiles without ground layers: the same texture read again, turned and larger, then very large, so that
 // its tile never shows on a big wall; the relief melts away before its grain gets smaller than a pixel.
@@ -1142,7 +1144,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
         side: T.DoubleSide,
         shadowSide: T.DoubleSide,
       },
-      quality.groundLayers ? mirror("architectural glass") : { key: "architectural glass", colorFragment: glassFragment, lightsEnd: glassLightsEnd }
+      quality.groundLayers ? mirror("architectural glass") : { key: "architectural glass", colorFragment: glassFragment + plainNets, lightsEnd: glassLightsEnd }
     ),
     balustradeGlass: alpineMaterial(
       T.MeshPhysicalMaterial,
@@ -1360,7 +1362,7 @@ export function addHouseMaterials({ mats, batches, architecture, Batch, renderer
       shadowSide: T.DoubleSide,
       vertexColors: true,
     },
-    quality.groundLayers ? mirror("procedural house glazing") : { key: "procedural house glazing", colorFragment: glassFragment, lightsEnd: glassLightsEnd }
+    quality.groundLayers ? mirror("procedural house glazing") : { key: "procedural house glazing", colorFragment: glassFragment + plainNets, lightsEnd: glassLightsEnd }
   );
   for (const m of ["homeTimber", "homePlaster", "homeGlass", "logEnd"]) {
     batches[m] = new Batch(mats[m], architecture);
