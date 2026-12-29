@@ -9,11 +9,11 @@ import { beam, fixtureBox, object, sawnBoard, segment } from "./primitives.js";
 /** Side of the building: `map` turns the plan into metres along the edge `e`, `back` the reverse. Openings are given in the plan, `a`, `b` along the side. */
 const face = (e, map, back) => ({
   e, map,
-  /** Wall of one material from `a` to `b` between two levels or functions of the place; `cuts`: where the roof turns. */
-  panel(mat, a, b, low, high, shade, holes = [], cuts = []) {
+  /** Wall of one material from `a` to `b` between two levels or functions of the place; `cuts`: where the roof turns; `tint(t, y)`: colour of each place of an old render. */
+  panel(mat, a, b, low, high, shade, holes = [], cuts = [], tint = null) {
     const level = (f) => (typeof f === "function" ? (t) => f(back(t)) : () => f), order = (p, q) => [map(p), map(q)].sort((s, t) => s - t), [from, to] = order(a, b);
     const openings = holes.map((h) => { const [u0, u1] = order(h.a, h.b); return { ...h, u0, u1, reveal: color(h.reveal ?? shade), arch: Array.isArray(h.arch) ? h.arch.map(([u, y]) => [map(u), y]).sort((p, q) => p[0] - q[0]) : h.arch }; });
-    pierceWall(e, mat, { from, to, low: level(low), high: level(high), cuts: cuts.map(map), shade: color(shade), openings });
+    pierceWall(e, mat, { from, to, low: level(low), high: level(high), cuts: cuts.map(map), shade: color(shade), openings, tint: tint && ((u, y) => tint(back(u), y)) });
   },
   /** Box centred at `a`, `y`, its middle `d` in front of the wall. */
   put: (mat, a, y, d, sx, sy, sz, shade) => fixtureBox(e, mat, map(a), y, d, sx, sy, sz, shade),
