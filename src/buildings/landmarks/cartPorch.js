@@ -4,7 +4,8 @@ import { mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { PORCH_FLOOR as FLOOR, porchAt as plan } from "../../world/saletteRow.js";
 import { planSides } from "../planSides.js";
-import { beam } from "../primitives.js";
+import { plank, beam } from "../primitives.js";
+import { pinned } from "../signBoards.js";
 import { tones } from "./saletteRoofs.js";
 
 const { south, north, east, west } = planSides(plan, { across: [-6, 1], along: [7, -1] });
@@ -59,6 +60,6 @@ export function addCartPorch() {
   // Notice board under its own small roof.
   const f = south(-0.02), [u, y] = [-0.62, FLOOR + 0.72], RED = 0xb0603c;
   f.put("timber", u, y, 0.06, 0.78, 0.5, 0.12, RED);
-  for (const [k, c] of [-0.24, 0.02, 0.25].entries()) f.put("paint", u + c, y - 0.02 + 0.03 * (k % 2), 0.124, 0.18, 0.27, 0.006, [0xc9c8c2, 0xbfc6cc, 0xccc5b4][k]);
-  for (const s of [-1, 1]) beam("timber", f.point(u + s * 0.46, y + 0.23, 0.08), f.point(u, y + 0.47, 0.08), 0.26, RED, false, 0.03);
+  for (const [k, c] of [-0.24, 0.02, 0.25].entries()) pinned(k + 1, f.e, f.map(u + c), y - 0.02 + 0.03 * (k % 2), 0.122, 0.19);
+  for (const s of [-1, 1]) plank("timber", f.point(u + s * 0.47, y + 0.225, 0.12), f.point(u - s * 0.008, y + 0.475, 0.12), 0.3, 0.026, RED);
 }

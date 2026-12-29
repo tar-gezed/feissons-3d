@@ -120,11 +120,10 @@ function surroundings() {
     beam("timber", [x, tops[k] - 1.35, z], [x + 0.02, tops[k] + 0.08, z], 0.06, k % 2 ? 0xb4a58c : 0xa47f58, true);
     if (k) for (const drop of [0.12, 0.62]) beam("timber", joint(k - 1, drop, k), joint(k, drop, k - 1), 0.055, drop > 0.3 ? 0xb8ab94 : 0xc2b59c, true);
   });
-  // Post of the footpaths against the wall, its foot rusty; the plate has lost its words.
+  // Post of the footpaths against the wall, its foot rusty.
   const [px, , pz] = at(-1.3, 0.1, 0), low = ground(px, pz), e = segment(plan(-1.8, 0.1), plan(-0.8, 0.1), -1);
   box("timber", px, low + 0.95, pz, 0.095, 2.5, 0.095, YAW, 0xaaa294);
-  box("paint", ...e.at(0.34, low + 1.98, 0.056), 0.4, 0.2, 0.014, e.yaw, 0xd9dad3);
-  box("paint", ...e.at(0.34, low + 1.89, 0.064), 0.4, 0.018, 0.003, e.yaw, 0x3f6b4a);
+  signBoard("footpath", e, 0.34, low + 1.98, 0.063, { thick: 0.014 });
   signBoard("starPlate", e, 0.5, low + 1.68, 0.05, { thick: 0.012, scale: 0.8 });
 }
 

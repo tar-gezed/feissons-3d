@@ -5,6 +5,7 @@ import { mix, noise, smooth } from "../../core/utils.js";
 import { climber } from "../facades/helpers.js";
 import { beam, box, fixtureBox, plank, pottedFlowers, profile, segment } from "../primitives.js";
 import { rustySheets } from "../rustySheets.js";
+import { pinned } from "../signBoards.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab, trough, waterJet } from "../trough.js";
 import { weatheredBoards } from "../weatheredBoards.js";
@@ -94,12 +95,11 @@ function gate() {
 }
 
 function details() {
-  // Notice case on the west pier, under its little roof, two sheets pinned on it.
+  // White panel behind the west pier, two sheets pinned on it.
   const e = segment(plan(0.06, 1.12), plan(0.06, 0.42), 1);
-  fixtureBox(e, "paint", 0.35, 36.67, 0.05, 0.7, 0.62, 0.12, 0xb6b2a6);
-  for (const s of [-1, 1]) plank("timber", e.at(0.35 + s * 0.42, 36.99, 0.06), e.at(0.35, 37.12, 0.06), 0.2, 0.025, 0x7d5a45);
-  fixtureBox(e, "paint", 0.24, 36.68, 0.114, 0.15, 0.24, 0.006, 0x2d3a57);
-  fixtureBox(e, "paint", 0.43, 36.66, 0.114, 0.17, 0.24, 0.006, 0xe6e6e2);
+  fixtureBox(e, "paint", 0.35, 36.72, 0.0, 0.7, 0.74, 0.025, 0xc9c6bb);
+  pinned(3, e, 0.24, 36.8, 0.0125, 0.2);
+  pinned(0, e, 0.48, 36.76, 0.0125, 0.2);
   // Pots hung from the roof and from the post, zinc tub of flowers, old press turned into a planter.
   const pot = (u, v, y, r, shade) => {
     const [x, , z] = at(u, v, 0);

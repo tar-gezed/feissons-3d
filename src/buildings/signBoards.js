@@ -58,6 +58,11 @@ export function signBoard(name, e, u, y, depth, { thick = 0, scale = 1, rear = n
   quad([at(-1, -1, back), at(-1, -1, depth), at(-1, 1, depth), at(-1, 1, back)], left, blank);
 }
 
+/** Sheet number `kind` pinned on a board, `wide` metres wide (A4: 0.21), a few millimetres off its wood. */
+export function pinned(kind, e, u, y, depth, wide = 0.21) {
+  signBoard(`paper${kind % 5}`, e, u, y, depth + 0.004, { scale: wide / 0.21 });
+}
+
 /** One mesh for all the boards laid so far. */
 export function commitSigns() {
   const { architecture, anisotropy, physical } = getBuildingContext(), geometry = new T.BufferGeometry();

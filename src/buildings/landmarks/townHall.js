@@ -5,7 +5,7 @@
 import { color, mix } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
 import { pierceWall, wallQuad } from "../openings.js";
-import { signBoard } from "../signBoards.js";
+import { pinned, signBoard } from "../signBoards.js";
 import { memorial, nameBoard, shieldAndFlags } from "./townHallSigns.js";
 import { beam, box, chimneyHead, facadePanel, fixtureBox, segment, topTri } from "../primitives.js";
 
@@ -128,8 +128,8 @@ function entrance(front, { u0, u1, y0: floor, y1, depth }) {
   fixtureBox(front, "zinc", split - 0.055, floor + 1.04, d + 0.05, 0.035, 0.22, 0.03, 0xc9cbc8);
   fixtureBox(front, "zinc", split - 0.1, floor + 1.09, d + 0.08, 0.12, 0.022, 0.022, 0xc9cbc8);
   const wide = (u0 + split) / 2;
-  fixtureBox(front, "paint", wide + 0.12, floor + 1.4, d + 0.004, 0.19, 0.27, 0.004, 0xf2ecb8);
-  fixtureBox(front, "paint", wide - 0.11, floor + 1.39, d + 0.004, 0.2, 0.28, 0.004, 0xf4f4f0);
+  pinned(1, front, wide + 0.12, floor + 1.4, d + 0.002, 0.2);
+  pinned(0, front, wide - 0.11, floor + 1.39, d + 0.002, 0.2);
   // Rubber mat on the pavement.
   const { ground, batches } = getBuildingContext(), mat = [[u0, 0.05], [u1, 0.05], [u1, 0.95], [u0, 0.95]].map(([u, v]) => {
     const [x, , z] = front.at(u, 0, v);
@@ -262,7 +262,7 @@ export function addTownHall(survey, at) {
 
   // Blank west gable over the school wing (UvUQ2P, 2024), with its downpipe and a painted conduit.
   pierceWall(west, "plaster", { low: low(west), high: WALL_TOP, shade: render });
-  downpipe(west, 0.45, 0x8b938f, 59.35);
+  downpipe(west, 0.45, 0x8b938f, 59.02);
   beam("paint", west.at(west.len - 0.3, 58.9, 0.03), west.at(west.len - 0.3, WALL_TOP, 0.03), 0.018, RENDER, true);
 
   // Chimney on the front slope, by the west end of the ridge: grey rendered block, slab, clay pot and cowl, aerial.

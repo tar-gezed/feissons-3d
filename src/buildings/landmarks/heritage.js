@@ -177,52 +177,8 @@ export function addVillardWoodShed(context = null) {
     for(const ch of sub){ctx.fillText(ch,cx,H*.80);cx+=ctx.measureText(ch).width+track;}
     ctx.restore();
   },{cw:1024,backColor:"#555346",thick:.014,boxRadius:.045});
-  plate(wLeft,yTri,.68,.59,(ctx,W,H)=>{
-    const tri=(pts,r)=>{
-      ctx.beginPath();
-      for(let i=0;i<3;i++){
-        const p0=pts[(i+2)%3],p1=pts[i],p2=pts[(i+1)%3];
-        if(i===0){const dx=p1[0]-p0[0],dy=p1[1]-p0[1],l=Math.hypot(dx,dy);ctx.moveTo(p0[0]+dx/l*r,p0[1]+dy/l*r);}
-        ctx.arcTo(p1[0],p1[1],p2[0],p2[1],r);
-      }
-      ctx.closePath();
-    };
-    const inset=(pts,d)=>pts.map((p,i)=>{
-      const a=pts[(i+2)%3],b=pts[(i+1)%3],va=[a[0]-p[0],a[1]-p[1]],vb=[b[0]-p[0],b[1]-p[1]];
-      const la=Math.hypot(...va),lb=Math.hypot(...vb);
-      const bx=va[0]/la+vb[0]/lb,by=va[1]/la+vb[1]/lb,bl=Math.hypot(bx,by),k=d/Math.sin(Math.acos((va[0]*vb[0]+va[1]*vb[1])/(la*lb))/2);
-      return [p[0]+bx/bl*k,p[1]+by/bl*k];
-    });
-    const outer=[[W/2,H*.02],[W*.975,H*.975],[W*.025,H*.975]];
-    const redPts=inset(outer,H*.034),inner=inset(outer,H*.112);
-    ctx.fillStyle="#f5f4f0";tri(outer,H*.07);ctx.fill();
-    ctx.fillStyle="#d6352c";tri(redPts,H*.045);ctx.fill();
-    ctx.fillStyle="#f5f4f0";tri(inner,H*.022);ctx.fill();
-    // French A13a two children walking hand in hand: taller boy left, smaller girl in flared skirt right.
-    ctx.fillStyle="#1e2022";ctx.strokeStyle="#1e2022";ctx.lineCap="round";ctx.lineJoin="round";
-    ctx.beginPath();ctx.arc(W*.44,H*.455,H*.040,0,Math.PI*2);ctx.fill();
-    ctx.lineWidth=H*.042;ctx.beginPath();ctx.moveTo(W*.435,H*.510);ctx.lineTo(W*.435,H*.650);ctx.stroke();
-    ctx.lineWidth=H*.028;ctx.beginPath();
-    ctx.moveTo(W*.425,H*.530);ctx.lineTo(W*.350,H*.615);
-    ctx.moveTo(W*.445,H*.530);ctx.lineTo(W*.512,H*.595);
-    ctx.moveTo(W*.428,H*.645);ctx.lineTo(W*.392,H*.805);
-    ctx.moveTo(W*.442,H*.645);ctx.lineTo(W*.485,H*.795);ctx.stroke();
-    ctx.beginPath();ctx.arc(W*.575,H*.530,H*.032,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.moveTo(W*.560,H*.568);ctx.lineTo(W*.590,H*.568);ctx.lineTo(W*.616,H*.710);ctx.lineTo(W*.535,H*.710);ctx.closePath();ctx.fill();
-    ctx.lineWidth=H*.022;ctx.beginPath();
-    ctx.moveTo(W*.560,H*.580);ctx.lineTo(W*.512,H*.595);
-    ctx.moveTo(W*.590,H*.580);ctx.lineTo(W*.632,H*.638);
-    ctx.moveTo(W*.560,H*.705);ctx.lineTo(W*.532,H*.805);
-    ctx.moveTo(W*.592,H*.705);ctx.lineTo(W*.622,H*.795);ctx.stroke();
-  });
-  plate(wLeft,yArr,.70,.21,(ctx,W,H)=>{
-    ctx.fillStyle="#f5f4f0";round(ctx,0,0,W,H,H*.18);ctx.fill();
-    ctx.strokeStyle="#c6c6c0";ctx.lineWidth=H*.025;round(ctx,H*.015,H*.015,W-H*.03,H-H*.03,H*.165);ctx.stroke();
-    ctx.fillStyle="#242628";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.font="bold "+H*.64+"px 'Arial Narrow',Arial,sans-serif";
-    const sxArr=Math.min(.92,(W*.88)/ctx.measureText("4 ARRETS").width);
-    ctx.save();ctx.translate(W/2,H*.54);ctx.scale(sxArr,1);ctx.fillText("4 ARRETS",0,0);ctx.restore();
-  });
+  signBoard("children",S,wLeft,yTri,.006,{thick:.012,scale:.97,rear:0x969994});
+  signBoard("fourStops",S,wLeft,yArr,.006,{thick:.012,scale:1.2,rear:0x969994});
 }
 
 /** Fountain that no photograph shows: stone trough on a rubble base, spout on a post of larch, as in the pastures around. */
