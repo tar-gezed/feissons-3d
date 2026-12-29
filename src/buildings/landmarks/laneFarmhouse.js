@@ -11,6 +11,7 @@ import { getBuildingContext } from "../context.js";
 import { openShutters } from "../facades/helpers.js";
 import { flight, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
+import { dryGrass } from "../dryGrass.js";
 import { plankDoor, planSides, sawn } from "../planSides.js";
 import { beam, box, object, plank } from "../primitives.js";
 import { skyward } from "../roofFittings.js";
@@ -21,7 +22,7 @@ import { sash } from "./crossedFarm.js";
 /** Plan: house U wide, its back wall JOINT shared with the barn, which is BU wide and ends at N. */
 const U = 12.03, JOINT = -6.67, N = -14.6, BU = 14.6, LEAN = -19.6;
 const FLOOR = 70.35, UPPER = 72.65, ATTIC = 75.05, EDGE = 1.95, CEILING = 77.15;
-const PEACH = color(0xdcb48e), WASHED = color(0xe6d6bd), RUSTY = color(0xcd9c70), CEMENT = color(0x9b958a), WHITE = 0xe6dece, PLASTER = color(0xc8c3b3), DAMP = color(0x8a7f6c);
+const PEACH = color(0xdcb48e), WASHED = color(0xe6d6bd), RUSTY = color(0xcd9c70), CEMENT = color(0x9b958a), WHITE = 0xe6dece, PLASTER = color(0xc8c3b3), DAMP = color(0x86826f);
 const GREEN = color(0x28584c), WORN_GREEN = color(0x4d5e52), BARE = color(0xad9c8e), RED = color(0x9a4024).multiplyScalar(1.35), PINE = color(0xd09a44).multiplyScalar(1.75), BROWN = color(0x7a4228).multiplyScalar(1.35);
 const BOARDS = color(0x988468).multiplyScalar(2.3), VERGE = color(0x9a5434).multiplyScalar(1.4), JOIST = color(0x7a4a30).multiplyScalar(1.3), SILVER = color(0xa39a8c).multiplyScalar(2), TAR = color(0x7a5a44).multiplyScalar(1.9), BEAM = color(0x7c6650).multiplyScalar(1.5), OLD = color(0x8b8578).multiplyScalar(1.6), DARK = color(0x6e6254).multiplyScalar(1.55);
 const STEEL = 0x636c71, STEEL_RIB = 0x6f797e, GUTTER = 0x66706c;
@@ -47,13 +48,10 @@ function frontTint(u, y) {
   return c.lerp(RUSTY, 0.12 * smooth(0.55, 1, blot(u, y, 4)));
 }
 
-/** Render on the lane: orange under the roof, washed nearly white in the middle, orange again and damp at the foot. */
+/** Render on the lane: orange stains under a paler middle, grey-brown with damp towards the ledge and below it. */
 function laneTint(v, y) {
-  const s = v - JOINT, line = 73.1 + 0.35 * Math.sin(v * 1.9) - 0.5 * smooth(2.6, 4.6, s), band = smooth(line - 0.25, line + 0.5, y) * smooth(76.2, 75.3, y);
-  const c = PEACH.clone().lerp(WASHED, Math.min(1, 0.95 * band + 0.3 * smooth(3.6, 5.6, s))).lerp(RUSTY, 0.4 * smooth(75.3, 76, y) * blot(v, y, 2));
-  c.lerp(RUSTY, 0.35 * smooth(73.4, 72.6, y) * smooth(2.8, 1.2, s) * smooth(71, 71.6, y));
-  // Cement laid over the window.
-  return c.lerp(PLASTER, 0.55 * smooth(0.75, 0.45, Math.abs(v + 2.8)) * smooth(72.3, 72.45, y) * smooth(73.1, 72.7, y));
+  const c = color(0xd6ccb8).lerp(color(0xc2a07e), 0.7 * smooth(0.35, 0.8, blot(v, y, 2)) * smooth(74.6, 72.6, y)), wet = smooth(72.3, 70.4, y + 0.5 * (blot(v * 1.7, y, 5) - 0.5));
+  return c.lerp(color(0xa09380), 0.85 * wet).lerp(color(0x7a7566), 0.6 * smooth(0.6, 0.95, blot(v * 1.3, y * 1.6, 7)) * smooth(71.6, 70.2, y));
 }
 
 /** Grey render of the barn, browner towards its foot. */
@@ -176,7 +174,11 @@ function stair() {
 function lane() {
   const window = hole(-3.28, -2.31, 70.98, 72.41, { depth: 0.3, reveal: PLASTER }), sill = soil(-0.5, -9.4) + 0.12, door = hole(-10.17, -8.67, sill + 0.02, 73.32, { depth: 0.11, solid: true, arch: "flat", rise: 0.16, reveal: PLASTER });
   west.panel("plaster", JOINT, 0, (v) => mix(70.55, 70.95, v / JOINT), ceiling(0), PEACH, [window], [], laneTint);
-  west.panel("roughcast", JOINT, 0, (v) => soil(-0.4, v) - 0.35, (v) => mix(70.55, 70.95, v / JOINT), 0x9c8f7c);
+  west.panel("plaster", JOINT, 0, (v) => soil(-0.4, v) - 0.35, (v) => mix(70.55, 70.95, v / JOINT), PEACH, [], [], laneTint);
+  beam("plaster", west.point(JOINT, 70.95, 0), west.point(0, 70.55, 0), 0.05, 0xb59d86, false, 0.03);
+  // Bed of dead stems along the foot, behind a strip of old sheet.
+  for (let k = 0; k < 9; k++) { const [p, q] = [k, k + 1].map((i) => { const v = mix(-6.3, -0.75, i / 9); return at(-0.44 - 0.02 * noise(i), v, soil(-0.44, v)); }); beam("aged", [p[0], p[1] + 0.02, p[2]], [q[0], q[1] + 0.02, q[2]], 0.035, worn(0x958f80, k), false, 0.26); }
+  dryGrass(getBuildingContext().batches.timber, 900, (random) => { const v = mix(-6.2, -0.8, random()), u = -0.06 - 0.34 * random(); return at(u, v, soil(u, v) - 0.01); }, 172, 0.5, [0x7a5a44, 0x8c6a4c, 0x5e4838, 0xa08462, 0x6e6246]);
   west.put("plaster", -0.21, (70.55 + ceiling(0)) / 2, 0.006, 0.43, ceiling(0) - 70.55, 0.016, WHITE);
   sash(west, window, 2, { shade: BROWN });
   west.put("stone", -2.795, 70.94, 0.05, 1.25, 0.08, 0.22, 0xb1aa9c);

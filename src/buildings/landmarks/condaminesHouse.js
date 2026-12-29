@@ -2,17 +2,19 @@
 // outer balconies and stairs, terrace over the garage and fenced yard. Nine panoramas of October 2024 (wRDzMK, grlYUJ, 9zSi7Q,
 // sIo6om, Uo3ooU, 5YKehl, rqsbWm, S1Rk1U, NyFLvc) solved on the corners of the LiDAR roofs: within 15 cm.
 import * as T from "three";
-import { clamp, color, mix } from "../../core/utils.js";
+import { clamp, color, mix, smooth } from "../../core/utils.js";
 import { GATE, TERRACE, YARD_KERB } from "../../world/condamines.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
-import { beam, box, facadePanel, fixtureBox, object, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, object, plank as plankOf, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { roofStack } from "../roofFittings.js";
+import { roofStack, skyward } from "../roofFittings.js";
+import { rustySheets } from "../rustySheets.js";
 import { steelSheets } from "../steelSheets.js";
 import { rubbleWall } from "../stonework.js";
+import { corrugated } from "./logShelters.js";
 
 // Origin in the corner between the house and its wing: u towards the east along the front, v towards the road.
 const plan = (u, v) => [-123.05 + 0.992 * u - 0.124 * v, -120.9 + 0.124 * u + 0.992 * v], { side, wall } = houseKit(plan);
@@ -237,17 +239,36 @@ function fixtureBoxAlong(e, a, b, ya, yb) {
   polygonSurface([e.at(a, 0, -0.09), e.at(b, 0, -0.09), e.at(b, 0, 0.09), e.at(a, 0, 0.09)].map(([x, , z]) => [x, z]), batches.plaster, stone, level);
 }
 
-/** Tool shed west of the wing: steel sheets towards the road, grey boards elsewhere, under one slope. */
+/** Tool shed west of the wing: old corrugated sheets towards the road and the house, a braced door between them, grey boards behind, rust in squares on the roof. */
 function shed() {
-  const kit = houseKit((x, z) => [x, z]), roof = (x, z) => 84.843 + 0.04989 * (x + 121) - 0.19916 * (z + 121), GREY = 0x9b9384;
+  const kit = houseKit((x, z) => [x, z]), roof = (x, z) => 84.843 + 0.04989 * (x + 121) - 0.19916 * (z + 121), GREY = color(0x7f7466).multiplyScalar(1.4), BROWN = color(0x7a4c38).multiplyScalar(1.5);
   const [a, b, c, d] = [[-136.5, -115.8], [-131.95, -115.42], [-131.7, -119.35], [-136.1, -119.9]];
-  const s = kit.wall(a, b, -1, roof, all([99, "zinc", 0xb2b2a8]));
-  kit.wall(c, b, 1, roof, all([99, "timber", GREY]));
   kit.wall(d, c, 1, roof, all([99, "timber", GREY]));
   kit.wall(d, a, -1, roof, all([99, "timber", GREY]));
-  const p = s.at(3.3, 0, 0.3);
-  setDoor(s, 3.3, ground(p[0], p[2]) + 0.01, 0.87, 1.75, 0x897465);
-  roofing([[[[-136.73, -115.55], [-131.75, -115.15], [-131.49, -119.54], [-136.3, -120.13]], roof, "zinc", 0x8f9690]], ([x, y, z]) => [x * 0.28, z * 0.25 + y * 0.14], { fascia: 0x858d87, timber: GREY });
+  const s = segment(a, b, -1), e = segment(b, c, -1), foot = (f, u) => { const [x, , z] = f.at(u, 0, 0.1); return ground(x, z) - 0.12; }, head = (f, u) => { const [x, , z] = f.at(u, 0, 0); return roof(x, z) - 0.06; };
+  // One skin, which is the wall there: lengths of sheet side by side, a line of boards under the roof.
+  const skin = (f, u0, u1, rust, seed, drop = 0.16) => {
+    corrugated([f.at(u0, foot(f, u0)), f.at(u1, foot(f, u1)), f.at(u1, head(f, u1) - drop), f.at(u0, head(f, u0) - drop)], 0xf4f5ef, { rust, seed });
+    facadePanel(f, "timber", u0, u1, head(f, u0) - drop, head(f, u1) - drop, head(f, u0), head(f, u1), color(0x5b4a3c).multiplyScalar(1.3), -0.02);
+  };
+  skin(s, 0, 0.9, 0.42, 1);
+  skin(s, 0.9, 2.32, 0.3, 4);
+  skin(s, 3.8, s.len, 0.18, 7);
+  skin(e, 0, 1.75, 0.34, 9, 0.42);
+  skin(e, 1.75, e.len, 0.22, 12, 0.3);
+  facadePanel(s, "timber", 2.32, 3.8, foot(s, 2.32), foot(s, 3.8), head(s, 2.32), head(s, 3.8), color(0x634636).multiplyScalar(1.45));
+  const p = s.at(3.3, 0, 0.3), sill = ground(p[0], p[2]) + 0.01;
+  setDoor(s, 3.3, sill, 0.87, 1.75, BROWN);
+  for (const [y0, y1] of [[0.2, 1.55], [1.55, 0.2]]) beam("timber", s.at(2.94, sill + y0, 0.05), s.at(3.66, sill + y1, 0.05), 0.09, color(0x6d4a3a).multiplyScalar(1.7), false, 0.025);
+  for (const f of [s, e]) for (const u of [0, f.len]) beam("timber", f.at(u, foot(f, u), 0), f.at(u, head(f, u), 0), 0.09, GREY);
+  // Roof: pale sheets with a square of rust on each between the laps.
+  const [nw, ne, se, sw] = [[-136.3, -120.13], [-131.49, -119.54], [-131.75, -115.15], [-136.73, -115.55]], long = 4.9, run = 4.5;
+  const over = (q, t, h) => { const [x, z] = [0, 1].map((k) => mix(mix(nw[k], ne[k], t / long), mix(sw[k], se[k], t / long), q / run)); return [x, roof(x, z) + h, z]; };
+  const patch = (v, size, from, to) => smooth(from, from + 0.12, v % size) * smooth(to, to - 0.12, v % size);
+  rustySheets(over, run, long, { seed: 16, zinc: 0x7b807e, bare: (q, t) => 1 - 0.85 * patch(t, 0.8, 0.12, 0.66) * Math.max(patch(q, 9, 0.35, 1.7), patch(q, 9, 2.35, 4.25)) * (0.55 + 0.45 * Math.sin(t * 5.1 + q)) });
+  getBuildingContext().batches.timber.quad(...skyward([over(0.03, 0.03, -0.045), over(0.03, long - 0.03, -0.045), over(run - 0.03, long - 0.03, -0.045), over(run - 0.03, 0.03, -0.045)]).reverse(), GREY, [[0, 0], [long, 0], [long, run], [0, run]]);
+  for (const t of [0, long]) plankOf("timber", over(-0.02, t, -0.03), over(run + 0.02, t, -0.03), 0.03, 0.14, GREY);
+  for (const q of [0, run]) plankOf("timber", over(q, -0.02, -0.03), over(q, long + 0.02, -0.03), 0.03, 0.12, GREY);
 }
 
 export function addCondaminesHouse() {

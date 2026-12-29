@@ -3,12 +3,16 @@
 const EVERGREEN = 0x4b6433;
 const BOXY = 0x5b7038;
 const AUTUMN = 0x7b6b43;
+const FRESH = 0x6d8a3f;
 const GOLD = 0x7b7742;
 const RED = 0x6e5641;
 const BURGUNDY = 0x64403a, PLUM = 0x43262c;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Garden left to itself south of garage 92, green to the last days of October (_jaqCO, umPUok).
+  [90.5, -38.7, 0.95, 1.75, FRESH], [89.4, -39.7, 1.05, 1.5, FRESH], [90.3, -40.7, 0.8, 1.35, FRESH], [88.2, -38.6, 1.1, 1.6, FRESH], [87.1, -40.0, 1.15, 1.35, GOLD], [88.6, -41.1, 0.85, 1.15, FRESH],
+  [89.2, -37.4, 0.9, 1.55, FRESH], [90.6, -37.3, 0.6, 1.3, AUTUMN], [91.3, -39.4, 0.45, 1.1, AUTUMN], [92.2, -41.5, 0.42, 0.95, FRESH], [85.9, -41.2, 0.9, 1.1, FRESH],
   // Spreading junipers and cotoneaster on the bank beside the log steps of 147 (Qy_pkqWA, eoeyeBpZ).
   [-151.98, -89.87, 1.1, 1.2, EVERGREEN], [-153.26, -90.86, 1.3, 1.2, BOXY], [-154.84, -91.52, 1.2, 0.95, EVERGREEN], [-156.29, -92.25, 0.9, 0.7, BOXY], [-152.21, -87.96, 0.75, 0.85, EVERGREEN], [-153.23, -88.77, 0.9, 0.75, AUTUMN], [-154.56, -89.57, 0.8, 0.6, EVERGREEN],
   // Raspberry canes along the car port of 6 (V49zEd, PrlOW2).
@@ -153,11 +157,12 @@ export const SHRUBS = [
 
 /** Hue byte of the baked foliage (0 green, 0.6 yellow-green, 0.8-0.98 orange, 1 dark red) and brightness of a shrub. */
 export const shrubTone = (shade) =>
-  ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12], [BURGUNDY]: [1, 0.2], [PLUM]: [1, 0.05] })[shade];
+  ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [FRESH]: [0.32, 1.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12], [BURGUNDY]: [1, 0.2], [PLUM]: [1, 0.05] })[shade];
 
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [91, -39.3, 6, 0.75, 0.75, 3.4], // gnarled apple tree at the corner of garage 92 (_jaqCO)
   [-119, 226.9, 6, 0.55, 1.25, 7], // fruit tree before the barn of 160, yellow and airy (duNlDw)
   [-153.8, -91.2, -1], [-154.8, -91.8, -1], [-156.2, -91.2, -1], // lawn west of 147 (VGW7u47o)
   [-51.8, 33.8, -1], // birch at the foot of the stair of 7, on no panorama
@@ -259,12 +264,12 @@ const RECOGNIZED = [
   [37, 219, 3, 0.6, 0.4], [31, 211, 3, 0.4, 0.4], [53, 195, 3, 0.4, 0.6], [21, 189, 3, 0.45, 0.6], [19, 197, 1, 0.45, 0.6],
   [-77, -45, 1, 0.84, 0.8], [-57, -33, 0, 0.3, 0.4], // above 59
   [199, 57, 1, 0.78, 0.55], // birches behind 83
+  [191.9, 53, 10, 0.42, 0.95], // ashes in several stems behind cabin 45
   [192.6, 68.6, 5, 0.2, 0.3], [178.6, 81.4, 6, 0.2, 0.3], [179.8, 78, -1, 0, 0], [186.7, 64.2, 3, 0.7, 0.6], // old fruit trees and thin wood below the balcony of 120
   [-215, -117, 3, 0.3, 0.6], [-193, -117, 3, 0.3, 0.4], [-225.4, -128.6, 3, 0.8, 0.8], // hill of 109
   [-190.6, -142.6, 1, 0.62, 1], [-192.6, -152.6, 1, 0.64, 0.95], // golden ash of 109
   [73.8, 179.8, -1, 0, 0], // nothing in front of 82
   [10.6, -55.4, -1, 0, 0], [-11.4, -44.6, -1, 0, 0], [-14.6, -34.6, -1, 0, 0], // around garage 174: see GARDEN_TREES
-  [191.9, 53, 10, 0.42, 0.95], // ashes in several stems behind cabin 45
   [41.25, 4.25, -1, 0, 0], // a young pine beside the forecourt of 133: see GARDEN_TREES
   [95.4, -7.4, 0, 0.3, 0.35, 4.6], // spruce behind the information boards
   [26.6, -17.4, -1, 0, 0], [33.2, -14.6, -1, 0, 0], // small red fruit tree and a post above the containers: see GARDEN_TREES

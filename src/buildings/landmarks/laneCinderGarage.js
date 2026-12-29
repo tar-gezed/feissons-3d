@@ -8,15 +8,16 @@ import { cappedStack } from "../chaletJoinery.js";
 import { getBuildingContext } from "../context.js";
 import { pierceWall } from "../openings.js";
 import { planSides } from "../planSides.js";
-import { beam, plank } from "../primitives.js";
+import { lattice } from "../facades/helpers.js";
+import { beam, plank, segment } from "../primitives.js";
 import { skyward } from "../roofFittings.js";
 import { rustySheets } from "../rustySheets.js";
-import { rock } from "../stonework.js";
+import { rock, rubbleWall } from "../stonework.js";
 import { sash } from "./crossedFarm.js";
 
 /** Plan: the lane side is u = 0; the far wall runs from W0 to W1. Roof: its high edge, its two ends, its low edge. */
 const S = 10.12, W0 = -4.95, W1 = -6.15, HIGH = 0.65, NORTH = -0.65, SOUTH = 10.8, low = (v) => mix(-5.45, -6.8, (v - NORTH) / (SOUTH - NORTH));
-const BLOCK = 0xdadad0, CONCRETE = 0xb5b2a8, WOOD = color(0x7c5c42).multiplyScalar(1.6), TAR = color(0x6a5040).multiplyScalar(2.1), SILVER = color(0x9a9284).multiplyScalar(2.4), RED = color(0x8f5a3c).multiplyScalar(2), EDGE = 0x8f9692;
+const BLOCK = 0xc8cac4, CONCRETE = 0xb5b2a8, WOOD = color(0x7c5c42).multiplyScalar(1.6), TAR = color(0x6a5040).multiplyScalar(2.1), SILVER = color(0x9a9284).multiplyScalar(2.4), RED = color(0x8f5a3c).multiplyScalar(2), EDGE = 0x8f9692;
 const f = planSides(laneCinderGarageAt, { across: [-7, 0], along: [0, S] }), at = (u, v, y) => { const [x, z] = laneCinderGarageAt(u, v); return [x, y, z]; };
 const roof = (u) => 74.1 + 0.164 * (u - 0.1), under = (u) => roof(u) - 0.17, soil = (u, v) => ground(...laneCinderGarageAt(u, v)), worn = (shade, k) => color(shade).multiplyScalar(0.84 + 0.3 * noise(k * 3.7 + 1.3));
 
@@ -73,9 +74,30 @@ function covering() {
   cappedStack(laneCinderGarageAt(-4.6, 9.55), roof(-4.6) - 0.1, 75.42, [0.5, 0.5], f.south(S).e.yaw, 0xc2bdae, 3);
 }
 
+/** Garden left to itself south of the garage: a low kerb and a wire mesh on the lane, a picket gate gone green, a trellis on the wall. */
+function garden() {
+  const line = [[92.12, -38.75], [92.7, -40.1], [93.25, -41.3], [93.82, -42.55]], posts = [], wire = 0x737a70;
+  rubbleWall(line, { height: 0.2, width: 0.24, material: "masonry", shade: 0xa9a08c, cap: 0x9d968a, seed: 92 });
+  for (let k = 1; k < line.length; k++) for (const t of k > 1 ? [0.5, 1] : [0, 0.5, 1]) posts.push([mix(line[k - 1][0], line[k][0], t) - 0.2, mix(line[k - 1][1], line[k][1], t) - 0.08]);
+  const up = ([x, z], h) => [x, ground(x, z) + h, z];
+  for (const [k, p] of posts.entries()) beam("timber", up(p, -0.3), up([p[0] + 0.05 * (noise(k * 3.3) - 0.5), p[1]], 1.12), 0.045, worn(SILVER, k), true);
+  for (let k = 1; k < posts.length; k++) {
+    const [a, b] = [posts[k - 1], posts[k]], between = (t, h) => { const p = up(a, h), q = up(b, h); return p.map((c, i) => mix(c, q[i], t)); };
+    for (let h = 0.08; h < 1.1; h += 0.2) beam("iron", between(0, h), between(1, h), 0.004, wire);
+    for (let t = 0.1; t < 1; t += 0.2) beam("iron", between(t, 0.08), between(t, 1.08), 0.004, wire);
+  }
+  // Gate: seven flat pickets on two rails between two square posts, its green paint half gone.
+  const gate = segment([91.68, -37.72], [92.08, -38.62], -1), sill = ground(91.9, -38.2) + 0.1, green = color(0x6f8a76).multiplyScalar(1.25), bare = color(0xa9a48c).multiplyScalar(1.35);
+  for (const u of [-0.05, gate.len + 0.05]) beam("timber", gate.at(u, sill - 0.4, 0), gate.at(u, sill + 1.06, 0), 0.055, green.clone().multiplyScalar(0.8));
+  for (const y of [sill + 0.18, sill + 0.92]) beam("timber", gate.at(0, y, -0.03), gate.at(gate.len, y + 0.02, -0.03), 0.06, green, false, 0.03);
+  for (let k = 0; k < 7; k++) { const u = 0.07 + (k * (gate.len - 0.14)) / 6; beam("timber", gate.at(u, sill, 0.0), gate.at(u, sill + 0.96 + 0.03 * noise(k), 0.0), 0.085, green.clone().lerp(bare, 0.35 + 0.5 * noise(k * 5.7)), false, 0.018); }
+  lattice(f.south(S).e, ...[-1.95, -0.95].map((u) => f.south(S).map(u)).sort((p, q) => p - q), soil(-1.4, S + 0.2) + 0.35, soil(-1.4, S + 0.2) + 1.95, 0.06, 0x3c6558, 0.16);
+}
+
 export function addLaneCinderGarage() {
   walls();
   covering();
+  garden();
   // Stones thrown at the foot of the wall uphill.
   for (const [k, [u, v, a, b, c]] of [[-1.5, -0.9, 0.42, 0.24, 0.3], [-2.1, -1.1, 0.5, 0.3, 0.36], [-2.8, -0.95, 0.38, 0.26, 0.3], [-3.3, -1.25, 0.55, 0.28, 0.34], [-2.5, -1.6, 0.34, 0.2, 0.28], [-4, -1.05, 0.46, 0.3, 0.32]].entries()) rock(...[laneCinderGarageAt(u, v)].flatMap(([x, z]) => [x, ground(x, z) + b * 0.4, z]), a, b, c, k * 1.7, 0x9c9a8e, k);
 }
