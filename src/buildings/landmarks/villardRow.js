@@ -13,7 +13,8 @@ const CORNERS = [[1, [-96.8, 285.76]], [0, [-96.05, 291.8]], [33, [-96.05, 296.3
 /** Moves of the footprint (see wallInsets.js). */
 export const VILLARD_ROW = { origin: [0, 0], along: [1, 0], inward: [0, 1], corners: Object.fromEntries([[2, [-96.9, 284.4]], ...CORNERS, ...CHALET_CORNERS]) };
 const LINE = [[-96.9, 284.4], ...CORNERS.map(([, p]) => p)];
-const RENDER = 0xcbc6bc, STONE = 0x98938a, DARK = 0x57453b, RED = 0x6e4d40, BARN = 0x614b3f, JOINERY = 0x9a643b, SHUTTER = 0xa56c42, CEMENT = 0x8b867c;
+const wood = (hex, k) => color(hex).multiplyScalar(k);
+const RENDER = 0xd9d1c1, STONE = 0xa9a294, DARK = wood(0x6c4636, 1.35), RED = wood(0x8c5434, 1.35), BARN = wood(0x7a5642, 1.35), JOINERY = wood(0xb8662c, 1.45), SHUTTER = wood(0xac602c, 1.5), CEMENT = 0xb2ac9e;
 const render = (level = 99) => [level, "plaster", RENDER], stone = (level = 99) => [level, "stone", STONE], boards = (shade) => [99, "timber", shade];
 
 const { on, at, level, fix, bar, pipe, planks, cellarDoor, openShutter, guard } = laneFront(LINE, -1);
@@ -75,17 +76,17 @@ function archway({ z, r, spring, rise, foot }, depth, back, seed) {
 function northFront() {
   for (const [z, w] of [[286.15, 1.4], [289.35, 1.35]]) {
     const [e, u] = on(z);
-    closedShutters(e, u, -14.95, w, 1.4, 0x8c6650);
+    closedShutters(e, u, -14.95, w, 1.4, wood(0x7e4a30, 1.55));
     fix("plaster", z, -15.71, 0.07, w + 0.2, 0.08, 0.18, 0xd8d4ca);
     for (const s of [-1, 1]) for (const h of [-0.45, 0.45]) fix("paint", z + s * w * 0.27, -14.95 + h, 0.11, w * 0.42, 0.045, 0.012, 0x2e2a27);
   }
-  openGlazing(on(287.1)[0], on(287.1)[1], -18.05, 0.42, 0.55, 0x8a6443);
+  openGlazing(on(287.1)[0], on(287.1)[1], -18.05, 0.42, 0.55, JOINERY);
   cellarDoor(288.55, 1.42, -17.55, 0.32, 0x8a5c43, 0.3);
   pipe(284.55, -11.5);
 }
 
 function middleFront() {
-  const DECK = -18.4, OUT = 0.95, N = 291.75, S = 297.1, WOOD = 0x735847;
+  const DECK = -18.4, OUT = 0.95, N = 291.75, S = 297.1, WOOD = wood(0x5e4434, 1.45);
   const glazed = (z, y, w, h, door = false) => { const [e, u] = on(z); openGlazing(e, u, y, w, h, JOINERY, door); };
   glazed(292.4, -16.3, 0.55, 0.8);
   glazed(293.85, DECK + 1.03, 0.85, 2.05, true);
@@ -94,7 +95,7 @@ function middleFront() {
   openShutter(297.5, -16.35, 0.62, 1.2, SHUTTER);
   glazed(293.25, -14.45, 0.6, 0.6);
   glazed(297, -14.45, 0.6, 0.85);
-  for (const z of [296.45, 297.55]) openShutter(z, -14.45, 0.36, 0.95, 0x94614f);
+  for (const z of [296.45, 297.55]) openShutter(z, -14.45, 0.36, 0.95, wood(0xa06a58, 1.5));
   // Landing on its column, with sawn balusters.
   fix("plaster", (N + S) / 2, DECK - 0.09, OUT / 2, S - N, 0.18, OUT, CEMENT);
   fix("plaster", N + 0.55, (level(N + 0.5) + DECK) / 2 - 0.2, OUT / 2, 1.1, DECK - level(N + 0.5) + 0.1, OUT - 0.06, RENDER);
@@ -130,7 +131,7 @@ function workshopFront() {
   openGlazing(w, v, -18.75, 0.95, 0.95, JOINERY);
   // Wide plank door, its upper corner sawn off on the uphill side.
   const [a, b] = [299.15, 302.1], low = Math.max(level(a, 0.2), level(b, 0.2)) + 0.3;
-  planks(a, b, () => low, (z) => -18.25 - Math.max(0, 0.75 - (z - a) * 1.15), 0.045, 0xa07a62, { width: 0.19, seed: 3, thick: 0.045, slanted: true });
+  planks(a, b, () => low, (z) => -18.25 - Math.max(0, 0.75 - (z - a) * 1.15), 0.045, wood(0xa07a5c, 1.5), { width: 0.19, seed: 3, thick: 0.045, slanted: true });
   for (const y of [low + 0.28, -19.35, -18.75]) for (const [p, q] of [[a + 0.05, a + 1.2], [b - 1.2, b - 0.05]]) fix("timber", (p + q) / 2, y, 0.085, q - p, 0.09, 0.03, 0x8c6853);
   // Concrete ramp from the lane up to its foot.
   const { batches } = getBuildingContext(), n = 6;
@@ -148,7 +149,7 @@ function workshopFront() {
 function barnFront() {
   // Stable door on its stoop, under a concrete lintel and the slatted opening of the loft.
   const [e, u] = on(304.95), sill = -21.1;
-  setDoor(e, u, sill, 2.1, 2.42, 0x7a5540);
+  setDoor(e, u, sill, 2.1, 2.42, wood(0x7a5540, 1.5));
   fix("timber", 304.95, -18.56, 0.05, 2.35, 0.2, 0.16, 0x6b4a38);
   const steps = 3, base = level(305, 0.9) - 0.15;
   for (let k = 0; k < steps; k++) {
@@ -179,7 +180,7 @@ function barnFront() {
   const second = ARCHES[1], hall = archway(second, 0.6, ["paint", 0x1f1b18], 2), hatch = [311.85, 312.4, -21.45, -20.65];
   const shape = (z) => Math.min(-19.75, hall.curve(z - second.z) - 0.06);
   for (const [from, to, low, top] of [[second.z - second.r + 0.02, hatch[0], () => second.foot, shape], [hatch[0], hatch[1], () => second.foot, () => hatch[2]], [hatch[0], hatch[1], () => hatch[3], shape], [hatch[1], second.z + second.r - 0.02, () => second.foot, shape]]) {
-    planks(from, to, low, top, -0.14, 0x735443, { width: 0.16, seed: from, ragged: low() === hatch[3] || top === shape ? 0.22 : 0 });
+    planks(from, to, low, top, -0.14, wood(0x735443, 1.6), { width: 0.16, seed: from, ragged: low() === hatch[3] || top === shape ? 0.22 : 0 });
   }
   for (const y of [hatch[2], hatch[3]]) fix("timber", (hatch[0] + hatch[1]) / 2, y, -0.1, 0.72, 0.08, 0.08, 0x8b6b54);
   for (const z of [hatch[0], hatch[1]]) fix("timber", z, (hatch[2] + hatch[3]) / 2, -0.1, 0.08, 0.86, 0.08, 0x8b6b54);

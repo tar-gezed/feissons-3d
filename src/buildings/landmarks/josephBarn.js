@@ -134,20 +134,20 @@ export function addJosephBarn(ctx = null) {
     };
     if (k === 0 && frontal > 0.9) {
       band(-99, 2.0, "plaster", 0xe4e0d5);
-      band(2.0, 99, "timber", 0x6c5d4f);
+      band(2.0, 99, "timber", color(0x7e4630).multiplyScalar(1.4));
     } else if (k === 0) facadePanel(e, "plaster", 0, e.len, y0, y1, ha, hb, color(0xe4e0d5));
     else if (k === 2) {
       // Roughcast up to the eaves (-q5yMr).
-      band(-99, 0.66, "aged", 0x8f8e89);
-      band(0.66, 99, "timber", 0x6c5d4f);
+      band(-99, 0.66, "aged", 0xa9a79f);
+      band(0.66, 99, "timber", color(0x7a6450).multiplyScalar(1.5));
     } else if (k === 3) {
       // Old lime render to 2.3 m, then rubble at the south corner, boards elsewhere
       // (Street View of the ruelle de la Chapelle, Oct. 2024).
       const split = Math.max(y0, y1) + 2.3;
       const corner = Math.min(e.len, 1.15);
       const atEnd = e.at(e.len, 0)[2] > e.at(0, 0)[2];
-      band(-99, split, "aged", 0xb9b5aa);
-      if (Math.max(a[1], b[1]) < 231.5) band(split, 99, "timber", 0x8f6a52);
+      band(-99, split, "aged", 0xdad5c6);
+      if (Math.max(a[1], b[1]) < 231.5) band(split, 99, "timber", color(0x8e5e3a).multiplyScalar(1.75));
       else {
         const cut = atEnd ? e.len - corner : corner;
         const eave = (u) => mix(ha, hb, u / e.len);
@@ -155,7 +155,7 @@ export function addJosephBarn(ctx = null) {
           if (u1 <= u0 + 0.01) return;
           facadePanel(e, mat, u0, u1, split, split, eave(u0), eave(u1), color(mat === "timber" ? 0x3a2a20 : shade));
           // Old boards nailed one by one, their feet broken off at different heights (57:1).
-          if (mat === "timber") boardWall(e, u0, u1, (u) => split - 0.12 + 0.3 * Math.abs(Math.sin(u * 3.7)), (u) => eave(u) - 0.02, 0x84553d, { width: 0.21, depth: 0.03, seed: 11, spread: 0.6, back: null });
+          if (mat === "timber") boardWall(e, u0, u1, (u) => split - 0.12 + 0.3 * Math.abs(Math.sin(u * 3.7)), (u) => eave(u) - 0.02, color(0x8e5c38).multiplyScalar(1.8), { width: 0.21, depth: 0.03, seed: 11, spread: 0.6, back: null });
         };
         panel(0, cut, atEnd ? "timber" : "stone", atEnd ? 0x8f6a52 : 0xb3ad9f);
         panel(cut, e.len, atEnd ? "stone" : "timber", atEnd ? 0xb3ad9f : 0x8f6a52);
@@ -181,11 +181,12 @@ export function addJosephBarn(ctx = null) {
     const a = 0.25;
     const b = 3.85;
     const depth = 1.05;
-    const rail = 0x77736b;
+    const rail = color(0x8c867a).multiplyScalar(1.45);
     fixtureBox(w2, "plaster", (a + b) / 2, deck - 0.08, depth / 2, b - a, 0.16, depth, 0xb9b5aa);
     for (const h of [0.1, 0.95]) fixtureBox(w2, "timber", (a + b) / 2, deck + h, depth - 0.03, b - a, 0.06, 0.06, rail);
     for (const u of [a, b]) for (const h of [0.1, 0.95]) fixtureBox(w2, "timber", u, deck + h, depth / 2, 0.06, 0.06, depth, rail);
     for (let u = a + 0.06; u <= b - 0.05; u += 0.12) fixtureBox(w2, "timber", u, deck + 0.52, depth - 0.03, 0.075, 0.84, 0.022, rail);
+    for (const u of [a, b]) for (let d = 0.08; d < depth - 0.08; d += 0.12) fixtureBox(w2, "timber", u, deck + 0.52, d, 0.022, 0.84, 0.075, rail);
     for (const u of [a + 0.3, (a + b) / 2, b - 0.3]) fixtureBox(w2, "timber", u, deck - 0.26, depth * 0.45, 0.12, 0.22, depth * 0.9, 0x4f4237);
     openGlazing(w2, 2.05, deck + 1.02, 0.82, 1.95, 0x6b5444, true);
     // White house, south front on the lane (K6VuW5): a terrace on a rubble wall with a slatted
@@ -195,8 +196,8 @@ export function addJosephBarn(ctx = null) {
       const S0 = segment([-98.6, 224.2], [-95.1, 224.5], -1);
       const L = S0.len;
       const floor = -4.55;
-      const wood = 0x7f6c5a;
-      const shut = 0x7a5a40;
+      const wood = color(0x7f7064).multiplyScalar(1.3);
+      const shut = color(0x9a5c36).multiplyScalar(1.35);
       const td = 2.0;
       const lane = Math.min(grade(S0, 0.3), grade(S0, L - 0.3)) - 0.15;
       const tw = segment(
@@ -321,7 +322,7 @@ function addSouthFront(heights) {
   const zones = [
     // from, to, lower edge, material, tint
     [0, 5.7, broken, "stone", 0xb3ad9f],
-    [5.7, 10.05, () => -2.2, "timber", 0x7b5744],
+    [5.7, 10.05, () => -2.2, "timber", 0x8e5236],
     [10.05, 11, () => -1.15, "timber", 0x5a4136],
     [11, e.len, (u) => broken(u) - 0.9, "stone", 0xb3ad9f],
   ];
@@ -329,13 +330,13 @@ function addSouthFront(heights) {
     const n = material === "stone" ? Math.round((to - from) / 0.14) : 1;
     for (let i = 0; i < n; i++) {
       const a = mix(from, to, i / n), b = mix(from, to, (i + 1) / n);
-      facadePanel(e, "aged", a, b, foot(a), foot(b), edge(a), edge(b), color(0xb9b5aa));
+      facadePanel(e, "aged", a, b, foot(a), foot(b), edge(a), edge(b), color(0xd2cdbf));
       if (material === "stone") facadePanel(e, material, a, b, edge(a), edge(b), SILL, SILL, color(tint));
     }
     if (material !== "stone") facadePanel(e, material, from, to, edge(from), edge(to), SILL, SILL, color(tint));
   }
-  facadePanel(e, "timber", 0, PEAK, SILL, SILL, roof(0), roof(PEAK), color(0x695040));
-  facadePanel(e, "timber", PEAK, e.len, SILL, SILL, roof(PEAK), roof(e.len), color(0x695040));
+  facadePanel(e, "timber", 0, PEAK, SILL, SILL, roof(0), roof(PEAK), color(0x7e5238).multiplyScalar(1.35));
+  facadePanel(e, "timber", PEAK, e.len, SILL, SILL, roof(PEAK), roof(e.len), color(0x7e5238).multiplyScalar(1.35));
   beam("timber", e.at(0, SILL, 0.05), e.at(e.len, SILL, 0.05), 0.1, 0x5e4838, false, 0.13);
   windowFrame(e, 5.2, 1.22, 0.62, 1.0, color(0x8a7560), false);
   windowFrame(e, 6.15, -1.4, 0.6, 0.85, color(0x76624f), false);
