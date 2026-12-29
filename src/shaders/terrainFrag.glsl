@@ -262,6 +262,9 @@ if(roads){
   gravel=mix(gravel,mix(vec3(.052,.050,.047),vec3(.215,.210,.198),g0.r*g0.r)*(.42+.62*g0.a)*(.70+.45*g1.a)*(.74+.60*patches),quarry*.92);
   // Farm tracks: broken grey stone rolled into brown earth, darker and damp along the turf (nklP1u, 8OSBMf).
   trail=mix(stone*vec3(.72,.73,.70),dirt*vec3(.61,.67,.66),smoothstep(.15,.85,fines*.4+patches*.2+g1.r*.4)*.55)*(.72+.5*g0.r);
+  // Beaten ochre earth of the yard between houses 65 and 57 of the Villard (DhfYwb).
+  float beaten=smoothstep(-62.,-60.5,xz.x)*smoothstep(-43.,-44.5,xz.x)*smoothstep(222.,223.5,xz.y)*smoothstep(237.,235.5,xz.y);
+  trail=mix(trail,mix(vec3(.150,.118,.081),vec3(.300,.243,.172),g1.r*.55+patches*.45)*(.58+.55*g0.a),beaten*(.92-.55*smoothstep(.35,.95,tones2.g*.5+g1.r*.5)));
   trail=mix(trail*(1.-.35*margin),roadSurface,margin*(.18+.35*wear));
   vec3 soil=mix(vec3(.098,.074,.050),vec3(.205,.158,.108),g1.r*.55+wear*.25+g0.r*.2)*(.50+.62*g0.a)*(.80+.34*patches);
   soil=mix(soil,mix(vec3(.082,.071,.056),vec3(.205,.190,.162),g0.r*g1.r)*(.45+.70*g0.a),quarry*.85);

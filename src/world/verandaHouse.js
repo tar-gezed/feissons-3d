@@ -14,7 +14,16 @@ export const verandaHouseFloors = [
 ];
 
 /** Garden under the south deck: the survey filled in a bank under it that the panorama 7DNfy9Bu does not show. */
+/** Brow of the yard: level up to there, then the grass falls to the lean-to and to barn 130 (IGN LiDAR). */
+const BROW = [[-59.5, 233.2], [-57, 234.1], [-55.5, 235], [-54, 235.3], [-52.5, 235.1], [-51, 234.3], [-49.5, 233.3], [-48, 232.3], [-46.5, 231.8], [-44.9, 231.5]], YARD = -6.14;
+const brow = (x) => { const i = Math.max(1, BROW.findIndex(([at]) => at >= x)), [a, b] = [BROW[i - 1], BROW[i]]; return a[1] + ((b[1] - a[1]) * Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0])))); };
+
 export const verandaHouseEdits = [
+  {
+    area: [[-59.5, 229], [-44.9, 229], [-44.6, 234.4], [-49, 235.7], [-49.1, 237], [-53, 237.6], [-57, 236.4], [-59.5, 235]],
+    level: (x, z) => YARD - 0.47 * Math.max(0, z - brow(x)) * 0.86,
+    feather: 0.35,
+  },
   {
     area: [[-1, 8.4], [12.6, 7.7], [12.6, 11.5], [-1, 11.6]].map((p) => verandaHouseAt(...p)),
     level: (x, z) => {
@@ -25,4 +34,4 @@ export const verandaHouseEdits = [
   },
 ];
 
-export const verandaHousePatches = [["verandaHouse", [-46.6, 220.8, -36, 240.2], 0.2]];
+export const verandaHousePatches = [["verandaHouse", [-61, 220.8, -36, 240.2], 0.22]];
