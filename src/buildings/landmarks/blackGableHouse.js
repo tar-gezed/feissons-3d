@@ -21,7 +21,7 @@ const W = -4.05, E = 3.95, S = 1.2, BACK = 2.2, N = 8.45, FIRST = 73.98, BOARDS 
 const WING = { w: -7.9, n: 5.55, s: 0.45, low: 2.0, foot: 73.82, e: -3.65 };
 const ROOF = { half: 5.5, s: 0, n: 9.5 }, SHED = { w: -8.6, s: 0.04, n: 6.1 };
 const slope = (u) => 80 - 0.45 * Math.abs(u), under = (u) => slope(u) - 0.2, wing = (u) => 76.98 + 0.432 * (u + 5.5), wingUnder = (u) => wing(u) - 0.18;
-const RENDER = 0xe6dfcb, BLACK = 0x413830, BROWN = color(0x6a5846).multiplyScalar(1.25), LARCH = color(0xc48234).multiplyScalar(1.5), WORN = color(0xb08a62).multiplyScalar(1.4), SHUTTER = color(0x5a4638).multiplyScalar(1.15), OAK = color(0xa8703a).multiplyScalar(1.35), VERGE = color(0x9a6c48).multiplyScalar(1.3), PALE = color(0xd0a468).multiplyScalar(1.5);
+const RENDER = 0xebe2c6, BLACK = color(0x5e5048).multiplyScalar(2.1), BROWN = color(0x6a5846).multiplyScalar(1.25), LARCH = color(0xc48234).multiplyScalar(1.5), WORN = color(0xb08a62).multiplyScalar(1.4), SHUTTER = color(0x5a4638).multiplyScalar(1.15), OAK = color(0xa8703a).multiplyScalar(1.35), VERGE = color(0x9a6c48).multiplyScalar(1.3), PALE = color(0xd0a468).multiplyScalar(1.5);
 const STEEL = 0x3c4246, SHEET = 0x4e5252, GUTTER = 0x666c6e;
 const at = (u, v, y) => { const [x, z] = blackGableAt(u, v); return [x, y, z]; }, foot = (u, v) => ground(...blackGableAt(u, v)) - 0.3;
 const f = planSides(blackGableAt, { across: [W, E], along: [N, S] }), north = f.north(N), south = f.south(S), east = f.east(E), west = f.west(W);

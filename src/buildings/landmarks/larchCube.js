@@ -1,7 +1,7 @@
 // House 102 (« 150 »): larch boards laid flat, weathered to grey at the back, anthracite joinery and panels, steel roof with wide overhangs, deck on posts over
 // the garage. North gable and east side from the photographs p75, p78 and p83 of December 2026, valley gable and west side from the panoramas lVZC,
 // oIJi and rIJn of 2024; the old shed of boards at its corner from p78 and p83.
-import { color, mix } from "../../core/utils.js";
+import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { GARAGE, larchCubeAt } from "../../world/larchCube.js";
 import { casing, lying, worn } from "../boardFronts.js";
@@ -41,10 +41,11 @@ function pane(s, h, { bars = [], from = h.y0, rail = null, back = null } = {}) {
 /** Head of a frame under a sloping lintel. */
 const plankAlong = (s, a, b, high, d, w) => plank("paint", s.point(a, high(a) - w / 2, d), s.point(b, high(b) - w / 2, d), 0.07, w, SASH);
 
-/** Boards of the back: grey where the snow lies against them, still red under the roof. */
+/** Boards of the back: grey where the snow lies against them, golden higher up, one here and there still red (photograph 98). */
 function weathered(y) {
   const t = Math.max(0, Math.min(1, (y - 73) / 2.4)), s = Math.max(0, Math.min(1, (y - 75.8) / 1.8));
-  return SILVER.clone().lerp(PALE, t).lerp(LARCH, s);
+  const board = SILVER.clone().lerp(PALE, t).lerp(LARCH, s * 0.8).multiplyScalar(1.28);
+  return noise(Math.floor(y / 0.134) * 3.7) > 0.84 ? board.lerp(RED, 0.55) : board;
 }
 
 /** Lying boards on a dark backing between two levels, their openings lined with larch. */

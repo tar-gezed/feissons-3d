@@ -1,6 +1,6 @@
 // House 54: chalet of squared logs crossed at its corners and partitions, on a white cellar storey; its east bay stands forward, two balconies on corbels, a gallery
-// all along the south that turns on posts to the east. North and west sides from the photographs p77 and p82 of December 2026, the two others from the panoramas
-// CGH9, lALM, xyOp and jFlr of 2024.
+// all along the south that turns on posts to the east, a stair down from it. North, west and east sides from the photographs p77, p82, 105 and 122 of December 2026,
+// the south one from the panoramas CGH9, lALM, xyOp and jFlr of 2024.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { LAWN, squaredLogAt } from "../../world/squaredLogChalet.js";
@@ -9,6 +9,7 @@ import { boardGuard, scallops, teeth } from "../chaletJoinery.js";
 import { roofing } from "../houseKit.js";
 import { planSides } from "../planSides.js";
 import { beam, box, plank, shapedBaluster } from "../primitives.js";
+import { roofWindow } from "../roofFittings.js";
 import { steelSheets } from "../steelSheets.js";
 import { castSlab } from "../trough.js";
 import { sash } from "./crossedFarm.js";
@@ -18,8 +19,8 @@ const W = -4.95, E = 5.35, N = 9.6, BAY = 1, S = 2.4, PART = 1.38, MIDDLE = -1.4
 const LOGS = 73.86, FLOOR = 73.96, LOFT = 76.6, COURSE = 0.205;
 const ROOF = { half: 6.28, n: 10.65, s: 0, step: 1.35, turn: -2.7 };
 const slope = (u) => 81.15 - 0.49 * Math.abs(u), under = (u) => slope(u) - 0.2;
-const RED = color(0xa4552a).multiplyScalar(1.5), WARM = color(0xb06a30).multiplyScalar(1.5), GREY = color(0x948a80).multiplyScalar(1.9), OAK = color(0xc47a26).multiplyScalar(1.4), SHUTTER = color(0x7a4830).multiplyScalar(1.3), VERGE = color(0xb8743a).multiplyScalar(1.4), PALE = color(0xb49c74).multiplyScalar(1.45), OLD = color(0x9a8e7a).multiplyScalar(1.3);
-const RENDER = 0xe8e2d2, STEEL = 0x4a5250, SHEET = 0x545a5c;
+const RED = color(0xa4552a).multiplyScalar(1.5), WARM = color(0xb06a30).multiplyScalar(1.5), HONEY = color(0xb56e34).multiplyScalar(1.95), SHADED = color(0xa65a30).multiplyScalar(1.95), GREY = color(0x8f8c8a).multiplyScalar(1.95), OAK = color(0xc47a26).multiplyScalar(1.4), SHUTTER = color(0x7a4830).multiplyScalar(1.3), VERGE = color(0xb8743a).multiplyScalar(1.4), PALE = color(0xb49c74).multiplyScalar(1.45), OLD = color(0x9a8e7a).multiplyScalar(1.3);
+const RENDER = 0xe8e2d2, STEEL = 0x4a5250, SHEET = 0x4b5762;
 const at = (u, v, y) => { const [x, z] = squaredLogAt(u, v); return [x, y, z]; }, foot = (u, v) => ground(...squaredLogAt(u, v)) - 0.3;
 const f = planSides(squaredLogAt, { across: [W, E], along: [N, BAY] }), north = f.north(N), east = f.east(E), west = f.west(W), bay = f.south(BAY), south = f.south(S), cheek = f.west(PART);
 const opening = (a, b, y0, y1, more = {}) => ({ a, b, y0, y1, depth: 0.2, ...more }), solid = { solid: true };
@@ -56,19 +57,19 @@ function windows(s, list) {
 
 /**
  * Ends of the logs of a wall that crosses the side at (u, v): one course in two a little longer, the last ones stepping out under the roof as far as `reach`.
- * `way`: direction of the ends in the plan.
+ * `way`: direction of the ends in the plan. The cut wood drinks the rain: darker than the walls.
  */
 function crossing(u, v, way, top, reach, shade, { low = LOGS, seed = 0 } = {}) {
   const rows = Math.floor((top - low) / COURSE);
   for (let k = 0; k < rows; k++) {
-    const y = low + COURSE * (k + 0.5), left = rows - 1 - k, room = way[0] ? (80.75 - y) / 0.49 - Math.abs(u) : reach, long = Math.min(room, Math.max(0.17 + 0.07 * (k % 2), reach - 0.27 * left)), tone = worn(typeof shade === "function" ? shade(y) : shade, k * 2.3 + seed, 0.4), high = COURSE - (k % 2 ? 0.012 : 0.03);
+    const y = low + COURSE * (k + 0.5), left = rows - 1 - k, room = way[0] ? (80.75 - y) / 0.49 - Math.abs(u) : reach, long = Math.min(room, Math.max(0.2 + 0.08 * (k % 2), reach - 0.27 * left)), tone = worn(typeof shade === "function" ? shade(y) : shade, k * 2.3 + seed, 0.4).multiplyScalar(0.62), high = COURSE - (k % 2 ? 0.012 : 0.03);
     if (long < 0.05) continue;
     plank("timber", at(u, v, y), at(u + way[0] * long, v + way[1] * long, y), 0.2, high, tone);
   }
 }
 
 /** Old grey wood where the snow and the wind reach it, red under the roof. */
-const back = (y) => { const t = Math.max(0, Math.min(1, (y - 76.2) / 1.4)); return GREY.clone().lerp(WARM, t); };
+const back = (y) => { const t = Math.max(0, Math.min(1, (y - 76.2) / 1.4)); return GREY.clone().lerp(HONEY, t); };
 
 function backGable() {
   const lofts = [opening(-0.4, 0.22, 77.58, 78.38), opening(-3.2, -2.62, 77.6, 78.3), opening(2.5, 3.06, 77.62, 78.35)], rooms = [opening(2.2, 2.82, 75.02, 75.8), opening(-3.6, -2.6, 74.92, 76.0)];
@@ -86,13 +87,16 @@ function longSides() {
   windows(west, rooms.map((h) => [h, { leaves: 2, sides: [-1, 1], wide: 0.52, lintel: false }]));
   west.panel("plaster", S, N, (v) => foot(W - 0.2, v), LOGS, RENDER, cellar);
   for (const h of cellar) sash(west, h, 1, { shade: SHUTTER });
-  const doors = [opening(2.75, 3.75, FLOOR + 0.02, 76.05, solid), opening(6.9, 7.9, 74.92, 76.05)];
-  wall(east, BAY, N, under(E), doors, RED, 53);
-  windows(east, [[doors[0], { leaves: 2, sides: [-1, 1], kick: 0.4 }], [doors[1], { leaves: 2, sides: [-1, 1] }]]);
-  east.panel("plaster", BAY, N, (v) => foot(E + 0.2, v), LOGS, RENDER);
+  const lights = [opening(2.66, 3.62, 74.96, 76.0), opening(6.74, 7.74, 74.92, 76.02)], below = [opening(3.07, 4.45, 72.2, 73.46), opening(7.6, 8.12, 72.56, 73.28)];
+  wall(east, BAY, N, under(E), lights, SHADED, 53);
+  windows(east, lights.map((h) => [h, { leaves: 2, sides: [-1, 1], wide: 0.52, shade: SHUTTER.clone().multiplyScalar(1.4) }]));
+  east.panel("plaster", BAY, N, (v) => foot(E + 0.2, v), LOGS, RENDER, below);
+  below.forEach((h, k) => sash(east, h, 2 - k, { shade: SHUTTER }));
   // Ends of the gables and of the partition, stepping out under the eaves.
   for (const [k, v] of [S + 0.1, CROSS, N - 0.1].entries()) crossing(W, v, [-1, 0], under(W) - 0.04, 0.9, k ? WARM : RED, { seed: 60 + k * 5 });
-  for (const [k, v] of [BAY + 0.1, CROSS, N - 0.1].entries()) crossing(E, v, [1, 0], under(E) - 0.04, 0.6, RED, { seed: 80 + k * 5 });
+  for (const [k, v] of [BAY + 0.1, N - 0.1].entries()) crossing(E, v, [1, 0], under(E) - 0.04, 0.6, SHADED, { seed: 80 + k * 5 });
+  crossing(E, 5.8, [1, 0], under(E) - 0.04, 0.6, SHADED, { low: 76.56, seed: 85 });
+  crossing(E, 4.68, [1, 0], 76.72, 0.2, SHADED, { seed: 95 });
   for (const s of [west, east, north]) for (const [a, b] of s === north ? [[W, E]] : [[s === west ? S : BAY, N]]) s.put("paint", (a + b) / 2, LOGS - 0.03, 0.045, b - a, 0.09, 0.09, 0x33383a);
 }
 
@@ -126,6 +130,18 @@ function floor(a, b, v0, v1, y, joists, seed) {
   for (const [k, [p, q]] of joists.entries()) plank("timber", at(...p, y - 0.14), at(...q, y - 0.14), 0.13, 0.19, worn(RED, k + seed));
 }
 
+/** Stair of the gallery, along the wall down to the meadow: open treads between two strings, two sloping rails on the outer one (photograph 122). */
+const STAIR = { in: 5.62, out: 6.32, foot: 7.4 };
+function stair(top) {
+  const low = ground(...squaredLogAt((STAIR.in + STAIR.out) / 2, STAIR.foot)), steps = Math.round((FLOOR - low) / 0.215), rise = (FLOOR - low) / steps, going = (STAIR.foot - top) / (steps - 1), line = (v) => FLOOR - ((v - top) / going) * rise;
+  for (let k = 1; k < steps; k++) plank("timber", at(STAIR.in, top + going * (k - 0.5), FLOOR - rise * k - 0.02), at(STAIR.out, top + going * (k - 0.5), FLOOR - rise * k - 0.02), going - 0.015, 0.04, worn(OLD, k * 1.7));
+  const last = STAIR.foot - going / 2, slant = (u, dv, dy, wide, high, seed) => plank("timber", at(u, top + 0.01, line(top) + dy), at(u, last + dv, line(last + dv) + dy), wide, high, worn(OLD, seed));
+  for (const [u, seed] of [[STAIR.in, 4], [STAIR.out, 7]]) slant(u, 0.12, -0.17, 0.045, 0.23, seed);
+  const posts = [mix(top, last, 0.42), last - 0.12];
+  for (const [y, seed] of [[0.88, 2], [0.42, 9]]) slant(STAIR.out + 0.045, -0.12, y, 0.035, 0.13, seed);
+  for (const v of posts) beam("timber", at(STAIR.out + 0.11, v, line(v) - 0.3), at(STAIR.out + 0.11, v, line(v) + 1.0), 0.085, worn(OLD, v));
+}
+
 function balconies() {
   const piece = shapedBaluster(), rail = (s, a, b, y, shade) => {
     const [p, q] = [s.map(a), s.map(b)].sort((m, n) => m - n), n = Math.max(1, Math.round((q - p) / 1.7));
@@ -140,7 +156,7 @@ function balconies() {
   for (const [s, p, q] of [[f.south(near + 0.05), a, c], [f.west(a + 0.05), near + 0.1, S - 0.03], [f.south(far + 0.05), c, d], [f.west(c + 0.05), far + 0.1, near + 0.08], [f.east(d - 0.05), far + 0.1, BAY - 0.03]]) rail(s, p, q, LOFT, PALE);
 
   // Gallery: cast slab on its brackets before the house, boards on posts to the east.
-  const [w, e, out, end] = [-5.1, 7.3, -0.3, 4.6], slab = 0xb4ac9a;
+  const [w, e, out, end] = [-5.1, 7.45, -0.3, 4.9], slab = 0xb4ac9a;
   castSlab(at, [[w, S], [w, out], [PART, out], [PART, S]], () => FLOOR, FLOOR - 0.17, slab, 2);
   castSlab(at, [[PART, out], [E, out], [E, BAY], [PART, BAY]], () => FLOOR, FLOOR - 0.17, slab, 1);
   for (const u of [-4.85, MIDDLE, PART + 0.1]) plank("aged", at(u, u > PART ? BAY : S, FLOOR - 0.3), at(u, out + 0.25, FLOOR - 0.24), 0.2, 0.26, slab);
@@ -150,12 +166,13 @@ function balconies() {
     beam("timber", at(e - 0.15, v, FLOOR - 0.95), at(e - 0.75, v, FLOOR - 0.26), 0.12, worn(OLD, v + 2));
   }
   plank("timber", at(e - 0.15, out, FLOOR - 0.33), at(e - 0.15, end, FLOOR - 0.33), 0.15, 0.2, worn(OLD, 8));
-  for (const [s, p, q] of [[f.south(out + 0.05), w, e], [f.west(w + 0.05), out + 0.1, S - 0.03], [f.east(e - 0.05), out + 0.1, end], [f.north(end - 0.05), E + 0.03, e - 0.08]]) rail(s, p, q, FLOOR, OLD);
+  for (const [s, p, q] of [[f.south(out + 0.05), w, e], [f.west(w + 0.05), out + 0.1, S - 0.03], [f.east(e - 0.05), out + 0.1, end], [f.north(end - 0.05), STAIR.out + 0.04, e - 0.08]]) rail(s, p, q, FLOOR, OLD);
+  stair(end);
   piece.dispose();
 }
 
 function roof() {
-  const ring = (points) => points.map(([u, v]) => squaredLogAt(u, v)), { half, n, s, step, turn } = ROOF, uOf = (x, z) => 0.985 * (x - 49.35) + 0.172 * (z + 69.1), vOf = (x, z) => 0.172 * (x - 49.35) - 0.985 * (z + 69.1), high = (x, z) => slope(uOf(x, z)), ribs = { pan: 0.4, stops: 4.2, cap: 0x646c6c, dark: 0x2a3030 };
+  const ring = (points) => points.map(([u, v]) => squaredLogAt(u, v)), { half, n, s, step, turn } = ROOF, uOf = (x, z) => 0.985 * (x - 49.35) + 0.172 * (z + 69.1), vOf = (x, z) => 0.172 * (x - 49.35) - 0.985 * (z + 69.1), high = (x, z) => slope(uOf(x, z)), ribs = { pan: 0.28, stops: 4.2, cap: 0x596672, dark: 0x262c30 };
   roofing([[ring([[turn, step], [turn, s], [0, s], [0, n], [-half, n], [-half, step]].reverse()), high, "paint", SHEET], [ring([[0, s], [half, s], [half, n], [0, n]]), high, "paint", SHEET]], ([x, , z]) => [vOf(x, z) / 1.6, uOf(x, z) / 1.6], { fascia: STEEL, timber: VERGE, gutters: 0x4c5654 });
   steelSheets((d, v, h) => at(-d, v, slope(d) + h), (v) => (v < step ? -turn : half), s, n, ribs);
   steelSheets((d, v, h) => at(d, v, slope(d) + h), () => half, s, n, { ...ribs, turned: true });
@@ -181,6 +198,7 @@ function roof() {
     plank("timber", at(u, N - 0.05, slope(u) - 0.33), at(u, n - 0.12, slope(u) - 0.33), 0.2, 0.22, worn(RED, u));
     plank("timber", at(u, u < 1 ? S : BAY, slope(u) - 0.33), at(u, u < turn ? step + 0.12 : s + 0.12, slope(u) - 0.33), 0.2, 0.22, worn(RED, u + 4));
   }
+  roofWindow(squaredLogAt, 3.92, 7.12, (u) => slope(u), 1.02, 0.72);
   // Clad flue with its pale crown.
   const [cu, cv] = [-3.9, 5.2], put = (y, w, h, shade, p = 0, q = 0) => { const [x, z] = squaredLogAt(cu + p, cv + q); box("paint", x, y, z, w, h, w, -0.1728, shade); };
   put(79.85, 0.44, 1.9, 0x5c6264);
@@ -188,7 +206,7 @@ function roof() {
   for (const y of [80.93, 81.11]) for (const p of [-0.18, 0, 0.18]) for (const q of [-0.18, 0.18]) put(y, 0.08, 0.125, 0xa8a498, p, q);
   const pipe = (points) => { for (let i = 1; i < points.length; i++) beam("paint", points[i - 1], points[i], 0.045, 0x3c4444, true); };
   pipe([at(-half - 0.02, n - 1.25, slope(half) - 0.15), at(-half + 0.1, n - 1.25, slope(half) - 0.35), at(W - 0.07, N - 0.32, 77.7), at(W - 0.07, N - 0.32, LAWN)]);
-  pipe([at(half + 0.02, 0.35, slope(half) - 0.15), at(half - 0.02, 0.35, slope(half) - 0.4), at(half - 0.02, 0.35, FLOOR)]);
+  pipe([at(half + 0.02, N - 0.42, slope(half) - 0.15), at(half - 0.1, N - 0.42, slope(half) - 0.34), at(E + 0.1, N - 0.42, 77.6), at(E + 0.1, N - 0.42, foot(E, N) + 0.3)]);
 }
 
 export function addSquaredLogChalet() {

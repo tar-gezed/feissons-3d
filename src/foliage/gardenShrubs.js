@@ -187,7 +187,7 @@ const RECOGNIZED = [
   [-47.2, -99.7, -1, 0, 0], [-41.2, -99.8, -1, 0, 0], [-63.7, -94.9, 2, 0.4, 0.8, 4], [-41.8, -87.2, -1, 0, 0], [-53.8, -80.2, -1, 0, 0], // house 97: larches behind it, spruce at the corner of the meadow, thujas on the east
   [-75.4, -140.2, -1, 0, 0], [-72.2, -128.2, -1, 0, 0], [-66.6, -128.6, 6, 0.7, 0.85, 1.9], [-69.2, -144.2, 6, 0.7, 0.85, 1.9], [-58.5, -129.7, -1, 0, 0], [-60.2, -125.2, -1, 0, 0], [-60.8, -136.8, -1, 0, 0], [-57.2, -135.2, -1, 0, 0], [-58.8, -124.2, -1, 0, 0], [-61.2, -132.8, -1, 0, 0], [-56.2, -133.2, -1, 0, 0], [-58.8, -135.2, -1, 0, 0], [-62.2, -123.2, -1, 0, 0], [-62.2, -125.2, -1, 0, 0], [-69.2, -108.2, -1, 0, 0], // meadow side of the big yellow house: two pollards, nothing before the steps
   [120.6, -26.6, -1, 0, 0], [124.8, -32.8, -1, 0, 0], [125.2, -33.8, -1, 0, 0], [124.6, -46.6, 10, 0.75, 0.9, 3.3], // barn 77: tree felled, open west side, ash before it
-  [57.2, -69.8, -1, 0, 0], [57.8, -71.2, -1, 0, 0], [56.4, -80.8, 3, 0.5, 0.8, 5.5], // house 54: gallery free of trees, ash with several stems behind (December 2026)
+  [57.2, -69.8, -1, 0, 0], [57.8, -71.2, -1, 0, 0], [56.4, -80.8, -1, 0, 0], // house 54: gallery free of trees; its ash is in GARDEN_TREES
   [-102.6, 54.6, -1, 0, 0], [-106.2, 67.8, -1, 0, 0], // farm 126: tree set beside its pool in GARDEN_TREES, rail of the lane taken for a shrub
   // Chalet 73: a great ash, not a bush, before the south front; car, trampoline and long shed taken for shrubs.
   [75.4, -54.6, -1, 0, 0], [84.8, -49.7, -1, 0, 0], [67.3, -72.5, -1, 0, 0], [92.8, -61.8, -1, 0, 0], [94.2, -67.2, -1, 0, 0], [96.2, -67.2, -1, 0, 0], [85.8, -54.2, -1, 0, 0], [90.8, -55.2, -1, 0, 0], [63.8, -48.2, -1, 0, 0], [65.2, -51.2, -1, 0, 0],
@@ -274,6 +274,7 @@ export function recognizedTree(x, z) {
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
   [-145.2, 228.2, 4.4, 2.8, 0.45, 0.95, 10], [-143.4, 227.2, 3.9, 2.6, 0.5, 0.9, 10], [-135.1, 243.7, 8.4, 4.4, 0.82, 1.6, 0], [-132.8, 245.3, 7.6, 4.2, 0.86, 1.5, 0], [-137.2, 246.6, 9, 4.4, 0.8, 1.6, 0], [-131.2, 243.2, 4.4, 3.4, 0.84, 1.6, 0], [-134.3, 247.4, 10.5, 5.2, 0.55, 1, 10], // great thujas grown together below barn 117, an ash above them (L4sGqdo5)
+  [56.0, -82.0, 9.4, 5.5, 0.5, 0.8, 3], // ash with several stems north of house 54 (photographs 105 and 122 of Christmas 2026)
   [167.4, 231.6, 13.5, 6.4, 0.5, 1, 2], [171.8, 259.6, 6.4, 3.4, 0.5, 0.9, 3], [174.2, 262.4, 5.4, 2.8, 0.45, 0.85, 3], // larch beside the great pine of the bend
   [-163.8, -68.5, 11, 4.4, 0.05, 1.1, 0], [-152.2, -71.1, 9, 6.8, 0.35, 0.95, 9], // blue spruce before the deck chalet, golden cherry of its drive (0NAm4D, CdxSmu)
   [-48.3, -99.5, 8.3, 4.6, 0.4, 0.75, 2], [-41.5, -100.4, 6.9, 5.0, 0.55, 0.7, 0], [68.7, -68.3, 7.7, 3.7, 0.55, 0.5, 7], [64.6, -66.2, 6.6, 3.2, 0.6, 0.5, 7], // pines between house 54 and the larch chalet (December 2026)
