@@ -249,10 +249,10 @@ if(roads){
   vec4 g0=groundLayer(8.,xz*1.25,dx*1.25,dy*1.25);
   vec4 g1=groundLayer(8.,turn*xz*.41+.4,dxT*.41,dyT*.41);
   float fines=smoothstep(.30,.85,tones2.g*.6+patches*.4);
-  vec3 stone=mix(vec3(.145,.143,.134),vec3(.315,.308,.288),g0.r)*(.58+.46*g0.a)*(.72+.42*g1.a);
+  vec3 stone=mix(vec3(.105,.106,.104),vec3(.335,.328,.308),g0.r)*(.46+.60*g0.a)*(.66+.48*g1.a)*mix(vec3(1.),vec3(1.07,.98,.86),smoothstep(.45,.75,g1.r));
   vec3 dirt=mix(vec3(.140,.122,.098),vec3(.222,.200,.165),g1.r)*(.72+.36*g0.a);
   float weeds=smoothstep(.60,.90,tones2.r*.55+tones1.g*.45)*smoothstep(.55,.1,g0.a);
-  gravel=mix(mix(stone,dirt,fines*.55),grass*.8,weeds*.7);
+  gravel=mix(mix(stone,dirt,min(1.,fines*.62+margin*.35)),grass*.8,max(weeds*.7,smoothstep(.35,.95,margin+.5*(tones2.r-.5))*smoothstep(.75,.25,g0.a)*.75));
   // Grey broken stone above the south road, between the blocks of world/scree.js.
   gravel=mix(gravel,vec3(.092,.094,.096)*(.45+.75*g0.a),step(16.,xz.x)*step(xz.x,106.)*step(324.,xz.y)*step(xz.y,376.)*.9);
   // Pale sand along the wall of the church.
@@ -261,7 +261,7 @@ if(roads){
   float quarry=smoothstep(-93.,-90.5,xz.x)*smoothstep(-70.,-71.5,xz.x)*smoothstep(-86.,-84.,xz.y)*smoothstep(-51.,-53.,xz.y);
   gravel=mix(gravel,mix(vec3(.052,.050,.047),vec3(.215,.210,.198),g0.r*g0.r)*(.42+.62*g0.a)*(.70+.45*g1.a)*(.74+.60*patches),quarry*.92);
   // Farm tracks: broken grey stone rolled into brown earth, darker and damp along the turf (nklP1u, 8OSBMf).
-  trail=mix(stone*vec3(.74,.75,.77),dirt*vec3(.70,.66,.60),smoothstep(.15,.85,fines*.7+patches*.3)*.62)*(.72+.5*g0.r);
+  trail=mix(stone*vec3(.72,.73,.70),dirt*vec3(.61,.67,.66),smoothstep(.15,.85,fines*.4+patches*.2+g1.r*.4)*.55)*(.72+.5*g0.r);
   trail=mix(trail*(1.-.35*margin),roadSurface,margin*(.18+.35*wear));
   vec3 soil=mix(vec3(.098,.074,.050),vec3(.205,.158,.108),g1.r*.55+wear*.25+g0.r*.2)*(.50+.62*g0.a)*(.80+.34*patches);
   soil=mix(soil,mix(vec3(.082,.071,.056),vec3(.205,.190,.162),g0.r*g1.r)*(.45+.70*g0.a),quarry*.85);
