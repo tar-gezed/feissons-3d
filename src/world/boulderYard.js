@@ -5,8 +5,8 @@ import { mix } from "../core/utils.js";
 /** Frame of the chalet: u along the south front towards the east, v down to the valley. */
 export const boulderAt = (u, v) => [92 + 0.981 * u - 0.192 * v, 40 + 0.192 * u + 0.981 * v];
 
-/** Levels: garden, yard; walls of the concrete garage: south, east, and end of the slab on it. */
-export const GARDEN = 53.1, YARD = 49.08, GARAGE = { south: 6.2, east: 15.05, back: -1.2 };
+/** Levels: garden, yard; walls of the concrete garage, south and east. */
+export const GARDEN = 53.1, YARD = 49.08, GARAGE = { south: 6.2, east: 15.05 };
 
 const area = (points) => points.map(([u, v]) => boulderAt(u, v));
 /** Level along `v` read between known places. */
@@ -23,6 +23,8 @@ export const boulderYardEdits = [
   { area: area([[-2.2, -5.2], [14.95, -5], [14.95, 0], [-2.2, 1.6]]), feather: 0.45, level: () => GARDEN },
   // Cut floors: nothing of the bank inside the house and the garage.
   { area: area([[1.2, 1.7], [14.7, 0.4], [14.7, 7], [1.2, 9.5]]), feather: 0.3, level: () => YARD - 0.1 },
+  // Store below the lean-to: the bank stays under its roof.
+  { area: area([[-1.95, 3.45], [1.5, 3.45], [1.5, 10.7], [-1.95, 10.7]]), feather: 0.25, level: (x, z, present) => Math.min(present, 51.9 + 0.515 * (0.981 * (x - 92) + 0.192 * (z - 40) - 0.9)) },
   // Yard, from the cellars to the edge of the stone wall.
   { area: area([[-2.7, 10.6], [6, 10.6], [6, 8], [9, 7.9], [9, 5.7], [14.7, 5.7], [15.3, 7.6], [16.4, 9.5], [14, 12], [14, 19.6], [15.6, 19.5], [14.3, 21.35], [-3.6, 21.45], [-3.2, 16]]), feather: 0.3, level: () => YARD },
   // Head of the drive, falling to the lane.

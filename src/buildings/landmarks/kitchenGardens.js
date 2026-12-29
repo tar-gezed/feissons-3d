@@ -72,7 +72,9 @@ export function addKitchenGardens() {
   const { ground } = getBuildingContext();
   for (const [i, [crop, x0, z0, x1, z1]] of ROWS.entries()) vegetableRow(crop, [x0, z0], [x1, z1], i + 1);
   plasticTunnel([-13.4, 115.4], [0.08, 0.997], 4.8, 1.25);
-  wireFence([[103.9, 23.8], [96.3, 21.3], [94.9, 28], [94.3, 33.1], [99.9, 34.7], [102.2, 30], [103.4, 25.6]]);
+  // Closed below by the palisade of chalet 72, widened to the east since its garage was built.
+  wireFence([[106.2, 25.4], [103.9, 23.8], [96.3, 21.3], [94.9, 28], [94, 33.2]]);
+  wireFence([[100.9, 36.2], [101.9, 34.8], [103.1, 33.4], [104.3, 32.2], [105.5, 30.6], [106.4, 28], [106.2, 25.4]]);
   // Boards that hold the strip.
   for (const z of [111.0, 112.95]) for (let x = -35.4; x < -23.6; x += 3) {
     const b = Math.min(x + 2.98, -23.4);

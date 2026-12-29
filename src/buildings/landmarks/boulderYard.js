@@ -106,11 +106,11 @@ function rails(line, { high = 0.98, foot = null, step = 2.1, seed = 1 } = {}) {
 
 /** Palisade of the garden: weathered boards lying between posts, a level cap. */
 function palisade() {
-  const [a, b] = [boulderAt(-0.1, -6.35), boulderAt(12.75, -4.72)], e = segment(a, b, 1), n = 7, step = e.len / n, old = color(0x7a6a58).multiplyScalar(1.9);
+  const [a, b] = [boulderAt(-0.3, -6.15), boulderAt(7.2, -5.3)], e = segment(a, b, 1), n = 4, step = e.len / n, old = color(0x9c948a).multiplyScalar(2.35);
   for (let k = 0; k <= n; k++) { const [x, , z] = e.at(step * k, 0, 0), y = ground(x, z); box("timber", x, y + 0.8, z, 0.1, 2.05, 0.1, e.yaw, wood(old, k)); }
   for (let k = 0; k < n; k++) {
     const u = step * (k + 0.5), levels = [0.1, 0.5, 0.9].map((t) => { const [x, , z] = e.at(step * (k + t), 0, 0); return ground(x, z); }), base = Math.min(...levels) - 0.05, top = Math.max(...levels) + 1.72, rows = Math.round((top - base) / 0.165);
-    for (let r = 0; r < rows; r++) fixtureBox(e, "timber", u, base + ((top - base) * (r + 0.5)) / rows, r % 2 ? 0.018 : -0.012, step - 0.1, (top - base) / rows + 0.012, 0.022, wood(old, r * 3 + k));
+    for (let r = 0; r < rows; r++) fixtureBox(e, "timber", u, base + ((top - base) * (r + 0.5)) / rows, r % 2 ? 0.024 : -0.024, step - 0.1, (top - base) / rows - 0.006, 0.022, wood(r % 2 ? old : old.clone().multiplyScalar(0.72), r * 3 + k));
     fixtureBox(e, "timber", u, top + 0.02, 0.003, step - 0.1, 0.04, 0.12, wood(old, k + 2));
   }
 }
