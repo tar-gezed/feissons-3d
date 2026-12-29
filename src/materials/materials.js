@@ -670,15 +670,15 @@ sSlope=((mS.gb-.5)*mix(3.6,1.7,mNew)*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.g
     fragment: `${surfaceUV}
 // Limewash (white) hides the stones; the ochre pointing of the old houses leaves most of them flush.
 float lWhite=smoothstep(.62,.86,dot(sTint,vec3(.33)))*(1.-smoothstep(.20,.36,1.-sTint.b/max(sTint.r,.01)));
-// A tint a shade greener than white: thin cream coat with grey slabs scattered all over it (church tower).
-float lLoose=step(sTint.r*1.004,sTint.g);
+// A tint a shade greener than white: thin cream coat with grey slabs scattered all over it (church tower); with less blue, the coat is ochre (130).
+float lLoose=step(sTint.r*1.004,sTint.g),lWarm=smoothstep(.24,.38,1.-sTint.b/max(sTint.g,.01));
 vec2 lUV=sUV/(vec2(3.3,2.7)*mix(mix(1.,1.7,step(.5,lWhite)),1.8,lLoose))+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
 vec4 lS=texture(uGroundLayers,vec3(lUV,9.)),lG=texture(uGroundLayers,vec3(sUV*.62,5.)),lF=texture(uGroundLayers,vec3(sUV*1.9,5.)),lB=texture(uGroundLayers,vec3(sUV*.31+.2,1.));
 float lPick=lB.r*.44+sTone.a*.22+abs(fract(lS.r*2.7)-.5)*.68;
 float lBare=smoothstep(mix(.24,.40,lWhite),mix(.46,.64,lWhite),lS.a+(lF.r-.5)*.3-lWhite*.12+lLoose*.12)*smoothstep(0.,.05,lPick-mix(mix(.53,.69,lWhite),.59,lLoose))*(sFlat?0.:1.);
 vec3 lStone=mix(mix(vec3(.27,.28,.275),vec3(.50,.47,.41),smoothstep(.2,.5,lS.r)),vec3(.70,.62,.50),smoothstep(.55,.85,lS.r))*(.50+.45*lF.r)*clamp(1.-(lS.b-.5)*1.6,.45,1.12);
-lStone=mix(lStone,mix(vec3(.175,.195,.215),vec3(.40,.41,.40),smoothstep(.15,.8,lS.r))*(.6+.7*lF.r),lLoose*.85);
-vec3 lCoat=diffuse*mix(vec3(1.),vec3(1.03,.985,.95),lLoose)*.632*(.86+.26*lG.r)*mix(1.,.80+.36*lB.g,1.-lWhite*.8);
+lStone=mix(lStone,mix(vec3(.175,.195,.215),vec3(.40,.41,.40),smoothstep(.15,.8,lS.r))*(.6+.7*lF.r)*mix(vec3(1.),vec3(1.16,.98,.88),lWarm),lLoose*.85);
+vec3 lCoat=diffuse*mix(vec3(1.),mix(vec3(1.03,.985,.95),vec3(1.2,.915,.84),lWarm),lLoose)*.632*(.86+.26*lG.r)*mix(1.,.80+.36*lB.g,1.-lWhite*.8);
 lCoat*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.35,.8,sTone.r)*mix(.20,.07,lWhite);
 // The coat is thinner over each stone and hollow along the joints.
 lCoat*=mix(1.,.90+.16*lS.a,.8);

@@ -467,7 +467,7 @@ export function roofCovers(mesh, x, z) {
 
 // Roofs whose step faces (the wall between a lower and a higher roof piece) are rendered like the walls
 // below, not boarded. 129: the ochre wall of the tall volume above the porch roof (UvUQ2PsK, b4DaA_LM).
-export const renderedStepWalls = new Set(["BATIMENT0000000216583896"]);
+export const renderedStepWalls = new Set(["BATIMENT0000000216583896", "BATIMENT0000000216583899"]);
 
 export const reconstructedFacades = {
   BATIMENT0000000216583933: { stone: 0x9b9282, wood: 0x847461, masonry: true, split: -15.76 },

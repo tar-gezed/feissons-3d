@@ -12,7 +12,7 @@ import { rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 
-const WHITE = 0xddd6c8, BARE = 0xcbab95, MORTAR = 0xb3a996, RUBBLE = 0xaca08c, PALE = 0xd2c8b6, DARK = 0x2c251f;
+const WHITE = 0xefeae0, BARE = 0xcbab95, MORTAR = 0xd8cdb6, RUBBLE = 0xbcb09a, PALE = 0xd9dbb4, DARK = 0x2c251f;
 const WOOD = 0xb8704f, FRAME = 0x9a6b4c, LEAF = 0xa97c55, RAIL = 0xd6c0a8, CONCRETE = 0xb9b1a0;
 /** Levels: foot of the boards, upper galleries, lower gallery, foot of the boards of the barn, its lower panels, rough mortar. */
 const LOFT = -3.55, UPPER = -6, LOWER = -8.35, BARN = -4.32, PANEL = -6.15, ROUGH = -6.25;
@@ -23,13 +23,13 @@ export function boardedValleyWalls(i) {
   if (i === 5) return [{ to: 3.82, bands: [[LOFT, getBuildingContext().batches.limed ? "limed" : "plaster", 0xf0eadc], [99, "paint", DARK]] }, { to: 99, bands: clean }];
   if (i === 6) return [{ to: 99, bands: clean }];
   const pier = [[ROUGH, "limed", MORTAR], [-2.75, "stone", RUBBLE], [99, "paint", DARK]].map(([y, m, c]) => [y, m === "limed" && !getBuildingContext().batches.limed ? "plaster" : m, c]);
-  const middle = [pier[0], [BARN, "stone", PALE], [99, "paint", DARK]];
+  const middle = [pier[0], [BARN, pier[0][1], PALE], [99, "paint", DARK]];
   return [{ to: 0.55, bands: clean }, { to: 5.15, bands: [[-2.55, "plaster", WHITE], [99, "plaster", 0x9b968c]] }, { to: 6.5, bands: pier }, { to: 13.5, bands: middle }, { to: 99, bands: [pier[0], [99, ...pier[1].slice(1)]] }];
 }
 
 /** Rail of bars that belly outwards, along points [x, floor, z]; `side`: 1 or -1, the outside. */
-function belliedRail(points, side) {
-  const tone = color(RAIL), curve = [[0.07, 0], [0.26, 0.07], [0.5, 0.06], [0.88, 0]];
+export function belliedRail(points, side, shade = RAIL) {
+  const tone = color(shade), curve = [[0.07, 0], [0.26, 0.07], [0.5, 0.06], [0.88, 0]];
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]], [dx, dy, dz] = a.map((v, k) => b[k] - v), long = Math.hypot(dx, dz), n = Math.round(long / 0.135), out = [(-dz / long) * side, (dx / long) * side];
     const p = (t, h, d = 0) => [a[0] + dx * t + out[0] * d, a[1] + dy * t + h, a[2] + dz * t + out[1] * d];
