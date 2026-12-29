@@ -116,7 +116,7 @@ export const SHRUBS = [
   [-91.6, -121.4, 0.8, 1.9, EVERGREEN], [-90.4, -121.6, 0.85, 2.0, EVERGREEN], [-89.2, -121.9, 0.8, 1.9, EVERGREEN], [-88.0, -122.1, 0.8, 1.7, BOXY], [-86.8, -122.0, 0.75, 1.5, AUTUMN],
   [-92.0, -123.4, 0.7, 2.7, EVERGREEN], [-88.6, -120.9, 0.6, 1.2, BOXY], [-86.6, -120.9, 0.6, 1.1, GOLD],
   [-84.6, -117.2, 0.5, 1.0, GOLD], [-84.7, -118.6, 0.55, 1.2, RED], [-84.4, -120.2, 0.9, 1.9, AUTUMN], [-83.2, -121.6, 1.1, 2.1, RED], [-82.6, -119.6, 0.9, 1.5, AUTUMN],
-  [-93.2, -112.95, 0.45, 0.55, BOXY], [-99.7, -132.1, 1.4, 1.15, EVERGREEN], [-98.7, -133.5, 0.8, 0.9, EVERGREEN], [-100.6, -130.6, 1.1, 0.95, EVERGREEN],
+  [-93.2, -112.95, 0.45, 0.55, BOXY],
   // Planter before the veranda of 119: broom, lavender, sage.
   [262.3, 8.05, 0.5, 0.9, GOLD], [260.4, 8.6, 0.8, 1.5, AUTUMN], [259.4, 9.45, 0.55, 0.9, GOLD], [258.4, 9.5, 0.5, 0.75, EVERGREEN], [257.3, 9.55, 0.5, 0.7, AUTUMN], [256.3, 9.6, 0.45, 0.6, BOXY],
   // Bank before 2: hazel and spirea over the low wall.
@@ -170,6 +170,10 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  // Fruit tree beside the cypress of the oak garage (G5ee0bgW), apple trees before the house of the bend (DhIYWcqh).
+  [119.6, 102.3, 5, 0.86, 0.9], [-61.8, 223.2, 6, 0.8, 1.2], [-66.6, 225.4, 6, 0.62, 1.2], [-70.8, 224.7, 6, 0.7, 1.1],
+  // Mound before the workshop of the yellow house: dead grass, no bush (fjIb4oYf).
+  [-99.8, -136.8, -1, 0, 0], [-100.2, -137.8, -1, 0, 0], [-100.8, -139.2, -1, 0, 0], [-103.2, -139.2, -1, 0, 0],
   // Golden row below the Villard, round its big walnut (Upavv7).
   [-97.8, 197.2, -1, 0, 0], [-97.8, 201.2, -1, 0, 0], [-97.8, 203.2, -1, 0, 0], [-100.8, 205.8, -1, 0, 0], [-106.6, 198.6, 10, 0.75, 1.5], // see GARDEN_TREES
   [-98.8, 206.2, 1, 0.74, 1.3], [-100.8, 207.8, 10, 0.3, 1.2], [-105.9, 213.4, 1, 0.76, 1.3], [-104.9, 210, 1, 0.72, 1.3], [-102.7, 219.6, 6, 0.8, 1.2],
