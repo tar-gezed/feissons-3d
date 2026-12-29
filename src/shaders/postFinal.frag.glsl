@@ -42,6 +42,12 @@ vec3 agxLook(vec3 color) {
   // Toe: grass and dark boards in the shade keep the depth they have on the photos instead of sinking to black.
   const float toe = 0.066;
   color += toe * color / (color + toe) * exp(-color / (6.0 * toe));
+  // Dull tones of the shade (roads, plaster, boards): the photos of the drone and of the Villard hold them lighter,
+  // while their blacks and their sunlit surfaces are ours. A narrow bump, so neither of the two moves.
+  vec3 dull = color / 0.25;
+  dull *= exp(1.0 - dull);
+  dull *= dull;
+  color *= 1.0 + 0.2 * dull * dull;
   // The sky fill leans to the green once the greens of the scene are mixed in it; the photos do not (35 pairs, median).
   color.g *= mix(0.95, 1.0, smoothstep(0.0, 0.22, dot(color, lumaW)));
   float luma = dot(color, lumaW);
