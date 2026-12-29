@@ -7,13 +7,15 @@
 assets/textures/relief_{far,mid}.webp   4096 x 4096 over the boxes of scripts/fetch_ortho.py (37 km and 11 km), from the heights
     of the IGN: R, G = relief gradient missing from the mesh (x, z; 0.5 = none, slope 1 = 0.5), B = sun visibility,
     shadows of the clouds included (scripts/bake_sky.py).
-assets/textures/ground_layer_{0..8}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
+assets/textures/ground_layer_{0..11}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
     0 micro relief (gradient x, z, occlusion, tussocks)   1 large-scale tones (four independent noises)
     2 rock (tone, gradient u, v, occlusion)               3 forest canopy from above (tone, gradient x, z, height)
     4 sward, 2 m wide (tone, gradient x, z, share of dead straw)   5 roughcast wall (tone, gradient u, v, drips)
     6 board cladding, 2 m wide (tone, gradient u, 1 - gaps, knots)
     7 asphalt (aggregate, cracks, stains and patches, loose grit)
     8 crushed stone (tone, gradient x, gradient z, gaps)
+    9 rubble masonry, 2.4 m wide (tone, gradient u, v, height)
+    10 render pressed with the float, 1.1 m wide   11 render left as thrown, 0.95 m wide (height, gradient u, v, open hollows)
 
 Re-run it whenever `build_assets.py --bake-alpine` must be: relief or sun change.
 """
@@ -24,6 +26,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_assets as ba  # noqa: E402
@@ -142,6 +145,7 @@ def layers():
     asphalt(n)
     crushed_stone(n)
     masonry(n)
+    renders(n)
     # 5: roughcast: thrown grains of two sizes, then what the rain left under the eaves (v = height).
     h = np.zeros((n, n), np.float32)
     for count, seed, w in ((16000, 41, 1.0), (4200, 42, 1.35)):
@@ -241,6 +245,42 @@ def asphalt(n):
     stains = np.clip(stains * (1 - 0.55 * big), 0, 1)
     grit = norm01(spectral(n, 1.1, 6, 400, 82) + 0.9 * spectral(n, 2.4, 1, 10, 83), 2, 98)
     save("ground_layer_7.webp", [aggregate, cracks, stains, grit], 84)
+
+
+def renders(n):
+    """Two coats of render as the photographs show them: drops pressed flat with the float (Villard, w04), and left as thrown (house 40)."""
+    drops = 0.55 * spectral(n, 0.5, 22, 60, 501) + 0.65 * spectral(n, 0.3, 55, 130, 505) + 0.3 * spectral(n, 0.2, 110, 210, 506)
+    drops += 0.45 * spectral(n, 0.5, 24, 120, 510, stretch=(1, 1.9))
+    drops = warp(drops, spectral(n, 1.0, 30, 120, 502) * 2.6, spectral(n, 1.0, 30, 120, 503) * 2.6)
+    drops = (drops - drops.mean()) / drops.std()
+    # The float cuts every drop at its own level: islands, with ragged hollows left in patches between them.
+    level = -0.55 + 0.55 * spectral(n, 1.2, 4, 16, 530)
+    floated = np.maximum(-np.log(np.exp(-4 * drops) + np.exp(-4 * level)) / 4 - level, -1.5)
+    floated += 0.05 * spectral(n, 0.3, 120, 330, 540) + 0.13 * spectral(n, 1.2, 8, 34, 541)
+
+    # Left as thrown: splashes laid over one another, each a tilted lobe with one sharp lip.
+    rng = np.random.default_rng(7)
+    thrown = np.full((n, n), -1.2, np.float32)
+    for _ in range(5200):
+        r = min(rng.lognormal(math.log(13), 0.42), 46)
+        cx, cy = rng.random(2) * n
+        turn, flat, phase = rng.normal(0, 0.9) + (math.pi if rng.random() < 0.3 else 0), rng.uniform(0.5, 0.95), rng.random(3) * 6.28
+        reach = int(r * 1.25) + 2
+        yy, xx = np.mgrid[-reach:reach + 1, -reach:reach + 1]
+        along, over = (xx * math.cos(turn) + yy * math.sin(turn)) / r, (yy * math.cos(turn) - xx * math.sin(turn)) / (r * flat)
+        a = np.arctan2(over, along)
+        d = np.hypot(along, over) * (1 + 0.13 * np.sin(3 * a + phase[0]) + 0.09 * np.sin(5 * a + phase[1]) + 0.06 * np.sin(9 * a + phase[2]))
+        where = np.ix_((np.arange(-reach, reach + 1) + int(cy)) % n, (np.arange(-reach, reach + 1) + int(cx)) % n)
+        foot = thrown[int(cy) % n, int(cx) % n] * 0.45 + rng.normal(-0.25, 0.22)
+        thrown[where] = np.maximum(thrown[where], np.where(d < 1, foot + (1 - np.minimum(d, 1) ** 2.6) * (0.42 + 0.32 * along) * (r / 18) ** 0.55, -9))
+    thrown = warp(ndimage.gaussian_filter(thrown, 0.9, mode="wrap"), spectral(n, 0.8, 20, 90, 31) * 2.2, spectral(n, 0.8, 20, 90, 32) * 2.2)
+    thrown = (thrown - thrown.mean()) / thrown.std() + 0.12 * spectral(n, 0.5, 60, 240, 33) + 0.35 * spectral(n, 1.4, 3, 16, 34)
+
+    for layer, h in ((10, floated), (11, thrown)):
+        gx, gz = gradient(h)
+        s = 0.40 / np.percentile(np.abs(gx), 99)
+        hollow = norm01(ndimage.gaussian_filter(h, 6.5, mode="wrap") - h, 45, 99.5)
+        save(f"ground_layer_{layer}.webp", [norm01(h, 1, 99), np.clip(0.5 + gx * s, 0, 1), np.clip(0.5 + gz * s, 0, 1), hollow], 84)
 
 
 def crushed_stone(n):

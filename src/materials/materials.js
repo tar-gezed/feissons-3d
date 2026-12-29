@@ -319,6 +319,12 @@ vec2 sS=vec2(cos(sA),sin(sA));
 vec2 sUV=sFlat?vWorld.xz:vec2(dot(vWorld.xz,sS),vWorld.y);
 sAcross=vec3(sT.x,0.,sT.y);sUp=sFlat?vec3(0.,0.,1.):vec3(0.,1.,0.);
 vec4 sTone=texture(uGroundLayers,vec3(sUV*.071+.13,1.)),sDrip=texture(uGroundLayers,vec3(sUV*vec2(.31,.22),5.));`;
+// The coat itself, one render layer read twice, turned over and at another scale: which of the two shows wanders with the broad
+// tones, the higher grain winning, so that no metre of a wall is seen again on the next.
+const renderCoat = (layer, scale) => `
+vec4 pA=texture(uGroundLayers,vec3(sUV*${scale}+.17,${layer}.)),pB=texture(uGroundLayers,vec3(sUV.yx*${scale}*vec2(.87,-.87)+vec2(.41,.73),${layer}.));
+float pTurn=smoothstep(.36,.64,sTone.g+(pB.r-pA.r)*.30);
+vec4 pCoat=mix(pA,vec4(pB.r,1.-pB.b,pB.g,pB.a),pTurn);`;
 // The zinc roughness map is too glossy for old roofs: whole slopes turned white facing the sun.
 const dullSheet = "roughnessFactor=max(roughnessFactor,.62);";
 const surfaceNormal =
@@ -433,7 +439,7 @@ const surfaceKinds = {
   // (Street View); a few keep a faint trace of rain.
   plaster: {
     fragment: `${surfaceUV}
-vec4 sGrain=texture(uGroundLayers,vec3(sUV*.62,5.));
+${renderCoat(10, .92)}
 // Painted walls, white or coloured, are clean; only the bare grey renders carry a little of their age.
 #ifdef USE_COLOR
 float sHue=max(vColor.r,max(vColor.g,vColor.b))-min(vColor.r,min(vColor.g,vColor.b));
@@ -441,13 +447,10 @@ float sOld=(1.-smoothstep(.42,.68,dot(vColor.rgb,vec3(.3,.5,.2))))*(1.-smoothste
 #else
 float sOld=0.;
 #endif
-diffuseColor.rgb=diffuse*.632*(.96+.08*sGrain.r)*(1.-(1.-sTone.g)*mix(${WEAR.painted.blotch},${WEAR.bare.blotch},sOld));
+diffuseColor.rgb=diffuse*.664*(.965+.05*pCoat.r)*(1.-.26*pCoat.a)*(1.-(1.-sTone.g)*mix(${WEAR.painted.blotch},${WEAR.bare.blotch},sOld));
 float sWet=smoothstep(.40,.95,sDrip.a)*smoothstep(.35,.80,sTone.r)*(sFlat?0.:1.);
 diffuseColor.rgb*=1.-sWet*mix(${WEAR.painted.rain},${WEAR.bare.rain},sOld);
-// The thrown grains proper, 3 to 8 mm; the wider relief above is the hand of the mason.
-vec4 sFine=texture(uGroundLayers,vec3(sUV*2.13+.41,5.));
-diffuseColor.rgb*=.93+.14*sFine.r;
-sSlope=(sGrain.gb-.5)*mix(.20,.40,sOld)+(sFine.gb-.5)*mix(.55,.70,sOld);`,
+sSlope=(pCoat.gb-.5)*mix(.95,1.25,sOld);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Old lime or cement render never painted again (cemetery wall, barns): grey blotches, black lichen,
@@ -496,9 +499,9 @@ if(gLoss>0.){
   // The house of the drone photos: an even cream roughcast, no stain at all.
   cleanPlaster: {
     fragment: `${surfaceUV}
-vec4 sGrain=texture(uGroundLayers,vec3(sUV*.62,5.));
-diffuseColor.rgb=diffuse*vec3(.665,.68,.725)*(.955+.09*sGrain.r)*(.985+.03*sTone.g);
-sSlope=(sGrain.gb-.5)*.40;`,
+${renderCoat(10, .92)}
+diffuseColor.rgb=diffuse*vec3(.688,.703,.750)*(.975+.05*pCoat.r)*(1.-.24*pCoat.a)*(.985+.03*sTone.g);
+sSlope=(pCoat.gb-.5)*.95;`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Beams, shutters, doors, rails: the boxes that make them carry texture coordinates from 0 to 1, which
@@ -703,11 +706,13 @@ sSlope=(lG.gb-.5)*mix(.35,1.1,lWhite)+(lFine.gb-.5)*mix(.5,1.25,lWhite)*(1.-lBar
   // Mortar thrown on with a trowel and left rough: lumps of 1 to 4 cm, ochre dust held in the hollows between them.
   roughcast: {
     fragment: `${surfaceUV}
-vec4 cBig=texture(uGroundLayers,vec3(sUV*.93+.17,5.)),cMid=texture(uGroundLayers,vec3(sUV.yx*2.3+.41,5.)),cWide=texture(uGroundLayers,vec3(sUV*.23+.7,1.));
-float cHigh=cBig.r*.55+cMid.r*.45,cHeld=(1.-smoothstep(.16,.44,cHigh))*smoothstep(.25,.75,cWide.g*.6+sTone.r*.4);
-diffuseColor.rgb=diffuse*.65*(.92+.16*cHigh)*(.94+.12*cWide.g)*mix(vec3(1.),vec3(.66,.57,.45),cHeld*.42);
+${renderCoat(11, 1.05)}
+vec4 cWide=texture(uGroundLayers,vec3(sUV*.23+.7,1.));
+// Dust and lichen held in the hollows, by patches.
+float cHeld=smoothstep(.10,.70,pCoat.a+(cWide.r-.5)*.35)*smoothstep(.30,.70,cWide.g*.6+sTone.r*.4);
+diffuseColor.rgb=diffuse*.70*(.90+.14*pCoat.r)*(1.-.24*pCoat.a)*(.88+.24*cWide.g)*mix(vec3(1.),vec3(.74,.66,.54),cHeld*.66);
 diffuseColor.rgb*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.40,.85,sTone.r)*(sFlat?0.:.10);
-sSlope=(cBig.gb-.5)*1.45+(cMid.gb-.5).yx*1.15;`,
+sSlope=(pCoat.gb-.5)*1.7;`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Concrete blocks, 50 x 20 cm, left bare: each its own grey, smears of mortar along the joints.
