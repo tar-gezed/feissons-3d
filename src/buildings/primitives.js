@@ -323,11 +323,12 @@ export function ribbedDoor(edge, u, b, w, h, shade, band = null) {
   }, null], band);
 }
 
-/** Window of upright panes in one frame, clear or with its blind down (the shade of the panes says which). */
-export function paneWindow(edge, u, y, w, h, { columns = 3, frame, pane, sill = null }) {
-  const front = 0.1, bar = 0.07, wide = (w - bar) / columns;
+/** Window of upright panes in one frame, clear or with its blind down (the shade of the panes says which); `parted`: one piece of glass per leaf, too narrow for a curtain. */
+export function paneWindow(edge, u, y, w, h, { columns = 3, frame, pane, sill = null, bar = 0.07, parted = false }) {
+  const front = 0.1, wide = (w - bar) / columns;
   setWindow(edge, u, y, w, h, 0, front, [() => {
-    fixtureBox(edge, "glass", u, y, front - 0.075, w, h, 0.03, pane);
+    if (parted) for (let k = 0; k < columns; k++) fixtureBox(edge, "glass", u - (w - bar) / 2 + wide * (k + 0.5), y, front - 0.075, wide, h, 0.03, pane);
+    else fixtureBox(edge, "glass", u, y, front - 0.075, w, h, 0.03, pane);
     for (let k = 0; k <= columns; k++) fixtureBox(edge, "timber", u - (w - bar) / 2 + wide * k, y, front - 0.03, bar, h, 0.06, frame);
     for (const s of [-1, 1]) fixtureBox(edge, "timber", u, y + (s * (h - bar)) / 2, front - 0.028, w, bar, 0.06, frame);
   }, sill]);

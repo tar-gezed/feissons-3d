@@ -40,14 +40,20 @@ function covering() {
     };
     rustySheets(slope, run, long, { seed: 35 + side, bare, zinc: 0x8b8f8d });
     timber.quad(...skyward([slope(0.03, 0.03, -0.045), slope(0.03, long - 0.03, -0.045), slope(run - 0.03, long - 0.03, -0.045), slope(run - 0.03, 0.03, -0.045)]).reverse(), color(0x8a6a50), [[0, 0], [long, 0], [long, run], [0, run]]);
-    for (const t of [0, long]) plank("paint", slope(-0.01, t, 0.0), slope(run, t, 0.0), 0.02, 0.15, 0x777c7a);
+    // Galvanised verge over the last rafter, which shows brown below it.
+    for (const t of [0, long]) {
+      plank("paint", slope(-0.01, t, -0.01), slope(run, t, -0.01), 0.02, 0.17, 0x545c5e);
+      const inward = t ? -0.045 : 0.045;
+      plank("timber", slope(0, t + inward, -0.115), slope(run - 0.02, t + inward, -0.115), 0.06, 0.13, 0x6f4a34);
+    }
     for (let row = 0; row < Math.floor(run / 0.95); row++) for (let k = 0; k < 6; k++) {
       const p = slope(run - 0.35 - row * 0.95, 0.5 + k * 1.02 + (row % 2) * 0.5, 0.03);
       if (0.5 + k * 1.02 + (row % 2) * 0.5 < long - 0.1) box("paint", ...p, 0.05, 0.06, 0.075, -0.138, 0x4d5552);
     }
   }
   for (const side of [-1, 1]) plank("paint", at(RIDGE + side * 0.1, BACK - 0.4, roof(RIDGE + side * 0.1) + 0.03), at(RIDGE + side * 0.1, 0.45, roof(RIDGE + side * 0.1) + 0.03), 0.21, 0.012, 0x858a88);
-  for (const u of [1.3, 3.5, 5.6, RIDGE, 9.4, 11]) beam("timber", at(u, -0.1, roof(u) - (u === RIDGE ? 0.36 : 0.27)), at(u, 0.36, roof(u) - (u === RIDGE ? 0.36 : 0.27)), 0.15, 0x5b4638);
+  // Purlins, clear of the small window (hBUe91, qesK60).
+  for (const u of [0.72, 2.32, 4.75, RIDGE, 9.4, 11]) plank("timber", at(u, -0.1, roof(u) - (u === RIDGE ? 0.37 : 0.28)), at(u, 0.36, roof(u) - (u === RIDGE ? 0.37 : 0.28)), 0.17, 0.2, 0x7a4f37);
   const [x, y, z] = at(10.05, -4.65, roof(10.05));
   box("plaster", x, y + 0.6, z, 0.46, 1.7, 0.46, -0.138, 0xbcb09c);
   chimneyHead(x, y + 1.78, z, 0.46, -0.138, 0xb3a894);
@@ -87,9 +93,10 @@ function oldDoor(e, u, sill, w, h) {
 }
 
 function front(e, s) {
-  for (const [u, y, w, h, columns] of [[1.51, 61.9, 0.4, 0.5, 1], [3.92, 62.03, 1.12, 1.04, 2], [7.94, 62.02, 1.2, 1.04, 2]]) {
-    paneWindow(e, s(u), y, w, h, { columns, frame: OAK, pane: columns > 1 ? NET_PANE : 0xa5a59e, sill: 0xd4d1c8 });
-    if (columns > 1) fixtureBox(e, "timber", s(u), y + h * 0.14, 0.035, w - 0.06, 0.045, 0.05, OAK);
+  for (const [u, y, w, h, columns] of [[1.51, 61.9, 0.4, 0.5, 2], [3.92, 62.03, 1.12, 1.04, 2], [7.94, 62.02, 1.2, 1.04, 2]]) {
+    const small = w < 0.5;
+    paneWindow(e, s(u), y, w, h, { columns, frame: OAK, pane: small ? 0x6b6f70 : NET_PANE, ...(small ? { bar: 0.04, parted: true } : { sill: 0xd4d1c8 }) });
+    fixtureBox(e, "timber", s(u), y + h * 0.14, 0.035, w - 0.06, small ? 0.018 : 0.045, 0.05, OAK);
   }
   // Full wooden door over its whitewashed step, the name of the room burnt in a slab of wood above it.
   const sill = 60.6, high = 1.86, low = ground(...plan(5.4, 0.4)) - 0.12;
