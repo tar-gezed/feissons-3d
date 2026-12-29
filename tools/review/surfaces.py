@@ -335,7 +335,10 @@ def main():
             right, low = (min(mask.size[k], int(max(q[k] for q in points)) + 3) for k in (0, 1))
             shape = Image.new("L", ((right - left) * 4, (low - top) * 4), 0)
             ImageDraw.Draw(shape).polygon([((x - left) * 4, (z - top) * 4) for x, z in points], fill=255)
-            mask.paste(KIND[surface["kind"]], (left, top), shape.resize((right - left, low - top), Image.Resampling.BOX))
+            cover = shape.resize((right - left, low - top), Image.Resampling.BOX)
+            region = mask.crop((left, top, right, low))
+            # A plain colour pasted over an empty pixel keeps its full strength whatever the cover: the edge would run in steps of 25 cm.
+            mask.paste(Image.composite(Image.new("RGBA", region.size, KIND[surface["kind"]]), region, cover), (left, top))
         mask = Image.fromarray(resurfaced(tidy(np.asarray(mask), traced, geography()["buildings"])), "RGBA")
     buffer = io.BytesIO()
     if mode == "html":
