@@ -10,8 +10,9 @@ import { closedShutters, lattice } from "../facades/helpers.js";
 import { houseKit, roofing } from "../houseKit.js";
 import { casement, door } from "../joinery.js";
 import { logPile } from "../logPile.js";
+import { wallQuad } from "../openings.js";
 import { battens, planSides } from "../planSides.js";
-import { beam, box, facadePanel, fixtureBox, flowerBox, object, plank, setWindow } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, flowerBox, object, plank } from "../primitives.js";
 import { steelSheets } from "../steelSheets.js";
 import { castSlab } from "../trough.js";
 import { boarded, wood } from "./bendFarm.js";
@@ -20,6 +21,7 @@ import { leaf } from "./crossedFarm.js";
 import { wallLantern } from "../wallLantern.js";
 
 const W = 2.42, E = 10.3, N = 0.92, S = 14.93, RIDGE = 10.5, ROOF = { w: 0, e: 11.15, n: 0, s: 16.35 };
+const GARAGE = [2.3, 4.6, 50.1, 51.92]; // Garage door of the valley front: from, to, foot, head.
 const BASE = 56.06, DECK = 52.67, LOGGIA = 56.02, FRONT = 0.28, YAW = Math.atan2(0.4155, 0.9096);
 const WHITE = 0xefe5cc, BOARDS = color(0xc87a30).multiplyScalar(1.7), HONEY = 0xe0ac5a, FRAME = 0x4b2c20, SHEET = 0x4f5d69, TIMBER = 0x9a6238, CAP = 0x6a6c66, GUTTER = 0x6f7676, PIPE = 0xaab0b0, BACKING = 0x2e1c14;
 const GOLD = color(0xd2861c).multiplyScalar(1.45), SHUTTER = color(0xc88a20).multiplyScalar(1.45), FADED = color(0xb8866a).multiplyScalar(1.4), PALE = color(0xa27c5e).multiplyScalar(1.45), POST = color(0xa06c36).multiplyScalar(1.4), BEAM = color(0xba7426).multiplyScalar(1.45), FASCIA = color(0xd6a050).multiplyScalar(1.6);
@@ -73,11 +75,10 @@ function northFront() {
   glaze(f, small);
   casement(f.e, { ...wide, u0: Math.min(f.map(wide.a), f.map(wide.b)), u1: Math.max(f.map(wide.a), f.map(wide.b)) }, { columns: 2, rows: 1, shade: color(0x9a5c2c).multiplyScalar(1.4), pane: 0x39434a });
   leaves(f.e, Math.min(f.map(wide.a), f.map(wide.b)), Math.max(f.map(wide.a), f.map(wide.b)), wide.y0, wide.y1, SHUTTER, { off: 0.045, wide: 0.54, sides: [f.map(1) > f.map(0) ? 1 : -1] });
-  // Entrance on the drive, its number beside it.
+  // Entrance on the drive.
   const inner = { ...f.e, at: (u, y, d) => f.e.at(u, y, d - 0.2) };
   door(inner, Math.min(f.map(entry.a), f.map(entry.b)), Math.max(f.map(entry.a), f.map(entry.b)), entry.y0, entry.y1, { glazed: true, shade: FRAME });
   f.put("aged", 3.7, ENTRANCE - 0.09, 0.42, 1.5, 0.18, 0.96, 0xa9a69c);
-  f.put("paint", 2.86, 52.75, 0.012, 0.2, 0.14, 0.02, 0x2f4a86);
 }
 
 /** Pane under the slope of the roof, at the back of the wall between its lining boards. */
@@ -100,7 +101,7 @@ function valleyFront() {
   const v = (t) => t - N, shift = ([a, b, foot, head]) => [v(a), v(b), foot, head], roofAt = (_u, t) => slope(t) - 0.12;
   const hatch = [4.02, 4.6, 56.24, 57.26], ways = [[8.38, 9.95, LOGGIA + 0.1, 58.5], [10.62, 12.24, LOGGIA + 0.1, 58.5]], panes = [[8.38, 9.95, 58.88, Infinity], [10.62, 12.24, 58.88, Infinity]];
   const rooms = [[2.75, 3.98, 53.32, 54.9]], doors = [[6.64, 7.95, DECK + 0.03, 55.42], [12.86, 14.14, DECK + 0.03, 55.46]], low = [[6.6, 7.8, 51.3, 52.32], [12.4, 13.9, 51.3, 52.3]], entry = [9.43, 10.6, yardAt(10) + 0.03, 52.32], span = [v(3.14), 99];
-  const e = kit.wall([W, N], [W, S], -1, roofAt, pierced([hatch, ...ways, ...panes, ...rooms, ...doors, ...low, entry].map(shift), span, (t) => (t < span[0] ? [[99, "plaster", WHITE]] : [[56.1, "plaster", WHITE], [99, "paint", BACKING]])), { ridge: RIDGE, foot: 49.7 });
+  const e = kit.wall([W, N], [W, S], -1, roofAt, pierced([GARAGE, hatch, ...ways, ...panes, ...rooms, ...doors, ...low, entry].map(shift), span, (t) => (t < span[0] ? [[99, "plaster", WHITE]] : [[56.1, "plaster", WHITE], [99, "paint", BACKING]])), { ridge: RIDGE, foot: 49.7 });
   boarded(e, span[0], v(S), () => 56.07, (t) => roofAt(W, t + N) - 0.03, GOLD, { width: 0.21, spread: 0.24, tight: true, seed: 6110 }, [hatch, ...ways, ...panes].map(shift));
   lined(e, shift(hatch), GOLD, { out: 0.115 });
   for (const w of ways) lined(e, shift(w), GOLD, { door: true, out: 0.115, lights: 2 });
@@ -116,8 +117,15 @@ function valleyFront() {
   fixtureBox(e, "paint", v(3.36), 53.28, 0.04, 1.36, 0.05, 0.1, FRAME);
 
   // Sectional door, white, at the back of its reveal; lantern between the shutters of the ground floor.
-  const [c, foot, head] = [v(3.45), 50.14, 51.92];
-  setWindow(e, c, (foot + head) / 2, 2.3, head - foot, 0, 0.2, [() => { for (let k = 0; k < 10; k++) fixtureBox(e, "paint", c, foot + (head - foot) * (k + 0.5) / 10, 0.02, 2.3, (head - foot) / 10 - 0.012, 0.04, 0xd9d8d0); }, null]);
+  const [left, right, foot, head] = shift(GARAGE), rows = 5, tall = (head - foot) / rows;
+  for (let k = 0; k < rows; k++) {
+    fixtureBox(e, "paint", (left + right) / 2, foot + tall * (k + 0.5), -0.2, right - left, tall - 0.01, 0.04, 0xcfcec6);
+    for (const s of [-1, 0, 1]) fixtureBox(e, "paint", (left + right) / 2 + s * 0.74, foot + tall * (k + 0.5), -0.178, 0.6, tall - 0.13, 0.014, 0xd6d5cd);
+  }
+  fixtureBox(e, "paint", (left + right) / 2, (foot + head) / 2, -0.225, right - left, head - foot, 0.02, 0x8f8f8a);
+  fixtureBox(e, "paint", (left + right) / 2, foot + 0.72, -0.165, 0.12, 0.03, 0.03, 0x2f3130);
+  const eye = [(left + right) / 2, (foot + head) / 2, 0.3], corners = [[left, foot], [left, head], [right, head], [right, foot]];
+  for (let k = 1; k < 4; k++) wallQuad(e, "plaster", [[...corners[k - 1], 0], [...corners[k], 0], [...corners[k], -0.22], [...corners[k - 1], -0.22]], eye, color(WHITE));
   const lamp = [v(11.32), 52.2];
   fixtureBox(e, "timber", lamp[0], lamp[1], 0.03, 0.12, 0.42, 0.03, FADED);
   wallLantern(e, lamp[0], lamp[1] + 0.15, { depth: 0.045, reach: 0.2, drop: 0.05, high: 0.19, sides: 4, iron: 0x3f342c, coat: "paint" });
@@ -198,7 +206,7 @@ function roof(cut) {
   // Rain pipe from the north eave to the white strip of the corner.
   const eave = slope(ROOF.n) - 0.2, pipe = (...points) => { for (let k = 1; k < points.length; k++) beam("paint", points[k - 1], points[k], 0.045, PIPE, true); };
   pipe(point(E + 0.15, ROOF.n - 0.05, eave), point(E + 0.12, ROOF.n + 0.02, eave - 0.14), point(E - 0.25, N - 0.08, eave - 0.62), point(E - 0.25, N - 0.08, ground(...plan(E - 0.25, N - 0.1)) - 0.05));
-  pipe(point(3.75, ROOF.n - 0.05, eave), point(3.75, ROOF.n + 0.02, eave - 0.14), point(3.75, N - 0.08, eave - 0.5), point(3.75, N - 0.08, ground(...plan(3.75, N - 0.1)) - 0.05));
+  pipe(point(W + 0.22, ROOF.n - 0.05, eave), point(W + 0.22, ROOF.n + 0.02, eave - 0.14), point(W + 0.22, N - 0.08, eave - 0.5), point(W + 0.22, N - 0.08, ground(...plan(W + 0.22, N - 0.1)) - 0.05));
 }
 
 export function addCarParkChalet() {

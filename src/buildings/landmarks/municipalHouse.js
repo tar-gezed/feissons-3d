@@ -1,13 +1,14 @@
 import { color } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, plankGuard } from "../facades/helpers.js";
+import { wallQuad } from "../openings.js";
 import { ball, beam, box, fixtureBox, flowerBox, openGlazing, paneWindow, panelDoor, segment, setDoor, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 
 const HOUSE = "BATIMENT0000000216583896";
-const FRAME = 0x5e4334;
+const FRAME = 0x5e4334, RENDER = color(0xdcb483);
 const DOOR_FACE = -0.118; // boards of a door set back in a rendered wall
 let ground;
 const at = (u, e, d = 0.3) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); };
@@ -83,8 +84,13 @@ function northWall(mesh) {
   casement(north, 13.65, 58.02, 0.46, 0.74);
   signBoard("parkingGites", north, 9.95, 57.22, 0.035, { thick: 0.02 });
   signBoard("number28", north, 15.12, 58.02, 0.03);
-  // Windows of the tall volume above that roof.
-  const upper = segment([-56.4, 23.74], [-42.22, 15.62], 1);
+  // Gable of the tall volume above that roof, from the corner of the lane to the one of the school (b4DaA_LM, UvUQ2P), its windows.
+  const upper = segment([-56.4, 23.74], [-42.22, 15.62], 1), top = (u) => { const [x, , z] = upper.at(u, 0, -0.1); return roofHeightAt(mesh, x, z) - 0.2; };
+  const corners = [0.8, 8.35, 16.12];
+  for (let k = 1; k < 3; k++) {
+    const [a, b] = [corners[k - 1], corners[k]];
+    wallQuad(upper, "plaster", [[a, 57.6, 0], [b, 57.6, 0], [b, top(b), 0], [a, top(a), 0]], [8, 60, 5], RENDER);
+  }
   casement(upper, 5.0, 63.0, 0.8, 1.1, 2);
   for (const [u, y] of [[6.9, 64.6], [8.75, 64.9], [10.4, 63.15], [11.4, 62.95]]) casement(upper, u, y, 0.42, 0.56);
   // Purlins under the overhang of its gable.
@@ -143,7 +149,7 @@ function eastWall() {
   const east = segment([-42.8, 15.2], [-39.98, 20.59], 1);
   casement(east, 3.3, 57.97, 0.74, 1.05);
   casement(east, 3.6, 61.4, 0.56, 0.5);
-  beam("zinc", east.at(0.02, 58.87, 0.06), east.at(5.53, 58.87, 0.06), 0.04, 0xb9bfc2);
+  beam("zinc", east.at(0.8, 58.87, 0.06), east.at(5.53, 58.87, 0.06), 0.04, 0xb9bfc2);
   beam("paint", east.at(0.78, at(0.78, east) - 0.05, 0.12), east.at(0.78, 62.0, 0.12), 0.05, 0x54402f, true);
 }
 
@@ -167,7 +173,7 @@ function slowDownSign() {
   const x = -42.35, z = 9.55, foot = ground(x, z), panel = segment([x + 0.12, z - 0.36], [x - 0.12, z + 0.36], 1);
   const face = panel.normal[0] < 0 ? 1 : -1;
   beam("zinc", [x, foot - 0.1, z], [x, foot + 2.86, z], 0.025, 0xb4b8ba, true);
-  fixtureBox(panel, "paint", panel.len / 2, foot + 2.4, face * 0.04, 0.76, 0.96, 0.02, 0xd8d8d4);
+  fixtureBox(panel, "paint", panel.len / 2, foot + 2.4, face * 0.04, 0.755, 0.785, 0.02, 0xd8d8d4);
   const turned = face > 0 ? panel : segment([x - 0.12, z + 0.36], [x + 0.12, z - 0.36], 1);
   signBoard("driveGently", turned, turned.len / 2, foot + 2.4, 0.058);
 }

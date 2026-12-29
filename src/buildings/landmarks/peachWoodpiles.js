@@ -3,7 +3,7 @@
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { logPile } from "../logPile.js";
-import { beam, box, segment } from "../primitives.js";
+import { beam, box, plank, segment } from "../primitives.js";
 import { boulder } from "../stonework.js";
 import { wood } from "./bendFarm.js";
 import { sheets } from "./logShelters.js";
@@ -54,8 +54,13 @@ function letterBox() {
   for (let k = 0; k < 4; k++) for (const s of [-1, 1]) put("timber", 0.215 * s, 1.1, -0.15 + 0.1 * k, 0.025, 0.46, 0.094, wood(old, k + s));
   for (let k = 0; k < 4; k++) put("timber", 0, 0.94 + 0.105 * k, 0.185, 0.4, k === 3 ? 0.08 : 0.099, 0.025, wood(old, k * 2));
   put("paint", 0, 1.205, 0.2, 0.27, 0.05, 0.012, 0xd9dcda);
-  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) beam("timber", at(s * (0.1 * k - 0.005), 1.51 - 0.055 * k + 0.012 * (2 - k), 0.005 - 0), at(s * (0.1 * k + 0.115), 1.445 - 0.055 * k + 0.012 * (2 - k), 0.005), 0.58, wood(old, k + 4), false, 0.018);
-  put("timber", 0, 1.38, 0.2, 0.24, 0.1, 0.02, old);
+  // Two boards on each slope, the upper one lapping the lower, a strip over the ridge.
+  for (const s of [-1, 1]) {
+    plank("timber", at(s * 0.13, 1.432, 0.02), at(s * 0.32, 1.3, 0.02), 0.58, 0.018, wood(old, 5 + s));
+    plank("timber", at(0, 1.54, 0.02), at(s * 0.165, 1.425, 0.02), 0.6, 0.018, wood(old, 9 + s));
+  }
+  beam("timber", at(0, 1.538, -0.28), at(0, 1.538, 0.32), 0.03, wood(old, 3));
+  for (const [h, w] of [[1.345, 0.4], [1.415, 0.22]]) put("timber", 0, h, 0.185, w, 0.075, 0.022, old);
   put("paint", 0, 1.38, 0.213, 0.13, 0.085, 0.006, 0xb98a4e);
   // Number painted on the plate.
   for (const [a, h, sx, sy] of [[-0.028, 1.408, 0.036, 0.009], [-0.018, 1.378, 0.01, 0.056], [0.028, 1.38, 0.01, 0.062]]) put("paint", a, h, 0.2165, sx, sy, 0.003, 0xf2efe6);

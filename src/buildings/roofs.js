@@ -464,8 +464,8 @@ export function roofCovers(mesh, x, z) {
 }
 
 // Roofs whose step faces (the wall between a lower and a higher roof piece) are rendered like the walls
-// below, not boarded. 129: the ochre wall of the tall volume above the porch roof (UvUQ2PsK, b4DaA_LM).
-export const renderedStepWalls = new Set(["BATIMENT0000000216583896", "BATIMENT0000000216583899"]);
+// below, not boarded.
+export const renderedStepWalls = new Set(["BATIMENT0000000216583899"]);
 
 export const reconstructedFacades = {
   BATIMENT0000000216583933: { stone: 0x9b9282, wood: 0x847461, masonry: true, split: -15.76 },
@@ -539,10 +539,50 @@ function carryPorchRoof(roof) {
   const south = corner(-42.215, 15.616, 60), north = corner(-45.03, 10.71, 60);
   if (!south || !north) return;
   const out = ([x, z, y]) => [x + 1.302, z - 0.746, y - 0.42];
+  // The gable above it is drawn whole in landmarks/municipalHouse.js, from corner to corner.
+  roof.steps = [];
   roof.mesh = [...roof.mesh, ...south, ...out(south), ...out(north), ...south, ...out(north), ...north];
   // Rafters show over the entrance only; under the verges, the ends of the purlins.
   const [x] = out(south);
   roof.overhang = (a, b, level) => !level || Math.max(a[0], b[0]) > x - 0.05 && Math.min(a[1], b[1]) < 58.6;
+}
+
+/**
+ * 130: three roofs of sheets in a row, read on the PCRS: the high one over the west house, the one south of it a step lower, that of the barn, which drains into
+ * the gutter between them. Planes fitted on the LiDAR; the survey left forty-nine splinters of them, some sticking out over the corners. The lean-to is in
+ * landmarks/barnLeanTo.js.
+ */
+function boardedHouseRoof(roof) {
+  const highWest = (x) => 1.0 + 0.476 * (x + 67.8), highEast = (x) => 1.0 - 0.375 * (x + 67.8), lowWest = (x) => 0.53 + 0.49 * (x + 66.8), lowEast = (x, z) => 0.53 - 0.492 * (x + 66.8) + 0.044 * (z - 241.1);
+  const across = (x, z) => 0.9691 * (x + 54.86) - 0.2466 * (z - 238.12), barnWest = (x, z) => 0.13 + 0.372 * across(x, z), barnEast = (x, z) => 0.13 - 0.383 * across(x, z);
+  const ridge = [[-67.71, 233.74], [-67.88, 241.05]], low = [[-66.83, 241.11], [-66.24, 247.66]], barn = [[-54.86, 238.12], [-53.15, 244.84]], gutter = [[-60.87, 241.47], [-59.98, 246.72]], valley = [[-60.12, 239.46], [-59.88, 241.53]];
+  const mesh = [];
+  for (const [outline, height] of [
+    [[ridge[1], [-73.32, 240.72], [-72.86, 235.82], [-72.36, 233.74], ridge[0]], highWest],
+    [[ridge[1], ridge[0], [-59.71, 233.74], [-59.24, 236.6], [-59.1, 239.75], [-60.08, 239.8], valley[1]], highEast],
+    [[low[0], [-67.88, 241.05], [-73.32, 240.72], [-73.36, 241.2], [-72.82, 248.3], low[1]], lowWest],
+    [[low[0], low[1], [-61.92, 247.25], gutter[1], gutter[0]], lowEast],
+    [[barn[1], barn[0], valley[0], valley[1], gutter[0], gutter[1]], barnWest],
+    [[barn[0], barn[1], [-46.1, 243.02], [-47.85, 236.25]], barnEast],
+  ]) for (let k = 1; k < outline.length - 1; k++) for (const p of [outline[0], outline[k], outline[k + 1]]) mesh.push(...p, height(...p));
+  const step = (a, b, under, over) => [[...a, under(...a)], [...b, under(...b)], [...b, over(...b)], [...a, over(...a)]];
+  roof.steps = [step(ridge[1], [-73.32, 240.72], lowWest, highWest), step(low[0], ridge[1], lowWest, highEast), step(gutter[0], low[0], lowEast, highEast), step(valley[1], gutter[0], barnWest, highEast)];
+  Object.assign(roof, { mesh, eaves: [], wallJoins: [wallTops([[-60.1, 234.2], [-68.24, 234.2], [-72, 234.2], [-72.4, 235.9], [-72.9, 241.2], [-72.4, 247.8], [-66.99, 247.27], [-62, 246.8], [-47.1, 242.7], [-49, 237.1], [-59.2, 239.7]], mesh)] });
+}
+
+/** Tops of the walls of a `ring` under a roof redrawn by hand, as the survey stores them: for each side, runs [from, to, level, level] in shares of its length. */
+function wallTops(ring, mesh) {
+  return ring.map((a, i) => {
+    const b = ring[(i + 1) % ring.length], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
+    const y = Array.from({ length: n + 1 }, (_, k) => { const t = Math.min(0.995, Math.max(0.005, k / n)); return (roofHeightAt(mesh, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) ?? NaN) - 0.03; }), runs = [];
+    for (let from = 0, k = 1; k <= n; k++) {
+      const next = k < n ? y[k + 1] - y[k] : NaN;
+      if (Math.abs(next - (y[k] - y[k - 1])) < 0.012) continue;
+      runs.push([from / n, k / n, y[from], y[k]]);
+      from = k;
+    }
+    return runs;
+  });
 }
 
 export function repairReconstructedRoofs(roofs) {
@@ -557,19 +597,5 @@ export function repairReconstructedRoofs(roofs) {
     roof.eaves = kept;
   }
   if (roofs?.BATIMENT0000000216583896?.mesh) carryPorchRoof(roofs.BATIMENT0000000216583896);
-  // 130: without the roof of its lean-to, drawn in landmarks/boardedValley.js, nor the faces down to it.
-  const r130 = roofs?.BATIMENT0000000216583899;
-  if (r130?.mesh) {
-    const kept = (values, size) => {
-      const out = [], lean = (x, _z, y) => x > -49 && x < -42.5 && y < -4;
-      for (let i = 0; i < values.length; i += size) {
-        const piece = values.slice(i, i + size);
-        if (![...Array(size / 3).keys()].every((k) => lean(...piece.slice(3 * k, 3 * k + 3)))) out.push(...piece);
-      }
-      return out;
-    };
-    r130.mesh = kept(r130.mesh, 9);
-    if (r130.eaves) r130.eaves = kept(r130.eaves, 6);
-    if (r130.steps) r130.steps = r130.steps.filter((face) => face.every(([x]) => x < -49));
-  }
+  if (roofs?.BATIMENT0000000216583899) boardedHouseRoof(roofs.BATIMENT0000000216583899);
 }

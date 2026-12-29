@@ -179,23 +179,26 @@ function terraces() {
 /** Glazed veranda round the corner of the ground floor, under the eave and a small roof of sheets. */
 function veranda() {
   const out = 0.1, [n, s, e] = [4, 9.3, 4.5], sill = FLOOR + 0.45, head = -1.02, top = -0.68;
-  const run = (face, a, b, count) => {
+  const slope = (v) => mix(top, head + 0.03, Math.max(0, v - S) / (s + 0.35 - S)), run = (face, a, b, count, lid = 0) => {
     const w = (b - a) / count, m = (a + b) / 2;
     face.put("paint", m, (FLOOR + sill) / 2, 0, b - a, sill - FLOOR, 0.06, FRAME);
-    face.put("paint", m, (head + top) / 2, 0, b - a, top - head, 0.06, 0x3f4547);
+    if (lid) face.put("paint", m, (head + lid) / 2, 0, b - a, lid - head, 0.06, 0x3f4547);
     for (let k = 0; k < count; k++) face.put("balustradeGlass", a + w * (k + 0.5), (sill + head) / 2, 0, w - 0.06, head - sill - 0.06, 0.012, 0x4e5b60);
     for (let k = 0; k <= count; k++) face.put("paint", mix(a + 0.03, b - 0.03, k / count), (FLOOR + head) / 2, 0.005, 0.06, head - FLOOR, 0.075, FRAME);
     for (const y of [sill, head]) face.put("paint", m, y, 0.007, b - a, 0.06, 0.08, FRAME);
   };
   run(f.west(out), n, s, 5);
-  run(f.south(s), out, e, 4);
-  run(f.north(n), out, W, 1);
+  run(f.south(s), out, e, 4, slope(s) - 0.02);
+  run(f.north(n), out, W, 1, top);
   run(f.east(e), S, s, 1);
+  // Band over the panes of both sides, cut along the covering.
+  f.west(out).put("paint", (n + S) / 2, (head + top) / 2, 0, S - n, top - head, 0.06, 0x3f4547);
+  for (const side of [f.west(out), f.east(e)]) side.panel("paint", S, s, head, (v) => slope(v) - 0.01, 0x3f4547);
   const { paint } = getBuildingContext().batches;
   // Covering: level ceiling under the eave, then the slope of pale sheets before the gable.
   paint.quad(...skyward([at(out - 0.12, n - 0.06, top), at(W, n - 0.06, top), at(W, S, top), at(out - 0.12, S, top)]), color(0x4a5153));
-  paint.quad(...skyward([at(out - 0.12, S, top + 0.02), at(e + 0.15, S, top + 0.02), at(e + 0.15, s + 0.35, head + 0.06), at(out - 0.12, s + 0.35, head + 0.06)]), color(0x8f9694));
-  for (let u = out; u < e + 0.1; u += 0.48) plank("paint", at(u, S + 0.01, top + 0.035), at(u, s + 0.35, head + 0.075), 0.035, 0.03, 0x9aa19f);
+  paint.quad(...skyward([at(out - 0.12, S, top), at(e + 0.15, S, top), at(e + 0.15, s + 0.35, slope(s + 0.35)), at(out - 0.12, s + 0.35, slope(s + 0.35))]), color(0x8f9694));
+  for (let u = out; u < e + 0.1; u += 0.48) plank("paint", at(u, S + 0.01, top + 0.013), at(u, s + 0.35, slope(s + 0.35) + 0.013), 0.035, 0.026, 0x8f9694);
 }
 
 function roofs() {

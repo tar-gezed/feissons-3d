@@ -67,10 +67,13 @@ function outwardMove(ring, out, x, z) {
 function extend(mesh, ring, out) {
   const moved = mesh.slice();
   const heights = new Map();
+  const [cx, cz] = [0, 1].map((q) => ring.reduce((sum, v, i) => (i % 2 === q ? sum + v : sum), 0) / (ring.length / 2));
+  // A lower roof that ends against the wall under the edge that moves stays against that wall.
+  const underWall = (x, z, y) => { const d = Math.hypot(cx - x, cz - z), h = roofHeightAt(mesh, x + ((cx - x) * 0.4) / d, z + ((cz - z) * 0.4) / d); return h !== null && h > y + 1; };
   const key = (i) => `${mesh[i].toFixed(2)},${mesh[i + 1].toFixed(2)},${mesh[i + 2].toFixed(1)}`;
   for (let i = 0; i < mesh.length; i += 3) {
     const move = outwardMove(ring, out, mesh[i], mesh[i + 1]);
-    if (!move) continue;
+    if (!move || underWall(mesh[i], mesh[i + 1], mesh[i + 2])) continue;
     moved[i] = mesh[i] + move[0];
     moved[i + 1] = mesh[i + 1] + move[1];
     const t = i - (i % 9);

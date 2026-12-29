@@ -4,7 +4,7 @@ import { LANE_WALL, POOL, poolRing, TERRACE } from "../../world/bendFarm.js";
 import { ground } from "../../world/grids.js";
 import { wallTop } from "../../world/wallBanks.js";
 import { getBuildingContext } from "../context.js";
-import { beam } from "../primitives.js";
+import { beam, plank } from "../primitives.js";
 import { renderedWall } from "../stonework.js";
 import { stillWater } from "../trough.js";
 import { wood } from "./bendFarm.js";
@@ -34,7 +34,7 @@ function pool() {
   for (let k = 1; k < 7; k++) batches.paint.tri(floor[0], floor[k + 1], floor[k], color(0x5fb0d8), [[0, 0], [1, 0], [1, 1]]);
   stillWater(poolRing(0.303).map(([x, z]) => [x, water, z]));
   // Strip of deck between the pool and the lawn.
-  for (let k = 0; k < 27; k++) { const z = 49.75 + k * 0.145, x0 = -97.92 + Math.max(0, 50.9 - z) * -0.55, y = 48.52; beam("timber", [x0, y, z], [-97.32, y, z], 0.137, wood(0xc9b498, k), false, 0.05); }
+  for (let k = 0; k < 27; k++) { const z = 49.75 + k * 0.145, x0 = -97.92 + Math.max(0, 50.9 - z) * -0.55, y = 48.52; plank("timber", [x0, y, z], [-97.32, y, z], 0.137, 0.05, wood(0xc9b498, k)); }
   for (const x of [-97.85, -97.4]) beam("timber", [x, 48.42, 49.75], [x, 48.42, 53.5], 0.08, 0x8a7660, false, 0.16);
 }
 

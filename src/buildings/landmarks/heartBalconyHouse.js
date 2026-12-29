@@ -266,11 +266,13 @@ function logSteps() {
 /** Pillar of stacked wood with the letter box, dry grass round it. */
 function garden() {
   const [u0, u1, v0, v1] = [8.62, 9.32, 4.2, 4.78], m = (u0 + u1) / 2, foot = soil(m, v0) - 0.1, s = f.south(v1), old = tone(0x86705a, 1.35);
+  let top = foot;
   for (let k = 0; foot + k * 0.115 < 73.74; k++) {
     const over = 0.03 * (noise(k * 4.1) - 0.5), y = foot + 0.055 + k * 0.115;
+    top = y + 0.054;
     s.put("timber", m + over, y, -(v1 - v0) / 2, u1 - u0 + 0.06 * noise(k * 2.7), 0.108, v1 - v0 + over, worn(old, k * 2.9, 0.4));
   }
-  { const p = [[u0 - 0.16, v0 - 0.12], [u1 + 0.18, v0 - 0.1], [u1 + 0.18, v1 + 0.14], [u0 - 0.16, v1 + 0.12]]; castSlab(at, p, (u) => 73.9 - 0.05 * (u - u0), 73.8, 0x5c554c); }
+  { const p = [[u0 - 0.16, v0 - 0.12], [u1 + 0.18, v0 - 0.1], [u1 + 0.18, v1 + 0.14], [u0 - 0.16, v1 + 0.12]]; castSlab(at, p, (u) => top + 0.09 - 0.05 * (u - u0), top - 0.004, 0x5c554c); }
   s.put("paint", 8.86, 73.36, 0.012, 0.32, 0.36, 0.06, 0x7a9450); s.put("paint", 8.86, 73.47, 0.046, 0.24, 0.035, 0.008, 0x35502a);
   dryGrass(getBuildingContext().batches.paint, 420, (random) => { const [x, z] = heartHouseAt(10.4 + 1.5 * (random() - 0.5), 4.7 + 1.3 * (random() - 0.5)); return [x, ground(x, z), z]; }, 147, 1.0);
 }
