@@ -442,11 +442,6 @@ export const terrainEdits = [
   { area: [[-51.5, -53.36], [-40.52, -53.94], [-40.73, -57.97], [-51.71, -57.38]], feather: 0.08, level: (x) => 68.42 - 0.028 * (x + 52) },
   { width: 1.1, feather: 0.35, points: [[-112.12, -64.1, 71.6], [-111.95, -66.6, 71.6]] },
   { width: 6.4, feather: 0.6, points: [[33.6, 109.4, 32.44], [32.3, 115.6, 32.44]] },
-  // Wash-house 85: bank held by the rubble walls on both sides, road up to their foot.
-  { width: 1.5, feather: 0.4, points: [[-71.9, 23.4, 55.25], [-73.0, 24.05, 55.3]] },
-  { width: 0.9, feather: 0.12, points: [[-70.2, 24.35, 54.06], [-71.2, 25.0, 54.03], [-73.0, 25.55, 54.22]] },
-  { width: 0.8, feather: 0.25, points: [[-67.0, 19.2, 55.1], [-66.3, 18.75, 55.05]] },
-  { width: 0.9, feather: 0.12, points: [[-66.35, 20.4, 54.32], [-65.35, 19.45, 54.4]] },
   // Bend of the Route du Couvent over the D89B: the upper road runs level with its kerb (couventKerb.js), the lower
   // strip starts under the wall so that no slope climbs its face.
   {

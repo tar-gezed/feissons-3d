@@ -519,3 +519,84 @@ export function squaredRubble({ length, low, high, place, tones, mortar, module 
     }
   }
 }
+
+/** Part of the convex outline `ring` on the side of the point [px, py] towards which [nx, ny] looks. */
+function clipped(ring, px, py, nx, ny) {
+  const out = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], da = (a[0] - px) * nx + (a[1] - py) * ny, db = (b[0] - px) * nx + (b[1] - py) * ny;
+    if (da >= 0) out.push(a);
+    if (da >= 0 !== db >= 0) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+  }
+  return out;
+}
+
+/** Outline with its corners worn round: each side keeps its middle, two chords replace each corner. */
+function worn(ring, random) {
+  return ring.flatMap((p, i) => {
+    const a = ring[(i + ring.length - 1) % ring.length], b = ring[(i + 1) % ring.length], cut = 0.1 + 0.2 * random();
+    const from = [mix(p[0], a[0], cut), mix(p[1], a[1], cut)], to = [mix(p[0], b[0], cut), mix(p[1], b[1], cut)], tip = [(from[0] + to[0]) / 4 + p[0] / 2, (from[1] + to[1]) / 4 + p[1] / 2];
+    return [from, tip, to];
+  });
+}
+
+/**
+ * Rubble laid in mortar, stone by stone: irregular blocks wider than high, each a little proud of a wide joint. The face is `length` long, from `low(s)` to
+ * `high(s)`; `place(s, y, out)` gives the point at the distance s along it, `out` in front of the mortar. A stone met by one of the `corners` (distances
+ * along the face) turns round it: the two sides of an angle show the same stone, as in a real wall. `size`: mean width and height of a stone.
+ */
+export function mortaredRubble({ length, low, high, place, tones, mortar, corners = [], size = [0.3, 0.19], joint = 0.034, proud = 0.026, material = "rock", seed = 1 }) {
+  const { batches } = getBuildingContext(), batch = batches[material] ?? batches.plaster, random = seedRandom(8100 + seed * 53), [w, h] = size;
+  const steps = Math.max(2, Math.ceil(length / 0.12)), levels = Array.from({ length: steps + 1 }, (_, k) => (length * k) / steps), base = Math.min(...levels.map(low)), top = Math.max(...levels.map(high));
+  const cuts = [0, ...corners, length].filter((s, i, all) => i === 0 || s - all[i - 1] > 0.01);
+  const flat = (a, b, c, shade, uv) => batch.tri(a, b, c, shade, uv);
+  // Bed of mortar, bent at each corner.
+  const bed = mortar === undefined ? null : color(mortar), marks = [...new Set([...cuts, ...levels])].sort((p, q) => p - q);
+  if (bed) for (let k = 1; k < marks.length; k++) {
+    const [p, q] = [marks[k - 1], marks[k]], ring = [[p, low(p)], [q, low(q)], [q, high(q)], [p, high(p)]], points = ring.map(([s, y]) => place(s, y, 0)), uv = ring.map(([s, y]) => [s * 0.44, y * 0.44]);
+    (batches.aged ?? batch).quad(...points, bed, uv);
+  }
+  // Courses of unequal stones, each shifted against the one below.
+  const seeds = [], rows = Math.max(1, Math.round((top - base) / h)), thick = Array.from({ length: rows }, () => (rows > 2 ? 0.6 + 0.9 * random() : 1)), all = thick.reduce((sum, v) => sum + v, 0) / (top - base), levelsUp = thick.reduce((list, v) => [...list, list.at(-1) + v / all], [base]);
+  for (let r = -1; r <= rows; r++) for (let s = -w * random(), y0 = levelsUp[r] ?? (r < 0 ? base - h : top), tall = (levelsUp[r + 1] ?? top + h) - y0; s < length + w; ) {
+    const wide = w * (0.45 + 1.15 * random());
+    seeds.push([s + wide / 2, y0 + tall * (0.5 + 0.42 * (random() - 0.5)), wide]);
+    s += wide;
+  }
+  const squash = w / h;
+  for (const [i, [s, y, wide]] of seeds.entries()) {
+    if (s < -0.02 || s > length + 0.02) continue;
+    let ring = [[s - w, y - h * 1.5], [s + w, y - h * 1.5], [s + w, y + h * 1.5], [s - w, y + h * 1.5]];
+    for (const [j, [t, v, other]] of seeds.entries()) {
+      if (j === i || Math.abs(t - s) > 2.6 * w || Math.abs(v - y) > 3 * h) continue;
+      // Halfway in a space where stones are as high as wide; a wider neighbour takes more room.
+      const dx = t - s, dy = (v - y) * squash, l = Math.hypot(dx, dy) || 1, share = 0.5 + 0.18 * ((wide - other) / (wide + other)), back = joint / 2;
+      ring = clipped(ring, s + dx * share - (dx / l) * back, y + (v - y) * share - (dy / l) * back, -dx, -dy * squash);
+      if (ring.length < 3) break;
+    }
+    if (ring.length < 3) continue;
+    const under = low(Math.max(0, Math.min(length, s))) - 0.06, over = high(Math.max(0, Math.min(length, s))) - joint * 0.3;
+    ring = clipped(clipped(clipped(clipped(ring, 0, over, 0, -1), 0, under, 0, 1), joint * 0.2, 0, 1, 0), length - joint * 0.2, 0, -1, 0);
+    if (ring.length < 3) continue;
+    const area = Math.abs(ring.reduce((sum, p, k) => { const q = ring[(k + 1) % ring.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+    if (area < 0.0035) continue;
+    const round = worn(ring, random), tone = color(tones[Math.floor(random() * tones.length)]).multiplyScalar(0.84 + 0.32 * random()), turn = random() * 6, [cs, sn] = [Math.cos(turn), Math.sin(turn)], out = proud * (0.55 + 0.9 * random()), tilt = [(random() - 0.5) * 0.09, (random() - 0.5) * 0.09];
+    const middle = [0, 1].map((a) => round.reduce((sum, p) => sum + p[a], 0) / round.length), face = ([a, b]) => out + (a - middle[0]) * tilt[0] + (b - middle[1]) * tilt[1];
+    // The part of the stone on each side of a corner.
+    for (let c = 1; c < cuts.length; c++) {
+      let part = round;
+      if (c > 1) part = clipped(part, cuts[c - 1], 0, 1, 0);
+      if (c < cuts.length - 1) part = clipped(part, cuts[c], 0, -1, 0);
+      if (part.length < 3) continue;
+      const heart = [0, 1].map((a) => part.reduce((sum, p) => sum + p[a], 0) / part.length), onCut = (p) => cuts.slice(1, -1).some((v) => Math.abs(p[0] - v) < 1e-6), uv = ([a, b]) => [(a * cs - b * sn) * 0.44 + turn, (a * sn + b * cs) * 0.44];
+      const inner = part.map((p) => { const d = [heart[0] - p[0], heart[1] - p[1]], l = Math.hypot(...d) || 1, k = Math.min(0.016, l * 0.4); return onCut(p) ? [p[0], p[1] + Math.sign(d[1]) * k * Math.min(1, Math.abs(d[1]) * 40)] : [p[0] + (d[0] / l) * k, p[1] + (d[1] / l) * k]; });
+      for (let k = 0; k < part.length; k++) {
+        const n = (k + 1) % part.length, [a, b, p, q] = [part[k], part[n], inner[k], inner[n]];
+        flat(place(...inner[k], face(p)), place(...inner[n], face(q)), place(...heart, face(heart) + 0.004), tone, [p, q, heart].map(uv));
+        if (onCut(a) && onCut(b)) continue;
+        flat(place(...a, 0), place(...b, 0), place(...q, face(q)), tone, [a, b, q].map(uv));
+        flat(place(...a, 0), place(...q, face(q)), place(...p, face(p)), tone, [a, q, p].map(uv));
+      }
+    }
+  }
+}
