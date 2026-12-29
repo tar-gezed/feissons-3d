@@ -9,7 +9,7 @@ import { logPile } from "../logPile.js";
 import { beam, box, facadePanel, fixtureBox, segment } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
 
-const OAK = 0x9b795a, GALVANISED = 0xb9bfbf, OLD_GREEN = 0x6f8c7a, OLD_GREY = 0x9aa3a5, RUST = 0x6e5442, WOOD_ENDS = 0x9b9793;
+const OAK = 0x9b795a, GALVANISED = 0xb9bfbf, OLD_GREEN = 0x6f8c7a, OLD_GREY = 0x9aa3a5, RUST = 0x6e5442, FRAME = color(0xb0683a).multiplyScalar(1.5), WOOD_ENDS = 0x988b78;
 const flat = (p) => [p[0], p[2]];
 const footOf = (e, u, d = 0) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); };
 
@@ -53,12 +53,15 @@ export function crib(e, u, low, high, front, depth, seed) {
       // Lengthwise: seen on their side from the front.
       for (let d = front - 0.07; d > front - depth; d -= 0.4) {
         const s = (random() - 0.5) * 0.06, out = d + (random() - 0.5) * 0.04;
-        beam("timber", e.at(u - long / 2 + s, y, out), e.at(u + long / 2 + s, y + (random() - 0.5) * 0.02, out), 0.046 + random() * 0.012, tone(), true);
+        const a = e.at(u - long / 2 + s, y, out), b = e.at(u + long / 2 + s, y + (random() - 0.5) * 0.02, out);
+        // Split pieces show their pale flat face, the others their bark.
+        if (random() < 0.6) beam("timber", a, b, 0.1, color(0xb48c60).multiplyScalar(1.1 + random() * 0.5), false, 0.075 + random() * 0.02);
+        else beam("timber", a, b, 0.046 + random() * 0.012, tone(), true);
       }
     } else for (let k = 0; k < 5; k++) {
       const s = u + (k - 2) * 0.112 + (random() - 0.5) * 0.02, out = front + (random() - 0.5) * 0.05, r = 0.046 + random() * 0.01;
       beam("timber", e.at(s, y, out - depth), e.at(s, y, out - 0.012), r, tone(), true);
-      beam("logEnd", e.at(s, y, out - 0.012), e.at(s, y, out), r * 0.97, color(0x9d9389).multiplyScalar(0.7 + random() * 0.4), true);
+      beam("logEnd", e.at(s, y, out - 0.012), e.at(s, y, out), r * 0.97, color([0xa8947e, 0xa28264, 0x7a746c][Math.floor(random() * 3)]).multiplyScalar(0.75 + random() * 0.4), true);
     }
   }
 }
@@ -79,17 +82,17 @@ function openGable(face) {
   // Boards at the back of the bay, up to the roof.
   const cut = [0.1, w / 2, w - 0.1];
   for (let i = 0; i < 2; i++) facadePanel(face, "timber", cut[i], cut[i + 1], footOf(face, cut[i], HEART) - 0.2, footOf(face, cut[i + 1], HEART) - 0.2, roof(cut[i]) - 0.12, roof(cut[i + 1]) - 0.12, color(0x5c4a3a), HEART);
-  for (const u of [0.12, w / 2, w - 0.12]) beam("timber", face.at(u, footOf(face, u, -0.12) - 0.2, -0.12), face.at(u, u === w / 2 ? RIDGE - 0.3 : tie, -0.12), 0.18, OAK);
-  beam("timber", face.at(0.02, tie, -0.1), face.at(w - 0.02, tie, -0.1), 0.2, OAK);
+  for (const u of [0.12, w / 2, w - 0.12]) beam("timber", face.at(u, footOf(face, u, -0.12) - 0.2, -0.12), face.at(u, u === w / 2 ? RIDGE - 0.3 : tie, -0.12), 0.18, FRAME);
+  beam("timber", face.at(0.02, tie, -0.1), face.at(w - 0.02, tie, -0.1), 0.2, FRAME);
   for (const s of [0, 1]) {
     const from = s ? w - 0.15 : 0.15;
-    beam("timber", face.at(from, tie + 0.06, -0.1), face.at(w / 2, RIDGE - 0.34, -0.1), 0.17, 0xa5805c);
+    beam("timber", face.at(from, tie + 0.06, -0.1), face.at(w / 2, RIDGE - 0.34, -0.1), 0.17, FRAME);
     // Strut from the king post to the middle purlin.
-    beam("timber", face.at(w / 2, tie + 0.2, -0.1), face.at(mix(from, w / 2, 0.5), roof(mix(from, w / 2, 0.5)) - 0.4, -0.1), 0.12, OAK);
+    beam("timber", face.at(w / 2, tie + 0.2, -0.1), face.at(mix(from, w / 2, 0.5), roof(mix(from, w / 2, 0.5)) - 0.4, -0.1), 0.12, FRAME);
   }
   for (const f of [0.03, 0.27, 0.5, 0.73, 0.97]) {
     const u = w * f, y = roof(u) - 0.2;
-    beam("timber", face.at(u, y, HEART), face.at(u, y, 1.0), 0.13, 0xa07c5c, true);
+    beam("timber", face.at(u, y, HEART), face.at(u, y, 1.0), 0.13, FRAME, true);
     beam("logEnd", face.at(u, y, 1.0), face.at(u, y, 1.012), 0.127, 0xbdab94, true);
   }
   // Rafters under the sheets, and the pale board of the verge.
