@@ -1,6 +1,7 @@
 import * as T from "three";
 import { dropArray } from "../core/utils.js";
 import { quality } from "../core/quality.js";
+import { joinCorners } from "./stoneCorners.js";
 
 export const groundCoverBatches = new Set(["asphaltGround", "gravelGround", "washedGravel", "sandGround", "asphalt", "dirt"]);
 
@@ -697,6 +698,7 @@ export class Batch {
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
     if (this.soft) roundNormals(g);
+    if (this.joined) joinCorners(g);
     const indexed = indexedGeometry(g);
     this.reset();
     return indexed;
@@ -712,6 +714,7 @@ export class Batch {
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
     if (this.soft) roundNormals(g);
+    if (this.joined) joinCorners(g);
     if (slice) await slice();
     const indexed = await indexedGeometryAsync(g, slice);
     this.reset();
@@ -735,6 +738,7 @@ export function createArchitectureState(mats, architecture) {
   if (batches.masonry) batches.stone.wall = batches.masonry;
   for (const key of roofCoverings) if (batches[key]) batches[key].roof = true;
   if (batches.hedge) batches.hedge.soft = true;
+  for (const key of ["masonry", "limed"]) if (batches[key]) batches[key].joined = true;
   // The light profiles have neither weathered render nor rough rock: both go to the plain materials (not
   // enumerable, each batch is built once).
   if (!batches.aged) Object.defineProperty(batches, "aged", { value: batches.plaster });

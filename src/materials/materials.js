@@ -616,9 +616,11 @@ sSlope=(oA.gb-.5)*.95;`,
   // Rubble of the barns and terraces: flat schist, gneiss and cobbles (baked layer 9, 2.4 m).
   masonry: {
     fragment: `${surfaceUV}
+// The drawing turns round the angles of the wall (stoneCorners.js).
+if(!sFlat)sUV.x+=vMapUv.x;
 // Pale walls are recent work: large squared stones, joints filled flush with a light mortar.
 float mNew=max(step(.60,dot(sTint,vec3(.33))),step(sTint.r*1.06,sTint.b));
-vec2 mUV=sUV/mix(vec2(4.3,3.9),vec2(4.6,4.6),mNew)+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
+vec2 mUV=sUV/mix(vec2(4.3,3.9),vec2(4.6,4.6),mNew);
 vec2 mSize=mix(vec2(4.3,3.9),vec2(4.6),mNew);
 // Up close the stones stand 3 cm out of the joints: the view ray is followed down to them, then the sun ray up.
 vec2 mDx=dFdx(mUV),mDy=dFdy(mUV);
@@ -675,11 +677,13 @@ sSlope=((mS.gb-.5)*mix(3.6,1.7,mNew)*mix(mix(.8,.25,mPointed),1.,mBare)+(mFine.g
   // render, the fewer stones it leaves bare.
   limed: {
     fragment: `${surfaceUV}
+// The drawing turns round the angles of the wall (stoneCorners.js).
+if(!sFlat)sUV.x+=vMapUv.x;
 // Limewash (white) hides the stones; the ochre pointing of the old houses leaves most of them flush.
 float lWhite=smoothstep(.62,.86,dot(sTint,vec3(.33)))*(1.-smoothstep(.20,.36,1.-sTint.b/max(sTint.r,.01)));
 // A tint a shade greener than white: thin cream coat with grey slabs scattered all over it (church tower); with less blue, the coat is ochre (130).
 float lLoose=step(sTint.r*1.004,sTint.g),lWarm=smoothstep(.24,.38,1.-sTint.b/max(sTint.g,.01));
-vec2 lUV=sUV/(vec2(3.3,2.7)*mix(mix(1.,1.7,step(.5,lWhite)),1.8,lLoose))+(sFlat?vec2(0.):vec2(dot(floor(sS*3.+.5),vec2(.37,.61)),0.));
+vec2 lUV=sUV/(vec2(3.3,2.7)*mix(mix(1.,1.7,step(.5,lWhite)),1.8,lLoose));
 vec4 lS=texture(uGroundLayers,vec3(lUV,9.)),lG=texture(uGroundLayers,vec3(sUV*.62,5.)),lF=texture(uGroundLayers,vec3(sUV*1.9,5.)),lB=texture(uGroundLayers,vec3(sUV*.31+.2,1.));
 float lPick=lB.r*.44+sTone.a*.22+abs(fract(lS.r*2.7)-.5)*.68;
 float lBare=smoothstep(mix(.24,.40,lWhite),mix(.46,.64,lWhite),lS.a+(lF.r-.5)*.3-lWhite*.12+lLoose*.12)*smoothstep(0.,.05,lPick-mix(mix(.53,.69,lWhite),.59,lLoose))*(sFlat?0.:1.);
