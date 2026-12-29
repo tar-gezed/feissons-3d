@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STAMP = ROOT / "scripts" / "village-bake-stamp.json"
 # Written by the bakes themselves, or from their results.
-OUTPUTS = {"metadata.json", "pane-views.json", "pane_views.webp", "ground_sky.webp", "wall-shade-rich.bin.gz", "wall-shade-light.bin.gz"}
+OUTPUTS = {"metadata.json", "pane-views.json", "pane_views.webp", "pane_depths.webp", "ground_sky.webp", "wall-shade-rich.bin.gz", "wall-shade-light.bin.gz"}
 
 
 def inputs(*folders: str) -> str:

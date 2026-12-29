@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { assignPaneViews, VIEW_COLUMNS, viewCells, viewRows } from "../../src/world/paneViews.js";
 
 /** A square facing +z at (x, y, z), or lying flat. */
@@ -8,7 +9,10 @@ function square(x, y, z, flat = false) {
   if (flat) g.rotateX(-Math.PI / 2);
   return g.translate(x, y, z);
 }
-const chosen = (g) => [...new Set(Array.from({ length: g.attributes.aView.count }, (_, i) => g.attributes.aView.getW(i)))];
+/** Views chosen for its corners: the whole part of `aView.w`; the rest is the draw of the curtains. */
+const chosen = (g) => [...new Set(Array.from({ length: g.attributes.aView.count }, (_, i) => Math.sign(g.attributes.aView.getW(i)) * Math.floor(Math.abs(g.attributes.aView.getW(i)))))];
+/** Draw and part in its window (0 alone, 1 left, 2 right, 3 between) of the pane whose first corner is `v`. */
+const curtain = (g, v) => { const level = Math.floor(((Math.abs(g.attributes.aView.getW(v)) % 1) / 0.45) * 128); return { seed: level % 32, part: Math.floor(level / 32) }; };
 
 describe("views mirrored by the panes", () => {
   const views = [[0, 1, 0.25, 0, 0, 1], [5, 1, 0.25, 0, 0, 1], [0, 1, -0.25, 0, 0, -1], [0, 0.5, 3, 0, 1, 0]];
@@ -47,6 +51,18 @@ describe("views mirrored by the panes", () => {
       for (const t of tiles) used.add(t);
     }
     expect(used.size).toBe(25 * 4 + 35);
+  });
+
+  it("gives the leaves of one window the same curtains, each its own side", () => {
+    const row = mergeGeometries([square(0, 1, 0), square(1.1, 1, 0), square(4, 1, 0)]);
+    assignPaneViews([{ key: "glass", geometry: row }], views);
+    const [left, right, alone] = [0, 4, 8].map((v) => curtain(row, v));
+    expect([left.part, right.part, alone.part]).toEqual([1, 2, 0]);
+    expect(right.seed).toBe(left.seed);
+    // Seen from behind, two leaves at the same places change sides.
+    const back = mergeGeometries([square(0, 1, 0).rotateY(Math.PI), square(-1.1, 1, 0).rotateY(Math.PI)]);
+    assignPaneViews([{ key: "glass", geometry: back }], views);
+    expect([curtain(back, 0).part, curtain(back, 4).part]).toEqual([2, 1]);
   });
 
   it("does nothing without the stored views", () => expect(assignPaneViews([{ key: "glass", geometry: square(0, 1, 0) }], null)).toBe(0));

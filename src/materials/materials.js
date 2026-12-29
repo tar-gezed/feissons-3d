@@ -11,7 +11,7 @@ import { PAINTED } from "../world/salette.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import skyHorizonGLSL from "../shaders/skyHorizon.glsl?raw";
 import hazeGLSL from "../shaders/haze.glsl?raw";
-import { viewGLSL, viewTransform, viewUniforms, viewVertex } from "../world/paneViews.js";
+import { paneDrawGLSL, viewGLSL, viewTransform, viewUniforms, viewVertex } from "../world/paneViews.js";
 import { bounceGLSL, bounceUniforms } from "../world/bounceBake.js";
 import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
@@ -188,8 +188,8 @@ const glassFragment = [
 // its clouds and the mountains, sharp.
 export const mirrorUniform = { value: null };
 const mirrorLightsEnd = [
-  // Old panes are never quite flat.
-  "vec3 gWave=sin(vWorld.yzx*vec3(2.1,1.7,1.9)+vWorld.zxy*3.3)*.006;",
+  // No pane is quite flat, but the bend is a slow one: straight lines stay lines in it.
+  "vec3 gWave=sin(vWorld.yzx*vec3(1.1,.9,1.)+vWorld.zxy*1.4)*.0016;",
   "vec3 gReflectW=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix)+gWave;",
   "float gFresnel=.12+.88*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);",
   "vec3 gSky=min(textureCube(uMirror,gReflectW).rgb,vec3(4.));",
@@ -214,6 +214,50 @@ const roomBox = `float gSill=gH>1.7?.06:.92,gDeep=2.6+1.4*gQ,gHigh=max(2.45,gSil
     gRoom*=.05+.34*exp(-gAt.z*.55)*smoothstep(-.35,.7,gAt.z);`;
 const roomFlat = "vec3 gRoom=mix(vec3(.022,.020,.018),vec3(.060,.052,.044),smoothstep(.9,.1,gU.y)*gQ);";
 const roomDepth = quality.groundLayers ? roomBox : roomFlat;
+// Net curtains as they hang in the village (Villard bay, July 2025; its small window, 2015): a sheer cloth gathered on a rod, each
+// pleat of its own depth, more opaque where it folds, with a scalloped lace hem over the sill. Closed, tied back on both sides, drawn
+// aside, half height on a rod across the window, or slid to one side; about a third of the windows have none.
+// `gM`: place on the cloth in metres. The pleats follow the cloth, not the window: they gather where a tie holds them.
+const curtain = `
+    vec2 gM=gU*vec2(gW,gH);
+    vec4 gCloth=vec4(0.);
+    if(gR>.30){
+      bool gAll=gR<.47,gTied=gR>=.47&&gR<.68&&gW>.6,gHalf=gR>=.84&&gR<.93&&gH<1.7,gOne=gR>=.93&&gPart<.5;
+      float gX=gPart>1.5?gW-gM.x:gPart>.5?gM.x:gOne?(gQ<.5?gM.x:gW-gM.x):min(gM.x,gW-gM.x),gSpan=gOne||gPart>.5?gW:gW*.5,gY=gM.y/gH;
+      float gReach=gAll||gHalf?gSpan*1.004:gSpan*(gOne?.42+.25*gQ:.34+.30*gQ);
+      if(gPart>2.5&&!gAll&&!gHalf)gReach=0.001;
+      else if(gTied)gReach=gSpan*(gY>.36?.30+.72*pow(min((gY-.36)/.62,1.),1.5):.30+.10*(.36-gY));
+      float gTop=gHalf?gH*.56:gH*1.1,gFoot=gHalf?.02:.03+.07*fract(gR*31.7),gAlong=gX/gReach*gSpan;
+      float gPhase=gAlong*78.+gR*40.;
+      gPhase+=1.2*sin(gPhase*.31)+.7*sin(gM.y*1.6+gPhase*.17)+.35*sin(gM.y*4.1-gPhase*.23);
+      float gDeepness=.35+.65*fract(sin(floor(gPhase*.15915)*12.9898+gR*78.)*437.585);
+      float gFine=1.-smoothstep(.006,.030,fwidth(gM.x)*gSpan/gReach),gLace=1.-smoothstep(.002,.007,fwidth(gM.x));
+      float gPleat=mix(.34,gDeepness*(.5-.5*cos(gPhase)),gFine),gTurn=gFine*gDeepness*.5*sin(gPhase)*(gX==gM.x?1.:-1.);
+      // The hem: a band of openwork between two seams, its edge in scallops 5 cm wide.
+      float gSewn=gAlong*1.5,gArc=abs(fract(gSewn/.05)-.5)*2.,gLow=gM.y-gFoot-.014*gArc*gArc;
+      vec2 gEye=fract(vec2(gSewn,gM.y-gFoot)/.021+vec2(.5*step(.5,fract((gM.y-gFoot)/.042)),0.))-.5;
+      float gBand=step(gM.y-gFoot,.088)*gLace,gSeam=(smoothstep(.007,.002,abs(gLow-.003))+smoothstep(.006,.002,abs(gM.y-gFoot-.09)))*gLace;
+      bool gDrape=!gAll&&!gTied&&!gHalf&&fract(gQ*7.3)>.55;
+      float gSheer=mix(.42,.95,gPleat)*(1.-gBand*.55*smoothstep(.34,.22,length(gEye)));
+      // Openwork nets of the kitchens and of the parish room (hBUe91): rows of ovals between threads, 10 by 13 cm.
+      if(gAll&&gH<1.7&&fract(gQ*5.3)<.165){
+        vec2 gCell=vec2(gAlong*1.3,gM.y)/vec2(.1,.13);
+        vec2 gIn=(fract(gCell)-.5)*vec2(.1,.13);
+        float gOval=length(gIn/vec2(.024,.043)),gThread=smoothstep(.0035,.001,abs(abs(gIn.x)-.037))+smoothstep(.004,.001,abs(abs(gIn.x)-.047))+smoothstep(.005,.001,abs(abs(gIn.y)-.062));
+        gSheer=mix(gSheer,mix(gSheer*.62,.92,min(smoothstep(.38,.18,abs(gOval-1.))+gThread,1.)),gLace);
+      }
+      if(gDrape)gSheer=.99;
+      gSheer=min(max(gSheer,gSeam*.9),1.);
+      // Edge of the cloth, and the rod of a half curtain with its small gathered head.
+      float gSoft=max(fwidth(gM.x),.002),gSoftY=max(fwidth(gM.y),.002);
+      gSheer*=(1.-smoothstep(-gSoft,gSoft,gX-gReach))*(gDrape?1.:smoothstep(-gSoftY,gSoftY,gLow))*(1.-smoothstep(-gSoftY,gSoftY,gM.y-gTop));
+      // Lit from outside: the ridge of each pleat catches the sky, its flank turns away; the lintel and the jambs shade the edges.
+      float gLit=(.76+.34*gPleat+.30*gTurn)*(1.-.45*exp(-(gH-gM.y)/.16))*(1.-.28*exp(-min(gM.x,gW-gM.x)/.09));
+      if(gTied)gLit*=1.-.30*smoothstep(.05,.0,abs(gY-.36)*gH);
+      vec3 gDye=gDrape?(gQ<.5?vec3(.33,.28,.21):vec3(.25,.27,.27)):mix(vec3(.50,.495,.475),vec3(.49,.465,.41),step(.7,fract(gQ*3.7)));
+      gCloth=vec4(gDye*gLit,gSheer);
+      if(gHalf&&abs(gM.y-gTop)<.008)gCloth=vec4(.30,.22,.10,1.);
+    }`;
 const roomFragment = `
 float gSunlit=1.;
 vec2 gU=vUv,gX=dFdx(vUv),gY=dFdy(vUv);
@@ -223,23 +267,19 @@ if(abs(gDet)>1e-12&&max(gHue.r,max(gHue.g,gHue.b))-min(gHue.r,min(gHue.g,gHue.b)
   vec3 gA=(dFdx(vWorld)*gY.y-dFdy(vWorld)*gX.y)/gDet,gB=(dFdy(vWorld)*gX.x-dFdx(vWorld)*gY.x)/gDet;
   float gW=length(gA),gH=length(gB);
   vec3 gC=floor((vWorld+gA*(.5-gU.x)+gB*(.5-gU.y))*2.+.5);
-  float gR=fract(sin(dot(gC,vec3(12.9898,78.233,37.719)))*43758.5453),gQ=fract(gR*57.31);
+  float gR=fract(sin(dot(gC,vec3(12.9898,78.233,37.719)))*43758.5453),gQ,gPart=0.;
+  ${quality.groundLayers ? paneDrawGLSL : ""}
+  gQ=fract(gR*57.31);
   if(gW>.35&&gH>.35){
     // The curtain hangs 8 cm behind the pane, the room is a box behind it: both slide as the eye moves.
     vec3 gE=normalize(vWorld-cameraPosition),gP=normalize(cross(gA,gB));
     vec3 gD=vec3(dot(gE,gA)/gW,dot(gE,gB)/gH,max(abs(dot(gE,gP)),.05));
     vec2 gV=gU;gU+=clamp(gD.xy/gD.z*.08,-.3,.3)/vec2(gW,gH);
-    float gSide=abs(gU.x-.5)*2.;
-    // Drawn aside, half open or closed; a short valance in the kitchens.
-    float gOpen=gR<.38?1.1:gR<.50?.0:mix(.45,.85,gQ);
-    float gFold=.5+.25*sin(gU.x*gW*95.+sin(gU.x*gW*23.+gR*20.)*2.1)+.25*sin(gU.x*gW*41.+gR*9.);
-    float gNet=smoothstep(gOpen-.03,gOpen+.03,gSide+gFold*.03);
-    if(gR>.86)gNet=max(gNet,smoothstep(.70,.72,gU.y+.03*sin(gU.x*gW*24.)));
-    float gFine=1.-smoothstep(.004,.03,fwidth(gU.x)*gW);
+    ${curtain}
     ${roomDepth}
-    diffuseColor.rgb=mix(gRoom,vec3(.36,.355,.335)*mix(.86,.74+.26*gFold,gFine),gNet*.72)/max(vColor.rgb,vec3(.02));
+    diffuseColor.rgb=mix(gRoom,gCloth.rgb,gCloth.a)/max(vColor.rgb,vec3(.02));
     // The sun lights the curtain, not the back of the room: no shadow of the eaves drawn across a dark pane.
-    gSunlit=mix(.12,1.,gNet);
+    gSunlit=mix(.12,1.,gCloth.a);
   }
 }`;
 const mirror = (key) => ({
