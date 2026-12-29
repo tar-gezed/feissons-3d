@@ -2,18 +2,19 @@
 // outer balconies and stairs, terrace over the garage and fenced yard. Nine panoramas of October 2024 (wRDzMK, grlYUJ, 9zSi7Q,
 // sIo6om, Uo3ooU, 5YKehl, rqsbWm, S1Rk1U, NyFLvc) solved on the corners of the LiDAR roofs: within 15 cm.
 import * as T from "three";
-import { clamp, color, mix, smooth } from "../../core/utils.js";
+import { clamp, color, mix, seedRandom, smooth } from "../../core/utils.js";
 import { GATE, TERRACE, YARD_KERB } from "../../world/condamines.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, object, plank as plankOf, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
+import { plantFlower } from "../planting.js";
 import { signBoard } from "../signBoards.js";
 import { roofStack, skyward } from "../roofFittings.js";
 import { rustySheets } from "../rustySheets.js";
 import { steelSheets } from "../steelSheets.js";
-import { rubbleWall } from "../stonework.js";
+import { castSlab } from "../trough.js";
 import { corrugated } from "./logShelters.js";
 
 // Origin in the corner between the house and its wing: u towards the east along the front, v towards the road.
@@ -23,7 +24,7 @@ const slope = (dx, dz, level) => (x, z) => level + dx * (x + 118.5) + dz * (z + 
 const EAST = slope(-0.514, -0.0451, 91.435), WEST = slope(0.5072, 0.0462, 92.487), WING = slope(0.1763, 0.031, 90.005), LOW = slope(0.0978, 0.0099, 86.946);
 const onPlan = (roof) => (u, v) => roof(...plan(u, v));
 const main = (u, v) => Math.min(onPlan(EAST)(u, v), onPlan(WEST)(u, v)), wing = onPlan(WING), low = onPlan(LOW);
-const RENDER = 0xe6e2d9, RED = 0x8e4a34, SHUTTER = 0x94583c, SALMON = 0xb08264, CONCRETE = 0xb6b2a6, PLANK = 0xa68e74, METAL = 0x4d5659;
+const RENDER = 0xe8dfca, RED = 0x8e4a34, SHUTTER = 0x94583c, SALMON = 0xb08264, CONCRETE = 0xb6b2a6, PLANK = 0xa68e74, METAL = 0x4d5659;
 const DECK = 83.33, HIGH = 85.36, STEP = 2.0;
 
 /** Boards of a wall from their uneven lower ends to the roof: they are the wall there. `spans`: [end, bottom]. */
@@ -182,7 +183,7 @@ function balconies(plank) {
 function terrace(plank) {
   const { batches } = getBuildingContext(), grey = color(CONCRETE), aged = batches.aged ? "aged" : "plaster";
   const [SW, SE, NE, NW] = [plan(7.58, 0.02), [-111.78, -119.72], [-111.33, -128.42], plan(7.38, -8.75)];
-  polygonSurface([SW, SE, NE, NW], batches.plaster, color(0xaaa599), () => TERRACE);
+  polygonSurface([SW, SE, NE, NW], batches[batches.roughcast ? "roughcast" : "plaster"], color(0xbfae8e), () => TERRACE);
   const front = segment(SW, SE, -1), east = segment(SE, NE, -1), foot = (e, u) => { const [x, , z] = e.at(u, 0, 0.25); return ground(x, z); };
   for (const e of [front, east]) facadePanel(e, "plaster", 0, e.len, TERRACE - 0.17, TERRACE - 0.17, TERRACE, TERRACE, grey, 0.08);
   polygonSurface([SE, front.at(front.len, 0, 0.08), front.at(0, 0, 0.08), SW].map((p) => (p.length === 3 ? [p[0], p[2]] : p)), batches.plaster, grey, () => TERRACE);
@@ -201,17 +202,43 @@ function terrace(plank) {
   rail([-114.35, -120.02], [-111.82, -119.77], 1);
   rail([-111.82, -119.77], [-111.4, -128.38], 5);
   rail([-111.4, -128.38], [-113.4, -128.75], 1);
-  // Rubble wall towards the letter boxes, its concrete coping and the street name.
-  rubbleWall([[-111.95, -119.6], [-112.02, -117.45]], { width: 0.46, shade: 0xb9b2a2, cap: 0xa8a498, seed: 16, topAt: () => 83.8 });
-  const face = segment([-112.27, -117.2], [-111.77, -117.2], -1);
-  signBoard("rueCondamines", face, 0.25, 83.05, 0.1, { thick: 0.02 });
-  const lane = segment([-111.68, -121.2], [-111.64, -122.0], -1), box0 = foot(lane, 0.4);
-  fixtureBox(lane, "paint", 0.4, box0 + 0.95, 0.2, 0.72, 1.3, 0.3, 0xc9c5b2);
-  fixtureBox(lane, "plaster", 0.4, box0 + 0.1, 0.2, 0.5, 0.5, 0.22, CONCRETE);
-  for (const [x, z, shade] of [[-110.89, -117.94, 0xc9c4aa], [-110.61, -118.37, 0xbeb9aa]]) {
-    const y = ground(x, z);
-    beam("timber", [x, y - 0.07, z], [x, y + 1.04, z], 0.056, 0x908577);
-    box("paint", x, y + 1.03, z, 0.318, 0.222, 0.335, -0.33, shade);
+  corner();
+  // Beige meter cabinet against the wall, sunk in the weeds of the verge.
+  const lane = segment([-111.68, -121.2], [-111.64, -122.0], -1), box0 = foot(lane, 0.4) - 0.1;
+  fixtureBox(lane, "paint", 0.4, (box0 + 83.84) / 2, 0.2, 0.62, 83.84 - box0, 0.26, 0xa9a594);
+  for (const y of [83.18, 83.21]) fixtureBox(lane, "paint", 0.4, y, 0.332, 0.62, 0.008, 0.006, 0x7f7c6e);
+}
+
+/** Old stone wall between the yard and the lane, its render half gone, under a thick cement coping; street name, low pillar of the gate and letter boxes. */
+function corner() {
+  const kit = houseKit((x, z) => [x, z]), [A, B, C, D] = [[-112.28, -119.74], [-111.7, -119.74], [-111.74, -117.4], [-112.32, -117.4]], top = 83.72;
+  const old = all([99, "limed", 0xcfc6b0]), under = () => top;
+  kit.wall(B, C, 1, under, old);
+  kit.wall(D, C, -1, under, old);
+  kit.wall(A, D, -1, under, old);
+  castSlab((x, z, y) => [x, y, z], [[-112.36, -119.74], [-111.62, -119.74], [-111.66, -117.32], [-112.4, -117.32]], () => top + 0.08, top - 0.01, 0xb4ae9d);
+  signBoard("rueCondamines", segment(D, C, -1), 0.25, 83.45, 0.03, { thick: 0.02 });
+  // Stub of wall that holds the rail of the gate.
+  const y = ground(-112.4, -117.1);
+  box("plaster", -112.32, y + 0.28, -117.16, 0.42, 0.86, 0.46, 0.05, 0xc3bcab);
+  // Three boxes side by side on two posts, their flaps towards the road.
+  const row = segment([-111.42, -118.08], [-110.42, -118.36], -1), base = ground(-110.9, -118.3) + 1.02;
+  for (const u of [0.24, 0.8]) { const p = row.at(u, 0, -0.12), q = ground(p[0], p[2]); beam("timber", [p[0], q - 0.07, p[2]], [p[0], base, p[2]], 0.056, 0xa09484); }
+  fixtureBox(row, "timber", 0.52, base + 0.015, -0.17, 1.02, 0.03, 0.3, 0x8a7d6c);
+  for (const [k, shade] of [0xc6c1aa, 0xc2bda8, 0xc4c3bb].entries()) {
+    const u = 0.19 + k * 0.33, c = base + 0.18;
+    fixtureBox(row, "paint", u, c, -0.17, 0.3, 0.3, 0.34, shade);
+    fixtureBox(row, "paint", u, base + 0.34, -0.165, 0.316, 0.022, 0.37, shade);
+    fixtureBox(row, "paint", u, c + 0.065, 0.006, 0.24, 0.045, 0.012, color(shade).multiplyScalar(0.72));
+    fixtureBox(row, "paint", u + 0.05, c - 0.015, 0.004, 0.1, 0.035, 0.008, 0xe9e7dd);
+    fixtureBox(row, "paint", u - 0.1, c - 0.01, 0.006, 0.024, 0.024, 0.012, 0x4a4a46);
+  }
+  // Weeds that took the foot of the walls.
+  const random = seedRandom(1616);
+  for (let k = 0; k < 46; k++) {
+    const z = -118.6 - 5.6 * random(), x = -111.45 + 0.9 * random() ** 1.6;
+    if (z > -119 && x > -111.2) continue;
+    plantFlower(k % 7 ? "greens" : "dry", x, ground(x, z) - 0.02, z, { size: 0.24 + 0.34 * random(), yaw: random() * 6.28, seed: Math.floor(random() * 99), high: 0.1 });
   }
 }
 
