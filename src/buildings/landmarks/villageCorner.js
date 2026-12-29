@@ -12,6 +12,7 @@ import { pierceWall, wallQuad } from "../openings.js";
 import { beam, box, facadePanel, fixtureBox, plank, polygonSurface, profile, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { castSlab } from "../trough.js";
+import { hungLantern } from "../wallLantern.js";
 
 /** Corners of the walls: the loggia lies between NE, IN and NP. */
 const NW = [-97.51, 275.41], NE = [-90.6, 274.88], IN = [-90.21, 277.69], NP = [-88.75, 277.79], SE = [-88.47, 281.68], SW = [-97.38, 283.05];
@@ -24,7 +25,7 @@ const PLANES = {
 };
 const roofAt = (x, z) => Math.min(PLANES.east(x, z), PLANES.west(x, z), PLANES.north(x, z));
 const PLATE = -9.92, BALCONY = -12.72, CEILING = -9.64;
-const ROUGH = color(0xc9bda9), SMOOTH = color(0xd3cabb), REVEAL = color(0xd9d2c4), CREAM = 0xd2c9b6, SHUTTER = 0xb57a50, OAK = 0x7a5344, PALE = 0xa58a72, BEAM = 0x7d5a48, RED = 0x84463d, HOOK = 0x6b6a64;
+const ROUGH = color(0xd6c4a6).multiplyScalar(1.08), SMOOTH = color(0xe0d3ba).multiplyScalar(1.1), REVEAL = color(0xd9d2c4), CREAM = 0xd2c9b6, SHUTTER = 0xb57a50, OAK = 0x7a5344, PALE = 0xa58a72, BEAM = 0x7d5a48, RED = 0x84463d, HOOK = 0x6b6a64;
 
 const plan = (x, z) => [x, z], world = (x, z, y) => [x, y, z];
 /** Lane front: four small windows under flat arches, each with the one shutter that closes it. */
@@ -136,10 +137,7 @@ function loggia() {
 
   // Lantern under the balcony.
   const [lx, lz] = [-89.93, 275.95];
-  beam("paint", [lx, BALCONY - 0.05, lz], [lx, -12.98, lz], 0.007, 0x2c2927, true);
-  profile(lx, -13.27, lz, [[0.02, 0], [0.045, 0.02], [0.05, 0.03]], 0.4, "paint", 0x2c2927, 6);
-  profile(lx, -13.24, lz, [[0.05, 0], [0.082, 0.17]], 0.4, "glass", 0x9aa0a0, 6);
-  profile(lx, -13.07, lz, [[0.1, 0], [0.05, 0.055], [0.012, 0.075], [0.004, 0.11]], 0.4, "paint", 0x2c2927, 6);
+  hungLantern([lx, BALCONY - 0.05, lz], BALCONY - 0.05 + 12.95, { high: 0.19, sides: 6, wide: 1.1 });
   // Ladder to the loft.
   const lean = (s, t) => recess.at(1.38 + s * 0.17, mix(BALCONY, -10.36, t), mix(0.62, 0.05, t));
   for (const s of [-1, 1]) beam("timber", lean(s, 0), lean(s, 1), 0.035, 0x7d5347, false, 0.075);

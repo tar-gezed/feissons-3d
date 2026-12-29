@@ -11,7 +11,7 @@ import { weatheredBoards } from "../weatheredBoards.js";
 
 /** Underside of the boarded storey. */
 const FLOOR = 52.3;
-const GREY = color(0xb3ad9f).multiplyScalar(1.15), RED = color(0x8a4c34).multiplyScalar(1.85), OAK = color(0xbba486).multiplyScalar(1.9), RUSSET = color(0xa67a52).multiplyScalar(1.8), RUBBLE = 0xd6cdb9, OLD_DOOR = color(0x6b4c38).multiplyScalar(1.4);
+const GREY = color(0xb3ad9f).multiplyScalar(1.15), RED = color(0x8a4c34).multiplyScalar(1.85), OAK = color(0xbba486).multiplyScalar(1.9), RUSSET = color(0xa67a52).multiplyScalar(1.8), RUBBLE = 0xd2c3a6, OLD_DOOR = color(0x6b4c38).multiplyScalar(1.4);
 /** Corners of the boarded storey, and lines of the ground storey under it (hFeHvl, btpzFr, mMI_6t and o9W1sf solved together with the LiDAR eave). */
 const NORTH_WEST = [-74.1, 51.75], NORTH_EAST = [-61.1, 50.4], SOUTH_EAST = [-60.55, 55.6];
 const CORE_EAST = -63, STONE_END = [-61.1, 53.7], STONE_JOIN = [-60.9, 55.64], BAY = 53.95;
@@ -91,8 +91,8 @@ function carpentry() {
   for (const z of [52.25, 55]) beam("timber", [lane(z) - 0.1, top(z) - 0.2, z], [lane(z) + 0.52, top(z) - 0.17, z], 0.17, RUSSET);
   const eave = (z) => [mix(-60.35, -59.35, (z - 49.92) / 9.28) + 0.03, 54.52 + (z - 49.92) * 0.017, z];
   beam("paint", eave(49.95), eave(58.5), 0.07, 0x6f7676, true);
-  beam("paint", eave(58.3), [-60.5, 53.75, 58.45], 0.045, 0x6f7676, true);
-  beam("paint", [-60.5, 53.75, 58.45], [-60.5, ground(-60.4, 58.45), 58.45], 0.045, 0x6f7676, true);
+  // It empties into the gutter of house 127, half a metre lower (mMI_6t).
+  beam("paint", eave(58.3), [-59.3, 53.24, 59.05], 0.045, 0x9a9f9e, true);
 }
 
 /** The bay at the corner: platform on a stone foot, big doors on two sides, rubble pier. */
@@ -139,9 +139,9 @@ function northStorey() {
 function laneWall(edges) {
   const e = edge(STONE_END, STONE_JOIN, 1, 0), spot = (z) => Math.abs(z - e.at(0, 0)[2]) / Math.abs(e.along[1]), low = footOf(e, spot(54.55), 0.2) + 0.04;
   const white = color(0xe9e4d8), wood = color(0x5c4032).multiplyScalar(1.5);
-  /** Opening set deep in the wall between limed reveals, its leaves at the back. */
-  const recess = (f, u, y0, y1, w, leaves, shade, slats, limed) => {
-    pierceWall(f, limed ? "limed" : "stone", { from: 0, to: f.len, low: (s) => footOf(f, s) - 0.3, high: FLOOR, shade: color(limed ? 0xc9c2b2 : RUBBLE), openings: [{ u0: u - w / 2, u1: u + w / 2, y0, y1, depth: 0.32, reveal: white }] });
+  /** Opening set deep in the rubble between limed reveals, its leaves at the back. */
+  const recess = (f, u, y0, y1, w, leaves, shade, slats) => {
+    pierceWall(f, "stone", { from: 0, to: f.len, low: (s) => footOf(f, s) - 0.3, high: FLOOR, shade: color(RUBBLE), openings: [{ u0: u - w / 2, u1: u + w / 2, y0, y1, depth: 0.32, reveal: white }] });
     for (let k = 0; k < leaves; k++) {
       const wide = w / leaves, m = u - w / 2 + wide * (k + 0.5);
       fixtureBox(f, "timber", m, (y0 + y1) / 2, -0.29, wide - 0.012, y1 - y0, 0.035, shade);
@@ -154,7 +154,7 @@ function laneWall(edges) {
   const [w, y, h] = [0.95, 49.75, 1.6];
   for (const s of [-1, 1]) fixtureBox(lane, "plaster", u + s * (w / 2 + 0.09), y, 0.012, 0.18, h + 0.36, 0.05, 0xb9b4aa);
   for (const s of [-1, 1]) fixtureBox(lane, "plaster", u, y + s * (h / 2 + 0.09), 0.012, w, 0.18, 0.05, 0xb9b4aa);
-  recess(lane, u, y - h / 2, y + h / 2, w, 2, wood, true, true);
+  recess(lane, u, y - h / 2, y + h / 2, w, 2, wood, true);
   // Niche under the floor, straw spilling out of it.
   const random = seedRandom(77), hay = spot(55.1), at = (s, v, d) => e.at(hay + s, 51.88 + v, d);
   for (let k = 0; k < 12; k++) { const a = (k / 11) * Math.PI, p = at(Math.cos(a) * 0.58, Math.sin(a) * 0.32 + 0.04, 0.02); beam("stone", p, at(Math.cos(a) * 0.58, Math.sin(a) * 0.32 + 0.04, 0.05), 0.12, 0xb3a893); }

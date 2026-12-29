@@ -4,10 +4,11 @@ import { color, noise, smooth } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { all, houseKit } from "../houseKit.js";
-import { beam, box, chimneyHead, fixtureBox, panelDoor, paneWindow, plank } from "../primitives.js";
+import { beam, box, chimneyHead, fixtureBox, paneWindow, plank, setWindow } from "../primitives.js";
 import { skyward } from "../roofFittings.js";
 import { rustySheets } from "../rustySheets.js";
 import { signBoard } from "../signBoards.js";
+import { NET_PANE } from "../../world/paneViews.js";
 
 const [WEST, EAST, BACK] = [0.6, 11.2, -5.15], RIDGE = 7.55, TOP = 64.73, OAK = 0x7d5238, WOOD = 0x7b5a45;
 const plan = (u, v) => [77.35 + 0.9905 * u - 0.1375 * v, -0.6 + 0.1375 * u + 0.9905 * v];
@@ -59,17 +60,43 @@ function covering() {
   }
 }
 
+/** One leaf, two rows alike: boards in the middle, a small and a long panel on each side, rails bleached by the weather (hBUe91). */
+function oldDoor(e, u, sill, w, h) {
+  const front = 0.06, RED = 0x8a4a30, DARK = 0x55352a, BLEACHED = 0x9a8270, half = (h - 0.36) / 2;
+  setWindow(e, u, sill + h / 2, w, h, 0, front, [() => {
+    const put = (x, y, wide, tall, d, shade) => fixtureBox(e, "timber", u + x, sill + y, d, wide, tall, 0.035, shade);
+    put(0, h / 2, w, h, front - 0.06, DARK);
+    for (const s of [-1, 1]) put(s * (w / 2 - 0.045), h / 2, 0.09, h, front - 0.012, DARK);
+    for (const [y, tall] of [[0.05, 0.1], [h / 2 - 0.045, 0.085], [h / 2 + 0.045, 0.085], [h - 0.045, 0.09]]) put(0, y, w - 0.18, tall, front - 0.018, BLEACHED);
+    for (const foot of [0.1, h / 2 + 0.09]) {
+      const y = foot + half / 2;
+      for (const s of [-1, 1]) {
+        put(s * 0.165, y, 0.07, half, front - 0.02, DARK);
+        put(s * 0.065, y, 0.125, half, front - 0.034, RED);
+        put(s * 0.265, foot + half * 0.55, 0.13, 0.085, front - 0.022, BLEACHED);
+        put(s * 0.265, foot + half * 0.23, 0.13, half * 0.46, front - 0.038, RED);
+        put(s * 0.265, foot + half * 0.82, 0.13, half * 0.36, front - 0.038, RED);
+      }
+    }
+    // Lining of the opening, from the leaf out to the frame on the wall.
+    for (const s of [-1, 1]) fixtureBox(e, "timber", u + s * (w / 2 - 0.011), sill + h / 2, front + 0.03, 0.022, h, 0.14, DARK);
+    fixtureBox(e, "timber", u, sill + h - 0.011, front + 0.03, w - 0.044, 0.022, 0.14, DARK);
+    fixtureBox(e, "iron", u + w / 2 - 0.05, sill + 0.98, front + 0.009, 0.035, 0.24, 0.008, 0xa9aaa6);
+    fixtureBox(e, "iron", u + w / 2 - 0.1, sill + 1.03, front + 0.04, 0.12, 0.018, 0.018, 0x3f3d3a);
+  }, null]);
+}
+
 function front(e, s) {
   for (const [u, y, w, h, columns] of [[1.51, 61.9, 0.4, 0.5, 1], [3.92, 62.03, 1.12, 1.04, 2], [7.94, 62.02, 1.2, 1.04, 2]]) {
-    paneWindow(e, s(u), y, w, h, { columns, frame: OAK, pane: 0xa5a59e, sill: 0xd4d1c8 });
+    paneWindow(e, s(u), y, w, h, { columns, frame: OAK, pane: columns > 1 ? NET_PANE : 0xa5a59e, sill: 0xd4d1c8 });
     if (columns > 1) fixtureBox(e, "timber", s(u), y + h * 0.14, 0.035, w - 0.06, 0.045, 0.05, OAK);
   }
-  // Panelled door over its stone step, the name of the room burnt in a slab of wood above it.
+  // Full wooden door over its whitewashed step, the name of the room burnt in a slab of wood above it.
   const sill = 60.6, high = 1.86, low = ground(...plan(5.4, 0.4)) - 0.12;
-  panelDoor(e, s(5.49), sill, 0.84, high, 0x7f5138);
+  oldDoor(e, s(5.49), sill, 0.84, high);
   for (const t of [-1, 1]) fixtureBox(e, "timber", s(5.49) + t * 0.46, sill + high / 2, 0.02, 0.07, high + 0.06, 0.06, 0x6b4735);
   fixtureBox(e, "timber", s(5.49), sill + high + 0.03, 0.02, 0.99, 0.07, 0.06, 0x6b4735);
-  box("stone", ...e.at(s(5.4), (sill - 0.02 + low) / 2, 0.24), 1.55, sill - 0.02 - low, 0.48, e.yaw, 0xb5b1a7);
+  box("stone", ...e.at(s(5.4), (sill - 0.02 + low) / 2, 0.24), 1.55, sill - 0.02 - low, 0.48, e.yaw, 0xd9d5ca);
   signBoard("salleParoissiale", e, s(5.49), 62.79, 0.03, { thick: 0.045 });
   signBoard("rueAncienFour", e, s(10.6), 62.93, 0.014, { thick: 0.012 });
   // Notice case under its little gable roof.
