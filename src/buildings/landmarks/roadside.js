@@ -5,7 +5,7 @@ import { addCouventKerb } from "./couventKerb.js";
 import { addSouthRoad } from "./southRoad.js";
 import { addChurchYard } from "./churchYard.js";
 import { addStreetIron } from "./streetIron.js";
-import { BAY_WALL, CAR_PARK_WALL } from "../../world/carPark.js";
+import { BAY_WALL } from "../../world/carPark.js";
 import { BANK_WALL, LANE_EDGE } from "../../world/chaletDrive.js";
 import { YARD_WALL } from "../../world/hayBarn.js";
 import { LANE_WALL } from "../../world/lowerLane.js";
@@ -182,13 +182,10 @@ export function addRoadsideWalls(ctx = null) {
     {material:"stone",body:0xa9a8a2,cap:0x9a978f,thickness:.34,line:REED_WALL},
     {material:"stone",body:0x959590,cap:0x85827b,thickness:.34,line:RAIL_WALL},
     {material:"stone",body:0xa3a29c,cap:0x94918a,thickness:.3,line:BED_WALL},
-    // Terrace of 7, landing of the stair, low wall of the car park (8E_SH6, cBqVvC, Oct. 2024).
+    // Terrace of 7, landing of the stair (8E_SH6, cBqVvC, Oct. 2024); the rubble beyond them is in carPark.js.
     {material:"plaster",body:0xefece2,cap:0xcfcabd,thickness:.3,line:[[-55.65,40.35,53.05],[-51.25,38.2,53.0]]},
-    {material:"aged",body:0xc6c5be,cap:0xb8b7af,thickness:.3,line:[[-51.25,38.2,52.7],[-49.8,37.3,52.65],[-48.4,36.45,52.6]]},
-    {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.38,line:CAR_PARK_WALL},
+    {material:"aged",body:0xe0dac8,cap:0xcdc8ba,thickness:.3,line:[[-51.25,38.2,52.7],[-49.8,37.3,52.65],[-48.4,36.45,52.6]]},
     {material:"aged",body:0xc9c5b9,cap:0xd6d3c8,thickness:.32,line:BAY_WALL},
-    {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-48.85,35.35,52.7],[-43.45,33.85,51.95]]},
-    {material:"stone",body:0xe6e1d6,cap:0xcfcabd,thickness:.36,line:[[-43.6,34.95,51.95],[-43.45,33.85,51.95]]},
     {material:"stone",body:0xbdbbb4,cap:0xb3b1aa,thickness:.36,fence:true,firewood:[0,1,2],line:LANE_WALL},
     // Both sides of the lane of farm 160: old concrete, black below the top (JEnTYS, 32Yj2K, Oct. 2024).
     {material:"aged",body:0x747b70,cap:0x6b7064,thickness:.3,line:BANK_WALL},

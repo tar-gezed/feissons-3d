@@ -1,10 +1,10 @@
 import * as T from "three";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
-import { color, mix, seedRandom } from "../core/utils.js";
+import { color, mix, noise, seedRandom } from "../core/utils.js";
 import { ground } from "../world/grids.js";
 import { getBuildingContext } from "./context.js";
-import { facadePanel, object } from "./primitives.js";
+import { facadePanel, object, segment, topTri } from "./primitives.js";
 
 const BLOCKS = 9;
 const blocks = [];
@@ -122,25 +122,36 @@ export function curvedEdge(points, side) {
  * Retaining wall of boulders set one against the other, as the photos show: big ones first, smaller ones in what
  * they leave, each cut to the room it has, over a dark bed of earth. `low` and `top` give the levels at u; the face
  * leans back by `batter` metres per metre; the stones go `thick` metres into the bank; under `least` metres of mean
- * radius a gap stays a gap.
+ * radius a gap stays a gap. `rows`: blocks set by a digger in that many courses, the lowest one half buried, each block
+ * across the joint of the two under it.
  */
-export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, thick = 0.55, least = 0.1 }) {
+export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, thick = 0.55, least = 0.1, rows = 0 }) {
   const { batches } = getBuildingContext();
   const random = seedRandom(seed);
   const WIDE = 1.35; // stones lie flat
   const stones = [], span = 4.8 * largest, bins = Array.from({ length: Math.ceil(e.len / span) + 1 }, () => []);
   /** Stones of the same stretch of the wall and of the two beside it: a long wall costs no more per metre than a short one. */
   const near = (u) => { const k = Math.floor(u / span); return [bins[k - 1], bins[k], bins[k + 1]]; };
-  for (const [size, share] of [[1, 7], [0.68, 16], [0.42, 24], [0.24, 40]]) {
+  const set = (u, v, radius) => {
+    const stone = { u, v, r: radius };
+    stones.push(stone);
+    bins[Math.floor(u / span)].push(stone);
+  };
+  for (let row = 0; row < rows; row++) for (let u = -largest * random(), k = 0; u < e.len; k++) {
+    const wide = largest * 2 * WIDE * mix(0.62, 1.12, random()), middle = u + wide / 2, tall = (top(Math.min(e.len, Math.max(0, middle))) - low(Math.min(e.len, Math.max(0, middle)))) / rows;
+    // Where the bank runs out there is room for fewer courses.
+    if (middle > 0 && middle < e.len && tall * (row + 0.5) > largest * 0.5 * row) set(middle, low(middle) + tall * (row + 0.5 + 0.12 * (random() - 0.5)), wide / 2 / WIDE);
+    u += wide;
+  }
+  for (const [size, share] of rows ? [[0.42, 24], [0.24, 40]] : [[1, 7], [0.68, 16], [0.42, 24], [0.24, 40]]) {
     const r = size * largest;
     for (let k = 0; k < Math.ceil((e.len / r) * share); k++) {
       const u = random() * e.len;
       const v = mix(low(u), top(u), random());
       const radius = r * mix(0.8, 1.2, random());
+      if (rows && v > top(u) - 0.8 * largest) continue; // the crest is made of big blocks only
       if (near(u).some((bin) => bin?.some((s) => Math.hypot((s.u - u) / WIDE, s.v - v) <= (s.r + radius) * 0.86))) continue;
-      const stone = { u, v, r: radius };
-      stones.push(stone);
-      bins[Math.floor(u / span)].push(stone);
+      set(u, v, radius);
     }
   }
   const from = e.at(0, 0);
@@ -158,7 +169,7 @@ export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, 
   }
   for (const s of stones) {
     const slope = (top(Math.min(e.len, s.u + 0.2)) - top(Math.max(0, s.u - 0.2))) / 0.4;
-    const crest = top(s.u) - slope * s.u + (random() - 0.35) * 0.2;
+    const crest = top(s.u) - slope * s.u + (random() - (rows ? 0.6 : 0.35)) * 0.2;
     const reach = 2.4 * largest;
     let cell = [[Math.max(0, s.u - reach), low(s.u)], [Math.min(e.len, s.u + reach), low(s.u)], [Math.min(e.len, s.u + reach), s.v + reach], [Math.max(0, s.u - reach), s.v + reach]];
     cell = clipCell(cell, -slope, 1, crest);
@@ -176,11 +187,11 @@ export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, 
     const mean = cell.reduce((sum, p) => sum + Math.hypot(p[0] - cu, p[1] - cv), 0) / cell.length;
     if (mean < least) continue;
     // Corners knocked off, joints open by a few centimetres.
-    const shrink = 1 - mix(0.015, 0.05, random()) / mean;
+    const shrink = 1 - (rows ? mix(0.008, 0.025, random()) : mix(0.015, 0.05, random())) / mean;
     const ring = cell.flatMap((p, i) => {
       const before = cell[(i + cell.length - 1) % cell.length];
       const after = cell[(i + 1) % cell.length];
-      const cut = mix(0.1, 0.26, random());
+      const cut = rows ? mix(0.05, 0.17, random()) : mix(0.1, 0.26, random());
       return [before, after].map((q) => [mix(p[0], q[0], cut) - cu, mix(p[1], q[1], cut) - cv].map((x) => x * shrink));
     });
     const bulge = 0.05 + mean * mix(0.18, 0.34, random());
@@ -192,7 +203,7 @@ export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, 
       ring.map((p) => point([p[0] * 0.92, p[1] * 0.92], -thick)),
       ring.map((p) => point(p, -0.04)),
       ring.map((p) => {
-        const k = mix(0.76, 0.88, random());
+        const k = rows ? mix(0.84, 0.94, random()) : mix(0.76, 0.88, random());
         return point([p[0] * k, p[1] * k], bulge * mix(0.9, 1, random()) + p[0] * tilt[0] + p[1] * tilt[1]);
       }),
     ];
@@ -223,36 +234,43 @@ export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, 
 }
 
 /**
- * Rock that shows through a bank: a sheet of oblique beds between the lines `foot` and `head` ([x, z] each, as many points),
- * broken in patches, whose edges go under the soil. `proud`: how far the ledges stand out.
+ * Schist laid bare where a road was cut into the bank: one broken surface, whose facets lie along oblique beds and stand
+ * out by their own depth. `low` and `top` give the levels at u; the face starts `out` metres before the line and leans
+ * back by `batter` metres per metre; it dives under the soil at its ragged crest, at its ends and in the hollows.
  */
-export function outcrop(foot, head, { shade = 0xb5b0a4, proud = 0.26, cell = 0.12, seed = 1 } = {}) {
-  const { batches } = getBuildingContext(), hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453; return s - Math.floor(s); };
-  const soft = (a, b) => {
-    const i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
-    return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v);
+export function schistFace(e, low, top, { shade = 0xa8a294, seed = 1, dip = 0.5, batter = 0.34, out = 0.1, proud = 0.2, cell = 0.075 } = {}) {
+  const { batches } = getBuildingContext(), hash = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + (k + seed) * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const cos = Math.cos(dip), sin = Math.sin(dip);
+  /** Facet that holds (u, v): the nearest of scattered hearts, the beds being `long` times longer than thick. */
+  const facet = (u, v, size, long, k) => {
+    const x = (u * cos + v * sin) / (size * long), y = (v * cos - u * sin) / size;
+    let best = null, near = Infinity;
+    for (let i = Math.floor(x) - 1; i <= Math.floor(x) + 1; i++) for (let j = Math.floor(y) - 1; j <= Math.floor(y) + 1; j++) {
+      const dx = x - i - 0.15 - 0.7 * hash(i, j, k), dy = y - j - 0.15 - 0.7 * hash(i, j, k + 1), d = dx * dx + dy * dy;
+      if (d < near) [near, best] = [d, [i, j, dx, dy]];
+    }
+    const [i, j, dx, dy] = best;
+    return { depth: hash(i, j, k + 2) - 0.5 + (hash(i, j, k + 3) - 0.5) * dx * 0.9 + (hash(i, j, k + 4) - 0.75) * dy * 0.9, tone: hash(i, j, k + 5) };
   };
-  const long = foot.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - foot[i][0], p[1] - foot[i][1]), 0), wide = Math.hypot(head[0][0] - foot[0][0], head[0][1] - foot[0][1]);
-  const n = Math.round(long / cell), m = Math.max(4, Math.round((wide * 1.25) / cell)), on = (line, t) => {
-    const k = Math.min(line.length - 2, Math.floor(t * (line.length - 1))), f = t * (line.length - 1) - k;
-    return [mix(line[k][0], line[k + 1][0], f), mix(line[k][1], line[k + 1][1], f)];
-  };
-  const grid = [];
+  const soft = (u, v, k) => { const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g); return mix(mix(hash(i, j, k), hash(i + 1, j, k), a), mix(hash(i, j + 1, k), hash(i + 1, j + 1, k), a), b); };
+  const high = Math.max(...Array.from({ length: 17 }, (_, i) => top((e.len * i) / 16) - low((e.len * i) / 16)));
+  const n = Math.round(e.len / cell), m = Math.round(high / cell), grid = [];
   for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
-    const a = on(foot, i / n), b = on(head, i / n), t = (j + 0.55 * (hash(i, j + 90) - 0.5)) / m, x = mix(a[0], b[0], t), z = mix(a[1], b[1], t);
-    const s = (i / n) * long, h = t * wide, edge = Math.min(s, long - s, h * 1.2, (wide - h) * 1.2), beds = (s * 0.75 + h * 1.3) / 0.34 + 1.5 * soft(s * 0.9, h * 0.9), ledge = beds - Math.floor(beds);
-    const shown = soft(s * 0.95 + 3, h * 1.3) * 0.5 + soft(s * 2.8, h * 3.1) * 0.5;
-    grid.push([x, ground(x, z) + Math.min(0.04 + proud * (1 - ledge) * (0.45 + 0.75 * hash(Math.floor(beds), 5)) + 0.11 * hash(i, j), (shown - 0.47) * 2.2, edge * 0.7 - 0.1), z]);
+    const at = (e.len * i) / n, foot = low(at), tall = top(at) - foot, u = Math.min(e.len, Math.max(0, at + cell * 0.5 * (hash(i, j, 20) - 0.5) * (i % n ? 1 : 0))), h = (tall * (j + 0.5 * (hash(i, j, 21) - 0.5))) / m;
+    const big = facet(u, h, 0.24, 2.4, 30), small = facet(u, h, 0.1, 1.9, 40), shown = soft(u * 1.1, h * 1.7, 50) * 0.6 + soft(u * 3.1, h * 3.7, 51) * 0.4;
+    const crest = tall * (0.72 + 0.28 * soft(u * 1.6, 0, 52)) - h, cover = Math.min((shown - 0.3) * 1.6, crest * 1.1, Math.min(u, e.len - u) * 0.5 - 0.05);
+    const depth = Math.min(0.08 + proud * big.depth + proud * 0.42 * small.depth, cover);
+    grid.push({ at: e.at(u, foot + h, out + depth - h * batter), buried: cover < -0.12, tone: 0.65 * big.tone + 0.35 * small.tone, hue: big.tone });
   }
-  const under = (p) => p[1] < ground(p[0], p[2]) - 0.03, tones = [COOL, NEUTRAL, OCHRE];
+  const a = e.at(0, 0), ahead = e.at(0.1, 0), seen = e.at(0, 0, 0.1), flip = (ahead[2] - a[2]) * (seen[0] - a[0]) - (ahead[0] - a[0]) * (seen[2] - a[2]) > 0;
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-    const [a, b, c, d] = [grid[i * (m + 1) + j], grid[(i + 1) * (m + 1) + j], grid[(i + 1) * (m + 1) + j + 1], grid[i * (m + 1) + j + 1]], patch = soft(i * 0.21, j * 0.33);
-    [[a, b, c], [a, c, d]].forEach(([p, q, r], k) => {
-      if (under(p) && under(q) && under(r)) return;
-      if ((q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]) < 0) [q, r] = [r, q];
-      const tint = color(shade).multiplyScalar(mix(0.78, 1.12, hash(i * 2 + k, j + 40))).multiply(tones[patch < 0.42 ? 0 : patch < 0.72 ? 1 : 2]);
-      batches.rock.tri(p, q, r, tint, [p, q, r].map((v) => [v[0] * 0.8, (v[2] + v[1]) * 0.8]));
-    });
+    const [p, q, r, s] = [grid[i * (m + 1) + j], grid[(i + 1) * (m + 1) + j], grid[(i + 1) * (m + 1) + j + 1], grid[i * (m + 1) + j + 1]];
+    for (const three of (i + j) % 2 ? [[p, q, r], [p, r, s]] : [[p, q, s], [q, r, s]]) {
+      if (three.every((v) => v.buried)) continue;
+      const tint = color(shade).multiplyScalar(mix(0.66, 1.16, three[0].tone)).multiply(three[0].hue < 0.45 ? COOL : three[0].hue > 0.8 ? OCHRE : NEUTRAL);
+      const corners = (flip ? [...three].reverse() : three).map((v) => v.at);
+      batches.rock.tri(...corners, tint, corners.map((v) => [(v[0] + v[2]) * 0.7, v[1] * 0.9 + (v[2] - v[0]) * 0.2]));
+    }
   }
 }
 
@@ -479,8 +497,9 @@ export function stoneSlabs([a, b, c, d], shade, { gauge = 0.16, thick = 0.035, s
 /**
  * Facing of squared rubble, as masons lay it: stones of every size fitted together in a skin without overlap, a little proud of their mortar. The face is
  * `length` long, from `low(s)` to `high`; `place(s, y, out)` gives the point at the distance s along it, `out` in front of the mortar. `module`: smallest stone.
+ * `holes`: openings { s0, s1, y0, y1 }, set here to the nearest joints; `crest(s)`: top of a face that does not end level.
  */
-export function squaredRubble({ length, low, high, place, tones, mortar, module = [0.14, 0.11], joint = 0.02, proud = 0.022, material = "rock", seed = 1 }) {
+export function squaredRubble({ length, low, high, place, tones, mortar, module = [0.14, 0.11], joint = 0.02, proud = 0.022, material = "rock", seed = 1, holes = [], crest = null }) {
   const { batches } = getBuildingContext(), batch = batches[material] ?? batches.plaster, random = seedRandom(7300 + seed * 31), grout = color(mortar);
   const columns = Math.max(1, Math.round(length / module[0])), wide = length / columns, depths = Array.from({ length: columns + 1 }, (_, k) => low(k * wide)), rows = Math.ceil((high - Math.min(...depths)) / module[1]);
   // Nodes shared by the stones round them: the skin has no gap, the joints wander.
@@ -489,6 +508,17 @@ export function squaredRubble({ length, low, high, place, tones, mortar, module 
     return [(c + (c && c < columns ? dx : 0)) * wide, high - (r + (r ? dy : 0)) * module[1]];
   }), node = (c, r) => nodes[r * (columns + 1) + c], taken = new Uint8Array(columns * rows), free = (c, r) => c < columns && r < rows && !taken[r * columns + c];
   const buried = (c, r) => high - r * module[1] < Math.min(depths[c], depths[c + 1]);
+  for (const hole of holes) {
+    const c0 = Math.round(hole.s0 / wide), c1 = Math.max(c0 + 1, Math.round(hole.s1 / wide)), r0 = Math.max(0, Math.round((high - hole.y1) / module[1])), r1 = Math.min(rows, Math.max(r0 + 1, Math.round((high - hole.y0) / module[1])));
+    Object.assign(hole, { s0: c0 * wide, s1: c1 * wide, y1: high - r0 * module[1], y0: high - r1 * module[1] });
+    for (let r = r0; r <= r1; r++) for (const c of [c0, c1]) node(c, r)[0] = c * wide;
+    for (let c = c0; c <= c1; c++) for (const r of [r0, r1]) node(c, r)[1] = high - r * module[1];
+    for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) taken[r * columns + c] = 1;
+  }
+  if (crest) {
+    for (const p of nodes) p[1] = Math.min(p[1], crest(p[0]));
+    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) if (Math.max(crest(c * wide), crest((c + 1) * wide)) < high - (r + 0.8) * module[1]) taken[r * columns + c] = 1;
+  }
   for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
     if (!free(c, r) || buried(c, r)) continue;
     const pick = random(), most = pick < 0.12 ? [5, 4] : pick < 0.5 ? [4, 2] : pick < 0.8 ? [3, 1] : [2, 2], want = [1 + Math.ceil(random() * (most[0] - 1)), 1 + Math.floor(random() * most[1])];
@@ -538,6 +568,39 @@ function worn(ring, random) {
     const from = [mix(p[0], a[0], cut), mix(p[1], a[1], cut)], to = [mix(p[0], b[0], cut), mix(p[1], b[1], cut)], tip = [(from[0] + to[0]) / 4 + p[0] / 2, (from[1] + to[1]) / 4 + p[1] / 2];
     return [from, tip, to];
   });
+}
+
+const LIMESTONE = [0xe6e0d2, 0xd9d2c2, 0xece6da, 0xcbc4b5, 0xe0d8c6];
+
+/**
+ * Retaining wall of rubble in wide joints of lime along `line` ([x, z, top], its face on the right hand of the way), the stones turning round its angles. Its crest is
+ * bedded in the same lime, uneven by `worn` metres; the earth behind is brought up to it by `wallBanks` (world/wallBanks.js).
+ */
+export function limeWall(line, { seed = 1, thick = 0.36, tones = LIMESTONE, mortar = 0xcfc8b8, size = [0.36, 0.25], worn: loss = 0.012 } = {}) {
+  const { batches } = getBuildingContext(), legs = line.slice(1).map((b, i) => ({ a: line[i], b, len: Math.hypot(b[0] - line[i][0], b[1] - line[i][1]) }));
+  let from = 0;
+  for (const leg of legs) { leg.from = from; from += leg.len; leg.d = [(leg.b[0] - leg.a[0]) / leg.len, (leg.b[1] - leg.a[1]) / leg.len]; }
+  const legAt = (s) => legs.find((leg) => s <= leg.from + leg.len + 1e-6) ?? legs.at(-1);
+  const point = (s, out) => { const g = legAt(s), t = s - g.from; return [g.a[0] + g.d[0] * t - g.d[1] * out, g.a[1] + g.d[1] * t + g.d[0] * out]; };
+  const top = (s) => { const g = legAt(s); return mix(g.a[2], g.b[2], (s - g.from) / g.len) + loss * (Math.sin(s * 3.1 + seed) + 0.6 * Math.sin(s * 7.3 + 2 * seed)); };
+  mortaredRubble({ length: from, low: (s) => ground(...point(s, 0.25)) - 0.12, high: top, place: (s, y, out) => { const [x, z] = point(s, out); return [x, y, z]; }, tones, mortar, corners: legs.slice(1).map((g) => g.from), size, joint: 0.042, proud: 0.03, seed });
+  for (let s = 0; s < from - 0.02; s += 0.3) {
+    const q = Math.min(from, s + 0.3), corners = [[s, 0.012], [q, 0.012], [q, -thick], [s, -thick]].map(([t, out]) => { const [x, z] = point(t, out); return [x, top(t) + (out < 0 ? 0.015 : 0), z]; });
+    const tone = color(mortar).multiplyScalar(0.84 + 0.1 * noise(s * 3.3)), uv = [[s, 0], [q, 0], [q, thick], [s, thick]];
+    topTri(batches.aged, corners[0], corners[1], corners[2], tone, [uv[0], uv[1], uv[2]]);
+    topTri(batches.aged, corners[0], corners[2], corners[3], tone, [uv[0], uv[2], uv[3]]);
+  }
+  for (const [s, side] of [[0, 1], [from, -1]]) {
+    const p = point(s, 0), low = ground(...p) - 0.3;
+    facadePanel(segment(p, point(s, -thick), side), "aged", 0, thick, low, low, top(s), top(s), color(mortar));
+  }
+}
+
+/** Rubble behind a hole of `fallenRender` in the edge `e`: its stones pass under the coat all round, their faces a little behind it. */
+export function bareStones(e, hole, { tones, mortar, size = [0.26, 0.15], seed = 1 }) {
+  const along = (line, s) => { const u = hole.u0 + s, i = Math.max(1, line.findIndex(([v]) => v >= u - 1e-6)), [a, b] = [line[i - 1], line[i]]; return mix(a[1], b[1], Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0] || 1)))); };
+  const flip = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0 ? -1 : 1, length = hole.u1 - hole.u0, at = (s) => (flip > 0 ? s : length - s);
+  mortaredRubble({ length, low: (s) => along(hole.base, at(s)) - 0.05, high: (s) => along(hole.arch, at(s)) + 0.05, place: (s, y, out) => e.at(hole.u0 + at(s), y, out - hole.depth - 0.012), tones, mortar, size, joint: 0.03, proud: 0.011, seed });
 }
 
 /**

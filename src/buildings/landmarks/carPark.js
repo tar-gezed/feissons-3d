@@ -1,7 +1,9 @@
 import { color, mix, noise } from "../../core/utils.js";
-import { STAIR } from "../../world/carPark.js";
+import { CAR_PARK_WALL, STAIR } from "../../world/carPark.js";
 import { getBuildingContext } from "../context.js";
-import { beam, bottomTri, facadePanel, fixtureBox, groundPolygon, segment, topTri } from "../primitives.js";
+import { pinned } from "../signBoards.js";
+import { limeWall } from "../stonework.js";
+import { beam, facadePanel, fixtureBox, groundPolygon, plank, segment, topTri } from "../primitives.js";
 
 const GREEN = 0x5d7568;
 
@@ -15,6 +17,18 @@ function barRail(a, b, height = 0.98) {
     const post = i % 11 === 0 || i === bars;
     beam("iron", at(i / bars, post ? -0.05 : 0.12), at(i / bars, height), post ? 0.04 : 0.016, GREEN, true);
   }
+}
+
+/** Line of white paint on the asphalt, worn unevenly by the wheels, `wide` metres; `bar`: with the cross-stroke that closes a bay on the lane. */
+function painted(a, b, wide = 0.1, bar = 0) {
+  const { batches } = getBuildingContext(), l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], parts = Math.ceil(l / 0.35), at = (t, w) => [mix(a[0], b[0], t) + n[0] * w, mix(a[1], b[1], t) + n[1] * w];
+  const half = Array.from({ length: parts + 1 }, (_, k) => [0, 1].map((side) => (wide / 2) * (0.86 + 0.2 * noise(a[0] * 3 + k * 1.7 + side * 9.1))));
+  for (let k = 0; k < parts; k++) {
+    const [p, q] = [k / parts, (k + 1) / parts];
+    groundPolygon([at(p, half[k][0]), at(q, half[k + 1][0]), at(q, -half[k + 1][1]), at(p, -half[k][1])], batches.paint, color(0xb0aea6).multiplyScalar(0.8 + 0.26 * noise(b[0] * 5 + k * 2.9)), 0.008);
+  }
+  // The stroke starts at the side of the line: the two never lie on each other.
+  if (bar) for (const s of [-1, 1]) painted(at(1, s * half[parts][0]), at(1, s * bar), wide);
 }
 
 /** Car park below 129: stone stair and its green guard, notice board, white lines. */
@@ -47,27 +61,22 @@ export function addCarPark(ctx = null) {
   const board = segment([-47.45, 36.85], [-46.35, 36.5], -1), yard = ground(-46.9, 36.9), red = 0xa9563c;
   for (const u of [0.06, board.len - 0.06]) fixtureBox(board, "timber", u, yard + 1.02, 0.02, 0.09, 2.14, 0.09, red);
   fixtureBox(board, "timber", board.len / 2, yard + 1.42, 0.02, board.len - 0.1, 1.12, 0.05, red);
-  for (const [u, y, w, h, tone] of [[0.32, 1.75, 0.2, 0.28, 0xf2f1ea], [0.62, 1.78, 0.2, 0.26, 0xe9ecef], [0.3, 1.2, 0.21, 0.3, 0xf4f3ee], [0.86, 1.2, 0.2, 0.28, 0xf0eee4], [0.88, 1.68, 0.15, 0.2, 0xdfe6ec]]) {
-    fixtureBox(board, "plaster", u, yard + y, 0.048, w, h, 0.008, tone);
-  }
+  for (const [k, [u, y, wide]] of [[0.32, 1.75, 0.21], [0.62, 1.78, 0.2], [0.3, 1.2, 0.21], [0.86, 1.2, 0.21], [0.88, 1.7, 0.16]].entries()) pinned(k, board, u, yard + y, 0.046, wide);
   for (const side of [-1, 1]) {
-    const end = board.len / 2 + side * 0.76;
-    const slope = (lift) => [[board.len / 2, 2.46, -0.2], [end, 2.08, -0.2], [end, 2.08, 0.26], [board.len / 2, 2.46, 0.26]].map(([u, y, d]) => board.at(u, yard + y + lift, d));
-    for (const [emit, lift] of [[topTri, 0.02], [bottomTri, -0.02]]) {
-      const [p, q, r, s] = slope(lift);
-      emit(batches.timber, p, q, r, color(red));
-      emit(batches.timber, p, r, s, color(red));
-    }
-    beam("timber", board.at(board.len / 2, yard + 2.45, 0.27), board.at(end, yard + 2.07, 0.27), 0.05, red);
+    const m = board.len / 2, end = m + side * 0.76;
+    for (const [k, d] of [-0.09, 0.14].entries()) plank("timber", board.at(m - side * 0.012, yard + 2.47, d), board.at(end, yard + 2.09, d), 0.225, 0.028, color(red).multiplyScalar(k ? 1 : 0.88));
+    beam("timber", board.at(m, yard + 2.42, 0.235), board.at(end - side * 0.06, yard + 2.07, 0.235), 0.022, red, false, 0.06);
   }
 
-  // Bays of the car park, read on the orthophoto.
-  for (const [ax, az, bx, bz] of [
-    [-47.8, 36.95, -45.95, 40.5], [-44.1, 36.25, -43.5, 39.6], [-43.2, 35.7, -42.55, 39.75], [-40.85, 35.2, -40.1, 39.5], [-38.4, 34.8, -37.6, 39.1],
-    [-36.0, 34.4, -35.1, 38.75], [-33.5, 34.0, -32.7, 38.4], [-30.75, 34.4, -30.2, 38], [-45.9, 40.45, -39.6, 39.55], [-52.55, 39.75, -51.5, 41.6],
-  ]) {
-    const l = Math.hypot(bx - ax, bz - az), n = [(-(bz - az) / l) * 0.05, ((bx - ax) / l) * 0.05];
-    groundPolygon([[ax + n[0], az + n[1]], [bx + n[0], bz + n[1]], [bx - n[0], bz - n[1]], [ax - n[0], az - n[1]]], batches.paint, color(0xb9b8b1), 0.012);
-  }
+  limeWall([[-48.85, 35.35, 52.7], [-43.45, 33.85, 51.95], [-43.6, 34.95, 51.9], ...CAR_PARK_WALL.slice(1)], { seed: 61 });
+
+  // Bays traced on the orthophoto of 5 cm: each line ends in a stroke along the lane; the way of the stair is hatched.
+  painted([-52.58, 39.75], [-51.58, 41.62], 0.1, 0.42);
+  for (const [a, b] of [[[-47.88, 36.95], [-45.93, 40.42]], [[-46.62, 36.5], [-45.82, 40.33]]]) painted(a, b);
+  painted([-45.88, 40.5], [-45.1, 40.36]);
+  for (const [a, b] of [[[-44.25, 35.55], [-43.42, 40.07]], [[-43.3, 35.4], [-42.47, 39.9]]]) painted(a, b);
+  painted([-43.6, 40.15], [-42.05, 39.88]);
+  for (let k = 0; k < 5; k++) painted([-44.0 + 0.15 * k, 36.35 + 0.8 * k], [-43.2 + 0.15 * k, 35.95 + 0.8 * k], 0.08);
+  for (const [a, b] of [[[-40.92, 34.95], [-40.03, 39.58]], [[-38.47, 34.5], [-37.63, 39.17]], [[-36, 34.1], [-35.17, 38.78]], [[-33.5, 33.75], [-32.67, 38.38]], [[-30.95, 33.45], [-30.17, 38]]]) painted(a, b, 0.1, 0.48);
   barRail([-51.1, 52.72, 38.0], [-48.45, 52.62, 36.35]);
 }

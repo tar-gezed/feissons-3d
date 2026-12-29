@@ -3,11 +3,13 @@
 // eUdkw1, OqPqJJ, DcE6HI and okPx8e (October 2024); positions from the Savoie PCRS.
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { FOUNTAIN_KERB } from "../../world/fountainCorner.js";
+import { BLOCK_WALL, FOUNTAIN_KERB, SCHIST_CUT } from "../../world/fountainCorner.js";
 import { getBuildingContext } from "../context.js";
 import { dryGrass } from "../dryGrass.js";
+import { plantFlower } from "../planting.js";
 import { ball, beam, box, fixtureBox, groundPolygon, segment } from "../primitives.js";
-import { outcrop, renderedWall, rock } from "../stonework.js";
+import { pinned } from "../signBoards.js";
+import { curvedEdge, renderedWall, ripRap, rock, schistFace } from "../stonework.js";
 import { stillWater, waterJet } from "../trough.js";
 import { DRAINS } from "../../world/roadIron.js";
 
@@ -65,19 +67,24 @@ function trough(x, z) {
 }
 
 function boulders() {
-  // Boulders bedded in the slope, grass between them (iWeUCX): x, z, half length, half height, turn.
-  for (const [x, z, s, h, turn] of [
-    [-101.3, 262.75, 0.52, 0.42, 0.7], [-100.55, 263.25, 0.46, 0.4, 0.5], [-100.95, 263.35, 0.28, 0.2, 0.2], [-99.75, 263.6, 0.42, 0.34, 0.5], [-98.75, 263.85, 0.5, 0.36, 0.2], [-97.6, 264.1, 0.62, 0.46, 0.15],
-    [-96.75, 264.2, 0.46, 0.34, 0.1], [-95.9, 264.25, 0.3, 0.24, 0.5], [-94.9, 264.35, 0.44, 0.38, -0.2], [-98.15, 264.35, 0.24, 0.16, 0.9], [-99.3, 264.05, 0.22, 0.16, 0.3],
-  ]) rock(x, ground(x, z) + h * 0.12, z, s, h, s * 0.62, -turn, 0xcfc4ac);
-  dryGrass(getBuildingContext().batches.paint, 2200, (random) => { const x = -101.2 + 7.4 * random(), z = 262.6 + (x + 101.2) * 0.17 + 1.3 * random(); return z > 264.6 ? null : [x, ground(x, z), z]; }, 1592, 0.34, [0x8a9440, 0xb0a662, 0x77863a, 0xa89a62]);
-  // Schist showing in the bank above the car park, dry grass hanging over it (DcE6HI).
-  outcrop([[-92.8, 258.5], [-90.8, 258.45], [-88.8, 258.15], [-86.6, 258.05], [-84.4, 257.85]], [[-92.4, 257.1], [-90.6, 256.75], [-88.6, 256.75], [-86.6, 256.9], [-84.6, 256.75]], { shade: 0xc9c3b6, seed: 159 });
-  const bank = (random) => { const x = -93.4 + random() * 15.6, top = x < -90 ? 256.4 - (x + 93.4) * 0.2 : 255.4; return [x, top + random() ** 1.3 * 2.6]; };
-  dryGrass(getBuildingContext().batches.paint, 9000, (random) => {
-    const [x, z] = bank(random);
-    return noise(Math.floor(x * 1.3) * 7.1 + Math.floor(z * 1.6) * 3.3) < 0.25 ? null : [x, ground(x, z), z];
-  }, 1590, 0.46);
+  // The shelf of the trough stands on two courses of big quarry blocks, their feet in the ground (6ZpM35, iWeUCX).
+  const wall = curvedEdge(BLOCK_WALL, -1), column = (k) => BLOCK_WALL.map((p) => p[k]), [tops, feet] = [column(2), column(3)];
+  ripRap(wall, (u) => wall.value(feet, u) - 0.22, (u) => wall.value(tops, u), { shade: 0xd8cdb8, seed: 1590, largest: 0.43, batter: 0.2, rows: 2 });
+  // Grass of the shelf hangs over the crest, more of it grows on the verge at the foot.
+  dryGrass(getBuildingContext().batches.paint, 1500, (random) => {
+    const u = wall.len * random(), crest = random() < 0.6, [x, , z] = wall.at(u, 0, crest ? -0.32 - 0.3 * random() : 0.2 + 0.25 * random());
+    return noise(Math.floor(u * 1.7) * 7.1 + (crest ? 0 : 5)) < 0.3 ? null : [x, ground(x, z), z];
+  }, 1592, 0.34, [0x8a9440, 0xb0a662, 0x77863a, 0xa89a62]);
+  // Schist cut by the car park at the foot of the bank; the long dry grass of the bank hangs over it (DcE6HI, Wg7TZo).
+  const cut = curvedEdge(SCHIST_CUT, -1), row = (k) => SCHIST_CUT.map((p) => p[k]), [crests, toes] = [row(2), row(3)];
+  schistFace(cut, (u) => cut.value(toes, u) - 0.12, (u) => cut.value(crests, u), { shade: 0xb4ad9d, seed: 159 });
+  for (let k = 0; k < 600; k++) {
+    // Rows of tussocks from the fence down to the crest, some more at the foot of the rock.
+    const w = -2.6 + (cut.len + 3.6) * noise(k * 1.37 + 3), down = noise(k * 2.71 + 9), foot = k % 6 === 0 && w > 0.3, [x0, , z] = cut.at(w, 0, foot ? 0.42 + 0.35 * down : -0.3 - 3.2 * down ** 1.5), x = x0 + Math.min(0, w) + Math.max(0, w - cut.len);
+    if (w < 0 && (z < 257.2 || noise(k * 6.1) < -w / 2.6)) continue; // thinner towards the mown corner, none on the lane
+    plantFlower("blades", x, ground(x, z) - 0.05, z, { size: foot ? 0.3 + 0.25 * noise(k * 0.7) : 0.55 + 0.4 * noise(k * 0.7), yaw: k * 2.4, seed: k + 1590, up: foot ? null : [0.1 * (noise(k * 3.1) - 0.5), 1, 0.75], tints: [foot || noise(k * 5.3) < 0.24 ? 0x7d8a45 : noise(k * 4.1) < 0.5 ? 0xd8bd8c : 0xb9a468] });
+  }
+  dryGrass(getBuildingContext().batches.paint, 3600, (random) => { const [x, , z] = cut.at(cut.len * random(), 0, -0.4 - 3 * random()); return [x, ground(x, z), z]; }, 1590, 0.4);
   for (const [x, z, s] of [[-103.2, 261.0, 0.6]])
     rock(x, ground(x, z) - s * 0.1, z, s * 0.8, s * 0.5, s * 0.6, x * 2.7, 0xaaa393);
   // Kerb of old concrete, weeds in front of it, white lines of the car park (PCRS).
@@ -85,7 +92,7 @@ function boulders() {
   const level = (x, z) => road.reduce((best, p) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? p : best))[2];
   renderedWall(FOUNTAIN_KERB, { width: 0.15, topAt: level, shade: 0xc9c1ae, foot: 0.3 });
   const { paint, paintThin } = getBuildingContext().batches;
-  dryGrass(paint, 900, (random) => { const k = Math.floor(random() * 5), t = random(), [a, b] = [FOUNTAIN_KERB[k], FOUNTAIN_KERB[k + 1]], x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) + 0.12 + 0.35 * random() ** 2; return [x, ground(x, z), z]; }, 1591, 0.16, [0x6f7a34, 0x8a8440, 0x5d6a2e]);
+  dryGrass(paint, 420, (random) => { const k = Math.floor(random() * 5), t = random(), [a, b] = [FOUNTAIN_KERB[k], FOUNTAIN_KERB[k + 1]], x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) + 0.1 + 0.2 * random() ** 2; return [x, ground(x, z), z]; }, 1591, 0.1, [0x6f7a34, 0x8a8440, 0x5d6a2e]);
   for (const x of [-90.6, -88.15, -85.7, -83.25, -80.8, -78.35]) groundPolygon([[x - 0.045, 260.35], [x + 0.045, 260.35], [x + 0.045, 264.85], [x - 0.045, 264.85]], paintThin, color(0xd9d6cb), 0.014, 0.5);
 }
 
@@ -120,7 +127,7 @@ function noticeBoard() {
   fixtureBox(N, "paint", NORTH, foot + 1.45, 0.0, w / 2 - 0.08, 1.22, 0.02, 0x2d4a40);
   for (let k = 0; k < 11; k++) {
     const u = (k < 6 ? SOUTH : NORTH) + ((k % 3) - 1) * 0.29 + 0.03 * noise(k * 3), y = foot + 1.78 - Math.floor((k % 6) / 3) * 0.42 - 0.08 * noise(k * 5);
-    fixtureBox(N, "paint", u, y, 0.013, 0.2, 0.28, 0.004, [0xd9d8d2, 0xcfcdb9, 0xc4d0d6][k % 3]);
+    pinned(k * 2 + (k >> 2), N, u, y, 0.011, 0.2);
   }
   for (const s of [-1, 1]) {
     beam("slate", N.at(w / 2 + s * (w / 2 + 0.18), foot + 2.13, 0.02), N.at(w / 2, foot + 2.42, 0.02), 0.62, 0x5a5f62, false, 0.035);

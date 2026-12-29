@@ -41,6 +41,8 @@ export const chaletDriveEdits = [
   // Under the log store against the west wall.
   { area: area([[-3.3, 1.6], [1, 1.6], [1, 3.6], [-3.3, 3.6]]), feather: 0.4, level: () => -6.9 },
   { width: 1.1, feather: 0.4, points: aside(GARDEN, 0.78, (_p, i) => [-7.32, -7.42, -7.5, -7.55][i]) },
+  // The step up to the bank falls behind the hollows of the wall.
+  { width: 0.75, feather: 0.05, points: aside(GARDEN, 0.32, (_p, i) => [-7.32, -7.42, -7.5, -7.55][i]) },
 ];
 export const chaletDrivePatches = [["roadsideFarmLane", [-158, 184, -144, 194], 0.25], ["roadsideChaletDrive", [-144, 178, -118, 212], 0.25]];
 

@@ -3,7 +3,7 @@
 // zhV1Ej and vZoXp2 (October 2024) set on the LiDAR roof; valley front from DJI_0118 and DJI_0114. The west side follows the others.
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { limedHouseAt as plan } from "../../world/limedHouse.js";
+import { limedHouseAt as plan, YARD_WALL } from "../../world/limedHouse.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, openShutters, sheet } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
@@ -11,7 +11,7 @@ import { logPile } from "../logPile.js";
 import { plantFlower } from "../planting.js";
 import { beam, box, facadePanel, openGlazing, paneWindow, plank, polygonSurface, segment, setDoor } from "../primitives.js";
 import { roofStack, snowStops } from "../roofFittings.js";
-import { rock, rubbleWall, tiledSlope } from "../stonework.js";
+import { curvedEdge, ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
 
 const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const north = (u, v) => 71.62 + 0.011 * u + 0.503 * v, south = (u, v) => 71.69 + 0.014 * u - 0.493 * v;
@@ -170,21 +170,18 @@ function yard({ east }) {
   const [a, b] = [0.05, 1.95], foot = (w) => { const [x, , z] = east.at(w, 0, 0.5); return ground(x, z); }, level = 65.75;
   logPile(east, a, b, foot, () => level, 0.48, 1702);
   sheet(batches, "zinc", east.at(a - 0.05, level + 0.17, 0.02), east.at(b + 0.12, level + 0.13, 0.02), east.at(b + 0.12, level + 0.04, 0.6), east.at(a - 0.05, level + 0.08, 0.6), 0x8d9596, "double");
-  // Boulders along the edge of the yard, from the corner of the house to the lane.
-  for (let k = 0; k < 11; k++) {
-    const [x, z] = plan(5 + 0.62 * k + 0.14 * ((k * 3) % 4), 2.2 + 0.16 * ((k * 5) % 4) - 0.05 * k), size = 0.26 + 0.2 * (((k * 7) % 5) / 4);
-    rock(x, ground(x, z) + size * 0.08, z, size * 1.4, size * 0.75, size, k * 2.1, [0xa39c8d, 0x9b978c, 0xb1aa9a][k % 3]);
-  }
 }
 
-/** Bank under the yard, towards the lower lane: silver cushions and boulders; irises behind the wall of the lane. */
+/** Bank under the yard, held at its crest by a low dry wall: silver cushions hanging over the stones, dry grass below; irises behind the wall of the lane. */
 function bank() {
-  for (let k = 0; k < 30; k++) {
-    const u = 5.95 + 0.18 * k + 0.25 * noise(k * 3.7), v = 2.55 + 1.05 * noise(k * 5.3 + 2) - 0.03 * k, [x, z] = plan(u, v);
-    plantFlower("lavenderball", x, ground(x, z) - 0.05, z, { size: 0.8 + 0.5 * noise(k * 2.1), yaw: k * 2.4, seed: k });
+  const e = curvedEdge(YARD_WALL, -1), column = (k) => YARD_WALL.map((p) => p[k]), [crest, foot] = [column(2), column(3)];
+  ripRap(e, (u) => e.value(foot, u) - 0.16, (u) => e.value(crest, u) + 0.04, { shade: 0xd6cebf, seed: 1700, largest: 0.3, batter: 0.2, thick: 0.4, rows: 2 });
+  for (let k = 0; k < 74; k++) {
+    // Cushions in drifts on the crest and at the foot of the stones, tufts of dry grass lower down (MMMds5, KVqp8K).
+    const u = e.len * noise(k * 2.37 + 1), low = noise(k * 5.3 + 2), over = k % 3 === 0, [x, , z] = e.at(u, 0, over ? -0.22 - 0.2 * low : 0.35 + 1.7 * low);
+    if (low < 0.62) plantFlower("lavenderball", x, ground(x, z) - 0.05, z, { size: 0.7 + 0.5 * noise(k * 2.1), yaw: k * 2.4, seed: k });
+    else plantFlower("blades", x, ground(x, z) - 0.05, z, { size: 0.45 + 0.35 * noise(k * 2.1), yaw: k * 2.4, seed: k, tints: [noise(k * 3.3) < 0.6 ? 0xd8bd8c : 0x8f9a52] });
   }
-  // Boulders at the edge of the yard (yUX9ug, PCRS).
-  for (const [k, [x, z, r]] of [[-101.5, -16.9, 0.42], [-99.7, -15.5, 0.55], [-98.1, -15.2, 0.62], [-96.7, -14.5, 0.5], [-95.2, -13.6, 0.72]].entries()) rock(x, ground(x, z) + r * 0.3, z, r * 1.25, r * 0.75, r, k * 1.9, color([0xc9c1b0, 0xb9b4a8, 0xd2c8b4][k % 3]).multiplyScalar(1.5));
   for (let k = 0; k < 12; k++) {
     const t = k / 11, [x, z] = [mix(-100.4, -103.6, t) + 0.3 * noise(k * 7.7), mix(-32.7, -32.2, t) - 0.5 * noise(k * 3.1)];
     plantFlower("blades", x, ground(x, z) - 0.03, z, { size: 0.95 + 0.35 * noise(k * 2.3), yaw: k * 2.1, seed: k + 20 });

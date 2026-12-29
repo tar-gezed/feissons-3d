@@ -6,8 +6,9 @@ import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { pierceWall, wallQuad } from "../openings.js";
+import { fallenRender, pierceWall, wallQuad } from "../openings.js";
 import { beam, box, fixtureBox, object, plank, sawnBoard, segment, windowFrame } from "../primitives.js";
+import { bareStones } from "../stonework.js";
 import { roofHeightAt } from "../roofs.js";
 import { roofWindow } from "../roofFittings.js";
 import { boardWall } from "../facades/helpers.js";
@@ -199,13 +200,10 @@ function lowerWall() {
   const hole = (w0, w1, y0, y1, depth, more = {}) => ({ u0: W(w1), u1: W(w0), y0, y1, depth, reveal, ...more });
   const door = hole(10.65, 11.6, 0, 66.25, 0.5, { solid: true }), red = hole(7.5, 8.25, 65.8, 66.92, 0.24, { arch: false }), side = hole(12.5, 13.25, 65.75, 66.85, 0.3);
   door.y0 = low(door.u0);
-  // Rubble laid bare where the cement was hacked off.
-  const rubble = [W(7.1), W(4.55)];
-  pierceWall(e, "aged", { to: rubble[0], low, high: UNDER, openings: [door, red, side], shade });
-  pierceWall(e, "aged", { from: rubble[0], to: rubble[1], low, high: 65.35, shade });
-  pierceWall(e, "stone", { from: rubble[0], to: rubble[1], low: () => 65.35, high: 66.85, shade: color(0x7c7b74) });
-  pierceWall(e, "aged", { from: rubble[0], to: rubble[1], low: () => 66.85, high: UNDER, shade });
-  pierceWall(e, "aged", { from: rubble[1], to: l, low, high: UNDER, shade });
+  // Rubble laid bare where the cement has come off.
+  const bare = [fallenRender(W(7.15), W(4.62), 65.42, 66.88, 78, shade), fallenRender(W(6.1), W(5.15), 64.98, 65.4, 31, shade)];
+  pierceWall(e, "aged", { low, high: UNDER, openings: [door, red, side, ...bare], shade });
+  for (const [k, hole] of bare.entries()) bareStones(e, hole, { tones: [0x8f8a80, 0x7f7b72, 0x9b9384, 0x75746e, 0xa09583], mortar: 0x9a9488, size: [0.23, 0.11], seed: 78 + k });
   const over = [l / 2, 70, 0.2];
   for (const [u0, u1, depth] of [[0, W(13.2), 0.55], [W(5.43), l, 0.1]]) wallQuad(e, "aged", [[u0, UNDER, 0], [u1, UNDER, 0], [u1, UNDER, -depth], [u0, UNDER, -depth]], over, shade);
   wallQuad(e, "aged", [[0, low(0), 0], [0, low(0), -0.55], [0, UNDER, -0.55], [0, UNDER, 0]], [-5, 65, 0], shade);

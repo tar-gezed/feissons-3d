@@ -19,11 +19,17 @@ export const aside = (line, d, level = (p) => p[2]) =>
   });
 
 const FOOT = [81.75, 81.75, 81.95, 82.12, 82.3];
+/** Low wall of the garden between house 59 and the covered fountain: x, z, top, foot, from the garage to the shed (_M9IJ_, vSuQ8E). */
+export const FOUNTAIN_WALL = [[-63.05, -55.9, 69.2, 69.02], [-62.75, -54.3, 69.34, 68.95], [-61.6, -53.72, 69.44, 68.88], [-58.5, -53.55, 69.44, 68.76], [-55.5, -53.42, 69.38, 68.66], [-52.3, -53.33, 69.14, 68.5], [-51.5, -53.3, 69.1, 68.47]];
+
 export const couventGardenEdits = [
   { width: 1.6, feather: 0.8, points: aside(COURT_WALL, -1.15, (p) => p[2] - 0.1) },
   { width: 1.5, feather: 0.7, points: aside(LOT_WALL, -1.05, (p) => p[2] - 0.1) },
   { width: 1.1, feather: 0.4, points: aside(COURT_WALL, 0.5, (_p, i) => FOOT[i]) },
   { width: 1.4, feather: 0.5, points: aside(LOT_WALL, 0.65, (p) => p[2] - 0.42) },
   ...wallBanks(TRACK_WALL, { skip: [3] }),
+  // Ground under the slab of the fountain.
+  { width: 0.9, feather: 0.12, points: [[-49.35, -53.05, 68.24], [-44.65, -53.3, 68.02]] },
+  ...wallBanks(FOUNTAIN_WALL, { behind: 0.7, before: 0.55, skip: [1, 6], feathers: [0.5, 0.4] }),
 ];
 export const couventGardenPatches = [["trackWall", [-82, -126, -63, -114.5], 0.25]];

@@ -1,8 +1,8 @@
 // Yard of chalet 72: open shed of round-faced boards on its concrete kerb (BD TOPO 2331805700), wall of big stones under it, boulders along the drive,
 // rails, palisade of the garden, two huts by the lane. Photographs of December 2026, plan from the Savoie PCRS, roof of the shed from the IGN LiDAR.
-import { color, mix, seedRandom } from "../../core/utils.js";
+import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { boulderAt, YARD } from "../../world/boulderYard.js";
+import { boulderAt, DRIVE_WALL, YARD } from "../../world/boulderYard.js";
 import { lying } from "../boardFronts.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
@@ -10,11 +10,11 @@ import { planSides } from "../planSides.js";
 import { beam, box, fixtureBox, plank, segment, setDoor } from "../primitives.js";
 import { snowStops } from "../roofFittings.js";
 import { steelSheets } from "../steelSheets.js";
-import { boulder, renderedWall } from "../stonework.js";
+import { curvedEdge, renderedWall, ripRap } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { boarded, wood } from "./bendFarm.js";
 
-const STEEL = 0x4e5459, SHEET = 0x626d72, GUTTER = 0x6d7678, KERB = 0xc9c4b6, STONE = color(0xc6beb0).multiplyScalar(1.5), BACKING = 0x33221a;
+const STEEL = 0x4e5459, SHEET = 0x626d72, GUTTER = 0x6d7678, KERB = 0xc9c4b6, BACKING = 0x33221a;
 const HALF_LOG = color(0xe39c48).multiplyScalar(1.65), POST = color(0xd8954e).multiplyScalar(1.6), RAIL = color(0xc0a680).multiplyScalar(1.4), INSIDE = color(0xb87038).multiplyScalar(1.6);
 const kit = houseKit(boulderAt), point = (u, v, y) => { const [x, z] = boulderAt(u, v); return [x, y, z]; };
 
@@ -56,38 +56,14 @@ function shed() {
   snowStops((v, u, y) => point(u, v, y), (u) => roof(u), crest, [north + 0.3, south - 0.4], [0.6, 1.75, 2.9, 5.2, 6.35, 7.42], 0.84);
 }
 
-/** Wall of big rough stones under its kerb of concrete, corner towards the drive. */
-function stoneWall() {
-  const line = [[-3.85, 21.72], [14.25, 21.72], [15.75, 19.65]].map((p) => boulderAt(...p)), top = YARD + 0.05, random = seedRandom(7340);
-  renderedWall(line, { width: 0.3, topAt: () => top, shade: KERB, base: (x, z) => Math.min(ground(x, z), 48.3) - 0.7 });
-  for (let i = 1; i < line.length; i++) {
-    const e0 = segment(line[i - 1], line[i], 1), [cx, cz] = boulderAt(6, 17), mid = e0.at(e0.len / 2, 0, 1), base = e0.at(e0.len / 2, 0, 0);
-    const e = Math.hypot(mid[0] - cx, mid[2] - cz) > Math.hypot(base[0] - cx, base[2] - cz) ? e0 : segment(line[i - 1], line[i], -1);
-    // Piles side by side, each with stones of its own height: no courses.
-    for (let u = 0; u < e.len;) {
-      const wide = Math.min(mix(0.42, 0.8, random()), e.len - u + 0.2);
-      for (let y = top - mix(0.28, 0.42, random()); ;) {
-        const high = mix(0.2, 0.62, random() ** 1.3), long = wide * mix(0.95, 1.5, random()), [x, , z] = e.at(Math.min(u + wide * mix(0.3, 0.7, random()), e.len), 0, 0.1 + (top - y) * 0.16 + 0.1 * random());
-        if (ground(x, z) > y - 0.05) break;
-        boulder(x, y - high / 2, z, long * 0.56, high * 0.6, mix(0.22, 0.32, random()), e.yaw + (random() - 0.5) * 0.3, wood(STONE, Math.floor(random() * 9)), random() * 50);
-        y -= high * 0.93;
-      }
-      u += wide * 0.9;
-    }
-  }
-}
-
-/** Boulders that hold the drive on the valley side. */
-function driveStones() {
-  const line = [[103.7, 62.35], [106, 63.1], [108.5, 64.25], [110.6, 64.95], [112.4, 65.75], [114.6, 66.9]], random = seedRandom(7360);
-  for (let i = 1; i < line.length; i++) {
-    const e = segment(line[i - 1], line[i], 1);
-    for (let u = 0; u < e.len;) {
-      const long = mix(0.6, 1.25, random()), [x, , z] = e.at(u + long / 2, 0, (random() - 0.5) * 0.25), high = mix(0.3, 0.46, random());
-      boulder(x, ground(x, z) + high * 0.2, z, long * 0.54, high, mix(0.34, 0.5, random()), e.yaw + (random() - 0.5) * 0.4, wood(0xc3beb2, Math.floor(random() * 9)), random() * 50);
-      u += long;
-    }
-  }
+/** Wall of big rough stones under its kerb of concrete, corner towards the drive; lower one that holds the drive above the meadow. */
+function stoneWalls() {
+  const top = YARD + 0.05, kerb = [[-3.85, 21.72], [14.25, 21.72], [15.75, 19.65]].map((p) => boulderAt(...p));
+  renderedWall(kerb, { width: 0.3, topAt: () => top, shade: KERB, base: (x, z) => Math.min(ground(x, z), 48.3) - 0.7 });
+  const e = curvedEdge([[-3.85, 22.05], [14.4, 22.05], [16.1, 19.8]].map((p) => boulderAt(...p)), -1);
+  ripRap(e, (u) => { const [x, , z] = e.at(u, 0, 0.45); return ground(x, z) - 0.18; }, () => top - 0.26, { shade: 0xe6dcc8, seed: 7340, largest: 0.36, batter: 0.09, thick: 0.4 });
+  const drive = curvedEdge(DRIVE_WALL, -1), column = (k) => DRIVE_WALL.map((q) => q[k]), [crest, foot] = [column(2), column(3)];
+  ripRap(drive, (u) => drive.value(foot, u) - 0.2, (u) => drive.value(crest, u) + 0.06, { shade: 0xe6dcc8, seed: 7360, largest: 0.36, batter: 0.16, rows: 2 });
 }
 
 /** Two round rails on round posts, their feet painted white. `line` in the frame of the house; `foot`: level of a kerb. */
@@ -168,8 +144,7 @@ function pickets() {
 
 export function addBoulderYard() {
   shed();
-  stoneWall();
-  driveStones();
+  stoneWalls();
   // Rails: on the kerb of the stone wall, on the edge of the yard to the west, along the meadow to the east.
   rails([[8, 21.72], [14.25, 21.72], [15.75, 19.65]], { foot: YARD + 0.05, step: 2.2 });
   rails([[-3.72, 21.72], [0.3, 21.72]], { foot: YARD + 0.05, step: 1.35, seed: 4 });
