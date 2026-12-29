@@ -3,16 +3,19 @@
 // the east, OwuV7a, CGH9qL, lALM4H and jFlrzw from the south; north gable, west side and their shelters from the photographs p84 and p86 of December 2026,
 // solved on the same roof to a few centimetres. Frame: `u` from the west eave, `v` from the north eave down to the car park.
 import * as T from "three";
+import { getBuildingContext } from "../context.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
+import { LANE_WALL } from "../../world/larchChalet.js";
 import { casing, worn } from "../boardFronts.js";
 import { lappedBoards } from "../chaletJoinery.js";
 import { houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { planSides } from "../planSides.js";
+import { plantFlower } from "../planting.js";
 import { beam, benchAt, box, fixtureBox, object, plank, sawnBoard, segment } from "../primitives.js";
 import { steelSheets } from "../steelSheets.js";
-import { ripRap } from "../stonework.js";
+import { curvedEdge, ripRap } from "../stonework.js";
 import { leaf, sash } from "./crossedFarm.js";
 import { pipe } from "./heartChalet.js";
 import { corrugated } from "./logShelters.js";
@@ -218,13 +221,35 @@ function steps() {
   }
 }
 
+/** Dry-stone wall of the bank along the lane: rough blocks without mortar, long dry grass hanging over them, a letter box like a little house on top. */
+function laneWall() {
+  const e = curvedEdge(LANE_WALL.map(([x, z, , foot]) => [x, z, foot]), -1), tops = LANE_WALL.map((p) => p[2]), feet = LANE_WALL.map((p) => p[3]);
+  const top = (u) => e.value(tops, u);
+  ripRap(e, (u) => e.value(feet, u) - 0.15, top, { shade: 0xe0d5bb, seed: 17020, largest: 0.2, batter: 0.07, thick: 0.34, least: 0.045 });
+  const STRAW = 0xb9a468, GREEN = 0x7d8a45;
+  for (let k = 0, u = 0.1; u < e.len - 0.3; u += 0.2, k++) {
+    const n = noise(k * 1.7), [x, , z] = e.at(u, 0, -0.16 - 0.4 * noise(k * 4.3));
+    if (n < 0.9) plantFlower("blades", x, Math.max(ground(x, z), top(u) - 0.05) - 0.05, z, { size: 0.4 + 0.4 * n, yaw: k * 2.3, seed: k + 300, tints: [noise(k * 3.1) < 0.65 ? STRAW : GREEN] });
+    if (noise(k * 5.9) > 0.78) { const [fx, , fz] = e.at(u, 0, 0.3); plantFlower("blades", fx, ground(fx, fz) - 0.04, fz, { size: 0.2 + 0.2 * n, yaw: k, seed: k + 400, tints: [GREEN] }); }
+  }
+  // The box stands on the last blocks before the parking (jFlrzw).
+  const f = segment(e.at(e.len - 2.05, 0, -0.12).filter((_, i) => i !== 1), e.at(e.len - 1.55, 0, -0.12).filter((_, i) => i !== 1), -1), low = top(e.len - 1.8) + 0.03, wood = color(0xc07038).multiplyScalar(1.6);
+  fixtureBox(f, "timber", 0.25, low + 0.19, 0, 0.5, 0.36, 0.34, wood);
+  fixtureBox(f, "paint", 0.25, low + 0.2, 0.175, 0.22, 0.26, 0.012, 0xf0eee6);
+  const { batches } = getBuildingContext(), roof = color(0x5c5048), gable = wood, uv = [[0, 0], [0.5, 0], [0.5, 0.36], [0, 0.36]];
+  for (const s of [-1, 1]) {
+    const slope = [f.at(0.25 + s * 0.34, low + 0.34, 0.26), f.at(0.25 + s * 0.34, low + 0.34, -0.26), f.at(0.25, low + 0.53, -0.26), f.at(0.25, low + 0.53, 0.26)];
+    batches.timber.quad(...(s < 0 ? slope.reverse() : slope), roof, uv);
+    const face = [f.at(0, low + 0.37, s * 0.17), f.at(0.5, low + 0.37, s * 0.17), f.at(0.25, low + 0.51, s * 0.17)];
+    batches.timber.tri(...(s < 0 ? face.reverse() : face), gable, [[0, 0], [0.5, 0], [0.25, 0.14]]);
+  }
+}
+
 export function addLarchChalet() {
   steps();
   walls();
   balcony();
   roofs();
   sheds();
-  // Boulders that hold the bank along the car park.
-  const g = segment([63.02, -43.43], [68.4, -42.23], 1), level = (u, d) => { const [x, , z] = g.at(u, 0, d); return ground(x, z); };
-  ripRap(g, (u) => level(u, 0.42) - 0.16, (u) => level(u, -0.55) + 0.35, { shade: 0xb7b8b4, seed: 17000, largest: 0.4 });
+  laneWall();
 }
