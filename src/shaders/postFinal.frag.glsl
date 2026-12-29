@@ -40,8 +40,10 @@ vec3 agxLook(vec3 color) {
   const vec3 lumaW = vec3(0.2126, 0.7152, 0.0722);
   color = pow(max(color * slope + offset, vec3(0.0)), power);
   // Toe: grass and dark boards in the shade keep the depth they have on the photos instead of sinking to black.
-  const float toe = 0.045;
+  const float toe = 0.066;
   color += toe * color / (color + toe) * exp(-color / (6.0 * toe));
+  // The sky fill leans to the green once the greens of the scene are mixed in it; the photos do not (35 pairs, median).
+  color.g *= mix(0.95, 1.0, smoothstep(0.0, 0.22, dot(color, lumaW)));
   float luma = dot(color, lumaW);
   // Colours fade in the deepest shade, as they do in the photos, instead of turning pure.
   // Fitted, like the greens below, on 54 street panoramas and the same views rendered.

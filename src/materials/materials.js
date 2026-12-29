@@ -416,6 +416,11 @@ if(tFlat>.06&&tFlat<.95){
 }`;
 // The tint of each piece of wood (vertex colour, applied after this code) is far more orange than on the
 // photographs: sunlit balconies and boards measure B/R 0.55-0.75 in sRGB, the render gave 0.25-0.45.
+/** The darkest wood, tarred or smoked, still sends back a few per cent of the light: dark tints are raised by their mean, the drawing of the wood keeps its contrast. */
+const darkWood = `#ifdef USE_COLOR
+diffuseColor.rgb*=clamp(pow(.16/max(dot(vColor.rgb,vec3(.35,.5,.15)),.001),.45),1.,1.9);
+#endif`;
+
 const bleached = `#ifdef USE_COLOR
 {
   vec3 wT=max(vColor.rgb,vec3(.012)),wC=diffuseColor.rgb*wT;
@@ -542,7 +547,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.05,1.,.93),.66)*1.02;
 ${bleached}
 // Soffits and gallery floors never see the rain or the sun: smoke, dust and old varnish.
-diffuseColor.rgb*=1.-.42*smoothstep(.35,.8,-sN.y);`,
+diffuseColor.rgb*=1.-.42*smoothstep(.35,.8,-sN.y);
+${darkWood}`,
     normal: "if(wBox>.5)normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Vertical (or horizontal) boards of the façades: the texture coordinates are metres along the wall.
@@ -565,6 +571,7 @@ ${bleached}
 float bHigh=max(vColor.r,max(vColor.g,vColor.b)),bGrey=1.-smoothstep(.28,.55,(bHigh-min(vColor.r,min(vColor.g,vColor.b)))/max(bHigh,.01));
 diffuseColor.rgb*=mix(1.,mix(.60,1.06,smoothstep(.22,.70,mix(sDrip.a*.55,.30,smoothstep(.4,.6,abs(sAcross.y)))+bW.r*.45)),bGrey*smoothstep(.10,.30,bHigh))*mix(vec3(1.),vec3(.97,.99,1.05),bGrey);
 #endif
+${darkWood}
 sSlope=vec2((bW.g-.5)*3.2,0.);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
