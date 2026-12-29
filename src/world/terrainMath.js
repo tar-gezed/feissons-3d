@@ -438,7 +438,8 @@ export const terrainEdits = [
   { width: 0.95, feather: 0.04, points: [[116.61, -3.58, 63.5], [116.34, -1.91, 63.3], [116.9, -0.17, 63.2], [117.86, 1.13, 63.15], [119.56, 2.15, 63.2], [122.55, 2.88, 63.3], [124.61, 3.55, 63.3], [126.77, 4.14, 63.3]] },
   // 141: the LiDAR took the shed for ground; the bank only climbs along its east wall (Street View).
   { width: 4.4, feather: 0.9, points: [[132.9, 7.0, 63.35], [133.6, 3.4, 64.05], [134.6, -1.4, 65.1]] },
-  { width: 4.2, feather: 0.3, points: [[-52.3, -55.4, 68.43], [-42.2, -55.9, 68.16], [-40.2, -56, 68.1]] },
+  // Shed 98: the floor stops at the block walls, the garden behind them leans against their back and west side.
+  { area: [[-51.5, -53.36], [-40.52, -53.94], [-40.73, -57.97], [-51.71, -57.38]], feather: 0.08, level: (x) => 68.42 - 0.028 * (x + 52) },
   { width: 1.1, feather: 0.35, points: [[-112.12, -64.1, 71.6], [-111.95, -66.6, 71.6]] },
   { width: 6.4, feather: 0.6, points: [[33.6, 109.4, 32.44], [32.3, 115.6, 32.44]] },
   // Wash-house 85: bank held by the rubble walls on both sides, road up to their foot.
@@ -551,6 +552,7 @@ export const finePatches = [
   ...blockGaragePatches,
   ...cossairePatches,
   ...heartHousePatches,
+  ["couventFountainFine", [-56, -62, -36, -50], 0.2],
   ...fourBasinsPatches,
   ...oakGaragePatches,
   ["roadsideCarPark", [-58, 28, -26, 42.5], 0.2],
