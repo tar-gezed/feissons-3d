@@ -1,5 +1,6 @@
 import { carParkEdits } from "./carPark.js";
 import { villardYardEdits } from "./villardYard.js";
+import { halfHipBarnEdits } from "./halfHipBarn.js";
 import { boulderYardEdits, boulderYardPatches } from "./boulderYard.js";
 import { peachChaletEdits, peachChaletPatches } from "./peachChalet.js";
 import { tulipChaletEdits, tulipChaletPatches } from "./tulipChalet.js";
@@ -462,7 +463,7 @@ export const terrainEdits = [
   // Foot of the west wall of chalet 4, down the lane.
   { width: 1.5, feather: 0.4, points: [[-59.2, 48.9, 48.4], [-58.95, 50.4, 48.35], [-58.7, 52, 48.05]] },
   ...villardYardEdits,
-  ...virageYardEdits, ...peachChaletEdits, ...boulderYardEdits, ...tulipChaletEdits,
+  ...virageYardEdits, ...peachChaletEdits, ...boulderYardEdits, ...tulipChaletEdits, ...halfHipBarnEdits,
   ...villageHallEdits,
   ...hallYardEdits,
   ...waysideEdits,
