@@ -11,9 +11,10 @@ import { casement, door, jitter, lath, leaf } from "../joinery.js";
 import { logPile } from "../logPile.js";
 import { pierceWall, wallQuad } from "../openings.js";
 import { plantFlower } from "../planting.js";
-import { beam, box, facadePanel, fixtureBox, polygonSurface, profile, segment } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, polygonSurface, segment } from "../primitives.js";
 import { roofWindow } from "../roofFittings.js";
 import { crazyPaving, rubbleWall } from "../stonework.js";
+import { wallLantern } from "../wallLantern.js";
 
 const west = (u) => 75.8787 + 0.4701 * u, north = (u, v) => 75.0835 + 0.0233 * u + 0.4595 * v, south = (u, v) => 82.5839 + 0.0104 * u - 0.4301 * v;
 const roofAt = (u, v) => Math.min(west(u), north(u, v), south(u, v));
@@ -165,11 +166,7 @@ function churchyard() {
   box("aged", fx, y0 - 0.14, fz, 1.5, 0.24, 1.0, TURN_YAW, 0xa7a397);
   // Lantern, small notice frame, white meter box and its duct.
   const lamp = p(4.42);
-  beam("paint", e.at(lamp, y0 + 1.66, 0), e.at(lamp, y0 + 1.66, 0.2), 0.011, 0x2c2927, true);
-  const [lx, , lz] = e.at(lamp, 0, 0.2);
-  profile(lx, y0 + 1.2, lz, [[0.03, 0], [0.075, 0.02]], 0, "paint", 0x2c2927, 4);
-  profile(lx, y0 + 1.22, lz, [[0.07, 0], [0.115, 0.27]], 0, "glass", 0x9aa0a0, 4);
-  profile(lx, y0 + 1.49, lz, [[0.15, 0], [0.07, 0.09], [0.03, 0.12], [0.012, 0.17]], 0, "paint", 0x2c2927, 4);
+  wallLantern(e, lamp, y0 + 1.72, { reach: 0.21, drop: 0.06, high: 0.26, sides: 4, glass: "clear" });
   fixtureBox(e, "timber", p(4.2), y0 + 1.42, 0.015, 0.16, 0.3, 0.03, 0x5e4a35);
   fixtureBox(e, "paint", p(0.15), y0 + 1.15, 0.03, 0.11, 0.13, 0.05, 0xc5c4be);
   beam("paint", e.at(p(0.15), y0 + 1.08, 0.015), e.at(p(0.15), y0 - 0.1, 0.015), 0.012, 0x3b3835, true);

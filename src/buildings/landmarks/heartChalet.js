@@ -14,6 +14,7 @@ import { roofStack, snowStops } from "../roofFittings.js";
 import { steelSheets } from "../steelSheets.js";
 import { renderedWall } from "../stonework.js";
 import { slab } from "./boardedValley.js";
+import { wallLantern } from "../wallLantern.js";
 
 const STONE = 0xd2c6ae, WHITE = 0xe6e0d2, OLD = 0x7d5647, SUNNY = color(0xe39a6c).multiplyScalar(1.8), SUN = 0xe9a26c, BEAM = 0x6b4a3b, ORANGE = 0xd58f5e, SHUTTER = 0xa65f45, SLATE = 0x3a424a, FRAME = 0xb9744a, PIPE = 0xd3d8d6;
 /** Road front and flanks: small house, big house, back. */
@@ -161,7 +162,7 @@ function bigHouse() {
   carvedGuard(kit.side([9.7, -3.08], [9.7, -front], 1), -0.71, -1.92, 1);
   purlins(mainRoof, [1.15, 2.7, 4.2, ridge, 7.1, 8.75, 10.25], front, 0.98);
   // Lantern over the lower door.
-  fixtureBox(road, "iron", x(9.45), -2.3, 0.1, 0.1, 0.18, 0.12, 0x2e2d2b);
+  wallLantern(road, x(9.45), -2.12, { reach: 0.2, drop: 0.05, high: 0.17, sides: 4 });
 
   // Garden side: return of the balcony, window behind its leaf, boards over a white base.
   const strip = 5.1, garden = kit.wall([right, -back], [right, -front], 1, roof, [[back - strip, [[-3.05, "plaster", WHITE], [99, "timber", SUNNY]]], [99, [[boards, "plaster", WHITE], [99, "timber", SUNNY]]]]), g = (w) => back - w;

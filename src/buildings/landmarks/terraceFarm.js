@@ -14,6 +14,7 @@ import { roofStack, snowStops, solarPanels } from "../roofFittings.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { guard } from "./villardCorner.js";
+import { wallLantern } from "../wallLantern.js";
 
 const { side, wall } = houseKit(plan);
 const local = (x, z) => { const dx = x + 71.7, dz = z - 283.5; return [-0.92253 * dx + 0.38596 * dz, -0.38596 * dx - 0.92253 * dz]; };
@@ -52,13 +53,7 @@ function valleyFront() {
   }
   fixtureBox(e, "glass", mid, -10.96, 0.2, 1.26, 0.82, 0.012, 0x7f8f94);
   // Lantern under its scroll, between the two upper windows.
-  const u = front(3), iron = 0x3a3732, scroll = Array.from({ length: 9 }, (_, k) => { const t = (k / 8) * Math.PI * 1.25; return [0.17 - 0.17 * Math.cos(t), -13.86 + 0.17 * Math.sin(t)]; });
-  for (let k = 1; k < scroll.length; k++) beam("iron", e.at(u, scroll[k - 1][1], scroll[k - 1][0]), e.at(u, scroll[k][1], scroll[k][0]), 0.02, iron);
-  beam("iron", e.at(u, -14.22, 0.015), e.at(u, -13.82, 0.015), 0.03, iron);
-  beam("iron", e.at(u, -13.72, 0.17), e.at(u, -13.98, 0.17), 0.015, iron);
-  fixtureBox(e, "iron", u, -13.98, 0.17, 0.2, 0.04, 0.2, iron);
-  fixtureBox(e, "glass", u, -14.1, 0.17, 0.14, 0.2, 0.14, 0xb9b39a);
-  fixtureBox(e, "iron", u, -14.22, 0.17, 0.12, 0.03, 0.12, iron);
+  wallLantern(e, front(3), -13.84, { reach: 0.2, high: 0.19, iron: 0x2f2d2a });
   // Cellar door under the balcony, firewood on both sides of it.
   const level = (s) => { const [x, , z] = e.at(s, 0, 0.5); return ground(x, z); };
   setDoor(e, front(4.9), level(front(4.9)) + 0.03, 0.9, 1.95, color(0x8b6a52));

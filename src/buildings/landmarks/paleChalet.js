@@ -10,8 +10,9 @@ import { dryGrass } from "../dryGrass.js";
 import { roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { planSides } from "../planSides.js";
-import { beam, plank, polygonSurface, profile } from "../primitives.js";
+import { beam, plank, polygonSurface } from "../primitives.js";
 import { boulder, rock, rubbleWall } from "../stonework.js";
+import { wallLantern } from "../wallLantern.js";
 
 const PALE = color(0xd1a453).multiplyScalar(1.72), FASCIA = color(0xd2ad6c).multiplyScalar(1.45), BROWN = color(0x86563a).multiplyScalar(1.5), DARK = color(0x5a483c).multiplyScalar(1.25), OLD = color(0x866a54).multiplyScalar(1.5);
 const TILES = 0xa87466, COPPER = 0x7c5446, STONES = 0x9a968a, BACKING = 0x2b221c;
@@ -61,11 +62,7 @@ function walls() {
   sides.south(REAR).panel("masonry", -SIDE, SIDE, STORE - 0.3, FOOT - 0.15, 0x7c7a72);
   polygonSurface([[-SIDE, REAR], [SIDE, REAR], [SIDE, 0], [-SIDE, 0]].map((p) => plan(...p)), getBuildingContext().batches.timber, color(0x9a6c44), () => FOOT - 0.09, true);
   // Lantern under the ridge.
-  front.put("paint", -0.14, 78.98, 0.07, 0.05, 0.2, 0.09, 0x2a2826);
-  const [x, y, z] = front.point(-0.14, 78.62, 0.16);
-  profile(x, y, z, [[0.045, 0], [0.06, 0.03], [0.055, 0.22]], 0, "glass", 0xe8e4d4, 10);
-  profile(x, y, z, [[0.02, -0.05], [0.07, -0.01], [0.07, 0.03]], 0, "paint", 0x2a2826, 10);
-  profile(x, y, z, [[0.12, 0.2], [0.05, 0.28], [0.03, 0.36]], 0, "paint", 0x2a2826, 10);
+  wallLantern(front.e, front.map(-0.14), 79.02, { reach: 0.19, high: 0.2, hat: "chapel" });
 }
 
 function covering() {

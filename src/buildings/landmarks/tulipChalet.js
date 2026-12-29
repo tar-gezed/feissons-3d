@@ -14,6 +14,7 @@ import { steelSheets } from "../steelSheets.js";
 import { boulder, crazyPaving } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { boarded, hole, wood } from "./bendFarm.js";
+import { hungLantern } from "../wallLantern.js";
 
 const RENDER = 0xeee1c9, STEEL = 0x55616a, CAP = 0x60655f, GUTTER = 0x6f7676, PIPE = 0xb9bdbc, BACKING = 0x2e1c14, FLOOR = 0x938b7d;
 const BOARDS = color(0xb67238).multiplyScalar(1.8), INNER = color(0x9c5c32).multiplyScalar(1.65), GUARD = color(0x7c5a3c).multiplyScalar(1.3), RAIL = color(0x8b7a66).multiplyScalar(1.2);
@@ -183,8 +184,7 @@ function openCorner(cut) {
   beam("paint", [x, 47.98, z], [x, 48.86, z], 0.012, 0x3f3d39, true);
   for (const s of [-1, 1]) beam("paint", [x + 0.23 * s * 0.93, 47.72, z + 0.23 * s * 0.366], [x, 48, z], 0.009, 0x3f3d39, true);
   const [lx, lz] = tulipAt(12.4, 5.5);
-  beam("paint", [lx, 48.95, lz], [lx, 49.5, lz], 0.007, 0x2c2a28, true);
-  profile(lx, 48.62, lz, [[0.045, 0], [0.05, 0.02], [0.075, 0.2], [0.1, 0.21], [0.03, 0.29], [0.012, 0.33], [0, 0.33]], 0, "paint", 0x8a7a55, 8);
+  hungLantern([lx, 49.5, lz], 0.52, { high: 0.19, sides: 6, iron: 0x5a4c34, coat: "paint" });
 
   // Floor: slab over the garages, level with the paving of the garden. Guard on the garden with its gate of two leaves.
   castSlab(point, [[E + 0.1, LV - 0.1], [LU, LV - 0.1], [LU, S], [E + 0.1, S]], () => GARDEN + 0.012, GARDEN - 0.18, FLOOR, 0);

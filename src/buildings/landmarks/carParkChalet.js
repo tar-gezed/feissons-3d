@@ -17,6 +17,7 @@ import { castSlab } from "../trough.js";
 import { boarded, wood } from "./bendFarm.js";
 import { picnicTable } from "./churchYard.js";
 import { leaf } from "./crossedFarm.js";
+import { wallLantern } from "../wallLantern.js";
 
 const W = 2.42, E = 10.3, N = 0.92, S = 14.93, RIDGE = 10.5, ROOF = { w: 0, e: 11.15, n: 0, s: 16.35 };
 const BASE = 56.06, DECK = 52.67, LOGGIA = 56.02, FRONT = 0.28, YAW = Math.atan2(0.4155, 0.9096);
@@ -119,9 +120,7 @@ function valleyFront() {
   setWindow(e, c, (foot + head) / 2, 2.3, head - foot, 0, 0.2, [() => { for (let k = 0; k < 10; k++) fixtureBox(e, "paint", c, foot + (head - foot) * (k + 0.5) / 10, 0.02, 2.3, (head - foot) / 10 - 0.012, 0.04, 0xd9d8d0); }, null]);
   const lamp = [v(11.32), 52.2];
   fixtureBox(e, "timber", lamp[0], lamp[1], 0.03, 0.12, 0.42, 0.03, FADED);
-  beam("iron", e.at(lamp[0], lamp[1] + 0.12, 0.03), e.at(lamp[0], lamp[1] + 0.14, 0.24), 0.012, 0x4a4440, true);
-  fixtureBox(e, "paint", lamp[0], lamp[1] - 0.02, 0.24, 0.13, 0.2, 0.13, 0xc9c0a0);
-  fixtureBox(e, "iron", lamp[0], lamp[1] + 0.1, 0.24, 0.18, 0.04, 0.18, 0x5a4a40);
+  wallLantern(e, lamp[0], lamp[1] + 0.15, { depth: 0.045, reach: 0.2, drop: 0.05, high: 0.19, sides: 4, iron: 0x3f342c, coat: "paint" });
 
   // Long balcony on its slab.
   castSlab(point, [[W, 4.55], [FRONT, 4.55], [FRONT, 15.35], [W, 15.35]], () => DECK, DECK - 0.2, 0xc9bfa8, 3);

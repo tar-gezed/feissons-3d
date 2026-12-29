@@ -10,6 +10,7 @@ import { beam, benchAt, box, chimneyHead, fixtureBox, openGlazing, profile, setD
 import { skyward, snowStops } from "../roofFittings.js";
 import { castSlab } from "../trough.js";
 import { boarded, hole, wood } from "./bendFarm.js";
+import { wallLantern } from "../wallLantern.js";
 
 const RENDER = 0xead8b0, CONCRETE = 0xcfc8b8, TILES = 0x5b5b57, VERGE = 0x6c675d, BACKING = 0x3a2a20;
 /** Waney boards in the light, the same gone grey on the north, timbers, joinery, deep reveals, garage door. */
@@ -145,10 +146,7 @@ function northWall() {
   setDoor(e, v(2.64), YARD + 0.06, 0.96, 2.14, color(0x6e4a34).multiplyScalar(1.2));
   castSlab((a, b, y) => e.at(v(a), y, b), [[2.05, 0], [3.25, 0], [3.25, 0.6], [2.05, 0.6]], () => YARD + 0.05, YARD - 0.2, 0xb8b1a3);
   for (const [y, h] of [[8.2, 45.3], [3.3, 45.5]]) {
-    beam("paint", e.at(v(y), h + 0.16, 0.01), e.at(v(y), h + 0.2, 0.2), 0.012, 0x24211e, true);
-    fixtureBox(e, "paint", v(y), h + 0.1, 0.012, 0.09, 0.24, 0.02, 0x24211e);
-    profile(...e.at(v(y), h - 0.12, 0.2), [[0.035, 0], [0.05, 0.02], [0.065, 0.2]], 0, "glass", 0x8f8a78, 6);
-    profile(...e.at(v(y), h + 0.08, 0.2), [[0.085, 0], [0.05, 0.06], [0.012, 0.12]], 0, "paint", 0x24211e, 6);
+    wallLantern(e, v(y), h + 0.24, { reach: 0.2, drop: 0.05, high: 0.2, glass: "clear" });
   }
 }
 

@@ -13,6 +13,7 @@ import { rubbleWall } from "../stonework.js";
 import { addBarnYard } from "./barnYard.js";
 import { slab } from "./boardedValley.js";
 import { pipe } from "./heartChalet.js";
+import { wallLantern } from "../wallLantern.js";
 
 const RENDER = 0xe9e2d1, CEMENT = 0x9d978a, BOARDS = 0xa9674a, OLD_BOARDS = 0x8c604c, POST = 0xa8604c, FRAME = 0x9a6a4c, PALE = 0xcfc9ba, GLASS = 0x5b666e, SHEETS = 0xb9c4c8, NEW_SHEETS = 0x54656e, DARK = 0x2c251f;
 /** Upright boards stand clear of the dark wall behind them: closer, the wall counts as covered and the gaps between them would show the sky. */
@@ -97,9 +98,7 @@ function houseWalls() {
   polygonSurface(plan, batches.plaster, color(CEMENT), () => DOORSTEP + 0.02);
   halfGlazed(back, 0.95, 1.85, DOORSTEP + 0.05, 28, 28.98, { columns: 1, shade: 0xd98a52, frame: 0xc07444 });
   // Lantern beside the shutters.
-  fixtureBox(e, "paint", 0.65, 31.72, 0.1, 0.05, 0.05, 0.2, 0x3f3c38);
-  fixtureBox(e, "paint", 0.65, 31.56, 0.2, 0.14, 0.24, 0.14, 0xb9b2a0);
-  fixtureBox(e, "paint", 0.65, 31.7, 0.2, 0.2, 0.05, 0.2, 0x3f3c38);
+  wallLantern(e, 0.65, 31.8, { reach: 0.2, high: 0.2, iron: 0x2f2d2a });
 
   const s = kit.wall([0, HOUSE_S], [HOUSE_E, HOUSE_S], -1, roof, all(...white), { foot: 24.9, ridge: 5.52 });
   const gable = (u) => roof(u, HOUSE_S) - 0.02, lows = [[1.95, 3.1], [5.2, 6.35], [8.4, 9.6]], upper = lows.map(([p, q]) => [p, q, 33.35, 34.5]);

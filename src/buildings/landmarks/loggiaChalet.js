@@ -15,6 +15,7 @@ import { beam, box, fixtureBox, object, plank, sawnBoard } from "../primitives.j
 import { roofWindow } from "../roofFittings.js";
 import { crazyPaving } from "../stonework.js";
 import { boarded, wood } from "./bendFarm.js";
+import { wallLantern } from "../wallLantern.js";
 
 /** Walls: W and E the gables, IN the wall behind the porch, N and S the long sides, BLOCK the side of the room beside the porch. */
 const W = 0.35, IN = 10.65, E = 12, N = 1.55, BLOCK = 6.72, S = 12.85, RIDGE = 7.63, ROOF = { w: -0.57, e: 12.75, n: 0.28, s: 15.08 };
@@ -84,11 +85,7 @@ function letterBox(f) {
   f.put("timber", v, y, 0.13, 0.4, 0.32, 0.22, HONEY);
   f.put("paint", v, y + 0.03, 0.243, 0.26, 0.05, 0.012, 0x4c3527);
   for (const s of [-1, 1]) beam("timber", f.point(v + s * 0.29, y + 0.16, 0.14), f.point(v, y + 0.3, 0.14), 0.32, 0x5f3d2a, false, 0.03);
-  f.put("paint", v, 65.95, 0.05, 0.05, 0.34, 0.05, 0x23262a);
-  beam("paint", f.point(v, 66.0, 0.05), f.point(v, 65.96, 0.24), 0.02, 0x23262a, true);
-  f.put("paint", v, 65.9, 0.24, 0.2, 0.035, 0.2, 0x23262a);
-  f.put("glass", v, 65.76, 0.24, 0.13, 0.24, 0.13, 0x8f8a78);
-  f.put("paint", v, 65.63, 0.24, 0.15, 0.03, 0.15, 0x23262a);
+  wallLantern(f.e, f.map(v), 66.04, { reach: 0.21, high: 0.21, sides: 4, glass: "clear" });
 }
 
 /** Long north side: garage in the schist, render, then boards round the windows. */

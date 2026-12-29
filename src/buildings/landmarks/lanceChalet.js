@@ -14,6 +14,7 @@ import { castSlab } from "../trough.js";
 import { slab } from "./boardedValley.js";
 import { pipe, scalloped } from "./heartChalet.js";
 import { addMeadowShed } from "./meadowShed.js";
+import { wallLantern } from "../wallLantern.js";
 
 const STONES = 0xc6bda6, TILES = 0x656c71, GLASS = 0x5b666e, CONCRETE = 0x9c9d99;
 const WOOD = 0xc88a50, SHUTTERS = 0xb48440, GUARD = 0x9c7052, SILL = 0xa89c88, GARAGE = 0xb4885c, STEEL = 0x45423e, BEAMS = 0x9a6a40, RAIL = 0x7d5c48;
@@ -111,9 +112,7 @@ function walls() {
   fixtureBox(s, "plaster", v(4.6), TERRACE + 0.07, 0.25, 1.1, 0.16, 0.5, CONCRETE);
   setWindow(s, v(3), 37.12, 1.4, 1.24, 0, 0.1, [() => closedShutters(s, v(3), 37.12, 1.4, 1.24, SHUTTERS), null]);
   fixtureBox(s, "timber", v(3), 36.46, 0.05, 1.56, 0.07, 0.12, WOOD);
-  fixtureBox(s, "iron", v(9.2), 37.95, 0.1, 0.04, 0.04, 0.2, 0x35332f);
-  fixtureBox(s, "glass", v(9.2), 37.77, 0.18, 0.13, 0.2, 0.13, 0xd9d6c8);
-  fixtureBox(s, "iron", v(9.2), 37.89, 0.18, 0.18, 0.04, 0.18, 0x35332f);
+  wallLantern(s, v(9.36), 37.98, { reach: 0.2, drop: 0.05, high: 0.19, sides: 4 });
 
   for (const [from, to, low, high] of [[2.6, 3.7, 36.4, 37.55], [8.2, 9.3, 36.4, 37.55], [3.4, 4.35, 38.95, 40], [5.7, 6.65, 38.95, 40]]) shuttered(b, u(from), u(to), low, high);
   return f;

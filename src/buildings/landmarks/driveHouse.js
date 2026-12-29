@@ -12,6 +12,7 @@ import { plantFlower } from "../planting.js";
 import { steelSheets } from "../steelSheets.js";
 import { rock, rubbleWall, squaredRubble } from "../stonework.js";
 import { castSlab } from "../trough.js";
+import { wallLantern } from "../wallLantern.js";
 
 const { wall } = houseKit(plan);
 const local = (x, z) => { const dx = x + 12.11, dz = z - 139.2; return [0.9961 * dx - 0.0886 * dz, 0.0886 * dx + 0.9961 * dz]; };
@@ -65,8 +66,7 @@ function walls() {
   opening(front, f(-1), f(0.04), LOFT + 0.02, 27.92, { shutters: "both" });
   // Two garage doors of the same size, the lantern between them.
   for (const u of [-3.45, -0.12]) ribbedDoor(front, f(u), 20.34, 2.4, 1.78, GARAGE);
-  const [lx, , lz] = front.at(f(-1.785), 0, 0.14);
-  box("iron", lx, 21.98, lz, 0.14, 0.26, 0.14, front.yaw, 0x3a3632);
+  wallLantern(front, f(-1.785), 22.18, { reach: 0.17, drop: 0.05, high: 0.18, sides: 4 });
   // East front, rough render: window of the kitchen, front door, two windows.
   const east = wall([E, N], [E, F], 1, under, plain), g = (v) => v - N;
   opening(east, g(-4.02), g(-3), 24.1, 25.25, { shutters: "both", pane: 0x3c4549, lintel: 0.22 });
