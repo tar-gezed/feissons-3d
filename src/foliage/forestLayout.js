@@ -36,7 +36,7 @@ export const TREE_SPECIES = [
   { kind: "ash", width: 0.863, gain: 1.75 },
   { kind: "maple", width: 0.906, gain: 1.95 },
 ];
-const BY_TYPE = [
+export const BY_TYPE = [
   [0, 1, 2], // spruce, fir
   [3, 4, 5, 6], // broadleaf
   [7, 8], // larch
@@ -49,6 +49,7 @@ const BY_TYPE = [
   [20], // cherry tree in its golden leaves
   [3, 5], // ash
   [21, 22], // old broadleaf alone in a meadow
+  [4], // birch
 ];
 export const FIELD_TREE = 11; // of BY_TYPE
 const BUSH = 9;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BY_TYPE } from "../../src/foliage/forestLayout.js";
 import { GARDEN_TREES, SHRUBS, shrubTone } from "../../src/foliage/gardenShrubs.js";
 
 describe("garden shrubs", () => {
@@ -7,6 +8,6 @@ describe("garden shrubs", () => {
   });
 
   it("knows the species of every garden tree", () => {
-    expect(GARDEN_TREES.filter(([, , h, crown, , , type = 1]) => !(h > 0 && crown > 0 && Number.isInteger(type) && type >= 0 && type <= 11))).toEqual([]);
+    expect(GARDEN_TREES.filter(([, , h, crown, , , type = 1]) => !(h > 0 && crown > 0 && Number.isInteger(type) && BY_TYPE[type]))).toEqual([]);
   });
 });

@@ -10,6 +10,8 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Wild hedge along the wire of the kitchen garden between the fire station and the parish room (hBUe91, p-w0as, qesK60).
+  [64.3, -6.6, 0.7, 0.95, AUTUMN], [65, -5.3, 0.75, 1.1, AUTUMN], [65.9, -4.1, 0.7, 0.9, FRESH], [67.2, -3.2, 0.75, 1.05, AUTUMN], [68.6, -2.75, 0.65, 0.85, FRESH], [70, -2.45, 0.75, 1.0, GOLD], [71.5, -2.35, 0.7, 0.9, FRESH], [73, -2.5, 0.8, 1.15, AUTUMN], [74.5, -2.9, 0.75, 1.0, FRESH], [75.8, -3.7, 0.8, 1.25, FRESH], [76.6, -4.9, 0.7, 1.1, AUTUMN], [77.1, -6.3, 0.75, 1.3, FRESH], [64.1, -8.2, 0.6, 0.8, FRESH],
   // Garden left to itself south of garage 92, green to the last days of October (_jaqCO, umPUok).
   [90.5, -38.7, 0.95, 1.75, FRESH], [89.4, -39.7, 1.05, 1.5, FRESH], [90.3, -40.7, 0.8, 1.35, FRESH], [88.2, -38.6, 1.1, 1.6, FRESH], [87.1, -40.0, 1.15, 1.35, GOLD], [88.6, -41.1, 0.85, 1.15, FRESH],
   [89.2, -37.4, 0.9, 1.55, FRESH], [90.6, -37.3, 0.6, 1.3, AUTUMN], [91.3, -39.4, 0.45, 1.1, AUTUMN], [92.2, -41.5, 0.42, 0.95, FRESH], [85.9, -41.2, 0.9, 1.1, FRESH],
@@ -162,6 +164,12 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-35.4, -66.6, 3, 0.8, 0.5, 7.5], [-125.4, -137.4, 0, 0.4, 0.5, 9], // tall ash already bare over the lane of 97 (oIJib9, rIJnm9); big spruce behind 16 (PCRS)
+  [12.6, 83.4, -1, 0, 0], [-6.6, 73.4, -1, 0, 0], [132.6, 172.6, -1, 0, 0], // see GARDEN_TREES
+  [16.6, 104.6, 6, 0.4, 0.9], [9.7, -27.8, -1, 0, 0], // tall tree already bare over the lane of 125, old cherry by its log shed (egeor5, kfnzgX)
+  [-142.6, 145, -1, 0, 0], [-138.6, 146.6, -1, 0, 0], [-137.8, 140.2, -1, 0, 0], [-134.8, 141.8, -1, 0, 0], [-134.2, 142.8, -1, 0, 0], // one old apple tree, see GARDEN_TREES
+  [-139.4, -6.6, 10, 0.72, 1.5], [-144.6, 3.4, 10, 0.68, 1.3], [-135.4, 5.4, 10, 0.74, 1.5], [-143.9, -24.1, 10, 0.72, 1.4], [-128.7, -10.6, 10, 0.68, 1.4], // golden ashes below shed 48 (yUX9ug, MMMds5)
+  [49.4, 124.6, 10, 0.34, 0.6, 5.5], // garden of 6
   [91, -39.3, 6, 0.75, 0.75, 3.4], // gnarled apple tree at the corner of garage 92 (_jaqCO)
   [-119, 226.9, 6, 0.55, 1.25, 7], // fruit tree before the barn of 160, yellow and airy (duNlDw)
   [-153.8, -91.2, -1], [-154.8, -91.8, -1], [-156.2, -91.2, -1], // lawn west of 147 (VGW7u47o)
@@ -195,7 +203,7 @@ const RECOGNIZED = [
   [176.5, 32.5, 6, 0.5, 0.9, 5], [181, 35, 6, 0.5, 0.9, 4.6], // old apple trees of its yard
   [123.3, 12.3, -1, 0, 0], // lawn beside the chalet at the bend
   [132.6, 52.6, 6, 0.45, 0.85, 5.6], [123.4, 50.6, 6, 0.5, 0.8, 7.6], // old apple trees of the meadow below it (photographs of December 2026)
-  [146.8, 164.2, -1, 0, 0], [145.2, 163.2, -1, 0, 0], [150.2, 163.2, -1, 0, 0], [149.8, 162.2, -1, 0, 0], [132.6, 172.6, 6, 0.4, 0.85, 6.2], // orchard of chalet 135: apple trees, not bushes
+  [146.8, 164.2, -1, 0, 0], [145.2, 163.2, -1, 0, 0], [150.2, 163.2, -1, 0, 0], [149.8, 162.2, -1, 0, 0], // orchard of chalet 135: apple trees, not bushes
   [182.4, 131.9, -1, 0, 0], [200.6, 143.4, 4, 0.8, 0.9, 7.5], // chalet 31: the birches are planted below, weeping birch behind it
   [188, 93.2, -1, 0, 0], [169.8, 102.2, -1, 0, 0], [170.8, 101.2, -1, 0, 0], [195.3, 112.8, 6, 0.5, 0.85, 5.4], [191.8, 113, 6, 0.45, 0.85, 5.8], // chalet 121: nothing before its north side, old apple trees beside its terrace (photographs of December 2026)
   [168.6, 143.4, -1, 0, 0], // roof of the log cabin beside n° 40, taken for a tree by the LiDAR
@@ -249,7 +257,7 @@ const RECOGNIZED = [
   [238.8, 63.8, -1, 0, 0], [272.8, 59.2, 0, 0.35, 0.6], // not a tree but a lamp on the church bank; fir of the cemetery
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
   [117.3, 181.8, -1], [117.2, 167.2, -1], [118.2, 178.2, -1], // the firewood along the farm track, taken for bushes by the survey
-  [217.4, 28.6, 0, 0.33, 0.62], [212, 29.2, -1], [225.75, 33.75, -1], [231, 41, 1, 0.74, 0.8], [233, 47, 1, 0.6, 0.7], [239, 51, 1, 0.7, 0.7], // birches of the chapel bend
+  [217.4, 28.6, 0, 0.33, 0.62], [212, 29.2, -1], [225.75, 33.75, -1], [231, 41, 12, 0.76, 1.3, 7.5], [233, 47, 12, 0.72, 1.3, 7], [239, 51, 12, 0.78, 1.35, 7], // birches of the chapel bend
   [144.8, 171.8, -1, 0, 0], [145.8, 170.8, -1, 0, 0], [137.8, 164.2, -1, 0, 0], [137.8, 166.2, -1, 0, 0], // lawn of 135
   [143, 203.4, -1, 0, 0], [156.6, 230.6, 7, 0.42, 0.75, 9], [163.4, 231.4, 7, 0.5, 0.95, 7.5], [171.4, 222.6, 0, 0.4, 0.75, 6], [184.6, 228.6, -1, 0, 0],
   [193.4, 234.6, -1, 0, 0], [203.4, 242.6, -1, 0, 0], [200.6, 256.6, -1, 0, 0], [209.5, 251.3, -1, 0, 0], [213.4, 285.4, -1, 0, 0], [165.3, 246.8, -1, 0, 0], [157.6, 233.6, -1, 0, 0], // felled since 2024 (photographs of Christmas 2026)
@@ -263,7 +271,7 @@ const RECOGNIZED = [
   [91, 221, 5, 0.2, 0.3], [65.3, 213.3, -1, 0, 0], [61.8, 217.2, -1, 0, 0], [81.2, 214.2, 3, 0.85, 0.45], [91, 237, 3, 0.7, 0.6], [75, 211, 1, 0.8, 0.8], [71.2, 209, 1, 0.5, 0.6], // gardens of 84
   [37, 219, 3, 0.6, 0.4], [31, 211, 3, 0.4, 0.4], [53, 195, 3, 0.4, 0.6], [21, 189, 3, 0.45, 0.6], [19, 197, 1, 0.45, 0.6],
   [-77, -45, 1, 0.84, 0.8], [-57, -33, 0, 0.3, 0.4], // above 59
-  [199, 57, 1, 0.78, 0.55], // birches behind 83
+  [199, 57, 12, 0.78, 0.85], // birches behind 83
   [191.9, 53, 10, 0.42, 0.95], // ashes in several stems behind cabin 45
   [192.6, 68.6, 5, 0.2, 0.3], [178.6, 81.4, 6, 0.2, 0.3], [179.8, 78, -1, 0, 0], [186.7, 64.2, 3, 0.7, 0.6], // old fruit trees and thin wood below the balcony of 120
   [-215, -117, 3, 0.3, 0.6], [-193, -117, 3, 0.3, 0.4], [-225.4, -128.6, 3, 0.8, 0.8], // hill of 109
@@ -312,13 +320,14 @@ export const GARDEN_TREES = [
   [146, 163.9, 3.7, 4.3, 0.5, 0.9, 6], [146.9, 165.1, 3.4, 3.2, 0.5, 0.85, 6], [150.4, 162.7, 2.4, 1.8, 0.5, 0.8, 6], // below the north side of chalet 135 (photograph of December 2026)
   [147.4, 130.7, 2.1, 1.7, 0, 0.8, 7], [149.1, 132.4, 1.25, 1.5, 0, 0.8, 7], // two mountain pines under the rockery of house n° 40
   // Before the house with the iron balconies: pine, birches of the hollow, sparse shrub above the garden (photographs of December 2026).
-  [182.2, 128.1, 9.2, 3.8, 0.85, 1, 3], [182.9, 127.4, 8.4, 3.2, 0.85, 1, 3], [181.7, 128.9, 7.8, 3.2, 0.8, 1, 3], // clump of birches before chalet 31, golden on BGK_W6 (photographs of December 2026, PCRS)
+  [182.2, 128.1, 9.2, 3.8, 0.8, 1, 12], [182.9, 127.4, 8.4, 3.2, 0.8, 1, 12], [181.7, 128.9, 7.8, 3.2, 0.76, 1, 12], // clump of birches before chalet 31, golden on BGK_W6 (photographs of December 2026, PCRS)
   [172.4, 98.9, 3.3, 3.2, 0.85, 0.9, 3], [174.3, 99.3, 3, 2.8, 0.8, 0.9, 3], // bare shrubs of the kitchen garden of chalet 121
   [163.3, 161.6, 3.3, 2.5, 0, 0.9, 7], [154.3, 141.7, 4.6, 4.2, 0.75, 0.7, 6],
   [-102.9, 56.1, 5.6, 4.2, 0.3, 0.9, 1], // beside the pool of 126 (PCRS, DJI_0118)
   [76, -55.5, 8.6, 7.2, 0.35, 0.95, 10], [84.5, -50.5, 2.9, 2.4, 0.4, 0.8, 1], [67.9, -74.6, 4.6, 2.6, 0.5, 1, 7], [70.2, -47.6, 4.2, 2.6, 0.6, 1, 6], // garden of chalet 73 (OwuV7a, CGH9qL, lALM4H, cxYDtN)
   [146.2, 170.4, 4.7, 4.2, 0.45, 0.95, 9], [143.9, 171, 3.6, 3, 0.55, 0.9, 6], [138, 165.4, 4.4, 4, 0.55, 1, 5], // lawn of 135 (ukx_m7, Pus67R)
   [184, 226.8, 7, 5.6, 0.75, 0.9, 5], // meadow of 88 (NzDP1L, Kj05x7, PCRS)
+  [-140.2, 143.2, 7.4, 9.4, 0.3, 0.9, 5], // old apple tree already bare on the meadow under the houses 115 (_2NmiT9)
   [-139.5, 168.2, 4.4, 2, 0.6, 0.8, 10], // young ash behind house 103 (dzDnfx, nmGYeJ)
   [-42, 94.2, 12.7, 8.4, 0.75, 0.75, 2], [-35.8, 95.9, 6, 3.3, 0.45, 0.95], // golden larch and young tree below house 61 (DJI_0118, PCRS)
   [-133.4, -77.6, 9.4, 7.4, 0.95, 0.5, 5], [-124.3, -78.6, 5, 3.6, 0.55, 0.95], [-127.9, -78.4, 4.4, 3.4, 0.68, 1], // fruit trees before the white shed of barn 13, see RECOGNIZED
@@ -334,8 +343,12 @@ export const GARDEN_TREES = [
   [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160
   [-80.2, 0.3, 4.3, 2.2, 0.25, 0.5, 0], // young spruce in the border of the yard of 49 (LazO7P)
   [41.2, 3.1, 4.7, 2.8, 0.4, 0.6, 7], // young pine beside the forecourt of 133
-  [-3.5, 77.1, 7.2, 3.6, 0.1, 1, 3], // birch at the foot of the shed 36
-  [7.3, 85.3, 4.6, 3.6, 0.3, 0.6], [2.4, 88.4, 4, 3, 0.34, 0.5], // kitchen garden of 125
+  [-3.5, 77.1, 7.2, 3.6, 0.6, 1, 12], // birch at the foot of the shed 36
+  [7.3, 85.3, 4.8, 4.4, 0.5, 1.05], [2.4, 88.4, 4, 3, 0.52, 1], // kitchen garden of 125
+  [16.8, 81, 14, 8.4, 0.7, 0.8, 3], // tall tree already bare above the lane of 125 (kfnzgX, PCRS)
+  [-6.3, 70.6, 14, 8, 0.45, 1.05, 10], // ash up the bank of the lane fountain (VnzVAU)
+  [132.6, 172.6, 5.4, 6, 0.2, 0.8, 6], // apple tree still green before chalet 135 (UlsyIO)
+  [10.2, -24.4, 4.8, 5, 0.98, 1.15, 1], // red shrub behind the Yodine (KS8TqF, Sc-tHg)
   [-6.3, 100, 4.6, 3.6, 0.36, 0.5], [-3.5, 99.6, 4.8, 3.4, 0.42, 0.5], // orchard below 125
   [-27.2, 66.9, 5.6, 4.4, 0.62, 0.7], // ash against the east end of the hay barn 9
   // Thicket west of house 154, Route du Couvent (rIJnm9, oIJib9): lilac, ash and plum grown together.
@@ -363,10 +376,12 @@ export const GARDEN_TREES = [
   [-46.25, 276.4, 3.3, 1.7, 0.1, 0.45, 0], // thuja on the lawn of 3
   [-55.2, 256.2, 9.5, 8.4, 0.66, 0.35], // walnut over the shed 44 (VDHGHQ, PCRS)
   [-64.1, 321.2, 10, 9.8, 0.8, 0.12, 3], // old pear tree over the lane below 41 (z9s3lG)
+  [72.6, -13.6, 10.4, 8.4, 0.62, 1.15, 10], [76.2, -12.2, 7.6, 5.6, 0.66, 1.1, 10], // the walnut trees west of barn 53, golden in October (hBUe91, WLxfRa, LiDAR)
+  [48.6, 120.8, 7.6, 6, 0.2, 0.9, 5], // old cherry tree at the corner of 6, a few green leaves left (CTnuSr)
   // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.
   [251.3, 9.7, 5.4, 5.8, 0.72, 0.6, 6], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
   [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 6], [181, 35, 6, 7.2, 0.34, 0.6, 6], // old apple trees in the yard of 122
-  [187.7, 35.9, 7.2, 6.6, 1.05, 1.05], [191.3, 47.2, 13.5, 8, 0.62, 0.55, 0], // old golden pear tree in front of cabin 45, spruce behind it (OA9K5Q, OAoi3F, GlJtp4)
+  [187.7, 35.9, 7.2, 6, 0.7, 1.05, 10], [191.3, 47.2, 13.5, 8, 0.62, 0.55, 0], // old golden pear tree in front of cabin 45, spruce behind it (OA9K5Q, OAoi3F, GlJtp4)
   // Weeping willow over the fountain.
   [261.4, 16.4, 11.6, 11.6, 0.18, 1.12, 4],
   [-104.9, -112.95, 11.5, 5, 0.2, 0.5, 0], // spruce at the head of the garden of 51
