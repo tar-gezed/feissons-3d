@@ -830,11 +830,12 @@ def _(pen):
 
 
 # -------------------------------------------------------------------------------------------------- Town and Villard
-@board("garageCommunal", 1.5, 0.62, 340)
+@board("garageCommunal", 1.5, 0.92, 340)
 def _(pen):
-    """Letters alone, painted on the boards of the door."""
-    pen.text(0.75, 0.16, "GARAGE COMMUNAL", "arialbold", 0.125, "#e6e0d4", fit=1.42)
-    pen.text(0.75, 0.46, "STATIONNEMENT INTERDIT", "arialbold", 0.105, "#e6e0d4", fit=1.46)
+    """Letters painted on the boards of the door, over the disc."""
+    pen.text(0.75, 0.1, "GARAGE COMMUNAL", "arial", 0.1, "#e6e0d4", fit=1.1)
+    pen.text(0.75, 0.42, "STATIONNEMENT INTERDIT", "arial", 0.09, "#e6e0d4", fit=1.34)
+    no_parking(pen, 1.09, 0.7, 0.2)
 
 
 @board("parkingGites", 0.34, 0.42, 560)

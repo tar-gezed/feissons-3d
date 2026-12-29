@@ -45,7 +45,7 @@ export const streetFacades = {
   BATIMENT0000000216586872:{number:66, wall:0xb8aa95, wood:0x745544, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000000216586871:{number:91, wall:0xbdab94, wood:0x755a45, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000002331805692:{number:104, wall:0xb9b2a3, wood:0x7a6048, roof:0x8c9ca6, roofType:"zinc"},
-  BATIMENT0000000216583896:{number:129, wall:0xd7b592, stone:0xb7ab98, wood:0x664a3b, masonry:()=>false, plainFoot:true,
+  BATIMENT0000000216583896:{number:129, wall:0xdcb483, stone:0xb7ab98, wood:0x574035, masonry:()=>false, plainFoot:true,
     // One ochre render all round: the south front only looks cream on the photos taken into the
     // sun (tD2nWTwU shows its shaded strips). Dark boards on the west wall (l5l04WEE, cBqVvCkF, Oct. 2024) and on the school side, above the porch (n21lfl, LqfyHsav).
     boarded:e=>e.normal[0]<-.8?(e.len>7?[1.36,5.36,56.28]:[0,0,99]):e.normal[0]>.8?(e.len>6?[0,5.55,57.04]:[0,0,99]):null,

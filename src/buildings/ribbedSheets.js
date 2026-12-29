@@ -11,6 +11,7 @@ export const sheetStops = {
   BATIMENT0000000216583833: Infinity, // 159
   BATIMENT0000000012689474: Infinity, // 111
   BATIMENT0000000216586911: Infinity, // 174
+  BATIMENT0000000216583896: Infinity, // 129: tubes on brackets, landmarks/municipalHouse.js
   BATIMENT0000000129537800: Infinity, // 59
   BATIMENT0000000216586907: Infinity, // 78: its own rows are drawn in landmarks/doubleHouse.js
 };

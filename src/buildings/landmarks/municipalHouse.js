@@ -1,28 +1,20 @@
 import { color } from "../../core/utils.js";
 import { getBuildingContext } from "../context.js";
-import { boardWall, closedShutters, plankGuard } from "../facades/helpers.js";
-import { ball, beam, box, fixtureBox, flowerBox, openGlazing, panelDoor, segment, setDoor, windowFrame } from "../primitives.js";
+import { closedShutters, plankGuard } from "../facades/helpers.js";
+import { ball, beam, box, fixtureBox, flowerBox, openGlazing, paneWindow, panelDoor, segment, setDoor, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofHeightAt } from "../roofs.js";
+import { weatheredBoards } from "../weatheredBoards.js";
 
 const HOUSE = "BATIMENT0000000216583896";
+const FRAME = 0x5e4334;
 const DOOR_FACE = -0.118; // boards of a door set back in a rendered wall
 let ground;
 const at = (u, e, d = 0.3) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); };
 const xz = (p) => [p[0], p[2]];
 
-/** Boards nailed on a wall, stopped around its windows [u, y, w, h]. */
-function boardsAround(e, from, to, low, high, shade, windows, options) {
-  const cuts = [from, ...windows.flatMap(([u, , w]) => [u - w / 2, u + w / 2]), to];
-  for (let i = 1; i < cuts.length; i++) {
-    const hole = i % 2 === 0 && windows[i / 2 - 1], seeded = { ...options, seed: (options.seed ?? 0) + i * 3 };
-    if (!hole) boardWall(e, cuts[i - 1], cuts[i], low, high, shade, seeded);
-    else {
-      boardWall(e, cuts[i - 1], cuts[i], low, () => hole[1] - hole[3] / 2, shade, seeded);
-      boardWall(e, cuts[i - 1], cuts[i], () => hole[1] + hole[3] / 2, high, shade, seeded);
-    }
-  }
-}
+/** Plain casement of the lodgings: brown frame, one or two leaves without glazing bars, pale concrete sill. */
+const casement = (e, u, y, w, h, columns = 1) => paneWindow(e, u, y, w, h, { columns, frame: color(FRAME).multiplyScalar(1.5), pane: 0x6f7d84, sill: 0xe9e5da });
 
 /** Valley side: the same render, two concrete balconies behind dark planks. */
 function southFront() {
@@ -52,40 +44,54 @@ function southFront() {
 }
 
 /** Yard side: door of the municipal garage, dark boards with two zinc strips, low door of the cellar. */
-function westWall() {
+function westWall(mesh) {
   // West wall (l5l04WEE, MKbOq9u8): door of the municipal garage in the lean-to, dark boards with two zinc strips
   // and small windows, low door and window of the cellar.
   const lane=segment([-57.4,20.6],[-50.7,31.4],-1),dark=0x4f382c,yard=u=>{const [x,,z]=lane.at(u,0,.3);return ground(x,z);};
   const sill1=yard(1.7);
   setDoor(lane,1.7,sill1,2.46,2.85,color(dark));
   for(const y of [58.6,61.0])fixtureBox(lane,"zinc",5.4,y,.02,4,.035,.05,0xb9bfc2);
-  windowFrame(lane,5.65,57.82,.6,.88,color(0x6a4630),false);
-  windowFrame(lane,5.4,60.18,.56,.82,color(0x6a4630),false);
-  windowFrame(lane,9.15,57.88,.52,.74,color(0x6a4630),false);
-  windowFrame(lane,7.1,55.3,.38,.62,color(0x4a3a30),false);
+  casement(lane,5.65,57.82,.6,.88);
+  closedShutters(lane,5.4,60.18,.56,.82,color(0x5c3a28),{leaves:1});
+  casement(lane,9.15,57.88,.52,.74);
+  casement(lane,7.1,55.3,.38,.62);
+  // Air vents above the foot, white downpipe between the garage and the boards.
+  for(const [u,y,w,h] of [[3.75,55.92,.27,.2],[7.75,55.95,.17,.2],[8.65,55.9,.17,.2],[7.12,58.28,.16,.2]]){
+    fixtureBox(lane,"paint",u,y,y>57?.06:.02,w,h,.03,0xd9d4c4);
+    for(let k=1;k<5;k++)fixtureBox(lane,"paint",u,y-h/2+h*k/5,y>57?.078:.038,w-.04,.012,.006,0x8f8a7c);
+  }
   setDoor(lane,6.1,yard(6.1),.8,1.85,color(0x5b5147));
   // Painted by hand on the boards of the door (l5l04WEE).
-  signBoard("garageCommunal", lane, 1.7, sill1 + 1.62, DOOR_FACE);
+  signBoard("garageCommunal", lane, 1.7, sill1 + 1.5, DOOR_FACE);
+  const [ex, , ez] = lane.at(3.2, 0, 0.34), eave = roofHeightAt(mesh, ex, ez) - 0.16, pipe = [lane.at(3.2, eave, 0.36), lane.at(3.22, eave - 0.2, 0.36), lane.at(3.3, eave - 0.62, 0.075), lane.at(3.3, yard(3.3) - 0.05, 0.075)];
+  for (let k = 1; k < pipe.length; k++) beam("paint", pipe[k - 1], pipe[k], 0.045, 0xc9c5b8, true);
+  for (const y of [55.6, 57.4]) fixtureBox(lane, "paint", 3.3, y, 0.07, 0.12, 0.03, 0.12, 0x9a968a);
 }
 
 /** Lane side (MRh4PN, b4DaA_LM): boards under the ridge, windows, board of the parking, number. */
-function northWall() {
-  const north = segment([-57.4, 20.6], [-44.9, 11.6], 1), eave = (u) => 62.51 - 0.475 * Math.abs(u - 7.95), frame = 0x5e4334;
+function northWall(mesh) {
+  const north = segment([-57.4, 20.6], [-44.9, 11.6], 1), eave = (u) => 62.51 - 0.475 * Math.abs(u - 7.95);
   const loft = [7.6, 60.28, 0.56, 0.72];
-  boardsAround(north, 6.8, 12.2, () => 57.45, eave, 0x7a4d38, [[loft[0], loft[1], loft[2] + 0.06, loft[3] + 0.06]], { width: 0.15, depth: 0.045, seed: 4, spread: 0.55, back: null });
-  windowFrame(north, ...loft, color(frame), false);
+// Slabs straight from the saw, burnt by the sun under the ridge, washed grey at the foot.
+  weatheredBoards(north, 6.8, 12.2, () => 57.45, eave, [color(0x6b5848).multiplyScalar(1.5), color(0x8a4c2c).multiplyScalar(1.7)], { width: 0.135, depth: 0.03, seed: 4, dry: 0.5, holes: [[loft[0] - 0.33, loft[0] + 0.33, loft[1] - 0.42, loft[1] + 0.42]] });
+  casement(north, ...loft);
   for (const [u0, u1] of [[6.8, 7.2], [8.0, 12.2]]) beam("zinc", north.at(u0, 59.92, 0.1), north.at(u1, 59.92, 0.1), 0.04, 0xb9bfc2);
-  fixtureBox(north, "timber", 9.05, 58.55, 0.09, 0.34, 0.34, 0.03, 0xa08a6c);
-  for (let r = 0; r < 5; r++) fixtureBox(north, "timber", 9.05, 58.43 + r * 0.06, 0.115, 0.27, 0.025, 0.025, 0x7d6a52);
-  for (const u of [5.2, 2.95]) openGlazing(north, u, 58.02, 1.04, 0.72, frame);
-  windowFrame(north, 5.4, 60.15, 0.62, 0.86, color(frame), false);
-  windowFrame(north, 13.65, 58.02, 0.46, 0.74, color(frame), false);
+  fixtureBox(north, "timber", 9.05, 58.55, 0.075, 0.34, 0.34, 0.03, color(0xc0a888).multiplyScalar(1.4));
+  for (let r = 0; r < 5; r++) fixtureBox(north, "timber", 9.05, 58.43 + r * 0.06, 0.1, 0.27, 0.025, 0.025, 0x7d6a52);
+  for (const u of [5.2, 2.95]) casement(north, u, 58.02, 1.04, 0.72, 2);
+  casement(north, 5.4, 60.15, 0.62, 0.86);
+  casement(north, 13.65, 58.02, 0.46, 0.74);
   signBoard("parkingGites", north, 9.95, 57.22, 0.035, { thick: 0.02 });
   signBoard("number28", north, 15.12, 58.02, 0.03);
   // Windows of the tall volume above that roof.
   const upper = segment([-56.4, 23.74], [-42.22, 15.62], 1);
-  windowFrame(upper, 5.0, 63.0, 0.8, 1.1, color(frame), false);
-  for (const [u, y] of [[6.9, 64.6], [8.75, 64.9], [10.4, 63.15], [11.4, 62.95]]) windowFrame(upper, u, y, 0.42, 0.56, color(frame), false);
+  casement(upper, 5.0, 63.0, 0.8, 1.1, 2);
+  for (const [u, y] of [[6.9, 64.6], [8.75, 64.9], [10.4, 63.15], [11.4, 62.95]]) casement(upper, u, y, 0.42, 0.56);
+  // Purlins under the overhang of its gable.
+  for (const u of [0.35, 3.0, 5.7, 8.2, 10.7, 13.3, 15.95]) {
+    const [x, , z] = upper.at(u, 0, -0.2), y = roofHeightAt(mesh, x, z) - 0.27;
+    beam("timber", upper.at(u, y, -0.05), upper.at(u, y, 0.44), 0.15, color(0x6a4a38).multiplyScalar(1.5), false, 0.2);
+  }
 }
 
 /** Entrance on the school side (UvUQ2P, n21lfl): landing with gratings under the roof, double door, plank guard. */
@@ -134,9 +140,9 @@ function porch(mesh) {
 
 /** School side of the tall volume: windows in its boards, downpipe at its corner. */
 function eastWall() {
-  const east = segment([-42.8, 15.2], [-39.98, 20.59], 1), frame = color(0x5e4334);
-  windowFrame(east, 3.3, 57.97, 0.74, 1.05, frame, false);
-  windowFrame(east, 3.6, 61.4, 0.56, 0.5, frame, false);
+  const east = segment([-42.8, 15.2], [-39.98, 20.59], 1);
+  casement(east, 3.3, 57.97, 0.74, 1.05);
+  casement(east, 3.6, 61.4, 0.56, 0.5);
   beam("zinc", east.at(0.02, 58.87, 0.06), east.at(5.53, 58.87, 0.06), 0.04, 0xb9bfc2);
   beam("paint", east.at(0.78, at(0.78, east) - 0.05, 0.12), east.at(0.78, 62.0, 0.12), 0.05, 0x54402f, true);
 }
@@ -145,13 +151,13 @@ function eastWall() {
 function snowGuards(mesh) {
   for (const [p, q] of [
     [[-42.05, 16.5], [-37.95, 23.7]], [[-44.5, 17.7], [-40.4, 24.9]], [[-55.6, 23.9], [-51.5, 30.9]], [[-52.9, 22.3], [-48.8, 29.3]],
-    [[-45.1, 11.0], [-42.6, 15.35]], [[-47.6, 12.8], [-45.2, 17.0]], [[-57.9, 20.5], [-56.6, 22.8]], [[-55.0, 18.4], [-53.7, 20.7]],
+    [[-45.1, 11.0], [-43.0, 14.65]], [[-47.6, 12.8], [-45.6, 16.3]], [[-57.9, 20.5], [-57.0, 22.1]], [[-55.0, 18.4], [-54.1, 20.0]],
   ]) {
     const y = ([x, z]) => roofHeightAt(mesh, x, z) + 0.13, length = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(2, Math.round(length / 1.6));
-    beam("zinc", [p[0], y(p), p[1]], [q[0], y(q), q[1]], 0.018, 0xa9aeb0, true);
+    beam("zinc", [p[0], y(p), p[1]], [q[0], y(q), q[1]], 0.026, 0x8d9294, true);
     for (let i = 0; i <= n; i++) {
       const t = 0.03 + (0.94 * i) / n, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, foot = roofHeightAt(mesh, x, z);
-      beam("zinc", [x, foot - 0.01, z], [x, foot + 0.17, z], 0.03, 0x6d7174);
+      beam("paint", [x, foot - 0.01, z], [x, foot + 0.17, z], 0.035, 0x4c3a34);
     }
   }
 }
@@ -172,8 +178,8 @@ export function addMunicipalHouse(ctx = null) {
   ground = context.ground;
   const { mesh } = context.geo.reconstructedRoofs[HOUSE];
   southFront();
-  westWall();
-  northWall();
+  westWall(mesh);
+  northWall(mesh);
   eastWall();
   porch(mesh);
   snowGuards(mesh);
