@@ -483,6 +483,25 @@ function alignSlopes(g) {
 
 const roofCoverings = ["zinc", "slate", "rustedZinc", "streakedZinc", "tiles"];
 
+/** Clipped hedges and bushes: one normal for the faces that meet at a point, unless they turn by more than about 60°. */
+function roundNormals(g) {
+  const p = g.attributes.position.array, normal = g.attributes.normal, flat = normal.array.slice(), n = flat.length / 3, near = new Map();
+  for (let i = 0; i < n; i++) {
+    const key = `${Math.round(p[3 * i] * 500)},${Math.round(p[3 * i + 1] * 500)},${Math.round(p[3 * i + 2] * 500)}`, list = near.get(key);
+    if (list) list.push(i);
+    else near.set(key, [i]);
+  }
+  for (const list of near.values()) {
+    for (const i of list) {
+      const [a, b, c] = [flat[3 * i], flat[3 * i + 1], flat[3 * i + 2]];
+      let x = 0, y = 0, z = 0;
+      for (const j of list) if (a * flat[3 * j] + b * flat[3 * j + 1] + c * flat[3 * j + 2] > 0.5) (x += flat[3 * j]), (y += flat[3 * j + 1]), (z += flat[3 * j + 2]);
+      const long = Math.hypot(x, y, z) || 1;
+      normal.setXYZ(i, x / long, y / long, z / long);
+    }
+  }
+}
+
 export class Batch {
   constructor(material, parent) {
     this.material = material;
@@ -677,6 +696,7 @@ export class Batch {
     g.setAttribute("color", new T.BufferAttribute(this.c.slice(0, 3 * n), 3));
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
+    if (this.soft) roundNormals(g);
     const indexed = indexedGeometry(g);
     this.reset();
     return indexed;
@@ -691,6 +711,7 @@ export class Batch {
     if (slice) await slice();
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
+    if (this.soft) roundNormals(g);
     if (slice) await slice();
     const indexed = await indexedGeometryAsync(g, slice);
     this.reset();
@@ -713,6 +734,7 @@ export function createArchitectureState(mats, architecture) {
   const batches = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, new Batch(m, architecture)]));
   if (batches.masonry) batches.stone.wall = batches.masonry;
   for (const key of roofCoverings) if (batches[key]) batches[key].roof = true;
+  if (batches.hedge) batches.hedge.soft = true;
   // The light profiles have neither weathered render nor rough rock: both go to the plain materials (not
   // enumerable, each batch is built once).
   if (!batches.aged) Object.defineProperty(batches, "aged", { value: batches.plaster });
