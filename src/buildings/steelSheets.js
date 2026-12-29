@@ -16,7 +16,7 @@ export function sheetRib(at, v, d0, d1, shade) {
 
 /** Snow stop folded across the pan from `a` to `b`, open towards the bottom of the slope. */
 export function snowStop(at, a, b, d, lid, hollow, turned) {
-  const { paint } = getBuildingContext().batches, up = [at(d, a, 0.05), at(d, b, 0.05)], front = [at(d + 0.012, a, 0.004), at(d + 0.012, b, 0.004), up[1], up[0]];
+  const { paint } = getBuildingContext().batches, up = [at(d, a, 0.042), at(d, b, 0.042)], front = [at(d + 0.012, a, 0.004), at(d + 0.012, b, 0.004), up[1], up[0]];
   paint.quad(...(turned ? front.reverse() : front), hollow);
   paint.quad(...skyward([at(d - 0.085, a, 0.004), at(d - 0.085, b, 0.004), up[1], up[0]]), lid);
 }
@@ -25,7 +25,7 @@ export function snowStop(at, a, b, d, lid, hollow, turned) {
  * One slope: `at(d, v, h)` is the point `d` metres down from the ridge, `v` along it, `h` above the sheets, and `run(v)` the length of the slope there.
  * `turned`: the slope that looks to the other side; `stops`: metres between two stops of the same sheet.
  */
-export function steelSheets(at, run, from, to, { pan = PAN, cap = 0x424446, dark = 0x1f2224, stops = 1.1, turned = false } = {}) {
+export function steelSheets(at, run, from, to, { pan = PAN, cap = 0x424446, dark = 0x565e62, stops = 1.1, turned = false } = {}) {
   const hollow = color(dark), lid = color(cap), first = Math.ceil(from / pan), last = Math.floor(to / pan);
   for (let k = first; k <= last; k++) sheetRib(at, k * pan, 0.12, run(k * pan) - 0.01, lid);
   for (let k = first; k < last; k++) {
