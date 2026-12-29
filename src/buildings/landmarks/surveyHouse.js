@@ -292,11 +292,11 @@ export function addSurveyHouse(ctx = null) {
     const cr=(a,b,c,d)=>.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f);
     return [cr(p0[0],p1[0],p2[0],p3[0]),cr(p0[1],p1[1],p2[1],p3[1]),mix(p1[2],p2[2],f),mix(p1[3],p2[3],f)];
   };
-  const hedgeSegments=72,hedgeGreen=color(0x3c4f26),hedgeCopper=color(0x646224);
-  // Hornbeam in October: green at the foot and inside, copper at the top and at the end by the road (Upavv7, wOhI7n).
+  const hedgeSegments=72,hedgeGreen=color(0x414f2c),hedgeCopper=color(0x6e6831);
+  // Hornbeam in October: green by the house, at the foot and inside, copper at the top and along the road (PcHbzs, Upavv7).
   const hedgetint=(i,low,side)=>{
-    const end=clamp(1-Math.min(i,hedgeSegments-i)/7,0,1),drift=.5+.25*Math.sin(i*.61+side*2.1+low*3.1)+.25*Math.sin(i*.23-low*5.3+side);
-    return hedgeGreen.clone().lerp(hedgeCopper,clamp(.30*low+.45*drift*drift+.22*end,0,.85));
+    const road=clamp((i-6)/22,0,1),drift=.5+.25*Math.sin(i*.61+side*2.1+low*3.1)+.25*Math.sin(i*.23-low*5.3+side);
+    return hedgeGreen.clone().lerp(hedgeCopper,clamp(.36*road+.36*low+.45*drift*drift,0,1));
   };
   const hedgeSamples=[];
   for(let i=0;i<=hedgeSegments;i++){
@@ -308,7 +308,7 @@ export function addSurveyHouse(ctx = null) {
     const endRound=Math.sin(Math.min(1,Math.min(i/5,(hedgeSegments-i)/5))*Math.PI*.5);
     const w=hw*(.45+.55*endRound)+noise(hu*9.7)*.02;
     const g=sample(hu,hv);
-    const topH=Math.max(g+1.25,htop)-.95*(1-endRound)+Math.sin(hu*2.1)*.045+noise(hu*8.9)*.06;
+    const topH=Math.max(g+1.25,htop)-.95*(1-endRound)+Math.sin(hu*2.1)*.045+noise(hu*8.9)*.018;
     const botH=g-.18;
     hedgeSamples.push({hu,hv,nu,nv,w,botH,topH});
   }
@@ -327,7 +327,8 @@ export function addSurveyHouse(ctx = null) {
           [hedgetint(s,bottom,side),hedgetint(t,bottom,side),hedgetint(t,high,side),hedgetint(s,high,side)],[[0,0],[1,0],[1,1],[0,1]]);
       }
     }
-    batches.hedge.quad(hedgePt(A,-1,1),hedgePt(B,-1,1),hedgePt(B,1,1),hedgePt(A,1,1),hedgetint(i,1,0));
+    batches.hedge.blend([hedgePt(A,-1,1),hedgePt(B,-1,1),hedgePt(B,1,1),hedgePt(A,1,1)],
+      [hedgetint(i,1,-1),hedgetint(i+1,1,-1),hedgetint(i+1,1,1),hedgetint(i,1,1)],[[0,0],[1,0],[1,1],[0,1]]);
   }
   for(const [idx,S] of [[0,hedgeSamples[0]],[1,hedgeSamples[hedgeSegments]]]){
     if(idx===0)batches.hedge.quad(hedgePt(S,1,0),hedgePt(S,-1,0),hedgePt(S,-1,1),hedgePt(S,1,1),hedgetint(0,.6,0));
