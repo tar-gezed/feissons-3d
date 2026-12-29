@@ -41,7 +41,7 @@ if(grassCover>0.&&away<6000.){
   lush=smoothstep(.70,.95,1.-parcel.x)*.55*grassCover;
 }
 #endif
-vec3 grass=meadowColor(dryness,lush);
+vec3 grass=meadowColor(dryness*.78,lush);
 float forest=smoothstep(.12,.64,mask.r);
 // The mask reaches higher than the trees do.
 forest*=1.-smoothstep(1950.,2250.,altitude+(patches-.5)*260.);

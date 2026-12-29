@@ -73,11 +73,21 @@ dryness+=((parcel-.5)*.80+(tufts.g-.5)*.45)*grassCover;
 #endif
 dryness=mix(dryness,mix(.18+fieldTone.g*.72,fieldTone.g*.92,fieldTone.b)+(patches-.5)*mix(.30,.14,fieldTone.b),toneEdge*mix(.7,.95,fieldTone.b));
 dryness=mix(dryness,clamp(dryness+.06,.44,.58),bank*(1.-fieldTone.b));
+// Seen from the lanes in October, meadows and banks are green with straw in patches, not fields of straw: the photograph
+// from the air shows the dead tops of the grass (_2NmiT9, vsMMVd, uldCWC).
+#ifdef GROUND_LAYERS
+dryness=dryness*.60+(patches-.5)*.22;
+#else
+dryness=dryness*.80+(patches-.5)*.10;
+#endif
 // Gardens and verges between the houses: green in the panoramas of October. The meadows keep the tone of the photograph.
 float lawn=(1.-smoothstep(195.,265.,distance(xz*vec2(.9,1.),vec2(0.,60.))+(patches-.5)*40.))*(1.-toneEdge*.8);
-dryness=mix(dryness,dryness*.42+(patches-.5)*.14,lawn);
+dryness=mix(dryness,dryness*.70,lawn);
 vec3 grass=meadowColor(dryness,lush)*mix(vec3(1.),vec3(.915,1.03,.75),lawn);
 grass*=1.+(fieldTone.r-.5)*.55*toneEdge;
+// On a bank facing the sun the long tufts hang and shade one another: it never shines like a flat field.
+vec3 hanging=mix(vec3(1.),vec3(.64,.68,.61),smoothstep(.96,.84,lie.y)*smoothstep(.40,.80,sunny)*(1.-lawn*.5));
+grass*=hanging;
 // The freshest meadows of the photograph are a cooler green.
 grass*=mix(vec3(1.),vec3(.86,1.02,1.12),(1.-smoothstep(.10,.55,fieldTone.g))*fieldTone.b*toneEdge);
 #ifdef GROUND_LAYERS
@@ -105,7 +115,7 @@ vec2 swardSlope=vec2(0.);
   vec4 s1=groundLayer(4.,xr,dxT*.151,dyT*.151);
   float straw=(s0.a-.5)*.62+(s1.a-.5)*.45;
 #ifndef TERRAIN_ALBEDO_BAKE
-  grass=mix(grass,vec3(.330,.262,.130),clamp(straw*1.15*smoothstep(.10,.55,dryness),0.,.55));
+  grass=mix(grass,vec3(.330,.262,.130),clamp(straw*1.15*smoothstep(.10,.55,dryness),0.,.42)*(1.-lawn*.6));
   grass=mix(grass,grass*vec3(.72,1.02,.62),clamp(-straw*.95,0.,.5));
   grass*=(1.+(s0.r-.5)*1.25)*(1.+(s1.r-.5)*.72);
 #endif
@@ -113,10 +123,10 @@ vec2 swardSlope=vec2(0.);
   float near=1.-smoothstep(40.,260.,distance(cameraPosition,vWorld));
   if(near>0.){
     vec2 clump=swardClump(xz);
-    grass*=mix(vec3(1.),mix(vec3(1.20,1.12,.84),vec3(1.02,.96,.80),bank),near);
+    grass*=mix(vec3(1.),mix(vec3(1.20,1.12,.84),vec3(.96,1.,.72),bank),near);
     // Close by, the green foot of the blades hides most of the thatch.
     float foot=1.-smoothstep(12.,70.,distance(cameraPosition,vWorld));
-    grass=mix(grass,mix(vec3(.122,.142,.044),vec3(.205,.190,.084),smoothstep(.40,.95,clump.y+smoothstep(.45,1.,dryness)*.65))*(.45+1.1*s0.r),foot*(.70-.45*bank));
+    grass=mix(grass,mix(vec3(.122,.142,.044)*mix(vec3(1.),vec3(.80,.90,.80),lawn),mix(vec3(.205,.190,.084),vec3(.118,.136,.043),lawn),smoothstep(.40,.95,clump.y+smoothstep(.45,1.,dryness)*.65))*(.45+1.1*s0.r)*hanging*hanging,foot*(.70+.10*bank));
     grass*=mix(vec3(1.),mix(.66,1.14,clump.x)*mix(vec3(.88,1.04,.84),vec3(1.10,1.,1.02),clump.y),near);
   }
 #endif

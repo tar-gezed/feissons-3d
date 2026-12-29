@@ -60,10 +60,14 @@
   vec2 patchP = xz * .19, patchI = floor(patchP), patchF = smoothstep(0., 1., fract(patchP));
   float wild = mix(mix(gHash(patchI), gHash(patchI + vec2(1., 0.)), patchF.x), mix(gHash(patchI + vec2(0., 1.)), gHash(patchI + 1.), patchF.x), patchF.y);
   // Dry banks above the roads: straw on most of them, green only in the hollows and at their foot.
-  float straw = smoothstep(.68, .82, albedo.r / max(albedo.g, 1e-3)) * (1. - verge) * away;
+  float straw = smoothstep(.80, .98, albedo.r / max(albedo.g, 1e-3)) * (1. - verge) * away;
   wild = max(max(smoothstep(.80, .96, wild), smoothstep(.55, .85, wild) * verge), straw * smoothstep(.15, .60, wild) * .8) * away;
   float stem = wild * step(.48, h2) * (1. - .85 * village);
   height += stem * (.10 + .18 * h1) * grown;
+  // Banks too steep for the mower: long tufts that hang down the slope, with dark hollows between them (_2NmiT9).
+  vec3 terrainN = normalize(vec3(surface.g, sqrt(max(.04, 1. - dot(surface.gb, surface.gb))), surface.b));
+  float steep = smoothstep(.94, .82, terrainN.y) * away * (1. - .6 * village);
+  height *= 1. + steep * mix(.35, 1.5, clump.x);
   // Fewer blades far away, but wider: about two pixels each, so that the meadow keeps its grain to the end.
   float width = GRASS_BROAD * mix(.0065, .0120, h1) * pow(max(1., dist / GRASS_FULL), .72);
   float facing = h1 * 40.;
@@ -79,13 +83,14 @@
   float gust = sin(dot(xz, windDir) * .11 - uGrassTime * 1.3) * .5 + .5;
   float flutter = sin(uGrassTime * (2.3 + h0 * 1.4) + h1 * 40.);
   vec2 bend = lean + windDir * mix(gust * gust * .55 + .08 + flutter * (.05 + gust * .1), .24, far);
+  vec2 fall = terrainN.xz / max(length(terrainN.xz), 1e-3) * steep * mix(.7, 1.25, h2);
+  bend += fall;
   float t = aVert.y, bendT = t * t;
-  vec3 terrainN = normalize(vec3(surface.g, sqrt(max(.04, 1. - dot(surface.gb, surface.gb))), surface.b));
   vec3 root = vec3(xz.x, surface.r + uGrassBake.w - .02, xz.y), at;
   // Broad at the foot and curved close by, a plain triangle far away: the two meshes meet unseen.
   float taper = mix((1. - t * t * .75) * step(t, .99), (1. - t) * 1.35, far);
   at = root + vec3(side * aVert.x * width * taper, 0.).xzy + vec3(bend * mix(bendT, t, far) * height, 0.).xzy
-    + vec3(0., height * t * (1. - .35 * dot(bend, bend) * bendT), 0.);
+    + vec3(0., height * t * (1. - min(.35 * dot(bend, bend), .8) * bendT), 0.);
   float leafy = 0., fallen = 0., ownTone = 0., gold = 0.;
 #ifdef GRASS_NEAR
   // Dandelions, plantains, clover: the blades of some 15 cm cells become the broad leaves of one plant.
@@ -129,6 +134,7 @@
   vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * mix(.75, .45, verge));
   if (leafy > .5) vGrassColor = green * mix(vec3(.62, 1.02, .38), vec3(1.0, 1.36, .54), ownTone) * (.66 + .60 * h2);
   if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1) * mix(vec3(1.), vec3(1.75, 1.45, .8), gold);
+  vGrassColor *= mix(1., mix(.62, 1.10, clump.x), steep);
   // A far blade stands for ten: their tones average out, or the slopes across the valley would sparkle.
   vGrassColor = mix(vGrassColor, green * mix(vec3(1.0, 1.05, .86), vec3(1.28, 1.14, 1.02), straw) * mix(vec3(1.), vec3(.94, 1.03, .90), village) * mix(.86, 1.06, clump.x), smoothstep(18., 60., dist) * .72 * (1. - stem));
   // The last metres melt into the ground.
