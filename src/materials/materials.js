@@ -754,7 +754,9 @@ const plainUnderside = `float bDown=smoothstep(-.3,-.8,inverseTransformDirection
 // screen). On the photos (church, Maison du Villard) a pale wall is 4 to 8 times brighter in the sun than in the shade.
 // What the eaves and the balconies send back is already in the baked share of the sky (recordShade.js): never add it
 // here again.
+// Slabs, steps and terraces lie flat like the ground and get the same light: that of the slopes around, not of the blue sky alone.
 const wallShade = `reflectedLight.indirectDiffuse*=mix(vec3(.60,.70,.86),vec3(1.),smoothstep(.15,.85,abs(bN.y)));
+reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.20,1.02,.80),smoothstep(.90,.985,abs(bN.y)));
 `;
 const shadeLight = `
 #if NUM_DIR_LIGHTS > 0
@@ -808,16 +810,16 @@ diffuseColor.rgb=mix(diffuseColor.rgb,pGrain,pTile*.85)*(1.+.4*pBroad);`,
   normalMaps: "normal=normalize(mix(normal,normalize(vNormal)*faceDirection,pTile));",
   lightsEnd: plainUnderside,
 };
-function surfaceDetail(kind) {
-  if (!quality.groundLayers) {
 /** Without the wall layers: the picture and the tint of the wood are both too orange, larch turned to the colour of a fruit. */
 const plainWood = `diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.4,.2)))*vec3(1.05,1.,.93),.5);
 ${bleached}
 ${darkWood}`;
+function surfaceDetail(kind) {
+  if (!quality.groundLayers) {
     if (kind === "plaster") return plainRender;
+    if (kind === "timber") return { key: "plain wood", fragment: plainWood, lightsEnd: plainUnderside };
     const sheet = kind === "zinc" || kind === "slate";
     return { key: sheet ? "plain sheet" : "plain surface", lightsEnd: plainUnderside + (sheet ? skySheen(1, true) : "") };
-    if (kind === "timber") return { key: "plain wood", fragment: plainWood, lightsEnd: plainUnderside };
   }
   return {
     key: `surface detail ${kind}`,
