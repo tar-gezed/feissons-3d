@@ -177,16 +177,14 @@ function yard({ east }) {
   }
 }
 
-/** Bank under the yard, towards the lower lane: silver cushions and tall dry grass; irises behind the wall of the lane. */
+/** Bank under the yard, towards the lower lane: silver cushions and boulders; irises behind the wall of the lane. */
 function bank() {
   for (let k = 0; k < 30; k++) {
     const u = 5.95 + 0.18 * k + 0.25 * noise(k * 3.7), v = 2.55 + 1.05 * noise(k * 5.3 + 2) - 0.03 * k, [x, z] = plan(u, v);
-    plantFlower("lavenderball", x, ground(x, z) - 0.05, z, { size: 1.25 + 0.75 * noise(k * 2.1), yaw: k * 2.4, seed: k });
+    plantFlower("lavenderball", x, ground(x, z) - 0.05, z, { size: 0.8 + 0.5 * noise(k * 2.1), yaw: k * 2.4, seed: k });
   }
-  for (let k = 0; k < 14; k++) {
-    const [x, z] = plan(8.6 + 0.28 * k, 1.75 + 0.8 * noise(k * 4.1) - 0.05 * k);
-    plantFlower("blades", x, ground(x, z) - 0.03, z, { size: 1.15 + 0.5 * noise(k * 1.9), yaw: k * 1.7, seed: k });
-  }
+  // Boulders at the edge of the yard (yUX9ug, PCRS).
+  for (const [k, [x, z, r]] of [[-101.5, -16.9, 0.42], [-99.7, -15.5, 0.55], [-98.1, -15.2, 0.62], [-96.7, -14.5, 0.5], [-95.2, -13.6, 0.72]].entries()) rock(x, ground(x, z) + r * 0.3, z, r * 1.25, r * 0.75, r, k * 1.9, color([0xc9c1b0, 0xb9b4a8, 0xd2c8b4][k % 3]).multiplyScalar(1.5));
   for (let k = 0; k < 12; k++) {
     const t = k / 11, [x, z] = [mix(-100.4, -103.6, t) + 0.3 * noise(k * 7.7), mix(-32.7, -32.2, t) - 0.5 * noise(k * 3.1)];
     plantFlower("blades", x, ground(x, z) - 0.03, z, { size: 0.95 + 0.35 * noise(k * 2.3), yaw: k * 2.1, seed: k + 20 });

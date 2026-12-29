@@ -5,6 +5,7 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { boardWall, metalRail, plankGuard } from "../facades/helpers.js";
+import { belliedRail } from "./boardedValley.js";
 import { beam, box, facadePanel, fixtureBox, groundPolygon, latticeShutters, panelDoor, ribbedDoor, segment, setDoor, windowFrame } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 
@@ -12,15 +13,15 @@ const ALONG = [0.8505, 0.526], DOWN = [-0.526, 0.8505], ORIGIN = [36.2, 113.9];
 const place = (s, t) => [ORIGIN[0] + ALONG[0] * s + DOWN[0] * t, ORIGIN[1] + ALONG[1] * s + DOWN[1] * t];
 const YAW = -Math.atan2(ALONG[1], ALONG[0]);
 
-const RENDER = 0xbcb1a8, BOARDS = 0x978b80, BAND = { side: 0.17, shade: 0xc4c1b6 };
-const RED = 0x6e2222, PANE = 0xb9a3a6, POST = 0x85523a, PLANK = 0x8a5238, CONCRETE = 0x8f8b80;
+const RENDER = 0xdcc8b6, BOARDS = 0x978b80, BAND = { side: 0.17, shade: 0xdcd6c6 };
+const RED = 0x6e2222, PANE = 0xb9a3a6, POST = color(0x8a6a50).multiplyScalar(1.35), PLANK = 0x8a5238, CONCRETE = 0x8f8b80;
 const LOFT = 38.2, FLOOR = 32.6, DECK = 32.72, WIDTH = 9.03, DEPTH = 8.48, PORCH = 11.4, TERRACE = 11.35;
 const carPortRoof = (t) => 35.65 + 0.19 * t, canopy = (s) => 36.15 - 0.38 * (s - WIDTH);
 
 /** Render up to the loft, boards above; the wing keeps boards under its eaves on the lane side only. */
 export function porchHouseWalls(e, i) {
   const boards = i === 2 ? 37.9 : i >= 3 && i <= 5 ? 99 : LOFT;
-  return [{ to: e.len, bands: boards < 99 ? [[boards, "plaster", RENDER], [99, "timber", BOARDS]] : [[99, "plaster", RENDER]] }];
+  return [{ to: e.len, bands: boards < 99 ? [[boards, "roughcast", RENDER], [99, "timber", BOARDS]] : [[99, "roughcast", RENDER]] }];
 }
 
 /** Box between two corners of the local frame. */
@@ -46,11 +47,8 @@ export function addPorchHouse({ edges }) {
   const upper = wall([0, DEPTH], [0, 3.6]);
   facadePanel(upper, "timber", 0, upper.len, 39.35, 39.35, 40.3, 40.3, color(BOARDS));
 
-  ribbedDoor(wing, 3.0, FLOOR, 2.42, 2.5, 0x8f8c6c, { ...BAND, side: 0.13 });
+  ribbedDoor(wing, 3.0, FLOOR, 2.42, 2.5, 0x96927a, { ...BAND, side: 0.13 });
   setDoor(wing, 3.03, 36.5, 1.6, 2.1, 0x85786d);
-  // Metal sheets and boards leaning in the corner of the car port.
-  for (const [s, w, h, t, shade] of [[-4.75, 0.7, 1.15, 3.42, 0x3f4647], [-5.0, 0.62, 0.9, 3.34, 0x4b5254]]) block("paint", [s - w / 2, s + w / 2], [t, t + 0.03], [FLOOR, FLOOR + h], shade);
-  for (const [s, h] of [[-5.45, 1.9], [-5.58, 1.3]]) beam("timber", at(s, FLOOR, 3.2), at(s - 0.05, FLOOR + h, 3.5), 0.12, 0x6f5a49, false, 0.03);
 
   for (const [t, w, columns] of [[1.74, 1.12, 2], [3.85, 1.0, 1], [6.9, 1.2, 2]]) {
     const u = DEPTH - t;
@@ -79,7 +77,7 @@ export function addPorchHouse({ edges }) {
 /** Open on the lane: slab, four posts, rail and sheet on the garden side, gutter pipe on the corner post. */
 function carPort() {
   const [x0, x1] = [-5.95, 0];
-  block("plaster", [x0, x1], [0.12, 3.6], [FLOOR - 0.2, FLOOR], 0x77736a);
+  block("aged", [x0, x1], [0.12, 3.6], [FLOOR - 0.2, FLOOR], 0xc0a888);
   const side = wall([x0, 3.62], [x0, 0.12]);
   facadePanel(side, "plaster", 0, side.len, level(x0, 3.6) - 0.3, level(x0, 0.1) - 0.3, FLOOR - 0.18, FLOOR - 0.18, color(RENDER));
   for (const [s, t] of [[-0.13, 0.12], [-5.82, 0.12], [-0.12, 3.48], [-5.82, 3.48]]) {
@@ -89,8 +87,10 @@ function carPort() {
   for (const t of [0.12, 3.48]) beam("timber", at(-6.1, carPortRoof(t) - 0.24, t), at(-0.02, carPortRoof(t) - 0.24, t), 0.15, POST, false, 0.22);
   for (const s of [-5.82, -3.0, -0.12]) beam("timber", at(s, carPortRoof(-0.85) - 0.19, -0.85), at(s, carPortRoof(3.55) - 0.19, 3.55), 0.12, POST, false, 0.14);
   beam("timber", at(-5.82, 34.75, 0.12), at(-5.15, 35.32, 0.12), 0.1, POST);
-  metalRail(side, 0.25, side.len - 0.12, FLOOR - 0.02, -0.05, 0xaaa89f);
-  fixtureBox(side, "paint", side.len / 2, FLOOR + 0.5, -0.14, side.len - 0.45, 0.92, 0.025, 0x474a48);
+  // Bellied guard backed with sheets, two bleached boards on it.
+  belliedRail([side.at(0.25, FLOOR, -0.02), side.at(side.len - 0.14, FLOOR, -0.02)], 1, 0x7c5a50);
+  fixtureBox(side, "timber", side.len / 2, FLOOR + 1.0, -0.02, side.len - 0.4, 0.1, 0.05, color(0xb8b0a2).multiplyScalar(1.4));
+  fixtureBox(side, "paint", side.len / 2, FLOOR + 0.5, -0.14, side.len - 0.45, 0.92, 0.025, 0x74736c);
   const pipe = [at(-6.0, 35.36, -1.0), at(-5.98, 35.1, -0.9), at(-5.86, 34.5, -0.04), at(-5.86, level(-5.86, -0.04), -0.04)];
   for (let k = 0; k < 3; k++) beam("zinc", pipe[k], pipe[k + 1], 0.045, 0x9da19b, true);
 }
