@@ -5,7 +5,7 @@ import { homeAt, LAWN_WALL, LOG_ROWS, PAVED, PAVING, TERRACE } from "../../world
 import { getBuildingContext } from "../context.js";
 import { climber } from "../facades/helpers.js";
 import { logPile } from "../logPile.js";
-import { facadePanel, fixtureBox, polygonSurface, pottedFlowers, profile } from "../primitives.js";
+import { beam, facadePanel, fixtureBox, polygonSurface, pottedFlowers, profile } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
 import { board, EAST, edge, GREY, guard, level, part, rod, STEEL, WEST, WHITE } from "./villardFrame.js";
 import { addVillardPatio } from "./villardPatio.js";
@@ -165,9 +165,27 @@ function lawn() {
   for (const u of [-0.37, -0.25, -0.13]) part("timber", WEST + u, 5.25, h + 0.435, 0.105, 1.3, 0.03, 0x9b8c78);
   const [px, pz] = homeAt(-4.95, 5.6);
   profile(px, h, pz, [[0, 0], [0.24, 0], [0.24, 0.07], [0.03, 0.08], [0.022, 1.1], [0.022, 2.3], [0, 2.32]], 0, "stone", 0xb9b4aa, 16);
-  profile(px, h + 0.95, pz, [[0.03, 0], [0.12, 0.05], [0.13, 0.4], [0.08, 0.95], [0.03, 1.28], [0, 1.3]], 0, "paint", 0x464b57, 12);
+  foldedParasol(px, h, pz);
   deckChair(-4.5, 2.0, TERRACE, 0.35, 0xe6e3da);
   deckChair(-4.45, 0.75, TERRACE, 0.3, 0xe6e3da);
+}
+
+/** Parasol folded round its pole: eight deep pleats held by a strap, the ends of the ribs showing under the cloth. */
+function foldedParasol(x, foot, z) {
+  const { batches } = getBuildingContext(), low = foot + 0.98, tall = 1.28, around = 48, cloth = color(0x515664).multiplyScalar(1.25);
+  const wide = (t) => (0.028 + 0.1 * Math.pow(1 - t, 0.75)) * (1 - 0.42 * Math.exp(-(((t - 0.36) / 0.07) ** 2))) * (0.86 + 0.14 * Math.min(1, t / 0.06));
+  const at = (k, t) => {
+    const a = (k / around) * 2 * Math.PI + 0.25 * t, fold = Math.cos((k / around) * 2 * Math.PI * 8), r = wide(t) * (0.78 + 0.27 * fold);
+    return [x + r * Math.cos(a), low + tall * t + (t === 0 ? 0.03 * (0.5 - 0.5 * fold) : 0), z + r * Math.sin(a)];
+  };
+  const levels = [0, 0.06, 0.16, 0.27, 0.32, 0.36, 0.4, 0.46, 0.58, 0.72, 0.86, 0.96, 1];
+  for (let i = 1; i < levels.length; i++) for (let k = 0; k < around; k++) {
+    const shade = cloth.clone().multiplyScalar(0.72 + 0.3 * (0.5 + 0.5 * Math.cos(((k + 0.5) / around) * 2 * Math.PI * 8)));
+    batches.paint.quad(at(k, levels[i - 1]), at(k, levels[i]), at(k + 1, levels[i]), at(k + 1, levels[i - 1]), shade, [[0, 0], [0, 1], [1, 1], [1, 0]]);
+  }
+  profile(x, low + tall * 0.345, z, [[0.063, 0], [0.066, 0.005], [0.066, 0.03], [0.063, 0.035]], 0, "paint", 0x3a3d47, 20);
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * 2 * Math.PI, r = 0.095; beam("paint", [x + r * Math.cos(a), low + 0.02, z + r * Math.sin(a)], [x + r * 0.95 * Math.cos(a), low - 0.03, z + r * 0.95 * Math.sin(a)], 0.004, 0xb9b8b2, true); }
+  profile(x, low + tall - 0.01, z, [[0.03, 0], [0.026, 0.03], [0.008, 0.06], [0, 0.062]], 0, "paint", 0x3a3d47, 12);
 }
 
 /** `front` and `west`: façades of surveyHouse.js. */

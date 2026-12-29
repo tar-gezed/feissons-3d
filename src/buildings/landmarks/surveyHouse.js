@@ -14,6 +14,7 @@ import { highlightedHouseId } from "./ids.js";
 import { addBareBoulders } from "./bareBoulders.js";
 import { addHirondelles } from "./hirondelles.js";
 import { concreteChimney, downpipe, eavesGutter, ribbedSlope, ridgeCover, roadSidePavers } from "./villardRoof.js";
+import { addVillardBay } from "./villardBay.js";
 import { addVillardEntrance } from "./villardEntrance.js";
 import { guard } from "./villardFrame.js";
 import { addVillardYard, plankGarage } from "./villardYard.js";
@@ -203,16 +204,7 @@ export function addSurveyHouse(ctx = null) {
   fixtureBox(side,"stone",2.54,8.80,.11,1.36,.07,.22,0xb5ada0);
   for(const sgn of [-1,1])shutter(side,2.54+sgn*1.02,9.42,.70,1.12,sgn);
   // Right large sliding bay window (baie vitrée, w = 5.72 -> v = 3.52) with wooden hood (lambrequin) & lantern
-  glazed(side,5.86,7.95,9.95,2.24,2);
-  fixtureBox(side,"paint",5.86,9.99,.10,2.30,.07,.10,0xd8d4bf);
-  fixtureBox(side,"timber",5.86,10.18,.17,2.52,.28,.24,0x5d3b28);
-  for(let k=0;k<10;k++){
-    fixtureBox(side,"timber",4.735+k*.25,10.15,.315,.225,.34,.04,k%2?0x7c4f35:0x6d4430);
-  }
-  // Wrought lantern on its bracket.
-  beam("iron",side.at(4.62,10.12,.02),side.at(4.42,10.16,.26),.012,0x1d1f20,true);
-  fixtureBox(side,"iron",4.42,9.90,.26,.10,.20,.10,0x24292b);
-  fixtureBox(side,"iron",4.42,10.03,.26,.17,.05,.17,0x1d1f20);
+  addVillardBay(side,5.86,7.93,10.02,2.32);
   // Upper timber cladding windows (2 windows with open shutters)
   for(const wu of [2.57,7.24]){
     glazed(side,wu,11.62,12.62,wu<5?1.20:1.02,2);
