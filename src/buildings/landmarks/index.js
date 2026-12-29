@@ -129,6 +129,7 @@ export { addLowBarn } from "./lowBarn.js";
 export { addOakGarageChalet } from "./oakGarageChalet.js";
 export { addVerandaHouse } from "./verandaHouse.js";
 export { addYellowLaneHouse } from "./yellowLaneHouse.js";
+export { addFeltShed } from "./feltShed.js";
 export { addRustyShed } from "./rustyShed.js";
 export { addShelterGarage } from "./shelterGarage.js";
 export { addCossaireGarage } from "./cossaireGarage.js";

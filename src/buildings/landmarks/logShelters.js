@@ -23,7 +23,7 @@ export function corrugated(corners, shade, { lying = false, rust = 0.4, seed = 1
   const side = [0, 1, 2].map((k) => b[k] - a[k]), rise = [0, 1, 2].map((k) => d[k] - a[k]);
   const cross = [side[1] * rise[2] - side[2] * rise[1], side[2] * rise[0] - side[0] * rise[2], side[0] * rise[1] - side[1] * rise[0]];
   const size = Math.hypot(...cross), normal = cross.map((v) => v / size);
-  const width = Math.hypot(...side), waves = Math.round(width / 0.076), n = waves * 4, long = Math.hypot(...rise), m = Math.max(2, Math.round(long / 0.2));
+  const width = Math.hypot(...side), waves = Math.round(width / 0.076), n = waves * 4, long = Math.hypot(...rise), m = rust > 0 ? Math.max(2, Math.round(long / 0.2)) : 1;
   const base = color(shade).multiplyScalar(0.5), worn = color(RUST).multiplyScalar(0.6);
   // Smooth patches in metres, a little drawn out along the waves.
   const tone = (i, j) => {

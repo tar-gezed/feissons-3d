@@ -35,10 +35,6 @@ export const streetFacades = {
     split:5.61, roofType:"zinc", plainRoof:true},
   BATIMENT0000002223236623:{number:155,wall:0xa69b87,stone:0xaca898,wood:0x95765b,
     split:34.04,roofType:"zinc",roof:0x788087,plainRoof:true},
-  BATIMENT0000000216586895:{number:48, wall:0x7d5d43, stone:0x8d8a84, wood:0x7a5a40, split:59.0, masonry:()=>false,
-    roof:0x4b4f52, roofType:"zinc", plainRoof:true,
-    // White corrugated sheets under the boards of the lane side (MMMds5, yUX9ug).
-    stretches:e=>e.normal[0]>.8?[{to:99, bands:[[62.3,"zinc",0xf4f6f4,true],[99,"timber",0x93583c]]}]:[{to:99, bands:[[99,"timber",0x86705a]]}]},
   // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.
   BATIMENT0000000216586903:{number:20, wall:0xc0aa91, wood:0x876048, roof:0xc3c6c3, roofType:"zinc"},
   BATIMENT0000000012689456:{number:109, wall:0xb9b2a3, roof:0xc8cbc8, roofType:"zinc"},
