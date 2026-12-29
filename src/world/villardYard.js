@@ -1,6 +1,7 @@
 // Ground around the Maison du Villard, measured on the drone photos (DJI_0050 from above, DJI_0134, DJI_0126 and the
 // aerial view from the south-west, matched to a few centimetres on the corners of the house) and on the Savoie PCRS.
 // The photos have the last word over the LiDAR, which smooths every step and wall of this yard into a slope.
+import { clamp, mix } from "../core/utils.js";
 
 /** Frame of the house: u along the front to the east, v towards the road. */
 export const homeAt = (u, v) => [-62.55 + 0.98499 * u - 0.17263 * v, 201.65 - 0.17263 * u - 0.98499 * v];
@@ -89,7 +90,11 @@ const bankLevel = (x, z) => {
   return h > BASE + (TIERS - 1) * TIER + 0.06 ? BANK_TOP - 0.04 : Math.max(h - TIER + 0.04, foot - 0.14);
 };
 
+/** Verge between the road and shed 111 (landmarks/ribbedShed.js, u along its wall, v away from the road): it hides the foot of the wall. */
+const shedVerge = (x, z) => { const u = 0.8967 * (x + 95) + 0.4425 * (z - 196.4), v = 0.8967 * (z - 196.4) - 0.4425 * (x + 95); return mix(7.3 - 0.15 * Math.abs(u - 3.4), 7.72 - 0.05 * Math.abs(u - 3.4), clamp(-v / 3.2, 0, 1)); };
+
 export const villardYardEdits = [
+  { area: [[0.2, 0.3], [6.8, 0.3], [6.8, -3.2], [0.2, -3.2]].map(([u, v]) => [-95 + 0.8967 * u - 0.4425 * v, 196.4 + 0.4425 * u + 0.8967 * v]), level: shedVerge, feather: 0.7 },
   // Lawn, level from the wall to the concrete logs, and the terraces of the bank behind them.
   { width: 4.6, feather: 0.5, points: line([[-3.6, 6.9, 7.85], [-7.5, 7.2, 7.85], [-10.9, 7.7, 7.84]]) },
   { width: 1.5, feather: 0.4, points: line(wallTop, 0.9) },

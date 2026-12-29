@@ -9,7 +9,6 @@ import { PAN, sheetRib, snowStop } from "./steelSheets.js";
 /** Metres between two snow stops of a sheet where the panoramas do not show the usual 1.2: none on old corrugated sheets and small sheds. */
 export const sheetStops = {
   BATIMENT0000000216583833: Infinity, // 159
-  BATIMENT0000000012689474: Infinity, // 111
   BATIMENT0000000216586911: Infinity, // 174
   BATIMENT0000000216583896: Infinity, // 129: tubes on brackets, landmarks/municipalHouse.js
   BATIMENT0000000129537800: Infinity, // 59

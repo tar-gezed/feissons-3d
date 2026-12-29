@@ -1,10 +1,13 @@
 // Around the rescue centre: sorting cabinet, bus stop, arched iron shelter, collection point of the small car park.
 // Places read on the Savoie PCRS 5 cm, heights on KS8TqF and leQIab (October 2024).
-import { color, mix } from "../../core/utils.js";
+import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
 import { beam, box, fixtureBox, groundPolygon, plank, profile, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
+import { dryGrass } from "../dryGrass.js";
+import { plantFlower } from "../planting.js";
+import { vegetableRow } from "./kitchenGardens.js";
 
 export function addStationYard() {
   cabinet();
@@ -12,6 +15,18 @@ export function addStationYard() {
   shelter();
   collectionPoint();
   schoolCrossing();
+  garden();
+}
+
+/** Kitchen garden on its two terraces behind the shelter: beds, tall weeds along the banks and along the road. */
+function garden() {
+  for (const [i, [crop, x0, z0, x1, z1]] of [["leek", 47, -19.6, 46.6, -17.2], ["cabbage", 47.7, -19.5, 47.3, -17.1], ["leek", 48.4, -19.4, 48, -17], ["beet", 48.8, -17.9, 53.2, -15.4], ["cabbage", 49.1, -18.4, 53.5, -15.9], ["tuft", 50.6, -18.2, 53.9, -16.4], ["cabbage", 49.6, -22.7, 53.2, -20.9]].entries())
+    vegetableRow(crop, [x0, z0], [x1, z1], 610 + i, 0.25);
+  const weeds = [0xc4b98a, 0xa3a868, 0xdcc894, 0x93a058, 0xb3946e];
+  for (const [i, [a, b, count, tall]] of [[[46.4, -6.5], [48.4, -6.2], 360, 0.95], [[42.4, -17.9], [49.6, -14.4], 700, 0.5], [[43.4, -22.6], [54.6, -16.2], 900, 0.5]].entries())
+    dryGrass(getBuildingContext().batches.timber, count, (random) => { const t = random(), x = mix(a[0], b[0], t) + 0.5 * (random() - 0.5), z = mix(a[1], b[1], t) + 0.5 * (random() - 0.5); return Math.hypot(x - 50, z + 12.5) < 1.1 ? null : [x, ground(x, z), z]; }, 620 + i, tall, weeds);
+  for (let k = 0; k < 12; k++) { const x = 42 + 0.36 * k, z = -7.75 + 0.1 * k + 0.5 * (noise(k * 2.9) - 0.5); plantFlower("dry", x, ground(x, z) - 0.03, z, { size: 0.7 + 0.5 * noise(k * 1.3), yaw: k * 2.4, seed: 640 + k }); }
+  for (const [k, [x, z]] of [[47.6, -14.9], [49, -14.3], [52.1, -13.6], [52.6, -13.9]].entries()) plantFlower("aster", x, ground(x, z), z, { size: 0.8 + 0.3 * noise(k), yaw: k * 2, seed: 630 + k });
 }
 
 /** Steel cabinet clad with boards for the cardboard, and its low chest. */
@@ -73,7 +88,7 @@ function shelter() {
   const at = (s, y, t, out = 0) => [front[0] + right[0] * s + along[0] * t - along[0] * out, base + y, front[1] + right[1] * s + along[1] * t - along[1] * out];
   const arc = [[-half, -0.6], [-half, straight * 0.5], ...Array.from({ length: 13 }, (_v, k) => { const a = Math.PI * (1 - k / 12); return [half * Math.cos(a), straight + crown * Math.sin(a)]; }), [half, straight * 0.5], [half, -0.6]];
   // Two faces for each wave of the sheet, over the whole arch.
-  const waves = 34, deep = 0.028, sheet = [0x828a8c, 0x7a8285, 0x868c8b, 0x7f7d79];
+  const waves = 34, deep = 0.028, sheet = [0x727b7e, 0x6a7376, 0x767d7d, 0x716f6b];
   const lift = ([s, y], d) => { const n = Math.hypot(s, Math.max(0, y - straight)) || 1; return y <= straight ? [s + Math.sign(s) * d, y] : [s + (s / n) * d, y + ((y - straight) / n) * d]; };
   for (let k = 0; k < waves * 2; k++) {
     const [t0, t1] = [(run * k) / (waves * 2), (run * (k + 1)) / (waves * 2)], [d0, d1] = k % 2 ? [deep, 0] : [0, deep], tone = color(sheet[Math.floor(k / 14) % 4]);
@@ -84,16 +99,16 @@ function shelter() {
   }
   const inside = (s) => straight + crown * Math.sqrt(Math.max(0, 1 - (s / half) ** 2));
   for (const [t, turn] of [[0.06, false], [run - 0.06, true]]) {
-    const ribs = 46;
+    const ribs = 64;
     for (let k = 0; k < ribs; k++) {
       const [s0, s1] = [mix(-half, half, k / ribs), mix(-half, half, (k + 1) / ribs)], [d0, d1] = k % 2 ? [0.02, 0] : [0, 0.02], o = turn ? -1 : 1;
       const q = [at(s0, -0.6, t, d0 * o), at(s1, -0.6, t, d1 * o), at(s1, inside(s1), t, d1 * o), at(s0, inside(s0), t, d0 * o)];
-      batches.paint.quad(...(turn ? q : q.reverse()), color(0x757f81).multiplyScalar(0.94 + 0.08 * ((k * 3) % 4) / 3));
+      batches.paint.quad(...(turn ? q.reverse() : q), color(0x747e80).multiplyScalar(0.94 + 0.08 * ((k * 3) % 4) / 3));
     }
   }
   // Frames of the leaves, bar that shuts them.
   const post = 0x6f7779, bar = (a, b, r = 0.03) => beam("paint", at(...a, 0.06, 0.05), at(...b, 0.06, 0.05), r, post, true);
-  bar([-1.75, 2.0], [1.75, 2.0], 0.035);
+  bar([-1.5, 2.0], [1.5, 2.0], 0.035);
   bar([0, 0], [0, 2.0]);
   for (const s of [-1.7, 1.7]) bar([s, 0], [s, 1.6]);
   bar([-1.7, 1.0], [1.7, 1.0], 0.02);

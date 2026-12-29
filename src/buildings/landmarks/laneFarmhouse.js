@@ -22,7 +22,7 @@ import { sash } from "./crossedFarm.js";
 /** Plan: house U wide, its back wall JOINT shared with the barn, which is BU wide and ends at N. */
 const U = 12.03, JOINT = -6.67, N = -14.6, BU = 14.6, LEAN = -19.6;
 const FLOOR = 70.35, UPPER = 72.65, ATTIC = 75.05, EDGE = 1.95, CEILING = 77.15;
-const PEACH = color(0xdcb48e), WASHED = color(0xe6d6bd), RUSTY = color(0xcd9c70), CEMENT = color(0x9b958a), WHITE = 0xe6dece, PLASTER = color(0xc8c3b3), DAMP = color(0x86826f);
+const PEACH = color(0xdcb48e), WASHED = color(0xe6d6bd), RUSTY = color(0xcd9c70), CEMENT = color(0x9b958a), WHITE = 0xe6dece, PLASTER = color(0xc9c0a8), DAMP = color(0x8a8268);
 const GREEN = color(0x28584c), WORN_GREEN = color(0x4d5e52), BARE = color(0xad9c8e), RED = color(0x9a4024).multiplyScalar(1.35), PINE = color(0xd09a44).multiplyScalar(1.75), BROWN = color(0x7a4228).multiplyScalar(1.35);
 const BOARDS = color(0x988468).multiplyScalar(2.3), VERGE = color(0x9a5434).multiplyScalar(1.4), JOIST = color(0x7a4a30).multiplyScalar(1.3), SILVER = color(0xa39a8c).multiplyScalar(2), TAR = color(0x7a5a44).multiplyScalar(1.9), BEAM = color(0x7c6650).multiplyScalar(1.5), OLD = color(0x8b8578).multiplyScalar(1.6), DARK = color(0x6e6254).multiplyScalar(1.55);
 const STEEL = 0x636c71, STEEL_RIB = 0x6f797e, GUTTER = 0x66706c;

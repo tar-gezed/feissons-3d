@@ -1,4 +1,4 @@
-import { color, mix, noise } from "../../core/utils.js";
+import { clamp, color, mix, noise } from "../../core/utils.js";
 import {
   ball,
   beam,
@@ -292,7 +292,9 @@ export function addSurveyHouse(ctx = null) {
     const cr=(a,b,c,d)=>.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f);
     return [cr(p0[0],p1[0],p2[0],p3[0]),cr(p0[1],p1[1],p2[1],p3[1]),mix(p1[2],p2[2],f),mix(p1[3],p2[3],f)];
   };
-  const hedgeSegments=72,hedgetint=color(0x7c6e40);
+  const hedgeSegments=72,hedgeGreen=color(0x3c4f26),hedgeCopper=color(0x646224);
+  // Hornbeam in October: green at the foot and inside, copper at the top and at the end by the road (Upavv7, wOhI7n).
+  const hedgetint=(i,low)=>hedgeGreen.clone().lerp(hedgeCopper,clamp(.30*low+.75*noise(i*3.7+low*11)*noise(i*1.3+5)+.22*(i<5||i>hedgeSegments-6?1:0),0,.85));
   const hedgeSamples=[];
   for(let i=0;i<=hedgeSegments;i++){
     const [hu,hv,hw,htop]=hedgeAt(i/hedgeSegments);
@@ -300,31 +302,32 @@ export function addSurveyHouse(ctx = null) {
     const [hu1,hv1]=hedgeAt(Math.min(1,(i+.5)/hedgeSegments));
     const du=hu1-hu0,dv=hv1-hv0,nl=Math.hypot(du,dv)||1;
     const nu=-dv/nl,nv=du/nl;
-    const endRound=Math.sin(Math.min(1,Math.min(i/3,(hedgeSegments-i)/3))*Math.PI*.5);
+    const endRound=Math.sin(Math.min(1,Math.min(i/5,(hedgeSegments-i)/5))*Math.PI*.5);
     const w=hw*(.45+.55*endRound)+noise(hu*9.7)*.02;
     const g=sample(hu,hv);
-    const topH=Math.max(g+1.25,htop)+Math.sin(hu*2.1)*.045+noise(hu*8.9)*.06;
+    const topH=Math.max(g+1.25,htop)-.95*(1-endRound)+Math.sin(hu*2.1)*.045+noise(hu*8.9)*.06;
     const botH=g-.18;
     hedgeSamples.push({hu,hv,nu,nv,w,botH,topH});
   }
   const hedgePt=(s,side,frac)=>{
-    const taper=frac>.76?(1-.22*(frac-.76)/.24):1;
+    const taper=frac>.7?1-.55*((frac-.7)/.3)**2:1;
     const u=s.hu+s.nu*side*s.w*taper,v=s.hv+s.nv*side*s.w*taper;
     return position(u,v,mix(s.botH,s.topH,frac));
   };
   for(let i=0;i<hedgeSegments;i++){
     const A=hedgeSamples[i],B=hedgeSamples[i+1];
     for(const side of [-1,1]){
-      for(const [bottom,high] of [[0,.38],[.38,.74],[.74,.94],[.94,1]]){
-        if(side<0)batches.hedge.quad(hedgePt(A,side,bottom),hedgePt(B,side,bottom),hedgePt(B,side,high),hedgePt(A,side,high),hedgetint);
-        else batches.hedge.quad(hedgePt(B,side,bottom),hedgePt(A,side,bottom),hedgePt(A,side,high),hedgePt(B,side,high),hedgetint);
+      for(const [bottom,high] of [[0,.38],[.38,.7],[.7,.86],[.86,.95],[.95,1]]){
+        const tint=hedgetint(i+side*40,(bottom+high)/2);
+        if(side<0)batches.hedge.quad(hedgePt(A,side,bottom),hedgePt(B,side,bottom),hedgePt(B,side,high),hedgePt(A,side,high),tint);
+        else batches.hedge.quad(hedgePt(B,side,bottom),hedgePt(A,side,bottom),hedgePt(A,side,high),hedgePt(B,side,high),tint);
       }
     }
-    batches.hedge.quad(hedgePt(A,-1,1),hedgePt(B,-1,1),hedgePt(B,1,1),hedgePt(A,1,1),hedgetint);
+    batches.hedge.quad(hedgePt(A,-1,1),hedgePt(B,-1,1),hedgePt(B,1,1),hedgePt(A,1,1),hedgetint(i,1));
   }
   for(const [idx,S] of [[0,hedgeSamples[0]],[1,hedgeSamples[hedgeSegments]]]){
-    if(idx===0)batches.hedge.quad(hedgePt(S,1,0),hedgePt(S,-1,0),hedgePt(S,-1,1),hedgePt(S,1,1),hedgetint);
-    else batches.hedge.quad(hedgePt(S,-1,0),hedgePt(S,1,0),hedgePt(S,1,1),hedgePt(S,-1,1),hedgetint);
+    if(idx===0)batches.hedge.quad(hedgePt(S,1,0),hedgePt(S,-1,0),hedgePt(S,-1,1),hedgePt(S,1,1),hedgetint(0,.6));
+    else batches.hedge.quad(hedgePt(S,-1,0),hedgePt(S,1,0),hedgePt(S,1,1),hedgePt(S,-1,1),hedgetint(hedgeSegments,.6));
   }
   // Dark fir against the hedge, by the corner of the house
   const [sx,sy,sz]=position(-2.55,10.55,11.3);
