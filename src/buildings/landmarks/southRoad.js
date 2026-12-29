@@ -1,5 +1,5 @@
 // Edges of the road where it enters the village from the south: boulder walls, cast parapet, log rail and sign of the lower lane.
-import { BOULDER_WALLS, LANE, OUTER, SCREE_TOP, beside } from "../../world/southRoad.js";
+import { BOULDER_WALLS, LANE, OUTER, SCREE_TOP, VERGE, beside } from "../../world/southRoad.js";
 import { mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { castKerb, strides } from "../castKerb.js";
@@ -44,20 +44,30 @@ function wallGrass({ line, batter }) {
   }
 }
 
+/** Weeds between the second wall and the asphalt. */
+function vergeGrass() {
+  strides(VERGE.slice(0, VERGE.length / 2).map(([x, z]) => [x, 0, z]), 0.5).forEach(([x, , z], k) => {
+    if (noise(k * 1.9) < 0.4) return;
+    const px = x + 0.14 * noise(k * 2.3), pz = z - 0.15 - 0.5 * noise(k * 1.7);
+    plantFlower("blades", px, ground(px, pz) - 0.05, pz, { size: 0.22 + 0.2 * noise(k * 0.7), yaw: k * 2.7, seed: k + 90, tints: [noise(k * 3.7) < 0.4 ? STRAW : GREEN] });
+  });
+}
+
 /** Tufts of dry grass along the top of the broken stone. */
 function screeGrass() {
   strides(SCREE_TOP.map(([x, z]) => [x, 0, z]), 0.55).forEach(([x, , z], k) => {
     const px = x + (noise(k * 2.7) - 0.5) * 0.7, pz = z + (noise(k * 1.3) - 0.5) * 0.8;
-    plantFlower("blades", px, ground(px, pz) - 0.05, pz, { size: 0.5 + 0.5 * noise(k * 0.9), yaw: k * 2.1, seed: k + 40, tints: [noise(k * 3.3) < 0.7 ? STRAW : GREEN] });
+    plantFlower("blades", px, ground(px, pz) - 0.05, pz, { size: 0.5 + 0.5 * noise(k * 0.9), yaw: k * 2.1, seed: k + 40, tints: [noise(k * 3.3) < 0.8 ? STRAW : GREEN] });
   });
 }
 
 export function addSouthRoad() {
   screeGrass();
+  vergeGrass();
   wallGrass(BOULDER_WALLS[0]);
   BOULDER_WALLS.forEach(({ line, batter, largest }, i) => {
     const e = curvedEdge(line, -1), levels = line.map((p) => p[2]), heights = line.map((p) => p[3]);
-    ripRap(e, (u) => e.value(levels, u) - 0.2, (u) => e.value(levels, u) + e.value(heights, u), { shade: i ? 0xcfc8ba : 0xc4bba8, seed: 4100 + i, largest, batter });
+    ripRap(e, (u) => e.value(levels, u) - 0.2, (u) => e.value(levels, u) + e.value(heights, u), { shade: i ? 0xc9c8c1 : 0xc4bba8, seed: 4100 + i, largest, batter });
   });
   castKerb(beside(OUTER, HALF).map(([x, z, y]) => [x, z, y + 0.55]), { half: HALF, block: 2, deep: 0.95, shade: 0xc2bbab, ends: 0xb5ae9f, wall: ["masonry", 0xcfc8b8] });
   logRail(castKerb(beside(LANE, HALF).map(([x, z, y]) => [x, z, y + 0.16]), { half: HALF, block: 3, deep: 0.35, shade: 0xc2bbab, ends: 0xb5ae9f, wall: ["masonry", 0xcfc8b8] }));

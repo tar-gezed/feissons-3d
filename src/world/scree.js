@@ -14,7 +14,7 @@ const bed = () => physical({ color: 0xffffff, roughness: 0.96 }, {
   key: "scree bed",
   declarations: `vec2 bLean=vec2(0.);float bNear=0.;
   vec3 bHash(vec2 c){vec3 q=fract(vec3(c.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}`,
-  fragment: `vec2 bAt=vec2(vWorld.x+vWorld.z*.5,vWorld.z-vWorld.y*.8)*vec2(9.5,8.5);vec3 bCover=vec3(.15,.17,.167);
+  fragment: `vec2 bAt=vec2(vWorld.x+vWorld.z*.5,vWorld.z-vWorld.y*.8)*vec2(9.5,8.5);vec3 bCover=vec3(.19,.21,.207);
   bNear=1.-smoothstep(.30,.95,max(length(dFdx(bAt)),length(dFdy(bAt))));
   if(bNear>0.){
     vec2 cell=floor(bAt),f=bAt-cell;float first=9.,second=9.;vec3 kept=vec3(0.);
@@ -22,7 +22,7 @@ const bed = () => physical({ color: 0xffffff, roughness: 0.96 }, {
       vec3 h=bHash(cell+vec2(i,j));vec2 d=vec2(i,j)+h.xy-f;float r=dot(d,d)*(.55+1.1*h.z);
       if(r<first){second=first;first=r;kept=h;}else second=min(second,r);
     }
-    float kind=fract(kept.z*17.3),light=kind<.38?.05+.06*kept.x:kind<.74?.13+.12*kept.x:.32+.22*kept.x;
+    float kind=fract(kept.z*17.3),light=kind<.34?.07+.08*kept.x:kind<.72?.14+.13*kept.x:.36+.22*kept.x;
     bCover=mix(bCover,light*vec3(.88,1.,.98)*(.25+.75*smoothstep(.02,.24,sqrt(second)-sqrt(first))),bNear);
     bLean=(kept.xy-.5)*1.3*bNear;
   }
@@ -60,7 +60,7 @@ export function createScree({ ground, quality }) {
     const x = gx + rng() * step, z = gz + rng() * step;
     // Small ones, scattered, on the verge.
     const verge = inside(VERGE, x, z);
-    if (verge ? rng() < 0.55 : inside(SCREE, x, z)) parts[Math.min(PARTS - 1, Math.floor(((x - x0) / (x1 - x0)) * PARTS))].push([rng(), x, z, verge]);
+    if (verge ? rng() < 0.3 : inside(SCREE, x, z)) parts[Math.min(PARTS - 1, Math.floor(((x - x0) / (x1 - x0)) * PARTS))].push([rng(), x, z, verge]);
   }
   // The bed: cells of 35 cm that follow the ground.
   const CELL = 0.35, corners = [], rise = (x, z) => ground(x, z) + 0.035;
@@ -83,14 +83,14 @@ export function createScree({ ground, quality }) {
     mesh.receiveShadow = true;
     places.sort((a, b) => a[0] - b[0]);
     places.forEach(([, x, z, verge], i) => {
-      const size = step * (verge ? 0.5 + 0.7 * rng() : 0.92 + 1 * rng() ** 2.6);
+      const size = verge ? 0.05 + 0.09 * rng() : Math.min(step * 1.45, 0.14) * (0.65 + 0.75 * rng() ** 2.6);
       dummy.position.set(x, ground(x, z) + (verge ? 0 : 0.03) + size * (0.2 + 0.24 * rng()), z);
       dummy.rotation.set((rng() - 0.5) * 2.2, rng() * Math.PI * 2, (rng() - 0.5) * 2.2);
       dummy.scale.set(size * (0.8 + rng() * 0.5), size, size * (0.8 + rng() * 0.5));
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       // Slate, grey-green gneiss, white quartz, now and then a rusty one.
-      const kind = rng(), light = kind < 0.38 ? 0.05 + 0.06 * rng() : kind < 0.74 ? 0.13 + 0.12 * rng() : 0.34 + 0.24 * rng(), rust = rng() < 0.035;
+      const kind = rng(), light = kind < 0.34 ? 0.07 + 0.08 * rng() : kind < 0.72 ? 0.14 + 0.13 * rng() : 0.38 + 0.22 * rng(), rust = rng() < 0.035;
       mesh.setColorAt(i, rust ? tone.setRGB(0.24, 0.18, 0.125) : tone.setRGB(light * (0.84 + 0.1 * rng()), light, light * (0.93 + 0.1 * rng())));
     });
     mesh.computeBoundingSphere();

@@ -36,17 +36,17 @@ const piece = (from, to, heights) => INNER.slice(from, to + 1).map(([x, z, y], i
 /** Boulder walls: x, z, level of the road, height. Their foot stands back from the asphalt by `back` metres and they lean by `batter`. */
 export const BOULDER_WALLS = [
   { line: beside(piece(2, 10, [0.45, 0.9, 1.25, 1.5, 1.75, 1.9, 2.0, 1.95, 1.7]), -0.55), batter: 0.26, largest: 0.52 },
-  { line: beside(piece(13, 24, [0.55, 0.95, 1.05, 1.1, 1.1, 1.15, 1.15, 1.2, 1.15, 1.1, 1.15, 1.2]), -0.9), batter: 0.12, largest: 0.5 },
+  { line: beside([[16.4, 328.4, -25.72, 0.7], ...piece(13, 24, [1.3, 1.45, 1.45, 1.4, 1.35, 1.35, 1.3, 1.3, 1.2, 1.15, 1.15, 1.2])], -0.9), batter: 0.12, largest: 0.62 },
   { line: beside(piece(24, 27, [1.2, 2.7, 3.0, 1.15]), -0.9), batter: 0.8, largest: 0.5 },
   { line: [[109.2, 390.9, -35.35, 2.7], [109.75, 393.1, -35.55, 2.6]], batter: 0.72, largest: 0.42 },
 ];
 /** Edge of the meadow above the second wall. */
 export const SCREE_TOP = [
-  [101.6, 371.6], [100.6, 367.5], [99.4, 361.9], [97.5, 356.9], [95.6, 353.75], [92.5, 352.4], [84.4, 352.8], [81.9, 350.6], [77.5, 349.1], [72.5, 344.7], [68.1, 341.3], [63.1, 338.3],
-  [55, 335.3], [50, 332.5], [40, 330.1], [30, 327.8], [21.3, 326.4], [17, 327.2],
+  [101.6, 371.6], [100.6, 367.5], [99.4, 361.9], [97.5, 356.9], [95.6, 353.75], [92.5, 352.4], [84.4, 352.8], [81.9, 350.6], [77.5, 349.1], [72.5, 344.7], [68.1, 341.1], [63.1, 337.9],
+  [55, 334.8], [50, 331.9], [40, 329.3], [30, 326.9], [21.3, 325.5], [18, 325.6], [15.6, 327.1],
 ];
 /** Broken stone between that edge and the wall. */
-export const SCREE = [...beside(INNER.slice(13, 28), -1.0).map(([x, z]) => [x, z]), ...SCREE_TOP];
+export const SCREE = [...beside([[16.4, 328.4], ...INNER.slice(13, 28)], -1.0).map(([x, z]) => [x, z]), ...SCREE_TOP];
 /** Verge between the wall and the asphalt, where the small stones end. */
 export const VERGE = [...beside(INNER.slice(13, 27), -0.12), ...beside(INNER.slice(13, 27), -0.95).reverse()].map(([x, z]) => [x, z]);
 
