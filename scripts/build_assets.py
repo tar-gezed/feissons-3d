@@ -1724,9 +1724,9 @@ def _brotli_and_gzip_sizes(paths: list[Path]) -> tuple[int, int, dict[str, tuple
 
 def profile_family(name: str) -> str | None:
     """The family of profiles that alone downloads this file of dist/; None: every profile does."""
-    if "_half." in name or name in ("wall-shade-light.bin.gz", "sky_clouds_low.webp"):
+    if "_half." in name or name in ("wall-shade-light.bin.gz", "sky_clouds_low.webp", "ortho_mid_light.webp", "ortho_far_light.webp"):
         return "light"
-    rich = ("tree_", "ground_", "relief_", "pane", "wall-shade-rich", "tree-models-near", "flower-models-near", "flowers.", "flowers_normal.", "sky_clouds.")
+    rich = ("tree_", "ground_", "relief_", "ortho_", "pane", "wall-shade-rich", "tree-models-near", "flower-models-near", "flowers.", "flowers_normal.", "sky_clouds.")
     return "rich" if name.startswith(rich) else None
 
 

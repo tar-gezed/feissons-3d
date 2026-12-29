@@ -10,13 +10,14 @@ float slope=1.-abs(dot(normalize(vNormal),vertical));
 float away=distance(cameraPosition,vWorld);
 vec3 worldN=inverseTransformDirection(normalize(vNormal),viewMatrix);
 #ifdef GROUND_LAYERS
-// Gullies and ribs the 14 m and 90 m meshes cannot hold (scripts/bake_relief.py), with their shade.
+// Crests and gullies the 14 m and 90 m meshes cannot hold (scripts/bake_relief.py), with their shade.
 vec3 carved=vec3(.5,.5,1.);
-vec2 farUV=(xz-uBoxFar.xy)/(uBoxFar.zw-uBoxFar.xy),midUV=(xz-uBox0.xy)/(uBox0.zw-uBox0.xy);
-vec2 farSize=uBoxFar.zw-uBoxFar.xy,midSize=uBox0.zw-uBox0.xy;
+float carvedFar=smoothstep(0.,2500.,edge(xz,uOrthoFarBox));
+vec2 farUV=(xz-uOrthoFarBox.xy)/(uOrthoFarBox.zw-uOrthoFarBox.xy),midUV=(xz-uBox0.xy)/(uBox0.zw-uBox0.xy);
+vec2 farSize=uOrthoFarBox.zw-uOrthoFarBox.xy,midSize=uBox0.zw-uBox0.xy;
 if(farCover<1.)carved=textureGrad(uReliefFar,farUV,dx/farSize,dy/farSize).rgb;
 if(farCover>0.)carved=mix(carved,textureGrad(uReliefMid,midUV,dx/midSize,dy/midSize).rgb,farCover);
-vec2 carve=(carved.rg-.5)*2.;
+vec2 carve=(carved.rg-.5)*1.6*carvedFar;
 worldN=normalize(worldN-vec3(carve.x,0.,carve.y)*max(worldN.y,.3));
 slope=1.-worldN.y;
 mat2 turn=mat2(.829,.559,-.559,.829);
@@ -73,6 +74,17 @@ float cliffs=smoothstep(.27,.46,slope+(patches-.5)*.16)*(1.-forest*.72);
 surface=mix(surface,rock,cliffs);
 float alpine=smoothstep(2150.,2700.,altitude+(patches-.5)*500.);
 surface=mix(surface,rock,alpine*.83);
+// The real slopes, from the air (scripts/bake_ortho.py): woods, clearings, pastures, screes.
+vec4 mb=uOrthoMidBox,fb=uOrthoFarBox;
+float photoFar=smoothstep(0.,2500.,edge(xz,fb)),photoMid=smoothstep(0.,700.,edge(xz,mb));
+float photoShown=photoFar*smoothstep(0.,700.,-edge(xz,uNearBox));
+if(photoShown>0.){
+  vec3 photo=vec3(0.);
+  if(photoMid<1.)photo=textureGrad(uOrthoFar,(xz-fb.xy)/(fb.zw-fb.xy),dx/(fb.zw-fb.xy),dy/(fb.zw-fb.xy)).rgb;
+  if(photoMid>0.)photo=mix(photo,textureGrad(uOrthoMid,(xz-mb.xy)/(mb.zw-mb.xy),dx/(mb.zw-mb.xy),dy/(mb.zw-mb.xy)).rgb,photoMid);
+  // Cliffs are nearly vertical: from the air they are only a few stretched pixels.
+  surface=mix(surface,mix(photo,rock,cliffs*.35),photoShown);
+}
 float snow=snowCover(altitude,slope,-worldN.z,wide*.5+patches*.5);
 surface=mix(surface,vec3(.80,.83,.87),snow);
 float remoteRoad=smoothstep(.12,.39,mask.b);
@@ -93,5 +105,5 @@ diffuseColor.rgb=surface;
 vec2 tAlpineShade=farCover>0.?mix(sampleAlpine(uAlpineFar,xz,uBoxFar),sampleAlpine(uAlpineMid,xz,uBox0),farCover):sampleAlpine(uAlpineFar,xz,uBoxFar);
 float tAlpineFarSlope=max(cliffs,alpine);
 #ifdef GROUND_LAYERS
-tAlpineShade.r=mix(tAlpineShade.r,carved.b,smoothstep(600.,1500.,away));
+tAlpineShade.r=mix(tAlpineShade.r,carved.b,smoothstep(600.,1500.,away)*carvedFar);
 #endif

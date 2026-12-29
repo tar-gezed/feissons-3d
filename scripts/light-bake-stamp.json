@@ -1,8 +1,8 @@
 {
   "relief": {
     "maps": {
-      "relief_far.webp": "6d01b347b860636672273f54a81afdd698c9e04f8b6fb8810fd5fc17bb73575c",
-      "relief_mid.webp": "e5778961e9d55181c900967a686a4060176fe7dfd8d6b5dc69e109f702b04dd8"
+      "relief_far.webp": "d13ed1b6ded4c29050a56b2edd67b3b4eb6289f99788daf02831137ee755338d",
+      "relief_mid.webp": "5f83535fe495f2d996c8b835930bc67377bc61a7bbbd994aaee8a07df256db1a"
     },
     "redo": "python scripts/bake_relief.py",
     "sun": [
@@ -11,7 +11,7 @@
       0.5
     ],
     "terrain": {
-      "far": "dd10aed138ed88e67553fa413e7ff3056c0e5b11c735a83b62dc8c30fd7b51c1",
+      "far": "81595c24769aa38ad050a3ccd9e419042bb5c26a9edc454a6e79f3a77088e599",
       "mid": "972d61fc79a3db2dd80e0f7d65f88c3dafec7cb49bbee819e0d65efd3f71fce2"
     }
   },

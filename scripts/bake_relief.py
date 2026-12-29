@@ -4,9 +4,8 @@
   python scripts/bake_relief.py --layers   # only the tiling layers
   python scripts/bake_relief.py --relief   # only the relief: other sun, other clouds
 
-assets/textures/relief_{far,mid}.webp   4096 x 4096 over the far (88 km) and mid (11 km) grids. The far grid
-    has one height every 90 m: gullies and ribs that follow the slope are added to it, then R, G = relief
-    gradient missing from the mesh (x, z; 0.5 = none, slope 1 = 0.5), B = sun visibility,
+assets/textures/relief_{far,mid}.webp   4096 x 4096 over the boxes of scripts/fetch_ortho.py (37 km and 11 km), from the heights
+    of the IGN: R, G = relief gradient missing from the mesh (x, z; 0.5 = none, slope 1 = 0.5), B = sun visibility,
     shadows of the clouds included (scripts/bake_sky.py).
 assets/textures/ground_layer_{0..8}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
     0 micro relief (gradient x, z, occlusion, tussocks)   1 large-scale tones (four independent noises)
@@ -28,6 +27,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_assets as ba  # noqa: E402
+from fetch_ortho import BOXES, SIZE, STORE  # noqa: E402
 
 ba._ensure_heavy_deps()
 
@@ -410,79 +410,44 @@ def sward(n):
 
 
 # ---------------------------------------------------------------- relief of the mountains
-def bicubic(grid, res):
-    """The grid's heights on a res x res raster of its box, pixel centres."""
-    h, w = grid["h"], grid["w"]
-    q = (np.arange(res, dtype=np.float32) + 0.5) / res
-    mx, mz = np.meshgrid(q * (w - 1), q * (h - 1))
-    return cv2.remap(grid["heights"].astype(np.float32), mx, mz, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-
-
-def gullies(H, cell, wavelengths, strength, seed):
-    """Erosion look: every octave carves stripes that run down the slope of the ground carved so far."""
-    res = H.shape[0]
-    yy, xx = np.mgrid[0:res, 0:res].astype(np.float32)
-    add = np.zeros_like(H)
-    for o, wl in enumerate(wavelengths):
-        base = cv2.GaussianBlur(H + add, (0, 0), max(0.8, wl / cell * 0.55))
-        gz, gx = np.gradient(base, cell)
-        slope = np.hypot(gx, gz)
-        # Across-slope direction: the stripes' phase advances along it.
-        ax, az = -gz / np.maximum(slope, 1e-4), gx / np.maximum(slope, 1e-4)
-        size = wl / cell * 1.5  # cell of the noise, pixels
-        gu, gv = xx / size, yy / size
-        iu, iv = np.floor(gu).astype(np.int32), np.floor(gv).astype(np.int32)
-        acc, wsum = np.zeros_like(H), np.zeros_like(H)
-        for dv in (-1, 0, 1):
-            for du in (-1, 0, 1):
-                cu, cv_ = iu + du, iv + dv
-                q = (cu * 73856093) ^ (cv_ * 19349663) ^ (seed + o * 83492791)
-                q = (q.astype(np.int64) * 2654435761) & 0xFFFFFFFF
-                r1, r2, r3 = (q & 1023) / 1023.0, ((q >> 10) & 1023) / 1023.0, ((q >> 20) & 1023) / 1023.0
-                px, pz = (gu - cu - r1.astype(np.float32)), (gv - cv_ - r2.astype(np.float32))
-                w = np.exp(-(px * px + pz * pz) * 2.2)
-                acc += w * np.cos(((px * ax + pz * az) * 1.5 + r3.astype(np.float32)) * 2 * np.pi)
-                wsum += w
-        stripe = acc / np.maximum(wsum, 1e-4)
-        # Sharp ribs, round gullies. Only slopes erode; the deepest carving sits on the steep ones.
-        rib = 1 - np.abs(stripe) * 1.6
-        amount = np.clip((slope - 0.16) / 0.55, 0, 1)
-        add += (0.55 * stripe + 0.45 * rib) * amount * wl * strength
-        print(f"    gullies {wl:.0f} m", flush=True)
-    return add
-
-
 def relief():
+    """Real heights (scripts/fetch_ortho.py): what the meshes round off, and the sun on the slopes."""
     meta = ba.json.loads((ba.DATA_DIR / "metadata.json").read_text(encoding="utf-8"))["terrain"]
     sun = np.array(ba.SUN_DIRECTION, dtype=np.float64)
     sun /= np.linalg.norm(sun)
     flat = math.hypot(sun[0], sun[2])
     sx, sz, climb = sun[0] / flat, sun[2] / flat, sun[1] / flat
-    for name, res, waves, strength, quality in (
-        ("far", 4096, (620, 330, 170, 90, 52), 0.105, 82),
-        ("mid", 4096, (95, 48, 24, 12), 0.06, 80),
-    ):
+    beyond = ba._load_terrain_grid(meta, "far")
+    fx0, fz0, fx1, fz1 = beyond["box"]
+    around = beyond["heights"].astype(np.float32)
+    for name, quality in (("far", 84), ("mid", 82)):
+        x0, z0, x1, z1 = BOXES[name]
+        cell = (x1 - x0) / SIZE
+        T = np.load(STORE / f"{name}-heights.npy") - 1200
+        px, pz = np.meshgrid(x0 + (np.arange(SIZE) + 0.5) * cell, z0 + (np.arange(SIZE) + 0.5) * cell)
         grid = ba._load_terrain_grid(meta, name)
-        x0, z0, x1, z1 = grid["box"]
-        cell = (x1 - x0) / res
-        # The grid's own steps would print a weave on the lighting.
-        H = cv2.GaussianBlur(bicubic(grid, res), (0, 0), (90 if name == "far" else 10) / cell * 0.6)
-        D = gullies(H, cell, waves, strength, 9)
-        # Low frequencies are the mesh's: keep only what it cannot show.
-        T = H + D
-        gz, gx = np.gradient(T, cell)
-        mesh = cv2.GaussianBlur(H, (0, 0), (90 if name == "far" else 12) / cell * 0.45)
+        gx0, gz0, gx1, gz1 = grid["box"]
+        step = (gx1 - gx0) / (grid["w"] - 1)
+        mesh = cv2.remap(grid["heights"].astype(np.float32), ((px - gx0) / step).astype(np.float32), ((pz - gz0) / step).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        # The normals of a mesh run smoothly from vertex to vertex.
+        mesh = cv2.GaussianBlur(mesh, (0, 0), (90 if name == "far" else 14) / cell * 0.45)
+        gz, gx = np.gradient(cv2.GaussianBlur(T, (0, 0), 0.7), cell)
         mz, mx = np.gradient(mesh, cell)
-        # Sun: march the carved relief itself, one bilinear lookup per step.
-        yy, xx = np.mgrid[0:res, 0:res].astype(np.float32)
-        top = np.full_like(H, -10)
+        # Sun: march over the real relief, over the far grid outside its box.
+        yy, xx = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32)
+        top = np.full_like(T, -10)
         d = cell * 1.3
-        while d < (26000 if name == "far" else 4500):
-            s = cv2.remap(T, xx + np.float32(sx * d / cell), yy + np.float32(sz * d / cell), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        while d < 26000:
+            u, v = xx + np.float32(sx * d / cell), yy + np.float32(sz * d / cell)
+            s = cv2.remap(T, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            out = (u < 0) | (v < 0) | (u > SIZE - 1) | (v > SIZE - 1)
+            if out.any():
+                far = cv2.remap(around, ((px + sx * d - fx0) / (fx1 - fx0) * (beyond["w"] - 1)).astype(np.float32),
+                                ((pz + sz * d - fz0) / (fz1 - fz0) * (beyond["h"] - 1)).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+                s = np.where(out, far, s)
             top = np.maximum(top, (s - T) / d)
             d = d * 1.10 + cell * 0.35
-        px, pz = np.meshgrid(x0 + (np.arange(res) + 0.5) * cell, z0 + (np.arange(res) + 0.5) * (z1 - z0) / res)
-        vis = np.clip((climb - top + 0.02) / 0.05, 0, 1) * ba.cloud_light(px, pz, H, meta["far"]["box"])
+        vis = np.clip((climb - top + 0.02) / 0.05, 0, 1) * ba.cloud_light(px, pz, T, beyond["box"])
         save(f"relief_{name}.webp", [0.5 + (gx - mx) * 0.5, 0.5 + (gz - mz) * 0.5, vis], quality)
 
 

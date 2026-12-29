@@ -36,6 +36,7 @@ vec3 meadowColor(float dryness,float lush){
 vec3 alpineTurf(float t){return mix(vec3(.150,.140,.056),vec3(.250,.185,.088),t);}
 vec3 rockColor(float tone){return mix(vec3(.128,.122,.112),vec3(.345,.325,.290),tone);}
 float snowCover(float altitude,float slope,float north,float noise){
-  float line=2330.-260.*north+(noise-.5)*620.;
+  // October: the panoramas show bare crests up to 2600 m.
+  float line=2790.-260.*north+(noise-.5)*620.;
   return smoothstep(line-90.,line+170.,altitude)*(1.-smoothstep(.30,.56,slope+(noise-.5)*.22));
 }

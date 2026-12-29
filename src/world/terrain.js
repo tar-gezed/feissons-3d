@@ -175,10 +175,10 @@ export async function loadGroundSky() {
   return tex;
 }
 
-export async function loadAlpineTexture(url, anisotropy, renderer = null) {
+export async function loadAlpineTexture(url, anisotropy, renderer = null, colorSpace = T.NoColorSpace) {
   const tex = await loadDecodedTexture(url, { flipY: false });
   tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
-  tex.colorSpace = T.NoColorSpace;
+  tex.colorSpace = colorSpace;
   tex.minFilter = T.LinearMipmapLinearFilter;
   tex.magFilter = T.LinearFilter;
   tex.generateMipmaps = true;
@@ -209,6 +209,9 @@ export async function loadMicroReliefTexture(anisotropy, renderer = null) {
   return tex;
 }
 
+// Boxes of the aerial photographs of the mountains (BOXES of scripts/fetch_ortho.py).
+const ORTHO_BOXES = { mid: [-6100, -6500, 4900, 4500], far: [-18500, -19500, 18500, 17500] };
+
 export function terrainFarMaterial({
   geo,
   landMid,
@@ -219,6 +222,7 @@ export function terrainFarMaterial({
   microRelief,
   groundLayers = null,
   relief = null,
+  ortho,
   terrainShaderMode = quality.terrainShaderMode,
 }) {
   const isFast = terrainShaderMode === "fast";
@@ -226,6 +230,7 @@ export function terrainFarMaterial({
     isFast ? "#define USE_WIDE_PATCHES_TEX" : "",
     glslNoise,
     groundLayers ? "#define GROUND_LAYERS\nuniform sampler2D uReliefFar,uReliefMid;" : "",
+    "uniform sampler2D uOrthoMid,uOrthoFar;\nuniform vec4 uOrthoMidBox,uOrthoFarBox,uNearBox;",
     groundTonesGLSL,
     `uniform sampler2D uLand0,uLandFar,uAlpineMid,uAlpineFar${isFast ? ",uWidePatches" : groundLayers ? "" : ",uMicroRelief"};`,
     "uniform vec4 uBox0,uBoxFar;",
@@ -273,6 +278,11 @@ export function terrainFarMaterial({
         uGroundLayers: groundLayersUniform,
         uReliefFar: { value: relief?.[0] ?? null },
         uReliefMid: { value: relief?.[1] ?? null },
+        uOrthoMid: { value: ortho[0] },
+        uOrthoFar: { value: ortho[1] },
+        uOrthoMidBox: { value: new T.Vector4(...ORTHO_BOXES.mid) },
+        uOrthoFarBox: { value: new T.Vector4(...ORTHO_BOXES.far) },
+        uNearBox: { value: new T.Vector4(...terrainGrids.get("core").box) },
       },
       declarations: farDeclarations,
       fragment: terrainFarGLSL,
@@ -314,6 +324,7 @@ export async function terrainMaterial({
     grassBlades,
     groundLayers,
     relief,
+    ortho,
   ] = await Promise.all([
     loadDecodedTexture(roadDetail.atlas),
     loadDecodedTexture(roadDetail.index),
@@ -335,6 +346,7 @@ export async function terrainMaterial({
           anisotropy: anisotropy(8),
         }) : null,
     layered ? Promise.all(["far", "mid"].map((k) => loadAlpineTexture(`assets/textures/relief_${k}.webp`, anisotropy, renderer))) : null,
+    Promise.all(Object.keys(ORTHO_BOXES).map((k) => loadAlpineTexture(`assets/textures/ortho_${k}${layered ? "" : "_light"}.webp`, anisotropy, renderer, T.SRGBColorSpace))),
   ]);
   wearAtlas.colorSpace = T.NoColorSpace;
   wearAtlas.anisotropy = anisotropy(4);
@@ -501,6 +513,7 @@ export async function terrainMaterial({
       }
     ));
   const farMaterial = terrainFarMaterial({
+    ortho,
     geo,
     landMid: textures[0],
     forestFar,
