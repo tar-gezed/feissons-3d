@@ -5,7 +5,8 @@ import { getBuildingContext } from "../context.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { farmAt, GATE, PARKING, SLATES, TERRACE, workshopAt, yard, YARD_WALL } from "../../world/crossedFarm.js";
 import { ground } from "../../world/grids.js";
-import { flatSheet, lappedBoards, leaves } from "../chaletJoinery.js";
+import { flatSheet, lappedBoards, leaves, scallops, teeth } from "../chaletJoinery.js";
+import { dryGrass } from "../dryGrass.js";
 import { boardWall } from "../facades/helpers.js";
 import { flight, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
@@ -309,35 +310,56 @@ function roadWall() {
 
 /** North-west side: rubble, ochre render above, two canopies of folded steel on brackets, boarded bay standing out. */
 function northWest() {
-  const back = f.side(NW, [0, 0], -1), s = back.len, oak = 0x86523a, lowAt = (u) => { const [x, , z] = back.at(u, 0, 0.1); return ground(x, z); }, topAt = (u) => under(mix(NW[0], 0, u / s));
-  for (let k = 0; k < 4; k++) facadePanel(back, "masonry", (s * k) / 4, (s * (k + 1)) / 4, lowAt((s * k) / 4) - 0.4, lowAt((s * (k + 1)) / 4) - 0.4, topAt((s * k) / 4), topAt((s * (k + 1)) / 4), color(0xa8967c));
-  facadePanel(back, "aged", 0, 4.75, 70.75, 70.75, topAt(0), topAt(4.75), color(0xb29a7c), 0.03);
-  facadePanel(back, "aged", 4.75, s, 69.6, 69.6, 72, 72, color(0xbdaa8c), 0.03);
-  fixtureBox(back, "timber", 6.2, 71.35, 0.04, 0.17, 0.46, 0.05, 0x3a332b);
-  boardWall(back, 4.95, s, () => 71.82, (u) => topAt(u) - 0.05, 0x7f776c, { width: 0.19, depth: 0.34, seed: 2 });
-  fixtureBox(back, "timber", 4.86, 72.2, 0.18, 0.2, 1.0, 0.36, 0x6f5a47);
-  fixtureBox(back, "timber", (4.95 + s) / 2, 71.8, 0.2, s - 4.95, 0.16, 0.34, 0x655545);
-  for (const [from, to, y, depth, props] of [[-0.05, 5.05, 70.95, 1.45, [0.75, 3.95]], [4.95, 6.6, 69.72, 1.15, [5.25, 6.4]]]) {
-    const fall = depth * 0.36;
-    flatSheet([back.at(from, y, 0.03), back.at(to, y, 0.03), back.at(to, y - fall, depth), back.at(from, y - fall, depth)], 0x5f6567, "zinc");
-    fixtureBox(back, "timber", (from + to) / 2, y - fall - 0.1, depth - 0.06, to - from - 0.06, 0.17, 0.05, oak);
-    beam("zinc", back.at(from, y - fall - 0.03, depth + 0.05), back.at(to, y - fall - 0.03, depth + 0.05), 0.055, 0xb9bdbd, true);
-    for (let u = from + 0.25; u < to; u += 0.8) beam("timber", back.at(u, y - 0.1, 0.04), back.at(u, y - fall - 0.09, depth - 0.08), 0.09, oak);
+  const back = f.side(NW, [0, 0], -1), s = back.len, lowAt = (u) => { const [x, , z] = back.at(u, 0, 0.1); return ground(x, z); }, topAt = (u) => under(mix(NW[0], 0, u / s));
+  // Read on CGH9qL and xyOp_p together (3 cm apart), their scale set by the LiDAR of the roof. One skin: rubble, render, rubble behind the boards.
+  const BAY = 7.27, BOARDS = 3.78, eave = 72.18, cuts = [0, s / 4, BOARDS, BAY, s];
+  for (let k = 1; k < cuts.length; k++) {
+    const [p, q] = [cuts[k - 1], cuts[k]], right = p >= BOARDS - 0.01, from = right ? 69.9 : 70.66, to = right ? 71.4 : eave;
+    facadePanel(back, "masonry", p, q, lowAt(p) - 0.4, lowAt(q) - 0.4, from, from, color(0xb9ac98));
+    facadePanel(back, "aged", p, q, from, from, to, to, color(right ? 0xc6bb9f : 0xc2ae98));
+    facadePanel(back, "masonry", p, q, to, to, topAt(p), topAt(q), color(0x8d8271));
+  }
+  // Old beam under the eave, slate on the render, slit; boards of the barn, with the wide one that closes them and the ends of two beams.
+  fixtureBox(back, "timber", 1.85, eave + 0.11, 0.05, 3.7, 0.22, 0.12, 0xa89578);
+  const slate = [[2.97, 71.75], [3.36, 71.41], [3.48, 71.62], [3.49, 72.09], [3.39, 72.06]].map(([u, y]) => back.at(u, y, 0.022));
+  for (let k = 2; k < slate.length; k++) getBuildingContext().batches.paint.tri(slate[0], slate[k - 1], slate[k], color(0x6d6b6e), [[0, 0], [1, 0], [1, 1]]);
+  fixtureBox(back, "timber", 5.39, 70.86, 0.012, 0.12, 0.33, 0.03, 0x231f1a);
+  boardWall(back, BOARDS, s, () => 71.17, (u) => topAt(u) - 0.05, 0xa89c8d, { width: 0.19, depth: 0.16, seed: 2 });
+  fixtureBox(back, "timber", 3.7, 71.72, 0.15, 0.2, 1.0, 0.3, 0x8f7760);
+  for (const [u, y] of [[4.05, 71.5], [4.12, 71.12]]) fixtureBox(back, "timber", u, y, 0.2, 0.26, 0.17, 0.3, 0x6f5f4d);
+  // Two canopies of folded steel: flashing on the wall, seams, zinc gutter over a scalloped fringe, oak brackets.
+  const oak = color(0xa05c38).multiplyScalar(1.35), steel = 0x4b484a, fringe = teeth();
+  for (const [from, to, y, fall, props] of [[-0.04, 4.27, 70.66, 0.52, [0.66, 3.3]], [3.86, BAY - 0.02, 69.92, 0.48, [4.14, 6.72]]]) {
+    const depth = 1.02, on = (u, d, lift = 0) => back.at(u, y - (fall * d) / depth + lift, d);
+    flatSheet([on(from, 0.02), on(to, 0.02), on(to, depth), on(from, depth)], steel, "paint");
+    fixtureBox(back, "paint", (from + to) / 2, y + 0.05, 0.015, to - from, 0.13, 0.03, 0x55565a);
+    const seams = Math.round((to - from) / 0.33);
+    for (let k = 0; k <= seams; k++) { const u = mix(from + 0.01, to - 0.01, k / seams); beam("paint", on(u, 0.03, 0.014), on(u, depth, 0.014), 0.024, 0x565357); }
+    fixtureBox(back, "timber", (from + to) / 2, y - fall - 0.07, depth - 0.05, to - from - 0.04, 0.12, 0.04, oak);
+    scallops(fringe, back.at(from + 0.04, y - fall - 0.17, depth - 0.05), back.at(to - 0.04, y - fall - 0.17, depth - 0.05), 0.09, oak);
+    beam("zinc", on(from, depth + 0.05, -0.01), on(to, depth + 0.05, -0.01), 0.05, 0xb9bdbd, true);
     for (const u of props) {
-      fixtureBox(back, "timber", u, y - fall - 0.62, 0.09, 0.17, 1.35, 0.17, oak);
-      fixtureBox(back, "timber", u, y - fall - 0.2, depth * 0.47, 0.16, 0.17, depth * 0.9, oak);
-      beam("timber", back.at(u, y - fall - 1.12, 0.14), back.at(u, y - fall - 0.28, depth * 0.78), 0.15, oak);
+      fixtureBox(back, "timber", u, y - 1.02, 0.09, 0.16, 1.1, 0.17, oak);
+      fixtureBox(back, "timber", u, y - fall - 0.12, depth * 0.45, 0.15, 0.16, depth * 0.88, oak);
+      beam("timber", back.at(u, y - 1.38, 0.15), back.at(u, y - fall - 0.18, depth * 0.72), 0.13, oak);
     }
   }
-  beam("zinc", back.at(5.12, 69.25, 0.09), back.at(5.12, lowAt(5.12), 0.09), 0.045, 0xa9adab, true);
-  fixtureBox(back, "paint", 0.62, 68.55, 0.17, 0.74, 0.55, 0.3, 0xd9d7cf);
-  fixtureBox(back, "aged", 2.95, lowAt(2.95) + 0.62, 0.03, 1.1, 1.55, 0.08, 0xb7b1a4);
-  fixtureBox(back, "timber", 2.95, lowAt(2.95) + 0.5, 0.08, 0.66, 1.15, 0.06, 0x7c6853);
+  fringe.dispose();
+  // Rain water: from the upper gutter to the lower canopy, then along the wall to the ground.
+  beam("zinc", back.at(4.05, 70.08, 1.05), back.at(3.95, 69.9, 0.12), 0.035, 0xb9bdbd, true);
+  beam("zinc", back.at(4, 69.4, 1.05), back.at(3.92, 69.05, 0.09), 0.035, 0xb9bdbd, true);
+  beam("zinc", back.at(3.92, 69.07, 0.09), back.at(3.92, lowAt(3.92), 0.09), 0.035, 0xb9bdbd, true);
+  fixtureBox(back, "paint", 0.2, 69.03, 0.18, 0.34, 0.31, 0.34, 0xd9d3c6);
+  // Low cellar door in its cement frame, half hidden by the dead weeds of the foot.
+  const step = lowAt(2.28), head = Math.max(68.43, step + 1.55);
+  fixtureBox(back, "aged", 2.28, (step - 0.2 + head) / 2, 0.02, 1.01, head - step + 0.2, 0.06, 0xb9b4a8);
+  fixtureBox(back, "timber", 2.31, (step + head - 0.3) / 2, 0.055, 0.7, head - 0.3 - step, 0.03, 0x84705c);
+  dryGrass(getBuildingContext().batches.timber, 900, (random) => { const u = 0.4 + 6.7 * random(), [x, , z] = back.at(u, 0, 0.15 + 1.1 * random()); return Math.abs(u - 2.31) < 0.55 ? null : [x, ground(x, z), z]; }, 1175, 0.95, [0xf4dcae, 0xd8bd8c, 0xa9a262, 0xc9b47c, 0xe6c896]);
 }
 
 /** Boarded annexe at the west corner, a door on each balcony, under its rusty sheets. */
 function annexe() {
-  const west = -1.0, north = -2.9, roofAt = (u) => 71.78 + 0.58 * (u - 0.05), g = planSides(farmAt, { across: [west, 0], along: [north, 0] }), old = 0x776e62;
+  const west = -1.0, north = -2.28, roofAt = (u) => 71.78 + 0.58 * (u - 0.05), g = planSides(farmAt, { across: [west, 0], along: [north, 0] }), old = 0x9a9085;
   const doors = [opening(-0.86, -0.08, GALLERY, 68.4, 0.06, { solid: true, reveal: 0x4a2a20 }), opening(-0.86, -0.08, MIDDLE, 70.7, 0.06, { solid: true, reveal: 0x4a2a20 })], high = (u) => roofAt(u) - 0.08;
   g.south(0).panel("paint", west, 0, (u) => foot(u, 0.15), high, 0x1f1713, doors);
   lappedBoards(g.south(0), west, 0, yard(-1) - 0.05, high, 0x6a4030, { pitch: 0.165, wear: true, batch: "timber", holes: doors });
@@ -347,8 +369,8 @@ function annexe() {
     side.panel("paint", a, b, place, top, 0x1f1a16);
     lappedBoards(side, a, b, Math.min(place(a), place(b)) + 0.25, top, old, { pitch: 0.19, wear: true, batch: "timber" });
   }
-  const [p, q, v0, v1] = [-1.52, 0.02, -3.2, 0.95];
-  for (let k = 0; k < 4; k++) { const [a, b] = [mix(v0, v1, k / 4), mix(v0, v1, (k + 1) / 4)], lift = 0.01 * (k % 2); flatSheet([at(q, a, roofAt(q) + lift), at(q, b, roofAt(q) + lift), at(p, b, roofAt(p) + lift), at(p, a, roofAt(p) + lift)], [0x9a7060, 0x8c5c4c, 0xa89a90, 0x94604e][k], "rustedZinc"); }
+  const [p, q, v0, v1] = [-1.52, 0.02, -2.56, 0.95];
+  for (let k = 0; k < 4; k++) { const [a, b] = [mix(v0, v1, k / 4), mix(v0, v1, (k + 1) / 4)], lift = 0.01 * (k % 2); flatSheet([at(q, a, roofAt(q) + lift), at(q, b, roofAt(q) + lift), at(p, b, roofAt(p) + lift), at(p, a, roofAt(p) + lift)], [0x877a74, 0x7a6660, 0x9c9894, 0x80685f][k], "rustedZinc"); }
   for (const v of [v0 + 0.02, 0.35, v1 - 0.02]) plank("timber", at(q, v, roofAt(q) - 0.06), at(p, v, roofAt(p) - 0.06), 0.05, 0.1, 0x5a4234);
   beam("timber", at(west - 0.02, 0.86, 70.0), at(west - 0.02, 0.86, roofAt(west) - 0.1), 0.09, 0x5a4234);
 }
@@ -398,7 +420,7 @@ function roof() {
 
 /** Four stacks: two tall narrow ones, the large one under its slab, one with two capped flues. */
 function chimneys() {
-  for (const [u, v, h, w, shade] of [[6.01, -9.12, 1.15, 0.42, 0xb29a86], [4.29, -4.21, 1.0, 0.42, 0xa89c8e]]) {
+  for (const [u, v, h, w, shade] of [[6.01, -9.12, 1.15, 0.42, 0xb3aca0], [4.29, -4.21, 1.0, 0.42, 0xb0aaa0]]) {
     const y = slope(u), [x, , z] = at(u, v, 0);
     box("plaster", x, y + (h - 0.3) / 2, z, w, h + 0.3, w * 0.9, -0.57, shade);
     box("paint", x, y + 0.03, z, w + 0.12, 0.12, w + 0.08, -0.57, 0x6f6a66);
