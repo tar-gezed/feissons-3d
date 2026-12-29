@@ -1,7 +1,8 @@
 // Larch chalet at the bend of the D89B (BD TOPO 216583868), an old barn widened by a flat-roofed house: gravel roof with a high grey edge, lower
 // zinc canopy over the terrace, floor carried by round concrete columns, square ones above, glass guards, white base. Roof of the barn from the IGN
 // LiDAR (older than the works); plan of the rest from the PCRS; every height and opening from a photograph of December 2026 (1 pixel of residual)
-// and four Street View panoramas solved with it (October 2024: cW2s4R, 74tMXR, ANC0ER, hrP3-g, about 5 cm).
+// and four Street View panoramas solved with it (October 2024: cW2s4R, 74tMXR, ANC0ER, hrP3-g, about 5 cm); west side and hut of the garden checked at
+// Christmas 2026 (photographs 123 to 125).
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { virageAt } from "../../world/virageYard.js";
@@ -13,8 +14,8 @@ import { castSlab } from "../trough.js";
 import { boarded, wood } from "./bendFarm.js";
 import { addVirageYard } from "./virageYard.js";
 
-const RENDER = 0xeeebe4, TILES = 0x50534f, BACKING = 0x4a2f1c, EDGE = 0x3a454c, ZINC = 0x737e82, CONCRETE = 0xcac7bc, FLOOR = 0xc2beb4, PIPE = 0x9a9c98, GUTTER = 0x454e52, STEEL = 0x555d61;
-const LARCH = color(0xe29f4c).multiplyScalar(1.55), TRIM = color(0xdb9650).multiplyScalar(1.45), JOINERY = color(0xc6824c).multiplyScalar(1.35), BARK = color(0xd08a48).multiplyScalar(1.4), DOOR = 0xa87350, PINE = color(0xc98f4a).multiplyScalar(1.3), SHUTTER = color(0x7c4a30).multiplyScalar(1.25);
+const RENDER = 0xeeebe4, TILES = 0x50534f, BACKING = 0x4a2f1c, EDGE = 0x34414b, ZINC = 0x737e82, CONCRETE = 0xcac7bc, FLOOR = 0xc2beb4, PIPE = 0x9a9c98, GUTTER = 0x454e52, STEEL = 0x555d61;
+const LARCH = color(0xdd9338).multiplyScalar(1.52), TRIM = color(0xdb9a54).multiplyScalar(1.75), JOINERY = color(0xc6824c).multiplyScalar(1.35), BARK = color(0xd08a48).multiplyScalar(1.4), DOOR = 0xa87350, PINE = color(0xc98f4a).multiplyScalar(1.3), SHUTTER = color(0x86604a).multiplyScalar(1.3);
 /** Walls: west, end of the flat house and gable of the barn, east, north of the wing and of the barn, south. */
 const WEST = -1.6, BARN = 1, EAST = 13.55, WING = -2.85, NORTH = -3.93, SOUTH = 8.55;
 /** Levels: basement, terrace, slab under it, soffit of the flat roof, gravel and top of its edge, top of the canopy. */
@@ -28,9 +29,9 @@ const kit = houseKit(virageAt), point = (u, v, y) => { const [x, z] = virageAt(u
 
 /**
  * Opening at the back of a deep reveal lined with larch. `lights`: ends of the panes along the opening, from 0 to 1; `shutter`: roller shutter down;
- * `door`: to the floor.
+ * `door`: to the floor; `bare`: nothing hung behind the pane.
  */
-function opening(e, u, low, high, w, { lights = [0, 1], shutter = false, door = false, reveal = 0.16, trim = 0.05, boards = false, pane = 0x6a7a80 } = {}) {
+function opening(e, u, low, high, w, { lights = [0, 1], shutter = false, door = false, reveal = 0.16, trim = 0.05, boards = false, pane = 0x6a7a80, bare = false } = {}) {
   const y = (low + high) / 2, h = high - low, front = reveal + 0.01, step = boards ? front - 0.045 : front, foot = low + (door ? 0.02 : trim), inner = w - 2 * trim, tall = high - trim - foot, mid = foot + tall / 2;
   setWindow(e, u, y, w, h, 0, front, [() => {
     for (const s of [-1, 1]) fixtureBox(e, "timber", u + s * (w / 2 - trim / 2), y, step / 2 + 0.06, trim, h, step + 0.1, wood(TRIM, s + 2));
@@ -40,7 +41,11 @@ function opening(e, u, low, high, w, { lights = [0, 1], shutter = false, door = 
       for (let k = 0; k < n; k++) fixtureBox(e, "paint", u, foot + (tall * (k + 0.5)) / n, 0.05 + 0.006 * (k % 2), inner, tall / n - 0.006, 0.02, wood(SHUTTER, k));
       return;
     }
-    fixtureBox(e, "glass", u, mid, 0.02, inner, tall, 0.03, pane);
+    if (bare) {
+      const p = [[u - inner / 2, mid - tall / 2], [u + inner / 2, mid - tall / 2], [u + inner / 2, mid + tall / 2], [u - inner / 2, mid + tall / 2]].map(([t, h2]) => e.at(t, h2, 0.035)), uv = [[1.1, 0], [1.9, 0], [1.9, 0.8], [1.1, 0.8]];
+      const turn = e.normal[0] * e.along[1] - e.normal[1] * e.along[0] < 0;
+      getBuildingContext().batches.glass.quad(...(turn ? p : p.reverse()), color(pane), turn ? uv : uv.reverse());
+    } else fixtureBox(e, "glass", u, mid, 0.02, inner, tall, 0.03, pane);
     for (let k = 1; k < lights.length; k++) {
       const [a, b] = [u - inner / 2 + lights[k - 1] * inner, u - inner / 2 + lights[k] * inner];
       for (const x of [a + 0.035, b - 0.035]) fixtureBox(e, "timber", x, mid, 0.045 + 0.012 * (k % 2), 0.07, tall, 0.05, JOINERY);
@@ -86,7 +91,7 @@ function walls() {
   opening(w, v(0.59), 64, 65.24, 1.34, { shutter: true });
   const b = kit.wall([WEST, 3.59], [WEST, SOUTH], -1, flat, skin, { foot: BASE - 0.5 }), t = (q) => q - 3.59;
   boarded(b, 0.01, b.len - 0.01, () => DECK, () => SOFFIT, LARCH, { ...boards, seed: 17 }, [around(t(5.52), 64.18, 65.16, 1.48)]);
-  opening(b, t(5.52), 64.18, 65.16, 1.48, { boards: true, pane: 0x39424a });
+  opening(b, t(5.52), 64.18, 65.16, 1.48, { boards: true, pane: 0x39424a, bare: true });
   opening(b, t(5.4), 61.33, 62.36, 1.26, { shutter: true });
   fixtureBox(b, "paint", t(4.17), 64.87, 0.05, 0.14, 0.14, 0.05, 0xd8d6cd);
 
@@ -100,7 +105,7 @@ function walls() {
   // Its west gable above the gravel.
   const g = kit.wall([BARN, WING], [BARN, 3.3], -1, barn, all(upper), { foot: GRAVEL - 0.05, ridge: 0 });
   boarded(g, 0.01, g.len - 0.01, () => GRAVEL + 0.02, (q) => barn(0, WING + q) + 0.05, LARCH, { ...boards, seed: 41 }, [around(v(-0.03), 66.3, 67.14, 0.74)]);
-  opening(g, v(-0.03), 66.3, 67.14, 0.74, { boards: true, reveal: 0.1 });
+  opening(g, v(-0.03), 66.3, 67.14, 0.74, { boards: true, reveal: 0.1, pane: 0x39424a, bare: true });
   east(boards, upper, skin);
 }
 
@@ -226,6 +231,10 @@ function terrace() {
   run([ge, 4.3], [ge, gs - 0.03], 1, even(gs - 0.03 - 4.3, 6));
   // End of the retaining wall of the court under the walkway, whose way in stays open.
   kit.wall([EAST, 4.2], [e + 0.1, 4.2], -1, () => UNDER + 0.06, all([99, "masonry", 0xd9d6cc]), { foot: BASE - 0.3 });
+  // Steel gate at the head of the stair.
+  const gate = kit.side([w + 0.06, north + 0.03], [WEST - 0.03, north + 0.03], 1), bars = 7;
+  for (const h of [0.08, 1.12]) fixtureBox(gate, "paint", gate.len / 2, DECK + h, 0, gate.len, 0.05, 0.04, EDGE);
+  for (let k = 0; k <= bars; k++) fixtureBox(gate, "paint", mix(0.03, gate.len - 0.03, k / bars), DECK + 0.6, 0, k % bars ? 0.075 : 0.05, k % bars ? 1 : 1.2, k % bars ? 0.02 : 0.05, EDGE);
   // Open stair up to the walkway, along the west wall.
   const [head, foot] = [[DECK, north], [ground(...virageAt(-2.05, 1.9)) + 0.02, 1.9]], steps = 8, at = (t, y = 0, u = -2.1) => point(u, mix(head[1], foot[1], t), mix(head[0], foot[0], t) + y);
   for (let k = 1; k < steps; k++) { const [a, b, c] = at(k / steps); box("timber", a, b, c, 0.72, 0.045, 0.24, YAW, wood(0xaaa59b, k)); }
@@ -254,13 +263,16 @@ function barnRoof() {
 function fittings() {
   const [a, b] = [[1.15, 7.4], [11.35, 5.65]], long = Math.hypot(b[0] - a[0], b[1] - a[1]), along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], back = [along[1], -along[0]], count = 10, wide = long / count, [rise, run] = [1.02, 0.6];
   const at = (t, d, y) => point(a[0] + along[0] * t + back[0] * d, a[1] + along[1] * t + back[1] * d, y), foot = GRAVEL + 0.18, slope = Math.hypot(rise, run);
-  solarPanels((u, v, lift) => { const k = 1 - v / slope; return at(u, run * k - (lift * rise) / slope, foot + rise * k + (lift * run) / slope); }, count, 1, [wide, slope], { cell: 0x2c3448 });
+  solarPanels((u, v, lift) => { const k = 1 - v / slope; return at(u, run * k - (lift * rise) / slope, foot + rise * k + (lift * run) / slope); }, count, 1, [wide, slope], { cell: 0x34525c });
+  // Their backs: one bright sheet, thickness of the panels before it.
+  const rear = (t, q) => at(t, run * q + (0.045 * rise) / slope, foot + rise * q - (0.045 * run) / slope), { batches } = getBuildingContext();
+  for (let k = 0; k < count; k++) batches.paint.quad(rear(wide * (k + 1) - 0.01, 0), rear(wide * k + 0.01, 0), rear(wide * k + 0.01, 1), rear(wide * (k + 1) - 0.01, 1), color(0xb4bcc0).multiplyScalar(2.1 + 0.12 * (k % 3)));
   for (let k = 0; k <= 5; k++) {
     const t = (long * k) / 5;
-    beam("iron", at(t, 0, GRAVEL), at(t, 0, foot + 0.02), 0.025, PIPE);
-    beam("iron", at(t, 0, GRAVEL + 0.04), at(t, 1.15, GRAVEL + 0.04), 0.025, PIPE);
-    beam("iron", at(t, 1.12, GRAVEL + 0.04), at(t, run + 0.02, foot + rise - 0.06), 0.025, PIPE);
-    beam("iron", at(t, 0.55, GRAVEL + 0.04), at(t, run + 0.02, foot + rise - 0.06), 0.02, PIPE);
+    beam("paint", at(t, 0, GRAVEL), at(t, 0, foot + 0.02), 0.034, 0xb9bdbb);
+    beam("paint", at(t, 0, GRAVEL + 0.04), at(t, 1.15, GRAVEL + 0.04), 0.034, 0xb9bdbb);
+    beam("paint", at(t, 1.12, GRAVEL + 0.04), at(t, run + 0.02, foot + rise - 0.06), 0.034, 0xb9bdbb);
+    beam("paint", at(t, 0.55, GRAVEL + 0.04), at(t, run + 0.02, foot + rise - 0.06), 0.026, 0xb9bdbb);
   }
   for (const v of [-2.72, 2.8]) {
     const [x, z] = virageAt(WEST - 0.09, v);

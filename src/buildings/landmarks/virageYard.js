@@ -3,12 +3,17 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { besideWall, TERRACE_EDGE, virageAt, WALL_TOP, WALL_WIDTH } from "../../world/virageYard.js";
+import { lying } from "../boardFronts.js";
 import { castKerb } from "../castKerb.js";
 import { getBuildingContext } from "../context.js";
+import { roofing } from "../houseKit.js";
 import { facing } from "../paving.js";
+import { plankDoor, planSides } from "../planSides.js";
 import { plantFlower } from "../planting.js";
 import { beam, box, facadePanel, plank, polygonSurface, segment } from "../primitives.js";
+import { steelSheets } from "../steelSheets.js";
 import { boulder, crazyPaving, rubbleWall, squaredRubble } from "../stonework.js";
+import { castSlab } from "../trough.js";
 
 const COPING = 0xb4b3ab, CAST = 0xb3b0a6, DARK = 0x353c40, TAUPE = 0x68645f;
 /** Stones of the retaining wall: blue-grey schist, brown gneiss, a few rusty ones, big pale blocks. */
@@ -130,7 +135,37 @@ function terraceEdge() {
   rubbleWall([[5.4, 14.95], [3.8, 15.15], [2.1, 15.4], [1.5, 15.2]].map((p) => virageAt(...p)), { height: 1.5, width: 0.5, shade: 0xb3aa98, seed: 1368, topAt: () => 59.78 });
 }
 
+/**
+ * Hut below the road (photographs 123 and 124 of Christmas 2026, plan from the PCRS): white painted panels towards the road, old white boards on its north
+ * end, ribbed sheets almost level; flat stones across the grass to the house.
+ */
+function hut() {
+  const at = (u, v) => [119.86 + 0.86 * u - 0.51 * v, 10.23 + 0.51 * u + 0.86 * v], P = (u, v, y) => { const [x, z] = at(u, v); return [x, y, z]; }, LONG = 4.2, OLD = 2.1, END = 3.1;
+  const f = planSides(at, { across: [0, LONG], along: [0, END] }), roof = (u) => 63.2 - 0.045 * u, top = (u) => roof(u) - 0.07, soil = (u, v) => ground(...at(u, v)) - 0.3, SILL = 60.6;
+  const white = 0xd6d6cb, boards = color(0xdedacd).multiplyScalar(2.2), sunny = color(0xd2cdbf).multiplyScalar(1.5), backing = 0x4a463e, foot = (u, v) => Math.max(SILL, ground(...at(u, v)) + 0.02), w = f.west(0), n = f.north(0), e = f.east(LONG), s = f.south(END), door = { a: 2.9, b: 3.75, y0: 60.72, y1: 62.6, depth: 0.11, solid: true };
+  w.panel("plaster", 0, OLD, (v) => soil(0, v), roof(0) - 0.07, white);
+  w.panel("plaster", OLD, END, (v) => soil(0, v), roof(0) - 0.07, 0xe6e3da);
+  for (const v of [0, OLD, END - 0.03]) w.put("paint", v + 0.015, (61 + roof(0)) / 2, 0.012, 0.045, roof(0) - 0.09 - 61, 0.03, v === OLD ? 0x34383a : 0xc4c2b8);
+  n.panel("aged", 0, LONG, (u) => soil(u, 0), (u) => foot(u, 0), 0x9b978b);
+  n.panel("paint", 0, LONG, (u) => foot(u, 0), top, backing);
+  lying(n, 0, LONG, 61, top, [], boards, { high: 0.16, seed: 23 });
+  e.panel("aged", 0, END, (v) => soil(LONG, v), SILL + 0.35, 0x9b978b);
+  e.panel("paint", 0, END, SILL + 0.35, top(LONG), backing);
+  lying(e, 0, END, SILL + 0.35, top(LONG), [], boards, { high: 0.16, seed: 31 });
+  s.panel("paint", 0, LONG, (u) => soil(u, END), top, backing, [door]);
+  lying(s, 0, LONG, 60.3, top, [door], sunny, { high: 0.16, seed: 37 });
+  plankDoor(s, door, color(0x8c8276).multiplyScalar(1.5), 6);
+  const [a, b, c, d] = [-0.32, LONG + 0.2, -0.22, END + 0.22], on = (x, z) => roof(0.86 * (x - 119.86) + 0.51 * (z - 10.23));
+  roofing([[[[a, c], [b, c], [b, d], [a, d]].map(([u, v]) => at(u, v)), on, "paint", 0x454b50]], ([x, , z]) => [x / 1.6, z / 1.6], { fascia: 0x6d6a62, timber: 0x8c8172, gutters: false, overhang: false });
+  steelSheets((q, v, h) => P(b - q, v, roof(b - q) + h), () => b - a, c + 0.02, d, { pan: 0.36, cap: 0x545b60, stops: Infinity, turned: true });
+  for (const [k, [x, z, size]] of [[121.95, 16.1, 0.3], [122.85, 15.75, 0.26], [123.72, 15.82, 0.21], [124.68, 15.8, 0.27], [125.55, 15.88, 0.28], [126.45, 15.82, 0.25]].entries()) {
+    const y = ground(x, z), turn = 0.3 * Math.sin(k * 5), ring = [[-1, -0.75], [0.8, -0.9], [1.05, 0.3], [0.5, 0.95], [-0.85, 0.8]].map(([i, j]) => [x + size * (i * Math.cos(turn) - j * Math.sin(turn)), z + size * (i * Math.sin(turn) + j * Math.cos(turn))]);
+    castSlab((i, j, h) => [i, h, j], ring, () => y + 0.03, y - 0.12, color(0xc9c6bb).multiplyScalar(0.9 + 0.05 * (k % 3)));
+  }
+}
+
 export function addVirageYard() {
+  hut();
   wall();
   terraceEdge();
   guard();
