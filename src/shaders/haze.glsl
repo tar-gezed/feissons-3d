@@ -8,7 +8,7 @@ vec3 atmosphere(vec3 rgb) {
   float r = length(delta);
   vec3 ray = delta / max(1.0, r);
   float height = (vWorld.y + cameraPosition.y) * 0.5;
-  vec3 rayleigh = vec3(0.0000070, 0.0000128, 0.0000235) * exp(-max(0.0, height + 700.0) * 0.000125);
+  vec3 rayleigh = vec3(0.0000070, 0.0000134, 0.0000270) * exp(-max(0.0, height + 700.0) * 0.000125);
   float aerosol = 0.0000045 + 0.0000170 * exp(-max(0.0, height + 640.0) * 0.0017);
   // The first kilometre is limpid on the drone photos of the village (DJI_0118): the veil only builds up beyond it.
   float path = r * r / (r + 900.0);

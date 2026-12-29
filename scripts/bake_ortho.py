@@ -86,7 +86,7 @@ def bake(name):
     # Meadows: green in the valley, tan above the woods, where the bilberry heaths turn red.
     meadow = (1 - dark) * (0.35 + 0.65 * green)
     tan = np.maximum(meadow * step(1250, 1900, level + 160 * patch), 0.5 * dark * step(1700, 2050, level + 160 * patch)) * (1 - 0.6 * step(2500, 2900, level))
-    photo = photo * (1 + tan[..., None] * (np.dstack([1.50 + 0.25 * step(0, 1.5, patch), np.full_like(patch, 1.0), np.full_like(patch, 0.72)]) - 1))
+    photo = photo * (1 + tan[..., None] * (np.dstack([1.68 + 0.27 * step(0, 1.5, patch), np.full_like(patch, 1.0), np.full_like(patch, 0.72)]) - 1))
     # The crowns seen from the side are darker and greener than their sunlit tops.
     grey = (photo @ np.float32([0.25, 0.62, 0.13]))[..., None]
     photo = photo * (1 - dark[..., None]) + np.clip(grey + (photo - grey) * 1.35, 0, None) * 0.74 * dark[..., None]
