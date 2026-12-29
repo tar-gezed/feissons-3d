@@ -1,8 +1,10 @@
 import * as T from "three";
 import { loadBitmap } from "../core/textureArray.js";
 
-export async function loadCard(path, colorSpace, anisotropy, wrap = T.ClampToEdgeWrapping) {
-  const texture = new T.Texture(await loadBitmap(path));
+const HEDGE_SHEET = 1536;
+
+export async function loadCard(path, colorSpace, anisotropy, wrap = T.ClampToEdgeWrapping, options = {}) {
+  const texture = new T.Texture(await loadBitmap(path, options));
   texture.flipY = false;
   texture.colorSpace = colorSpace;
   texture.wrapS = texture.wrapT = wrap;
@@ -11,14 +13,15 @@ export async function loadCard(path, colorSpace, anisotropy, wrap = T.ClampToEdg
   return texture;
 }
 
-/** Leaves of the hedges, bushes and creepers (tools/foliage/hedge_leaves.py): data mixed with their hue by leafMaterial(). */
-export async function loadHedgeLeaves(anisotropy, renderer) {
+/** Leaves of the hedges, bushes and creepers (tools/foliage/hedge_leaves.py): data mixed with their hue by leafMaterial(); `plain`: half the size, no relief. */
+export async function loadHedgeLeaves(anisotropy, renderer, plain) {
+  const side = plain ? HEDGE_SHEET / 2 : HEDGE_SHEET, small = { resizeWidth: side, resizeHeight: side, resizeQuality: "high" };
   const [leaves, normal] = await Promise.all([
-    loadCard("assets/textures/hedge_leaves.webp", T.NoColorSpace, anisotropy(4)),
-    loadCard("assets/textures/hedge_leaves_normal.webp", T.NoColorSpace, anisotropy(2)),
+    loadCard("assets/textures/hedge_leaves.webp", T.NoColorSpace, anisotropy(4), T.ClampToEdgeWrapping, plain ? small : {}),
+    plain ? null : loadCard("assets/textures/hedge_leaves_normal.webp", T.NoColorSpace, anisotropy(2)),
   ]);
-  for (const texture of [leaves, normal]) renderer?.initTexture(texture);
-  return { leaves, normal };
+  for (const texture of [leaves, normal]) if (texture) renderer?.initTexture(texture);
+  return { leaves, normal, side };
 }
 
 /** Leaves and bark of a grown tree (tools/foliage/orchard_textures.py, wild_textures.py). */

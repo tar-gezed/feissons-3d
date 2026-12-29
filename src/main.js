@@ -461,7 +461,7 @@ async function init() {
     commitSigns();
     const { windows, fixtures } = takeWindows();
     const { openings, alone } = setWindowsBack(batches, windows, fixtures);
-    if (batches.leafCards) coverWithLeaves(batches.hedge, batches.leafCards);
+    if (batches.leafCards) coverWithLeaves(batches.hedge, batches.leafCards, quality.leafTufts);
     const builtEntries = [];
     for (const [k, batch] of Object.entries(batches)) {
       await slice();

@@ -1,8 +1,6 @@
 // Clothes the volumes of the "hedge" batch (clipped hedges, bushes, creepers) with tufts of leaves
 // (tools/foliage/hedge_leaves.py): the volume stays underneath as the dark inside of the plant, and still casts the shadow.
 
-const DENSITY = 190; // tufts per square metre
-const HALF = 0.085; // half size of a tuft, metres
 const MIN_AREA = 0.012; // smaller faces belong to stems, wires and posts
 
 /** Deterministic random numbers: the same hedge at every load. */
@@ -14,8 +12,8 @@ function sequence(seed) {
   };
 }
 
-/** Random points spread over the triangles of a batch: `visit(x, y, z, normal, area, colour index)`. */
-function scatter(batch, random, visit) {
+/** Random points spread over the triangles of a batch: `visit(x, y, z, normal, colour index)`; `inside`: brightness left to the volume. */
+function scatter(batch, density, inside, random, visit) {
   const { p, n } = batch;
   let owed = 0;
   for (let i = 0; i + 2 < n; i += 3) {
@@ -29,23 +27,23 @@ function scatter(batch, random, visit) {
     const longest = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(ux - vx, uy - vy, uz - vz));
     // Thin parts (height over the longest side) keep their bare surface.
     if (area < MIN_AREA || double / longest < 0.07) continue;
-    owed += area * DENSITY;
+    owed += area * density;
     for (; owed >= 1; owed--) {
       let s = random(), t = random();
       if (s + t > 1) [s, t] = [1 - s, 1 - t];
       visit(ax + ux * s + vx * t, ay + uy * s + vy * t, az + uz * s + vz * t, [nx / double, ny / double, nz / double], o);
     }
-    for (let k = o; k < o + 9; k++) batch.c[k] *= 1.5;
+    for (let k = o; k < o + 9; k++) batch.c[k] *= inside;
   }
 }
 
-/** Fills `target` (material "leafCards") from the volumes of `hedge`. Returns the number of clumps. */
-export function coverWithLeaves(hedge, target) {
+/** Fills `target` (material "leafCards") from the volumes of `hedge`, `density` tufts per square metre of half size `size`. Returns their number. */
+export function coverWithLeaves(hedge, target, { density, size: half, plain = false }) {
   const random = sequence(20231);
   const tint = { r: 0, g: 0, b: 0 };
   let count = 0;
   const colours = hedge.c.slice(0, hedge.n * 3);
-  scatter(hedge, random, (x, y, z, n, colour) => {
+  scatter(hedge, density, plain ? 0.8 : 1.5, random, (x, y, z, n, colour) => {
     // Two axes in the plane of the clump, tilted at random away from the face.
     const tilt = 0.55;
     let nx = n[0] + (random() - 0.5) * 2 * tilt;
@@ -56,7 +54,7 @@ export function coverWithLeaves(hedge, target) {
     const rx = random() - 0.5, ry = random() - 0.5, rz = random() - 0.5;
     let ax = ny * rz - nz * ry, ay = nz * rx - nx * rz, az = nx * ry - ny * rx;
     const al = Math.hypot(ax, ay, az) || 1;
-    const size = HALF * (0.78 + 0.44 * random());
+    const size = half * (0.78 + 0.44 * random());
     ax *= size / al; ay *= size / al; az *= size / al;
     const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax;
     const light = 0.9 + 0.2 * random();

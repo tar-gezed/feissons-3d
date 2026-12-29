@@ -848,9 +848,9 @@ const corrugated = (key) =>
 
 // Leaves of the hedges and bushes (foliage/leafCover.js): the vertex colour gives the hue of the plant, the sheet the
 // light of each leaf (red), how far it has turned (green) and the twigs (blue).
-const leafMaterial = ({ leaves, normal }) =>
+const leafMaterial = ({ leaves, normal, side }) =>
   physical(
-    { map: leaves, normalMap: normal, roughness: 0.78, alphaTest: 0.42, vertexColors: true, side: T.DoubleSide },
+    { map: leaves, ...(normal && { normalMap: normal }), roughness: 0.78, alphaTest: 0.42, vertexColors: true, side: T.DoubleSide },
     {
       key: "leaf cover",
       uniforms: { uDither: foliageDither },
@@ -858,7 +858,7 @@ const leafMaterial = ({ leaves, normal }) =>
 #define ALPINE_SHADOW_SCATTER ((lNoise(gl_FragCoord.xy)-.5)*.34+normalize(uSun)*.12)
 uniform float uDither;
 vec3 lNoise(vec2 p){return fract(52.9829189*fract(vec3(dot(p,vec2(.06711056,.00583715)),dot(p,vec2(.00583715,.06711056)),dot(p,vec2(.0431,.0717)))+uDither*vec3(.618,.755,.570)));}`,
-      fragment: `vec2 lTexel=fwidth(vMapUv)*1536.;
+      fragment: `vec2 lTexel=fwidth(vMapUv)*${side.toFixed(1)};
 // An evergreen (dark, more green than red) keeps its colour; the leaves of the others turn one by one, in October.
 float lAutumn=mix(.12,1.,smoothstep(.62,.84,vColor.r/vColor.g))*(1.-smoothstep(1.1,1.5,vColor.r/vColor.g)),lRipe=sampledDiffuseColor.g*lAutumn;
 vec3 lHue=mix(vec3(.84,.95,.88),vec3(1.36,.84,.56),smoothstep(.12,1.,lRipe))*mix(vec3(1.),vec3(.92,.58,.62),smoothstep(.62,.90,lRipe));
@@ -1052,7 +1052,7 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     diffuseColor.rgb*=mix(vec3(.64,.73,.61),vec3(1.29,1.26,1.04),smoothstep(.26,.76,canopy*.64+foliage*.36));
   `,
   };
-  const leaves = quality.bakedTrees && quality.groundLayers ? await loadHedgeLeaves(anisotropy, renderer) : null;
+  const leaves = quality.leafTufts ? await loadHedgeLeaves(anisotropy, renderer, quality.leafTufts.plain) : null;
   return {
     ...(leaves && { leafCards: leafMaterial(leaves) }),
     plaster: mapped("plaster", 0xffffff, 0.4, 1.0, 0, "plaster"),

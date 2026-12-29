@@ -11,6 +11,8 @@ import { probeGpu, probeScore } from "./gpuProbe.js";
 // adaptive-governor): the close trees and the buildings, then the shadow clipmap re-rendered while
 // the camera moves, then the pixels. The lighter profiles trade, cheapest visual loss first:
 //   bakedTrees         distance of the tree models, impostors beyond; `half`: images of half the size;
+//   leafTufts          leaves of the hedges: tufts per square metre, half size in metres; `plain`: images of half the
+//                      size and no relief;
 //   detailShadowFollow "still": the clipmap levels wait for the camera to stop (no shadow-map
 //                      render during motion) and the cascades take one hardware 2x2 PCF fetch;
 //   motionScale / motionFloor: resolution of the frames drawn while the camera moves.
@@ -48,6 +50,7 @@ const PC_HIGH = {
   // the surveyed area; `half`: images of half the size (tools/foliage/half_sheets.py). `near: 0`: the light mesh up to
   // the camera.
   bakedTrees: { near: 55, light: 125, mid: 190, forestStep: 12.5 },
+  leafTufts: { density: 190, size: 0.085 },
   // Flowers (foliage/flowers.js): every petal curved up to `near` metres, flat up to `mid`, flower heads beyond;
   // `half`: images of half the size.
   flowers: { near: 5, mid: 18 },
@@ -71,6 +74,7 @@ export const qualityProfiles = {
     name: "pc-ultra",
     grassBlades: { radius: 130, density: 900, full: 6, height: 0.32 },
     bakedTrees: { near: 90, light: 190, mid: 300, forestStep: 11.5 },
+    leafTufts: { density: 190, size: 0.085 },
     flowers: { near: 8, mid: 30 },
   },
   "pc-high": PC_HIGH,
@@ -96,6 +100,7 @@ export const qualityProfiles = {
     leafLitter: 60000,
     scree: 23000,
     bakedTrees: { near: 35, light: 85, mid: 130, forestStep: 14 },
+    leafTufts: { density: 190, size: 0.085 },
     flowers: { near: 3.5, mid: 14 },
     groundLayers: true,
     treeFade: [6000, 8800],
@@ -129,6 +134,7 @@ export const qualityProfiles = {
     terrainShaderMode: "fast",
     skyDetail: "low",
     bakedTrees: { near: 0, mid: 90, forestStep: 16, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
     flowers: { near: 0, mid: 12, half: true },
     treeFade: [5000, 7000],
     treeFar: 7500,
@@ -160,6 +166,7 @@ export const qualityProfiles = {
     terrainShaderMode: "fast",
     skyDetail: "low",
     bakedTrees: { near: 0, mid: 60, forestStep: 18, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
     flowers: { near: 0, mid: 8, half: true },
     treeFade: [4000, 5600],
     treeFar: 6000,
@@ -195,6 +202,7 @@ export const qualityProfiles = {
     terrainShaderMode: "full",
     skyDetail: "high",
     bakedTrees: { near: 0, mid: 110, forestStep: 14, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
     flowers: { near: 0, mid: 16, half: true },
     treeFade: [6300, 9300],
     treeFar: 10000,
@@ -227,6 +235,7 @@ export const qualityProfiles = {
     terrainShaderMode: "fast",
     skyDetail: "low",
     bakedTrees: { near: 0, mid: 85, forestStep: 16, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
     flowers: { near: 0, mid: 12, half: true },
     treeFade: [5200, 7400],
     treeFar: 8000,
@@ -258,6 +267,7 @@ export const qualityProfiles = {
     terrainShaderMode: "fast",
     skyDetail: "low",
     bakedTrees: { near: 0, mid: 65, forestStep: 18, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
     flowers: { near: 0, mid: 9, half: true },
     treeFade: [4200, 5800],
     treeFar: 6500,
@@ -289,6 +299,7 @@ export const qualityProfiles = {
     terrainShaderMode: "fast",
     skyDetail: "low",
     bakedTrees: { near: 0, mid: 50, forestStep: 20, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
     flowers: { near: 0, mid: 6, half: true },
     treeFade: [3200, 4600],
     treeFar: 5000,
