@@ -30,6 +30,6 @@ export const driveHouseEdits = [
   { width: 0.7, feather: 0.25, points: BANK_WALL.map(([x, z], i) => [x + 0.52, z, [17.95, 18.62, 19.12, 19.4, 19.66][i]]) },
   // Lawn level with the cap of the drive wall, then the drive at its foot.
   { width: 0.8, feather: 0.7, points: DRIVE_WALL.map(([x, z], i) => [x - 0.42, z - 0.5, DRIVE_CAP[i] - 0.05]) },
-  { width: 0.8, feather: 0.12, points: [...DRIVE_WALL, [-32.7, 149.95]].map(([x, z], i) => [x + 0.28, z + 0.34, [20.2, 20.03, 19.6, 19.2, 18.83, 18.6, 18.55, 18.6][i]]) },
+  { width: 1, feather: 0.04, points: [...DRIVE_WALL, [-32.7, 149.95]].map(([x, z], i) => [x + 0.21, z + 0.255, [20.2, 20.03, 19.6, 19.2, 18.83, 18.6, 18.55, 18.6][i]]) },
 ];
-export const driveHousePatches = [["driveHouse81", [-34, 126, 8, 152], 0.25]];
+export const driveHousePatches = [["driveHouse81", [-34, 126, 8, 152], 0.2]];

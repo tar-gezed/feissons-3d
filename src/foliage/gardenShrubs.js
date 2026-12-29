@@ -24,7 +24,7 @@ export const SHRUBS = [
   [-47.85, 247.25, 0.46, 1.6, BOXY],
   // House 134 on the lane above the garden of 128 (R4YwA-, J7e8LR, 8oNLYp, iupHTK, PCRS): yews and laurels of the west bank, climbing rose at the corner, hedge along the garage.
   [-39.1, 150.2, 0.75, 0.95, GOLD], [-35.0, 144.7, 1.1, 2.4, BOXY],
-  [-58.3, 140.8, 1.45, 3.9, EVERGREEN], [-60.9, 139.6, 1.2, 2.6, EVERGREEN], [-61.2, 136.2, 1.2, 2.7, EVERGREEN], [-60.6, 133.0, 1.1, 2.2, BOXY], [-61.6, 131.4, 0.6, 1.2, GOLD], [-58.6, 138.9, 0.5, 0.9, GOLD],
+  [-60.6, 133.0, 1.1, 2.2, BOXY], [-61.6, 131.4, 0.6, 1.2, GOLD], [-58.6, 138.9, 0.5, 0.9, GOLD],
   [-57.0, 138.7, 0.5, 0.6, EVERGREEN], [-55.8, 138.5, 0.45, 0.5, BOXY], [-47.6, 137.9, 0.65, 1.9, AUTUMN], [-48.9, 138.3, 0.55, 0.9, GOLD], [-50.1, 138.5, 0.5, 0.6, BOXY],
   [-36.9, 130.6, 0.75, 1.8, BOXY], [-36.8, 131.8, 0.78, 1.9, GOLD], [-36.8, 133.0, 0.75, 1.85, BOXY], [-36.85, 134.2, 0.78, 1.9, GOLD], [-36.9, 135.4, 0.75, 1.8, BOXY], [-37.0, 136.6, 0.72, 1.75, GOLD], [-37.1, 137.7, 0.65, 1.6, BOXY],
   [-43.7, 126.0, 1.5, 3.0, BURGUNDY],
@@ -257,7 +257,7 @@ const RECOGNIZED = [
   [39.4, -14.6, 3, 0.72, 0.6, 4.2], // thin tree behind the arched shelter
   [5.4, 141.4, -1, 0, 0], [-1.8, 143.2, -1, 0, 0], // in the gravel lane beside 81: see GARDEN_TREES; no second bush on its lawn
   [-44.6, 163.4, 1, 0.45, 0.62, 6.2], // apple tree of 128
-  [-31.4, 145.4, 0, 0.12, 1], // silver spruce above the drive of 81
+  [-31.4, 145.4, -1, 0, 0], [-75.4, 136.6, 3, 0.5, 0.8, 8], [-77.4, 126.6, 3, 0.55, 0.8, 6], // the dead spruce above the drive of 81 was felled; old bare trees behind 134 (photograph 4 of Christmas 2026)
   [180.6, 34.6, -1, 0, 0], // the apple tree of 122, 4 m off: see GARDEN_TREES
   // South road: tall ashes and lime below the lane, half gold; a red cherry in its bend (28ns-g, 8BRO0G, SiJxNk).
   [-42.6, 319.4, 10, 0.44, 0.62, 11], [-38.6, 330.6, 10, 0.56, 0.75, 10], [-39.7, 336.7, 10, 0.36, 0.55, 11], [-38.6, 340.6, 10, 0.5, 0.65, 10], [-47.8, 306.2, 5, 0.98, 0.6, 5],

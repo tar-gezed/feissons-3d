@@ -18,7 +18,7 @@ import { sash } from "./crossedFarm.js";
 const W = 11, E = 28, N = 4.35, S = 16.25, RIDGE = 10.3, ROOF = { w: 10.15, e: 28.9, n: 3.55, s: 17.15 };
 const HOUSE = { w: 1.3, n: 0.3, roof: { w: -0.4, e: W - 0.01, n: -0.25, s: 17.3 }, ridge: 10.2 }, SHED = { e: 27.8, n: 0.45, roof: { w: W + 0.02, e: 28.8, n: -0.1, s: N - 0.01 } };
 const barn = (v) => 29.46 - (v < RIDGE ? 0.398 : 0.42) * Math.abs(v - RIDGE), house = (v) => 27.2 - (v < HOUSE.ridge ? 0.4 : 0.387) * Math.abs(v - HOUSE.ridge), shed = (v) => 23.72 + 0.36 * v;
-const BLOCK = 0xaaaaa1, SLAB = color(0x8e5228).multiplyScalar(1.5), INNER = color(0x6e4026).multiplyScalar(1.4), JOINERY = color(0xb06a34).multiplyScalar(1.45), LEAF = color(0xb87a50).multiplyScalar(1.55), OLD = color(0x7a4632).multiplyScalar(1.35), SOFFIT = color(0xb07c50).multiplyScalar(1.4), PALE = color(0xc8a474).multiplyScalar(1.45);
+const BLOCK = 0xaaaaa1, SHADED = color(0xd8d6ca).multiplyScalar(1.35), SILL = 0xd6d4c9, RED = color(0x7e4630).multiplyScalar(2), SLAB = color(0x8e5228).multiplyScalar(1.5), INNER = color(0x6e4026).multiplyScalar(1.4), JOINERY = color(0xb06a34).multiplyScalar(1.45), OLD = color(0x7a4632).multiplyScalar(1.35), SOFFIT = color(0xb07c50).multiplyScalar(1.4), PALE = color(0xc8a474).multiplyScalar(1.45);
 const SHEET = 0x7c8a87, CAP = 0x95a19d, DARK = 0x464d50, STEEL = 0x56645c, PIPE = 0x9aa09e, IRON = 0x6d8060;
 const at = (u, v, y) => { const [x, z] = cinderAt(u, v); return [x, y, z]; }, soil = (u, v) => ground(...cinderAt(u, v)), foot = (u, v) => soil(u, v) - 0.3;
 const f = planSides(cinderAt, { across: [0, 29], along: [0, 17] }), south = f.south(S);
@@ -83,25 +83,23 @@ function valleyFront() {
   }
 }
 
-/** East gable: two hay doors open under the ridge, between the iron beams of the hoist; great door on the upper yard, small one on the road. */
+/** East gable (photograph 4 of Christmas 2026): hay door of two leaves under the ridge, between the iron beams of the hoist; great door on the upper yard, small one on the road. */
 function eastGable() {
-  const s = f.east(E), under = (v) => barn(v) - 0.14, loft = opening(9.5, 12.5, 25.6, 28.1, solid), great = opening(6.5, 10.2, UPPER_YARD + 0.05, 24.3, { ...solid, depth: 0.3 }), blind = opening(10.9, 13.2, 21.2, 24.3), stable = opening(14.1, 15.8, soil(E + 0.3, 15) + 0.05, 19.9, solid);
-  s.panel("block", N, S, (v) => foot(E + 0.2, v), under, BLOCK, [loft, great, blind, stable], [RIDGE]);
-  s.put("paint", 11, 26.85, -0.19, 3, 2.5, 0.02, 0x1d1814);
-  s.put("block", 11, 26.85, -0.08, 0.34, 2.5, 0.2, BLOCK);
-  for (const [a, b] of [[8.05, 9.45], [12.55, 13.95]]) {
-    const n = 8, step = (b - a) / n;
-    for (let k = 0; k < n; k++) s.put("timber", a + step * (k + 0.5), 26.72, 0.06, step - 0.006, 2.1, 0.03, worn(LEAF, k * 1.7 + a, 0.2));
-    for (const y of [25.95, 27.5]) s.put("timber", (a + b) / 2, y, 0.09, b - a - 0.06, 0.11, 0.03, worn(LEAF, y));
-    beam("timber", s.point(a + 0.1, 26.02, 0.09), s.point(b - 0.1, 27.42, 0.09), 0.028, worn(LEAF, a), false, 0.1);
-  }
-  plankDoor(s, { ...great, b: 8.33 }, OLD, 10);
-  plankDoor(s, { ...great, a: 8.37 }, OLD, 10);
-  plankDoor(s, { ...blind, a: blind.a, b: blind.b }, OLD, 12);
+  const s = f.east(E), under = (v) => barn(v) - 0.14, loft = opening(10.1, 13.05, 25.35, 27.9, solid), great = opening(6.5, 9.45, UPPER_YARD + 0.05, 24.3, { ...solid, depth: 0.3 }), blind = opening(9.75, 13.9, 21.2, 24.45, solid), stable = opening(14.1, 15.8, soil(E + 0.3, 15) + 0.05, 19.9, solid);
+  s.panel("block", N, S, (v) => foot(E + 0.2, v), under, SHADED, [loft, great, blind, stable], [RIDGE]);
+  plankDoor(s, { ...loft, a: 11.6, y1: 27.72 }, RED, 6);
+  plankDoor(s, { ...loft, b: 11.55 }, RED, 6);
+  plankDoor(s, { ...great, b: 7.955 }, RED, 8);
+  plankDoor(s, { ...great, a: 7.995 }, RED, 8);
+  plankDoor(s, { ...blind, y0: 22.25, b: 12.1 }, RED, 13);
+  plankDoor(s, { ...blind, y0: 22.25, a: 12.12 }, RED, 10);
+  plankDoor(s, { ...blind, y1: 22.15 }, RED, 18);
+  s.put("timber", 11.825, 22.2, -0.05, 4.15, 0.1, 0.09, worn(OLD, 4));
+  s.put("block", 11.575, 25.27, 0.02, 3.35, 0.16, 0.05, SILL);
   plankDoor(s, stable, OLD, 9);
-  for (const v of [10.35, 11.65]) plank("paint", at(E - 0.1, v, 27.75), at(E + 2.6, v, 27.75), 0.09, 0.2, IRON);
-  beam("paint", at(E + 2.35, 10.35, 27.86), at(E + 2.35, 11.65, 27.86), 0.03, IRON, true);
-  beam("paint", at(E + 0.2, 10.35, 27.86), at(E + 2.35, 11.65, 27.86), 0.02, IRON, true);
+  for (const v of [10.9, 12.25]) plank("paint", at(E - 0.1, v, 27.98), at(E + 2.6, v, 27.98), 0.09, 0.2, IRON);
+  beam("paint", at(E + 2.35, 10.9, 28.06), at(E + 2.35, 12.25, 28.06), 0.03, IRON, true);
+  beam("paint", at(E + 0.2, 10.9, 28.06), at(E + 2.35, 12.25, 28.06), 0.02, IRON, true);
 
   // Back of the barn above the lean-to, its west gable above the roof of the house.
   const back = f.north(N), west = f.west(W), high = (v) => (v > HOUSE.roof.s - 0.1 ? 0 : house(v) - 0.25);
@@ -122,7 +120,7 @@ function hiddenSides() {
 
   const low = (v) => shed(v) - 0.12, bay = opening(1.5, 4.0, soil(SHED.e + 0.5, 3) + 0.05, 23.5, { ...solid, depth: 0.3 }), out = f.east(SHED.e);
   f.north(SHED.n).panel("block", W, SHED.e, (u) => Math.min(foot(u, SHED.n - 0.2), low(SHED.n) - 0.2), low(SHED.n), BLOCK);
-  out.panel("block", SHED.n, N, (v) => foot(SHED.e + 0.2, v), low, BLOCK, [bay]);
+  out.panel("block", SHED.n, N, (v) => foot(SHED.e + 0.2, v), low, SHADED, [bay]);
   plankDoor(out, bay, OLD, 14);
 }
 

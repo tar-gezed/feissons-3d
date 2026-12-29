@@ -9,7 +9,8 @@ import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { beam, box, facadePanel, fixtureBox, flowerBox, object, paneWindow, plank, polygonSurface, pottedFlowers, profile, ribbedDoor, sawnBoard, segment, setDoor } from "../primitives.js";
 import { plantFlower } from "../planting.js";
-import { rock, rubbleWall } from "../stonework.js";
+import { steelSheets } from "../steelSheets.js";
+import { rock, rubbleWall, squaredRubble } from "../stonework.js";
 import { castSlab } from "../trough.js";
 
 const { wall } = houseKit(plan);
@@ -121,26 +122,17 @@ function carpentry() {
 }
 
 function roof() {
-  const uv = ([x, y, z]) => { const [u, v] = local(x, z); return [v * 0.28, u * 0.25 + y * 0.14]; }, sheet = 0x97998b;
+  const uv = ([x, y, z]) => { const [u, v] = local(x, z); return [v * 0.28, u * 0.25 + y * 0.14]; }, sheet = 0x4a5760;
   const ring = (...points) => points.map(([u, v]) => plan(u, v)), on = (x, z) => slope(local(x, z)[0]), look = { fascia: 0x6c7672, timber: 0xa86c48, overhang: false };
   roofing([
-    [ring([EAVE_W, 0], [EAVE_W, BACK], [0, BACK], [0, -HIP], [-HIP_HALF, 0]), on, "zinc", sheet],
-    [ring([HIP_HALF, 0], [0, -HIP], [0, BACK], [EAVE_E, BACK], [EAVE_E, 0]), on, "zinc", sheet],
-    [ring([-HIP_HALF, 0], [0, -HIP], [HIP_HALF, 0]), (x, z) => hip(local(x, z)[1]), "zinc", sheet],
+    [ring([EAVE_W, 0], [EAVE_W, BACK], [0, BACK], [0, -HIP], [-HIP_HALF, 0]), on, "paint", sheet],
+    [ring([HIP_HALF, 0], [0, -HIP], [0, BACK], [EAVE_E, BACK], [EAVE_E, 0]), on, "paint", sheet],
+    [ring([-HIP_HALF, 0], [0, -HIP], [HIP_HALF, 0]), (x, z) => hip(local(x, z)[1]), "paint", sheet],
   ], uv, look);
-  // Hooks that hold the snow, staggered from one course to the next.
-  const { batches } = getBuildingContext(), hook = color(0x4b5452);
-  for (const s of [-1, 1]) for (let k = 0; k < 9; k++) {
-    const d = 1 + k * 0.68;
-    for (let v = BACK + 0.35 + (k % 2) * 0.3; v < -0.2; v += 0.6) {
-      const u = s * d, y = slope(u);
-      if (d < HIP_HALF + 0.3 && v > -HIP * (1 - d / (HIP_HALF + 0.3)) - 0.35) continue;
-      const [a, b] = [at(u, v - 0.09, y + 0.003), at(u, v + 0.09, y + 0.003)], [c, e] = [at(u - s * 0.012, v + 0.09, y + 0.055), at(u - s * 0.012, v - 0.09, y + 0.055)];
-      batches.paint.quad(...(s > 0 ? [b, a, e, c] : [a, b, c, e]), hook);
-      const [g, h] = [at(u - s * 0.1, v - 0.09, y + 0.065), at(u - s * 0.1, v + 0.09, y + 0.065)];
-      batches.paint.quad(...(s > 0 ? [g, h, c, e] : [h, g, e, c]), hook);
-    }
-  }
+  // Ribs of the sheets, down from the ridge and from both edges of the hip, with their small snow stops.
+  const from = (v) => Math.max(0, HIP_HALF * (1 + v / HIP)), top = (q) => (HIP * Math.abs(q)) / HIP_HALF, ribs = { cap: 0x66726e, dark: 0x23292c, stops: 1.6 };
+  for (const [s, eave] of [[-1, -EAVE_W], [1, EAVE_E]]) steelSheets((d, v, h) => at(s * (from(v) + d), v, slope(from(v) + d) + h), (v) => eave - from(v), BACK, 0, { ...ribs, turned: s < 0 });
+  steelSheets((d, q, h) => at(q, top(q) + d - HIP, hip(top(q) + d - HIP) + h), (q) => HIP - top(q), -HIP_HALF, HIP_HALF, { ...ribs, stops: Infinity });
   for (const [u, s] of [[EAVE_W, -1], [EAVE_E, 1]]) {
     const y = slope(u) - 0.09;
     beam("paint", at(u + s * 0.06, -0.03, y), at(u + s * 0.06, BACK + 0.03, y), 0.065, 0x59625f, true);
@@ -259,7 +251,7 @@ function bank() {
 function letterPillar() {
   const e = segment([-31.86, 149.18], [-32.36, 149.6], 1), out = e.normal[0] * 0.64 + e.normal[1] * 0.77 > 0 ? e : segment([-32.36, 149.6], [-31.86, 149.18], 1), u = out.len / 2;
   const foot = ground(-31.9, 149.7) - 0.25, top = 19.66;
-  fixtureBox(out, "plaster", u, (foot + top) / 2, -0.26, 0.62, top - foot, 0.52, 0xe9e4d8);
+  fixtureBox(out, "masonry", u, (foot + top) / 2, -0.26, 0.62, top - foot, 0.52, 0xe2dccd);
   fixtureBox(out, "paint", u, top - 0.32, 0.02, 0.38, 0.28, 0.04, 0xf1eee6);
   fixtureBox(out, "paint", u, top - 0.24, 0.045, 0.27, 0.035, 0.012, 0x6d6a64);
   // Two slopes with their thickness, gables closed.
@@ -275,10 +267,26 @@ function letterPillar() {
   for (const d of [front - 0.12, back + 0.12]) batches.plaster.tri(p(-0.7, top, d), p(0.7, top, d), p(0, ridge - 0.06, d), color(0xe9e4d8), [[0, 0], [0.6, 0], [0.3, 0.25]]);
 }
 
+/** Wall of rounded pale stones along the drive (photograph 4 of Christmas 2026, J7e8LR): one skin for its face, one for its top. */
+function driveWall(level) {
+  const line = DRIVE_WALL.toReversed(), run = [0], width = 0.34, tones = [0xb4ae9c, 0xc4bca6, 0xa3a094, 0xcdc3ab, 0x989790, 0xb8ab92, 0xc6c0b0].map((c) => color(c).multiplyScalar(1.95)), mortar = color(0x9a9282).multiplyScalar(1.35);
+  for (let i = 1; i < line.length; i++) run.push(run[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  // Point at the distance s from the pillar, d metres in front of the face, h above the top of the wall.
+  const point = (s, h, d) => {
+    let i = 1;
+    while (i < run.length - 1 && s > run[i]) i++;
+    const [a, b] = [line[i - 1], line[i]], l = run[i] - run[i - 1], t = (s - run[i - 1]) / l, x = mix(a[0], b[0], t), z = mix(a[1], b[1], t), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    return [x + n[0] * d, level(x) + h, z + n[1] * d];
+  };
+  const length = run.at(-1), look = { length, high: 0, tones, mortar, joint: 0.032, proud: 0.034 };
+  squaredRubble({ ...look, low: (s) => { const [x, y, z] = point(s, 0, 0.12); return Math.min(ground(x, z) - y, 0) - 0.2; }, place: (s, y, out) => point(s, y, out), module: [0.24, 0.19], seed: 81 });
+  squaredRubble({ ...look, low: () => -width, place: (s, y, out) => point(length - s, out, y), module: [0.24, 0.17], seed: 83 });
+}
+
 /** Low walls: split stones along the drive, dry stones above the gravel lane. */
 function surroundings() {
   const drive = (x) => { const i = Math.max(1, DRIVE_WALL.findIndex((p) => p[0] <= x)), [p, q] = [DRIVE_WALL[i - 1], DRIVE_WALL[i]]; return mix(DRIVE_CAP[i - 1], DRIVE_CAP[i], Math.min(1, (x - p[0]) / (q[0] - p[0]))); };
-  rubbleWall(DRIVE_WALL, { topAt: drive, width: 0.34, material: "masonry", shade: 0xeee7d8, flat: 0xd2cabb, seed: 81 });
+  driveWall(drive);
   letterPillar();
   for (const [x, z, size] of [[-31.3, 149.35, 1.05], [-31.0, 149.05, 0.85]]) plantFlower("lavenderball", x, ground(x, z) - 0.03, z, { size, yaw: x * 7, seed: 3 });
   const bank = (_x, z) => { const i = Math.max(1, BANK_WALL.findIndex((p) => p[1] <= z)), [p, q] = [BANK_WALL[i - 1], BANK_WALL[i]]; return mix(p[2], q[2], (z - p[1]) / (q[1] - p[1])) + 0.07; };

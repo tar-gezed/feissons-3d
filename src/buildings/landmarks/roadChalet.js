@@ -11,6 +11,7 @@ import { flight, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { archedPane, headOf, pierceWall, wallQuad } from "../openings.js";
 import { beam, box, facadePanel, fixtureBox, object, paneWindow, polygonSurface, sawnBoard, segment, setDoor } from "../primitives.js";
+import { steelSheets } from "../steelSheets.js";
 import { renderedWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 
@@ -140,20 +141,13 @@ function carpentry() {
 }
 
 function roof() {
-  const uv = ([x, y, z]) => { const [u, v] = local(x, z); return [v * 0.28, u * 0.25 + y * 0.14]; }, sheet = 0xb9c2c6;
+  const uv = ([x, y, z]) => { const [u, v] = local(x, z); return [v * 0.28, u * 0.25 + y * 0.14]; }, sheet = 0x4c5b69;
   const ring = (...points) => points.map(([u, v]) => plan(u, v)), on = (x, z) => slope(local(x, z)[0]);
   roofing([
-    [ring([-EAVE, 0], [-EAVE, BACK], [AXIS, BACK], [AXIS, 0]), on, "slate", sheet],
-    [ring([AXIS, 0], [AXIS, BACK], [EAVE, BACK], [EAVE, 0]), on, "slate", sheet],
+    [ring([-EAVE, 0], [-EAVE, BACK], [AXIS, BACK], [AXIS, 0]), on, "paint", sheet],
+    [ring([AXIS, 0], [AXIS, BACK], [EAVE, BACK], [EAVE, 0]), on, "paint", sheet],
   ], uv, { fascia: 0x7d8688, timber: 0x7a4a38, overhang: false });
-  // Hooks that hold the snow, staggered from one course to the next.
-  const { batches } = getBuildingContext(), hook = color(0x6f7a7d);
-  for (const s of [-1, 1]) for (let k = 0; k < 11; k++) for (let v = BACK + 0.3 + (k % 2) * 0.31; v < -0.2; v += 0.62) {
-    const u = AXIS + s * (0.55 + k * 0.56), y = slope(u), p = [at(u, v - 0.06, y + 0.003), at(u, v + 0.06, y + 0.003), at(u - s * 0.012, v + 0.06, y + 0.055), at(u - s * 0.012, v - 0.06, y + 0.055)];
-    batches.paint.quad(...(s > 0 ? [p[1], p[0], p[3], p[2]] : p), hook);
-    const q = [at(u - s * 0.09, v - 0.06, y + 0.062), at(u - s * 0.09, v + 0.06, y + 0.062)];
-    batches.paint.quad(...(s > 0 ? [q[0], q[1], p[2], p[3]] : [q[1], q[0], p[3], p[2]]), hook);
-  }
+  for (const s of [-1, 1]) steelSheets((d, v, h) => at(AXIS + s * d, v, slope(AXIS + s * d) + h), () => EAVE - s * AXIS, BACK, 0, { cap: 0x657482, dark: 0x232a30, stops: 1.5, turned: s < 0 });
   // Gutters, their pipes bent back to the north corners.
   for (const s of [-1, 1]) {
     const y = slope(s * EAVE) - 0.09, wallAt = s > 0 ? E + 0.07 : W - 0.07, tube = 0x6c7674;
