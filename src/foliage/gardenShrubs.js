@@ -6,12 +6,18 @@ const AUTUMN = 0x7b6b43;
 const FRESH = 0x6d8a3f;
 const GOLD = 0x7b7742;
 const RED = 0x6e5641;
-const BURGUNDY = 0x64403a, PLUM = 0x43262c;
+const BURGUNDY = 0x64403a, PLUM = 0x43262c, THICKET = 0x5a5236;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  [43.9, -7.1, 0.75, 1.5, BOXY], [42.6, -7.5, 0.6, 1.1, GOLD], [45.3, -6.8, 0.45, 0.8, FRESH], [43.1, -10.4, 0.5, 0.9, BOXY], // beside the iron shelter (KS8TqF)
+  // Thicket at the top of the bank of the lower hairpin (NEwsx0).
+  [-200.5, 90, 1.5, 2.7, THICKET], [-198.6, 88.7, 1.5, 2.8, THICKET], [-201.4, 91.6, 0.8, 1.5, THICKET], [-198.8, 92.2, 1.9, 3.6, THICKET], [-196.9, 90.9, 1.7, 2.8, THICKET], [-199.7, 93.8, 1.0, 1.4, AUTUMN],
+  [-196.8, 94.4, 1.5, 2.7, GOLD], [-194.9, 93.1, 1.4, 3.5, THICKET], [-197.7, 96.0, 1.1, 1.8, THICKET], [-195, 96.6, 1.8, 2.9, THICKET], [-193.1, 95.3, 1.5, 3.2, AUTUMN], [-195.9, 98.2, 1.1, 1.9, THICKET],
+  [-193, 98.8, 1.8, 2.7, THICKET], [-191.1, 97.5, 1.6, 3.3, THICKET], [-193.9, 100.4, 1.0, 1.3, THICKET], [-191, 101, 1.6, 2.7, THICKET], [-189.1, 99.7, 1.8, 3.5, THICKET], [-191.9, 102.6, 1.0, 1.4, GOLD],
+  [-188.8, 103, 1.9, 3.3, AUTUMN], [-186.9, 101.7, 1.7, 3.4, THICKET], [-189.7, 104.6, 1.0, 1.5, THICKET], [-186.8, 105.2, 1.7, 3.2, THICKET], [-184.9, 103.9, 1.4, 2.9, GOLD], [-187.7, 106.8, 1.1, 1.2, THICKET],
   // Wild hedge along the wire of the kitchen garden between the fire station and the parish room (hBUe91, p-w0as, qesK60).
-  [64.3, -6.6, 0.7, 0.95, AUTUMN], [65, -5.3, 0.75, 1.1, AUTUMN], [65.9, -4.1, 0.7, 0.9, FRESH], [67.2, -3.2, 0.75, 1.05, AUTUMN], [68.6, -2.75, 0.65, 0.85, FRESH], [70, -2.45, 0.75, 1.0, GOLD], [71.5, -2.35, 0.7, 0.9, FRESH], [73, -2.5, 0.8, 1.15, AUTUMN], [74.5, -2.9, 0.75, 1.0, FRESH], [75.8, -3.7, 0.8, 1.25, FRESH], [76.6, -4.9, 0.7, 1.1, AUTUMN], [77.1, -6.3, 0.75, 1.3, FRESH], [64.1, -8.2, 0.6, 0.8, FRESH],
+  [64.3, -6.6, 0.7, 0.95, BOXY], [65, -5.3, 0.75, 1.1, BOXY], [65.9, -4.1, 0.7, 0.9, FRESH], [67.2, -3.2, 0.75, 1.05, BOXY], [68.6, -2.75, 0.65, 0.85, FRESH], [70, -2.45, 0.75, 1.0, FRESH], [71.5, -2.35, 0.7, 0.9, FRESH], [73, -2.5, 0.8, 1.15, BOXY], [74.5, -2.9, 0.75, 1.0, FRESH], [75.8, -3.7, 0.8, 1.25, FRESH], [76.6, -4.9, 0.7, 1.1, BOXY], [77.1, -6.3, 0.75, 1.3, FRESH], [64.1, -8.2, 0.6, 0.8, FRESH],
   // Garden left to itself south of garage 92, green to the last days of October (_jaqCO, umPUok).
   [90.5, -38.7, 0.95, 1.75, FRESH], [89.4, -39.7, 1.05, 1.5, FRESH], [90.3, -40.7, 0.8, 1.35, FRESH], [88.2, -38.6, 1.1, 1.6, FRESH], [87.1, -40.0, 1.15, 1.35, GOLD], [88.6, -41.1, 0.85, 1.15, FRESH],
   [89.2, -37.4, 0.9, 1.55, FRESH], [90.6, -37.3, 0.6, 1.3, AUTUMN], [91.3, -39.4, 0.45, 1.1, AUTUMN], [92.2, -41.5, 0.42, 0.95, FRESH], [85.9, -41.2, 0.9, 1.1, FRESH],
@@ -159,11 +165,15 @@ export const SHRUBS = [
 
 /** Hue byte of the baked foliage (0 green, 0.6 yellow-green, 0.8-0.98 orange, 1 dark red) and brightness of a shrub. */
 export const shrubTone = (shade) =>
-  ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [FRESH]: [0.32, 1.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12], [BURGUNDY]: [1, 0.2], [PLUM]: [1, 0.05] })[shade];
+  ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [FRESH]: [0.32, 1.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12], [BURGUNDY]: [1, 0.2], [PLUM]: [1, 0.05], [THICKET]: [0.66, 0.02] })[shade];
 
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  // Golden row below the Villard, round its big walnut (Upavv7).
+  [-97.8, 197.2, -1, 0, 0], [-97.8, 201.2, -1, 0, 0], [-97.8, 203.2, -1, 0, 0], [-100.8, 205.8, -1, 0, 0], [-106.6, 198.6, 10, 0.75, 1.5], // see GARDEN_TREES
+  [-98.8, 206.2, 1, 0.74, 1.3], [-100.8, 207.8, 10, 0.3, 1.2], [-105.9, 213.4, 1, 0.76, 1.3], [-104.9, 210, 1, 0.72, 1.3], [-102.7, 219.6, 6, 0.8, 1.2],
+  [-119.6, 201.6, 3, 0.7, 1.1], [-115.9, 200.7, 10, 0.2, 1],
   [-35.4, -66.6, 3, 0.8, 0.5, 7.5], [-125.4, -137.4, 0, 0.4, 0.5, 9], // tall ash already bare over the lane of 97 (oIJib9, rIJnm9); big spruce behind 16 (PCRS)
   [12.6, 83.4, -1, 0, 0], [-6.6, 73.4, -1, 0, 0], [132.6, 172.6, -1, 0, 0], // see GARDEN_TREES
   [16.6, 104.6, 6, 0.4, 0.9], [9.7, -27.8, -1, 0, 0], // tall tree already bare over the lane of 125, old cherry by its log shed (egeor5, kfnzgX)
@@ -187,7 +197,7 @@ const RECOGNIZED = [
   // Red gate: shrubs that stood on the place of the chalet and of its court, leafless ash and birch of December on the slope, see GARDEN_TREES.
   [-193.2, -98.2, -1, 0, 0], [-195.8, -101.8, -1, 0, 0], [-198.2, -101.8, -1, 0, 0], [-202.2, -89.8, -1, 0, 0], [-206.1, -91.4, -1, 0, 0], [-197.5, -90.1, -1, 0, 0], [-214.6, -92.6, 3, 0.5, 0.6, 5], [-222.8, -115.1, 3, 0.6, 0.6, 5], [-211, -121.4, -1, 0, 0], [-205.2, -122.8, -1, 0, 0],
   // Around the farm with crossed balconies: broad leafy crowns where the photographs of December 2026 show old pruned fruit trees and a walnut, see GARDEN_TREES.
-  [51.8, -25.3, -1, 0, 0], [56.9, -21.5, -1, 0, 0], [46.4, -24, -1, 0, 0], [77.2, -20.3, -1, 0, 0], [65.2, -15.8, -1, 0, 0], [40.6, -22.4, 6, 0.55, 0.5, 4.2], [64.2, -13.8, -1, 0, 0], [73.4, -11.4, -1, 0, 0], [66.8, -9.2, -1, 0, 0], [50.1, -10.7, 6, 0.52, 0.55, 4.6],
+  [51.8, -25.3, -1, 0, 0], [56.9, -21.5, -1, 0, 0], [46.4, -24, -1, 0, 0], [77.2, -20.3, -1, 0, 0], [65.2, -15.8, -1, 0, 0], [40.6, -22.4, 6, 0.55, 0.5, 4.2], [64.2, -13.8, -1, 0, 0], [73.4, -11.4, -1, 0, 0], [66.8, -9.2, -1, 0, 0], [50.1, -10.7, -1, 0, 0],
   // Around house 80: large maples and a hazel where the photographs of December 2026 show old fruit trees and one thin shrub, see GARDEN_TREES.
   [0.6, 60.2, -1, 0, 0], [5.6, 71.4, -1, 0, 0], [-10.6, 60.6, -1, 0, 0], [-4.8, 48.8, -1, 0, 0], [-15.8, 53.8, -1, 0, 0], [-17.8, 53.2, -1, 0, 0], [19.4, 58.6, 6, 0.5, 0.55], [17.4, 64.6, 6, 0.55, 0.5],
   [-67.6, -68.5, -1, 0, 0], // ash in the shed of house 96: see GARDEN_TREES
@@ -271,9 +281,16 @@ const RECOGNIZED = [
   [91, 221, 5, 0.2, 0.3], [65.3, 213.3, -1, 0, 0], [61.8, 217.2, -1, 0, 0], [81.2, 214.2, 3, 0.85, 0.45], [91, 237, 3, 0.7, 0.6], [75, 211, 1, 0.8, 0.8], [71.2, 209, 1, 0.5, 0.6], // gardens of 84
   [37, 219, 3, 0.6, 0.4], [31, 211, 3, 0.4, 0.4], [53, 195, 3, 0.4, 0.6], [21, 189, 3, 0.45, 0.6], [19, 197, 1, 0.45, 0.6],
   [-77, -45, 1, 0.84, 0.8], [-57, -33, 0, 0.3, 0.4], // above 59
-  [199, 57, 12, 0.78, 0.85], // birches behind 83
+  [199, 57, -1, 0, 0], [198.9, 63.4, 12, 0.6, 0.85, 6.5], // birches behind 83 (8mpWlK), see GARDEN_TREES
   [191.9, 53, 10, 0.42, 0.95], // ashes in several stems behind cabin 45
   [192.6, 68.6, 5, 0.2, 0.3], [178.6, 81.4, 6, 0.2, 0.3], [179.8, 78, -1, 0, 0], [186.7, 64.2, 3, 0.7, 0.6], // old fruit trees and thin wood below the balcony of 120
+  [41.4, 81.4, 5, 0.42, 0.5, 6], [45.8, 86.8, 3, 0.45, 0.5, 3], [34.6, 76.6, 6, 0.42, 0.7, 7], // old cherry and apple trees above the road (FCRIUO, ZxNboC, PCRS)
+  [-161.4, 152.6, 3, 0.5, 0.5, 9], [-151.4, 159.4, 3, 0.5, 0.6, 4], // bare ash below the road of the Villard (5wmX4b)
+  [83.4, -36.6, 5, 0.8, 0.9, 6.5], // cherry above the lane, a few golden leaves left (lALM4H)
+  [-0.2, 139.8, 10, 0.78, 1.2, 9], [0.8, 137.2, -1, 0, 0], // golden ash over the gravel lane beside 81 (J7e8L2, PCRS)
+  [54.6, -11, -1, 0, 0], [34.6, -33.4, 10, 0.86, 1.1], [41.8, -39.2, -1, 0, 0], [40.8, -40.2, -1, 0, 0], [39.2, -41.8, -1, 0, 0], [43.2, -38.2, -1, 0, 0], [35.8, -43.2, 10, 0.86, 1], [33.2, -42.8, -1, 0, 0], [31.2, -42.2, -1, 0, 0], [37.8, -42.8, -1, 0, 0], // hazels of the garden beside the rescue centre, coppery clump above (KS8TqF, 1pC0OY): see GARDEN_TREES
+  [-125.4, 178.6, -1, 0, 0], [-139.5, 168.2, 3, 0.5, 0.7], // old ash at the edge of the road, nearly bare (hfUy0L): see GARDEN_TREES
+  [-185.4, 112.6, -1, 0, 0], [-177.4, 112.6, 3, 0.72, 0.4, 7], [-192.6, 104.6, -1, 0, 0], [-198.6, 98.6, 3, 0.7, 0.35, 6], // bare thicket at the top of the bank (NEwsx0)
   [-215, -117, 3, 0.3, 0.6], [-193, -117, 3, 0.3, 0.4], [-225.4, -128.6, 3, 0.8, 0.8], // hill of 109
   [-190.6, -142.6, 1, 0.62, 1], [-192.6, -152.6, 1, 0.64, 0.95], // golden ash of 109
   [73.8, 179.8, -1, 0, 0], // nothing in front of 82
@@ -301,6 +318,12 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [50.0, -12.5, 5.6, 4.6, 0.5, 0.8, 11], [54.1, -12.9, 4.8, 3.6, 0.46, 0.75, 10], [56.2, -12.2, 4.4, 3.2, 0.52, 0.8, 10], // garden beside the rescue centre (KS8TqF, PCRS)
+  [39.6, -41, 11, 6, 0.88, 1, 10], [41.7, -39.2, 10.4, 5.4, 0.84, 1.05, 10], [43.4, -37, 9.6, 5, 0.9, 1, 10], // coppery clump below house 129 (1pC0OY)
+  [198.2, 54.2, 16.5, 5.6, 0.6, 0.95, 12], [201.8, 56.4, 19, 6.4, 0.64, 1, 12], [198.4, 58.4, 17.5, 5.6, 0.56, 0.95, 12], // clump of birches behind 83 (8mpWlK)
+  [-122.2, 177.1, 12, 10, 0.72, 0.9, 3], // old ash above the hairpin (hfUy0L)
+  // Le Villard, beside shed 111: old golden cherry, golden maples, the round walnut behind them (Upavv7, rDE76t, p7W26U).
+  [-101.4, 198.6, 8.2, 6.6, 0.6, 1.0, 10], [-99.4, 206.2, 7, 5, 0.5, 1.2, 10], [-103.4, 207, 14, 9.5, 0.56, 0.75, 11],
   [56.0, -82.0, 9.4, 5.5, 0.5, 0.8, 3], // ash with several stems north of house 54 (photographs 105 and 122 of Christmas 2026)
   [-145.2, 228.2, 4.4, 2.8, 0.45, 0.95, 10], [-143.4, 227.2, 3.9, 2.6, 0.5, 0.9, 10], [-135.1, 243.7, 8.4, 4.4, 0.82, 1.6, 0], [-132.8, 245.3, 7.6, 4.2, 0.86, 1.5, 0], [-137.2, 246.6, 9, 4.4, 0.8, 1.6, 0], [-131.2, 243.2, 4.4, 3.4, 0.84, 1.6, 0], [-134.3, 247.4, 10.5, 5.2, 0.55, 1, 10], // great thujas grown together below barn 117, an ash above them (L4sGqdo5)
   [167.4, 231.6, 13.5, 6.4, 0.5, 1, 2], [171.8, 259.6, 6.4, 3.4, 0.5, 0.9, 3], [174.2, 262.4, 5.4, 2.8, 0.45, 0.85, 3], // larch beside the great pine of the bend
@@ -359,9 +382,9 @@ export const GARDEN_TREES = [
   // Fruit trees before the west wall of 84, on the photograph of Christmas 2026.
   [66.5, 211.6, 5, 4.4, 0.2, 0.3, 6], [64.3, 212.7, 3.6, 3.4, 0.2, 0.35, 6], [64.5, 204.8, 2.8, 2.6, 0.2, 0.3, 6],
   // Behind the tunnel and the log store below 84: thuja, two apple trees in yellow leaf.
-  [69.7, 208, 9.6, 3.2, 0.12, 0.3, 0], [72.7, 207.6, 5, 4.6, 0.6, 0.75], [76.3, 212.3, 5.4, 5.4, 0.68, 0.85],
+  [72.7, 207.6, 5, 4.6, 0.6, 0.75], [76.3, 212.3, 5.4, 5.4, 0.68, 0.85],
   [-56.4, 206.3, 4.4, 5, 0.6, 0.3, 5], [-46.5, 199.1, 4.6, 5.6, 0.55, 0.4, 5], // cherry trees below the Maison du Villard
-  [31.2, 56.9, 3.4, 3.6, 0.92, 0.15], [33.4, 54.4, 3, 3.2, 0.92, 0.2], [29.2, 59.8, 3.2, 3.4, 0.85, 0.15], // drive of 34
+  [31.2, 56.9, 3.4, 3.6, 0.92, 0.15], [33.4, 54.4, 3, 3.2, 0.92, 0.2], // drive of 34
   [46.7, 63.2, 2.9, 3.4, 0.86, 0.25], [52.7, 58.4, 3.5, 3, 0.66, 0.9], [36.2, 48.2, 4.2, 3.4, 0.62, 0.85], [35.3, 51, 2.8, 2.8, 0.95, 0.1],
   // Bank below 88 (88:0, 88:1): hazel at the corner, two sumacs, a rowan and an old bare plum tree.
   [134, 205.8, 4.2, 3.8, 0.42, 0.6], [144.1, 216.4, 3.1, 2.8, 0.99, 0], [147.6, 220, 3.4, 2.8, 0.99, 0], [150.5, 219.1, 5.2, 4.2, 0.6, 0.5, 3],

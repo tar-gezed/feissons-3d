@@ -7,6 +7,7 @@ import { logPile } from "../logPile.js";
 import { beam, facadePanel, fixtureBox, segment } from "../primitives.js";
 import { rock } from "../stonework.js";
 import { crib, sheets } from "./logShelters.js";
+import { thuja } from "../thuja.js";
 
 const WIDTH = 2.3, UPRIGHT = 1.12, RADIUS = WIDTH / 2, STEEL = 0x8f9a9d, DOOR = 0x76858a, FRAME = 0x87949a;
 
@@ -89,6 +90,7 @@ function logStore() {
 }
 
 export function addTunnelYard() {
+  thuja([69.7, 208], 9.4, 1.55, { seed: 84, tip: 0.85, tones: [0x33481f, 0x2e421c, 0x384e22, 0x30451e] }); // c1SbMG, spsYLz
   tunnel();
   logStore();
 }
