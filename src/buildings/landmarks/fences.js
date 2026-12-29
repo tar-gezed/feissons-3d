@@ -85,9 +85,7 @@ export const FENCES = [
   ["rails", [[-46.4, -49.3], [-41.6, -49.15], [-37.2, -49]], { height: 0.72, count: 1, thick: 0.12, shade: 0x8a7d6c }],
   ["rails", [[116.9, 62.3], [114.9, 61.65], [112.6, 60.95], [110.6, 60.2], [108.85, 59.55], [108, 58.3]], { height: 1.02, count: 2, thick: 0.1, shade: 0x9c8f7c, step: 2.2 }], // meadow above the lane, up to the tool hut
   ["mesh", [[117.15, 63.75], [116.85, 62.45]], { height: 1.15, post: 0x9a8a72, step: 1.3 }],
-  // Kitchen garden of 57, on the wall along the lane (57:5).
   ["mesh", [[119.4, 0.55], [121.2, 1.2], [122.9, 1.75], [125.0, 2.4]], { height: 1.2, post: 0x1a352c, wood: false }], // garden above the lane beside 78
-  ["mesh", [[-113.1, 221.9], [-109.3, 225.4], [-104.6, 229.6], [-102.3, 231.3]], { height: 1.05, post: 0x4d4f48, wood: false }],
   // Tall pointed boards from the corner of 18 to the garden above 59, and the low pales round its small shed (59:0, vhLdBV).
   ["pales", [[-88.35, -46.95], [-84.3, -46.75], [-80.2, -46.35], [-78.6, -45.6], [-75.2, -43.9], [-75.4, -41.2]], { pointed: true, height: 1.75, width: 0.17, gap: 0.03, shade: 0xa5623f, post: 0x6b4a35 }],
   ["pales", [[-60.2, -33.4], [-64.5, -33.7], [-69, -33.1]], { height: 0.85, width: 0.05, gap: 0.07, shade: 0x8f8474 }],

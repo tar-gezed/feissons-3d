@@ -55,7 +55,7 @@ export const pcrsRoofTint = {
   BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
   BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
-  BATIMENT0000000216583833: 0x97a1a3, // 159: tint 6c7780 (palette), PCRS 97a1a3, dv +0.14
+  BATIMENT0000000216583833: 0x8b979d, // 159: tint 6c7780 (palette), PCRS 97a1a3, dv +0.14
 };
 
 // Roof material where the PCRS shows rust on a roof drawn as clean sheet, or the reverse.

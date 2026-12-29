@@ -3,14 +3,15 @@
 // eUdkw1, OqPqJJ, DcE6HI and okPx8e (October 2024); positions from the Savoie PCRS.
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { BOULDER_LINE } from "../../world/fountainCorner.js";
+import { FOUNTAIN_KERB } from "../../world/fountainCorner.js";
 import { getBuildingContext } from "../context.js";
+import { dryGrass } from "../dryGrass.js";
 import { ball, beam, box, fixtureBox, groundPolygon, segment } from "../primitives.js";
-import { ripRap, rock } from "../stonework.js";
+import { outcrop, renderedWall, rock } from "../stonework.js";
 import { stillWater, waterJet } from "../trough.js";
 import { DRAINS } from "../../world/roadIron.js";
 
-const OLD_WOOD = 0x857a6a, GREY_WOOD = 0x9a9282;
+const OLD_WOOD = color(0xa39882).multiplyScalar(1.45), GREY_WOOD = color(0xaea27a).multiplyScalar(1.3);
 
 /** Quad turned so that it is seen from the side of `out`. */
 function facing(batch, p, out, tint, uv) {
@@ -64,30 +65,39 @@ function trough(x, z) {
 }
 
 function boulders() {
-  for (let i = 1; i < BOULDER_LINE.length; i++) {
-    const [ax, az, al, ah] = BOULDER_LINE[i - 1], [bx, bz, bl, bh] = BOULDER_LINE[i];
-    let e = segment([ax, az], [bx, bz], 1), turned = false;
-    if (e.normal[1] < 0) { e = segment([bx, bz], [ax, az], 1); turned = true; }
-    if (e.normal[1] < 0) { e = segment([ax, az], [bx, bz], -1); turned = false; }
-    const share = (u) => (turned ? 1 - u / e.len : u / e.len);
-    ripRap(e, (u) => mix(al, bl, share(u)) - 0.12, (u) => mix(ah, bh, share(u)), { shade: 0xb3ab9b, seed: 4100 + i, largest: 0.4, batter: 0.3 });
-  }
-  // Rock showing in the bank above the car park.
-  for (const [x, z, s] of [[-92.3, 259.1, 0.7], [-91.0, 258.6, 1.0], [-89.4, 259.0, 0.6], [-88.2, 258.3, 0.9], [-86.6, 258.9, 0.8], [-84.9, 258.4, 0.6], [-93.9, 264.3, 0.6], [-103.2, 261.0, 0.6]])
+  // Boulders bedded in the slope, grass between them (iWeUCX): x, z, half length, half height, turn.
+  for (const [x, z, s, h, turn] of [
+    [-101.3, 262.75, 0.52, 0.42, 0.7], [-100.55, 263.25, 0.46, 0.4, 0.5], [-100.95, 263.35, 0.28, 0.2, 0.2], [-99.75, 263.6, 0.42, 0.34, 0.5], [-98.75, 263.85, 0.5, 0.36, 0.2], [-97.6, 264.1, 0.62, 0.46, 0.15],
+    [-96.75, 264.2, 0.46, 0.34, 0.1], [-95.9, 264.25, 0.3, 0.24, 0.5], [-94.9, 264.35, 0.44, 0.38, -0.2], [-98.15, 264.35, 0.24, 0.16, 0.9], [-99.3, 264.05, 0.22, 0.16, 0.3],
+  ]) rock(x, ground(x, z) + h * 0.12, z, s, h, s * 0.62, -turn, 0xcfc4ac);
+  dryGrass(getBuildingContext().batches.paint, 2200, (random) => { const x = -101.2 + 7.4 * random(), z = 262.6 + (x + 101.2) * 0.17 + 1.3 * random(); return z > 264.6 ? null : [x, ground(x, z), z]; }, 1592, 0.34, [0x8a9440, 0xb0a662, 0x77863a, 0xa89a62]);
+  // Schist showing in the bank above the car park, dry grass hanging over it (DcE6HI).
+  outcrop([[-92.8, 258.5], [-90.8, 258.45], [-88.8, 258.15], [-86.6, 258.05], [-84.4, 257.85]], [[-92.4, 257.1], [-90.6, 256.75], [-88.6, 256.75], [-86.6, 256.9], [-84.6, 256.75]], { shade: 0xc9c3b6, seed: 159 });
+  const bank = (random) => { const x = -93.4 + random() * 15.6, top = x < -90 ? 256.4 - (x + 93.4) * 0.2 : 255.4; return [x, top + random() ** 1.3 * 2.6]; };
+  dryGrass(getBuildingContext().batches.paint, 9000, (random) => {
+    const [x, z] = bank(random);
+    return noise(Math.floor(x * 1.3) * 7.1 + Math.floor(z * 1.6) * 3.3) < 0.25 ? null : [x, ground(x, z), z];
+  }, 1590, 0.46);
+  for (const [x, z, s] of [[-103.2, 261.0, 0.6]])
     rock(x, ground(x, z) - s * 0.1, z, s * 0.8, s * 0.5, s * 0.6, x * 2.7, 0xaaa393);
-  // Old kerb, half in the ground.
-  for (let k = 0; k < 6; k++) { const px = -98.6 + k * 0.82, pz = 264.62 + k * 0.1; box("plaster", px, ground(px, pz) + 0.05, pz, 0.8, 0.16, 0.13, -0.12, 0x8f8b80); }
+  // Kerb of old concrete, weeds in front of it, white lines of the car park (PCRS).
+  const road = FOUNTAIN_KERB.map(([x, z], i) => [x, z, Math.max(...[[0, 0.45], [i > 5 && i < 10 ? 0.45 : 0, 0.3], [0, 0]].map(([a, b]) => ground(x + a, z + b))) + 0.1]);
+  const level = (x, z) => road.reduce((best, p) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? p : best))[2];
+  renderedWall(FOUNTAIN_KERB, { width: 0.15, topAt: level, shade: 0xc9c1ae, foot: 0.3 });
+  const { paint, paintThin } = getBuildingContext().batches;
+  dryGrass(paint, 900, (random) => { const k = Math.floor(random() * 5), t = random(), [a, b] = [FOUNTAIN_KERB[k], FOUNTAIN_KERB[k + 1]], x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) + 0.12 + 0.35 * random() ** 2; return [x, ground(x, z), z]; }, 1591, 0.16, [0x6f7a34, 0x8a8440, 0x5d6a2e]);
+  for (const x of [-90.6, -88.15, -85.7, -83.25, -80.8, -78.35]) groundPolygon([[x - 0.045, 260.35], [x + 0.045, 260.35], [x + 0.045, 264.85], [x - 0.045, 264.85]], paintThin, color(0xd9d6cb), 0.014, 0.5);
 }
 
 /** Two meter boxes of moulded concrete; the hose of the fountain hangs in the open one. */
 function meterBoxes() {
   const e = segment([-102.35, 262.75], [-101.05, 263.62], 1), S = e.normal[1] > 0 ? e : segment([-101.05, 263.62], [-102.35, 262.75], 1), open = e === S ? 0 : 1;
-  const [mx, , mz] = S.at(0.78, 0), foot = ground(mx + S.normal[0] * 0.4, mz + S.normal[1] * 0.4), C = 0xb2ada3, H = 1.12;
+  const [mx, , mz] = S.at(0.78, 0), foot = ground(mx + S.normal[0] * 0.4, mz + S.normal[1] * 0.4), C = 0xded9cc, H = 1.12;
   for (let k = 0; k < 2; k++) {
     const u = 0.4 + k * 0.74, hollow = k === open;
     for (const s of [-1, 1]) fixtureBox(S, "plaster", u + s * 0.33, foot + H / 2 - 0.1, 0.12, 0.05, H + 0.2, 0.42, C);
     fixtureBox(S, "plaster", u, foot + H + 0.03, 0.12, 0.735, 0.06, 0.47, C);
-    fixtureBox(S, "plaster", u, foot + H / 2 - 0.05, hollow ? -0.06 : 0.29, 0.62, H + 0.08, 0.04, hollow ? 0x9d988e : 0xb8ac93);
+    fixtureBox(S, "plaster", u, foot + H / 2 - 0.05, hollow ? -0.06 : 0.29, 0.62, H + 0.08, 0.04, hollow ? 0x9d988e : 0xe0dccf);
     if (hollow) {
       fixtureBox(S, "plaster", u, foot + 0.04, 0.12, 0.62, 0.08, 0.38, C);
       fixtureBox(S, "timber", u, foot + 0.98, 0.0, 0.6, 0.12, 0.04, 0xa5663f);
@@ -119,9 +129,9 @@ function noticeBoard() {
   // Red box on two galvanised posts.
   const B = 263.75;
   for (const s of [-0.46, 0.46]) box("zinc", -94.0, foot + 0.75, B + s, 0.06, 1.7, 0.05, 0, 0xaab0b0);
-  box("paint", -93.86, foot + 1.2, B, 0.34, 0.8, 1.02, 0, 0x843238);
-  box("paint", -93.685, foot + 1.2, B, 0.012, 0.72, 0.92, 0, 0x8c393f);
-  box("paint", -93.67, foot + 1.25, B + 0.36, 0.03, 0.16, 0.09, 0, 0x7c2a30);
+  box("paint", -93.86, foot + 1.2, B, 0.34, 0.8, 1.02, 0, 0xb4474c);
+  box("paint", -93.685, foot + 1.2, B, 0.012, 0.72, 0.92, 0, 0xbc4e54);
+  box("paint", -93.67, foot + 1.25, B + 0.36, 0.03, 0.16, 0.09, 0, 0x9a383e);
 }
 
 /** Weathered fence with upright bars above the bank, and the cast drain across the lane. */
@@ -129,10 +139,10 @@ function fenceAndDrain() {
   const { batches } = getBuildingContext(), line = [[-94.3, 257.5], [-92.7, 256.35], [-90.6, 255.35], [-88.4, 254.95], [-86.2, 254.75], [-84, 254.6], [-81.8, 254.35], [-79.6, 254.05], [-77.4, 253.8], [-75.6, 253.6]];
   for (let i = 1; i < line.length; i++) {
     const e = segment(line[i - 1], line[i], 1), g = (u) => { const [x, , z] = e.at(u, 0); return ground(x, z); }, a = g(0), b = g(e.len), y = (u) => mix(a, b, u / e.len);
-    for (const u of i === 1 ? [0, e.len] : [e.len]) beam("timber", e.at(u, y(u) - 0.3, 0), e.at(u, y(u) + 1.14, 0), 0.12, GREY_WOOD);
-    for (const h of [0.2, 0.98]) beam("timber", e.at(0.05, y(0) + h, 0), e.at(e.len - 0.05, y(e.len) + h, 0), 0.05, GREY_WOOD, false, 0.09);
+    for (const u of i === 1 ? [0, e.len] : [e.len]) beam("freshTimber", e.at(u, y(u) - 0.3, 0), e.at(u, y(u) + 1.14, 0), 0.12, GREY_WOOD);
+    for (const h of [0.2, 0.98]) beam("freshTimber", e.at(0.05, y(0) + h, 0), e.at(e.len - 0.05, y(e.len) + h, 0), 0.05, GREY_WOOD, false, 0.09);
     const n = Math.floor((e.len - 0.12) / 0.16);
-    for (let k = 1; k < n; k++) { const u = (e.len * k) / n; beam("timber", e.at(u, y(u) + 0.21, 0), e.at(u, y(u) + 0.97, 0), 0.042, color(GREY_WOOD).multiplyScalar(0.85 + 0.3 * noise(k * 3.3 + i)), false, 0.032); }
+    for (let k = 1; k < n; k++) { const u = (e.len * k) / n; beam("freshTimber", e.at(u, y(u) + 0.21, 0), e.at(u, y(u) + 0.97, 0), 0.042, color(GREY_WOOD).multiplyScalar(0.85 + 0.3 * noise(k * 3.3 + i)), false, 0.032); }
   }
   const d = DRAINS.fountainLane, l = Math.hypot(2.9, 3.35), n = [3.35 / l, -2.9 / l];
   const strip = (from, to, half, tint, lift) => {

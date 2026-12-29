@@ -34,7 +34,7 @@ export function addSurveyHouse(ctx = null) {
   const localBeam=(mat,a,b,r,shade,round=false,depth=r)=>beam(mat,position(...a),position(...b),r,shade,round,depth);
   const height=(u,v)=>ridge-slopeLeft*Math.max(0,crown-u)-slopeRight*Math.max(0,u-crown)+along*v;
   const wLeft=crown-4.9,wRight=crown+4.9,front=0,back=9.24;
-  const timber=color(0xc87c48).multiplyScalar(2.15),wall=color(0xfaf6ee),STEEL=0xbdc5bd,steel=color(STEEL),RAFTER=color(0xd8864f).multiplyScalar(1.8);
+  const timber=color(0xc87c48).multiplyScalar(2.15),timberNorth=color(0xc08c4a).multiplyScalar(2.3),wall=color(0xfaf6ee),STEEL=0x9ba49a,steel=color(STEEL),RAFTER=color(0xd8864f).multiplyScalar(1.8);
   const ext0=4.90,ext1=10.50,extEave=12.50,extPeak=13.87,extU=9.42,wingU=8.28,wing0=5.96,wing1=9.50,ev=(ext0+ext1)*.5;
   const extensionRoof=v=>extPeak-(extPeak-extEave)*Math.abs(v-ev)/((ext1-ext0)*.5);
   const wallRoof=(u,v)=>u>=wRight&&v>=wing0&&v<=wing1?extensionRoof(v):height(u,v);
@@ -65,7 +65,7 @@ export function addSurveyHouse(ctx = null) {
       if(trim>Math.max(floorA,floorB)+.03){
         facadePanel(e,"homePlaster",0,e.len,floorA,floorB,trim,trim,wall);
       }
-      facadePanel(e,"homeTimber",0,e.len,Math.max(floorA,trim),Math.max(floorB,trim),roofA,roofB,timber);
+      facadePanel(e,"homeTimber",0,e.len,Math.max(floorA,trim),Math.max(floorB,trim),roofA,roofB,rear?timberNorth:timber);
     }
   }
   /** Carved board under the edge of the roof: `a` and `b` its upper corners, its lower edge in festoons. */
@@ -102,7 +102,7 @@ export function addSurveyHouse(ctx = null) {
     }
     for(const v of [roofNear,roofFar]){
       localBeam("zinc",[u0,v,height(u0,v)-.058],[u1,v,height(u1,v)-.058],.132,0xb8c0bc,false,.083);
-      scallops([u0,v+(v<0?-.02:.02),height(u0,v)-.09],[u1,v+(v<0?-.02:.02),height(u1,v)-.09],.17,v<0?0x7d5138:undefined);
+      scallops([u0,v+(v<0?-.02:.02),height(u0,v)-.09],[u1,v+(v<0?-.02:.02),height(u1,v)-.09],.17,v<0?0x7d5138:color(0xb3a488).multiplyScalar(1.8));
     }
     // Eave: festooned board, half-round gutter in front of it, rafters under the soffit.
     const eave=u0<crown?u0:u1,out=eave<crown?-1:1,wallU=eave<crown?wLeft:wRight;
@@ -236,9 +236,9 @@ export function addSurveyHouse(ctx = null) {
   const rear=facades[6];
   if(rear){
     const u=rear.len*.315,y=12.08;
-    fixtureBox(rear,"homeTimber",u,y,.074,1.23,1.35,.11,0xc2986e);
+    fixtureBox(rear,"homeTimber",u,y,.074,1.23,1.35,.11,color(0xc2986e).multiplyScalar(1.7));
     for(const d of [-1,1]){
-      fixtureBox(rear,"timber",u+d*.282,y,.144,.55,1.19,.059,0xb4885e);
+      fixtureBox(rear,"timber",u+d*.282,y,.144,.55,1.19,.059,color(0xc0905a).multiplyScalar(1.9));
       for(let i=0;i<5;i++)fixtureBox(rear,"timber",u+d*.282-.211+i*.103,y,.181,.015,1.14,.019,0x876240);
       for(const h of [y-.36,y+.36])fixtureBox(rear,"iron",u+d*.282,h,.191,.47,.034,.022,0x3d3932);
     }
@@ -292,7 +292,7 @@ export function addSurveyHouse(ctx = null) {
     const cr=(a,b,c,d)=>.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f);
     return [cr(p0[0],p1[0],p2[0],p3[0]),cr(p0[1],p1[1],p2[1],p3[1]),mix(p1[2],p2[2],f),mix(p1[3],p2[3],f)];
   };
-  const hedgeSegments=72,hedgetint=color(0x5e6636);
+  const hedgeSegments=72,hedgetint=color(0x7c6e40);
   const hedgeSamples=[];
   for(let i=0;i<=hedgeSegments;i++){
     const [hu,hv,hw,htop]=hedgeAt(i/hedgeSegments);

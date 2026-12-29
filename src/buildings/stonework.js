@@ -221,6 +221,40 @@ export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, 
   }
 }
 
+/**
+ * Rock that shows through a bank: a sheet of oblique beds between the lines `foot` and `head` ([x, z] each, as many points),
+ * broken in patches, whose edges go under the soil. `proud`: how far the ledges stand out.
+ */
+export function outcrop(foot, head, { shade = 0xb5b0a4, proud = 0.26, cell = 0.12, seed = 1 } = {}) {
+  const { batches } = getBuildingContext(), hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const soft = (a, b) => {
+    const i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
+    return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v);
+  };
+  const long = foot.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - foot[i][0], p[1] - foot[i][1]), 0), wide = Math.hypot(head[0][0] - foot[0][0], head[0][1] - foot[0][1]);
+  const n = Math.round(long / cell), m = Math.max(4, Math.round((wide * 1.25) / cell)), on = (line, t) => {
+    const k = Math.min(line.length - 2, Math.floor(t * (line.length - 1))), f = t * (line.length - 1) - k;
+    return [mix(line[k][0], line[k + 1][0], f), mix(line[k][1], line[k + 1][1], f)];
+  };
+  const grid = [];
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+    const a = on(foot, i / n), b = on(head, i / n), t = (j + 0.55 * (hash(i, j + 90) - 0.5)) / m, x = mix(a[0], b[0], t), z = mix(a[1], b[1], t);
+    const s = (i / n) * long, h = t * wide, edge = Math.min(s, long - s, h * 1.2, (wide - h) * 1.2), beds = (s * 0.75 + h * 1.3) / 0.34 + 1.5 * soft(s * 0.9, h * 0.9), ledge = beds - Math.floor(beds);
+    const shown = soft(s * 0.95 + 3, h * 1.3) * 0.5 + soft(s * 2.8, h * 3.1) * 0.5;
+    grid.push([x, ground(x, z) + Math.min(0.04 + proud * (1 - ledge) * (0.45 + 0.75 * hash(Math.floor(beds), 5)) + 0.11 * hash(i, j), (shown - 0.47) * 2.2, edge * 0.7 - 0.1), z]);
+  }
+  const under = (p) => p[1] < ground(p[0], p[2]) - 0.03, tones = [COOL, NEUTRAL, OCHRE];
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const [a, b, c, d] = [grid[i * (m + 1) + j], grid[(i + 1) * (m + 1) + j], grid[(i + 1) * (m + 1) + j + 1], grid[i * (m + 1) + j + 1]], patch = soft(i * 0.21, j * 0.33);
+    [[a, b, c], [a, c, d]].forEach(([p, q, r], k) => {
+      if (under(p) && under(q) && under(r)) return;
+      if ((q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]) < 0) [q, r] = [r, q];
+      const tint = color(shade).multiplyScalar(mix(0.78, 1.12, hash(i * 2 + k, j + 40))).multiply(tones[patch < 0.42 ? 0 : patch < 0.72 ? 1 : 2]);
+      batches.rock.tri(p, q, r, tint, [p, q, r].map((v) => [v[0] * 0.8, (v[2] + v[1]) * 0.8]));
+    });
+  }
+}
+
 /** One block of rock, half sizes sx, sy, sz. */
 export function rock(x, y, z, sx, sy, sz, yaw, shade, pick = Math.abs(x * 7.3 + y * 11.1 + z * 5.7)) {
   // Gneiss, schist and quartzite: from blue grey to rust-stained beige.

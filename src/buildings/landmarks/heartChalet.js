@@ -11,10 +11,11 @@ import { all, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { beam, box, fixtureBox, object, openGlazing, paneWindow, panelDoor, plank, sawnBoard, setDoor } from "../primitives.js";
 import { roofStack, snowStops } from "../roofFittings.js";
+import { steelSheets } from "../steelSheets.js";
 import { renderedWall } from "../stonework.js";
 import { slab } from "./boardedValley.js";
 
-const STONE = 0xd2c6ae, WHITE = 0xe6e0d2, OLD = 0x7d5647, SUNNY = color(0xe39a6c).multiplyScalar(1.8), SUN = 0xe9a26c, BEAM = 0x6b4a3b, ORANGE = 0xd58f5e, SHUTTER = 0xa65f45, FRAME = 0xb9744a, PIPE = 0xd3d8d6;
+const STONE = 0xd2c6ae, WHITE = 0xe6e0d2, OLD = 0x7d5647, SUNNY = color(0xe39a6c).multiplyScalar(1.8), SUN = 0xe9a26c, BEAM = 0x6b4a3b, ORANGE = 0xd58f5e, SHUTTER = 0xa65f45, SLATE = 0x3a424a, FRAME = 0xb9744a, PIPE = 0xd3d8d6;
 /** Road front and flanks: small house, big house, back. */
 const LEFT = 1.05, SMALL = { right: 5.95, front: 1.45, ridge: 3.42 }, BIG = { right: 10.4, front: 4.25, ridge: 5.66, back: 11.65 };
 /** Top of the masonry, floor, rail and foot of the boards of the lower balconies. */
@@ -207,9 +208,15 @@ function roofs() {
   const sheets = (x, z) => [(0.7409 * x - 0.6716 * z) / 1.6, (0.6716 * x + 0.7409 * z) / 1.6], wood = { fascia: 0xaeb8bb, timber: 0xa8785c };
   const across = (x, z) => 0.7409 * (x + 146.4) - 0.6716 * (z - 188);
   roofing([
-    [rect(M.left, BIG.ridge, M.near, 6.9), mainRoof, "zinc", 0xa3b2b4], [rect(M.left, BIG.ridge, 6.9, M.far), mainRoof, "zinc", 0x9fb0be], [rect(BIG.ridge, M.right, M.near, M.far), mainRoof, "zinc", 0xb6bfc6],
+    [rect(M.left, BIG.ridge, M.near, M.far), mainRoof, "paint", SLATE], [rect(BIG.ridge, M.right, M.near, M.far), mainRoof, "paint", SLATE],
   ], sheets, wood);
-  roofing([[rect(F.left, SMALL.ridge, F.near, F.far), frontRoof, "zinc", 0xa5b3b1], [rect(SMALL.ridge, F.right, F.near, F.far), frontRoof, "zinc", 0xb0bcb8]], sheets, { ...wood, skip: ([x0, , z0], [x1, , z1]) => across((x0 + x1) / 2, (z0 + z1) / 2) > F.far - 0.15 });
+  roofing([[rect(F.left, SMALL.ridge, F.near, F.far), frontRoof, "paint", SLATE], [rect(SMALL.ridge, F.right, F.near, F.far), frontRoof, "paint", SLATE]], sheets, { ...wood, skip: ([x0, , z0], [x1, , z1]) => across((x0 + x1) / 2, (z0 + z1) / 2) > F.far - 0.15 });
+  // Dark sheets and their ribs (duNlDw).
+  for (const [f, slope, ridge, box4] of [["main", mainRoof, BIG.ridge, M], ["front", frontRoof, SMALL.ridge, F]]) for (const side of [-1, 1]) {
+    const t = (d) => ridge + side * d, edge = side < 0 ? ridge - box4.left : box4.right - ridge;
+    const ribs = { cap: 0x49525b, stops: Infinity, turned: side < 0 };
+    steelSheets((d, w, h) => point(t(d), w, slope(...chaletAt(t(d), w)) + h), () => edge, box4.near, f === "front" ? Math.min(box4.far, M.near) : box4.far, ribs);
+  }
   const stops = (a, l, y) => point(l, a, y);
   snowStops(stops, (t, w) => mainRoof(...chaletAt(t, w)), BIG.ridge, [3.5, 12.5], [0.9, 2.6, 8.9, 10.5]);
   snowStops(stops, (t, w) => frontRoof(...chaletAt(t, w)), SMALL.ridge, [0.6, 3.9], [0.8, 2.0, 4.9, 6.2]);

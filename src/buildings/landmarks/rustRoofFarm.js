@@ -14,7 +14,7 @@ import { renderedWall } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { slab } from "./boardedValley.js";
 
-const WHITE = 0xe9e3d4, GREY = 0xa9a498, BLOCK = 0x9b9b98, CEMENT = 0xa8a49a, LEDGE = 0xa7a296, STONE = 0xc4bba9;
+const WHITE = 0xe9e3d4, GREY = 0xa9a498, BLOCK = 0xcfccc0, CEMENT = 0xa8a49a, LEDGE = 0xa7a296, STONE = 0xc4bba9;
 const BOARDS = 0x856457, DARK = 0x745a4c, BLEACHED = 0xd6cbbd, OAK = 0xa06b4e, BARN_DOOR = 0x7d5a49, TERRACOTTA = 0xc98a6c, SHUTTER = 0xb9713a;
 const SKY = 0x5b90bd, FADED = 0x8ba6b6, GLASS = 0x46525a, DUSK = 0x3d444a;
 const STEEL = 0x8b9397;
@@ -169,7 +169,7 @@ function lowHouse() {
 
   low.wall([W, LEAN[2]], [W, S], -1, roof, all([line, "plaster", WHITE], [99, "timber", DARK]));
   low.wall([E, BARN[3]], [E, S], 1, roof, all([split, "plaster", CEMENT], [99, "timber", BOARDS]));
-  const lane = low.wall([21.05, N], [E, N], 1, roof, all([99, "block", 0xa8a59d]));
+  const lane = low.wall([21.05, N], [E, N], 1, roof, all([99, "block", 0xd4d1c6]));
   setDoor(lane, 2.15, soil(lane, 2.15) + 0.05, 2.3, 2.3, color(BARN_DOOR));
   leanTo();
 }
@@ -196,7 +196,7 @@ function leanTo() {
 }
 
 function barn() {
-  const [W, E, N, S] = BARN, roof = (u) => barnRoof(u) - under, ridge = 32.95, x = (u) => u - W, level = -9.2, walls = all([level, "plaster", CEMENT], [99, "block", 0xa4a4a1]), blocks = all([99, "block", 0xa4a4a1]);
+  const [W, E, N, S] = BARN, roof = (u) => barnRoof(u) - under, ridge = 32.95, x = (u) => u - W, level = -9.2, walls = all([level, "plaster", CEMENT], [99, "block", 0xd0cdc2]), blocks = all([99, "block", 0xd0cdc2]);
   const road = low.wall([W, S], [E, S], -1, roof, walls, { ridge });
   low.wall([W, N], [W, S], -1, roof, blocks, { foot: -7.3 });
   const east = low.wall([E, N], [E, S], 1, roof, walls), lane = low.wall([W, N], [E, N], 1, roof, blocks, { ridge });
@@ -220,7 +220,7 @@ function barn() {
 /** Yard of the barn: stub of block wall that holds the garden behind the corner, old planks along the bank. */
 function yard() {
   const [, E, , S] = BARN, stub = [lower(E - 0.05, S - 1), lower(E + 1.9, S - 0.7)];
-  renderedWall(stub, { width: 0.22, topAt: () => -11.35, shade: 0xa4a4a1, material: "block" });
+  renderedWall(stub, { width: 0.22, topAt: () => -11.35, shade: 0xd0cdc2, material: "block" });
   for (let k = 1; k < YARD_EDGE.length; k++) {
     const [a, b] = [YARD_EDGE[k - 1], YARD_EDGE[k]].map(([u, v]) => lower(u, v)), point = (t, y) => [a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t];
     const top = (t) => { const [x, , z] = point(t, 0); return Math.min(YARD + 0.62, ground(x, z) + 0.75); };

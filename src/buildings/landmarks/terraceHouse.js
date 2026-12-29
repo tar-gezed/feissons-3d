@@ -13,7 +13,8 @@ import { rubbleWall } from "../stonework.js";
 const at = (s, t) => [-107.35 - 0.53 * s - 0.848 * t, 239.8 + 0.848 * s - 0.53 * t];
 const TERRACE = -10.27, FLOOR = -10.15, UPPER = -7.6, BOARDS = -7.8, HEAD = -7.92, BARE = -6.4, SLAB = 0.2;
 const EAST = -5.15, WEST = 4.9, NORTH = 0.5, SOUTH = 10.15, ROOM_S = 8.83, ROOM_T = -1.87;
-const CONCRETE = 0xb0b0ac, BOARD = color(0x8a5434).multiplyScalar(1.4), STONE = 0x9f9c95, CARVED = 0xa2978a, SHUTTER = 0xd28f56, LINTEL = 0x7d6047;
+// Boards browned by the sun, redder under the deep eaves of the north gable; concrete never rendered, almost white.
+const CONCRETE = 0xe2ded2, BOARD = color(0x80603c).multiplyScalar(1.75), REDDER = color(0x7c4a30).multiplyScalar(1.85), STONE = 0x9f9c95, CARVED = color(0xa2917c).multiplyScalar(1.4), SHUTTER = color(0xd28f4e).multiplyScalar(1.4), LINTEL = color(0x7d6047).multiplyScalar(1.4);
 const RIDGE = -2.18, EAVE = -5.1;
 
 const corners = [[NORTH, EAST], [5.82, EAST], [ROOM_S, EAST], [SOUTH, EAST], [SOUTH, -3.43], [SOUTH, ROOM_T], [SOUTH, -0.15], [SOUTH, 2.82], [SOUTH, WEST], [5.8, WEST], [NORTH, WEST], [NORTH, -0.15]];
@@ -21,7 +22,7 @@ const point = (s, t, y) => [...at(s, t), y];
 /** Outline and roof for wallInsets.js: the survey had a twelve-cornered outline that no picture shows. */
 export const TERRACE_HOUSE = {
   ring: corners.map(([s, t]) => at(s, t)),
-  runs: [[4, "zinc", 0x7c8688]],
+  runs: [[4, "zinc", 0x78848b]],
   rafters: false,
   mesh: [
     point(-0.45, -0.15, RIDGE), point(-0.45, -6.4, EAVE), point(11.45, -6.4, EAVE), point(-0.45, -0.15, RIDGE), point(11.45, -6.4, EAVE), point(11.45, -0.15, RIDGE),
@@ -31,7 +32,7 @@ export const TERRACE_HOUSE = {
 
 /** Walls drawn by builder.js, edge by edge (see wallRenders.js). */
 export function terraceHouseWalls(e, i) {
-  const boards = [99, "timber", BOARD], base = [FLOOR - SLAB, "stone", STONE], bare = (y) => [y, "plaster", CONCRETE], whole = (...bands) => [{ to: e.len, bands }];
+  const boards = [99, "timber", i > 8 ? REDDER : BOARD], base = [FLOOR - SLAB, "stone", STONE], bare = (y) => [y, "plaster", CONCRETE], whole = (...bands) => [{ to: e.len, bands }];
   if (i === 0) return [{ to: 4.75, bands: [[TERRACE - 0.05, null], bare(BOARDS), boards] }, { to: e.len, bands: [base, bare(BOARDS), boards] }];
   if (i === 1) return whole(base, bare(BARE), boards);
   if (i === 2) return [{ to: e.len - 0.26, bands: [base, bare(FLOOR), [HEAD, null], bare(BARE), boards] }, { to: e.len, bands: [base, bare(BARE), boards] }];
@@ -142,7 +143,7 @@ function openings() {
   }
   // North gable and north-west side, seen from the lane above.
   const north = (t) => (n.at(1, 0)[0] < n.at(0, 0)[0] ? t : -t);
-  for (const t of [-1.75, 0.35]) closedShutters(n, north(t), -5.75, 0.62, 0.95, SHUTTER, { leaves: 1 });
+  for (const t of [-1.75, 0.35]) closedShutters(n, north(t), -5.75, 0.62, 0.95, color(0xd99a4e).multiplyScalar(1.7), { leaves: 1 });
   closedShutters(w, 3.6, -6.35, 0.95, 1.1, 0x9c6a42, {});
   for (const u of [3.3, 7.9]) { closedShutters(w, u, -9.05, 0.95, 1.1, 0x6b5140, { lintel: LINTEL }); sill(w, u, -9.66, 1.15); }
   setDoor(w, 9.3, foot(w, 9.3) + 0.03, 0.86, 1.95, 0x5d4a3c);
@@ -154,29 +155,35 @@ function carpentry() {
     const y = mix(RIDGE, EAVE, Math.abs(t + 0.15) / 6.35) - 0.3, [ax, az] = at(SOUTH - 0.02, t), [bx, bz] = at(11.25, t);
     beam("timber", [ax, y, az], [bx, y, bz], 0.13, 0x7f6a53, false, 0.2);
   }
+  // Long snow bar of each slope, on its brackets.
+  for (const [t, y] of [[-5.0, -1], [4.7, 1]].map(([v]) => [v, mix(RIDGE, EAVE, Math.abs(v + 0.15) / 6.35) + 0.13])) {
+    const p = (s, h) => { const [x, z] = at(s, t); return [x, h, z]; };
+    beam("paint", p(-0.3, y), p(11.3, y), 0.024, 0x4b5459, true);
+    for (let k = 0; k < 11; k++) beam("paint", p(0.05 + k * 1.09, y - 0.14), p(0.05 + k * 1.09, y + 0.03), 0.03, 0x4b5459, false, 0.012);
+  }
   const yaw = Math.atan2(0.848, 0.53);
-  for (const [s, t, top] of [[5.6, 0.25, -0.62], [5.5, 2.75, -1.75]]) {
+  for (const [s, t, top] of [[5.6, 0.25, -1.12], [5.5, 2.75, -2.3]]) {
     const [x, z] = at(s, t), low = mix(RIDGE, EAVE, Math.abs(t + 0.15) / 6.35) - 0.35;
-    box("plaster", x, (low + top) / 2, z, 0.46, top - low, 0.46, yaw, 0xb1a999);
-    box("aged", x, top + 0.03, z, 0.58, 0.06, 0.58, yaw, 0xa7a297);
-    for (const [i, j] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { const [px, pz] = at(s + i * 0.18, t + j * 0.18); box("plaster", px, top + 0.14, pz, 0.08, 0.17, 0.08, yaw, 0xb1a999); }
-    box("aged", x, top + 0.25, z, 0.6, 0.055, 0.6, yaw, 0x9b968b);
+    box("aged", x, (low + top) / 2, z, 0.46, top - low, 0.46, yaw, 0xa9a294);
+    box("aged", x, top + 0.03, z, 0.58, 0.06, 0.58, yaw, 0x8f8a7e);
+    for (const [i, j] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { const [px, pz] = at(s + i * 0.18, t + j * 0.18); box("plaster", px, top + 0.14, pz, 0.08, 0.17, 0.08, yaw, 0x8f8a7e); }
+    box("aged", x, top + 0.25, z, 0.6, 0.055, 0.6, yaw, 0x7f7b70);
   }
 }
 
 /** Garage with the terrace on it: bare concrete, dark membrane, low upstand with its flashing, block wall at the back. */
 function garage() {
-  const { batches } = getBuildingContext(), GREY = 0xb3b0a7;
+  const { batches } = getBuildingContext(), GREY = 0xcfcabc;
   const ring = [[5.25, EAST], [5.25, -15.1], [1.8, -16.6], [-2.6, -15.4], [-1.7, -8.9], [NORTH, EAST]], outs = [[1, 0], [0.4, -1], [-0.2, -1], [-1, 0], [-1, 0]];
-  polygonSurface(ring.map((p) => at(...p)), batches.aged, color(0x6b6c69), () => TERRACE);
+  polygonSurface(ring.map((p) => at(...p)), batches.aged, color(0x807a64), () => TERRACE);
   const walls = outs.map(([ds, dt], i) => edge(ring[i], ring[i + 1], ds, dt));
   walls.forEach((e, i) => {
     const n = Math.max(1, Math.round(e.len / 1.6)), high = i < 3 ? TERRACE + 0.22 : TERRACE + 0.95;
     const low = (u) => foot(e, Math.min(e.len - 0.1, Math.max(0.1, u))) - 0.3;
-    for (let k = 0; k < n; k++) facadePanel(e, "aged", (e.len * k) / n, (e.len * (k + 1)) / n, low((e.len * k) / n), low((e.len * (k + 1)) / n), high, high, color(i < 3 ? GREY : 0xb9b6ac));
+    for (let k = 0; k < n; k++) facadePanel(e, i < 3 ? "aged" : "block", (e.len * k) / n, (e.len * (k + 1)) / n, low((e.len * k) / n), low((e.len * (k + 1)) / n), high, high, color(i < 3 ? GREY : 0xcfcbbf));
     // Inner face and top.
     const a = ring[i], b = ring[i + 1], inner = edge(a, b, -outs[i][0], -outs[i][1]), t = i < 3 ? 0.18 : 0.2;
-    facadePanel(inner, "aged", 0, inner.len, TERRACE - 0.02, TERRACE - 0.02, high, high, color(i < 3 ? 0x5d5e5b : 0xb9b6ac), t);
+    facadePanel(inner, i < 3 ? "aged" : "block", 0, inner.len, TERRACE - 0.02, TERRACE - 0.02, high, high, color(i < 3 ? 0x7f7c6e : 0xd8d5ca), t);
     if (i < 3) fixtureBox(e, "slate", e.len / 2, high + 0.012, -t / 2, e.len + 0.02, 0.03, t + 0.05, 0x4a4e50);
     else fixtureBox(e, "aged", e.len / 2, high + 0.02, -t / 2, e.len, 0.045, t + 0.03, 0xaaa79c);
   });
@@ -186,7 +193,7 @@ function garage() {
   fixtureBox(e, "paint", u(-6.07), door + 0.36, 0.07, 0.8, 0.7, 0.05, 0x6b4a36);
   windowFrame(e, u(-8.03), -11.17, 1.36, 1.24, 0x9a6b4c);
   for (const s of [-0.34, 0.34]) fixtureBox(e, "paint", u(-8.03) + s, -11.17, 0.05, 0.56, 1.14, 0.012, 0xd9d8d2);
-  roller(e, u(-12.1), 4.6, foot(e, u(-12.1), 0.2) - 0.12, -10.62, 0x302c2b);
+  roller(e, u(-12.1), 4.6, foot(e, u(-12.1), 0.2) - 0.12, -10.62, 0x4b4744);
   for (const t of [-6.7, -12.1]) { fixtureBox(e, "iron", u(t), -10.33, 0.1, 0.24, 0.13, 0.09, 0x3a3b3c); fixtureBox(e, "iron", u(t), -10.38, 0.04, 0.05, 0.05, 0.1, 0x3a3b3c); }
   // Letterbox at the corner of the house.
   fixtureBox(e, "paint", u(-5.4), -11.05, 0.13, 0.36, 0.24, 0.24, 0x1f5a43);
@@ -211,7 +218,7 @@ function press() {
   box("timber", x, y + 0.44, z, 1.35, 0.12, 1.1, 0.6, 0xa9744c);
   for (let k = 0; k < 22; k++) {
     const a = (k * Math.PI) / 11;
-    box("timber", x + Math.cos(a) * 0.46, y + 0.86, z + Math.sin(a) * 0.46, 0.11, 0.72, 0.035, Math.PI / 2 - a, k % 3 ? 0x75594e : 0x8a6c5f);
+    box("timber", x + Math.cos(a) * 0.46, y + 0.86, z + Math.sin(a) * 0.46, 0.11, 0.72, 0.035, Math.PI / 2 - a, k % 3 ? 0xa08a74 : 0xb49c82);
     for (const h of [0.62, 1.1]) box("iron", x + Math.cos(a) * 0.485, y + h, z + Math.sin(a) * 0.485, 0.14, 0.045, 0.012, Math.PI / 2 - a, 0x4a3a35);
   }
   beam("iron", [x, y + 0.5, z], [x, y + 1.75, z], 0.03, 0x5f5a55, true);
@@ -223,7 +230,7 @@ function press() {
 /** What stands in front of the house: garden wall, bench and a garden chair. */
 function yard() {
   rubbleWall(GARDEN_WALL.map(([x, z]) => [x, z]), {
-    width: 0.45, shade: 0x959592, flat: 0x8f8d82, seed: 159,
+    width: 0.45, shade: 0xb4b0a4, flat: 0xa5a193, seed: 159,
     topAt: (x, z) => {
       let best = [Infinity, 0];
       for (let i = 1; i < GARDEN_WALL.length; i++) {
