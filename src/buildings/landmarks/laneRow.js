@@ -145,12 +145,12 @@ function whiteHouse() {
   beside(e, 0.7, 1.38, 60.2, 61.14, "right", 2);
   beside(e, 2.45, 3.12, 60.2, 61.14, "left", 2);
   const sill = 53.76;
-  setDoor(e, 1.765, sill, 2.23, 56.06 - sill, 0x9c6a4c);
+  setDoor(e, 1.765, sill, 2.23, 56.06 - sill, color(0x9a8468).multiplyScalar(1.7));
   fixtureBox(e, "plaster", 1.77, sill - 0.3, 0.05, 2.4, 0.6, 0.18, CONCRETE);
   // Relieving arch of thin rough stones on edge, a little proud of the render, each with its own length (MKbOq9, 49FxC9).
   const [u, y, r] = [1.74, 55.05, 1.57], half = Math.asin(1.25 / 1.57), ragged = (s) => 0.02 * Math.sin(s * 31) + 0.025 * Math.sin(s * 57 + 1);
   const arch = (s, up, out) => { const a = -half + s / r, l = r + up; return e.at(u + l * Math.sin(a), y + l * Math.cos(a), out + 0.004); };
-  mortaredRubble({ length: 2 * half * r, low: (s) => 0.012 + 0.5 * ragged(s + 3), high: (s) => 0.33 + ragged(s), place: arch, tones: [0xd8d3c6, 0xc3bfb4, 0xb3b1a8, 0xcfc4ad, 0xa7a9a5].map((hex) => color(hex).multiplyScalar(1.3)), size: [0.088, 0.33], joint: 0.006, proud: 0.055, seed: 60 });
+  mortaredRubble({ length: 2 * half * r, low: (s) => 0.012 + 0.5 * ragged(s + 3), high: (s) => 0.33 * Math.min(1, 0.4 + 2.2 * Math.min(s, 2 * half * r - s)) + ragged(s), place: arch, tones: [0xe0d6c2, 0xcdc4b2, 0xbdb5a4, 0xd6c6a6, 0xb5ae9f].map((hex) => color(hex).multiplyScalar(1.75)), size: [0.075, 0.33], joint: 0.006, proud: 0.055, seed: 60 });
   // Lantern under its crown, board of the house on the render beside it.
   wallLantern(e, u, 56.7, { reach: 0.3, drop: 0.09, bar: 0.016, high: 0.23, sides: 4, hat: "chapel", iron: 0x4a534c, coat: "paint" });
   signBoard("lePariou", e, 2.42, 56.16, 0.026, { thick: 0.022 });
