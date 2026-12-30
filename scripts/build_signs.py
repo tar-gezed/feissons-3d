@@ -271,10 +271,10 @@ def _(pen):
 
 @board("fadedNoParking", 0.6, 0.6, 300)
 def _(pen):
-    """Twenty summers on a south door: blue and red gone to pale greys."""
-    pen.disc(0.3, 0.3, 0.297, "#d9b9b2")
-    pen.disc(0.3, 0.3, 0.262, "#d5dde4")
-    pen.line([(0.13, 0.13), (0.47, 0.47)], "#dcbdb5", 0.05)
+    """Twenty summers on a south door: blue and red washed out."""
+    pen.disc(0.3, 0.3, 0.297, "#a8655b")
+    pen.disc(0.3, 0.3, 0.222, "#7592ab")
+    pen.line([(0.14, 0.14), (0.46, 0.46)], "#a8655b", 0.055)
 
 
 def defibrillator(pen, side):
@@ -890,7 +890,7 @@ def _(pen):
 def street(name, first, second):
     @board(name, 0.44, 0.25, 760)
     def _(pen):
-        pen.box(0, 0, 0.44, 0.25, "#4f2e24", 0.016)
+        pen.box(0, 0, 0.44, 0.25, "#6b3d2a", 0.016)
         pen.text(0.22, 0.07, first, "medium", 0.05, "#efe9df")
         pen.text(0.22, 0.137, second, "medium", 0.061, "#efe9df", fit=0.39)
         pen.line([(0.03, 0.193), (0.12, 0.187), (0.22, 0.185), (0.32, 0.187), (0.41, 0.193)], "#b9473a", 0.0035)
@@ -1024,11 +1024,16 @@ def _(pen):
     pen.text(0.62, 0.095, "SALLE POLYVALENTE – ÉGLISE", "arialbold", 0.082, "#e9e2d4", fit=1.14)
 
 
-@board("boardHamlets", 0.84, 0.48, 560)
+@board("boardHamlets", 0.74, 0.38, 640)
 def _(pen):
-    pen.fill("#5d3526")
+    """Arrow to the right, the mark of a car park beside the names."""
+    pen.shape([(0, 0), (0.655, 0), (0.74, 0.19), (0.655, 0.38), (0, 0.38)], "#6b3d2a")
     for k, words in enumerate(("CROIX DE FEISSONS", "PRÉ BENOÎT", "GRAND PRÉ", "MONTJOVET")):
-        pen.text(0.045, 0.075 + k * 0.11, words, "arialbold", 0.073, "#e9e2d4", "left")
+        pen.text(0.022, 0.055 + k * 0.09, words, "arialbold", 0.062, "#e9e2d4", "left")
+    pen.box(0.53, 0.125, 0.12, 0.125, "#e9e2d4", 0.01)
+    pen.shape([(0.548, 0.212), (0.548, 0.187), (0.56, 0.182), (0.569, 0.162), (0.608, 0.162), (0.62, 0.182), (0.633, 0.187), (0.633, 0.212)], "#33302d")
+    for x in (0.565, 0.616):
+        pen.disc(x, 0.213, 0.0105, "#33302d")
 
 
 @board("chevronLeft", 0.2, 0.2, 420)

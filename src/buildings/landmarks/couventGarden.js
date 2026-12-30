@@ -5,10 +5,13 @@ import { ground } from "../../world/grids.js";
 import { aside, COURT_WALL, LOT_WALL, TRACK_WALL } from "../../world/couventGarden.js";
 import { wallTop } from "../../world/wallBanks.js";
 import { getBuildingContext } from "../context.js";
+import { irisLeaves } from "../dryGrass.js";
 import { flowerBed } from "../flowerBeds.js";
-import { beam, box, facadePanel, groundPolygon, plank, polygonSurface, segment } from "../primitives.js";
+import { beam, facadePanel, groundPolygon, plank, polygonSurface, segment } from "../primitives.js";
+import { coatedHydrant } from "../hydrant.js";
 import { signBoard } from "../signBoards.js";
 import { rubbleWall } from "../stonework.js";
+import { castSlab } from "../trough.js";
 import { vegetableRow } from "./kitchenGardens.js";
 
 const BROWN = 0x54402f, WIRE = 0x9aa39c, CAST = 0xa19d92;
@@ -96,24 +99,29 @@ function kitchenGarden() {
   for (const down of [false, true]) polygonSurface(roof, batches.zinc, color(0x8d8f8a), (x, z) => high((x + 91.3) * 0.37 + (z + 119.55) * 0.93) + (down ? 0.06 : 0.08), down);
 }
 
-/** Concrete recess at the head of the car park, with the direction signs beside it. */
+/**
+ * Niche of the hydrant at the head of the car park (Oty_Qs, 9zSi7Q, grlYUJ, PCRS): two walls cast in concrete, stained by the
+ * rain, that go down towards the road, and a slab with its edge painted white.
+ */
 function recess() {
-  copedWall([[-108.3, -112.35, 82.62], [-106.15, -113.2, 82.66]], { material: "aged", shade: CAST, cap: 0x8f8b80, width: 0.17, lip: 0, thick: 0.02 });
-  copedWall([[-106.15, -113.0, 82.6], [-105.05, -110.8, 82.2]], { material: "aged", shade: CAST, cap: 0x8f8b80, width: 0.17, lip: 0, thick: 0.02 });
-  // Arrow of the hamlets above, on its white post.
-  const [px, pz] = [-108.35, -111.55], base = ground(px, pz), e = segment([px - 0.42, pz + 0.05], [px + 0.42, pz - 0.1], -1);
-  beam("paint", [px, base - 0.1, pz - 0.05], [px, base + 2.45, pz - 0.05], 0.03, 0xc9c7c0, true);
-  const board = (u0, u1, low, high, tint) => { facadePanel(e, "paint", u0, u1, base + low, base + low, base + high, base + high, color(tint), 0.045); const back = segment(e.at(e.len, 0).filter((_v, i) => i !== 1), e.at(0, 0).filter((_v, i) => i !== 1), -1); facadePanel(back, "paint", e.len - u1, e.len - u0, base + low, base + low, base + high, base + high, color(0x6d6e6c), -0.035); };
-  board(0, 0.84, 1.82, 2.3, 0x6b3a26);
-  signBoard("boardHamlets", e, 0.42, base + 2.06, 0.051);
+  const floor = 81.72, outline = [[-107.98, -111.02], [-106.7, -110.72], [-105.2, -110.72], [-104.78, -110.92], [-106.3, -112.75], [-107.98, -112.15]], at = (u, v, y) => [u, y, v];
+  copedWall([[-108.06, -110.98, floor + 0.62], [-108.06, -112.22, floor + 1.08]], { material: "aged", shade: CAST, cap: 0x8f8b80, width: 0.17, lip: 0, thick: 0.02 });
+  copedWall([[-108.14, -112.2, floor + 1.08], [-106.3, -112.86, floor + 0.74]], { material: "aged", shade: CAST, cap: 0x8f8b80, width: 0.17, lip: 0, thick: 0.02 });
+  castSlab(at, outline, () => floor, 81.3, 0xd6d3ca, 3);
+  irisLeaves(getBuildingContext().batches.standingGrass, [[-106.2, -111.75], [-105.85, -111.2], [-105.3, -111.2], [-104.9, -111.4]].map(([x, z]) => [x, ground(x, z), z]), 5130, 0.62, 0.5);
+  coatedHydrant(-107.3, floor, -111.62, [0.35, 0.94], "1");
+  // Arrow of the hamlets above, on its white post at the corner; under it, the star of the waymarked tour.
+  const [x, z] = [-108.3, -110.86], base = ground(x, z), e = segment([x - 0.42, z], [x + 0.42, z], -1);
+  beam("paint", [x, base - 0.1, z], [x, base + 2.3, z], 0.028, 0xd2d0c8, true);
+  signBoard("boardHamlets", e, 0.42, base + 2.02, 0.034, { rear: 0x6b3a26 });
+  signBoard("starPlate", e, 0.42, base + 1.52, 0.044, { thick: 0.012, scale: 1.1 });
 }
 
 /** Name of the lane, on the verge at the entrance of the car park. */
 function laneSign() {
-  const [x, z] = [-108.9, -104.3], y = ground(x, z), e = segment([x - 0.36, z + 0.1], [x + 0.36, z - 0.1], -1);
-  beam("paint", [x, y - 0.1, z], [x, y + 2.05, z], 0.028, 0xa9a58f, true);
-  signBoard("monteeSalette", e, e.len / 2, y + 1.86, 0.04, { thick: 0.03, scale: 1.4 });
-  box("paint", x, y + 1.86, z, 0.7, 0.36, 0.03, Math.atan2(0.2, 0.72), 0x5b3425);
+  const [x, z] = [-108.0, -105.6], y = ground(x, z), e = segment([x, z - 0.3], [x, z + 0.3], -1);
+  beam("paint", [x, y - 0.1, z], [x, y + 2.12, z], 0.028, 0xd2d0c8, true);
+  signBoard("monteeSalette", e, 0.3, y + 1.92, 0.047, { thick: 0.017, rear: 0x6b3a26 });
 }
 
 /** White bays of the car park, each line closed by a short bar. */

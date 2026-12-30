@@ -38,14 +38,14 @@ export function hangingGrass(batch, places, count, seed, long = 0.5, tones = [0x
   }
 }
 
-/** Clumps of iris leaves at `feet` ([x, y, z]): flat fans of sword-shaped blades, the outer ones bent over, a few tips already dry. */
-export function irisLeaves(batch, feet, seed, tall = 0.5) {
+/** Clumps of iris leaves at `feet` ([x, y, z]): flat fans of sword-shaped blades, the outer ones bent over, a few tips already dry. `light`: under 1 for a bed in full sun. */
+export function irisLeaves(batch, feet, seed, tall = 0.5, light = 1) {
   const random = seedRandom(seed), GREEN = [0x6f9a4a, 0x84ab55, 0x5f8a48, 0x9ab35a], DRY = color(0xc9b070);
   for (const [x, y, z] of feet) for (let fan = 0; fan < 4; fan++) {
     const yaw = random() * Math.PI, [c, s] = [Math.cos(yaw), Math.sin(yaw)], [ox, oz] = [0.13 * (random() - 0.5), 0.13 * (random() - 0.5)];
     for (let k = -2; k <= 2; k++) {
       const long = tall * (1 - 0.09 * Math.abs(k)) * (0.75 + 0.4 * random()), lean = k * 0.2 + 0.12 * (random() - 0.5), bend = lean * (0.6 + random()), w = 0.013 + 0.006 * random();
-      const green = color(GREEN[Math.floor(random() * 4)]).multiplyScalar(0.8 + 0.4 * random()), tip = random() < 0.3 ? DRY : green;
+      const green = color(GREEN[Math.floor(random() * 4)]).multiplyScalar(light * (0.8 + 0.4 * random())), tip = random() < 0.3 ? DRY : green;
       const at = (t, side) => { const u = k * 0.018 + long * (lean * t + bend * t * t * 0.6), wide = w * side * Math.min(1, 3 * (1 - t) + 0.04); return [x + ox + c * (u + wide), y - 0.03 + long * t * (1 - 0.3 * Math.abs(bend) * t), z + oz + s * (u + wide)]; };
       for (let j = 0; j < 4; j++) {
         const [a, b] = [j / 4, (j + 1) / 4], shade = (t) => green.clone().lerp(tip, t * t).multiplyScalar(0.55 + 0.55 * t);

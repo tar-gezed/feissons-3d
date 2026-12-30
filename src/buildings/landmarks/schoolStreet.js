@@ -4,6 +4,7 @@ import { color, mix, noise } from "../../core/utils.js";
 import { HYDRANT, LAWN_WALL, LOW_END } from "../../world/schoolStreet.js";
 import { getBuildingContext } from "../context.js";
 import { beam, box, groundPolygon, segment } from "../primitives.js";
+import { coatedHydrant } from "../hydrant.js";
 import { signBoard } from "../signBoards.js";
 import { rock, rubbleWall } from "../stonework.js";
 import { pastureNet } from "./carParkGarden.js";
@@ -33,18 +34,11 @@ function lawnWall() {
   }
 }
 
-/** Red hydrant in its moulded cover, on a block of concrete. */
+/** Hydrant of the street, on a block of concrete; its lock faces the bays. */
 function hydrant() {
-  const { ground } = getBuildingContext(), [x, z] = HYDRANT, y = ground(x, z) + 0.14, red = 0xa52a1f;
-  box("aged", x, y - 0.12, z, 0.56, 0.26, 0.5, 0.35, 0xb9b6ac);
-  const rings = [[0, 0.105], [0.3, 0.135], [0.62, 0.155], [0.82, 0.15], [0.9, 0.12], [0.93, 0.05]];
-  const { batches } = getBuildingContext(), sides = 14, at = ([h, r], k) => [x + r * Math.cos((k * 2 * Math.PI) / sides), y + h, z + r * Math.sin((k * 2 * Math.PI) / sides)];
-  for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) {
-    batches.paint.quad(at(rings[i - 1], k + 1), at(rings[i - 1], k), at(rings[i], k), at(rings[i], k + 1), color(i > 3 ? 0xb9b7b2 : red));
-  }
-  // Outlet with its cap, plate of its number.
-  const out = [-0.42, 0.91];
-  beam("chrome", [x + out[0] * 0.13, y + 0.66, z + out[1] * 0.13], [x + out[0] * 0.175, y + 0.66, z + out[1] * 0.175], 0.045, 0xb0b2b2, true);
+  const { ground } = getBuildingContext(), [x, z] = HYDRANT, y = ground(x, z) + 0.15;
+  box("aged", x, y - 0.13, z, 0.56, 0.26, 0.5, 0.35, 0xb9b6ac);
+  coatedHydrant(x, y, z, [0.8, 0.6], "3");
 }
 
 /** White lines of the bays, nearly gone: along the front of the town hall, then south of the road. */

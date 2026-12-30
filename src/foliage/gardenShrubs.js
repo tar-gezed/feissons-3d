@@ -117,7 +117,7 @@ export const SHRUBS = [
   // Garden of 51 (Z48HXH, cNxKTe): phlox at the fence (its flowers are in landmarks/couventGarden.js), ivy behind the lean-to,
   // climbing roses along the concrete court, spindle trees to the east; laurel by the car port.
   [-95.4, -114.6, 0.6, 0.7, EVERGREEN], [-101.0, -113.1, 0.6, 0.7, EVERGREEN], [-99.8, -113.1, 0.5, 0.6, BOXY], [-98.4, -113.5, 0.5, 0.6, GOLD], [-95.6, -116.6, 0.6, 0.6, BOXY], [-102.4, -114.1, 0.7, 0.8, BOXY],
-  [-102.6, -112.6, 0.6, 0.9, BOXY], [-101.6, -112.9, 0.5, 0.8, GOLD], [-103.9, -112.0, 1.0, 3.2, GOLD], [-103.3, -112.4, 0.8, 2.4, AUTUMN],
+  [-102.6, -112.6, 0.6, 0.9, BOXY], [-101.6, -112.9, 0.5, 0.8, GOLD], [-103.9, -112.0, 1.0, 3.2, GOLD], [-105.65, -111.75, 1.05, 3.6, GOLD], [-103.3, -112.4, 0.8, 2.4, AUTUMN],
   [-91.6, -121.4, 0.8, 1.9, EVERGREEN], [-90.4, -121.6, 0.85, 2.0, EVERGREEN], [-89.2, -121.9, 0.8, 1.9, EVERGREEN], [-88.0, -122.1, 0.8, 1.7, BOXY], [-86.8, -122.0, 0.75, 1.5, AUTUMN],
   [-92.0, -123.4, 0.7, 2.7, EVERGREEN], [-88.6, -120.9, 0.6, 1.2, BOXY], [-86.6, -120.9, 0.6, 1.1, GOLD],
   [-84.6, -117.2, 0.5, 1.0, GOLD], [-84.7, -118.6, 0.55, 1.2, RED], [-84.4, -120.2, 0.9, 1.9, AUTUMN], [-83.2, -121.6, 1.1, 2.1, RED], [-82.6, -119.6, 0.9, 1.5, AUTUMN],
@@ -446,7 +446,7 @@ export const GARDEN_TREES = [
   [187.7, 35.9, 7.2, 6, 0.7, 1.05, 10], [191.3, 47.2, 13.5, 8, 0.62, 0.55, 0], // old golden pear tree in front of cabin 45, spruce behind it (OA9K5Q, OAoi3F, GlJtp4)
   // Weeping willow over the fountain.
   [261.4, 16.4, 11.6, 11.6, 0.18, 1.12, 4],
-  [-104.9, -112.95, 11.5, 5, 0.2, 0.5, 0], // spruce at the head of the garden of 51
+  [-104.75, -113.05, 11.5, 3.6, 0.2, 0.5, 0], // spruce at the head of the garden of 51
   // Route du Couvent before 154 and 174: birch, ash in several stems, weeping willow; sumac and hazel by the parking.
   [-12.8, -47, 10.4, 6, 0.9, 0.3], [-9.2, -44.3, 9.6, 7, 0.55, 0.5, 3], [-8.6, -44.8, 8.2, 5.2, 0.56, 0.6], [-7.2, -45.4, 7.4, 5, 0.66, 0.5, 3],
   [-11.3, -55.2, 4, 3.4, 0.05, 0.2], [-9.4, -54.6, 3.3, 2.8, 0.03, 0.12], [-11.8, -58.6, 3.2, 3, 0.06, 0.2], // lilac at the corner of 174

@@ -28,6 +28,9 @@ export const couventGardenEdits = [
   { width: 1.1, feather: 0.4, points: aside(COURT_WALL, 0.5, (_p, i) => FOOT[i]) },
   { width: 1.4, feather: 0.5, points: aside(LOT_WALL, 0.65, (p) => p[2] - 0.42) },
   ...wallBanks(TRACK_WALL, { skip: [3] }),
+  // Head of the car park: even asphalt behind the niche of the hydrant, bare ground well under its slab.
+  { width: 1.7, feather: 0.7, points: [[-108.6, -113.5, 81.86], [-107.2, -114.05, 81.97]] },
+  { width: 1.0, feather: 0.12, points: [[-107.45, -111.55, 81.45], [-106.75, -111.75, 81.45]] },
   // Ground under the slab of the fountain.
   { width: 0.9, feather: 0.12, points: [[-49.35, -53.05, 68.24], [-44.65, -53.3, 68.02]] },
   ...wallBanks(FOUNTAIN_WALL, { behind: 0.7, before: 0.55, skip: [1, 6], feathers: [0.5, 0.4] }),

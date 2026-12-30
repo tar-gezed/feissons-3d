@@ -361,13 +361,12 @@ function annex() {
   facadePanel(right, "timber", 0, right.len, 56.2, 56.2, HEAD_RAIL, HEAD_RAIL, color(0x33271f));
   polygonSurface([[x0, zf], [x0 + 3, zf], [x0 + 3, IN], [x0, IN]], batches.timber, color(0x4a382c), () => HEAD_RAIL, true);
   // Leaves: dark at the top, bleached by the rain at the foot.
-  const tones = [0xb8a180, 0x6a3f2b], low = () => gf + 0.04, high = () => HEAD_RAIL - 0.02;
+  const tones = [0xc4b496, 0x4e2a1c], low = () => gf + 0.04, high = () => HEAD_RAIL - 0.02;
   for (const [a, b, d, seed] of [[1.2, 3.86, 0.11, 11], [3.7, x1 - x0 + 0.02, 0.05, 47]]) {
     fixtureBox(front, "timber", (a + b) / 2, (gf + HEAD_RAIL) / 2 + 0.03, d - 0.04, b - a - 0.02, HEAD_RAIL - gf - 0.08, 0.03, 0x4d3527);
-    weatheredBoards(front, a, b, low, high, tones, { width: 0.13, depth: d, seed, dry: 0.62, batch: "freshTimber" });
+    weatheredBoards(front, a, b, low, high, tones, { width: 0.13, depth: d, seed, dry: 0.72, wet: [0.2, 0.12], batch: "freshTimber" });
   }
-  signBoard("fadedNoParking", front, 2.52, 58.3, 0.135, { scale: 0.68 });
-  signBoard("fadedNoParking", front, 4.06, 58.3, 0.075, { scale: 0.68 });
+  for (const [u, d] of [[2.74, 0.135], [4.0, 0.075]]) signBoard("fadedNoParking", front, u, gf + 1.45, d, { scale: 0.44 });
   // Rail and its brackets.
   beam("freshTimber", front.at(-0.02, HEAD_RAIL + 0.03, 0.13), front.at(x1 - x0 + 0.12, HEAD_RAIL + 0.03, 0.13), 0.07, 0xb9a88a, false, 0.06);
   for (const u of [0.62, 1.34, 1.78, 2.62, 3.05, 4.55]) fixtureBox(front, "zinc", u, HEAD_RAIL + 0.13, 0.12, 0.05, 0.16, 0.05, 0xb9b8ae);
