@@ -20,7 +20,7 @@ const beside = (offset, levels, width) => ({
 
 export const waysideEdits = [
   { area: [hutAt(0.6, 0.85), hutAt(0.3, -2.2), hutAt(5.2, -3.2), hutAt(6.2, 0.6), hutAt(5.05, 1.2), hutAt(4.7, 0.85)], level: () => HUT_FLOOR, feather: 0.5 },
-  { area: [[-1.55, -0.95], [-1.55, 0.9], [-1.02, 0.9], [-1.02, -0.95]].map((p) => oratoryAt(...p)), level: () => 65.55, feather: 0.4 },
+  { area: [[-1.55, -0.95], [-1.55, 0.9], [-0.62, 0.9], [-0.62, -0.95]].map((p) => oratoryAt(...p)), level: () => 65.55, feather: 0.2 },
   beside(-0.55, LANE_STONES.map((p) => p[2] - 0.08), 0.8),
   beside(0.52, [62.7, 62.93, 63.42, 63.8, 64.15, 64.62], 0.7),
 ];

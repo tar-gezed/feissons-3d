@@ -4,11 +4,12 @@ import { color } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { HUT_FLOOR as FLOOR, LANE_STONES, hutAt, oratoryAt } from "../../world/wayside.js";
 import { plantFlower } from "../planting.js";
+import { getBuildingContext } from "../context.js";
 import { roofing } from "../houseKit.js";
 import { leaf, slab } from "../joinery.js";
-import { pierceWall, wallQuad } from "../openings.js";
+import { pierceWall } from "../openings.js";
 import { beam, box, fixtureBox, profile, segment } from "../primitives.js";
-import { rubbleWall } from "../stonework.js";
+import { rubbleWall, stoneSlabs } from "../stonework.js";
 
 /** Wall between two points of a plan, its outside turned away from `middle`. */
 function wallOf(at, a, b, middle) {
@@ -18,23 +19,29 @@ function wallOf(at, a, b, middle) {
 const flatUv = (at) => { const o = at(0, 0), i = at(1, 0), j = at(0, 1); return ([x, , z]) => [((x - o[0]) * (i[0] - o[0]) + (z - o[1]) * (i[1] - o[1])) * 0.5, ((x - o[0]) * (j[0] - o[0]) + (z - o[1]) * (j[1] - o[1])) * 0.5]; };
 
 /** Oratory: roof edges along `a`, half width, level of the eaves, slope; walls. */
-const EDGE = [-1.5, 1.52], HALF = 1.1, EAVE = 68.05, SLOPE = 0.727, HIP = EDGE[0] + HALF, BODY = [-1.08, 1.15], SIDE = 0.75;
+const EDGE = [-1.5, 1.52], HALF = 1.1, EAVE = 68.05, SLOPE = 0.727, HIP = EDGE[0] + HALF, SLABS = 0x7d7f78, MOSSY = 0x7b7f62, BODY = [-1.08, 1.15], SIDE = 0.75;
 
 function oratory() {
   const roof = (a, b) => EAVE + SLOPE * Math.min(HALF - Math.abs(b), a - EDGE[0]), at = oratoryAt, plan = (list) => list.map((p) => at(...p)), inv = (x, z) => { const [dx, dz] = [x - 226.25, z - 32.54]; return [0.949 * dx - 0.316 * dz, 0.316 * dx + 0.949 * dz]; };
-  const north = (x, z) => EAVE + SLOPE * (HALF + inv(x, z)[1]), south = (x, z) => EAVE + SLOPE * (HALF - inv(x, z)[1]), front = (x, z) => EAVE + SLOPE * (inv(x, z)[0] - EDGE[0]), stones = ["tiles", 0x666d6c];
+  const north = (x, z) => EAVE + SLOPE * (HALF + inv(x, z)[1]), south = (x, z) => EAVE + SLOPE * (HALF - inv(x, z)[1]), front = (x, z) => EAVE + SLOPE * (inv(x, z)[0] - EDGE[0]), boards = ["timber", 0x7a5a48];
   roofing([
-    [plan([[EDGE[0], -HALF], [EDGE[1], -HALF], [EDGE[1], 0], [HIP, 0]]), north, ...stones],
-    [plan([[EDGE[1], HALF], [EDGE[0], HALF], [HIP, 0], [EDGE[1], 0]]), south, ...stones],
-    [plan([[EDGE[0], HALF], [EDGE[0], -HALF], [HIP, 0]]), front, ...stones],
-  ], flatUv(at), { fascia: 0x4b5352, timber: 0x6b4a3a, gutters: false });
-  const middle = [0, 0], white = color(0xcfcec6), old = color(0xcbc2a6), low = () => 65.15;
+    [plan([[EDGE[0], -HALF], [EDGE[1], -HALF], [EDGE[1], 0], [HIP, 0]]), north, ...boards],
+    [plan([[EDGE[1], HALF], [EDGE[0], HALF], [HIP, 0], [EDGE[1], 0]]), south, ...boards],
+    [plan([[EDGE[0], HALF], [EDGE[0], -HALF], [HIP, 0]]), front, ...boards],
+  ], flatUv(at), { fascia: 0x5b5a54, timber: 0x7a4a3c, gutters: false });
+  // Old slabs on the boards, green with moss on the side of the bank.
+  const deck = (a, b) => { const [x, z] = at(a, b); return [x, roof(a, b) + 0.03, z]; }, over = 0.05;
+  stoneSlabs([deck(EDGE[0] - over, -HALF - over), deck(EDGE[1] + over, -HALF - over), deck(EDGE[1] + over, 0), deck(HIP, 0)], SLABS, { gauge: 0.17, thick: 0.03, seed: 41 });
+  stoneSlabs([deck(EDGE[1] + over, HALF + over), deck(EDGE[0] - over, HALF + over), deck(HIP, 0), deck(EDGE[1] + over, 0)], MOSSY, { gauge: 0.17, thick: 0.03, seed: 42 });
+  stoneSlabs([deck(EDGE[0] - over, HALF + over), deck(EDGE[0] - over, -HALF - over), deck(HIP, 0), deck(HIP, 0)], SLABS, { gauge: 0.17, thick: 0.03, seed: 43 });
+  const middle = [0, 0], white = color(0xcfcec6), old = color(0xe6d6a8), low = () => 65.15;
   const face = wallOf(at, [BODY[0], -SIDE], [BODY[0], SIDE], middle), flip = (u) => (face.at(u, 0, 0)[2] > oratoryAt(BODY[0], 0)[1] ? 1 : -1) * (u - SIDE);
-  const niche = { u0: 0.24, u1: 1.26, y0: 66.3, y1: 67.95, arch: "flat", rise: 0.16, depth: 0.85, reveal: white };
-  pierceWall(face, "plaster", { low, high: (u) => roof(BODY[0], flip(u)) - 0.12, openings: [niche], shade: white });
-  for (const b of [-SIDE, SIDE]) pierceWall(wallOf(at, [BODY[0], b], [BODY[1], b], middle), "aged", { low, high: () => roof(0, b) - 0.12, openings: [], shade: old });
+  const niche = { u0: 0.24, u1: 1.26, y0: 66.3, y1: 67.95, arch: "flat", rise: 0.16, depth: 0.85, reveal: white }, below = { u0: 0.38, u1: 1.12, y0: 65.71, y1: 66.2, depth: 0.32, reveal: white };
+  pierceWall(face, "plaster", { low, high: (u) => roof(BODY[0], flip(u)) - 0.12, openings: [niche, below], shade: white });
+  for (const b of [-SIDE, SIDE]) pierceWall(wallOf(at, [BODY[0], b], [BODY[1], b], middle), "roughcast", { low, high: () => roof(0, b) - 0.12, openings: [], shade: old });
   const back = wallOf(at, [BODY[1], -SIDE], [BODY[1], SIDE], middle);
-  pierceWall(back, "aged", { low, high: (u) => roof(BODY[1], u - SIDE) - 0.12, cuts: [SIDE], openings: [], shade: old });
+  pierceWall(back, "roughcast", { low, high: (u) => roof(BODY[1], u - SIDE) - 0.12, cuts: [SIDE], openings: [], shade: old });
+  fixtureBox(face, "plaster", 0.75, 65.96, -0.33, 0.78, 0.52, 0.02, white);
   fixtureBox(face, "plaster", 0.75, 67.13, -0.86, 1.06, 1.7, 0.02, white);
   // Grille of thin bars, a third of the way into the niche; Virgin and bouquets behind it, wreath on the step.
   for (let k = 0; k <= 13; k++) { const u = 0.27 + (0.96 * k) / 13, t = (2 * (u - 0.24)) / 1.02 - 1; beam("paint", face.at(u, 66.32, -0.34), face.at(u, 67.93 - 0.16 * t * t, -0.34), 0.008, 0xa9aba8, true); }
@@ -44,11 +51,12 @@ function oratory() {
   profile(sx, 66.54, sz, [[0.1, 0], [0.105, 0.05], [0.085, 0.3], [0.095, 0.42], [0.075, 0.5], [0.035, 0.53], [0.05, 0.58], [0.045, 0.64], [0, 0.68]], 0, "paint", 0xaeb9c4, 10);
   for (const [u, d, h, tones] of [[0.42, -0.55, 0.42, [0xb0506a, 0xc9a2a8]], [1.06, -0.52, 0.5, [0xc06a6e, 0xcdb9b0]], [0.72, -0.46, 0.3, [0xb8415a, 0xc8b04a]]]) { const [x, , z] = face.at(u, 0, d); bouquet(x, 66.3, z, h, tones); }
   box("aged", ...face.at(0.75, 65.5, 0.14), 1.5, 0.42, 0.3, face.yaw, 0xb7b3a6);
-  const [px, , pz] = face.at(0.98, 0, 0.15); bouquet(px, 65.71, pz, 0.38, [0xb35f86, 0xc9b6c4]);
+  for (const [u, d, h] of [[0.62, -0.12, 0.42], [0.9, -0.08, 0.36]]) { const [px, , pz] = face.at(u, 0, d); bouquet(px, 65.71, pz, h, [0xb35f86, 0xc9b6c4]); }
   const side = wallOf(at, [BODY[0], SIDE], [BODY[1], SIDE], middle), near = Math.hypot(side.at(0, 0, 0)[0] - at(BODY[0], SIDE)[0], side.at(0, 0, 0)[2] - at(BODY[0], SIDE)[1]) < 0.1 ? 0.2 : side.len - 0.2;
   fixtureBox(side, "paint", near, 67.05, 0.012, 0.2, 0.28, 0.02, 0x2f3331);
   valances(roof);
   letterBox();
+  guardRail();
 }
 
 /** Bunch of flowers in a pot, at a given level. */
@@ -59,12 +67,12 @@ function bouquet(x, y, z, height, tones) {
 
 /** Boards under the edges of the roof, sawn in waves; those of the gable follow its slopes. */
 function valances(roof) {
-  const shade = color(0x6f5a4a), wave = (t) => 0.13 + 0.035 * Math.cos(t * Math.PI * 2);
+  const shade = color(0x7d5c50), wave = (t) => 0.13 + 0.035 * Math.cos(t * Math.PI * 2);
   const run = (from, to, waves, level) => {
     const e = wallOf(oratoryAt, from, to, [0, 0]), n = waves * 8;
     for (let k = 0; k < n; k++) {
-      const [u, w] = [(e.len * k) / n, (e.len * (k + 1)) / n], [y, h] = [level(u / e.len) - 0.12, level(w / e.len) - 0.12];
-      slab(e, [[u, y - wave((k * waves) / n)], [w, h - wave(((k + 1) * waves) / n)], [w, h], [u, y]], -0.09, -0.065, shade);
+      const [u, w] = [(e.len * k) / n, (e.len * (k + 1)) / n], [y, h] = [level(u / e.len) - 0.07, level(w / e.len) - 0.07];
+      slab(e, [[u, y - wave((k * waves) / n) - 0.05], [w, h - wave(((k + 1) * waves) / n) - 0.05], [w, h], [u, y]], -0.09, -0.065, shade);
     }
   };
   run([EDGE[0], -HALF], [EDGE[0], HALF], 5, () => EAVE);
@@ -75,10 +83,21 @@ function valances(roof) {
 /** Letter box of dark boards on its post, under a small roof of stone slabs. */
 function letterBox() {
   const [x, z] = oratoryAt(-0.75, -1.12), y = ground(x, z), yaw = Math.atan2(0.316, 0.949);
-  box("timber", x, y + 0.45, z, 0.1, 1.1, 0.1, yaw, 0x4a3b31);
-  box("timber", x, y + 1.18, z, 0.42, 0.46, 0.34, yaw, 0x44372e);
+  beam("timber", [x, y - 0.1, z], [x, y + 0.96, z], 0.075, 0x86735e, true);
+  box("timber", x, y + 1.18, z, 0.46, 0.5, 0.36, yaw, 0x4d4037);
   const e = segment(oratoryAt(-1.05, -1.32), oratoryAt(-0.45, -1.32), 1);
-  for (const s of [0, 1]) wallQuad(e, "tiles", [[0, y + 1.4, s ? 0.05 : -0.45], [e.len, y + 1.4, s ? 0.05 : -0.45], [e.len, y + 1.58, -0.2], [0, y + 1.58, -0.2]], [0.3, y + 5, -0.2], color(0x70777a));
+  // Two courses of small slabs on boards, open under the ridge.
+  const corner = (u, side) => e.at(u, side ? y + 1.42 : y + 1.6, -0.2 + 0.27 * side), { batches } = getBuildingContext(), far = e.len + 0.04, dark = color(0x4d4037);
+  for (const s of [-1, 1]) stoneSlabs([corner(-0.04, s), corner(far, s), corner(far, 0), corner(-0.04, 0)], MOSSY, { gauge: 0.13, thick: 0.014, seed: 45 + s });
+  for (const u of [0.05, e.len - 0.05]) batches.timber.tri(corner(u, -1), corner(u, 1), corner(u, 0), dark, [[0, 0], [1, 0], [0.5, 1]]);
+}
+
+/** Low rail of round wood on two posts, on the bank to the south of the oratory (wpDFqY, IHmXat). */
+function guardRail() {
+  const [a, b] = [[226.08, 34.55], [226.97, 35.15]], level = Math.max(ground(...a), ground(...b)) + 0.52, wood = 0xa39a86;
+  for (const [x, z] of [a, b]) beam("timber", [x, ground(x, z) - 0.35, z], [x, level + 0.17, z], 0.052, wood, true);
+  const at = (t) => [a[0] + (b[0] - a[0]) * t - 0.055, level, a[1] + (b[1] - a[1]) * t + 0.082];
+  beam("timber", at(-0.22), at(1.22), 0.05, 0xada48f, true);
 }
 
 /** Garden house: its walls stand inside the roof, 5.28 m by 4.3. */
