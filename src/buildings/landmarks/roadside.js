@@ -13,6 +13,7 @@ import { LANE_WALL } from "../../world/lowerLane.js";
 import { wireMesh } from "../wireMesh.js";
 import { BED_WALL, RAIL_WALL, REED_WALL } from "../../world/villardGarden.js";
 import { color, mix } from "../../core/utils.js";
+import { boulder } from "../stonework.js";
 import { beam, benchAt, box, facadePanel, fixtureBox, segment, topTri } from "../primitives.js";
 import { flowerBed } from "../flowerBeds.js";
 import { logPile } from "../logPile.js";
@@ -266,39 +267,45 @@ export function addRoadsideWalls(ctx = null) {
 }
 
 export function addVillardBendFixtures(ctx = null) {
-  const { ground } = getBuildingContext(ctx);
+  const { ground, batches } = getBuildingContext(ctx);
   // Self-contained oriented edge helper (normal=[nx,nz] facing road & junction camera)
   const mkEdge=(cx,cz,len,nx,nz)=>{const l=Math.hypot(nx,nz)||1,ux=nx/l,uz=nz/l;return segment([cx+uz*len*.5,cz-ux*len*.5],[cx-uz*len*.5,cz+ux*len*.5],1);};
 
-  // Municipal gable-roofed wooden notice board [5.4, 155.8] with red trail arrow & wood slat on upper post
-  const yb=ground(5.4,155.8),eb=mkEdge(5.4,155.8,1.50,-.74,.67);
-  fixtureBox(eb,"timber",.75,yb+1.005,-.02,.10,2.56,.10,0x5a402b);
-  fixtureBox(eb,"timber",.75,yb+1.16,0,1.38,.78,.08,0x6a462f);
-  signBoard("villardNotices",eb,.75,yb+1.16,.044);
-  const rL=eb.at(-.08,yb+1.52,0),rM=eb.at(.75,yb+1.84,0),rR=eb.at(1.58,yb+1.52,0);
-  beam("timber",[rL[0],rL[1],rL[2]],[rM[0],rM[1],rM[2]],.09,0x4e3422,false,.22);
-  beam("timber",[rM[0],rM[1],rM[2]],[rR[0],rR[1],rR[2]],.09,0x4e3422,false,.22);
-  // Red square marker with white right-pointing chevron arrow + upper weathered wood slat
-  fixtureBox(eb,"paint",.75,yb+2.05,.040,.24,.24,.02,0xd6382b);
-  signBoard("chevronRight",eb,.75,yb+2.05,.052);
-  fixtureBox(eb,"timber",.75,yb+2.28,.025,.52,.13,.025,0x8c7a60);
-  signBoard("leVillard",eb,.75,yb+2.28,.040);
+  // All of it stands in the bank between the gravel lane and the road, never on them (R4YwA, J7e8L, PCRS).
+  // Notice board under its little roof, with the red trail arrow and the wood slat on the top of its post.
+  const board=[9.15,152.55],yb=ground(...board)+.02,eb=mkEdge(...board,1.04,-.36,.93),mid=.52;
+  fixtureBox(eb,"timber",mid,yb+.85,-.05,.09,2.3,.09,color(0x8a7862).multiplyScalar(1.3));
+  fixtureBox(eb,"timber",mid,yb+1.0,0,1.04,.56,.06,0x7a4630);
+  signBoard("villardNotices",eb,mid,yb+1.0,.034,{scale:.74});
+  // Gable of boards, closed up to the roof, and two sheets of wood that fall outwards.
+  const gable=yb+1.28,apex=yb+1.52;
+  for(const [d,flip] of [[.03,false],[-.03,true]]){
+    const corners=[eb.at(0,gable,d),eb.at(1.04,gable,d),eb.at(mid,apex,d)],w=color(0x7a4630).multiplyScalar(1.7);
+    batches.timber.tri(...(flip?corners.reverse():corners),w,[[.3,0],[.3,1],[.5,.5]]);
+  }
+  for(const s of [-1,1])beam("timber",eb.at(mid,apex+.035,.02),eb.at(mid+s*.66,gable-.035,.02),.032,color(0x9a8166).multiplyScalar(1.25),false,.26);
+  signBoard("chevronRight",eb,mid,yb+1.72,.004,{thick:.008,rear:0x8f9596,scale:.92});
+  fixtureBox(eb,"timber",mid,yb+1.93,.01,.5,.12,.025,color(0x8c7a60).multiplyScalar(1.3));
+  signBoard("leVillard",eb,mid,yb+1.93,.026);
 
-  // Grey "VENTE DE FROMAGE A LA FERME" sign at [7.6, 156.3]. It hangs on an electricity pole in
-  // reality; the owner asked for the poles and overhead lines to be left out, so the sign keeps a
-  // short timber post of its own and the pole, its crossarm and the three lines are not drawn.
-  const yp=ground(7.6,156.3),ep=mkEdge(7.6,156.3,.40,-.74,.67);
-  fixtureBox(ep,"timber",.20,yp+1.08,0,.16,2.30,.16,0x73563c);
-  fixtureBox(ep,"iron",.20,yp+1.68,.01,.24,.035,.23,0x9aa0a6);
-  fixtureBox(ep,"iron",.20,yp+1.44,.01,.24,.035,.23,0x9aa0a6);
-  fixtureBox(ep,"iron",.20,yp+1.48,.115,1.12,.72,.03,0x787e84);
-  signBoard("farmCheese",ep,.20,yp+1.48,.134);
+  // Brown street sign of the lane behind it, on a white post.
+  const plans=[7.95,151.0],yl=ground(...plans),el=mkEdge(...plans,.5,-.36,.93);
+  beam("paint",el.at(.25,yl-.3,-.03),el.at(.25,yl+1.2,-.03),.03,0xb9bbb6,true);
+  signBoard("cheminPlans",el,.25,yl+1.1,.01,{thick:.017,rear:0x6b3a26});
 
-  // Small brown street sign "Rue / Prairie de la Ville" at [10.8, 157.2]
-  const ym=ground(10.8,157.2),em=mkEdge(10.8,157.2,.56,-.80,.60);
-  fixtureBox(em,"iron",.28,ym+.72,-.02,.045,1.62,.045,0x2f3134);
-  fixtureBox(em,"iron",.28,ym+1.28,.02,.28,.34,.02,0x3a3d40);
-  signBoard("ruePrairie",em,.28,ym+.92,.032,{thick:.017,rear:0x6b3a26});
+  // "VENTE DE FROMAGE A LA FERME". It hangs on an electricity pole in reality; the owner asked for the poles and
+  // overhead lines to be left out, so the sign keeps a short timber post of its own.
+  const farm=[10.7,153.75],yp=ground(...farm),ep=mkEdge(...farm,.4,-.36,.93);
+  fixtureBox(ep,"timber",.20,yp+.45,-.04,.1,1.6,.1,color(0x9a7a58).multiplyScalar(1.3));
+  for(const y of [.88,1.12])fixtureBox(ep,"zinc",.20,yp+y,-.036,.13,.03,.12,0x9aa0a6);
+  signBoard("farmCheese",ep,.20,yp+1,.045,{thick:.014,rear:0x787e84,scale:.64});
+
+  boulder(9.75,ground(9.75,154.6)+.02,154.6,.36,.28,.27,.5,color(0xb3ab98));
+  // Stop of the bus and, under it, "Rue Prairie de la Ville", on the same dark green post.
+  const stop=[12.75,155.45],ym=ground(...stop),es=mkEdge(...stop,.5,.3,.95),em=mkEdge(...stop,.5,-.45,.89);
+  beam("paint",[stop[0],ym-.3,stop[1]],[stop[0],ym+2.3,stop[1]],.03,0x2c3b33,true);
+  signBoard("busStop",es,.25,ym+2.02,.04,{thick:.012,rear:0x8f9596});
+  signBoard("ruePrairie",em,.25,ym+1.42,.045,{thick:.017,rear:0x6b3a26});
 }
 
 export function addFixtures(sites, ctx = null) {

@@ -291,6 +291,7 @@ const RECOGNIZED = [
   [193.4, 234.6, -1, 0, 0], [203.4, 242.6, -1, 0, 0], [200.6, 256.6, -1, 0, 0], [209.5, 251.3, -1, 0, 0], [213.4, 285.4, -1, 0, 0], [165.3, 246.8, -1, 0, 0], [157.6, 233.6, -1, 0, 0], // felled since 2024 (photographs of Christmas 2026)
   [214.6, 280.6, 3, 0.5, 0.9, 8], [161.4, 264.6, 10, 0.6, 0.85], [192, 296.7, 10, 0.55, 0.8], [171.2, 247.8, -1, 0, 0], [195.8, 285.2, -1, 0, 0], [172.2, 258.8, -1, 0, 0], // bare ash before farm 101, ashes below the road, two stacks of firewood
   [182.2, 236.2, -1, 0, 0], [179.8, 236.8, -1, 0, 0], [183.2, 237.8, -1, 0, 0], [178.8, 233.8, -1, 0, 0], [177.8, 234.8, -1, 0, 0], [183.8, 234.2, -1, 0, 0], // piles of firewood, not shrubs: see meadowShed.js
+  [16.6, 157.4, -1, 0, 0], // a clump in GARDEN_TREES
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
   [50.8, 61.3, -1, 0, 0], [46.2, 65.2, -1, 0, 0], [36.3, 48.6, -1, 0, 0], [34.5, 52.6, -1, 0, 0], // shrubs of 34: see GARDEN_TREES
   [31.4, 56.6, -1, 0, 0], // over the drive of 124, a row of low maples: see GARDEN_TREES
@@ -388,6 +389,7 @@ export const GARDEN_TREES = [
   [-42, 94.2, 12.7, 8.4, 0.75, 0.75, 2], [-35.8, 95.9, 6, 3.3, 0.45, 0.95], // golden larch and young tree below house 61 (DJI_0118, PCRS)
   [-133.4, -77.6, 9.4, 7.4, 0.95, 0.5, 5], [-124.3, -78.6, 5, 3.6, 0.55, 0.95], [-127.9, -78.4, 4.4, 3.4, 0.68, 1], // fruit trees before the white shed of barn 13, see RECOGNIZED
   [-107.95, -17.75, 2.6, 1.5, 0.05, 0.35, 0], // clipped fir at the corner of 170 (MMMds5, KVqp8K)
+  [15.7, 156.7, 6.2, 4.6, 0.52, 0.95, 1], [16.1, 156.3, 6.9, 5, 0.56, 0.95, 1], [16.4, 156.8, 5.7, 4.4, 0.5, 0.95, 1], // maple above the stop of Rue Prairie
   [-28.4, -27.4, 8, 5.4, 0.7, 0.95], [-29.5, -29.8, 7.4, 5, 0.66, 0.9], [-31, -33, 6.6, 4.6, 0.7, 0.9], // orchard below 154, see RECOGNIZED
   [-30.4, -4.3, 9.4, 8.2, 0.6, 0.9, 9], // golden cherry on the wall before the town hall (LqfyHs, 2iQTcb, V0HAc4)
   // Thicket of young ashes below the car park, small apple tree in the garden behind it (jtmMMu, XFRXG_, PCRS).

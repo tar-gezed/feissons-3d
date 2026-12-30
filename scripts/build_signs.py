@@ -805,6 +805,7 @@ street("rueCondamines", "Rue des", "Condamines")
 street("monteeCossaire", "Montée du", "Cossaire")
 street("monteeSalette", "Montée de", "la Salette")
 street("ruePrairie", "Rue", "Prairie de la Ville")
+street("cheminPlans", "Chemin des", "Plans")
 street("rueVillard", "Rue du", "Villard")
 street("ruelleChapelle", "Ruelle de la", "Chapelle")
 street("monteiller", "Chemin du", "Monteiller")
@@ -928,7 +929,7 @@ def _(pen):
 
 @board("chevronRight", 0.24, 0.24, 420)
 def _(pen):
-    pen.fill("#b5242a")
+    pen.fill("#96141b")
     pen.shape([(0.2, 0.12), (0.055, 0.054), (0.098, 0.12), (0.055, 0.186)], "#f0ede6")
 
 
