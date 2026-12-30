@@ -3,6 +3,8 @@ uniform vec2 uWearGrid,uWearSize;
 vec4 groundGrains(vec2 xz,float wide,float patches){
   return texture2D(uGroundDetail,xz*.42+vec2(wide,patches)*.27)-.5;
 }
+// Repairs (g) and verges (b) of the first survey of the roads. Its cracks (r), drawn at random with texels of 17 cm, made fat
+// stair-stepped lines across the yards and are not read any more: those of ground layer 7 are as fine as real ones.
 vec3 roadWearAt(vec2 xz,vec2 dx,vec2 dy){
   vec2 position=(xz+vec2(230.,158.))/16.;
   vec2 cell=floor(position);
@@ -12,7 +14,7 @@ vec3 roadWearAt(vec2 xz,vec2 dx,vec2 dy){
   if(tile.b<=.5)return vec3(0.);
   vec2 pixel=round(tile.rg*255.)*112.+8.+fract(position)*96.;
   vec2 axis=vec2(6.,-6.)/uWearSize;
-  return textureGrad(uWearAtlas,vec2(pixel.x/uWearSize.x,1.-pixel.y/uWearSize.y),dx*axis,dy*axis).rgb*fade
+  return textureGrad(uWearAtlas,vec2(pixel.x/uWearSize.x,1.-pixel.y/uWearSize.y),dx*axis,dy*axis).rgb*vec3(0.,fade,fade)
 #ifdef GROUND_LAYERS
     // The verges of this atlas follow the older, wider road traces: the fitted mask replaces them.
     *vec3(1.,1.,0.)
@@ -98,14 +100,14 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
     c*=1.-.62*net*old;
     c=mix(c,rooted*(.7+.6*stones),joint*old*.9);
   }
-  c*=1.-.32*smoothstep(.075,.56,roadWear.r)-.24*roadWear.g;
+  c*=1.-.24*roadWear.g;
   return mix(c,verge,roadWear.b*.50);
 }
 #else
 vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margin,vec3 verge,vec2 xz,vec2 dx,vec2 dy,float fresh){
   vec3 asphalt=mix(vec3(.196,.196,.193),vec3(.276,.273,.262),patches)*(.92+.16*wear)*mix(1.05,.54,fresh);
   asphalt=mix(asphalt,vec3(.240,.222,.192),margin*(.20+.22*wear));
-  asphalt*=1.-.32*smoothstep(.075,.56,roadWear.r)-.24*roadWear.g;
+  asphalt*=1.-.24*roadWear.g;
   return mix(asphalt,verge,roadWear.b*.50)*(1.+grains.r*.75);
 }
 #endif

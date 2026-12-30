@@ -201,8 +201,16 @@ float remotePaved=smoothstep(.51,.79,mask.b);
 vec4 weights=vec4(roadData.r,roadData.b,roadData.g,max(0.,roadData.a-dot(roadData.rgb,vec3(1.))))*coreRoadCover;
 weights.xy+=remoteRoad*vec2(remotePaved,1.-remotePaved);
 weights/=max(1.,dot(weights,vec4(1.)));
-// The age of the asphalt is written as up to one fifth of concrete mixed into it, a mix that no border keeps wider than a joint.
+// The age of the asphalt is written as up to one fifth of concrete mixed into it. A border between asphalt and concrete goes
+// through that mix too, and drew a black snake there: on such a slope the age is read half a metre away, on the side of the asphalt.
 float fresh=roadData.a>.02?weights.w/max(weights.x+weights.w,1e-4):0.;
+if(fresh>.012 && fresh<.40 && villageRoadCover>.5){
+  vec2 rise=vec2(slabAt(xz+vec2(.12,0.),dx,dy)-slabAt(xz-vec2(.12,0.),dx,dy),slabAt(xz+vec2(0.,.12),dx,dy)-slabAt(xz-vec2(0.,.12),dx,dy));
+  float steep=length(rise);
+  if(steep>.2){
+    fresh=min(fresh,slabAt(xz-rise/steep*.45,dx,dy));
+  }
+}
 float mixed=(1.-smoothstep(.27,.40,fresh))*step(2.*weights.w,weights.x);
 fresh=clamp((fresh-.012)/.17,0.,1.)*mixed;
 weights.xw+=vec2(1.,-1.)*weights.w*mixed;

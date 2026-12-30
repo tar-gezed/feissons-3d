@@ -14,3 +14,8 @@ vec4 groundMask(sampler2D tex,vec2 x,vec4 b,vec2 dx,vec2 dy){
   vec2 scale=vec2(1.,-1.)/(b.zw-b.xy);
   return textureGrad(tex,(x-b.xy)*scale+vec2(0.,1.),dx*scale,dy*scale);
 }
+// Share of concrete of the village mask: what its four channels leave.
+float slabAt(vec2 xz,vec2 dx,vec2 dy){
+  vec4 road=groundMask(uRoadVillage,xz,uRoadVillageBox,dx,dy);
+  return max(0.,road.a-dot(road.rgb,vec3(1.)));
+}
