@@ -18,11 +18,8 @@ export const SHRUBS = [
   // House 34: spindle tree and hazel beside the terrace, dark evergreen behind it (XBkEpvUT, fstc6S1Q).
   [47.6, 64.0, 1.05, 2.7, FRESH], [48.5, 63.4, 0.75, 2.1, AUTUMN], [46.9, 65.0, 0.6, 1.5, RED], [50.9, 61.3, 0.95, 3.3, FRESH], [51.6, 61.9, 0.75, 2.4, FRESH], [56.4, 52.8, 0.95, 2.3, EVERGREEN], [57.5, 51.9, 0.85, 1.9, EVERGREEN],
   [43.9, -7.1, 0.75, 1.5, BOXY], [42.6, -7.5, 0.6, 1.1, GOLD], [45.3, -6.8, 0.45, 0.8, FRESH], [43.1, -10.4, 0.5, 0.9, BOXY], // beside the iron shelter (KS8TqF)
-  // Thicket at the top of the bank of the lower hairpin (NEwsx0).
-  [-200.5, 90, 1.5, 2.7, THICKET], [-198.6, 88.7, 1.5, 2.8, THICKET], [-201.4, 91.6, 0.8, 1.5, THICKET], [-198.8, 92.2, 1.9, 3.6, THICKET], [-196.9, 90.9, 1.7, 2.8, THICKET], [-199.7, 93.8, 1.0, 1.4, AUTUMN],
-  [-196.8, 94.4, 1.5, 2.7, GOLD], [-194.9, 93.1, 1.4, 3.5, THICKET], [-197.7, 96.0, 1.1, 1.8, THICKET], [-195, 96.6, 1.8, 2.9, THICKET], [-193.1, 95.3, 1.5, 3.2, AUTUMN], [-195.9, 98.2, 1.1, 1.9, THICKET],
-  [-193, 98.8, 1.8, 2.7, THICKET], [-191.1, 97.5, 1.6, 3.3, THICKET], [-193.9, 100.4, 1.0, 1.3, THICKET], [-191, 101, 1.6, 2.7, THICKET], [-189.1, 99.7, 1.8, 3.5, THICKET], [-191.9, 102.6, 1.0, 1.4, GOLD],
-  [-188.8, 103, 1.9, 3.3, AUTUMN], [-186.9, 101.7, 1.7, 3.4, THICKET], [-189.7, 104.6, 1.0, 1.5, THICKET], [-186.8, 105.2, 1.7, 3.2, THICKET], [-184.9, 103.9, 1.4, 2.9, GOLD], [-187.7, 106.8, 1.1, 1.2, THICKET],
+  // Thicket at the top of the bank of the lower hairpin (NEwsx0); below it the old fruit trees of GARDEN_TREES.
+  [-200.5, 90, 1.5, 2.7, THICKET], [-198.6, 88.7, 1.5, 2.8, THICKET], [-201.4, 91.6, 0.8, 1.5, THICKET], [-198.8, 92.2, 1.9, 3.6, THICKET], [-196.9, 90.9, 1.7, 2.8, THICKET],
   // Wild hedge along the wire of the kitchen garden between the fire station and the parish room (hBUe91, p-w0as, qesK60).
   [64.3, -6.6, 0.7, 0.95, BOXY], [65, -5.3, 0.75, 1.1, BOXY], [65.9, -4.1, 0.7, 0.9, FRESH], [67.2, -3.2, 0.75, 1.05, BOXY], [68.6, -2.75, 0.65, 0.85, FRESH], [70, -2.45, 0.75, 1.0, FRESH], [71.5, -2.35, 0.7, 0.9, FRESH], [73, -2.5, 0.8, 1.15, BOXY], [74.5, -2.9, 0.75, 1.0, FRESH], [75.8, -3.7, 0.8, 1.25, FRESH], [76.6, -4.9, 0.7, 1.1, BOXY], [77.1, -6.3, 0.75, 1.3, FRESH], [64.1, -8.2, 0.6, 0.8, FRESH],
   // Garden left to itself south of garage 92, green to the last days of October (_jaqCO, umPUok).
@@ -181,7 +178,7 @@ export const shrubTone = (shade) =>
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
   // Electricity and telephone poles that the LiDAR took for slim trees: seen as such on the panoramas and the PCRS.
-  [-6.6, 31.4, -1, 0, 0], [110.6, 133.4, -1, 0, 0], [73.4, 98.6, -1, 0, 0], [141.8, 246.8, -1, 0, 0], [-191.8, -122.8, -1, 0, 0], [-263.4, -142.6, -1, 0, 0], [-314.6, -0.6, -1, 0, 0],
+  [-6.6, 31.4, -1, 0, 0], [110.6, 133.4, -1, 0, 0], [73.4, 98.6, -1, 0, 0], [141.8, 246.8, -1, 0, 0], [-191.8, -122.8, -1, 0, 0], [-263.4, -142.6, -1, 0, 0], [-314.6, -0.6, -1, 0, 0], [-414.6, 183.4, -1, 0, 0],
   [46.6, -52.6, 3, 0.7, 0.6, 3.6], // young tree already bare above the boulders of the drive (xyOp_p)
   [-79.5, -103.1, 10, 0.6, 1.0], // ash at the end of the sheds below the car park, no fir (V9nlIK)
   [-92.8, -89.2, -1, 0, 0], [-94.8, -90.2, -1, 0, 0], [-97.2, -98.8, -1, 0, 0], [-89.4, -93.4, -1, 0, 0], // roof of the grey shed taken for bushes, tree 2 m off: see GARDEN_TREES
@@ -297,7 +294,10 @@ const RECOGNIZED = [
   [142.2, 215.3, 3, 0.55, 0.6], [155.4, 216.6, 3, 0.9, 0.2], // garden of 88
   [50.8, 61.3, -1, 0, 0], [46.2, 65.2, -1, 0, 0], [36.3, 48.6, -1, 0, 0], [34.5, 52.6, -1, 0, 0], // shrubs of 34: see GARDEN_TREES
   [31.4, 56.6, -1, 0, 0], // over the drive of 124, a row of low maples: see GARDEN_TREES
-  [-78.6, -117.4, -1, 0, 0], [-105.4, -111.4, -1, 0, 0], [-107.4, -151.4, 3, 0.6, 0.6], [-123, -149, 1, 0.72, 0.9], // around 51
+  [-78.6, -117.4, -1, 0, 0], [-105.4, -111.4, -1, 0, 0], [-107.4, -151.4, -1, 0, 0], [-123.4, -148.6, -1, 0, 0], [-106.5, -142.5, -1, 0, 0], // around 51; two clumps of ash with several stems: see GARDEN_TREES
+  // Road of the Villard: bare clumps where the survey made one round crown, dark on the drone photograph (mx39Ie, MeJbSR, rLwbxr, hYf_ws).
+  [-180.6, 155.4, -1, 0, 0], [-185.4, 145.4, -1, 0, 0], [-177.4, 112.6, -1, 0, 0], [-198.6, 98.6, -1, 0, 0], [-205.8, 123.3, 5, 0.9, 0.8], [-218.6, 119.4, 3, 0.7, 0.8], [-212, 125.3, 3, 0.75, 0.75],
+  [-202.6, 169.4, 10, 0.42, 1.0], [-212.6, 173.4, 10, 0.38, 0.9], [-211.4, 179.4, 10, 0.5, 1.0], [-195.4, 170.6, 3, 0.6, 0.9], [-185.4, 180.6, 10, 0.56, 1.0], [-204.6, 192.6, 10, 0.46, 0.95],
   [-167, -75, 5, 0.2, 0.3], // cherry tree beside 70
   [91, 221, 5, 0.2, 0.3], [65.3, 213.3, -1, 0, 0], [61.8, 217.2, -1, 0, 0], [81.2, 214.2, 3, 0.85, 0.45], [91, 237, 3, 0.7, 0.6], [75, 211, 1, 0.8, 0.8], [71.2, 209, 1, 0.5, 0.6], // gardens of 84
   [37, 219, 3, 0.6, 0.4], [31, 211, 3, 0.4, 0.4], [53, 195, 3, 0.4, 0.6], [21, 189, 3, 0.45, 0.6], [19, 197, 1, 0.45, 0.6],
@@ -333,13 +333,23 @@ const RECOGNIZED = [
   [47.4, 364.6, 10, 0.74, 0.9, 6.4], [87.4, 347.4, 10, 0.44, 0.62, 11], [82.6, 335.4, 10, 0.54, 0.7, 11], [67.6, 337.7, 10, 0.68, 0.9, 6.6], [63.7, 337.2, 3, 0.6, 0.6, 6.4], [66.6, 303.4, 10, 0.72, 0.95],
   [74.6, 304.6, 10, 0.76, 0.95], [19.4, 315.4, 3, 0.4, 0.8, 4.4], [83.4, 372.6, 3, 0.8, 0.9, 5.6], [80.6, 365.4, 10, 0.82, 0.95, 6.4], [92.6, 377.4, 10, 0.8, 0.9, 4.6], [112.3, 326.3, 10, 0.6, 0.8],
 ];
+// Thickets that the survey cut into bushes, drawn again in GARDEN_TREES: x and z from, x and z to.
+const THICKETS = [[-200, 93, -183.5, 108.2]]; // thorns and old fruit trees over the bend of the road (MeJbSR, kDzd7j)
 export function recognizedTree(x, z) {
+  if (THICKETS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) return { type: -1 };
   const found = RECOGNIZED.find((t) => Math.hypot(t[0] - x, t[1] - z) < 1.2);
   return found && { type: found[2], hue: found[3], bright: found[4], crown: found[5] };
 }
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  // Two ashes with several stems over the fork of the tracks above the convent, the first nearly bare (vVhsOc, S1Rk1U, PCRS).
+  [-107.6, -153.4, 13.5, 9.5, 0.62, 0.70, 3], [-107.0, -153.1, 12.0, 8.5, 0.66, 0.75, 3], [-108.1, -152.9, 12.6, 8.5, 0.50, 0.95, 3], [-107.4, -154.1, 11.6, 8.0, 0.58, 0.70, 3], [-108.3, -153.7, 10.8, 8.0, 0.56, 0.75, 3], [-106.5, -153.8, 10.6, 8.4, 0.46, 1.05, 10],
+  [-121.6, -150.2, 12.0, 10.0, 0.66, 1.15, 10], [-121.0, -149.8, 11.0, 8.6, 0.70, 1.10, 3], [-122.1, -149.7, 10.6, 8.4, 0.64, 0.95, 3],
+  // Road of the Villard: bare clumps below it, thicket over its bend (see RECOGNIZED).
+  [-181.0, 155.0, 9.4, 6.6, 0.66, 0.80, 3], [-180.4, 154.4, 9.2, 6.0, 0.70, 0.80, 3], [-179.8, 153.5, 8.6, 6.4, 0.44, 1.05, 10], [-181.8, 155.7, 8.0, 5.8, 0.80, 0.80, 3], [-182.8, 156.9, 5.2, 5.0, 0.85, 0.70, 5],
+  [-185.6, 145.4, 9.8, 6.4, 0.44, 1.05, 3], [-185.0, 146.2, 9.0, 6.0, 0.50, 1.00, 3], [-186.2, 144.4, 9.4, 6.2, 0.40, 1.05, 10], [-184.4, 147.6, 8.0, 5.4, 0.55, 0.90, 3],
+  [-189.0, 105.0, 8.2, 6.6, 0.92, 0.70, 5], [-191.2, 102.2, 7.4, 6.0, 0.90, 0.62, 5], [-193.6, 99.0, 6.6, 5.4, 0.95, 0.60, 5], [-196.0, 96.4, 5.8, 4.8, 0.90, 0.62, 5], [-189.6, 98.8, 7.6, 5.8, 0.80, 0.62, 6], [-185.6, 102.4, 7.4, 6.0, 0.88, 0.62, 5], [-192.8, 95.8, 5.6, 4.6, 0.80, 0.70, 3], [-189.6, 87.9, 8.4, 6.8, 0.60, 0.75, 6],
   [-88.7, -95, 5.3, 4.8, 0.52, 0.95, 10], // lawn below the sheds of the car park (PCRS)
   [50.0, -12.5, 5.6, 4.6, 0.5, 0.8, 11], [54.1, -12.9, 4.8, 3.6, 0.46, 0.75, 10], [56.2, -12.2, 4.4, 3.2, 0.52, 0.8, 10], // garden beside the rescue centre (KS8TqF, PCRS)
   [39.6, -41, 11, 6, 0.88, 1, 10], [41.7, -39.2, 10.4, 5.4, 0.84, 1.05, 10], [43.4, -37, 9.6, 5, 0.9, 1, 10], // coppery clump below house 129 (1pC0OY)

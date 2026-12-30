@@ -49,6 +49,16 @@ const photographedTree = (x, z) => {
   }
   return photographed.get(placeKey(x, z));
 };
+/**
+ * That photograph is of the fourth of October, the panoramas of the end of the month: by then the ashes have turned, and
+ * one field tree in three stands nearly bare.
+ */
+const threeWeeksLater = (tree, x, z) => {
+  if (!tree || (tree.type !== 1 && tree.type !== FIELD_TREE)) return tree;
+  const own = noise(x * 0.731 + z * 1.373);
+  if (own < 0.3) return { type: 3, hue: 0.55 + own, bright: tree.bright };
+  return { ...tree, hue: clamp(0.27 + tree.hue * 0.62 + (own - 0.65) * 0.3), bright: Math.min(1.1, tree.bright * 1.12) };
+};
 /** Hedges and thickets at the end of October: mostly green, some yellow, a few red ones. Neighbours share a tone. */
 const wildTone = (x, z) => {
   const stand = noise(Math.floor(x / 7) * 0.37 + Math.floor(z / 7) * 1.91), own = noise(x * 1.7 + z * 0.9);
@@ -137,7 +147,7 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
       // The cupule stone lies in a beech wood.
       const wooded = (x, z, type) => (Math.hypot(x - rockX, z - rockZ) < (type ? 45 : 26) ? 8 : type);
       const place = (x, z, h, rawType, major, minor) => {
-        const known = recognizedTree(x, z) ?? photographedTree(x, z);
+        const known = recognizedTree(x, z) ?? threeWeeksLater(photographedTree(x, z), x, z);
         if (known?.type < 0) return;
         const wide = known?.crown ? 0 : measuredCrown(x, z);
         if (wide) major = minor = wide;
