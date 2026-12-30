@@ -25,6 +25,7 @@ import { addBelvedere } from "./belvedere.js";
 import { addMissionCross } from "./missionCross.js";
 import { addWayside } from "./wayside.js";
 import { basin, cupuleSign } from "./heritage.js";
+import { trailNotices } from "./trailNotices.js";
 import { addCoveredBasins } from "./coveredBasins.js";
 import { addGardenFences } from "./fences.js";
 import { addLodgingFronts } from "./lodging.js";
@@ -267,26 +268,12 @@ export function addRoadsideWalls(ctx = null) {
 }
 
 export function addVillardBendFixtures(ctx = null) {
-  const { ground, batches } = getBuildingContext(ctx);
+  const { ground } = getBuildingContext(ctx);
   // Self-contained oriented edge helper (normal=[nx,nz] facing road & junction camera)
   const mkEdge=(cx,cz,len,nx,nz)=>{const l=Math.hypot(nx,nz)||1,ux=nx/l,uz=nz/l;return segment([cx+uz*len*.5,cz-ux*len*.5],[cx-uz*len*.5,cz+ux*len*.5],1);};
 
   // All of it stands in the bank between the gravel lane and the road, never on them (R4YwA, J7e8L, PCRS).
-  // Notice board under its little roof, with the red trail arrow and the wood slat on the top of its post.
-  const board=[9.15,152.55],yb=ground(...board)+.02,eb=mkEdge(...board,1.04,-.36,.93),mid=.52;
-  fixtureBox(eb,"timber",mid,yb+.85,-.05,.09,2.3,.09,color(0x8a7862).multiplyScalar(1.3));
-  fixtureBox(eb,"timber",mid,yb+1.0,0,1.04,.56,.06,0x7a4630);
-  signBoard("villardNotices",eb,mid,yb+1.0,.034,{scale:.74});
-  // Gable of boards, closed up to the roof, and two sheets of wood that fall outwards.
-  const gable=yb+1.28,apex=yb+1.52;
-  for(const [d,flip] of [[.03,false],[-.03,true]]){
-    const corners=[eb.at(0,gable,d),eb.at(1.04,gable,d),eb.at(mid,apex,d)],w=color(0x7a4630).multiplyScalar(1.7);
-    batches.timber.tri(...(flip?corners.reverse():corners),w,[[.3,0],[.3,1],[.5,.5]]);
-  }
-  for(const s of [-1,1])beam("timber",eb.at(mid,apex+.035,.02),eb.at(mid+s*.66,gable-.035,.02),.032,color(0x9a8166).multiplyScalar(1.25),false,.26);
-  signBoard("chevronRight",eb,mid,yb+1.72,.004,{thick:.008,rear:0x8f9596,scale:.92});
-  fixtureBox(eb,"timber",mid,yb+1.93,.01,.5,.12,.025,color(0x8c7a60).multiplyScalar(1.3));
-  signBoard("leVillard",eb,mid,yb+1.93,.026);
+  trailNotices(mkEdge(9.15,152.55,1.04,-.36,.93),.52);
 
   // Brown street sign of the lane behind it, on a white post.
   const plans=[7.95,151.0],yl=ground(...plans),el=mkEdge(...plans,.5,-.36,.93);

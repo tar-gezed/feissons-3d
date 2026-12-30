@@ -68,8 +68,8 @@ export function addSchoolStreet() {
   lawnWall();
   hydrant();
   bays();
-  // Defibrillator: arrow to the porch of the school, read from both ends of the street.
-  const px = -33.3, pz = -0.95, foot = ground(px, pz), post = segment([px + 0.03, pz + 0.22], [px - 0.03, pz - 0.22], 1);
+  // Defibrillator: arrow to the porch of the school, on the lawn behind the wall (UvUQ2P), read from both ends of the street.
+  const px = -33.3, pz = -1.75, foot = ground(px, pz), post = segment([px + 0.03, pz + 0.22], [px - 0.03, pz - 0.22], 1);
   beam("zinc", [px, foot - 0.2, pz], [px, foot + 0.78, pz], 0.035, 0x9fa4a4);
   for (const [side, name] of [[1, "defibLeft"], [-1, "defibRight"]]) {
     const e = side > 0 ? post : segment([px - 0.03, pz - 0.22], [px + 0.03, pz + 0.22], 1);

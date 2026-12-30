@@ -76,9 +76,11 @@ const PEBBLE = new T.IcosahedronGeometry(1, 0);
 function hangings() {
   for (let i = 4; i < GARDEN_WALL.length; i++) {
     const a = GARDEN_WALL[i - 1], b = GARDEN_WALL[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), out = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], e = segment([a[0] + out[0] * 0.21, a[1] + out[1] * 0.21], [b[0] + out[0] * 0.21, b[1] + out[1] * 0.21], out[1] * 1 > 0 ? -1 : 1);
-    const stems = [[], []], n = Math.round(l / 0.24);
+    const stems = [[], []], n = Math.round(l / 0.24), [px, , pz] = plate().at(PLATE, 0, 0);
     for (let k = 0; k < n; k++) {
       const u = ((k + 0.5) / n) * l, r = noise(k * 3.1 + i * 7.7), [x, , z] = e.at(u, 0, 0.1), top = gardenWallTop(x) + 0.05, low = Math.max(ground(x, z) + 0.12, top - 0.35 - 0.8 * r);
+      // The name of the lane and the arrows of the corner stay clear.
+      if (Math.hypot(x - px, z - pz) < 0.5 || Math.hypot(x - 118, z - 1.02) < 0.3) continue;
       stems[noise(k * 1.7 + i) < 0.45 ? 0 : 1].push([[u, top], [u + 0.1 * (r - 0.5), (top + low) / 2], [u + 0.2 * (r - 0.5), low]]);
     }
     climber(e, stems[0], { tones: [0x5c6a50, 0x4c5c3e, 0x6c7658], size: 0.05, perMetre: 170, spread: 0.32, deep: 0.13, seed: i * 1000 });
@@ -95,7 +97,12 @@ function hangings() {
     for (let i = 0; i < 3; i++) object(PEBBLE, "paint", bx + Math.cos(a) * r + 0.05 * (noise(k + i * 3.1) - 0.5), foot + y * 2.6 + 0.05 * (noise(k * 2 + i * 1.7) - 0.5), bz + Math.sin(a) * r + 0.05 * (noise(k * 3 + i * 2.3) - 0.5), 0.012, 0.012, 0.012, 0, i % 2 ? 0xa8281c : 0xc04a20);
   }
 }
-const BUSH = [126.95, 2.3];
+const BUSH = [126.95, 2.3], PLATE = 0.45;
+/** Edge of the wall that carries the name of the lane, seen from it. */
+function plate() {
+  const e = segment([119.75, 1.68], [122.69, 2.4], -1);
+  return e.normal[1] > 0 ? e : segment([119.75, 1.68], [122.69, 2.4], 1);
+}
 
 export function addFourBasinsGarage() {
   front();
@@ -106,6 +113,6 @@ export function addFourBasinsGarage() {
   addGardenWall();
   renderedWall(CHEEK, { width: 0.34, topAt: (x) => mix(64.62, 65.02, (x - CHEEK[0][0]) / (CHEEK[1][0] - CHEEK[0][0])), shade: 0xbab4a4, material: "aged" });
   hangings();
-  const sign = segment([119.75, 1.68], [122.69, 2.4], -1), e = sign.normal[1] > 0 ? sign : segment([119.75, 1.68], [122.69, 2.4], 1), u = 0.45, [x, , z] = e.at(u, 0, 0.4);
-  signBoard("routeQuatreBassins", e, u, ground(x, z) + 0.82, 0.25, { thick: 0.02 });
+  const e = plate(), [x, , z] = e.at(PLATE, 0, 0.4);
+  signBoard("routeQuatreBassins", e, PLATE, ground(x, z) + 0.82, 0.25, { thick: 0.02 });
 }

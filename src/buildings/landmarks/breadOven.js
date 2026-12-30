@@ -34,7 +34,9 @@ function boards(a, b, outside, low, seed, inner = true, holes = []) {
 function frame() {
   const [west, middle, back] = [[0.75, 0.71], [3.46, 1.64], [0.69, -1.74]], tie = -15.74;
   for (const [[u, v], shade] of [[west, 0xc0a98a], [middle, 0x94694c], [back, OLD]]) {
-    beam("timber", at(u, v, FLOOR - 0.02), at(u, v, roofAt(v) - 0.24), 0.2, shade);
+    // Square with the shelter: the signs lie flat on its faces.
+    const foot = FLOOR - 0.02, head = roofAt(v) - 0.24;
+    box("timber", ...at(u, v, (foot + head) / 2), 0.2, head - foot, 0.2, YAW, shade);
     box("plaster", ...at(u, v, FLOOR + 0.03), 0.34, 0.16, 0.32, YAW, 0x8f8b80);
   }
   // West truss: tie, king post, rafters, and the two long braces that frame the way in.

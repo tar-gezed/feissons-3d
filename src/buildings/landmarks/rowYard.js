@@ -111,7 +111,7 @@ function yard() {
     const e = segment(YARD_WALL[i - 1], YARD_WALL[i], -1), n = Math.round(e.len / 1.8), y = (u) => { const [x, , z] = e.at(u, 0, 0); return top(x, z); };
     for (let k = i > 1 ? 1 : 0; k <= n; k++) { const u = (e.len * k) / n; beam("timber", e.at(u, y(u) - 0.1, 0), e.at(u, y(u) + 1.12, 0), 0.1, 0x8a8176); }
     for (const [h, tone] of [[0.24, 0x9a9084], [0.62, 0xa39889], [1.02, 0x948a7e]]) beam("timber", e.at(0, y(0) + h, 0.065), e.at(e.len, y(e.len) + h, 0.065), 0.045, tone, false, 0.15);
-    if (i === 2) signBoard("number44", e, 0.35, y(0.35) + 1.02, 0.092, { thick: 0.012 });
+    if (i === 2) signBoard("number44", e, 0.35, y(0.35) + 0.82, 0.092, { thick: 0.012 });
   }
   // Gate of brown steel bars between two capped posts.
   const [a, b] = [[-83.2, -7.05], [-81.75, -1.85]], e = segment(a, b, -1), floor = (u) => { const [x, , z] = e.at(u, 0, 0); return ground(x, z); }, brown = 0x43362f;

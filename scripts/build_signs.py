@@ -1101,22 +1101,70 @@ def _(pen):
     written(pen, 0.38, 0.69, "POUR LES PETITS !", 0.08, "#33363a", 0.0078, wide=0.64, slant=0.22, seed=17)
 
 
-@board("villardNotices", 1.3, 0.7, 480)
-def _(pen):
-    pen.fill("#4b3220")
-    def sheet(x, y, w, h, tint, title, ink="#26282c", band=None):
-        pen.box(x, y, w, h, tint)
-        if band:
-            pen.box(x, y, w, h * 0.2, band)
-        pen.text(x + w / 2, y + h * 0.1, title, "arialbold", 0.032, "#ffffff" if band else ink, fit=w * 0.86)
-        for k in range(int(h * 0.62 / 0.026)):
-            pen.box(x + w * 0.09, y + h * 0.28 + k * 0.026, w * (0.82 if k % 4 != 3 else 0.5), 0.008, "#8b8f94")
-    sheet(0.06, 0.06, 0.27, 0.36, "#f1eee6", "MAIRIE")
-    sheet(0.16, 0.34, 0.26, 0.31, "#dfe7f2", "FÊTE DU VILLAGE", band="#2f5fae")
-    sheet(0.46, 0.06, 0.33, 0.46, "#f3f1ea", "AVIS À LA POPULATION")
-    sheet(0.86, 0.08, 0.33, 0.48, "#f4efdb", "LE VILLARD", band="#4f7a3c")
-    for x, y in ((0.195, 0.07), (0.29, 0.35), (0.625, 0.07), (1.025, 0.09)):
-        pen.disc(x, y, 0.007, "#b83232")
+def leaflet(name, high, tint, lay):
+    """Sheet of the notice board of Le Villard, yellowed and wavy after a summer outside (J7e8LR, R4YwA-)."""
+    @board(name, 0.21, high, 900)
+    def _(pen):
+        rng = np.random.default_rng(sum(map(ord, name)))
+        pen.fill(tint)
+        lay(pen, rng)
+        for s in (0.02, 0.19):
+            pen.disc(s, 0.012, 0.0045, "#b9bcbd")
+
+
+def print_lines(pen, rng, x0, x1, y0, y1, shade="#9a9c9e", gap=0.0088, thick=0.0021):
+    for y in np.arange(y0, y1, gap):
+        if rng.random() < 0.9:
+            pen.line([(x0, y), (x0 + (x1 - x0) * (1 if rng.random() < 0.7 else rng.uniform(0.35, 0.8)), y)], shade, thick)
+
+
+def small_view(pen, x, y, w, h, sky, hill, field):
+    pen.box(x, y, w, h, sky)
+    pen.shape([(x, y + h * 0.62), (x + w * 0.3, y + h * 0.28), (x + w * 0.55, y + h * 0.5), (x + w * 0.8, y + h * 0.2), (x + w, y + h * 0.45), (x + w, y + h), (x, y + h)], hill)
+    pen.box(x, y + h * 0.72, w, h * 0.28, field)
+
+
+def _letter(pen, rng):
+    small_view(pen, 0.014, 0.022, 0.05, 0.05, "#a9b4bd", "#5e6660", "#7b7f63")
+    pen.text(0.072, 0.034, "COMMUNE DE", "arialbold", 0.0125, "#55585c", align="left")
+    pen.text(0.072, 0.05, "FEISSONS-SUR-SALINS", "arialbold", 0.0125, "#55585c", align="left", fit=0.125)
+    pen.text(0.105, 0.108, "AVIS À LA POPULATION", "arialbold", 0.0145, "#3c3f44", fit=0.17)
+    print_lines(pen, rng, 0.022, 0.188, 0.135, 0.255)
+    print_lines(pen, rng, 0.12, 0.188, 0.275, 0.295)
+
+
+def _photos(pen, rng):
+    pen.box(0.0, 0.0, 0.21, 0.03, "#c9d3da")
+    pen.text(0.105, 0.0155, "LES RENDEZ-VOUS DE L'AUTOMNE", "arialbold", 0.012, "#31485e", fit=0.18)
+    small_view(pen, 0.075, 0.042, 0.06, 0.048, "#c3b27c", "#4d4a3c", "#3b4136")
+    print_lines(pen, rng, 0.022, 0.188, 0.104, 0.158)
+    small_view(pen, 0.012, 0.172, 0.055, 0.058, "#8d5a4c", "#4a3a34", "#6e5140")
+    small_view(pen, 0.143, 0.165, 0.055, 0.07, "#6f7f91", "#2c3138", "#40464b")
+    small_view(pen, 0.075, 0.215, 0.06, 0.05, "#9aa9ae", "#59616a", "#5e6a52")
+    pen.box(0.137, 0.25, 0.073, 0.07, "#4f83b8")
+    print_lines(pen, rng, 0.145, 0.2, 0.262, 0.312, "#dfe8ef")
+
+
+def _list(pen, rng):
+    pen.text(0.105, 0.05, "LE VILLARD", "arialbold", 0.017, "#4b4e55", fit=0.12)
+    pen.text(0.105, 0.073, "Horaires du four et du lavoir", "arialbold", 0.0115, "#5a5d63", fit=0.16)
+    print_lines(pen, rng, 0.03, 0.18, 0.1, 0.225, "#a3a5aa", 0.0105)
+    for k in range(9):
+        pen.disc(0.03 + 0.0185 * k, 0.268 + 0.004 * (k % 2), 0.0075, "#8c7264" if k % 3 else "#6c6a5a")
+
+
+def _blue(pen, rng):
+    pen.shape([(0, 0.2), (0.21, 0.12), (0.21, 0.32), (0, 0.32)], "#2b5fae")
+    pen.disc(0.105, 0.036, 0.017, "#dfe7f1")
+    pen.text(0.105, 0.072, "INFORMATION", "arialbold", 0.021, "#f0f3f7", fit=0.17)
+    print_lines(pen, rng, 0.03, 0.18, 0.1, 0.21, "#c6d4ea", 0.0115, 0.0024)
+    print_lines(pen, rng, 0.03, 0.18, 0.245, 0.295, "#b9caea", 0.0115, 0.0024)
+
+
+leaflet("noticeLetter", 0.32, "#dfdfd9", _letter)
+leaflet("noticePhotos", 0.32, "#d6d9d7", _photos)
+leaflet("noticeList", 0.32, "#d9dce0", _list)
+leaflet("noticeBlue", 0.32, "#3f74bd", _blue)
 
 
 @board("leVillard", 0.51, 0.12, 560)

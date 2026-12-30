@@ -64,8 +64,9 @@ function shell() {
   fixtureBox(front, "paint", 3.22, 59.98, 0.02, 0.1, 0.15, 0.035, 0xd9d9d4);
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) fixtureBox(front, "paint", 3.195 + c * 0.025, 60.0 - r * 0.028, 0.04, 0.016, 0.018, 0.006, 0x4a4c50);
   fixtureBox(front, "paint", 3.05, 60.3, 0.012, 0.1, 0.24, 0.02, 0x8e9292);
-  signBoard("noParking", front, 10.24, 60.45, 0.045, { thick: 0 });
-  fixtureBox(front, "zinc", 10.24, 60.45, 0.02, 0.36, 0.05, 0.035, 0x9ba0a1);
+  // On its bracket, clear of the frame of the door.
+  signBoard("noParking", front, 10.27, 60.45, 0.135, { rear: 0x8f9596 });
+  fixtureBox(front, "zinc", 10.3, 60.45, 0.065, 0.2, 0.05, 0.13, 0x9ba0a1);
 }
 
 /** White steel doors at the back of their recess, one step up; the extinguisher hangs on the right jamb. */
