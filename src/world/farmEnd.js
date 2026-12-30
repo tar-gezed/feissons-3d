@@ -5,6 +5,8 @@ export const PORCH_FLOOR = 75.3, VERANDA_FLOOR = 75.05, WORKSHOP_FLOOR = 77.35;
 export const PLANTER_WALL = [[255.6, 10.05, 74.68], [258, 10, 74.8], [260.2, 9.8, 74.95], [261.5, 9.35, 75]];
 
 export const farmEndEdits = [
+  // Drive before and behind the red gate, below the bank (i7LLT1).
+  { width: 2.6, feather: 0.7, points: [[243.0, 12.8, 71.0], [245.35, 10.6, 71.32]] },
   // Landing at the foot of the porch steps and its way to the road.
   { width: 1.4, feather: 0.5, points: [[253, 8.9, 74.15], [253.6, 10.4, 73.6]] },
   { width: 1.3, feather: 0.25, points: [[255.7, 9.35, 74.55], [258, 9.3, 74.65], [260, 9.1, 74.8], [261.2, 8.8, 74.85]] },

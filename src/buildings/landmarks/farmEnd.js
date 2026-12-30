@@ -11,6 +11,7 @@ import { all, houseKit, roofing } from "../houseKit.js";
 import { roofStack, roofWindow } from "../roofFittings.js";
 import { beam, box, facadePanel, fittedBalcony, fixtureBox, flowerBox, object, openGlazing, plank, polygonSurface, segment, setDoor, windowFrame, sawnBoard } from "../primitives.js";
 import { rubbleWall } from "../stonework.js";
+import { addRedGateBank } from "./redGateBank.js";
 
 const CREAM = 0xd8ccb3, ROUGH = 0xe3d9c3, RENDER = 0xc4b9a4, WASH = 0xe6e0d2, BOARDS = 0x8a5644, OLD = 0x7a5140, BROWN = 0x6a4230, DARK = 0x54402f, STONE = 0xc6bba5, METAL = 0x5c6b70;
 const METALS = { fascia: METAL, timber: OLD };
@@ -268,8 +269,9 @@ export function addFarmEnd() {
   chaletWalls();
   whiteHouse();
   furniture();
+  addRedGateBank();
   // Rubble in the bank west of the house, edge of the planter in front of the porch.
-  rubbleWall([[246.4, 10.9], [248.6, 11.2], [250.4, 11]], { height: 0.75, width: 0.45, shade: 0xb2aa9b, cap: 0xa8a193, seed: 119 });
+  rubbleWall([[245.75, 10.7], [246.5, 11.05], [247.2, 11.25]], { height: 0.7, width: 0.4, shade: 0xb2aa9b, cap: 0xa8a193, seed: 119 });
   rubbleWall([[252.1, 7.6], [251.6, 6], [250.8, 3.6]], { height: 1.3, width: 0.5, shade: 0xa59d8f, cap: 0x9c9587, seed: 120 });
   rubbleWall(PLANTER_WALL.map(([x, z]) => [x, z]), { topAt: (x) => { let k = 1; while (k < PLANTER_WALL.length - 1 && x > PLANTER_WALL[k][0]) k++; const [a, b] = [PLANTER_WALL[k - 1], PLANTER_WALL[k]]; return mix(a[2], b[2], (x - a[0]) / (b[0] - a[0])); }, width: 0.3, shade: 0xc4bcab, cap: 0xb8b0a0, seed: 121 });
 }

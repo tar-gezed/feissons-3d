@@ -125,7 +125,9 @@ export const SHRUBS = [
   // Planter before the veranda of 119: broom, lavender, sage.
   [262.3, 8.05, 0.5, 0.9, GOLD], [260.4, 8.6, 0.8, 1.5, AUTUMN], [259.4, 9.45, 0.55, 0.9, GOLD], [258.4, 9.5, 0.5, 0.75, EVERGREEN], [257.3, 9.55, 0.5, 0.7, AUTUMN], [256.3, 9.6, 0.45, 0.6, BOXY],
   // Bank before 2: hazel and spirea over the low wall.
-  [247.4, 9.5, 1.1, 2.1, AUTUMN], [248.7, 9.9, 0.7, 1.2, GOLD], [243.8, 11.4, 1.0, 1.4, BOXY], [242.4, 13, 0.8, 1.0, EVERGREEN], [250.9, 7.4, 1.1, 1.8, BOXY],
+  [247.4, 9.5, 1.1, 2.1, AUTUMN], [248.7, 9.9, 0.7, 1.2, GOLD], [246.4, 10.3, 0.8, 1.2, AUTUMN], [248.4, 10.9, 0.7, 0.9, BOXY],
+  // Currant bushes and nettles of the bank of the red gate.
+  [232.6, 19.2, 0.65, 0.85, FRESH], [235.7, 17.6, 0.5, 0.6, FRESH], [239.6, 16.4, 0.45, 0.5, FRESH], [241.3, 14.9, 0.5, 0.6, FRESH], [250.9, 7.4, 1.1, 1.8, BOXY],
   // Before 59: spruce sapling, lilac and tufts on the bank.
   [-61.2, -35.4, 0.9, 1.3, GOLD], [-59.4, -36.4, 0.8, 0.9, BOXY], [-62.6, -31.4, 1.1, 2.3, AUTUMN], [-72.6, -40.2, 0.7, 0.8, BOXY], [-73.6, -42, 0.6, 0.8, EVERGREEN], [-75.9, -40.4, 1.4, 3.4, GOLD],
   // Garden of 18: hornbeam hedge under the large panes (vhLdBV).
@@ -284,6 +286,7 @@ const RECOGNIZED = [
   [137, -5, 0, 0.3, 0.4, 8.5], // tall spruce above garage 141
   [273.4, 13.4, 3, 0.75, 0.5], // ash by the workshop of 119
   [238.8, 63.8, -1, 0, 0], [272.8, 59.2, 0, 0.35, 0.6], // not a tree but a lamp on the church bank; fir of the cemetery
+  [233, 19.7, -1, 0, 0], [230, 21.7, -1, 0, 0], [236.6, 12.6, -1, 0, 0], // bank of the red gate: see GARDEN_TREES
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
   [117.3, 181.8, -1], [117.2, 167.2, -1], [118.2, 178.2, -1], // the firewood along the farm track, taken for bushes by the survey
   [217.4, 28.6, -1], [212, 29.2, -1], [225.75, 33.75, -1], [231, 41, 12, 0.76, 1.3, 7.5], [233, 47, 12, 0.72, 1.3, 7], [239, 51, 12, 0.78, 1.35, 7], // birches of the chapel bend
@@ -441,7 +444,10 @@ export const GARDEN_TREES = [
   [72.6, -13.6, 10.4, 8.4, 0.62, 1.15, 10], [76.2, -12.2, 7.6, 5.6, 0.66, 1.1, 10], // the walnut trees west of barn 53, golden in October (hBUe91, WLxfRa, LiDAR)
   [48.6, 120.8, 7.6, 6, 0.2, 0.9, 5], // old cherry tree at the corner of 6, a few green leaves left (CTnuSr)
   // Around 2 and 119: apple tree at the corner of the house, spruce behind, golden cherry over the steps.
-  [251.3, 9.7, 5.4, 5.8, 0.72, 0.6, 6], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [245.4, 10.5, 7.6, 5.2, 0.82, 0.75], [242.6, 11.2, 5.6, 4.6, 0.7, 0.6, 3],
+  [251.3, 9.7, 5.4, 5.8, 0.72, 0.6, 6], [249.5, 8.4, 14, 5.6, 0.1, 0.4, 0], [246.9, 9.6, 5.2, 4.2, 0.82, 0.75],
+  // Row of old fruit trees on the bank of the red gate, yellow in October; ash trees of the meadow behind them (F1sfrJ, i7LLT1, 6ysgMG).
+  [230.7, 18.9, 5.6, 4.4, 0.7, 1.35, 11, 1.2], [233.8, 18.2, 6, 4.8, 0.72, 1.4, 11, 1.4], [237.5, 16.45, 6.2, 4.6, 0.75, 1.35, 10, 1.6], [237.75, 15.6, 5.8, 3.6, 0.72, 1.2, 3], [238.8, 15.5, 6, 3.8, 0.78, 1.4, 11, 1.7], [240.9, 13.95, 5.2, 3.6, 0.7, 1.2, 3], [242.05, 14.15, 5.6, 4.4, 0.76, 1.35, 11, 1.4],
+  [235.9, 9.4, 10.5, 8.5, 0.56, 1.05, 10], [232.4, 10.6, 9, 6.6, 0.6, 1, 10],
   [176.5, 32.5, 5.6, 6.2, 0.34, 0.7, 6], [181, 35, 6, 7.2, 0.34, 0.6, 6], // old apple trees in the yard of 122
   [187.7, 35.9, 7.2, 6, 0.7, 1.05, 10], [191.3, 47.2, 13.5, 8, 0.62, 0.55, 0], // old golden pear tree in front of cabin 45, spruce behind it (OA9K5Q, OAoi3F, GlJtp4)
   // Weeping willow over the fountain.
