@@ -152,6 +152,10 @@ float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
 topDown=0.;
 #endif
 grass=mix(grass*vec3(.90,1.03,.62),grass*vec3(1.05,1.02,.86)+vec3(.006,.004,.003),topDown);
+#ifndef GROUND_LAYERS
+// The simple ground keeps the warm green that the detailed one takes from its dead blades.
+grass*=vec3(1.04,1.,.74);
+#endif
 float forest=smoothstep(.12,.64,mask.r);
 // Forest floor. The IGN forest polygons also take in clearings, edges and open larch woods, where
 // the photos show grass between the trees (the canopy and its baked shadows darken the rest): a

@@ -490,7 +490,7 @@ export async function terrainMaterial({
         "float tSunVis=mix(tAlpineShade.r,1.0,tInSunShadow);",
         "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g)),1.0,tInSunShadow*0.85)*alpineGroundSky;",
         "reflectedLight.directDiffuse*=tSunVis;",
-        `reflectedLight.directSpecular*=tSunVis${groundLayers && !fast ? "*mix(1.,.22,smoothstep(.35,.75,material.roughness))" : ""};`,
+        `reflectedLight.directSpecular*=tSunVis${groundLayers && !fast ? "*mix(1.,.22,smoothstep(.35,.75,material.roughness))" : "*.3"};`,
         `reflectedLight.indirectDiffuse*=tValleyAo*tMicroAO${groundLayers && !fast ? "*vec3(1.20,1.02,.80)" : ""};`,
         "reflectedLight.indirectSpecular*=tValleyAo*tMicroAO;",
       ].join("\n"),
