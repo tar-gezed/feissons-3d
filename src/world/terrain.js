@@ -339,7 +339,7 @@ export async function terrainMaterial({
     loadAlpineTexture("assets/textures/alpine_far.webp", anisotropy, renderer),
     loadMicroReliefTexture(anisotropy, renderer),
     loadGrassBlades(),
-    layered ? loadTextureArray(renderer, Array.from({ length: 12 }, (_, i) => `assets/textures/ground_layer_${i}.webp`), {
+    layered ? loadTextureArray(renderer, Array.from({ length: 13 }, (_, i) => `assets/textures/ground_layer_${i}.webp`), {
           colorSpace: T.NoColorSpace,
           size: 1024,
           wrap: T.RepeatWrapping,

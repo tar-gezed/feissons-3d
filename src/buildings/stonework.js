@@ -37,24 +37,23 @@ function blockGeometry(index) {
 }
 
 const boulders = [];
-/** Riprap boulder: an uneven hull with many facets, its blunt edges shaded smooth. */
+/** Riprap boulder: a lump whose sides broke off along a few planes, the edges blunted by frost, the faces uneven. */
 function boulderGeometry(index) {
   if (boulders[index]) return boulders[index];
-  const random = seedRandom(9300 + index * 53);
-  const points = [];
-  // A few flat breaks cut a rounded lump.
-  const cuts = Array.from({ length: 7 }, () => [new T.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1).normalize(), 0.62 + random() * 0.26]);
-  for (let i = 0; i < 60; i++) {
-    const v = new T.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1).normalize();
-    for (const k of ["x", "y", "z"]) v[k] = Math.sign(v[k]) * Math.pow(Math.abs(v[k]), 0.8);
-    v.multiplyScalar(0.96 + random() * 0.16);
-    for (const [n, d] of cuts) {
-      const over = v.dot(n) - d;
-      if (over > 0) v.addScaledVector(n, -over);
-    }
-    points.push(v);
+  const random = seedRandom(9300 + index * 53), way = () => new T.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1).normalize();
+  const cuts = Array.from({ length: 11 }, () => [way(), 0.66 + random() * 0.24]), swells = Array.from({ length: 9 }, (_, k) => [way(), 2.2 + k * 0.9, random() * 6, 0.05 / (1 + k * 0.42)]);
+  const lump = new T.IcosahedronGeometry(1, 3), v = new T.Vector3();
+  for (let i = 0; i < lump.attributes.position.count; i++) {
+    v.fromBufferAttribute(lump.attributes.position, i).normalize();
+    // Smooth minimum of the distances to the planes: edges with a radius of a few centimetres.
+    let sum = Math.exp(-10);
+    for (const [n, d] of cuts) { const c = v.dot(n); if (c > 0.05) sum += Math.exp((-10 * d) / c); }
+    let r = -Math.log(sum) / 10;
+    for (const [n, turns, phase, high] of swells) r += high * Math.sin(v.dot(n) * turns * 2 + phase);
+    v.multiplyScalar(r * 1.05);
+    lump.attributes.position.setXYZ(i, v.x, v.y, v.z);
   }
-  const geometry = toCreasedNormals(new ConvexGeometry(points), 0.62);
+  const geometry = toCreasedNormals(lump, 0.8);
   const { position } = geometry.attributes;
   const uv = new Float32Array(position.count * 2);
   for (let i = 0; i < position.count; i++) {

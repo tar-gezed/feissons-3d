@@ -7,7 +7,7 @@
 assets/textures/relief_{far,mid}.webp   4096 x 4096 over the boxes of scripts/fetch_ortho.py (37 km and 11 km), from the heights
     of the IGN: R, G = relief gradient missing from the mesh (x, z; 0.5 = none, slope 1 = 0.5), B = sun visibility,
     shadows of the clouds included (scripts/bake_sky.py).
-assets/textures/ground_layer_{0..11}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
+assets/textures/ground_layer_{0..12}.webp   1024 x 1024 tiling layers, uploaded as one texture array:
     0 micro relief (gradient x, z, occlusion, tussocks)   1 large-scale tones (four independent noises)
     2 rock (tone, gradient u, v, occlusion)               3 forest canopy from above (tone, gradient x, z, height)
     4 sward, 2 m wide (tone, gradient x, z, share of dead straw)   5 roughcast wall (tone, gradient u, v, drips)
@@ -16,6 +16,7 @@ assets/textures/ground_layer_{0..11}.webp   1024 x 1024 tiling layers, uploaded 
     8 crushed stone (tone, gradient x, gradient z, gaps)
     9 rubble masonry, 2.4 m wide (tone, gradient u, v, height)
     10 render pressed with the float, 1.1 m wide   11 render left as thrown, 0.95 m wide (height, gradient u, v, open hollows)
+    12 broken face of a gneiss block, 1.1 m wide (tone, gradient u, v, lichen)
 
 Re-run it whenever `build_assets.py --bake-alpine` must be: relief or sun change.
 """
@@ -146,6 +147,7 @@ def layers():
     crushed_stone(n)
     masonry(n)
     renders(n)
+    gneiss(n)
     # 5: roughcast: thrown grains of two sizes, then what the rain left under the eaves (v = height).
     h = np.zeros((n, n), np.float32)
     for count, seed, w in ((16000, 41, 1.0), (4200, 42, 1.35)):
@@ -318,6 +320,42 @@ def crushed_stone(n):
     s = 0.42 / np.percentile(np.abs(gx), 98)
     pits = norm01(height - cv2.GaussianBlur(height, (0, 0), 5), 2, 85)
     save("ground_layer_8.webp", [np.clip(tone, 0, 1), 0.5 + gx * s, 0.5 + gz * s, pits], 84)
+
+
+def gneiss(n):
+    """Broken face of a boulder, 1.1 m x 1.1 m: scoops and flat chips of the break, grains of pale feldspar and dark mica in thin wavy beds."""
+    from scipy.spatial import cKDTree
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    bend = [spectral(n, 1.8, 2, 60, 121 + k) for k in range(2)]
+
+    # Upper envelope of leaning cones: flat chips that meet along sharp edges, with no step between them.
+    def chips(count, seed, lean, blunt):
+        rng = np.random.default_rng(seed)
+        p, s = rng.random((count, 2)) * n, n / math.sqrt(count)
+        at = np.stack([(x + bend[0] * s * 0.10).ravel() % n, (y + bend[1] * s * 0.10).ravel() % n], 1)
+        _, i = cKDTree(p, boxsize=n).query(at, k=18, workers=-1)
+        d = ((at[:, None] - p[i] + n / 2) % n - n / 2) / s
+        slope = rng.normal(0, lean, (count, 2))[i]
+        level = (d * slope).sum(2) - blunt * np.sqrt((d ** 2).sum(2) + 0.02) + rng.normal(0, 0.16, count)[i]
+        return level.max(1).reshape(n, n).astype(np.float32)
+
+    beds = y * 34 / n + 1.3 * bend[0] + 0.5 * np.sin(x * 2 * np.pi / n)
+    foliation = np.sin(2 * np.pi * beds) * (0.5 + 0.5 * np.tanh(1.5 * bend[1]))
+    grain = spectral(n, 0.35, 60, 420, 125)
+    flecks = spectral(n, 0.5, 50, 330, 126, (0.75, 1))
+    h = 26 * chips(26, 127, 0.40, 0.8) + 9.0 * chips(190, 128, 0.42, 0.85) + 2.6 * chips(1500, 129, 0.4, 0.85) + 0.16 * foliation + 0.30 * grain + 1.0 * spectral(n, 1.6, 8, 200, 130)
+    gx, gz = gradient(cv2.GaussianBlur(h.astype(np.float32), (0, 0), 0.9, borderType=cv2.BORDER_REFLECT))
+    s = 0.42 / np.percentile(np.abs(np.stack([gx, gz])), 99)
+    vein = np.exp(-((((beds + 0.35 * spectral(n, 1.6, 3, 40, 131)) % 17) - 8.5) / 0.32) ** 2)
+    mica = np.clip(flecks * 0.9 - 0.75, 0, 1.2)
+    spar = np.clip(grain * 0.8 - 0.85, 0, 1.2)
+    hollow = norm01(h - cv2.blur(h, (41, 41), borderType=cv2.BORDER_REFLECT), 2, 98)
+    tone = 0.50 + 0.075 * spectral(n, 1.2, 3, 200, 132) + 0.035 * foliation - 0.30 * mica + 0.24 * spar + 0.16 * vein + 0.20 * (hollow - 0.5)
+    # Colonies of lichen: rounded, grown together, with a paler rim.
+    d, i, rng = cells(n, 230, 133)
+    size = (rng.random(230) ** 3)[i[..., 0]]
+    lichen = np.clip((0.12 + 0.62 * size - d[..., 0] - 0.05 * spectral(n, 1.0, 20, 200, 134)) * 7, 0, 1) * (0.55 + 0.45 * np.clip(d[..., 0] / (0.12 + 0.62 * size), 0, 1))
+    save("ground_layer_12.webp", [np.clip(tone, 0, 1), np.clip(0.5 + gx * s, 0, 1), np.clip(0.5 + gz * s, 0, 1), lichen], 84)
 
 
 def masonry(n):

@@ -648,16 +648,20 @@ sSlope=(sGrain.gb-.5)*.35;`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Boulders of the retaining walls: broken gneiss, veined, rust on some faces, lichen and moss on top.
+  // Blocks and stones on their own: gneiss broken in chips (baked layer 12, 1.1 m), projected along the three axes so that no
+  // face stretches it and no seam runs round a block.
   rock: {
     fragment: `${surfaceUV}
-vec4 oA=texture(uGroundLayers,vec3(sUV*.55,5.)),oB=texture(uGroundLayers,vec3(sUV*.61+.13,1.)),oC=texture(uGroundLayers,vec3(sUV*vec2(.5,2.6)+.4,1.));
-diffuseColor.rgb=diffuse*vec3(.50,.505,.50)*(.62+.62*oB.g)*(.76+.44*oA.r);
+vec3 oW=pow(abs(sN),vec3(5.));oW/=oW.x+oW.y+oW.z;
+vec4 oX=texture(uGroundLayers,vec3(vWorld.zy*.91+vec2(.31,.17),12.)),oY=texture(uGroundLayers,vec3(vWorld.xz*.91+vec2(.62,.45),12.)),oZ=texture(uGroundLayers,vec3(vWorld.xy*.91,12.));
+vec4 oA=oX*oW.x+oY*oW.y+oZ*oW.z,oB=texture(uGroundLayers,vec3(vWorld.xz*.61+vWorld.y*vec2(.43,-.37)+.13,1.));
+diffuseColor.rgb=diffuse*vec3(.50,.50,.49)*(.66+.52*oB.g)*(.22+1.56*oA.r);
 diffuseColor.rgb*=mix(vec3(1.),vec3(1.16,1.01,.84),smoothstep(.54,.76,oB.r)*.6);
-diffuseColor.rgb*=1.-.38*(1.-smoothstep(.03,.10,abs(oC.g-.5)))*smoothstep(.4,.6,oB.a);
-float oUp=smoothstep(.25,.85,sN.y);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.105,.04)*(.6+.8*oA.r),oUp*smoothstep(.54,.66,oB.b)*.75);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.41,.36),smoothstep(.62,.70,oC.r*.4+oA.r*.6)*.35);
-sSlope=(oA.gb-.5)*.95;`,
+// Moss on top, grey-green crusts of lichen on the faces.
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.105,.04)*(.5+oA.r),smoothstep(.35,.85,sN.y)*smoothstep(.56,.68,oB.b+(oA.r-.5)*.3)*.75);
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.36,.375,.31),vec3(.40,.31,.13),step(.62,oB.a))*(.6+.8*oA.r),oA.a*smoothstep(.42,.60,oB.a)*.5);
+sAcross=vec3(0.,oX.b-.5,oX.g-.5)*oW.x+vec3(oY.g-.5,0.,oY.b-.5)*oW.y+vec3(oZ.g-.5,oZ.b-.5,0.)*oW.z;sUp=vec3(0.);
+sSlope=vec2(1.5,0.);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Rubble of the barns and terraces: flat schist, gneiss and cobbles (baked layer 9, 2.4 m).
