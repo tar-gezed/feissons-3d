@@ -59,6 +59,8 @@ export const SHRUBS = [
   [-43.0, -4.2, 2.1, 5.0, BOXY], [-41.7, -3.6, 1.9, 4.8, GOLD], [-43.7, -3.2, 1.6, 4.3, GOLD],
   // Ivy and nettles on the bank behind the hydrant (UvUQ2P).
   [-39.4, -0.6, 0.9, 0.8, EVERGREEN], [-38.5, -0.3, 0.85, 0.75, EVERGREEN], [-37.7, -0.6, 0.8, 0.8, EVERGREEN], [-40.5, -0.3, 0.7, 0.7, EVERGREEN],
+  // Nettles over the crest of the wall in front of the town hall (LqfyHs).
+  [-24.3, -3.4, 0.42, 0.55, EVERGREEN], [-23.7, -3.65, 0.46, 0.62, EVERGREEN], [-23, -3.95, 0.36, 0.45, BOXY],
   // Presbytery: clipped firs of the bank, hydrangea; dwarf fir on the lawn of the church (drone panorama).
   [280.5, 111.5, 0.95, 1.5, EVERGREEN], [283.0, 115.5, 1.0, 1.6, EVERGREEN], [278.5, 107.5, 0.65, 0.95, BURGUNDY], [271.3, 86.5, 0.5, 0.75, EVERGREEN],
   // Crossroads below the church: nettles and brambles of the banks, bush beside the garden house (IHmXat, 6ysgMG).

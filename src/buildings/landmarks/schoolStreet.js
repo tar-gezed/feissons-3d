@@ -2,38 +2,13 @@
 // sheep netting above the field (LqfyHs, n21lfl, ldxdWf, UvUQ2P, 2iQTcb, October 2024; PCRS).
 import * as T from "three";
 import { color, mix, noise } from "../../core/utils.js";
-import { HYDRANT, LAWN_WALL, LOW_END } from "../../world/schoolStreet.js";
+import { HYDRANT } from "../../world/schoolStreet.js";
 import { getBuildingContext } from "../context.js";
 import { box, groundPolygon, object, segment } from "../primitives.js";
 import { coatedHydrant } from "../hydrant.js";
 import { signBoard } from "../signBoards.js";
-import { rock, rubbleWall } from "../stonework.js";
 import { pastureNet } from "./carParkGarden.js";
-
-/** Level of a wall read along its line. */
-const along = (line, column) => (x) => {
-  let k = 1;
-  while (k < line.length - 1 && x < line[k][0]) k++;
-  const [a, b] = [line[k - 1], line[k]];
-  return mix(a[column], b[column], Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))));
-};
-
-function lawnWall() {
-  rubbleWall(LAWN_WALL.map(([x, z]) => [x, z]), { width: 0.5, topAt: along(LAWN_WALL, 2), shade: 0xb6b4ab, cap: 0xa5a299, seed: 149 });
-  // West corner and its broken end: big stones, one step lower after the other.
-  const corner = LAWN_WALL.at(-1), [x0, z0] = corner;
-  rock(x0 + 0.1, corner[2] + 0.12, z0, 0.3, 0.26, 0.25, 0.5, 0xb3b1aa, 3);
-  for (let i = 1; i < LOW_END.length; i++) {
-    const [a, b] = [LOW_END[i - 1], LOW_END[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(length / 0.42), yaw = -Math.atan2(b[1] - a[1], b[0] - a[0]);
-    for (let k = 0; k < n; k++) {
-      const t = (k + 0.5) / n, foot = mix(a[3], b[3], t) - 0.12, top = mix(a[2], b[2], t) - 0.1 * noise(i * 7 + k), rows = Math.max(1, Math.round((top - foot) / 0.27)), high = (top - foot) / rows;
-      for (let r = 0; r < rows; r++) {
-        const s = t + (r % 2 ? 0.45 : 0) / n, q = i * 31 + k * 7 + r * 3;
-        rock(mix(a[0], b[0], s), foot + high * (r + 0.5), mix(a[1], b[1], s) - 0.05 * r, 0.25 + 0.05 * noise(q), high * 0.56, 0.24 + 0.05 * noise(q + 1), yaw + 0.3 * (noise(q + 2) - 0.5), 0xb6b3aa, q);
-      }
-    }
-  }
-}
+import { addLawnWall } from "./lawnWall.js";
 
 /** Hydrant of the street, on a block of concrete; its lock faces the bays. */
 function hydrant() {
@@ -82,7 +57,7 @@ function defibrillatorSign(x, z) {
 }
 
 export function addSchoolStreet() {
-  lawnWall();
+  addLawnWall();
   hydrant();
   bays();
   defibrillatorSign(-33.3, -1.75);
