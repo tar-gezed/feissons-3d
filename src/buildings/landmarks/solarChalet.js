@@ -67,10 +67,6 @@ function yardGable(cut) {
   closedShutters(e, v(2.52), (YARD + 52.05) / 2, 2.5, 52.02 - YARD, color(0xcd841c).multiplyScalar(1.4), { leaves: 2 });
   for (const s of [-1, 1]) for (const y of [YARD + 0.4, YARD + 1.65]) fixtureBox(e, "iron", v(2.52 + 0.8 * s), y, 0.082, 0.8, 0.045, 0.012, 0x3a3632);
 
-  // Unit of the heat pump on its brackets.
-  fixtureBox(e, "paint", v(7.08), 53.78, 0.27, 0.36, 0.56, 0.3, 0xc9c9c2);
-  for (let k = 0; k < 6; k++) fixtureBox(e, "paint", v(7.08), 53.58 + 0.08 * k, 0.424, 0.3, 0.022, 0.008, 0x6c6e6b);
-
   // Balcony of the gable: four beams out of the wall, floor of long planks, guard of sawn boards.
   for (const [k, t] of [4.72, 6.23, 7.55, 9.05].entries()) {
     beam("timber", point(W + 0.1, t, 55.17), point(EDGE - 0.02, t, 55.17), 0.15, wood(BEAM, k), false, 0.2);

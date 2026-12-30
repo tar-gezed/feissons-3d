@@ -6,7 +6,7 @@ import { BANK_STAIR, basinHouseAt as plan, DECK, PAVED, PAVING, SHELTER, yardAt 
 import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { flight, roofing } from "../houseKit.js";
-import { ball, beam, box, polygonSurface, segment } from "../primitives.js";
+import { beam, box, polygonSurface, segment } from "../primitives.js";
 import { battens, stoneArch, throat } from "../planSides.js";
 import { roofStack } from "../roofFittings.js";
 import { shakeRoof } from "../shakes.js";
@@ -79,20 +79,6 @@ function arch() {
   east(E).panel("stone", FRONT, 2.42, 62.9, DECK, PALE_STONE, [{ a: 0.62, b: 1.36, y0: 65.02, y1: 66.0, depth: 0.12, solid: true }]);
   planks(east(E), 0.64, 1.34, 65.02, 65.98, -0.09, DARK);
   north(2.42).panel("stone", 11.4, E, 65.3, DECK, PALE_STONE);
-  heatPump(east(E + 0.18));
-}
-
-/** Outdoor unit of the heat pump on its two feet: two fans behind their grilles. */
-function heatPump(f) {
-  const [a, b, foot, top] = [0.7, 1.54, 65.31, 66.68], v = (a + b) / 2, shell = 0xc9cac6;
-  f.put("paint", v, (foot + top) / 2, 0.17, b - a, top - foot, 0.33, shell);
-  for (const s of [-0.3, 0.3]) f.put("paint", v + s, foot - 0.2, 0.17, 0.06, 0.42, 0.3, 0x8d8f8e);
-  for (const y of [65.68, 66.3]) {
-    const p = (r, k) => f.point(v + 0.07 + r * Math.cos((k * Math.PI) / 12), y + r * Math.sin((k * Math.PI) / 12), 0.345);
-    ball("paint", ...f.point(v + 0.07, y, 0.33), 0.055, 0.055, 0.02, 0, 0x9da09e);
-    for (const r of [0.11, 0.17, 0.23, 0.275]) for (let k = 0; k < 24; k += 2) beam("paint", p(r, k), p(r, k + 2), 0.008, r > 0.25 ? 0xaeb1af : 0x74787a);
-    for (let k = 0; k < 24; k += 3) beam("paint", p(0.05, k), p(0.275, k), 0.007, 0x74787a);
-  }
 }
 
 /** Plank garage between the workshops and the arch, under its own little roof. */
