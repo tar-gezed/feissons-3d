@@ -25,6 +25,8 @@ export const carParkEdits = [
   // Landing at the foot of the stair, ground under its steps.
   { width: 1.75, feather: 0.1, points: [[-44.35, 34.9, 50.14], [-45.5, 35.22, 50.16], [-47.6, 35.83, 50.4]] },
   { width: 1.25, feather: 0.1, points: [[-44.25, 34.42, 50.14], [-44.9, 34.6, 50.15]] },
+  // Its corner, up to the return of the wall.
+  { width: 0.62, feather: 0.06, points: [[-43.86, 34.9, 50.13], [-43.66, 33.98, 50.14]] },
   // Landing at its top.
   { width: 1.16, feather: 0.08, points: [[-49.3, 36.05, 52.5], [-51, 36.6, 52.62]] },
 ];

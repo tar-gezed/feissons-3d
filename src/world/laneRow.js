@@ -9,6 +9,8 @@ export const laneRowEdits = [
   // Bank between the garage and the arched door.
   { width: 1.6, feather: 0.6, points: [[-78.5, 28.9, 54.9], [-78.1, 31, 54.72], [-77.9, 33.0, 54.5]] },
   { width: 3.7, feather: 0.3, points: [[-80.6, 26.1, 54.9], [-76.9, 26.0, 54.68]] },
+  // Floor of the bay, up to its jamb: the bank stays outside.
+  { width: 0.5, feather: 0.12, points: [[-80.5, 24.45, 54.9], [-79.72, 24.5, 54.88]] },
   // Ramp of the arched door.
   { width: 0.8, feather: 1.35, points: [[-78.4, 33.8, 53.74], [-78.4, 35.2, 53.7]] },
 ];
