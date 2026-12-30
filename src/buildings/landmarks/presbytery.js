@@ -217,7 +217,7 @@ function court() {
 /** Terrace of flagstones over the garages, their fronts of stone on the lane, their roof along the edge. */
 function terrace() {
   const { batches } = getBuildingContext(), stone = color(0xa4a5a3), pale = color(0xb3a896);
-  crazyPaving(PAVING.map((p) => at(...p)), TERRACE, { tones: [0xb9a27c, 0xb29a78, 0xc0ab88, 0xb8935f, 0xab9c84, 0xbd9f6e, 0xb5a78f], mortar: 0xb3a78f, seed: 30 });
+  crazyPaving(PAVING.map((p) => at(...p)), TERRACE, { tones: [0xb9a27c, 0xb29a78, 0xc0ab88, 0xb8935f, 0xab9c84, 0xbd9f6e, 0xb5a78f], mortar: 0x86796a, joint: 0.032, seed: 30 });
   // Low edge of stones towards the meadow and the bank.
   const rim = PAVING.slice(1, 10);
   for (let k = 1; k < rim.length; k++) {
