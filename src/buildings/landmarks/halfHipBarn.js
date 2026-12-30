@@ -12,7 +12,7 @@ import { roofing } from "../houseKit.js";
 import { planSides, plankDoor } from "../planSides.js";
 import { logPile } from "../logPile.js";
 import { beam, box, plank, segment } from "../primitives.js";
-import { rock, stoneSlabs } from "../stonework.js";
+import { boulder, stoneSlabs } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { leaf, sash } from "./crossedFarm.js";
 
@@ -130,12 +130,13 @@ function hut() {
   roofing([[[[w - 0.12, n], [e + 0.12, n], [e + 0.12, s + 0.15], [w - 0.12, s + 0.15]].map((p) => halfHipAt(...p)), (x, z) => level(back(x, z)[1]) + 0.05, "rustedZinc", 0xb9b0a8]], ([x, , z]) => [x / 1.6, z / 1.6], { fascia: 0x6f6a64, timber: OLD });
 }
 
-/** Firewood stacked on the meadow under a flat sheet, boulders half buried along the track (photograph 111). */
+/** Firewood stacked on the meadow under a flat sheet, boulders along the track (photograph 111). */
 function yard() {
   const e = segment([125.3, -50], [119.3, -48.6], -1), level = (t) => { const [x, , z] = e.at(t, 0, -0.3); return ground(x, z) + 0.05; }, top = Math.max(level(0), level(e.len)) + 1.12;
   logPile(e, 0, e.len, level, () => top - 0.02, 0, 77, 0xa8a09a, 0.7, true);
   for (let k = 0; k < 3; k++) { const [a, b] = [(e.len * k) / 3 - 0.08 * !k, (e.len * (k + 1)) / 3 + 0.08], y = top + 0.012 * (k % 2); plank("paint", e.at(a, y, -0.33), e.at(b, y, -0.33), 0.95, 0.025, [0x6c7270, 0x62605a, 0x747a78][k]); }
-  for (const [k, [x, z, s]] of [[113.2, -57.8, 0.62], [112, -58.6, 0.5], [110.8, -59.9, 0.7], [109.5, -60.8, 0.55], [108.3, -61.7, 0.66]].entries()) rock(x, ground(x, z) + s * 0.1, z, s, s * 0.62, s * 0.84, k * 1.9, 0xb0aea4, k);
+  // Two on the meadow side of the track, four on its other edge: they keep the wheels on it (photograph 111, solved on the barn).
+  for (const [k, [x, z, s]] of [[110.1, -64.35, 0.36], [109.75, -63.5, 0.28], [106.6, -67.25, 0.4], [106.2, -66.45, 0.43], [105.7, -65.65, 0.47], [104.95, -64.45, 0.3]].entries()) boulder(x, ground(x, z) + s * 0.55, z, s, s * 0.9, s * 0.88, k * 1.9, 0xbdb8aa, k + 3);
 }
 
 export function addHalfHipBarn() {
