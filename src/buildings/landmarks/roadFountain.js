@@ -1,12 +1,14 @@
 // Fountain of the church road, below house 99: four concrete troughs in a row under their tap pillar, the rubble wall
 // of the lawn, the curved garden stair of stone slabs and its planters (plan in world/roadFountain.js).
+import * as T from "three";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { LAWN_WALL, NOSINGS, TROUGHS, YARD, tread } from "../../world/roadFountain.js";
 import { getBuildingContext } from "../context.js";
-import { ball, beam, box, pottedFlowers, profile, segment } from "../primitives.js";
+import { ball, beam, box, object, pottedFlowers, profile, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { rock, rubbleWall } from "../stonework.js";
+import { rubbleWall } from "../stonework.js";
 import { trough, waterJet } from "../trough.js";
 
 const CONCRETE = 0x7d7f76, DEEP = 0.96, IRON = 0x5a3c2c;
@@ -99,23 +101,59 @@ function planters() {
     pottedFlowers(x, ground(x, z) - 0.01, z, r * 0.95, tints, { kind: "daisies" });
 }
 
-/** Dead plum trunk left standing on the lawn, and the erratic block above it. */
-function lawn() {
-  const [x, z] = [198.6, 27.75], foot = ground(x, z) - 0.15, bark = 0x8b877d;
-  const { timber, logEnd } = getBuildingContext().batches, SIDES = 14, tall = [[0, 0.33], [0.12, 0.26], [0.45, 0.225], [0.8, 0.24], [1.25, 0.21], [1.7, 0.205], [2, 0.2]];
-  const point = (a, [h, r]) => { const k = r * (1 + 0.07 * Math.sin(a * 3 + h * 2) + 0.05 * Math.sin(a * 5 - h * 5)); return [x - 0.13 * h + 0.02 * Math.sin(h * 4) + k * Math.cos(a), foot + h, z + k * Math.sin(a)]; };
-  for (let k = 0; k < SIDES; k++) {
-    const a = (k / SIDES) * 2 * Math.PI, b = ((k + 1) / SIDES) * 2 * Math.PI;
-    // In metres from 5 on, past the 0 to 1 of a squared timber: no plank joints on a trunk.
-    for (let i = 1; i < tall.length; i++) {
-      const [low, high] = [tall[i - 1], tall[i]], tone = color(bark).multiplyScalar(0.8 + 0.4 * noise(k * 1.9));
-      timber.quad(point(b, low), point(a, low), point(a, high), point(b, high), tone, [[5 + b * 0.17, 5 + low[0]], [5 + a * 0.17, 5 + low[0]], [5 + a * 0.17, 5 + high[0]], [5 + b * 0.17, 5 + high[0]]]);
-    }
-    const top = tall.at(-1), at = (g) => [0.5 + 0.46 * Math.cos(g), 0.5 + 0.46 * Math.sin(g)];
-    logEnd.tri([x - 0.24, foot + 2, z], point(b, top), point(a, top), color(0x9a9488), [[0.5, 0.5], at(b), at(a)]);
+/** Dead trunk left standing on the lawn: scaly bark, torn off on the valley side above the stub of a branch. */
+function deadTrunk() {
+  const [x, z] = [199.25, 26.93], foot = ground(x, z) - 0.15, SIDES = 28, ROWS = 36, HIGH = 2, FULL = 2 * Math.PI;
+  const { rock: bark, logEnd } = getBuildingContext().batches, SCAR = 2.1;
+  const radius = (h) => 0.165 + 0.035 * (1 - h / HIGH) + 0.09 * Math.exp(-h * 7);
+  // Scales of the bark, a hand high and two fingers wide.
+  const scale = (k, row) => noise((k % SIDES) * 3.7 + Math.floor((row + 2 * noise((k % SIDES) * 2.3)) / 3) * 12.3);
+  // 1 in the middle of the scar, 0 at its torn edge.
+  const scar = (a, h) => 1 - Math.hypot((a - SCAR - 0.25 * (1.25 - h)) / 0.52, (h - 1.27) / 0.36) - 0.16 * noise(a * 7 + h * 11);
+  const point = (k, row) => {
+    const a = ((k % SIDES) / SIDES) * FULL, h = (row / ROWS) * HIGH, lump = 1 + 0.06 * Math.sin(a * 3 + h * 2.2) + 0.1 * (scale(k, row) - 0.5);
+    const r = radius(h) * lump - (scar(a, h) > 0 ? 0.028 : 0), top = row === ROWS ? 0.05 * noise((k % SIDES) * 5.3) : 0;
+    return [x - 0.08 * h + 0.012 * Math.sin(h * 5) + r * Math.cos(a), foot + h + top, z + 0.04 * h + r * Math.sin(a)];
+  };
+  const tone = (k, row) => {
+    const a = ((k % SIDES) / SIDES) * FULL, h = (row / ROWS) * HIGH, torn = scar(a, h), n = scale(k, row);
+    if (torn > 0) return color(torn < 0.25 ? 0x4e3a2a : 0x8f6e4a).multiplyScalar(0.85 + 0.45 * noise((k % SIDES) * 8.1));
+    return color(h < 0.25 ? 0x76745c : 0x8f8674).multiplyScalar(0.55 + 0.75 * n);
+  };
+  for (let row = 0; row < ROWS; row++) for (let k = 0; k < SIDES; k++) {
+    const corners = [[k + 1, row], [k, row], [k, row + 1], [k + 1, row + 1]];
+    bark.blend(corners.map(([i, j]) => point(i, j)), corners.map(([i, j]) => tone(i, j)), corners.map(([i, j]) => [i * 0.04, (j / ROWS) * HIGH]));
   }
-  beam("timber", [x - 0.02, foot + 0.75, z + 0.1], [x + 0.2, foot + 0.98, z + 0.22], 0.055, bark, true);
-  rock(199.6, ground(199.6, 22.15) + 0.14, 22.15, 1.15, 0.42, 0.85, 0.4, 0xb9b9b4, 0);
+  const disc = (k) => [0.5 + 0.46 * Math.cos((k / SIDES) * FULL), 0.5 + 0.46 * Math.sin((k / SIDES) * FULL)];
+  for (let k = 0; k < SIDES; k++) logEnd.tri([x - 0.16, foot + HIGH + 0.01, z + 0.08], point(k + 1, ROWS), point(k, ROWS), color(0x9a9488), [[0.5, 0.5], disc(k + 1), disc(k)]);
+  // Stub of the branch, broken off slantwise.
+  const stub = [[-0.05, 0.8, 0.08, 0.1], [-0.04, 0.95, 0.2, 0.075], [-0.02, 1.1, 0.34, 0.062], [0.02, 1.24, 0.45, 0.045]];
+  const ring = (i, k) => {
+    const [a, h, b, r] = stub[i], g = ((k % 10) / 10) * FULL, s = r * (0.9 + 0.25 * noise((k % 10) * 4.1 + i * 2.7));
+    return [x + a + s * Math.cos(g), foot + h + s * 0.72 * Math.sin(g), z + b - s * 0.69 * Math.sin(g)];
+  };
+  for (let i = 0; i + 1 < stub.length; i++) for (let k = 0; k < 10; k++) bark.quad(ring(i, k), ring(i, k + 1), ring(i + 1, k + 1), ring(i + 1, k), color(0x857c6b).multiplyScalar(0.6 + 0.6 * noise(k * 3.3 + i)), [[k * 0.04, i * 0.18], [k * 0.04 + 0.04, i * 0.18], [k * 0.04 + 0.04, i * 0.18 + 0.18], [k * 0.04, i * 0.18 + 0.18]]);
+  for (let k = 0; k < 10; k++) bark.tri([x + 0.03, foot + 1.23, z + 0.44], ring(3, k), ring(3, k + 1), color(0x8c7a60), [[0, 0], [0.05, 0], [0, 0.05]]);
+}
+
+/** Block of pale limestone above it, squared by its joints: long flat faces, a notch in the crest, the foot in the turf. */
+function limestoneBlock() {
+  const [x, z] = [200.17, 21.22], along = [0.76, 0.65], out = [-0.65, 0.76];
+  // Corners [along, up, out]: the four of the foot, then the four of the top, uphill side first.
+  const foot = [[-0.68, -0.4, -0.3], [0.6, -0.4, -0.32], [0.66, -0.4, 0.3], [-0.62, -0.4, 0.34]], head = [[-0.6, 0.6, -0.3], [0.52, 0.5, -0.3], [0.62, 0.36, 0.2], [-0.5, 0.42, 0.22]];
+  const geometry = new T.BoxGeometry(1, 1, 1, 14, 10, 8), { position, uv } = geometry.attributes;
+  const between = (c, s, t) => [0, 1, 2].map((i) => mix(mix(c[0][i], c[1][i], s), mix(c[3][i], c[2][i], s), t));
+  for (let i = 0; i < position.count; i++) {
+    const s = position.getX(i) + 0.5, h = position.getY(i) + 0.5, t = position.getZ(i) + 0.5, low = between(foot, s, t), high = between(head, s, t);
+    let [a, b, c] = low.map((value, j) => mix(value, high[j], h));
+    // Edges blunted by frost, faces a little uneven, the crest broken near its lower end.
+    const edge = [s, h, t].map((v) => Math.max(0, Math.abs(v - 0.5) * 2 - 0.55) / 0.45), blunt = 0.034 * Math.min(1.5, edge[0] * edge[1] + edge[1] * edge[2] + edge[2] * edge[0]);
+    const wave = 0.018 * Math.sin(a * 9 + b * 7) + 0.014 * Math.sin(c * 13 - b * 11 + a * 4), notch = 0.055 * Math.exp(-(((a - 0.2) / 0.14) ** 2)) * h * h * (0.4 + t);
+    a += wave - Math.sign(s - 0.5) * blunt; b -= (h > 0.5 ? blunt : 0) + notch + wave * 0.6; c += wave - Math.sign(t - 0.5) * blunt;
+    position.setXYZ(i, along[0] * a + out[0] * c, b, along[1] * a + out[1] * c);
+    uv.setXY(i, a * 0.4, b * 0.4);
+  }
+  object(toCreasedNormals(geometry, 0.6), "rock", x, ground(x, z), z, 1, 1, 1, 0, 0xc6c2b2);
 }
 
 export function addRoadFountain() {
@@ -123,5 +161,6 @@ export function addRoadFountain() {
   lawnWall();
   stair();
   planters();
-  lawn();
+  deadTrunk();
+  limestoneBlock();
 }
