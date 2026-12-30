@@ -294,7 +294,9 @@ export function createBakedTreeSystem({
           "if(tBark)tCard.a=1.;else tCard.a*=1.+tMip*tMipCover;",
           // Bark: dark on the trunk, bleached on top of the limbs, red-brown on the last shoots (bake_trees.py, orchard_material).
           `vec3 tWood=texture2D(uTreeBark,vTreeUv*${BARK_REPEAT}.).rgb;`,
+          "float tThin=tBark?saturate(vTreeWood.y-1.):0.;",
           "if(tBark){",
+          `if(tThin>0.)tWood=mix(tWood,mix(textureLod(uTreeBark,vTreeUv*${BARK_REPEAT}.,8.).rgb,textureLod(uTreeBark,vTreeUv*${BARK_REPEAT * 4}.,max(0.,tMip+6.)).rgb,.40),tThin);`,
           ...(wood.cork ? [`float tCork=1.-smoothstep(.25,1.05,vTreeLeaf.z/${wood.cork}+.9*dot(texture2D(uTreeBark,vTreeUv*${BARK_REPEAT * 0.37}).rgb,vec3(.33))-.55);`, `tWood*=mix(${wood.trunk},vec3(.13,.115,.10),tCork);`] : []),
           `tWood=mix(tWood,mix(tWood,vec3(dot(tWood,vec3(.2126,.7152,.0722))),${wood.grey})*${wood.limb},vTreeWood.x);`,
           `tCard=vec4(mix(tWood,${wood.shoot},saturate((1.-vTreeLeaf.y)*11.1)),1.);`,
@@ -313,6 +315,7 @@ export function createBakedTreeSystem({
         // direction as normal, so that every leaf looks its shadow up, those seen from behind too.
         normalMaps: [
           `if(tBark)mapN=texture2D(uTreeBarkNormal,vTreeUv*${BARK_REPEAT}.).xyz*2.-1.;`,
+          "mapN.xy*=1.-.8*tThin;",
           "vec3 tLeaf=normalize(vNormal+(tbn[0]*mapN.x+tbn[1]*mapN.y)*1.15);",
           "normal=directionalLights[0].direction;",
         ].join("\n"),

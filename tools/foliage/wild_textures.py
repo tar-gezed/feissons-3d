@@ -502,17 +502,40 @@ def maple_spray(k):
 
 
 # ---------------------------------------------------------------- barks
+def furrows(rng, count, sway, long, slim):
+    """Furrows that run up the trunk, part and meet again around long diamonds: 0 at their bottom, 1 on the crest of the ridges.
+
+    Two families of `count` lines, each swaying on its own over 1/`long` of the height; `slim`: how sharp the ridges are.
+    """
+    x = np.arange(W)[None] / W * count
+    bank = []
+    for part in (0.0, 0.5):
+        phase = x + part + sway * noise(rng, count * 0.45, long) + 0.055 * noise(rng, count * 2.2, long * 5) + 0.025 * noise(rng, count * 7, long * 16)
+        bank.append(2 * np.abs(phase - np.round(phase)))
+    # One family fades here and there, where a ridge stays whole over a hand or two.
+    bank[1] = np.minimum(1, bank[1] + 0.9 * ss(0.1, 1.1, noise(rng, count * 0.6, long * 0.8)))
+    return np.minimum(*bank) ** slim
+
+
+def ridged(rng, high, crest, foot, moss):
+    """Colours of a furrowed bark: crests bleached and split along their fibres, sides darker, bottoms nearly black."""
+    fibre, grain = noise(rng, 190, 16), noise(rng, 150, 110)
+    steps = noise(rng, 34, 60)  # the crest breaks across into short plates
+    height = 2.3 * ss(0.0, 0.85, high) + ss(0.35, 0.8, high) * (0.20 * fibre + 0.30 * np.minimum(steps, 0.6)) + 0.10 * grain
+    light = 0.42 + 0.58 * ss(0.05, 0.60, high)
+    col = mix(np.broadcast_to(foot, (H, W, 3)), np.broadcast_to(crest, (H, W, 3)), ss(0.10, 0.75, high))
+    col = col * (light * (1 + 0.075 * fibre + 0.055 * grain + 0.05 * noise(rng, 5, 7)))[..., None]
+    split = np.exp(-(np.abs(steps + 0.3 * fibre) / 0.10) ** 2) * ss(0.4, 0.8, high) * ss(-0.2, 1.0, noise(rng, 16, 22))
+    col = col * (1 - 0.34 * split)[..., None]
+    col = mix(col, np.broadcast_to(moss, col.shape), ss(1.0, 2.6, noise(rng, 5, 8) + 0.35 * noise(rng, 60, 90)) * 0.45 * (0.3 + 0.7 * light))
+    return col, height - 0.5 * split
+
+
 def ash_bark():
-    """Ash and walnut: a net of narrow grey ridges around long diamonds."""
+    """Ash and walnut: a net of rounded grey ridges, three centimetres apart, around long diamonds."""
     rng = np.random.default_rng(53)
-    wob = 0.50 * noise(rng, 20, 16) + 0.12 * noise(rng, 80, 90)
-    a, b = np.abs(noise(rng, 17, 4.2) + wob), np.abs(noise(rng, 34, 9) + wob * 0.7)
-    deep, small = np.exp(-(a / 0.17) ** 2), np.exp(-(b / 0.10) ** 2)
-    grain = noise(rng, 160, 110)
-    height = 1.9 * ss(0.0, 0.8, a) + 0.5 * ss(0, 0.5, b) + 0.14 * grain
-    col = mix(np.broadcast_to(rgb(122, 114, 100), (H, W, 3)), np.broadcast_to(rgb(94, 87, 76), (H, W, 3)), ss(-1, 1.4, noise(rng, 6, 9)))
-    col = col * (1 + 0.07 * grain)[..., None] * (1 - 0.56 * deep)[..., None] * (1 - 0.26 * small)[..., None]
-    return lichen(rng, col, height, 0.08, rgb(144, 146, 130), rgb(122, 128, 92))
+    col, height = ridged(rng, furrows(rng, 12, 0.19, 4.0, 0.55), rgb(114, 107, 95), rgb(80, 72, 61), rgb(104, 110, 78))
+    return lichen(rng, col, height, 0.022, rgb(144, 146, 130), rgb(122, 128, 92))
 
 
 def birch_bark():
@@ -540,17 +563,18 @@ def birch_bark():
 
 
 def maple_bark():
-    """Sycamore maple and hazel: grey-brown, almost smooth, with thin flakes that lift and show a warmer skin."""
+    """Sycamore maple and hazel: grey-brown, thin scales that lift along their sides, longer than broad; a little lichen."""
     rng = np.random.default_rng(61)
-    warp = (22 * noise(rng, 10, 12) + 6 * noise(rng, 60, 80), 26 * noise(rng, 10, 12) + 8 * noise(rng, 60, 80))
-    d, v = cells(rng, 210, 1.0, 1.8, warp)
-    grain = noise(rng, 110, 160)
-    rim, flake = 1 - ss(1, 7, d), ss(0.55, 0.75, v)
-    height = 0.8 * flake + 0.3 * v - 0.7 * rim * flake + 0.16 * grain + 0.3 * noise(rng, 7, 12)
-    col = mix(np.broadcast_to(rgb(124, 113, 98), (H, W, 3)), np.broadcast_to(rgb(98, 90, 80), (H, W, 3)), ss(-1, 1.5, noise(rng, 5, 8)))
-    col = mix(col, np.broadcast_to(rgb(140, 112, 88), col.shape), (1 - ss(0.05, 0.22, v)) * 0.7)
-    col = col * (1 + 0.06 * grain + 0.07 * (v - 0.5))[..., None] * (1 - 0.40 * rim * (0.35 + flake))[..., None]
-    return lichen(rng, col, height, 0.10, rgb(146, 148, 134), rgb(122, 130, 96))
+    warp = (20 * noise(rng, 14, 12) + 7 * noise(rng, 50, 60) + 3 * noise(rng, 140, 160), 30 * noise(rng, 10, 12) + 8 * noise(rng, 60, 80))
+    d, v = cells(rng, 330, 1.0, 2.6, warp)
+    grain, fibre = noise(rng, 130, 150), noise(rng, 170, 22)
+    rim = 1 - ss(0.5, 9, d)
+    lift = ss(0.30, 0.95, v)
+    height = 1.1 * lift * ss(1, 26, d) + 0.5 * v - 1.0 * rim * (0.35 + lift) + 0.14 * grain + 0.10 * fibre + 0.3 * noise(rng, 7, 12)
+    col = mix(np.broadcast_to(rgb(112, 104, 92), (H, W, 3)), np.broadcast_to(rgb(92, 85, 75), (H, W, 3)), ss(-1.2, 1.6, noise(rng, 5, 5)))
+    col = mix(col, np.broadcast_to(rgb(112, 92, 74), col.shape), (1 - ss(0.05, 0.16, v)) * 0.45)
+    col = col * (1 + 0.05 * grain + 0.05 * fibre + 0.12 * (v - 0.5))[..., None] * (1 - 0.52 * rim * (0.30 + 0.70 * lift))[..., None]
+    return lichen(rng, col, height, 0.035, rgb(146, 148, 134), rgb(122, 130, 96))
 
 
 def pine_bark():
@@ -620,14 +644,8 @@ def beech_bark():
 def willow_bark():
     """Old willow: thick interlaced ridges, grey-brown, split all along the trunk."""
     rng = np.random.default_rng(47)
-    wob = 0.45 * noise(rng, 16, 14) + 0.14 * noise(rng, 70, 90)
-    a, b = np.abs(noise(rng, 11, 2.6) + wob), np.abs(noise(rng, 23, 6) + wob * 0.7)
-    deep, small = np.exp(-(a / 0.20) ** 2), np.exp(-(b / 0.11) ** 2)
-    grain = noise(rng, 150, 90)
-    height = 2.4 * ss(0.0, 0.9, a) + 0.6 * ss(0, 0.5, b) + 0.15 * grain
-    col = mix(np.broadcast_to(rgb(90, 80, 68), (H, W, 3)), np.broadcast_to(rgb(66, 57, 48), (H, W, 3)), ss(-1, 1.4, noise(rng, 6, 9)))
-    col = col * (1 + 0.08 * grain)[..., None] * (1 - 0.64 * deep)[..., None] * (1 - 0.32 * small)[..., None]
-    return lichen(rng, col, height, 0.03, rgb(108, 110, 96), rgb(92, 100, 70))
+    col, height = ridged(rng, furrows(rng, 8, 0.22, 3.2, 0.60), rgb(94, 84, 71), rgb(62, 53, 44), rgb(84, 92, 62))
+    return lichen(rng, col, height, 0.015, rgb(108, 110, 96), rgb(92, 100, 70))
 
 
 KINDS = dict(ash=(ash_spray, ash_bark, 6.0), birch=(birch_spray, birch_bark, 5.0), maple=(maple_spray, maple_bark, 5.0),

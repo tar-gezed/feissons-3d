@@ -21,6 +21,9 @@ if (color.z > .9) {
     // Below TREE_WOOD_LOST it is not drawn at all (sortWood() of bakedTrees.js): it fades out before.
     float tShare = tRadius / tPixel;
     vTreeWood.y = tShare * smoothstep(TREE_WOOD_LOST, 2. * TREE_WOOD_LOST, tShare);
+  } else {
+    // Above 1: how thin the shoot is. Scales of bark larger than the shoot itself striped it like a barrier.
+    vTreeWood.y = 2. - smoothstep(.007, .030, tRadius);
   }
 #endif
 }
