@@ -2,10 +2,14 @@ import * as T from "three";
 import { clamp, mix, smooth, seedRandom, inBox } from "../core/utils.js";
 import { quality } from "../core/quality.js";
 import { chargement } from "../ui/loading.js";
-import { releaseOnUpload, splitIntoTilesAsync } from "../buildings/batch.js";
+import { releaseOnUpload, shortNormals, splitIntoTilesAsync } from "../buildings/batch.js";
 import { physical } from "../materials/materials.js";
 import glslNoise from "../shaders/noise.glsl?raw";
 import asphaltGLSL from "../shaders/asphalt.glsl?raw";
+import leafFallGLSL from "../shaders/leafFall.glsl?raw";
+import swardClumpGLSL from "../shaders/swardClump.glsl?raw";
+import groundTonesGLSL from "../shaders/groundTones.glsl?raw";
+import { groundLayersUniform, loadDecodedTexture, loadTextureArray } from "../core/textureArray.js";
 import terrainDeclGLSL from "../shaders/terrainDecl.glsl?raw";
 import terrainFragGLSL from "../shaders/terrainFrag.glsl?raw";
 import terrainFarGLSL from "../shaders/terrainFar.glsl?raw";
@@ -13,26 +17,15 @@ import {
   assetUrl,
   terrainGrids,
   detailAreas,
+  nestedGrids,
   villageSurfaceBox,
 } from "./grids.js";
-import { cutBox } from "./terrainMath.js";
+import { loadImage } from "./fetchBinary.js";
+import { coverBox, cutBox } from "./terrainMath.js";
 import { sunBakeGLSL, sunBakeUniforms } from "./sunBake.js";
 
-async function loadDecodedTexture(url) {
-  const img = new Image();
-  img.decoding = "async";
-  img.src = url;
-  await img.decode();
-  const tex = new T.Texture(img);
-  tex.needsUpdate = true;
-  return tex;
-}
-
 export async function loadLandCover(url, anisotropy, renderer = null) {
-  // <img> decoding is kept: an ImageBitmap decode (off the main thread) gave texels a few 1/255
-  // steps apart from the <img> upload, which showed in the rendered image.
-  const texture = await loadDecodedTexture(assetUrl(url));
-  texture.flipY = true;
+  const texture = await loadDecodedTexture(url);
   texture.colorSpace = T.NoColorSpace;
   texture.anisotropy = anisotropy(6);
   if (quality.releaseCpuCopies) {
@@ -47,10 +40,7 @@ export async function loadLandCover(url, anisotropy, renderer = null) {
 // Top-down meadow sward luminance baked offline (scripts/build_assets.py --bake-grass-blades): one
 // 2.38 m tile, the same period as groundGrains() in asphalt.glsl. Returns its grey levels.
 export async function loadGrassBlades(url = "assets/textures/grass_blades.webp") {
-  const img = new Image();
-  img.decoding = "async";
-  img.src = assetUrl(url);
-  await img.decode();
+  const img = await loadImage(assetUrl(url));
   const canvas = document.createElement("canvas");
   canvas.width = img.width;
   canvas.height = img.height;
@@ -141,9 +131,8 @@ export function groundDetailTexture(anisotropy, grassBlades = null) {
 
 export async function meadowToneTexture(meadowMeta, anisotropy, renderer = null) {
   const url = typeof meadowMeta === "string" ? meadowMeta : meadowMeta?.url;
-  const tex = await loadDecodedTexture(assetUrl(url));
+  const tex = await loadDecodedTexture(url, { flipY: false });
   // CRITICAL: terrainFrag.glsl samples uMeadowTone directly with north-to-south fieldUV (no V-flip).
-  tex.flipY = false;
   tex.colorSpace = T.NoColorSpace;
   tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
   tex.magFilter = T.LinearFilter;
@@ -160,8 +149,7 @@ export async function meadowToneTexture(meadowMeta, anisotropy, renderer = null)
 }
 
 export async function loadWidePatchesTexture(anisotropy, renderer = null) {
-  const tex = await loadDecodedTexture(assetUrl("assets/textures/wide_patches.webp"));
-  tex.flipY = true;
+  const tex = await loadDecodedTexture("assets/textures/wide_patches.webp");
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.colorSpace = T.NoColorSpace;
   tex.minFilter = T.LinearMipmapLinearFilter;
@@ -177,11 +165,20 @@ export async function loadWidePatchesTexture(anisotropy, renderer = null) {
   return tex;
 }
 
-export async function loadAlpineTexture(url, anisotropy, renderer = null) {
-  const tex = await loadDecodedTexture(assetUrl(url));
-  tex.flipY = false;
-  tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+/** Share of the sky seen from the ground of the village (scripts/bake_wall_shade.py), for the bake of the sun. */
+export async function loadGroundSky() {
+  const tex = await loadDecodedTexture("assets/textures/ground_sky.webp", { flipY: false });
   tex.colorSpace = T.NoColorSpace;
+  tex.format = T.RedFormat;
+  tex.minFilter = tex.magFilter = T.LinearFilter;
+  tex.generateMipmaps = false;
+  return tex;
+}
+
+export async function loadAlpineTexture(url, anisotropy, renderer = null, colorSpace = T.NoColorSpace) {
+  const tex = await loadDecodedTexture(url, { flipY: false });
+  tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+  tex.colorSpace = colorSpace;
   tex.minFilter = T.LinearMipmapLinearFilter;
   tex.magFilter = T.LinearFilter;
   tex.generateMipmaps = true;
@@ -196,8 +193,7 @@ export async function loadAlpineTexture(url, anisotropy, renderer = null) {
 }
 
 export async function loadMicroReliefTexture(anisotropy, renderer = null) {
-  const tex = await loadDecodedTexture(assetUrl("assets/textures/terrain_micro_relief.webp"));
-  tex.flipY = false;
+  const tex = await loadDecodedTexture("assets/textures/terrain_micro_relief.webp", { flipY: false });
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.colorSpace = T.NoColorSpace;
   tex.minFilter = T.LinearMipmapLinearFilter;
@@ -213,6 +209,9 @@ export async function loadMicroReliefTexture(anisotropy, renderer = null) {
   return tex;
 }
 
+// Boxes of the aerial photographs of the mountains (BOXES of scripts/fetch_ortho.py).
+const ORTHO_BOXES = { mid: [-6100, -6500, 4900, 4500], far: [-18500, -19500, 18500, 17500] };
+
 export function terrainFarMaterial({
   geo,
   landMid,
@@ -221,13 +220,19 @@ export function terrainFarMaterial({
   alpineMid,
   alpineFar,
   microRelief,
+  groundLayers = null,
+  relief = null,
+  ortho,
   terrainShaderMode = quality.terrainShaderMode,
 }) {
   const isFast = terrainShaderMode === "fast";
   const farDeclarations = [
     isFast ? "#define USE_WIDE_PATCHES_TEX" : "",
     glslNoise,
-    "uniform sampler2D uLand0,uLandFar,uWidePatches,uAlpineMid,uAlpineFar,uMicroRelief;",
+    groundLayers ? "#define GROUND_LAYERS\nuniform sampler2D uReliefFar,uReliefMid;" : "",
+    "uniform sampler2D uOrthoMid,uOrthoFar;\nuniform vec4 uOrthoMidBox,uOrthoFarBox,uNearBox;",
+    groundTonesGLSL,
+    `uniform sampler2D uLand0,uLandFar,uAlpineMid,uAlpineFar${isFast ? ",uWidePatches" : groundLayers ? "" : ",uMicroRelief"};`,
     "uniform vec4 uBox0,uBoxFar;",
     "float edge(vec2 x,vec4 b){vec2 d=min(x-b.xy,b.zw-x);return min(d.x,d.y);}",
     "vec4 groundMask(sampler2D tex,vec2 x,vec4 b,vec2 dx,vec2 dy){",
@@ -242,7 +247,13 @@ export function terrainFarMaterial({
     .join("\n");
   const farNormalMaps = isFast
     ? ""
-    : [
+    : groundLayers
+      ? [
+        "vec3 fx=(viewMatrix*vec4(1.,0.,0.,0.)).xyz,fz=(viewMatrix*vec4(0.,0.,1.,0.)).xyz;",
+        "vec2 fSlope=carve+crownSlope*forest*canopyShown;",
+        "normal=normalize(normal-(fx*fSlope.x+fz*fSlope.y)*max(dot(normal,vertical),.3)*(1.-snow*.35));",
+      ].join("\n")
+      : [
         "vec3 mrFar=texture2D(uMicroRelief,vWorld.xz*0.025).rgb;",
         "vec2 dHF=-((mrFar.rg-0.5)*2.0);",
         "vec3 wxFar=(viewMatrix*vec4(1.,0.,0.,0.)).xyz;",
@@ -254,7 +265,7 @@ export function terrainFarMaterial({
   return physical(
     { color: 0xffffff, roughness: 0.98 },
     {
-      key: isFast ? "terrain far fast" : "terrain far",
+      key: (isFast ? "terrain far fast" : "terrain far") + (groundLayers ? " layers" : ""),
       uniforms: {
         uLand0: { value: landMid },
         uBox0: { value: new T.Vector4(...geo.texturesBox.landMid) },
@@ -264,6 +275,14 @@ export function terrainFarMaterial({
         uAlpineMid: { value: alpineMid },
         uAlpineFar: { value: alpineFar },
         uMicroRelief: { value: microRelief },
+        uGroundLayers: groundLayersUniform,
+        uReliefFar: { value: relief?.[0] ?? null },
+        uReliefMid: { value: relief?.[1] ?? null },
+        uOrthoMid: { value: ortho[0] },
+        uOrthoFar: { value: ortho[1] },
+        uOrthoMidBox: { value: new T.Vector4(...ORTHO_BOXES.mid) },
+        uOrthoFarBox: { value: new T.Vector4(...ORTHO_BOXES.far) },
+        uNearBox: { value: new T.Vector4(...terrainGrids.get("core").box) },
       },
       declarations: farDeclarations,
       fragment: terrainFarGLSL,
@@ -287,6 +306,8 @@ export async function terrainMaterial({
   terrainShaderMode = quality.terrainShaderMode,
   renderer = null,
 }) {
+  // Desktops with the full shader: tiling ground layers in one texture array, carved mountain relief.
+  const layered = quality.groundLayers && terrainShaderMode !== "fast" && Boolean(renderer);
   const [
     wearAtlas,
     wearIndex,
@@ -301,9 +322,13 @@ export async function terrainMaterial({
     alpineFar,
     microRelief,
     grassBlades,
+    groundLayers,
+    relief,
+    ortho,
+    roadLanes,
   ] = await Promise.all([
-    loadDecodedTexture(assetUrl(roadDetail.atlas)),
-    loadDecodedTexture(assetUrl(roadDetail.index)),
+    loadDecodedTexture(roadDetail.atlas),
+    loadDecodedTexture(roadDetail.index),
     Promise.all(["landMid", "landCore", "landVillage"].map((key) => loadLandCover(textureURLs[key], anisotropy, renderer))),
     loadLandCover(textureURLs.ignRoadCore, anisotropy, renderer),
     loadLandCover(textureURLs.ignRoadVillage, anisotropy, renderer),
@@ -315,11 +340,18 @@ export async function terrainMaterial({
     loadAlpineTexture("assets/textures/alpine_far.webp", anisotropy, renderer),
     loadMicroReliefTexture(anisotropy, renderer),
     loadGrassBlades(),
+    layered ? loadTextureArray(renderer, Array.from({ length: 13 }, (_, i) => `assets/textures/ground_layer_${i}.webp`), {
+          colorSpace: T.NoColorSpace,
+          size: 1024,
+          wrap: T.RepeatWrapping,
+          anisotropy: anisotropy(8),
+        }) : null,
+    layered ? Promise.all(["far", "mid"].map((k) => loadAlpineTexture(`assets/textures/relief_${k}.webp`, anisotropy, renderer))) : null,
+    Promise.all(Object.keys(ORTHO_BOXES).map((k) => loadAlpineTexture(`assets/textures/ortho_${k}${layered ? "" : "_light"}.webp`, anisotropy, renderer, T.SRGBColorSpace))),
+    layered ? loadAlpineTexture("assets/textures/road_lanes.webp", anisotropy, renderer) : null,
   ]);
-  wearAtlas.flipY = true;
   wearAtlas.colorSpace = T.NoColorSpace;
   wearAtlas.anisotropy = anisotropy(4);
-  wearIndex.flipY = true;
   wearIndex.colorSpace = T.NoColorSpace;
   wearIndex.minFilter = wearIndex.magFilter = T.NearestFilter;
   wearIndex.generateMipmaps = false;
@@ -336,6 +368,7 @@ export async function terrainMaterial({
 
   const names = ["landMid", "landCore", "landVillage"];
   const forestFarTexture = forestFar;
+  groundLayersUniform.value = groundLayers;
   const groundDetail = groundDetailTexture(anisotropy, grassBlades);
   renderer?.initTexture(groundDetail);
   const roadDetailUniforms = {
@@ -350,15 +383,17 @@ export async function terrainMaterial({
     ...roadDetailUniforms,
     uRockXz: { value: new T.Vector2(...geo.landmarks.cupules.slice(0, 2)) },
     uMeadowTone: { value: meadowTone },
-    uMeadowBox: { value: new T.Vector4(...geo.texturesBox.village) },
+    uMeadowBox: { value: new T.Vector4(...geo.texturesBox.meadowTone) },
     uRoadCore: { value: roadCore },
     uRoadCoreBox: { value: new T.Vector4(...geo.texturesBox.ignRoadCore) },
+    ...(layered ? { uRoadLanes: { value: roadLanes }, uRoadLanesBox: { value: new T.Vector4(...villageSurfaceBox) } } : {}),
     uRoadVillage: { value: roadVillage },
     uRoadVillageBox: { value: new T.Vector4(...villageSurfaceBox) },
     uAlpineCore: { value: alpineCore },
     uAlpineMid: { value: alpineMid },
     uAlpineFar: { value: alpineFar },
     uMicroRelief: { value: microRelief },
+    uGroundLayers: groundLayersUniform,
     ...sunBakeUniforms,
   };
   for (let i = 0; i < names.length; i++) {
@@ -370,11 +405,20 @@ export async function terrainMaterial({
   const isFast = terrainShaderMode === "fast";
   // Sun visibility: the baked ground atlas (world/sunBake.js); desktops that follow the camera
   // with the detail cascade also read it near the focus.
-  const sunBakeDeclarations =
-    sunBakeGLSL + (quality.detailShadowFollow === "continuous" ? "#define ALPINE_SUN_BAKE_DETAIL\n" : "");
-  const declarations =
-    (isFast ? "#define USE_WIDE_PATCHES_TEX\n" : "") + sunBakeDeclarations + glslNoise + asphaltGLSL + terrainDeclGLSL;
-  const normalMaps = isFast
+  const followsCamera = quality.detailShadowFollow === "continuous";
+  const sunBakeWith = (detail) =>
+    (quality.groundLayers ? "#define ALPINE_GROUND_SKY\n" : "") + sunBakeGLSL + (detail ? "#define ALPINE_SUN_BAKE_DETAIL\n" : "");
+  const sunBakeDeclarations = sunBakeWith(followsCamera);
+  const declarationsWith = (fast, detail) =>
+    (fast ? "#define USE_WIDE_PATCHES_TEX\n" : "") +
+    (groundLayers && !fast ? "#define GROUND_LAYERS\n#define ROAD_LANES\n" + swardClumpGLSL : "") +
+    sunBakeWith(detail) +
+    glslNoise +
+    groundTonesGLSL +
+    (groundLayers && !fast ? leafFallGLSL : "") +
+    asphaltGLSL +
+    terrainDeclGLSL;
+  const normalMapsWith = (fast) => fast
     ? [
         "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.18).rgb;",
         "vec2 dH=-((mr0.rg-0.5)*2.0);",
@@ -386,17 +430,36 @@ export async function terrainMaterial({
         "normal=normalize(normal-tgT*tMicroStrength);",
       ].join("\n")
     : [
-        "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.14).rgb;",
-        "vec3 mr1=texture2D(uMicroRelief,vWorld.xz*0.55).rgb;",
+        ...(groundLayers
+          ? [
+              "vec3 mr0=groundLayer(0.,xz*0.047,dx*0.047,dy*0.047).rgb;",
+              "vec3 mr1=groundLayer(0.,xz*0.31,dx*0.31,dy*0.31).rgb;",
+            ]
+          : [
+              "vec3 mr0=texture2D(uMicroRelief,vWorld.xz*0.14).rgb;",
+              "vec3 mr1=texture2D(uMicroRelief,vWorld.xz*0.55).rgb;",
+            ]),
         "vec2 dH=-((mr0.rg-0.5)*1.3+(mr1.rg-0.5)*0.9*tMicroDetail);",
-        "float mrAo=smoothstep(0.66,0.86,mr0.b*0.7+mr1.b*0.3);",
-        "tMicroAO=mix(0.92,1.0,mix(mrAo,1.0,tMicroRoad*0.85));",
+        groundLayers ? "float mrAo=smoothstep(0.10,0.75,mr0.b*0.6+mr1.b*0.4);" : "float mrAo=smoothstep(0.66,0.86,mr0.b*0.7+mr1.b*0.3);",
+        `tMicroAO=mix(${groundLayers ? "0.74" : "0.92"},1.0,mix(mrAo,1.0,tMicroRoad*0.85));`,
         "float tMicroStrength=(0.20+0.20*tMicroCliff)*(1.0-tMicroRoad*0.85);",
         "vec3 wxT=(viewMatrix*vec4(1.,0.,0.,0.)).xyz;",
         "vec3 wzT=(viewMatrix*vec4(0.,0.,1.,0.)).xyz;",
         "vec3 gT=wxT*dH.x+wzT*dH.y;",
         "vec3 tgT=gT-normal*dot(gT,normal);",
         "normal=normalize(normal-tgT*tMicroStrength);",
+        ...(groundLayers
+          ? [
+              "if(laneRise.z>0.)normal=normalize(mix(normal,normalize((viewMatrix*vec4(-laneRise.x,1.,-laneRise.y,0.)).xyz),laneRise.z*weights.x));",
+              "normal=normalize(normal-((viewMatrix*vec4(1.,0.,0.,0.)).xyz*swardSlope.x+(viewMatrix*vec4(0.,0.,1.,0.)).xyz*swardSlope.y)*(1.-roadCover)*(1.-cliffs)*(1.-snow)*.7);",
+              "normal=normalize(normal-((viewMatrix*vec4(1.,0.,0.,0.)).xyz*stoneSlope.x+(viewMatrix*vec4(0.,0.,1.,0.)).xyz*stoneSlope.y));",
+              // Rock faces: relief along the face, across and up.
+              "if(rockSlope.z>0.){",
+              "  vec3 rUp=normalize(vertical-normal*dot(vertical,normal)),rAcross=cross(rUp,normal);",
+              "  normal=normalize(normal-(rAcross*rockSlope.x+rUp*rockSlope.y)*max(cliffs,alpine*.7)*(1.-snow)*(1.-roadCover));",
+              "}",
+            ]
+          : []),
       ].join("\n");
   // The 8 m baked terrain shade is sampled per vertex: it keeps the fragment shader within 16
   // texture units with the three sun shadow maps (world/lighting.js).
@@ -415,28 +478,29 @@ export async function terrainMaterial({
       "vAlpineShade=aMid<1.?mix(vAlpine(uAlpineMid,axz,uBox0),vAlpine(uAlpineCore,axz,uBox1),aMid):vAlpine(uAlpineCore,axz,uBox1);}",
     ].join("\n");
   const alpineTransform = alpineShadeAt("(modelMatrix*vec4(transformed,1.)).xz");
-  const material = physical(
+  const groundMaterial = (fast, detail) => physical(
     { color: 0xffffff, roughness: 0.98 },
     {
-      key: isFast ? "procedural geographical terrain fast" : "procedural geographical terrain",
+      key: (fast ? "procedural geographical terrain fast" : "procedural geographical terrain") + (groundLayers && !fast ? " layers" : "") + (detail ? "" : " baked sun"),
       uniforms,
-      declarations,
+      declarations: declarationsWith(fast, detail),
       fragment: terrainFragGLSL,
       vertex: alpineVertex,
       transform: alpineTransform,
-      normalMaps,
+      normalMaps: normalMapsWith(fast),
       lightsEnd: [
         // alpineShadowCover: shadow-map coverage of this fragment (threeCompat sun cascades).
         "float tInSunShadow=alpineShadowCover;",
         "float tSunVis=mix(tAlpineShade.r,1.0,tInSunShadow);",
-        "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g)),1.0,tInSunShadow*0.85);",
+        "float tValleyAo=mix(mix(0.68,1.0,smoothstep(0.45,0.90,tAlpineShade.g)),1.0,tInSunShadow*0.85)*alpineGroundSky;",
         "reflectedLight.directDiffuse*=tSunVis;",
-        "reflectedLight.directSpecular*=tSunVis;",
-        "reflectedLight.indirectDiffuse*=tValleyAo*tMicroAO;",
+        `reflectedLight.directSpecular*=tSunVis${groundLayers && !fast ? "*mix(1.,.22,smoothstep(.35,.75,material.roughness))" : "*.3"};`,
+        `reflectedLight.indirectDiffuse*=tValleyAo*tMicroAO${groundLayers && !fast ? "*vec3(1.20,1.02,.80)" : ""};`,
         "reflectedLight.indirectSpecular*=tValleyAo*tMicroAO;",
       ].join("\n"),
     }
   );
+  const material = groundMaterial(isFast, followsCamera);
   // Unlit variant for the 3D grass (foliage/grass.js): writes the ground albedo, seen from the side,
   // and the blade cover. Built on first use: only the profiles with grass compile it.
   let albedoMaterial = null;
@@ -446,13 +510,14 @@ export async function terrainMaterial({
       {
         key: (isFast ? "procedural geographical terrain fast" : "procedural geographical terrain") + " albedo",
         uniforms,
-        declarations: "#define TERRAIN_ALBEDO_BAKE\n" + declarations,
+        declarations: "#define TERRAIN_ALBEDO_BAKE\n" + declarationsWith(isFast, followsCamera),
         fragment: terrainFragGLSL,
         vertex: alpineVertex,
         transform: alpineTransform,
       }
     ));
   const farMaterial = terrainFarMaterial({
+    ortho,
     geo,
     landMid: textures[0],
     forestFar,
@@ -460,10 +525,20 @@ export async function terrainMaterial({
     alpineMid,
     alpineFar,
     microRelief,
+    groundLayers,
+    relief,
     terrainShaderMode,
   });
+  // For a driver that refuses the ground (world/groundCheck.js), from the closest look to the lightest shader.
+  const simplerGrounds = [
+    ...(followsCamera ? [() => groundMaterial(isFast, false)] : []),
+    ...(isFast ? [] : [() => groundMaterial(true, false)]),
+    () => farMaterial,
+  ];
+  simplerGrounds.full = () => groundMaterial(isFast, followsCamera);
   return {
     material,
+    simplerGrounds,
     farMaterial,
     forestFarTexture,
     groundDetail,
@@ -476,210 +551,9 @@ export async function terrainMaterial({
 function geometryFromRaw(raw) {
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.BufferAttribute(raw.positions, 3));
-  g.setAttribute("normal", new T.BufferAttribute(raw.normals, 3));
+  g.setAttribute("normal", shortNormals(raw.normals));
   g.setIndex(new T.BufferAttribute(raw.indices, 1));
   return g;
-}
-
-export function terrainMesh(box, steps, terrain, material, holes = [], options = {}, landscape = null) {
-  const [x0, z0, x1, z1] = box;
-  const w = Math.ceil((x1 - x0) / steps) + 1;
-  const h = Math.ceil((z1 - z0) / steps) + 1;
-  if (w < 2 || h < 2) return;
-  const pos = new Float32Array(w * h * 3);
-  const idx = new Uint32Array((w - 1) * (h - 1) * 6);
-  let index = 0;
-  let face = 0;
-  for (let j = 0; j < h; j++) {
-    const z = mix(z0, z1, j / (h - 1));
-    for (let i = 0; i < w; i++) {
-      const x = mix(x0, x1, i / (w - 1));
-      pos[index++] = x;
-      pos[index++] = terrain(x, z);
-      pos[index++] = z;
-    }
-  }
-  for (let j = 0; j < h - 1; j++) {
-    for (let i = 0; i < w - 1; i++) {
-      const x = mix(x0, x1, i / (w - 1));
-      const z = mix(z0, z1, j / (h - 1));
-      if (holes.some((b) => inBox(b, x + ((x1 - x0) / (w - 1)) * 0.5, z + ((z1 - z0) / (h - 1)) * 0.5))) {
-        continue;
-      }
-      const a = j * w + i;
-      const b = a + w;
-      if (Math.abs(pos[a * 3 + 1] - pos[(b + 1) * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[(a + 1) * 3 + 1])) {
-        idx[face++] = a;
-        idx[face++] = b;
-        idx[face++] = b + 1;
-        idx[face++] = a;
-        idx[face++] = b + 1;
-        idx[face++] = a + 1;
-      } else {
-        idx[face++] = a;
-        idx[face++] = b;
-        idx[face++] = a + 1;
-        idx[face++] = a + 1;
-        idx[face++] = b;
-        idx[face++] = b + 1;
-      }
-    }
-  }
-  const g = new T.BufferGeometry();
-  if (options.skirt) {
-    const ring = [];
-    for (let i = 0; i < w; i++) ring.push(i);
-    for (let j = 1; j < h; j++) ring.push(j * w + w - 1);
-    for (let i = w - 2; i >= 0; i--) ring.push((h - 1) * w + i);
-    for (let j = h - 2; j > 0; j--) ring.push(j * w);
-    const base = w * h;
-    const all = new Float32Array((base + ring.length) * 3);
-    const more = new Uint32Array(face + ring.length * 6);
-    all.set(pos);
-    more.set(idx.subarray(0, face));
-    ring.forEach((v, k) => {
-      all[(base + k) * 3] = pos[v * 3];
-      all[(base + k) * 3 + 1] = pos[v * 3 + 1] - options.skirt;
-      all[(base + k) * 3 + 2] = pos[v * 3 + 2];
-    });
-    let f = face;
-    for (let k = 0; k < ring.length; k++) {
-      const a = ring[k];
-      const b = ring[(k + 1) % ring.length];
-      const c = base + k;
-      const d = base + ((k + 1) % ring.length);
-      more[f++] = a;
-      more[f++] = c;
-      more[f++] = b;
-      more[f++] = b;
-      more[f++] = c;
-      more[f++] = d;
-    }
-    g.setAttribute("position", new T.BufferAttribute(all, 3));
-    g.setIndex(new T.BufferAttribute(more, 1));
-  } else {
-    g.setAttribute("position", new T.BufferAttribute(pos, 3));
-    g.setIndex(new T.BufferAttribute(idx.subarray(0, face), 1));
-  }
-  g.computeVertexNormals();
-  {
-    const n = g.attributes.normal.array;
-    const dx = (x1 - x0) / (w - 1);
-    const dz = (z1 - z0) / (h - 1);
-    const kx = Math.max(1, Math.round(Math.max(2, steps) / dx));
-    const kz = Math.max(1, Math.round(Math.max(2, steps) / dz));
-    const Y = (i, j) =>
-      i >= 0 && i < w && j >= 0 && j < h ? pos[(j * w + i) * 3 + 1] : terrain(x0 + i * dx, z0 + j * dz);
-    for (let j = 0; j < h; j++) {
-      for (let i = 0; i < w; i++) {
-        const gx = (Y(i + kx, j) - Y(i - kx, j)) / (2 * kx * dx);
-        const gz = (Y(i, j + kz) - Y(i, j - kz)) / (2 * kz * dz);
-        const l = Math.hypot(gx, 1, gz);
-        const v = (j * w + i) * 3;
-        n[v] = -gx / l;
-        n[v + 1] = 1 / l;
-        n[v + 2] = -gz / l;
-      }
-    }
-  }
-  if (options.skirt) {
-    const n = g.attributes.normal.array;
-    const base = w * h;
-    const count = g.attributes.position.count - base;
-    const ringIdx = [];
-    for (let i = 0; i < w; i++) ringIdx.push(i);
-    for (let j = 1; j < h; j++) ringIdx.push(j * w + w - 1);
-    for (let i = w - 2; i >= 0; i--) ringIdx.push((h - 1) * w + i);
-    for (let j = h - 2; j > 0; j--) ringIdx.push(j * w);
-    for (let k = 0; k < count; k++) {
-      for (let c = 0; c < 3; c++) n[(base + k) * 3 + c] = n[ringIdx[k] * 3 + c];
-    }
-  }
-  if (options.detached) return g;
-  const meshes = options.chunk ? terrainChunks(g, w, h, options.chunk) : [g];
-  for (const geometry of meshes) {
-    const mesh = new T.Mesh(releaseOnUpload(geometry), material);
-    mesh.receiveShadow = steps <= 12;
-    mesh.castShadow = steps <= 5;
-    if (landscape) landscape.add(mesh);
-  }
-  return meshes;
-}
-
-export function terrainChunks(g, w, h, cells) {
-  const pos = g.attributes.position.array;
-  const nor = g.attributes.normal.array;
-  const chunks = [];
-  for (let cj = 0; cj < h - 1; cj += cells) {
-    for (let ci = 0; ci < w - 1; ci += cells) {
-      const i1 = Math.min(ci + cells, w - 1);
-      const j1 = Math.min(cj + cells, h - 1);
-      const cw = i1 - ci + 1;
-      const ch = j1 - cj + 1;
-      const p = new Float32Array(cw * ch * 3);
-      const n = new Float32Array(cw * ch * 3);
-      for (let j = 0; j < ch; j++) {
-        const from = ((cj + j) * w + ci) * 3;
-        p.set(pos.subarray(from, from + cw * 3), j * cw * 3);
-        n.set(nor.subarray(from, from + cw * 3), j * cw * 3);
-      }
-      const idx =
-        cw * ch < 65536
-          ? new Uint16Array((cw - 1) * (ch - 1) * 6)
-          : new Uint32Array((cw - 1) * (ch - 1) * 6);
-      let face = 0;
-      for (let j = 0; j < ch - 1; j++) {
-        for (let i = 0; i < cw - 1; i++) {
-          const a = j * cw + i;
-          const b = a + cw;
-          if (Math.abs(p[a * 3 + 1] - p[(b + 1) * 3 + 1]) < Math.abs(p[b * 3 + 1] - p[(a + 1) * 3 + 1])) {
-            idx[face++] = a;
-            idx[face++] = b;
-            idx[face++] = b + 1;
-            idx[face++] = a;
-            idx[face++] = b + 1;
-            idx[face++] = a + 1;
-          } else {
-            idx[face++] = a;
-            idx[face++] = b;
-            idx[face++] = a + 1;
-            idx[face++] = a + 1;
-            idx[face++] = b;
-            idx[face++] = b + 1;
-          }
-        }
-      }
-      const chunk = new T.BufferGeometry();
-      chunk.setAttribute("position", new T.BufferAttribute(p, 3));
-      chunk.setAttribute("normal", new T.BufferAttribute(n, 3));
-      chunk.setIndex(new T.BufferAttribute(idx, 1));
-      chunks.push(chunk);
-    }
-  }
-  return chunks;
-}
-
-export function mergedTerrain(geometries) {
-  const count = geometries.reduce((s, g) => s + g.attributes.position.count, 0);
-  const faces = geometries.reduce((s, g) => s + g.index.count, 0);
-  const p = new Float32Array(count * 3);
-  const n = new Float32Array(count * 3);
-  const idx = count < 65536 ? new Uint16Array(faces) : new Uint32Array(faces);
-  let vertex = 0;
-  let face = 0;
-  for (const g of geometries) {
-    p.set(g.attributes.position.array, vertex * 3);
-    n.set(g.attributes.normal.array, vertex * 3);
-    const source = g.index.array;
-    for (let i = 0; i < source.length; i++) idx[face + i] = source[i] + vertex;
-    vertex += g.attributes.position.count;
-    face += source.length;
-  }
-  const merged = new T.BufferGeometry();
-  merged.setAttribute("position", new T.BufferAttribute(p, 3));
-  merged.setAttribute("normal", new T.BufferAttribute(n, 3));
-  merged.setIndex(new T.BufferAttribute(idx, 1));
-  return merged;
 }
 
 function ringAreas(outer, inner) {
@@ -696,8 +570,8 @@ function ringAreas(outer, inner) {
 function estimateJobCost(job) {
   if (job.kind === "roadsideCluster") {
     let verts = 0;
-    for (const b of job.patches) {
-      verts += (Math.ceil((b[2] - b[0]) / 0.5) + 1) * (Math.ceil((b[3] - b[1]) / 0.5) + 1);
+    for (const { box: b, step } of job.patches) {
+      verts += (Math.ceil((b[2] - b[0]) / step) + 1) * (Math.ceil((b[3] - b[1]) / step) + 1);
     }
     return verts;
   }
@@ -732,7 +606,6 @@ export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAre
   const mid = grids.get("mid");
   const core = grids.get("core");
   const housePatch = grids.get("home");
-  const crossPatch = grids.get("crossDetail");
   const patches = areas.map((k) => grids.get(k));
 
   const jobs = [];
@@ -774,11 +647,11 @@ export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAre
   for (const key of areas) {
     const p = grids.get(key);
     const step = key === "village" ? 2 : key === "stone" || key === "cross" ? 0.5 : 1;
-    const nested = key === "village" ? housePatch : key === "cross" ? crossPatch : null;
+    const nested = key === "village" ? housePatch : grids.get(nestedGrids[key]);
     const holes = nested ? [nested.box] : [];
     // Keep Stage 1 village unholed for roadside patches; Stage 2 swaps to holed village + roadside meshes.
     const tag = key === "village" ? "swappable" : null;
-    jobs.push({ id: nextId(), kind: "mesh", box: p.box, steps: step, sampler: { kind: "detail", key }, holes, options: {}, tag });
+    jobs.push({ id: nextId(), kind: "mesh", box: p.box, steps: step, sampler: { kind: "detail", key }, holes, options: key === "village" ? { around: 5 } : {}, tag });
   }
   if (housePatch) {
     jobs.push({
@@ -792,16 +665,8 @@ export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAre
       tag: "swappable",
     });
   }
-  if (crossPatch) {
-    jobs.push({
-      id: nextId(),
-      kind: "mesh",
-      box: crossPatch.box,
-      steps: 0.2,
-      sampler: "ground",
-      holes: [],
-      options: {},
-    });
+  for (const fine of areas.map((key) => grids.get(nestedGrids[key]))) {
+    if (fine) jobs.push({ id: nextId(), kind: "mesh", box: fine.box, steps: 0.2, sampler: "ground", holes: [], options: {} });
   }
   return jobs;
 }
@@ -809,7 +674,26 @@ export function buildStage1TerrainJobs({ grids = terrainGrids, areas = detailAre
 export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
   const village = grids.get("village");
   const housePatch = grids.get("home");
-  const roadsideBoxes = (geo.roadsideTerrain || []).map((key) => grids.get(key).box);
+  const isHome = ([x0, z0, x1, z1]) => housePatch && inBox(housePatch.box, (x0 + x1) / 2, (z0 + z1) / 2);
+  // A finer grid is drawn over whole cells of the mesh around it: cut anywhere else, it left holes along its edges.
+  const boxOf = (key) => {
+    const { box, fine } = grids.get(key);
+    if (!fine) return box;
+    return isHome(box) ? coverBox(box, housePatch, 0.25) : village ? coverBox(box, village, 2) : box;
+  };
+  const roadsideBoxes = (geo.roadsideTerrain || []).map(boxOf);
+  // The 50 cm grids go on for one cell under the finer ones: two of them may overlap there, at different levels.
+  const fineBoxes = (geo.roadsideTerrain || [])
+    .filter((key) => grids.get(key).fine)
+    .map(boxOf)
+    .map(([x0, z0, x1, z1]) => [x0 + 0.5, z0 + 0.5, x1 - 0.5, z1 - 0.5]);
+  // Two tiles of a row share a side: nothing coarser is needed along it.
+  const tiles = (geo.roadsideTerrain || []).filter((key) => grids.get(key).rim).map(boxOf);
+  for (const [k, a] of tiles.entries()) for (const b of tiles.slice(k + 1)) {
+    const x0 = Math.max(a[0], b[0]), z0 = Math.max(a[1], b[1]), x1 = Math.min(a[2], b[2]), z1 = Math.min(a[3], b[3]);
+    if (x1 === x0 && z1 > z0) fineBoxes.push([x0 - 0.5, z0 + 0.5, x0 + 0.5, z1 - 0.5]);
+    if (z1 === z0 && x1 > x0) fineBoxes.push([x0 + 0.5, z0 - 0.5, x1 - 0.5, z0 + 0.5]);
+  }
 
   const jobs = [];
   let jobId = 0;
@@ -823,7 +707,7 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
       steps: 2,
       sampler: { kind: "detail", key: "village" },
       holes,
-      options: {},
+      options: { around: 5 },
     });
   }
   if (housePatch) {
@@ -839,14 +723,19 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
   }
 
   const clusters = new Map();
+  const drawn = (key) => { const { box, fine } = grids.get(key); return fine ? boxOf(key) : isHome(box) ? cutBox(box, housePatch, 0.25) : village ? cutBox(box, village, 2) : box; };
+  // The meshes that a grid may touch, the one drawn on top first.
+  const meshes = (geo.roadsideTerrain || []).map((key) => [drawn(key), grids.get(key).fine || 0.5, key]).sort((a, b) => a[1] - b[1]);
+  if (housePatch) meshes.push([housePatch.box, 0.25]);
+  if (village) meshes.push([village.box, 2]);
   for (const key of geo.roadsideTerrain || []) {
     const patch = grids.get(key);
     const [x0, z0, x1, z1] = patch.box;
-    const inHome = housePatch && inBox(housePatch.box, (x0 + x1) / 2, (z0 + z1) / 2);
-    const drawBox = inHome ? cutBox(patch.box, housePatch, 0.25) : village ? cutBox(patch.box, village, 2) : patch.box;
+    const drawBox = drawn(key);
     const cell = Math.floor((x0 + x1) / 320) + "," + Math.floor((z0 + z1) / 320);
     if (!clusters.has(cell)) clusters.set(cell, []);
-    clusters.get(cell).push(drawBox);
+    const overlaps = (b) => b[0] < drawBox[2] && b[2] > drawBox[0] && b[1] < drawBox[3] && b[3] > drawBox[1];
+    clusters.get(cell).push({ box: drawBox, step: patch.fine || 0.5, holes: patch.fine ? [] : fineBoxes.filter(overlaps), beside: meshes.filter(([b, , other]) => other !== key && b[0] <= drawBox[2] && b[2] >= drawBox[0] && b[1] <= drawBox[3] && b[3] >= drawBox[1]).map(([b, step]) => [b, step]) });
   }
   for (const patches of clusters.values()) {
     jobs.push({ id: nextId(), kind: "roadsideCluster", patches });
@@ -869,7 +758,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
     renderer,
   });
   await chargement.phase("terrain");
-  const [{ material: mat, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms, grassGround }, meshResults] =
+  const [{ material: mat, simplerGrounds, farMaterial: farMat, forestFarTexture, groundDetail, roadDetailUniforms, grassGround }, meshResults] =
     await Promise.all([matPromise, runWorkerMeshJobs(pool, jobs)]);
   meshResults.sort((a, b) => a.id - b.id);
   for (const res of meshResults) {
@@ -888,6 +777,7 @@ export async function addTerrain({ geo, textureURLs, roadDetail, anisotropy, lan
   }
   return {
     material: mat,
+    simplerGrounds,
     farMaterial: farMat,
     forestFarTexture,
     groundDetail,

@@ -13,6 +13,7 @@ export {
   decodeGradBytes,
   sampleGrid,
   detailAreas,
+  nestedGrids,
   edgeSmoothing,
   villageGround,
   roadsideGround,

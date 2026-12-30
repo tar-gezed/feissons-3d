@@ -101,19 +101,11 @@ describe("detectQuality", () => {
     }
   });
 
-  it("gives pc-ultra GPUs the pc-high profile while pc-ultra is a copy of it", () => {
+  it("gives each GPU class its own profile, pc-ultra included", () => {
     const rtx = "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti (0x00002805) Direct3D11 vs_5_0 ps_5_0, D3D11)";
     expect(tierOf(rtx)).toBe("pc-ultra");
-    expect(desktop(rtx)).toBe("pc-high");
+    expect(desktop(rtx)).toBe("pc-ultra");
     expect(classifyDesktop({ renderer: "NVIDIA GeForce RTX 3060" })).toMatchObject({ tier: "pc-high", profile: "pc-high" });
-    const ultra = qualityProfiles["pc-ultra"];
-    try {
-      ultra.planarReflections = true;
-      expect(desktop(rtx)).toBe("pc-ultra");
-    } finally {
-      delete ultra.planarReflections;
-    }
-    expect(desktop(rtx)).toBe("pc-high");
   });
 
   it("lowers the tier on screens with many more pixels, raises it on small ones", () => {
@@ -209,7 +201,7 @@ describe("phone-ultra and masked GPUs", () => {
     expect(phone("Apple GPU", null, 2.6, iphone)).toBe("phone-ultra");
     // On a computer a masked GPU gets its measured score instead of the unknown-GPU default.
     expect(classifyDesktop({ renderer: "Brave", pixels: FHD, measuredScore: 1.2 })).toMatchObject({ profile: "pc-office", score: 1.2 });
-    expect(classifyDesktop({ renderer: "Brave", pixels: FHD, measuredScore: 13 })).toMatchObject({ profile: "pc-high", tier: "pc-ultra" });
+    expect(classifyDesktop({ renderer: "Brave", pixels: FHD, measuredScore: 13 })).toMatchObject({ profile: "pc-ultra", tier: "pc-ultra" });
   });
 
   it("turns a probe result into a score on the gpuTier scale", () => {
@@ -259,10 +251,17 @@ describe("phone-ultra and masked GPUs", () => {
 
 
 describe("quality profiles", () => {
-  it("keeps pc-high as the reference and pc-ultra identical to it for now", () => {
-    const { name: _u, ...ultra } = qualityProfiles["pc-ultra"];
-    const { name: _h, ...high } = qualityProfiles["pc-high"];
-    expect(ultra).toEqual(high);
+  it("keeps pc-high as the reference; pc-ultra only adds geometry to it", () => {
+    const { name: _u, bakedTrees: trees, grassBlades: grass, flowers, ...ultra } = qualityProfiles["pc-ultra"];
+    const high = qualityProfiles["pc-high"];
+    const { name: _h, bakedTrees: highTrees, grassBlades: highGrass, flowers: highFlowers, ...rest } = high;
+    expect(ultra).toEqual(rest);
+    expect(trees.near).toBeGreaterThan(highTrees.near);
+    expect(trees.mid).toBeGreaterThan(highTrees.mid);
+    expect(trees.forestStep).toBeLessThan(highTrees.forestStep);
+    expect(grass.density).toBeGreaterThan(highGrass.density);
+    expect(flowers.near).toBeGreaterThan(highFlowers.near);
+    expect(flowers.mid).toBeGreaterThan(highFlowers.mid);
     expect(high).toMatchObject({
       pixelRatio: 1.65,
       shadowMapSize: 4096,
@@ -270,12 +269,43 @@ describe("quality profiles", () => {
       midShadowMapSize: 4096,
       fineShadowMapSize: 2048,
       detailShadowFollow: "continuous",
-      grassBlades: true,
-      treeLiteDistance: Infinity,
+      groundLayers: true,
       contextBuildingsDistance: Infinity,
-      aaMode: "msaa4",
+      aaMode: "taa",
+      motionAaMode: "taa",
       gtaoEnabled: true,
     });
+  });
+
+  it("keeps the desktop-only options off the phones and the light computers", () => {
+    for (const name of [...QUALITY_LADDERS.mobile, "pc-office", "pc-low"]) {
+      const profile = qualityProfiles[name];
+      // The same trees everywhere, from images of half the size there.
+      expect([name, profile.bakedTrees.half, profile.groundLayers]).toEqual([name, true, undefined]);
+      // The same flowers too, without the file of the curved petals.
+      expect([name, profile.flowers.half, profile.flowers.near]).toEqual([name, true, 0]);
+    }
+    // phone-ultra has a budget of its own: changes to pc-high must not reach it.
+    expect(qualityProfiles["phone-ultra"]).toMatchObject({
+      pixelRatio: 1.65,
+      detailShadowMapSize: 4096,
+      terrainShaderMode: "full",
+      grassBlades: { radius: 65, density: 640, full: 4.2, height: 0.28, broad: 1.5, fall: 1.3 },
+      treeFar: 10000,
+      aaMode: "taa",
+      motionAaMode: "taa",
+      gtaoEnabled: true,
+      releaseCpuCopies: true,
+    });
+  });
+
+  // Without it, balusters and roof edges break into dots and dashes while the camera moves.
+  it("keeps the temporal anti-aliasing on every profile, at rest and in motion", () => {
+    for (const [name, profile] of Object.entries(qualityProfiles)) expect([name, profile.aaMode, profile.motionAaMode]).toEqual([name, "taa", "taa"]);
+  });
+
+  it("hands the trees over from one model to the next in order", () => {
+    for (const [name, { bakedTrees: { near, mid, light = mid } }] of Object.entries(qualityProfiles)) expect([name, near < light, light <= mid]).toEqual([name, true, true]);
   });
 
   it("lightens monotonically down the desktop ladder", () => {
@@ -285,7 +315,11 @@ describe("quality profiles", () => {
       expect(lo.pixelRatio).toBeLessThanOrEqual(hi.pixelRatio);
       expect(lo.motionScale[0]).toBeLessThanOrEqual(hi.motionScale[0]);
       expect(lo.treeFar).toBeLessThanOrEqual(hi.treeFar);
-      expect(lo.treeLiteDistance).toBeLessThanOrEqual(hi.treeLiteDistance);
+      expect(lo.bakedTrees.near).toBeLessThanOrEqual(hi.bakedTrees.near);
+      expect(lo.bakedTrees.mid).toBeLessThanOrEqual(hi.bakedTrees.mid);
+      expect(lo.flowers.near).toBeLessThanOrEqual(hi.flowers.near);
+      expect(lo.flowers.mid).toBeLessThanOrEqual(hi.flowers.mid);
+      expect(lo.bakedTrees.forestStep).toBeGreaterThanOrEqual(hi.bakedTrees.forestStep);
       expect(lo.contextBuildingsDistance).toBeLessThanOrEqual(hi.contextBuildingsDistance);
       expect(lo.detailShadowMapSize).toBeLessThanOrEqual(hi.detailShadowMapSize);
       expect(lo.anisotropy).toBeLessThanOrEqual(hi.anisotropy);
@@ -301,8 +335,8 @@ describe("quality profiles", () => {
   });
 
   it("reads ?qset= overrides of known fields only", () => {
-    expect(parseQualityOverrides('?qset={"treeLiteDistance":2000,"bogus":1,"name":"x"}')).toEqual({
-      treeLiteDistance: 2000,
+    expect(parseQualityOverrides('?qset={"treeFar":2000,"bogus":1,"name":"x"}')).toEqual({
+      treeFar: 2000,
     });
     expect(parseQualityOverrides("?qset=not-json")).toEqual({});
   });
@@ -379,13 +413,30 @@ describe("createQualityGovernor", () => {
     expect(onTierChange).toHaveBeenNthCalledWith(2, qualityProfiles["phone-low"]);
   });
 
-  it("walks the whole desktop ladder, skipping a tier identical to the current one", () => {
+  it("walks the whole desktop ladder", () => {
     const onTierChange = vi.fn();
     const gov = createQualityGovernor({ initialProfile: "pc-ultra", locked: false, onTierChange, warmupFrames: 0, cooldownFrames: 5 });
     for (let i = 0; i < 400; i++) gov.recordFrame({ intervalMs: 80, renderCpuMs: 20, isContinuous: true });
-    // pc-ultra renders like pc-high: the first step goes straight to pc-mid.
-    expect(onTierChange.mock.calls.map(([p]) => p.name)).toEqual(["pc-mid", "pc-office", "pc-low"]);
+    expect(onTierChange.mock.calls.map(([p]) => p.name)).toEqual(["pc-high", "pc-mid", "pc-office", "pc-low"]);
     expect(gov.getStatus().activeQuality).toBe("pc-low");
+  });
+
+  it("climbs back once the GPU is free again, and waits longer after a climb that failed", () => {
+    const onTierChange = vi.fn();
+    const gov = createQualityGovernor({ initialProfile: "pc-high", locked: false, onTierChange, warmupFrames: 0, cooldownFrames: 5 });
+    const run = (intervalMs, seconds) => {
+      for (let t = 0; t < seconds * 1000; t += intervalMs) gov.recordFrame({ intervalMs, renderCpuMs: 5, isContinuous: true });
+      return gov.getStatus().activeQuality;
+    };
+    expect(run(60, 1)).toBe("pc-high"); // a short hitch
+    expect(run(16.7, 2)).toBe("pc-high");
+    expect(run(60, 3)).toBe("pc-mid");
+    expect(run(16.7, 5)).toBe("pc-mid");
+    expect(run(16.7, 5)).toBe("pc-high");
+    expect(run(60, 3)).toBe("pc-mid");
+    expect(run(16.7, 11)).toBe("pc-mid");
+    expect(run(16.7, 8)).toBe("pc-high");
+    expect(run(25, 60)).toBe("pc-high"); // never above the profile of the page
   });
 
   it("keeps a tier whose frames fit its budget", () => {
@@ -453,13 +504,13 @@ describe("remembered fallbacks", () => {
     expect(rememberedFallback({ renderer: gpu, storage, now: DAY + 1 })).toBe("pc-office");
   });
 
-  it("forgets after 30 days or on another GPU", () => {
+  it("forgets after two days or on another GPU", () => {
     const storage = memoryStorage();
     recordFallback({ renderer: gpu, tier: "pc-mid", storage, now: 0, session: "a" });
     recordFallback({ renderer: gpu, tier: "pc-mid", storage, now: DAY, session: "b" });
     expect(rememberedFallback({ renderer: gpu, storage, now: 2 * DAY })).toBe("pc-mid");
     expect(rememberedFallback({ renderer: "NVIDIA GeForce RTX 3060", storage, now: 2 * DAY })).toBeNull();
-    expect(rememberedFallback({ renderer: gpu, storage, now: 32 * DAY })).toBeNull();
+    expect(rememberedFallback({ renderer: gpu, storage, now: 3 * DAY + 1 })).toBeNull();
   });
 
   it("survives a missing or broken storage", () => {

@@ -60,6 +60,23 @@ export function timeSlicer(budget = 80) {
   };
 }
 
+/** Long work written as a generator that yields between small steps: all of it in a row. */
+export function atOnce(steps) {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+/** The same, letting the page breathe between two steps (`slice`: a slicer of this file). */
+export async function inSlices(steps, slice) {
+  let step = steps.next();
+  while (!step.done) {
+    await slice();
+    step = steps.next();
+  }
+  return step.value;
+}
+
 // Non-blocking Stage 2 slicer: keeps CPU slices <= budget ms and pauses heavy Stage 2
 // work/commits while an active camera flight is running so early clicks never hitch.
 export function createStage2Slicer(cameraState, budget = 4) {

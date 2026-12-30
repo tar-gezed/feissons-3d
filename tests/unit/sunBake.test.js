@@ -58,6 +58,27 @@ describe("offline alpine maps (terrain shadows + valley AO)", () => {
   });
 });
 
+describe("other light baked offline (mountain relief, clouds, tree impostors)", () => {
+  const stamps = JSON.parse(read("scripts/light-bake-stamp.json"));
+
+  it.each(["relief", "sky", "trees"])("%s matches the sun, the terrain and the files of its bake", (name) => {
+    const { sun, terrain, maps, redo } = stamps[name];
+    const length = Math.hypot(...sun);
+    [sunDirection.x, sunDirection.y, sunDirection.z].forEach((v, i) =>
+      expect(sun[i] / length, `the sun moved: re-run \`${redo}\``).toBeCloseTo(v, 6)
+    );
+    for (const [key, hash] of Object.entries(terrain)) {
+      let bytes = read(`assets/terrain/${meta.terrain[key].file}`);
+      if (meta.terrain[key].file.endsWith(".gz")) bytes = gunzipSync(bytes);
+      expect(sha256(bytes), `terrain.${key} changed: re-run \`${redo}\``).toBe(hash);
+    }
+    expect(Object.keys(maps).length).toBeGreaterThan(0);
+    for (const [file, hash] of Object.entries(maps)) {
+      expect(sha256(read(`assets/textures/${file}`)), `${file} edited outside its bake: re-run \`${redo}\``).toBe(hash);
+    }
+  });
+});
+
 describe("runtime ground sun-visibility bake (src/world/sunBake.js)", () => {
   const pages = bakePages();
   const fine = pages.filter((page) => page.replacesShade);

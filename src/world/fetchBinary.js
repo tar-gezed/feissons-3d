@@ -96,3 +96,19 @@ export async function fetchArrayBuffer(url, opts = {}) {
     parse: (res) => parseArrayBufferResponse(res, url),
   });
 }
+
+/** An <img>, decoded. One lost connection must not stop the whole scene: same retries as the binary assets. */
+export async function loadImage(url, { retries = DEFAULT_RETRIES, baseDelayMs = DEFAULT_BASE_DELAY_MS, createImage = () => new Image() } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const img = createImage();
+    img.decoding = "async";
+    img.src = url;
+    try {
+      await img.decode();
+      return img;
+    } catch (err) {
+      if (attempt >= retries) throw new Error(`Failed to load image ${url}`, { cause: err });
+      await sleep(baseDelayMs * 2 ** attempt + Math.random() * 100);
+    }
+  }
+}

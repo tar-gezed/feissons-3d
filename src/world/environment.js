@@ -1,10 +1,13 @@
 import * as T from "three";
+import { quality } from "../core/quality.js";
+import { mirrorUniform } from "../materials/materials.js";
 import { enableCameraReversedDepth, isReversedDepth } from "../core/threeCompat.js";
 
-export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup }) {
+/** Mirror and light of the surroundings, drawn once from above the village. Its programs are built first, in the background. */
+export async function captureEnvironment({ renderer, scene, sky, lighting, stageGroup }) {
   const halfFloat = renderer.extensions.has("EXT_color_buffer_float");
   const reversed = isReversedDepth(renderer);
-  const cubeRT = new T.WebGLCubeRenderTarget(256, {
+  const cubeRT = new T.WebGLCubeRenderTarget(quality.groundLayers ? 512 : 256, {
     type: halfFloat ? T.HalfFloatType : T.UnsignedByteType,
     format: T.RGBAFormat,
     colorSpace: T.LinearSRGBColorSpace,
@@ -43,6 +46,23 @@ export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup 
   const prevSpace = renderer.outputColorSpace;
   const prevTarget = renderer.getRenderTarget();
 
+  // The capture runs before any shadow map exists: render it without shadows, so it does not
+  // depend on what an empty shadow map compares to.
+  const prevShadows = renderer.shadowMap.enabled;
+  const enter = () => {
+    scene.environment = null;
+    renderer.toneMapping = T.NoToneMapping;
+    renderer.outputColorSpace = T.LinearSRGBColorSpace;
+    renderer.shadowMap.enabled = false;
+  };
+  const leave = () => {
+    scene.environment = prevEnv;
+    renderer.toneMapping = prevTone;
+    renderer.outputColorSpace = prevSpace;
+    renderer.shadowMap.enabled = prevShadows;
+    renderer.setRenderTarget(prevTarget);
+  };
+
   let pmrem = null;
   let envRT;
   try {
@@ -52,23 +72,21 @@ export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup 
     (skyLayer ?? sky).updateMatrixWorld(true);
     stageGroup.updateMatrixWorld(true);
 
-    scene.environment = null;
-    renderer.toneMapping = T.NoToneMapping;
-    renderer.outputColorSpace = T.LinearSRGBColorSpace;
+    // `compileAsync` reads the state of the renderer at once and only then waits for the driver.
+    enter();
+    renderer.setRenderTarget(cubeRT, 0);
+    const built = [stageGroup.children[0], skyLayer ?? sky].map((part) => renderer.compileAsync(part, cubeCamera.children[0], scene));
+    leave();
+    await Promise.all(built);
 
-    // The capture runs before any shadow map exists: render it without shadows, so it does not
-    // depend on what an empty shadow map compares to.
-    const prevShadows = renderer.shadowMap.enabled;
-    renderer.shadowMap.enabled = false;
-    try {
-      cubeCamera.update(renderer, scene);
-    } finally {
-      renderer.shadowMap.enabled = prevShadows;
-    }
+    enter();
+    cubeCamera.update(renderer, scene);
     pmrem = new T.PMREMGenerator(renderer);
     envRT = pmrem.fromCubemap(cubeRT.texture);
   } finally {
-    cubeRT.dispose();
+    // The window panes mirror the sharp capture itself.
+    if (quality.groundLayers) mirrorUniform.value = cubeRT.texture;
+    else cubeRT.dispose();
     pmrem?.dispose();
     for (const [obj, wasVisible] of hidden) {
       obj.visible = wasVisible;
@@ -77,13 +95,11 @@ export function captureEnvironment({ renderer, scene, sky, lighting, stageGroup 
     if (skyLayer) skyLayer.renderOrder = prevSkyOrder;
     sky.material.depthTest = prevSkyDepthTest;
     (skyLayer ?? sky).updateMatrixWorld(true);
-    renderer.toneMapping = prevTone;
-    renderer.outputColorSpace = prevSpace;
-    renderer.setRenderTarget(prevTarget);
+    leave();
     lighting?.invalidateShadows?.();
   }
 
   scene.environment = envRT ? envRT.texture : prevEnv;
-  scene.environmentIntensity = 0.38;
+  scene.environmentIntensity = 0.86;
   return envRT;
 }

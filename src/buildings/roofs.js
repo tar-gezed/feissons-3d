@@ -1,17 +1,10 @@
-import * as T from "three";
 import { color, mix } from "../core/utils.js";
 import {
-  balcony,
   beam,
-  fittedBalcony,
-  fixtureBox,
-  openGlazing,
-  piercedBaluster,
-  segment,
   topTri,
-  windowFrame,
 } from "./primitives.js";
 import { getBuildingContext } from "./context.js";
+import { painted } from "./ribbedSheets.js";
 
 export function roofWallSpans(profile, a, b, lift = 0.035) {
   if (!profile?.length) return [[0, 1, a, b]];
@@ -43,95 +36,161 @@ export function lowestRoofAlong(spans, start, end, fallback) {
 // for the roofs whose rendered tint was more than 0.2 off in value (mostly light galvanized sheet drawn
 // dark navy). Applied before every other roof colour source, but not to material runs.
 export const pcrsRoofTint = {
-  BATIMENT0000002489935190: 0xa89e92, // 107: weathered silver with rust patches, PCRS
+  BATIMENT0000000216586881: 0x82868a, // 171: flat grey tiles shared with 46, PCRS and Street View 46:2
+  // Clay tiles: greyer when covered with lichen.
+  BATIMENT0000000216583883: 0x9d7763, // 38
   BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
-  BATIMENT0000000216583913: 0xb3b6b2, // 65: tint 626665 (street), PCRS median b3b6b2
-  BATIMENT0000000216583914: 0xb5b4ae, // 132: tint 626665 (street), PCRS median b5b4ae
-  BATIMENT0000000216583903: 0xd1e0e4, // 40: tint 8a949b (street), PCRS median d1e0e4
-  BATIMENT0000000216586873: 0xa3b3b8, // 170: tint 6d7374 (recon), PCRS median a3b3b8
-  BATIMENT0000000216583920: 0x505963, // 135: tint a37763 (palette), PCRS median 505963
-  BATIMENT0000000295082920: 0x565a5e, // 23: tint 9b7c65 (palette), PCRS median 565a5e
-  BATIMENT0000000216583878: 0x94a1a7, // 164: tint 4d5a6d (palette), PCRS median 94a1a7
   BATIMENT0000000216583839: 0xc8d4d5, // 1: tint 7e8d9e (palette), PCRS median c8d4d5
-  BATIMENT0000000216583867: 0xc9dce4, // 75: tint a3aaae (recon), PCRS median c9dce4
   BATIMENT0000000216586880: 0xbcc6be, // 144: tint 87908f (recon), PCRS median bcc6be
-  BATIMENT0000000295082984: 0x848e8f, // 24: tint 4d5256 (street), PCRS median 848e8f
   // Second batch: red/grey class mismatches (value error below 0.2) checked on the PCRS sheets.
-  BATIMENT0000000216583866: 0xa8c1ce, // 122 (its joined roof also covers 75): PCRS a8c1ce
-  BATIMENT0000000216583925: 0xc7c7c1, // 10: light grey sheet with rust streaks (kept rustedZinc)
-  BATIMENT0000000216586895: 0x6a7478, // 48: grey sheet
   BATIMENT0000002223236623: 0x97a0a2, // 155: grey sheet over the log shed
-  BATIMENT0000000216583900: 0x788182, // 167: grey sheet
-  BATIMENT0000000216583834: 0x9a7262, // 26: rusty corrugated sheet
   BATIMENT0000000216586892: 0xb3a894, // 47: weathered sheet, half rusted
-  BATIMENT0000000216586912: 0xb29684, // 92: rusty sheet
-  BATIMENT0000000216586931: 0xa69388, // 98: rusty sheet
-  BATIMENT0000000216583877: 0xb8c8d0, // 125: light blue-grey sheet (the PCRS median mixed in the red tiles next door)
-  BATIMENT0000000216583932: 0xa4867a, // 139: rusty sheet
   // Fifth batch, from the sheets of buildings 121-176.
-  BATIMENT0000000216586923: 0x6c7777, // 152: grey sheet (drawn brown)
-  BATIMENT0000000216583856: 0x50575b, // 162: anthracite, same chalet as 120/83 (Z56dnu, BGK_W6; PCRS glint)
-  BATIMENT0000000216583859: 0x50575b, // 163: anthracite, same chalet as 120/83 (Z56dnu, IHmXat; PCRS glint)
-  BATIMENT0000000216586904: 0xc9cbcd, // 172: light grey sheet
-  BATIMENT0000000216583918: 0x94a8b0, // 133: light blue-grey sheet
-  BATIMENT0000000216583930: 0x9a8c80, // 138: weathered sheet with rust
-  BATIMENT0000002331805700: 0x667073, // 156: dark grey sheet
-  BATIMENT0000002493159819: 0x9aa8a8, // 157: grey sheet
-  BATIMENT0000000216583835: 0xaf9486, // 160: rusty sheet, lighter than drawn
   // Fourth batch, from the sheets of buildings 91-120.
-  BATIMENT0000000216586924: 0x6e797a, // 97: grey sheet on the PCRS (the brown tile guess from Jor1NF was wrong)
-  BATIMENT0000000012689856: 0x987970, // 114: rusty red sheet
-  BATIMENT0000000216586906: 0xafaca7, // 94: grey sheet (drawn off-white from the BD TOPO colour)
-  BATIMENT0000000216586883: 0x9ea8aa, // 93: grey sheet
-  BATIMENT0000002331805688: 0x9fa8ab, // 103: grey sheet
   // Third batch: grey roofs drawn more than 0.12 darker than the PCRS median.
   BATIMENT0000000216586893: 0xc2c3bd, // 17: tint 93817c (recon), PCRS c2c3bd, dv +0.19
   BATIMENT0000000216583840: 0xbec8cc, // 28: tint 9aa2a9 (recon), PCRS bec8cc, dv +0.14
-  BATIMENT0000000216583879: 0x828c8d, // 37: tint 606669 (street), PCRS 828c8d, dv +0.14
-  BATIMENT0000000216583911: 0xafc4ca, // 42: tint 818c96 (recon), PCRS afc4ca, dv +0.20
   BATIMENT0000000334738873: 0x9aa3a4, // 56: tint 465f74 (palette), PCRS 9aa3a4, dv +0.19
-  BATIMENT0000000216583871: 0xdae3e4, // 61: tint a2afb4 (palette), PCRS dae3e4, dv +0.19
-  BATIMENT0000000334738770: 0x697579, // 72: tint 4d5358 (street), PCRS 697579, dv +0.13
-  BATIMENT0000000216583857: 0x50575b, // 83: anthracite, same roof as 120
-  BATIMENT0000002331805702: 0xa9b3b5, // 105: tint 80878a (street), PCRS a9b3b5, dv +0.17
-  BATIMENT0000000216583858: 0x50575b, // 120 (its roof also covers 83): anthracite in Street View Z56dnu / IHmXat; the light PCRS median was a sun glint
   BATIMENT0000000216583896: 0xc9d5d6, // 129: tint a5adb0 (palette), PCRS c9d5d6, dv +0.15
   BATIMENT0000000216583899: 0xc3d3d9, // 130: tint 9ea5a9 (recon), PCRS c3d3d9, dv +0.19
-  BATIMENT0000000216586919: 0xccd9dd, // 151: tint a6aeb0 (palette), PCRS ccd9dd, dv +0.18
-  BATIMENT0000000216583833: 0x97a1a3, // 159: tint 6c7780 (palette), PCRS 97a1a3, dv +0.14
+  BATIMENT0000000216583833: 0x8b979d, // 159: tint 6c7780 (palette), PCRS 97a1a3, dv +0.14
 };
 
 // Roof material where the PCRS shows rust on a roof drawn as clean sheet, or the reverse.
 export const pcrsRoofMaterial = {
-  BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
-  BATIMENT0000000216583834: "rustedZinc",
+  BATIMENT0000000216586881: "tiles", // 171 and 46: flat grey tiles
+  // Rows of tiles parallel to the ridge on the PCRS, on roofs drawn as folded sheet.
+  BATIMENT0000000216583883: "tiles", // 38
   BATIMENT0000000216586892: "rustedZinc",
-  BATIMENT0000000216586912: "rustedZinc",
-  BATIMENT0000000216586931: "rustedZinc",
-  BATIMENT0000000216583877: "zinc",
-  BATIMENT0000000216583932: "rustedZinc",
-  BATIMENT0000000216586895: "zinc",
   BATIMENT0000002223236623: "zinc",
-  BATIMENT0000000216583900: "zinc",
-  BATIMENT0000000216586924: "zinc",
-  BATIMENT0000000012689856: "rustedZinc",
-  BATIMENT0000000216586923: "zinc",
-  BATIMENT0000000216583856: "zinc",
-  BATIMENT0000000216583859: "zinc",
-  BATIMENT0000000216583930: "rustedZinc",
 };
 
-export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, purlins = false, stepWall = null, ctx = null) {
+// Parts of a roof covered otherwise than the rest, read on the PCRS. `faces`: horizontal direction of the slope;
+// `inside`: half-planes [a, b, c] keeping the points where a x + b z >= c. The first rule that applies wins.
+const roofParts = {
+  // 41: old clay tiles between the pale sheets of the north part and the dark ones of the south part.
+  BATIMENT0000000216583905: [
+    { inside: [[0.337, 1, 279.15]], material: "zinc", tint: 0x68757a },
+    { inside: [[0.28, 1, 276.55]], material: "tiles", tint: 0xb5805f },
+    { inside: [[1, 0, -83.41], [0, 1, 298]], material: "tiles", tint: 0xb5805f },
+    { inside: [[-0.171, -1, -275.41]], material: "zinc", tint: 0x6b6b70 },
+    { inside: [[-0.258, -1, -276.11]], material: "zinc", tint: 0x8c959d },
+    { faces: [-1, 0], material: "zinc", tint: 0x5f7482 },
+    { material: "zinc", tint: 0x8c959d },
+  ],
+  // 125: tiles towards 8, sheets on the other slope.
+  // 52: tiles on the ridge, rusty sheets on the lower half of the lane slope.
+  // 28: corrugated iron, then clay tiles and pale sheets with rust streaks further down.
+  BATIMENT0000000216583840: [
+    { inside: [[-0.71, -0.7, -131.7], [-0.62, 0.78, 309.6]], material: "tiles", tint: 0xc88862 },
+    { inside: [[0.71, 0.7, 131.7], [-0.62, 0.78, 309.6]], material: "rustedZinc", tint: 0xcdc4bb },
+    { faces: [-0.87, -0.5], inside: [[-0.78, -0.62, -100.4], [-0.62, 0.78, 302.5]], material: "rustedZinc", tint: 0xa58a7c },
+  ],
+  // 17: rust all over at the north end, pale sheets patched with rust further down, orange sheets on the lane corner.
+  BATIMENT0000000216586893: [
+    { inside: [[0.253, -0.967, 33.1], [0.95, 0.32, -132.2], [-0.95, -0.32, 131.0], [0, 1, -69.2]], material: "zinc", tint: 0xc3c7c6 },
+    { inside: [[0.253, -0.967, 33.1]], material: "rustedZinc", tint: 0x7d6058 },
+    { inside: [[0.93, 0.36, -124.9], [0, 1, -57.9]], material: "rustedZinc", tint: 0xa98b78 },
+    { inside: [[-0.32, 0.95, -20.5], [-0.95, -0.32, 129.9]], material: "zinc", tint: 0xc9cccb },
+    { material: "rustedZinc", tint: 0xd6d2cb },
+  ],
+  // 104: second-hand sheets of several blues and greys.
+  BATIMENT0000002331805692: [
+    { inside: [[0.08, -0.997, 169.3], [-0.997, -0.08, 220.6]], material: "zinc", tint: 0x6d8199 },
+    { inside: [[0.08, -0.997, 169.3]], material: "zinc", tint: 0x838e94 },
+    { inside: [[0.08, -0.997, 167.9], [-0.997, -0.08, 219.2]], material: "zinc", tint: 0x86a4c4 },
+    { inside: [[0.08, -0.997, 167.9]], material: "zinc", tint: 0x97a3a1 },
+    { inside: [[0.08, -0.997, 167.3], [0.997, 0.08, -219.2]], material: "zinc", tint: 0x86a4c4 },
+    { inside: [[0.08, -0.997, 166.2]], material: "zinc", tint: 0xa5b1b0 },
+    { inside: [[-0.997, -0.08, 221]], material: "zinc", tint: 0x86a4c4 },
+    { material: "zinc", tint: 0x868e91 },
+  ],
+};
+
+/** Cuts a convex polygon: [part where a x + b z >= c, the rest]. */
+function cutPolygon(polygon, [a, b, c]) {
+  const side = ([x, , z]) => a * x + b * z - c;
+  const kept = [], rest = [];
+  polygon.forEach((p, i) => {
+    const q = polygon[(i + 1) % polygon.length], s = side(p), t = side(q);
+    (s >= 0 ? kept : rest).push(p);
+    if (s >= 0 !== t >= 0) {
+      const m = p.map((v, k) => mix(v, q[k], s / (s - t)));
+      kept.push(m);
+      rest.push(m);
+    }
+  });
+  return [kept, rest];
+}
+
+/** Pieces of a roof triangle (x, y, z corners): [polygon, material, tint], null for the covering of the whole roof. */
+function coveredPieces(fid, triangle) {
+  const [a, b, c] = triangle;
+  let x = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
+  let z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0) { x = -x; z = -z; }
+  const pieces = [];
+  let open = [triangle];
+  for (const { faces, inside = [], material, tint } of roofParts[fid] ?? []) {
+    if (faces && x * faces[0] + z * faces[1] <= 0.7 * Math.hypot(x, z)) continue;
+    const left = [];
+    for (let polygon of open) {
+      for (const plane of inside) {
+        const [kept, rest] = cutPolygon(polygon, plane);
+        if (rest.length > 2) left.push(rest);
+        polygon = kept;
+      }
+      if (polygon.length > 2) pieces.push([polygon, material, color(tint)]);
+    }
+    open = left;
+  }
+  for (const polygon of open) pieces.push([polygon, null, null]);
+  return pieces;
+}
+
+/** Edges used by a single triangle of a roof mesh (x, z, height triples), as [x, height, z] pairs. */
+export function meshOutline(mesh) {
+  const toWorld = (points, index) => [points[index], points[index + 2], points[index + 1]];
+  const meshEdges = new Map();
+  const edgeKey = (p, q) => {
+    const ka = p.map((v) => v.toFixed(3)).join(",");
+    const kb = q.map((v) => v.toFixed(3)).join(",");
+    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+  };
+  for (let i = 0; i < mesh.length; i += 9) {
+    const a = toWorld(mesh, i);
+    const b = toWorld(mesh, i + 3);
+    const c = toWorld(mesh, i + 6);
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+      const k = edgeKey(p, q);
+      if (meshEdges.has(k)) meshEdges.delete(k);
+      else meshEdges.set(k, [p, q]);
+    }
+  }
+  return [...meshEdges.values()];
+}
+
+/** Boards under an eave: never as dark as weathered cladding, or they turn black in the shade (they stay brown on the photos). */
+function soffitShade(timber) {
+  const light = timber.r * 0.2126 + timber.g * 0.7152 + timber.b * 0.0722, lift = Math.max(0.92, Math.min(5, 0.17 / light));
+  return timber.clone().multiplyScalar(lift);
+}
+
+export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, purlins = false, stepWall = null, ctx = null, fid = null, sheets = null) {
   const { batches } = getBuildingContext(ctx);
   const toWorld = (points, index) => [points[index], points[index + 2], points[index + 1]];
   const down = ([x, y, z]) => [x, y - 0.12, z];
-  const undersideBatch = batches[material];
+  // Steel sheets are ribbed afterwards (ribbedSheets.js), their edges in the same paint.
+  const steel = sheets && material === "zinc", undersideBatch = batches[steel ? "paint" : material];
+  if (steel) fascia = painted(fascia);
   const runs = roof.materialRuns ?? [];
   let runIndex = 0;
+  const soffit = soffitShade(timber);
   for (let i = 0; i < roof.mesh.length; i += 9) {
     if (runs[runIndex]?.[0] === i / 9) runIndex++;
-    const run = runs[runIndex];
-    const batch = run ? batches[run[1]] : undersideBatch;
+    // Tiles were stored as slate: a roof known to be tiled takes its measured tint everywhere.
+    const run = material === "tiles" ? null : runs[runIndex];
+    const batch = batches[run ? run[1] : material];
     const a = toWorld(roof.mesh, i);
     const b = toWorld(roof.mesh, i + 3);
     const c = toWorld(roof.mesh, i + 6);
@@ -144,29 +203,22 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
         const col = color(run[2]);
         return col.r <= Math.max(col.g, col.b) + 0.01;
       })();
-    topTri(batch, a, b, c, run && !(roof.pcrsTint && grey) ? color(run[2]) : shade, [uv(a), uv(b), uv(c)]);
+    const own = run && !(roof.pcrsTint && grey) ? color(run[2]) : shade;
+    for (const [polygon, covering, tint] of coveredPieces(fid, [a, b, c])) {
+      const sheet = covering ? batches[covering] : batch;
+      for (let k = 1; k < polygon.length - 1; k++) {
+        const piece = [polygon[0], polygon[k], polygon[k + 1]];
+        if (sheets && (sheet === batches.zinc || sheet === batches.rustedZinc)) sheets.push({ face: piece, tint: tint ?? own, uv: piece.map(uv), rusty: sheet === batches.rustedZinc });
+        else topTri(sheet, ...piece, tint ?? own, piece.map(uv));
+      }
+    }
     // Keep the projecting roof visible from below at ground level.
     const underside = [down(a), down(b), down(c)];
     const cross = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
     if (cross > 0) underside.reverse();
-    undersideBatch.tri(...underside, fascia, underside.map(uv));
+    batches.timber.tri(...underside, roof.soffit?.((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3) ?? soffit, underside.map(uv));
   }
-  const meshEdges = new Map();
-  const edgeKey = (p, q) => {
-    const ka = p.map((v) => v.toFixed(3)).join(",");
-    const kb = q.map((v) => v.toFixed(3)).join(",");
-    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-  };
-  for (let i = 0; i < roof.mesh.length; i += 9) {
-    const a = toWorld(roof.mesh, i);
-    const b = toWorld(roof.mesh, i + 3);
-    const c = toWorld(roof.mesh, i + 6);
-    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
-      const k = edgeKey(p, q);
-      if (meshEdges.has(k)) meshEdges.delete(k);
-      else meshEdges.set(k, [p, q]);
-    }
-  }
+  const meshEdges = meshOutline(roof.mesh);
   const eaves = roof.eaves ?? [];
   const eaveMids = [];
   const emitFascia = (a, b) => {
@@ -215,7 +267,7 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
     eaveMids.push([(a[0] + b[0]) * 0.5, (a[2] + b[2]) * 0.5]);
     emitFascia(a, b);
   }
-  for (const [a, b] of meshEdges.values()) {
+  for (const [a, b] of meshEdges) {
     const mx = (a[0] + b[0]) * 0.5;
     const mz = (a[2] + b[2]) * 0.5;
     if (eaveMids.some(([ex, ez]) => Math.hypot(ex - mx, ez - mz) < 0.06)) continue;
@@ -412,384 +464,177 @@ export function roofCovers(mesh, x, z) {
 }
 
 // Roofs whose step faces (the wall between a lower and a higher roof piece) are rendered like the walls
-// below, not boarded. 129: the ochre wall of the tall volume above the porch roof (UvUQ2PsK, b4DaA_LM).
-export const renderedStepWalls = new Set(["BATIMENT0000000216583835", "BATIMENT0000000216583896"]);
-export const carpentryWorkshopId = "BATIMENT0000002008963796";
-
-export function carpentryWorkshopRoof(footprint) {
-  // PCRS eaves in the workshop's local frame. The four heights are fits to
-  // separate groups of IGN building returns, away from stacked materials.
-  const east = new T.Vector2(0.9375, 0.348).normalize();
-  const local = ([x, z]) => [(x - 20) * east.x + (z - 36) * east.y, (z - 36) * east.x - (x - 20) * east.y];
-  const world = (u, v, y) => [20 + u * east.x - v * east.y, 36 + u * east.y + v * east.x, y];
-  const lower = {
-    limits: [-14.47, 3.25, -11.94, 2.76],
-    west: (u, v) => 53.8691 + 0.296546 * u + 0.005245 * v,
-    east: (u, v) => 51.34606 - 0.29824 * u - 0.001741 * v,
-    ridge: (v) => (51.34606 - 53.8691 - (0.005245 + 0.001741) * v) / (0.296546 + 0.29824),
-    shade: 0x969d9e,
-  };
-  const taller = {
-    limits: [2.44, 18.23, -12.03, 8.62],
-    west: (u, v) => 51.23316 + 0.354302 * u + 0.006136 * v,
-    east: (u, v) => 58.69713 - 0.357267 * u - 0.007594 * v,
-    ridge: (v) => (58.69713 - 51.23316 - (0.006136 + 0.007594) * v) / (0.354302 + 0.357267),
-    shade: 0x717a7f,
-  };
-  const height = (wing, u, v) => Math.min(wing.west(u, v), wing.east(u, v));
-  const mesh = [];
-  const eaves = [];
-  const materialRuns = [];
-  const trim = [];
-  for (const wing of [lower, taller]) {
-    const [u0, u1, v0, v1] = wing.limits;
-    const point = (u, v) => world(u, v, height(wing, u, v));
-    const a = point(u0, v0);
-    const b = point(wing.ridge(v0), v0);
-    const c = point(u1, v0);
-    const d = point(u0, v1);
-    const e = point(wing.ridge(v1), v1);
-    const f = point(u1, v1);
-    trim.push({
-      gable: [d, e, f].map(([x, z, y]) => [x, y, z]),
-      gutters: [
-        [a, d],
-        [c, f],
-      ].map((edge) => edge.map(([x, z, y]) => [x, y, z])),
-    });
-    materialRuns.push([mesh.length / 9, "zinc", wing.shade]);
-    mesh.push(...a, ...b, ...e, ...a, ...e, ...d, ...b, ...c, ...f, ...b, ...f, ...e);
-    for (const [p, q] of [
-      [a, b],
-      [b, c],
-      [c, f],
-      [f, e],
-      [e, d],
-      [d, a],
-    ]) {
-      eaves.push(...p, ...q);
-    }
-  }
-  // Split both gable wall profiles at each measured ridge and keep the
-  // change of height at the shared wall instead of interpolating across it.
-  const wallRoof = (wing, [u, v]) => height(wing, u, v) - 0.075;
-  const joins = footprint.map((p, i) => {
-    const a = local(p);
-    const b = local(footprint[(i + 1) % footprint.length]);
-    const at = (t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
-    const split = (2.82 - a[0]) / (b[0] - a[0]);
-    const wings = i === 2 ? [[0, split, taller], [split, 1, lower]] : [[0, 1, i < 2 || i >= 5 ? taller : lower]];
-    return wings.flatMap(([start, end, wing]) => {
-      const delta = (t) => {
-        const [u, v] = at(t);
-        return u - wing.ridge(v);
-      };
-      const da = delta(start);
-      const db = delta(end);
-      const cut = mix(start, end, da / (da - db));
-      const cuts = da * db < 0 ? [start, cut, end] : [start, end];
-      const top = (t) => wallRoof(wing, at(t));
-      return cuts.slice(1).map((t, j) => [cuts[j], t, top(cuts[j]), top(t)]);
-    });
-  });
-  const back = local(footprint[2]);
-  const front = local(footprint[5]);
-  const rearCorner = local(footprint[3]);
-  const atJoin = (v) => mix(front[0], taller.limits[0] + 0.28, (front[1] - v) / (front[1] - back[1]));
-  const joinAt = (v, wing) => world(atJoin(v), v, height(wing, atJoin(v), v) - 0.07);
-  // This short section of cladding is exposed above the leaner west wing.
-  // The lower roof extends under the taller roof overhang at the join.
-  const rear = Math.max(rearCorner[1], lower.limits[2] + 0.2);
-  const step = [joinAt(rear, lower), joinAt(front[1], lower), joinAt(front[1], taller), joinAt(rear, taller)];
-  const steps = [step];
-  const rings = [footprint.map(([x, z], i) => [x, z, joins[i][0][2]])];
-  return { rings, joins, mesh, eaves, steps, materialRuns, trim, minHeight: 49.62, maxHeight: 55.0, material: "zinc", color: 0x858e93 };
-}
+// below, not boarded.
+export const renderedStepWalls = new Set(["BATIMENT0000000216583899"]);
 
 export const reconstructedFacades = {
-  // Building 2: hHiPD7 / e5RyDr / acqEMY (2024) show grey-white roughcast under dark timber, not rubble.
-  BATIMENT0000000216583855: { stone: 0xb6aa95, wall: 0xd6d2c8, wood: 0x5e4532, masonry: false, split: (e) => (e.normal[1] > 0.62 ? 79.75 : 81.3) },
-  BATIMENT0000000216583854: { stone: 0xbdb09a, wall: 0xd6d2c8, wood: 0x5e4532, masonry: false, split: 78.3 },
   BATIMENT0000000216583933: { stone: 0x9b9282, wood: 0x847461, masonry: true, split: -15.76 },
-  // 145 (NyFLvc, fjIb4o): render up to the eaves, boards only above the top-floor windows.
-  BATIMENT0000000216586889: { wall: 0xe7d7bc, wood: 0x825841, masonry: false, split: 89.0 },
 };
 
 // Chimneys and vents identified in the panoramas and classified LiDAR.
 export const reconstructedRoofFixtures = {
-  [carpentryWorkshopId]: [[13.8, 29.7, 51.44, 52.02, 0.33, "zinc", 0x8c9089]],
-  BATIMENT0000000216586890: [
-    [-117.38, -124.17, 90.86, 92.43, 0.62, "plaster", 0xc2b6a1],
-    [-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0xb9afa0],
-  ],
-  BATIMENT0000000216586889: [[-118.34, -129.3, 91.62, 92.73, 0.53, "plaster", 0xb9afa0]],
-  BATIMENT0000000216583911: [
-    [-81.5, 282.6, -11.42, -9.08, 0.46, "zinc", 0x8b9396],
-    [-75.94, 277.22, -10.58, -8.86, 0.56, "zinc", 0x8b9396],
-  ],
+  // 6: rendered stack by the ridge, steel flue on the slope of the car port (PCRS, kfnzgX).
+  BATIMENT0000000216583892: [[36.95, 120.0, 41.7, 42.95, 0.6, "plaster", 0xa79788], [35.1, 118.25, 40.7, 42.9, 0.3, "zinc", 0x8c9089]],
 };
+/** Roof of 122: two plain gables, the main one well over the front wall, the lower one over garage and carport. */
+/**
+ * 173: its sheets run up to the wall of 78, under the eave of the big roof (C7anFV, PCRS). The survey stopped them
+ * at that eave, closed the gap with boards in the void and gave the shed a strip of the upper roof.
+ */
+function carryShedRoof(scan) {
+  const plane = (x, z) => [x, z, 0.2966 * x + 0.1811 * z + 45.799];
+  const street = plane(96.95, -18.2), end = plane(91.9, -23.2), corner = plane(94.5, -27.2), north = plane(99.7, -24.0), join = plane(99.5, -22.6);
+  scan.mesh = [end, corner, north, end, north, join, end, join, street].flat();
+  scan.steps = [];
+}
 
-export function addReconstructedFacadeDetails(fid, e, i, low, height, timber, spans, _ctx = null) {
-  if (fid === "BATIMENT0000000216583855") {
-    // South front (edges 20-21, e5RyDr): long first-floor balcony with pierced balusters and flower
-    // boxes, double windows behind it; porch with a glazed veranda and a pierced rail at the
-    // south-west entrance (edge 0, hHiPD7).
-    if (i === 0) {
-      const carved = (addReconstructedFacadeDetails.carved ??= piercedBaluster());
-      fittedBalcony(e, e.len * 0.5, low + 0.75, e.len * 0.9, 1.6, 0x5a3f2c, carved);
-      for (const f of [0.3, 0.7]) openGlazing(e, e.len * f, low + 1.95, 0.85, 1.8, 0x6b4a33, true);
-      for (const f of [0.05, 0.5, 0.95]) fixtureBox(e, "timber", e.len * f, low + 1.85, 1.55, 0.12, 2.2, 0.12, 0x5a3f2c);
-    }
-    if ([0, 6, 18, 20, 21].includes(i)) {
-      const wide = i === 6 || i === 21;
-      const doorHeight = wide ? 2.33 : 1.92;
-      fixtureBox(
-        e,
-        "timber",
-        e.len * (i === 21 ? 0.62 : 0.55),
-        low + doorHeight * 0.5,
-        0.065,
-        Math.min(wide ? 2.08 : 1.02, e.len * 0.63),
-        doorHeight,
-        0.14,
-        0x715944
-      );
-      if (wide) fixtureBox(e, "timber", e.len * 0.28, low + 3.18, 0.069, 0.53, 0.53, 0.11, 0x4d4339);
-    }
-    return true;
+/**
+ * 78, 150 and 95 under two roofs: the big one over the road, its gable cut by a small hip, and the taller one behind.
+ * Planes fitted on the LiDAR (3 cm), outlines where it falls from the sheets to the ground, joints as on the PCRS.
+ */
+function cornerHouseRoofs(scans, roofs) {
+  const west = (x, z) => 0.3296 * x + 0.187 * z + 44.009, hip = (x, z) => 0.3082 * x - 0.1902 * z + 41.968, east = (x, z) => -0.3818 * x - 0.2135 * z + 115.811;
+  const tallWest = (x, z) => 0.3598 * x + 0.2054 * z + 41.806, tallEast = (x, z) => -0.4066 * x - 0.231 * z + 119.26;
+  const low = (x, z) => Math.min(west(x, z), hip(x, z), east(x, z)), tall = (x, z) => Math.min(tallWest(x, z), tallEast(x, z));
+  const street = [95.6, -17.1], hipFoot = [102.08, -11.2], hipEnd = [107.26, -6.48], apex = [107.4, -11.5], garden = [114.7, 0.3];
+  const joint = [103.7, -23.1], ridge = [111.0, -17.7], corner = [121.9, -12.3], inner = [105.1, -25.7], back = [101.63, -27.8];
+  const north = [107.5, -30], end = [115.3, -24.99], far = [123.9, -19.4];
+  const main = color(0xcfe2cc).multiplyScalar(2.2), upper = color(0xc4d6d4).multiplyScalar(1.5), mesh = [], materialRuns = [];
+  for (const [outline, height, shade] of [
+    [[apex, ridge, joint, inner, back, street, hipFoot], low, main],
+    [[apex, hipFoot, hipEnd], low, main],
+    [[apex, hipEnd, garden, corner, ridge], low, main],
+    [[joint, ridge, end, north], tall, upper],
+    [[ridge, corner, far, end], tall, upper],
+  ]) {
+    for (let k = 1; k < outline.length - 1; k++) for (const p of [outline[0], outline[k], outline[k + 1]]) mesh.push(...p, height(...p));
+    materialRuns.push([mesh.length / 9, "zinc", shade]);
   }
-  if (fid === "BATIMENT0000000216583854") {
-    // 119 is the narrow south front of the chalet 2 (e5RyDr, hHiPD7): glazed veranda at ground level
-    // under a long first-floor balcony with pierced (club-shaped) balusters and flower boxes.
-    if (i === 2 || i === 4) {
-      for (let k = 0; k < Math.max(2, Math.round(e.len / 1.1)); k++) {
-        const n = Math.max(2, Math.round(e.len / 1.1));
-        const u = (e.len * (k + 0.5)) / n;
-        openGlazing(e, u, low + 1.35, e.len / n - 0.18, 2.2, 0x6b4a33, true);
-      }
-      openGlazing(e, e.len * 0.5, 79.4, 1.0, 1.55, 0x6b4a33, true);
-    }
-    if (i === 2) {
-      // One continuous balcony across the whole south front (e5RyDr): the footprint jogs 0.2-0.4 m at
-      // x = 262.3, and a balcony per edge made two pieces stopping at the jog. Drawn on one straight line
-      // against the outermost wall, with its flower-box rail.
-      const carved = (addReconstructedFacadeDetails.carved ??= piercedBaluster());
-      const B = segment([266.95, 8.92], [259.85, 8.92], 1);
-      fittedBalcony(B, B.len * 0.5, 78.45, B.len, 1.1, 0x5a3f2c, carved);
-      fixtureBox(B, "timber", B.len * 0.5, 79.42, 1.08, B.len * 0.9, 0.2, 0.2, 0x6b4a33);
-    }
-    if (i === 2) {
-      fixtureBox(e, "timber", e.len * 0.33, low + 1.03, 0.071, 0.85, 2.06, 0.13, 0x805d42);
-      windowFrame(e, e.len * 0.67, low + 1.65, 0.57, 0.64, color(0x7a654d), false);
-    }
-    return true;
+  const steps = [[joint, ridge], [ridge, corner], [inner, joint]].map(([a, b]) => [[...a, low(...a)], [...b, low(...b)], [...b, tall(...b)], [...a, tall(...a)]]);
+  const id = (n) => "BATIMENT0000000216586" + n;
+  roofs[id(907)] = { mesh, materialRuns, steps, stepWall: ["timber", color(0x98a09c).multiplyScalar(1.15)], eaves: [], wallJoins: [[]], overhang: true };
+  // The same sheets over the neighbours: only the height of their walls is read there.
+  const cover = (points) => points.slice(1, -1).flatMap((p, k) => [points[0], p, points[k + 2]].flatMap((q) => [...q, low(...q)]));
+  roofs[id(908)] = { mesh: cover([[98.9, -23], [101.6, -28], [106.8, -24.6], [103.9, -19.8]]), eaves: [], drawnWith: id(907) };
+  roofs[id(909)] = { mesh: cover([[115.2, -11], [118.9, -8.3], [122.2, -13], [118.4, -15.4]]), eaves: [], drawnWith: id(907) };
+  for (const n of [907, 908, 909]) delete scans[id(n)];
+}
+
+/**
+ * 41: north house, middle house and the long roof of tiles beside it, redrawn on planes fitted to the LiDAR (1 cm). The survey had left out the garden half
+ * of the middle house, which stood open behind a front that does not exist. The roofs south of the tiles are kept, cut at the joint.
+ */
+function villardRowRoofs(roof) {
+  const northWest = (x, z) => 0.2727 * x - 0.0349 * z + 25.397, northEast = (x, z) => -0.2552 * x + 0.0537 * z - 48.117, north = (x, z) => Math.min(northWest(x, z), northEast(x, z));
+  const middleWest = (x, z) => 0.2184 * x - 0.0469 * z + 22.125, middleEast = (x, z) => -0.2002 * x + 0.0482 * z - 43.92, middle = (x, z) => Math.min(middleWest(x, z), middleEast(x, z));
+  const tilesWest = (x, z) => 0.3933 * x - 0.1304 * z + 62.699, tilesEast = (x, z) => -0.4081 * x + 0.1105 * z - 81.509, tiles = (x, z) => Math.min(tilesWest(x, z), tilesEast(x, z));
+  // Lines [k, c] across the row, k x + z = c, and the ridges x = m z + n.
+  const first = [0.1291, 271.53], step = [0.171, 275.4], wall = [0.258, 275.13], edge = [0.258, 276.1], joint = [0.337, 279.15], ridges = [[0.16783, -139.26], [0.2272, -157.776], [0.3006, -179.945]];
+  const on = ([k, c], x) => [x, c - k * x], cross = ([k, c], [m, n]) => on([k, c], (m * c + n) / (1 + m * k)), mesh = [];
+  const slope = (points, height) => { for (let k = 1; k < points.length - 1; k++) for (const p of [points[0], points[k], points[k + 1]]) mesh.push(...p, height(...p)); };
+  // The lower roof first: the walls under the overhang of the middle house stop there (wallInsets.js).
+  const crest = [cross(wall, ridges[2]), cross(joint, ridges[2])];
+  slope([crest[0], crest[1], on(joint, -95.75), on(wall, -96.3)], tilesWest);
+  slope([crest[0], on(wall, -84.86), [-83.99, 297.4], [-83.4, 299.95], [-80.98, 298.75], on(joint, -78.45), crest[1]], tilesEast);
+  const old = roof.mesh;
+  for (let i = 0; i < old.length; i += 9) {
+    const [kept] = cutPolygon([0, 3, 6].map((k) => [old[i + k], old[i + k + 2], old[i + k + 1]]), [joint[0], 1, joint[1]]);
+    for (let k = 1; k < kept.length - 1; k++) for (const [x, y, z] of [kept[0], kept[k], kept[k + 1]]) mesh.push(x, z, y);
   }
-  if (fid === "BATIMENT0000000216583936") {
-    if (i === 0) {
-      fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.068, e.len * 0.68, 2.02, 0.13, 0x715845);
-      fixtureBox(e, "timber", e.len * 0.53, low + 1.01, 0.144, 0.045, 2.02, 0.028, 0x514438);
+  roof.low = mesh.length;
+  // Its garden eaves are new: honey boards on their rafters (landmarks/villardChalet.js).
+  roof.soffit = (x, z) => (joint[0] * x + z > joint[1] && 0.292 * x + z < 292.8 && x > -86 ? color(0xb98247).multiplyScalar(1.5) : null);
+  const [a, b] = [cross(first, ridges[0]), cross(step, ridges[0])], [c, d] = [cross(step, ridges[1]), cross(edge, ridges[1])];
+  slope([a, b, on(step, -97.1), [-97.25, 289.5], on(first, -97.65)], northWest);
+  slope([a, on(first, -85.3), on(step, -84), b], northEast);
+  slope([c, d, on(edge, -96.75), on(step, -97.1)], middleWest);
+  slope([c, on(step, -86.05), on(edge, -84.35), d], middleEast);
+  const face = (line, xs, low, high) => xs.slice(1).map((x, k) => { const p = on(line, xs[k]), q = on(line, x); return [[...p, low(...p)], [...q, low(...q)], [...q, high(...q)], [...p, high(...p)]]; });
+  roof.steps = [
+    ...(roof.steps ?? []).filter((points) => points.every(([x, z]) => joint[0] * x + z > joint[1] - 0.3)),
+    ...face(step, [-96.7, c[0], b[0], -86.62], middle, north), ...face(wall, [-96.3, cross(wall, ridges[1])[0], crest[0][0], -84.86], tiles, middle),
+  ];
+  roof.mesh = mesh;
+  Object.assign(roof, { eaves: [], materialRuns: [] });
+}
+
+export function repairRoofScans(scans, roofs) {
+  if (scans?.BATIMENT0000000216586910) carryShedRoof(scans.BATIMENT0000000216586910);
+  if (scans?.BATIMENT0000000216586907 && roofs) cornerHouseRoofs(scans, roofs);
+}
+
+/**
+ * 129: the slope over the lane goes on over the entrance, 1.5 m further and flatter (UvUQ2P, n21lfl, PCRS). The
+ * new piece shares the vertices of the old eave.
+ */
+function carryPorchRoof(roof) {
+  const corner = (x, z, top) => {
+    for (let i = 0; i < roof.mesh.length; i += 3) {
+      if (Math.hypot(roof.mesh[i] - x, roof.mesh[i + 1] - z) < 0.05 && roof.mesh[i + 2] < top) return roof.mesh.slice(i, i + 3);
     }
-    return true;
-  }
-  if (fid === "BATIMENT0000000216586890" && e.normal[1] < -0.85) {
-    if (i === 2) fixtureBox(e, "timber", e.len * 0.18, height - 0.69, 0.082, 0.67, 0.27, 0.1, 0x51443a);
-    return true;
-  }
-  if (fid === "BATIMENT0000000216586893" && e.normal[1] < -0.9) {
-    if (i === 6) fixtureBox(e, "timber", e.len * 0.6, low + 1.32, 0.068, 1.56, 2.64, 0.12, 0x625a4e);
-    if (i === 7) fixtureBox(e, "timber", e.len * 0.5, height - 0.73, 0.067, 0.52, 0.42, 0.1, 0x4b463f);
-    return true;
-  }
-  if (fid === "BATIMENT0000000216583892" && i === 4) {
-    windowFrame(e, e.len * 0.67, low + 4.05, 0.7, 0.86, color(0x795044), false);
-    fixtureBox(e, "timber", e.len * 0.68, low + 1.03, 0.072, 0.9, 2.06, 0.13, 0x82513b);
-    return true;
-  }
-  if (fid === "BATIMENT0000000216586898" && i === 10) {
-    const w = e.len * 0.5;
-    const y = low + 3.4;
-    const span = e.len * 0.83;
-    const depth = 1.54;
-    fixtureBox(e, "plaster", w, y - 0.1, depth * 0.5, span, 0.24, depth, 0xbab4a7);
-    fixtureBox(e, "iron", w, y + 0.82, depth, span, 0.065, 0.08, 0x8c8c82);
-    fixtureBox(e, "iron", w, y + 0.31, depth, span, 0.045, 0.058, 0x8c8c82);
-    for (const f of [-0.47, -0.24, 0, 0.24, 0.47]) {
-      fixtureBox(e, "iron", w + span * f, y + 0.43, depth, 0.052, 0.87, 0.056, 0x8c8c82);
+    return null;
+  };
+  const south = corner(-42.215, 15.616, 60), north = corner(-45.03, 10.71, 60);
+  if (!south || !north) return;
+  const out = ([x, z, y]) => [x + 1.302, z - 0.746, y - 0.42];
+  // The gable above it is drawn whole in landmarks/municipalHouse.js, from corner to corner.
+  roof.steps = [];
+  roof.mesh = [...roof.mesh, ...south, ...out(south), ...out(north), ...south, ...out(north), ...north];
+  // Rafters show over the entrance only; under the verges, the ends of the purlins.
+  const [x] = out(south);
+  roof.overhang = (a, b, level) => !level || Math.max(a[0], b[0]) > x - 0.05 && Math.min(a[1], b[1]) < 58.6;
+}
+
+/**
+ * 130: three roofs of sheets in a row, read on the PCRS: the high one over the west house, the one south of it a step lower, that of the barn, which drains into
+ * the gutter between them. Planes fitted on the LiDAR; the survey left forty-nine splinters of them, some sticking out over the corners. The lean-to is in
+ * landmarks/barnLeanTo.js.
+ */
+function boardedHouseRoof(roof) {
+  const highWest = (x) => 1.0 + 0.476 * (x + 67.8), highEast = (x) => 1.0 - 0.375 * (x + 67.8), lowWest = (x) => 0.53 + 0.49 * (x + 66.8), lowEast = (x, z) => 0.53 - 0.492 * (x + 66.8) + 0.044 * (z - 241.1);
+  const across = (x, z) => 0.9691 * (x + 54.86) - 0.2466 * (z - 238.12), barnWest = (x, z) => 0.13 + 0.372 * across(x, z), barnEast = (x, z) => 0.13 - 0.383 * across(x, z);
+  const ridge = [[-67.71, 233.74], [-67.88, 241.05]], low = [[-66.83, 241.11], [-66.24, 247.66]], barn = [[-54.86, 238.12], [-53.15, 244.84]], gutter = [[-60.87, 241.47], [-59.98, 246.72]], valley = [[-60.12, 239.46], [-59.88, 241.53]];
+  const mesh = [];
+  for (const [outline, height] of [
+    [[ridge[1], [-73.32, 240.72], [-72.86, 235.82], [-72.36, 233.74], ridge[0]], highWest],
+    [[ridge[1], ridge[0], [-59.71, 233.74], [-59.24, 236.6], [-59.1, 239.75], [-60.08, 239.8], valley[1]], highEast],
+    [[low[0], [-67.88, 241.05], [-73.32, 240.72], [-73.36, 241.2], [-72.82, 248.3], low[1]], lowWest],
+    [[low[0], low[1], [-61.92, 247.25], gutter[1], gutter[0]], lowEast],
+    [[barn[1], barn[0], valley[0], valley[1], gutter[0], gutter[1]], barnWest],
+    [[barn[0], barn[1], [-46.1, 243.02], [-47.85, 236.25]], barnEast],
+  ]) for (let k = 1; k < outline.length - 1; k++) for (const p of [outline[0], outline[k], outline[k + 1]]) mesh.push(...p, height(...p));
+  const step = (a, b, under, over) => [[...a, under(...a)], [...b, under(...b)], [...b, over(...b)], [...a, over(...a)]];
+  roof.steps = [step(ridge[1], [-73.32, 240.72], lowWest, highWest), step(low[0], ridge[1], lowWest, highEast), step(gutter[0], low[0], lowEast, highEast), step(valley[1], gutter[0], barnWest, highEast)];
+  Object.assign(roof, { mesh, eaves: [], wallJoins: [wallTops([[-60.1, 234.2], [-68.24, 234.2], [-72, 234.2], [-72.4, 235.9], [-72.9, 241.2], [-72.4, 247.8], [-66.99, 247.27], [-62, 246.8], [-47.1, 242.7], [-49, 237.1], [-59.2, 239.7]], mesh)] });
+}
+
+/** Tops of the walls of a `ring` under a roof redrawn by hand, as the survey stores them: for each side, runs [from, to, level, level] in shares of its length. */
+function wallTops(ring, mesh) {
+  return ring.map((a, i) => {
+    const b = ring[(i + 1) % ring.length], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
+    const y = Array.from({ length: n + 1 }, (_, k) => { const t = Math.min(0.995, Math.max(0.005, k / n)); return (roofHeightAt(mesh, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) ?? NaN) - 0.03; }), runs = [];
+    for (let from = 0, k = 1; k <= n; k++) {
+      const next = k < n ? y[k + 1] - y[k] : NaN;
+      if (Math.abs(next - (y[k] - y[k - 1])) < 0.012) continue;
+      runs.push([from / n, k / n, y[from], y[k]]);
+      from = k;
     }
-    for (const f of [-0.43, 0.43]) {
-      fixtureBox(e, "plaster", w + span * f, (y + low) * 0.5, depth * 0.89, 0.22, y - low, 0.24, 0xbab4a7);
-      windowFrame(e, w + span * f * 0.63, y + 1.07, 0.81, 1.51, timber, true);
-    }
-    if (height - y > 3.35) {
-      balcony(e, w, y + 2.4, span * 0.81, timber);
-      windowFrame(e, w, y + 3.12, 0.91, 1.35, timber, false);
-    }
-    return true;
-  }
-  return false;
+    return runs;
+  });
 }
 
 export function repairReconstructedRoofs(roofs) {
-  const r29 = roofs?.BATIMENT0000000216583852;
-  if (r29) {
-    if (r29.mesh?.length === 52 * 9) {
-      const replacement = [
-        -54.3745, -12.2, 70.0018, -58.4, -12.2, 71.568, -58.6423, -10.8187, 71.7662,
-        -58.6423, -10.8187, 71.7662, -58.9, -9.35, 71.977, -57.9, -8.7, 71.6368,
-        -58.9, -9.35, 71.977, -58.25, -7.6, 71.8558, -57.9, -8.7, 71.6368,
-        -58.25, -7.6, 71.8558, -55.8808, -7.6, 70.934, -56.4, -9.1, 71.0231,
-        -58.25, -7.6, 71.8558, -56.4, -9.1, 71.0231, -57.9, -8.7, 71.6368,
-      ];
-      r29.mesh = [...r29.mesh.slice(0, 18 * 9), ...replacement, ...r29.mesh.slice(26 * 9)];
+  // Outline segments that climb from one roof piece to the next at the same corner: a fascia in the void.
+  for (const roof of Object.values(roofs ?? {})) {
+    if (!roof?.eaves) continue;
+    const kept = [];
+    for (let i = 0; i < roof.eaves.length; i += 6) {
+      const [ax, az, ay, bx, bz, by] = roof.eaves.slice(i, i + 6);
+      if (Math.abs(by - ay) < Math.max(0.6, 2.2 * Math.hypot(bx - ax, bz - az))) kept.push(ax, az, ay, bx, bz, by);
     }
-    if (r29.wallJoins?.[0]?.length > 20) {
-      r29.wallJoins[0][17] = [[0, 1, 69.9379, 71.7901]];
-      r29.wallJoins[0][18] = [[0, 1, 71.7901, 71.6368]];
-      r29.wallJoins[0][19] = [[0, 1, 71.6368, 71.0231]];
-      r29.wallJoins[0][20] = [
-        [0, 0.5769, 71.0231, 70.934],
-        [0.5769, 0.585, 70.934, 66.245],
-        [0.585, 1.0, 66.245, 66.2225],
-      ];
-    }
-    if (r29.eaves?.length >= 96 * 6) {
-      r29.eaves = [
-        ...r29.eaves.slice(0, 76 * 6),
-        ...r29.eaves.slice(86 * 6, 87 * 6),
-        -52.888, -12.2, 69.42, -54.3745, -12.2, 70.0018,
-        -54.3745, -12.2, 70.0018, -58.6423, -10.8187, 71.7662,
-        -58.6423, -10.8187, 71.7662, -57.9, -8.7, 71.6368,
-        -57.9, -8.7, 71.6368, -56.4, -9.1, 71.0231,
-        -56.4, -9.1, 71.0231, -55.8808, -7.6, 70.934,
-        -55.8808, -7.6, 70.934, -58.25, -7.6, 71.8558,
-        -55.065, -6.62, 66.095, -55.405, -7.6, 66.062,
-        -55.405, -7.6, 66.062, -55.8808, -7.6, 66.245,
-      ];
-    }
-    if (r29.steps?.length >= 38) {
-      r29.steps = [
-        ...r29.steps.slice(0, 11),
-        ...r29.steps.slice(19, 21),
-        ...r29.steps.slice(26),
-        [
-          [-58.9, -9.35, 71.333],
-          [-58.25, -7.6, 71.375],
-          [-58.25, -7.6, 71.8558],
-          [-58.9, -9.35, 71.977],
-        ],
-        [
-          [-58.25, -7.6, 67.161],
-          [-57.4, -7.6, 66.832],
-          [-57.4, -7.6, 71.525],
-          [-58.25, -7.6, 71.8558],
-        ],
-        [
-          [-57.4, -7.6, 66.832],
-          [-55.8808, -7.6, 66.245],
-          [-55.8808, -7.6, 70.934],
-          [-57.4, -7.6, 71.525],
-        ],
-      ];
-    }
+    roof.eaves = kept;
   }
-
-  const r27 = roofs?.BATIMENT0000000216583836;
-  if (r27) {
-    if (r27.mesh?.length === 12 * 9) {
-      const cleanMesh = [];
-      for (let t = 0; t < 12; t++) {
-        if (t === 1 || t === 6) continue;
-        cleanMesh.push(...r27.mesh.slice(t * 9, (t + 1) * 9));
-      }
-      r27.mesh = cleanMesh;
-    }
-    if (r27.eaves?.length === 13 * 6) {
-      r27.eaves = [
-        ...r27.eaves.slice(0, 2 * 6),
-        -100.402, 326.477, -22.072, -104.636, 325.729, -22.075,
-        ...r27.eaves.slice(4 * 6, 6 * 6),
-        -104.037, 330.986, -21.63, -103.575, 331.075, -21.63,
-        ...r27.eaves.slice(8 * 6),
-      ];
-    }
-    if (r27.wallJoins?.[0]?.length >= 21) {
-      r27.wallJoins[0][19] = [[0, 1, -24.35, -24.42]];
-      r27.wallJoins[0][20] = [[0, 1, -24.42, -24.54]];
-    }
-  }
-
-  const r126 = roofs?.BATIMENT0000000216583881;
-  if (r126) {
-    if (r126.mesh?.length >= 30 * 9) {
-      r126.mesh[29 * 9 + 8] = 54.2;
-    }
-    if (r126.wallJoins?.[0]?.[6]?.length >= 3) {
-      r126.wallJoins[0][6][2] = [0.4627, 1.0, 54.2, 53.452];
-    }
-    if (r126.eaves?.length >= 45 * 6) {
-      const replaceEave = (idx, seg) => {
-        for (let k = 0; k < 6; k++) r126.eaves[idx * 6 + k] = seg[k];
-      };
-      replaceEave(32, [-87.1, 65.903, 54.41, -84.8, 66.2, 54.41]);
-      replaceEave(33, [-84.8, 66.2, 54.41, -85.236, 69.885, 52.928]);
-      replaceEave(34, [-87.1, 65.903, 55.587, -82.4, 63.764, 57.12]);
-      r126.eaves[43 * 6 + 5] = 54.2;
-      r126.eaves[44 * 6 + 2] = 54.2;
-      r126.eaves.splice(37 * 6, 6);
-    }
-    if (r126.steps?.length >= 16) {
-      r126.steps[9] = [
-        [-85.27, 70.15, 52.928],
-        [-83.44, 70.13, 52.922],
-        [-83.44, 70.13, 47.948],
-        [-85.27, 70.15, 47.9],
-      ];
-      r126.steps[12] = [
-        [-82.313, 63.767, 55.493],
-        [-75.274, 63.951, 54.2],
-        [-75.274, 63.951, 54.744],
-        [-82.313, 63.767, 57.152],
-      ];
-      r126.steps[15] = [
-        [-87.1, 65.903, 54.41],
-        [-82.4, 63.764, 55.49],
-        [-82.4, 63.764, 57.12],
-        [-87.1, 65.903, 55.587],
-      ];
-      r126.steps = r126.steps.filter((_, idx) => idx !== 10 && idx !== 11 && idx !== 13);
-    }
-  }
-
-  const r6881 = roofs?.BATIMENT0000000216586881;
-  if (r6881) {
-    if (r6881.mesh?.length) {
-      const clean = [];
-      for (let i = 0; i < r6881.mesh.length; i += 9) {
-        const ys = [r6881.mesh[i + 2], r6881.mesh[i + 5], r6881.mesh[i + 8]];
-        const xs = [r6881.mesh[i], r6881.mesh[i + 3], r6881.mesh[i + 6]];
-        const zs = [r6881.mesh[i + 1], r6881.mesh[i + 4], r6881.mesh[i + 7]];
-        if (Math.max(...ys) < 70.0 && Math.max(...xs) < -125.0 && Math.max(...zs) < -40.3) continue;
-        clean.push(...r6881.mesh.slice(i, i + 9));
-      }
-      clean.push(
-        -124.3, -42.24, 74.3, -125.29, -40.75, 74.37, -123.7, -41.0, 73.89,
-        -124.3, -42.24, 74.3, -123.7, -41.0, 73.89, -123.22, -41.69, 73.85
-      );
-      r6881.mesh = clean;
-    }
-    if (r6881.eaves?.length) {
-      const cleanEaves = [];
-      const nearPt = (x, z, tx, tz) => Math.abs(x - tx) < 0.08 && Math.abs(z - tz) < 0.08;
-      for (let i = 0; i < r6881.eaves.length; i += 6) {
-        const y0 = r6881.eaves[i + 2], y1 = r6881.eaves[i + 5];
-        const x0 = r6881.eaves[i], x1 = r6881.eaves[i + 3];
-        const z0 = r6881.eaves[i + 1], z1 = r6881.eaves[i + 4];
-        if (Math.max(y0, y1) < 70.0 && Math.max(x0, x1) < -125.0 && Math.max(z0, z1) < -40.3) continue;
-        if (nearPt(x0, z0, -124.3, -42.24) || nearPt(x1, z1, -124.3, -42.24) || nearPt(x0, z0, -123.22, -41.69) || nearPt(x1, z1, -123.22, -41.69)) continue;
-        cleanEaves.push(...r6881.eaves.slice(i, i + 6));
-      }
-      cleanEaves.push(-125.29, -40.75, 74.37, -123.7, -41.0, 73.89);
-      r6881.eaves = cleanEaves;
-    }
-  }
+  if (roofs?.BATIMENT0000000216583905?.mesh) villardRowRoofs(roofs.BATIMENT0000000216583905);
+  if (roofs?.BATIMENT0000000216583896?.mesh) carryPorchRoof(roofs.BATIMENT0000000216583896);
+  if (roofs?.BATIMENT0000000216583899) boardedHouseRoof(roofs.BATIMENT0000000216583899);
 }

@@ -59,7 +59,6 @@ export function createFlightController({
   showViewDetails,
   updateBearing,
   onPoseApplied = null,
-  onFlightStart = null,
   invalidate,
   onFinishExploration,
 }) {
@@ -187,7 +186,6 @@ export function createFlightController({
     stage.classList.add("is-flying");
     stage.classList.remove("is-arriving");
     progressButton?.style.setProperty("--flight-progress", "0");
-    onFlightStart?.(pose.position);
   }
 
   function stopCameraFlight(land = false, showDetails = true) {

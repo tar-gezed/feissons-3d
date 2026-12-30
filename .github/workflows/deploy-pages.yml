@@ -2,13 +2,11 @@ name: Deploy static site to GitHub Pages
 
 on:
   push:
-    branches: ["master", "main"]
+    branches: ["master", "main", "feat/**"]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
@@ -27,20 +25,25 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Fetch the main and feature branches
+        run: git fetch --depth 1 origin "+refs/heads/master:refs/remotes/origin/master" "+refs/heads/feat/*:refs/remotes/origin/feat/*"
 
-      - name: Build with repository subpath base
+      # Main branch at the root, feature branches under preview/<name>/, list of them at preview/.
+      - name: Build the site and its previews
         env:
-          VITE_BASE: "/${{ github.event.repository.name }}/"
-        run: npm run build
+          PUSHED: ${{ github.ref_name }}
+          BASE: "/${{ github.event.repository.name }}/"
+        run: node scripts/build-pages.mjs --out site --base "$BASE" --main master --pushed "$PUSHED"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

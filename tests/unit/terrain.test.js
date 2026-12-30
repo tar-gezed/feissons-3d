@@ -1,11 +1,13 @@
+import fs from "node:fs";
 import * as T from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { terrainGrids } from "../../src/world/grids.js";
+import { detailAreas, terrainGrids } from "../../src/world/grids.js";
 import {
   addRoadsideTerrainStage2,
   buildStage1TerrainJobs,
   buildStage2RoadsideJobs,
 } from "../../src/world/terrain.js";
+import { terrainMeshRaw } from "../../src/world/terrainMath.js";
 
 function makeGrid(box, scale = 1) {
   return {
@@ -105,6 +107,46 @@ describe("terrain job builders", () => {
     ]);
     expect(jobs.slice(2).every((j) => j.kind === "roadsideCluster")).toBe(true);
   });
+
+  it("draws a fine grid once: at its own cell, with a hole in the 50 cm grid, which goes on for one cell under it", () => {
+    const grids = new Map([
+      ["village", makeGrid([-400, -300, 400, 400], 2)],
+      ["fine", { ...makeGrid([4, 4, 8, 8]), fine: 0.2 }],
+      ["rs0", makeGrid([0, 0, 20, 20], 0.5)],
+    ]);
+    const jobs = buildStage2RoadsideJobs({ geo: { roadsideTerrain: ["fine", "rs0"] }, grids });
+    const patches = jobs.filter((j) => j.kind === "roadsideCluster").flatMap((j) => j.patches);
+    expect(patches).toHaveLength(2);
+    // Each grid is told which meshes lie beside it, the one drawn on top first.
+    expect(patches[0]).toEqual({ box: [4, 4, 8, 8], step: 0.2, holes: [], beside: [[[0, 0, 20, 20], 0.5], [[-400, -300, 400, 400], 2]] });
+    expect(patches[1].step).toBe(0.5);
+    expect(patches[1].holes).toEqual([[4.5, 4.5, 7.5, 7.5]]);
+  });
+
+  it("sets the border of a fine grid on the straight sides of the coarser mesh beside it", () => {
+    const hollow = (x, z) => 0.1 * x * x + 0.05 * z * z, coarse = (s, other, across) => {
+      const a = 2 * Math.floor(s / 2), t = (s - a) / 2, at = (v) => (across ? hollow(other, v) : hollow(v, other));
+      return at(a) * (1 - t) + at(a + 2) * t;
+    };
+    const { positions } = terrainMeshRaw([4, 4, 8, 8], 0.5, hollow, [], { detached: true, beside: [[[-20, -20, 20, 20], 2]] });
+    let border = 0;
+    for (let i = 0; i < 81; i++) {
+      const [x, y, z] = positions.subarray(i * 3, i * 3 + 3), edge = x === 4 || x === 8, side = z === 4 || z === 8;
+      if (edge || side) border++;
+      expect(y).toBeCloseTo(edge ? coarse(z, x, true) : side ? coarse(x, z, false) : hollow(x, z), 4);
+    }
+    expect(border).toBe(32);
+  });
+
+  it("draws a fine grid over whole cells of the village mesh, whatever its own edges: no hole along them", () => {
+    const grids = new Map([
+      ["village", makeGrid([-400, -300, 400, 400], 2)],
+      ["fine", { ...makeGrid([-105, 254, -91, 267]), fine: 0.2 }],
+    ]);
+    const jobs = buildStage2RoadsideJobs({ geo: { roadsideTerrain: ["fine"] }, grids });
+    expect(jobs[0].holes).toEqual([[-106, 254, -90, 268]]);
+    expect(jobs.find((j) => j.kind === "roadsideCluster").patches[0].box).toEqual([-106, 254, -90, 268]);
+  });
 });
 
 describe("addRoadsideTerrainStage2 WeakMap single-flight & retry guard", () => {
@@ -179,5 +221,15 @@ describe("addRoadsideTerrainStage2 WeakMap single-flight & retry guard", () => {
     expect(pool.runTerrain).toHaveBeenCalledTimes(2);
     expect(landscape.children).not.toContain(swappableMesh);
     expect(landscape.children).toHaveLength(4);
+  });
+});
+
+describe("detail areas of the terrain", () => {
+  it("stop on lines of the 5 m mesh of the core, or the sky shows through a slit along their edge", () => {
+    const { terrain } = JSON.parse(fs.readFileSync(new URL("../../assets/data/metadata.json", import.meta.url), "utf8"));
+    const [x0, z0] = terrain.core.box;
+    for (const key of detailAreas) {
+      terrain[key].box.forEach((v, k) => expect((v - (k % 2 ? z0 : x0)) % 5, `${key} ${v}`).toBe(0));
+    }
   });
 });

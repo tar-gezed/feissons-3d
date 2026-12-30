@@ -531,14 +531,15 @@ for (const s of seuils) {
 /* Attend que l'image suivante soit peinte : requestAnimationFrame précède la peinture, le
    setTimeout qu'il programme s'exécute après. Dans un onglet masqué, personne ne regarde, les
    requestAnimationFrame sont suspendus et les minuteries bridées à une par seconde : on ne cède
-   alors pas la main. Le délai de secours couvre un onglet masqué pendant l'attente. */
+   alors pas la main. Quand le GPU compile, l'image suivante peut se faire attendre une demi-seconde :
+   le délai de secours reprend alors le travail (l'animation, elle, vit dans le compositeur). */
 function prochaineImage() {
   if (document.hidden) return Promise.resolve();
   return new Promise(resolve => {
     let fait = false;
     const fin = () => { if (!fait) { fait = true; resolve(); } };
     requestAnimationFrame(() => setTimeout(fin, 0));
-    setTimeout(fin, 1000);
+    setTimeout(fin, 50);
   });
 }
 

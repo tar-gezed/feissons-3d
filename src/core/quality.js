@@ -7,12 +7,12 @@ import { probeGpu, probeScore } from "./gpuProbe.js";
 // entry-level discrete GPUs, integrated GPUs and very weak or software renderers. Phones:
 // "phone-high", "phone-mid" and "phone-low" ("mobile"). Force any profile with ?quality=<name>.
 //
-// Where a desktop frame's GPU time goes (tools/perf/profile_bench.py, docs/maintenance.md#quality-
-// profiles--adaptive-governor): mostly the geometry of the trees (some 100 k cutout trees in view),
-// then the shadow clipmap re-rendered while the camera moves, then the pixels. The lighter profiles
-// trade, cheapest visual loss first:
-//   treeLiteDistance   mega tiles beyond it draw their trees with the 8-triangle distant geometry
-//                      instead of the 42-48 of LOD0 (foliage/treeGeometry.js);
+// Where a frame's GPU time goes (tools/perf/profile_bench.py, docs/maintenance.md#quality-profiles--
+// adaptive-governor): the close trees and the buildings, then the shadow clipmap re-rendered while
+// the camera moves, then the pixels. The lighter profiles trade, cheapest visual loss first:
+//   bakedTrees         distance of the tree models, impostors beyond; `half`: images of half the size;
+//   leafTufts          leaves of the hedges: tufts per square metre, half size in metres; `plain`: images of half the
+//                      size and no relief;
 //   detailShadowFollow "still": the clipmap levels wait for the camera to stop (no shadow-map
 //                      render during motion) and the cascades take one hardware 2x2 PCF fetch;
 //   motionScale / motionFloor: resolution of the frames drawn while the camera moves.
@@ -36,29 +36,50 @@ const PC_HIGH = {
   // Ground sun-visibility atlas (world/sunBake.js), single channel.
   sunBakeSize: [8192, 4096],
   terrainShaderMode: "full",
+  skyDetail: "high",
   // 3D grass blades around a camera near the ground (foliage/grass.js).
-  grassBlades: true,
-  treeNear: 370,
+  grassBlades: { radius: 90, density: 2400, full: 3, height: 0.3, fall: 1.3 },
+  // Fallen leaves around the cupule stone (foliage/leafLitter.js).
+  leafLitter: 110000,
+  // Broken stone above the boulder wall of the south road (world/scree.js).
+  scree: 62000,
+  // Tiling ground and wall layers, carved mountain relief (scripts/bake_relief.py).
+  groundLayers: true,
+  // Path-traced trees (foliage/bakedTrees.js): full mesh up to `near` metres, light mesh up to `light`, the lightest one
+  // up to `mid` (no `light`: the light mesh all the way), impostors beyond; `forestStep`: spacing of the forest around
+  // the surveyed area; `half`: images of half the size (tools/foliage/half_sheets.py). `near: 0`: the light mesh up to
+  // the camera.
+  bakedTrees: { near: 55, light: 125, mid: 190, forestStep: 12.5 },
+  leafTufts: { density: 190, size: 0.085 },
+  // Flowers (foliage/flowers.js): every petal curved up to `near` metres, flat up to `mid`, flower heads beyond;
+  // `half`: images of half the size.
+  flowers: { near: 5, mid: 18 },
   treeFade: [6300, 9300],
   treeFar: 10000,
-  coarseTreeFar: true,
   forestRadius: 10000,
-  treeLiteDistance: Infinity,
   contextBuildingsEnabled: true,
   contextBuildingsDistance: Infinity,
   contextBuildingsShadow: true,
   releaseCpuCopies: false,
-  aaMode: "msaa4",
-  motionAaMode: "smaa",
+  aaMode: "taa",
+  motionAaMode: "taa",
   gtaoEnabled: true,
   contactShadowsEnabled: true,
 };
 
 export const qualityProfiles = {
-  "pc-ultra": { ...PC_HIGH, name: "pc-ultra" },
+  // RTX 4060 Ti class and up: full tree models twice as far, a denser forest, more grass.
+  "pc-ultra": {
+    ...PC_HIGH,
+    name: "pc-ultra",
+    grassBlades: { radius: 130, density: 3000, full: 3.6, height: 0.32, fall: 1.3 },
+    bakedTrees: { near: 90, light: 190, mid: 300, forestStep: 11.5 },
+    leafTufts: { density: 190, size: 0.085 },
+    flowers: { near: 8, mid: 30 },
+  },
   "pc-high": PC_HIGH,
-  // GTX 1650 / RTX 3050 Laptop / Radeon 780M class: pc-high without GTAO, the fine clipmap level
-  // and the grass blades, 2048 clipmap levels, SMAA, and the distant tree geometry from 4 km.
+  // GTX 1650 / RTX 3050 Laptop / Radeon 780M class: pc-high without GTAO and the fine clipmap level,
+  // with 2048 clipmap levels, fewer grass blades and the full tree models closer to the camera.
   "pc-mid": {
     name: "pc-mid",
     pixelRatio: 1.5,
@@ -74,23 +95,28 @@ export const qualityProfiles = {
     detailShadowFollow: "continuous",
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "full",
-    treeNear: 340,
+    skyDetail: "high",
+    grassBlades: { radius: 70, density: 1300, full: 2.8, height: 0.28, broad: 1.2, fall: 1.3 },
+    leafLitter: 60000,
+    scree: 23000,
+    bakedTrees: { near: 35, light: 85, mid: 130, forestStep: 14 },
+    leafTufts: { density: 190, size: 0.085 },
+    flowers: { near: 3.5, mid: 14 },
+    groundLayers: true,
     treeFade: [6000, 8800],
     treeFar: 9500,
-    coarseTreeFar: true,
     forestRadius: 9500,
-    treeLiteDistance: 4000,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 8000,
     contextBuildingsShadow: false,
     releaseCpuCopies: false,
-    aaMode: "smaa",
-    motionAaMode: "fxaa",
+    aaMode: "taa",
+    motionAaMode: "taa",
     gtaoEnabled: false,
     contactShadowsEnabled: true,
   },
   // Integrated GPUs (Iris Xe, Radeon 680M, Apple M1/M2): native resolution when still, lower while
-  // moving; clipmap shadows refreshed when the camera stops; distant tree geometry from 2.6 km.
+  // moving; clipmap shadows refreshed when the camera stops.
   "pc-office": {
     name: "pc-office",
     pixelRatio: 1.25,
@@ -106,18 +132,19 @@ export const qualityProfiles = {
     detailShadowFollow: "still",
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "fast",
-    treeNear: 300,
+    skyDetail: "low",
+    bakedTrees: { near: 0, mid: 90, forestStep: 16, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
+    flowers: { near: 0, mid: 12, half: true },
     treeFade: [5000, 7000],
     treeFar: 7500,
-    coarseTreeFar: true,
     forestRadius: 7500,
-    treeLiteDistance: 2600,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 4000,
     contextBuildingsShadow: false,
     releaseCpuCopies: false,
-    aaMode: "smaa",
-    motionAaMode: "fxaa",
+    aaMode: "taa",
+    motionAaMode: "taa",
     gtaoEnabled: false,
     contactShadowsEnabled: false,
   },
@@ -137,24 +164,59 @@ export const qualityProfiles = {
     detailShadowFollow: "still",
     sunBakeSize: [4096, 4096],
     terrainShaderMode: "fast",
-    treeNear: 240,
+    skyDetail: "low",
+    bakedTrees: { near: 0, mid: 60, forestStep: 18, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
+    flowers: { near: 0, mid: 8, half: true },
     treeFade: [4000, 5600],
     treeFar: 6000,
-    coarseTreeFar: true,
     forestRadius: 6000,
-    treeLiteDistance: 1600,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 2500,
     contextBuildingsShadow: false,
     releaseCpuCopies: false,
-    aaMode: "fxaa",
-    motionAaMode: "none",
+    aaMode: "taa",
+    motionAaMode: "taa",
     gtaoEnabled: false,
     contactShadowsEnabled: false,
   },
-  // Flagship phones (Snapdragon 8 Elite, Dimensity 9400 and up): the pc-high rendering. Only the
-  // CPU copies of the geometry are dropped once uploaded (memory; a lost context then reloads).
-  "phone-ultra": { ...PC_HIGH, name: "phone-ultra", releaseCpuCopies: true },
+  // Flagship phones (Snapdragon 8 Elite, Dimensity 9400 and up): close to the desktop rendering, on a
+  // budget of its own. No ground layers (texture memory); the CPU copies of the geometry are
+  // dropped once uploaded (a lost context then reloads).
+  "phone-ultra": {
+    name: "phone-ultra",
+    pixelRatio: 1.65,
+    motionScale: [1, 0.7, 1],
+    motionFloor: 0.9,
+    anisotropy: 16,
+    shadowMapSize: 4096,
+    detailShadowMapSize: 4096,
+    nearShadowHalf: 40,
+    midShadowMapSize: 4096,
+    midShadowHalf: 160,
+    fineShadowMapSize: 2048,
+    fineShadowHalf: 12,
+    wideShadowMapSize: 2048,
+    detailShadowFollow: "continuous",
+    sunBakeSize: [8192, 4096],
+    terrainShaderMode: "full",
+    skyDetail: "high",
+    bakedTrees: { near: 0, mid: 110, forestStep: 14, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
+    flowers: { near: 0, mid: 16, half: true },
+    treeFade: [6300, 9300],
+    treeFar: 10000,
+    forestRadius: 10000,
+    contextBuildingsEnabled: true,
+    contextBuildingsDistance: Infinity,
+    contextBuildingsShadow: true,
+    gtaoEnabled: true,
+    contactShadowsEnabled: true,
+    grassBlades: { radius: 65, density: 640, full: 4.2, height: 0.28, broad: 1.5, fall: 1.3 },
+    aaMode: "taa",
+    motionAaMode: "taa",
+    releaseCpuCopies: true,
+  },
   "phone-high": {
     name: "phone-high",
     pixelRatio: 2.0,
@@ -171,17 +233,19 @@ export const qualityProfiles = {
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "fast",
-    treeNear: 310,
+    skyDetail: "low",
+    bakedTrees: { near: 0, mid: 85, forestStep: 16, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
+    flowers: { near: 0, mid: 12, half: true },
     treeFade: [5200, 7400],
     treeFar: 8000,
-    coarseTreeFar: true,
     forestRadius: 8000,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 4500,
     contextBuildingsShadow: false,
     releaseCpuCopies: true,
-    aaMode: "msaa4",
-    motionAaMode: "fxaa",
+    aaMode: "taa",
+    motionAaMode: "taa",
     gtaoEnabled: true,
     contactShadowsEnabled: true,
   },
@@ -201,17 +265,19 @@ export const qualityProfiles = {
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
     sunBakeSize: [4096, 4096],
     terrainShaderMode: "fast",
-    treeNear: 260,
+    skyDetail: "low",
+    bakedTrees: { near: 0, mid: 65, forestStep: 18, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
+    flowers: { near: 0, mid: 9, half: true },
     treeFade: [4200, 5800],
     treeFar: 6500,
-    coarseTreeFar: true,
     forestRadius: 6500,
     contextBuildingsEnabled: true,
     contextBuildingsDistance: 3000,
     contextBuildingsShadow: false,
     releaseCpuCopies: true,
-    aaMode: "smaa",
-    motionAaMode: "fxaa",
+    aaMode: "taa",
+    motionAaMode: "taa",
     gtaoEnabled: false,
     contactShadowsEnabled: false,
   },
@@ -231,17 +297,19 @@ export const qualityProfiles = {
     // Ground sun-visibility atlas (world/sunBake.js), single channel.
     sunBakeSize: [4096, 4096],
     terrainShaderMode: "fast",
-    treeNear: 200,
+    skyDetail: "low",
+    bakedTrees: { near: 0, mid: 50, forestStep: 20, half: true },
+    leafTufts: { density: 78, size: 0.12, plain: true },
+    flowers: { near: 0, mid: 6, half: true },
     treeFade: [3200, 4600],
     treeFar: 5000,
-    coarseTreeFar: true,
     forestRadius: 5000,
     contextBuildingsEnabled: false,
     contextBuildingsDistance: 0,
     contextBuildingsShadow: false,
     releaseCpuCopies: true,
-    aaMode: "fxaa",
-    motionAaMode: "none",
+    aaMode: "taa",
+    motionAaMode: "taa",
     gtaoEnabled: false,
     contactShadowsEnabled: false,
   },
@@ -348,10 +416,7 @@ export function classifyDesktop({ renderer = "", pixels = REFERENCE_PIXELS, meas
   }
   const effectiveScore = +(score / pixelFactor).toFixed(2);
   const tier = DESKTOP_TIER_SCORES.find(([, min]) => effectiveScore >= min)[0];
-  // pc-ultra is a copy of pc-high until it gets features of its own: until then its GPUs keep the
-  // pc-high profile (same name, same governor ladder as before the tiers existed).
-  const profile = tier === "pc-ultra" && sameSettings(qualityProfiles["pc-ultra"], qualityProfiles["pc-high"]) ? "pc-high" : tier;
-  return { profile, tier, score, pixelFactor, effectiveScore };
+  return { profile: tier, tier, score, pixelFactor, effectiveScore };
 }
 
 // Phones by GPU score (core/gpuTier.js): phone-ultra from the Snapdragon 8 Elite / Dimensity 9400
@@ -452,9 +517,10 @@ export function detectQuality({
 // (resolution, shadow map sizes, antialiasing, tree distances); a page loaded in the lower profile
 // also gets its load-time settings (terrain shader, PCF taps, sun bake, forest radius). A fallback
 // is only remembered once confirmed: after two separate visits on the same GPU stepped down, the
-// following visits start at the higher of the two tiers reached, for 30 days.
-const MEMORY_KEY = "feissons-quality-fallback";
-const MEMORY_MAX_AGE = 30 * 24 * 3600 * 1000;
+// following visits start at the higher of the two tiers reached, for two days: another program may have been using the
+// GPU, and a PC should not lose its grass and its shadows for a month because of it.
+const MEMORY_KEY = "feissons-quality-step-down";
+const MEMORY_MAX_AGE = 2 * 24 * 3600 * 1000;
 const MEMORY_CONFIRMATIONS = 2;
 const sessionId = Math.random().toString(36).slice(2);
 
@@ -620,10 +686,10 @@ export function resolveAutoQuality(gl, { storage = globalThis.localStorage } = {
 // Per-tier budget of the frame-time EMA (ms) before the governor steps down. The last tier of a
 // ladder has none. pc-ultra and pc-high keep the original pc-high budget (about 38 fps).
 const GOVERNOR_BUDGETS = {
-  "pc-ultra": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
+  "pc-ultra": { budgetMs: 26, badStreakNeeded: 45, stillCpuMinMs: 22 },
   // Steps down to phone-high below about 38 fps, like pc-high (a phone that heats up).
   "phone-ultra": { budgetMs: 26, badStreakNeeded: 14, stillCpuMinMs: 24 },
-  "pc-high": { budgetMs: 26, badStreakNeeded: 18, stillCpuMinMs: 22 },
+  "pc-high": { budgetMs: 26, badStreakNeeded: 45, stillCpuMinMs: 22 },
   "pc-mid": { budgetMs: 30, badStreakNeeded: 18, stillCpuMinMs: 26 },
   "pc-office": { budgetMs: 36, badStreakNeeded: 18, stillCpuMinMs: 30 },
   // Phones below phone-ultra aim for 30 fps or more: they step down once the EMA passes 35 ms
@@ -633,7 +699,10 @@ const GOVERNOR_BUDGETS = {
   "phone-mid": { budgetMs: 35, badStreakNeeded: 14, stillCpuMinMs: 30 },
 };
 
-// Two profiles that differ only by name render the same frame (pc-ultra and pc-high for now).
+// The way back up: frames under COMFORT_MS for RECOVERY_MS of movement, twice as long after each climb that failed.
+const COMFORT_MS = 19, RECOVERY_MS = 8000;
+
+// Two profiles that differ only by name render the same frame: stepping between them would gain nothing.
 function sameSettings(a, b) {
   const strip = ({ name: _name, ...rest }) => JSON.stringify(rest);
   return strip(a) === strip(b);
@@ -656,8 +725,19 @@ export function createQualityGovernor({
   let badStreak = 0;
   let warmupRemaining = warmupFrames;
   let cooldownRemaining = 0;
+  const left = []; // tiers left on the way down
+  let comfortMs = 0, recoveryMs = RECOVERY_MS, climbed = false;
 
-  // The next tier down that renders differently (pc-ultra → pc-mid while it equals pc-high).
+  function change(tier) {
+    activeQuality = tier;
+    emaMs = badStreak = comfortMs = 0;
+    cooldownRemaining = cooldownFrames;
+    const profile = qualityProfiles[tier];
+    onTierChange?.(profile);
+    return profile;
+  }
+
+  // The next tier down that renders differently.
   function nextLowerTier() {
     let idx = ladder.indexOf(activeQuality);
     if (idx < 0) return null;
@@ -691,17 +771,25 @@ export function createQualityGovernor({
 
     const cfg = GOVERNOR_BUDGETS[activeQuality];
     const nextTier = nextLowerTier();
-    if (!cfg || !nextTier) return null;
+    if (!left.length && (!cfg || !nextTier)) return null;
 
     let sampleMs = null;
     if (isContinuous && intervalMs > 0 && intervalMs < maxSampleMs) {
       sampleMs = Math.max(intervalMs, renderCpuMs || 0);
-    } else if (renderCpuMs >= cfg.stillCpuMinMs && renderCpuMs < maxSampleMs) {
+    } else if (renderCpuMs >= (cfg?.stillCpuMinMs ?? Infinity) && renderCpuMs < maxSampleMs) {
       sampleMs = renderCpuMs;
     }
     if (sampleMs === null) return null;
 
     emaMs = emaMs > 0 ? emaMs * (1 - emaAlpha) + sampleMs * emaAlpha : sampleMs;
+    if (left.length && isContinuous) {
+      comfortMs = emaMs < COMFORT_MS ? comfortMs + sampleMs : 0;
+      if (comfortMs >= recoveryMs) {
+        climbed = true;
+        return change(left.pop());
+      }
+    }
+    if (!cfg || !nextTier) return null;
     if (emaMs > cfg.budgetMs) {
       badStreak++;
     } else {
@@ -709,13 +797,10 @@ export function createQualityGovernor({
     }
 
     if (badStreak >= cfg.badStreakNeeded) {
-      activeQuality = nextTier;
-      emaMs = 0;
-      badStreak = 0;
-      cooldownRemaining = cooldownFrames;
-      const profile = qualityProfiles[activeQuality];
-      onTierChange?.(profile);
-      return profile;
+      if (climbed) recoveryMs *= 2;
+      climbed = false;
+      left.push(activeQuality);
+      return change(nextTier);
     }
     return null;
   }

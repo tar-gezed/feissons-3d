@@ -1,5 +1,3 @@
-import { carpentryWorkshopId } from "../roofs.js";
-
 export const civicParts = new Set([
   "BATIMENT0000000216583908",
   "BATIMENT0000002008963814",
@@ -13,14 +11,8 @@ export const coveredBasins = new Map([
 ]);
 
 export const lodgingIds = {
-  yodine: "BATIMENT0000000012689489",
   next: "BATIMENT0000000012689465",
-  tredard: "BATIMENT0000000295082984",
   schoolWest: "BATIMENT0000000216583896",
-  schoolNorthwest: "BATIMENT0000000216586900",
-  schoolSoutheast: carpentryWorkshopId,
-  roadBarnWest: "BATIMENT0000000216583925",
-  roadBarnEast: "BATIMENT0000000216583889",
 };
 
 export const lodgingById = new Map(Object.entries(lodgingIds).map(([name, id]) => [id, name]));

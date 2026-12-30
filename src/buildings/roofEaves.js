@@ -1,0 +1,177 @@
+import { color } from "../core/utils.js";
+import { beam } from "./primitives.js";
+import { roofHeightAt } from "./roofs.js";
+
+/**
+ * Real roof overhangs. The LiDAR roofs stop 0.3-0.4 m outside the mapped walls; on the Savoie PCRS 5 cm
+ * orthophoto many of them run 0.8-1.4 m further. Each entry holds the outline of the modelled roof
+ * [x0, z0, x1, z1, ...] and, per outline edge, how far the photographed edge lies outside it (metres).
+ * Opposite edges are averaged: the photograph shifts a whole roof sideways with its height.
+ */
+const measuredEaves = {
+  // 129: gable over the south balconies (PCRS, qFhOdK)
+  BATIMENT0000000216583896: [[-37.15, 24.46, -51.02, 32.41, -53.45, 28.47, -56.39, 23.74, -49.09, 19.56, -42.22, 15.62], [0.5, 0, 0, 0.5, 0.5, 0]],
+  // 70
+  // 20
+  BATIMENT0000000216586903: [[222.51, -128.62, 219.19, -124.84, 214.99, -128.47, 218.37, -132.31], [0.5, 0.5, 0.5, 0.5]],
+  // 32
+  // 34
+  // 76
+  // 88
+  // 91
+  BATIMENT0000000216586871: [[-311.95, -133.51, -303.67, -133.52, -303.9, -123.75, -304.15, -123.88, -304.15, -124.44, -304.27, -124.27, -308.25, -124.48, -308.23, -125.67, -311.73, -125.67, -311.85, -125.85, -311.83, -125.29, -312.12, -125.17, -311.95, -133.64], [0.7, 0.8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.9, 0]],
+  // 109
+  BATIMENT0000000012689456: [[-220.2, -154.52, -215.61, -156.87, -212.73, -152.84, -218.03, -149.04], [0, 0.5, 0, 0.4]],
+  // 125
+  // 134
+  // 135
+  // 137
+  // 172
+  // 174
+  BATIMENT0000000216586911: [[-3.61, -61.21, -3.5, -56.52, -10.1, -56.3, -10.1, -60.88], [0.6, 0.5, 0.6, 0.5]],
+};
+
+const TOLERANCE = 0.2;
+
+/** Displacement of an outline point: the intersection of the two moved edges it belongs to. */
+function outwardMove(ring, out, x, z) {
+  const count = ring.length / 2;
+  const near = [];
+  for (let i = 0; i < count; i++) {
+    const j = (i + 1) % count;
+    const ax = ring[i * 2];
+    const az = ring[i * 2 + 1];
+    const dx = ring[j * 2] - ax;
+    const dz = ring[j * 2 + 1] - az;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.05) continue;
+    const along = ((x - ax) * dx + (z - az) * dz) / len;
+    if (along < -TOLERANCE || along > len + TOLERANCE) continue;
+    const nx = dz / len;
+    const nz = -dx / len;
+    if (Math.abs((x - ax) * nx + (z - az) * nz) > TOLERANCE) continue;
+    near.push([nx, nz, out[i], len]);
+  }
+  if (!near.some((e) => e[2] > 0)) return null;
+  near.sort((a, b) => b[3] - a[3]);
+  const [n1, n2] = [near[0], near.find((e) => Math.abs(e[0] * near[0][0] + e[1] * near[0][1]) < 0.94)];
+  if (!n2) {
+    const reach = Math.max(...near.map((e) => e[2]));
+    return [n1[0] * reach, n1[1] * reach];
+  }
+  const det = n1[0] * n2[1] - n1[1] * n2[0];
+  return [(n1[2] * n2[1] - n2[2] * n1[1]) / det, (n1[0] * n2[2] - n2[0] * n1[2]) / det];
+}
+
+/** Moves the outline vertices of `mesh` (x, z, height triples) outwards, each inside its own roof plane. */
+function extend(mesh, ring, out) {
+  const moved = mesh.slice();
+  const heights = new Map();
+  const [cx, cz] = [0, 1].map((q) => ring.reduce((sum, v, i) => (i % 2 === q ? sum + v : sum), 0) / (ring.length / 2));
+  // A lower roof that ends against the wall under the edge that moves stays against that wall.
+  const underWall = (x, z, y) => { const d = Math.hypot(cx - x, cz - z), h = roofHeightAt(mesh, x + ((cx - x) * 0.4) / d, z + ((cz - z) * 0.4) / d); return h !== null && h > y + 1; };
+  const key = (i) => `${mesh[i].toFixed(2)},${mesh[i + 1].toFixed(2)},${mesh[i + 2].toFixed(1)}`;
+  for (let i = 0; i < mesh.length; i += 3) {
+    const move = outwardMove(ring, out, mesh[i], mesh[i + 1]);
+    if (!move || underWall(mesh[i], mesh[i + 1], mesh[i + 2])) continue;
+    moved[i] = mesh[i] + move[0];
+    moved[i + 1] = mesh[i + 1] + move[1];
+    const t = i - (i % 9);
+    const [ax, az, ay, bx, bz, by, cx, cz, cy] = mesh.slice(t, t + 9);
+    const det = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+    if (Math.abs(det) < 0.05) continue;
+    const gx = ((by - ay) * (cz - az) - (cy - ay) * (bz - az)) / det;
+    const gz = ((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) / det;
+    if (Math.hypot(gx, gz) > 1.6) continue;
+    const entry = heights.get(key(i)) ?? [0, 0];
+    entry[0] += (gx * move[0] + gz * move[1]) * Math.abs(det);
+    entry[1] += Math.abs(det);
+    heights.set(key(i), entry);
+  }
+  for (let i = 0; i < mesh.length; i += 3) {
+    const entry = heights.get(key(i));
+    if (entry) moved[i + 2] = mesh[i + 2] + entry[0] / entry[1];
+  }
+  return moved;
+}
+
+/** Applies the measured overhangs to the reconstructed and scanned roofs, before anything reads them. */
+export function extendRoofEaves(reconstructedRoofs, roofScans) {
+  for (const [id, [ring, out]] of Object.entries(measuredEaves)) {
+    const scan = roofScans[id];
+    const roof = scan && !scan.streetModel ? (reconstructedRoofs[id] ?? scan) : reconstructedRoofs[id];
+    if (!roof?.mesh) continue;
+    roof.mesh = extend(Array.from(roof.mesh), ring, out);
+    if (roof.fill) roof.fill = extend(Array.from(roof.fill), ring, out);
+    // The fascia follows the mesh outline: the stored eave segments are those of the shorter roof.
+    if (roof.eaves) roof.eaves = [];
+    roof.overhang ??= true;
+  }
+}
+
+/** Test for the edges a-b of a roof (outward normal nx, nz) beyond which the roof of another parcel carries on. */
+export function roofNeighbours(geo) {
+  const ids = new Set([...Object.keys(geo.roofScans), ...Object.keys(geo.reconstructedRoofs)]);
+  const boxed = [...ids].map((id) => {
+    const scan = geo.roofScans[id];
+    return [id, (scan?.streetModel ? null : geo.reconstructedRoofs[id]?.mesh) ?? scan?.mesh];
+  }).filter(([, mesh]) => mesh?.length).map(([id, mesh]) => {
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < mesh.length; i += 3) {
+      box[0] = Math.min(box[0], mesh[i]);
+      box[1] = Math.min(box[1], mesh[i + 1]);
+      box[2] = Math.max(box[2], mesh[i]);
+      box[3] = Math.max(box[3], mesh[i + 1]);
+    }
+    return { id, mesh, box };
+  });
+  return (own, a, b, nx, nz) => [0.2, 0.5, 0.8].filter((t) => {
+    const x = a[0] + (b[0] - a[0]) * t + nx * 0.35, z = a[2] + (b[2] - a[2]) * t + nz * 0.35, y = a[1] + (b[1] - a[1]) * t;
+    return boxed.some(({ id, mesh, box }) => {
+      if (id === own || x < box[0] || z < box[1] || x > box[2] || z > box[3]) return false;
+      const h = roofHeightAt(mesh, x, z);
+      return h !== null && Math.abs(h - y) < 0.45;
+    });
+  }).length > 1;
+}
+
+/**
+ * Carpentry under a deep overhang: rafter tails under the level eaves, purlin ends under the verges and a
+ * gutter along the eaves. Only the gutter where the roof barely leaves the wall (`deep` false): beam ends
+ * there read as hooks stuck in the wall. `deep` may also tell it edge by edge. `gutters`: true for zinc, or the colour of a painted gutter. `edges` are the outline segments of the finished roof mesh.
+ */
+export function eaveCarpentry(batches, mesh, edges, timber, gutters, deep, carriesOn) {
+  const wood = timber.clone().multiplyScalar(0.8);
+  const [metal, tint] = gutters === true ? ["zinc", 0x8b8f90] : ["paint", gutters || 0], sheet = color(tint);
+  for (const [a, b] of edges) {
+    const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    if (run < 1.2) continue;
+    const ux = (b[0] - a[0]) / run;
+    const uz = (b[2] - a[2]) / run;
+    const probe = (side, t, d) => roofHeightAt(mesh, a[0] + ux * t - uz * side * d, a[2] + uz * t + ux * side * d);
+    const inner = probe(1, run / 2, 0.25) !== null;
+    const outer = probe(-1, run / 2, 0.25) !== null;
+    if (inner === outer) continue;
+    const side = inner ? 1 : -1;
+    if (carriesOn(a, b, uz * side, -ux * side)) continue;
+    const level = Math.abs(b[1] - a[1]) < 0.06 * run;
+    const shown = typeof deep === "function" ? deep(a, b, level) : deep;
+    const spacing = level ? 0.85 : 1.9;
+    const count = Math.max(1, Math.round((run - 0.3) / spacing));
+    const [width, depth, reach] = level ? [0.09, 0.13, 1.15] : [0.15, 0.2, 1.25];
+    for (let k = 0; shown && k <= count; k++) {
+      const t = 0.15 + ((run - 0.3) * k) / count;
+      const edge = probe(side, t, 0.07);
+      const back = probe(side, t, reach);
+      if (edge === null || back === null || Math.abs(back - edge) > reach * 1.4) continue;
+      const at = (d, y) => [a[0] + ux * t - uz * side * d, y - 0.125 - depth / 2, a[2] + uz * t + ux * side * d];
+      beam("timber", at(reach, back), at(0.07, edge), width, wood, false, depth);
+    }
+    if (level && gutters) {
+      const nx = uz * side;
+      const nz = -ux * side;
+      const lip = (p) => [p[0] + nx * 0.06, p[1] - 0.07, p[2] + nz * 0.06];
+      beam(metal, lip(a), lip(b), 0.07, sheet, true);
+    }
+  }
+}

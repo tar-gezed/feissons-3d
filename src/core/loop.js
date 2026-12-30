@@ -15,7 +15,6 @@ export function createLoop({
   quality,
   geo,
   updateTreeLevels,
-  stepTreePrewarm = () => 0,
   updateContextBuildings = () => {},
   updateBearing,
   framedFov,
@@ -178,7 +177,6 @@ export function createLoop({
       applyPointerDrag();
       const { camera, cameraFlight } = cameraState;
       let isFirstFlightFrame = false;
-      let sunPlacedThisFrame = false;
       if (cameraFlight) {
         if (cameraFlight.lastNow == null) {
           cameraFlight.elapsed = 0;
@@ -191,24 +189,18 @@ export function createLoop({
         }
         const t = clamp(cameraFlight.elapsed / cameraFlight.duration);
         if (t === 1 || reducedFlightMotion.matches) {
-          const hadSun = Boolean(cameraFlight.sunPlaced);
           stopCameraFlight(true);
-          sunPlacedThisFrame = !hadSun;
           if (!reducedFlightMotion.matches) markMotion();
         } else {
-          sunPlacedThisFrame = Boolean(cameraFlight.frame(t));
+          cameraFlight.frame(t);
           markMotion();
         }
         updateBearing(camera);
       }
       const exploring = advanceExploration(now);
       camera.updateMatrixWorld();
-      const treeBudget = sunPlacedThisFrame ? 0 : cameraState.cameraFlight ? 1 : 2;
       const renderStart = performance.now();
-      const { built: builtTrees, pending: pendingTrees } = updateTreeLevels(camera, treeBudget);
-      if (cameraState.cameraFlight && !sunPlacedThisFrame && builtTrees === 0) {
-        stepTreePrewarm(1);
-      }
+      updateTreeLevels(camera);
       updateContextBuildings(camera);
       const moving = Boolean(cameraState.cameraFlight) || exploring || now < motionUntil;
       beforeRender(moving);
@@ -236,7 +228,7 @@ export function createLoop({
         hidden: typeof document !== "undefined" ? document.hidden : false,
       });
       if (!cameraState.cameraFlight) drawGeographicLabels();
-      if (cameraState.cameraFlight || exploring || pendingTrees > 0 || post.isSettling?.() || keepAnimating()) {
+      if (cameraState.cameraFlight || exploring || post.isSettling?.() || keepAnimating()) {
         autoScheduledNext = true;
         invalidate(true);
       }

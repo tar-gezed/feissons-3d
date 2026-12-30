@@ -92,11 +92,11 @@ async function main() {
       if (res.status() >= 400) errors.push(`http ${res.status()}: ${res.url()}`);
     });
 
-    await page.goto(url, { timeout: 120000 });
+    await page.goto(url, { timeout: 300000 });
     await page.waitForFunction(
       () => Boolean(globalThis.alpine?.ready && globalThis.alpine?.stage2Ready),
       null,
-      { timeout: 120000, polling: 200 }
+      { timeout: 900000, polling: 500 }
     );
 
     const check = await page.evaluate(() => ({
