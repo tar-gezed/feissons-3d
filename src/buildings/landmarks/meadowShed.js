@@ -1,20 +1,19 @@
 // Meadow below the lance chalet: shed of red boards, firewood under its sheets, kitchen garden, hydrant in its concrete niche at
 // the bend of the D89B (panoramas NzDP1L, Kj05x7 and MZWWl0 of October 2024, photographs 12 and 13 of Christmas 2026; plan of the Savoie PCRS, heights of the IGN LiDAR).
 import * as T from "three";
-import { color, mix, noise } from "../../core/utils.js";
+import { color, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { NICHE, NICHE_FLOOR } from "../../world/lanceChalet.js";
 import { weathered, worn } from "../boardFronts.js";
 import { getBuildingContext } from "../context.js";
-import { logPile } from "../logPile.js";
 import { planSides } from "../planSides.js";
-import { beam, object, sawnBoard, segment } from "../primitives.js";
+import { beam, object, sawnBoard } from "../primitives.js";
 import { skyward } from "../roofFittings.js";
 import { steelSheets } from "../steelSheets.js";
 import { rock } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { vegetableRow } from "./kitchenGardens.js";
-import { corrugated } from "./logShelters.js";
+import { coveredPile } from "./logShelters.js";
 import { hydrant } from "./virageBasin.js";
 
 const STAKE = 0x9a8c78;
@@ -107,14 +106,6 @@ function trunks() {
   for (const [k, [u, v, w, h]] of [[-3.75, 0.25, 0.5, 0.3], [-4.15, 0.05, 0.42, 0.26], [-3.85, -0.35, 0.46, 0.34], [-4.35, -0.5, 0.4, 0.28], [-3.95, 0.6, 0.38, 0.2], [-4.1, -0.15, 0.34, 0.5]].entries()) { const [x, y, z] = spot(u, v, 0); rock(x, ground(x, z) + h * 0.32 + y, z, w, h, w * 0.8, k * 1.3, tone(0xb4a896, 1.4), k); }
 }
 
-/** Two rows of logs back to back from `a` to `b` under a sheet: `high`, its height over the ground at both ends. */
-function pile(a, b, wide, high, tone, seed, rust = 0.1) {
-  const top = [ground(...a) + high, ground(...b) + high], e = [1, -1].map((orient) => segment(a, b, orient)), level = (u) => mix(top[0], top[1], u / e[0].len), foot = (u) => ground(...[e[0].at(u, 0)].map(([x, , z]) => [x, z])[0]) + 0.02;
-  for (const [k, side] of e.entries()) logPile(side, 0, side.len, foot, (u) => level(u) - 0.06, wide / 2, seed + k, 0xa8937a, wide / 2);
-  const cover = (u, d, lift) => e[0].at(u, level(u) + lift, d), over = wide / 2 + 0.14, len = e[0].len;
-  corrugated([cover(-0.15, -over, 0.02), cover(len + 0.15, -over, 0.02), cover(len + 0.15, over, 0.1), cover(-0.15, over, 0.1)], tone, { rust, seed });
-}
-
 function garden() {
   for (const [k, crop] of ["leek", "cabbage", "leek", "beet", "tuft", "cabbage"].entries()) vegetableRow(crop, [171.9 + k * 0.62, 240.2 + k * 0.1], [174.6 + k * 0.62, 244.6 + k * 0.1 - k * 0.35], 880 + k, 0.35);
   for (const [k, [x, z]] of [[171, 240.2], [172.9, 238.6], [175.2, 240.7], [177.4, 238.6], [180.2, 243.1], [177.6, 244.8], [175, 246.3], [173.1, 243.4], [178.9, 240.8]].entries()) { const y = ground(x, z); beam("timber", [x, y - 0.1, z], [x + 0.03, y + 0.95 + 0.12 * (k % 4), z - 0.02], 0.035, STAKE, true); }
@@ -134,9 +125,9 @@ function niche() {
 export function addMeadowShed() {
   shed();
   trunks();
-  pile([167.2, 242.7], [171.9, 249.1], 1.3, 1.45, 0xa4aaa8, 900, 0.2);
+  coveredPile([167.2, 242.7], [171.9, 249.1], 1.3, 1.45, 0xa4aaa8, 900, 0.2);
   // Below the road, under the ashes: where the cadastre still has building 108.
-  pile([196.4, 288.3], [200.6, 294], 1.2, 1.25, 0x9aa19f, 904, 0.35);
+  coveredPile([196.4, 288.3], [200.6, 294], 1.2, 1.25, 0x9aa19f, 904, 0.35);
   garden();
   niche();
 }

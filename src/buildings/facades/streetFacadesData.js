@@ -35,7 +35,7 @@ export const streetFacades = {
     split:34.04,roofType:"zinc",roof:0x788087,plainRoof:true},
   // Roof colours checked on the Savoie PCRS 5 cm for buildings without Street View coverage.
   BATIMENT0000000216586903:{number:20, wall:0xc0aa91, wood:0x876048, roof:0xc3c6c3, roofType:"zinc"},
-  BATIMENT0000000012689456:{number:109, wall:0xb9b2a3, roof:0xc8cbc8, roofType:"zinc"},
+  BATIMENT0000000012689456:{number:109, wall:0xb9b2a3, wood:0x7a6048, split:99.4, roof:0xc8cbc8, roofType:"zinc"},
   BATIMENT0000000216586872:{number:66, wall:0xb8aa95, wood:0x745544, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000000216586871:{number:91, wall:0xbdab94, wood:0x755a45, roof:0xc0c5c6, roofType:"zinc"},
   BATIMENT0000002331805692:{number:104, wall:0xb9b2a3, wood:0x7a6048, roof:0x8c9ca6, roofType:"zinc"},

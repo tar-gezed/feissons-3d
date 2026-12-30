@@ -13,9 +13,10 @@ import { addCouventGarage } from "../landmarks/couventGarage.js";
 import { addLimeBarn } from "../landmarks/limeBarn.js";
 import { addStoneGable46 } from "../landmarks/sharedPorch.js";
 import { addLouvredHouse } from "../landmarks/louvredHouse.js";
+import { addUpperMeadow } from "../landmarks/upperMeadow.js";
 import { addStoneHouseGarden } from "../landmarks/stoneHouse.js";
 
-const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 59, 78, 144, 146, 150, 154, 173, 174]);
+const HANDLED = new Set([16, 17, 46, 47, 48, 52, 53, 59, 78, 109, 144, 146, 150, 154, 173, 174]);
 
 export function buildCouventFacade(model, _site, _ctx) {
   const number = model.number;
@@ -101,6 +102,9 @@ export function buildCouventFacade(model, _site, _ctx) {
   case 78:
     addGardenCorner(_site);
     addDoubleHouse(_site.edges);
+    break;
+  case 109:
+    addUpperMeadow(_site.edges, _h.door, _h.window);
     break;
   case 173:
     addRoadShed(_site.edges);

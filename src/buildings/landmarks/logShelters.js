@@ -76,6 +76,14 @@ export function sheets(e, from, to, front, back, at, tones, seed) {
   }
 }
 
+/** Two rows of logs back to back from `a` to `b` under a sheet: `high`, its height over the ground at both ends. */
+export function coveredPile(a, b, wide, high, tone, seed, rust = 0.1) {
+  const top = [ground(...a) + high, ground(...b) + high], e = [1, -1].map((orient) => segment(a, b, orient)), level = (u) => mix(top[0], top[1], u / e[0].len), foot = (u) => ground(...[e[0].at(u, 0)].map(([x, , z]) => [x, z])[0]) + 0.02;
+  for (const [k, side] of e.entries()) logPile(side, 0, side.len, foot, (u) => level(u) - 0.06, wide / 2, seed + k, 0xa8937a, wide / 2);
+  const cover = (u, d, lift) => e[0].at(u, level(u) + lift, d), over = wide / 2 + 0.14, len = e[0].len;
+  corrugated([cover(-0.15, -over, 0.02), cover(len + 0.15, -over, 0.02), cover(len + 0.15, over, 0.1), cover(-0.15, over, 0.1)], tone, { rust, seed });
+}
+
 function openGable(face) {
   const w = face.len, EAVE = 36.1, RIDGE = 37.74, HEART = -2.4;
   const roof = (u) => EAVE + (RIDGE - EAVE) * (1 - Math.abs((2 * u) / w - 1)), tie = 35.98;

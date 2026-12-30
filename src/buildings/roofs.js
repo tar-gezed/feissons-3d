@@ -39,7 +39,6 @@ export const pcrsRoofTint = {
   BATIMENT0000000216586881: 0x82868a, // 171: flat grey tiles shared with 46, PCRS and Street View 46:2
   // Clay tiles: greyer when covered with lichen.
   BATIMENT0000000216583883: 0x9d7763, // 38
-  BATIMENT0000002489935190: 0xa89e92, // 107: weathered silver with rust patches, PCRS
   BATIMENT0000000216583870: 0x727c7e, // 85: tint e0e0e0 (bdtopo), PCRS median 727c7e
   BATIMENT0000000216583839: 0xc8d4d5, // 1: tint 7e8d9e (palette), PCRS median c8d4d5
   BATIMENT0000000216586880: 0xbcc6be, // 144: tint 87908f (recon), PCRS median bcc6be
@@ -62,7 +61,6 @@ export const pcrsRoofMaterial = {
   BATIMENT0000000216586881: "tiles", // 171 and 46: flat grey tiles
   // Rows of tiles parallel to the ridge on the PCRS, on roofs drawn as folded sheet.
   BATIMENT0000000216583883: "tiles", // 38
-  BATIMENT0000002489935190: "zinc", // 107: weathered silver sheets with rust patches (Savoie PCRS 5 cm)
   BATIMENT0000000216586892: "rustedZinc",
   BATIMENT0000002223236623: "zinc",
 };
