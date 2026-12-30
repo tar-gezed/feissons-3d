@@ -17,6 +17,7 @@ import { concreteChimney, downpipe, eavesGutter, ribbedSlope, ridgeCover, roadSi
 import { addVillardBay } from "./villardBay.js";
 import { addVillardEntrance } from "./villardEntrance.js";
 import { guard } from "./villardFrame.js";
+import { addVillardNorth } from "./villardNorth.js";
 import { addVillardYard, plankGarage } from "./villardYard.js";
 
 export { highlightedHouseId };
@@ -66,7 +67,7 @@ export function addSurveyHouse(ctx = null) {
       if(trim>Math.max(floorA,floorB)+.03){
         facadePanel(e,"homePlaster",0,e.len,floorA,floorB,trim,trim,wall);
       }
-      facadePanel(e,"homeTimber",0,e.len,Math.max(floorA,trim),Math.max(floorB,trim),roofA,roofB,rear?timberNorth:timber);
+      facadePanel(e,"homeTimber",0,e.len,Math.max(floorA,trim),Math.max(floorB,trim),roofA,roofB,rear||i===4?timberNorth:timber);
     }
   }
   /** Carved board under the edge of the roof: `a` and `b` its upper corners, its lower edge in festoons. */
@@ -160,8 +161,7 @@ export function addSurveyHouse(ctx = null) {
     localBeam("homeTimber",[wingU+.02,v,h-.62],[mix(wingU,extU,.62),v,h-.1],.11,RAFTER,false,.12);
   }
   // Swan neck from the back gutter of the garage to its wall (tCNFEQ, wOhI7n).
-  const spout=uValley(ext1,extEave)+.07;
-  downpipe([[spout,ext1+.07,extEave-.09],[spout,ext1+.05,extEave-.26],[spout,9.6,11.82],[spout,9.6,11.7]]);
+  downpipe([[7.78,ext1+.07,extEave-.09],[7.78,ext1+.05,extEave-.26],[8.02,9.6,11.82],[8.02,9.6,11.7]]);
   const f=facades[0],fval=u=>u-wLeft;
   // Drone photo DJI_0134: varnished orange frames, shutters stained like the cladding.
   const woodFrame=0xd08a54,shutterWood=0x8a5038;
@@ -227,26 +227,7 @@ export function addSurveyHouse(ctx = null) {
 
   // Rear route-facing facade (facades[6], v = back = 9.24)
   const rear=facades[6];
-  if(rear){
-    const u=rear.len*.315,y=12.08;
-    fixtureBox(rear,"homeTimber",u,y,.074,1.23,1.35,.11,color(0xc2986e).multiplyScalar(1.7));
-    for(const d of [-1,1]){
-      fixtureBox(rear,"timber",u+d*.282,y,.144,.55,1.19,.059,color(0xc0905a).multiplyScalar(1.9));
-      for(let i=0;i<5;i++)fixtureBox(rear,"timber",u+d*.282-.211+i*.103,y,.181,.015,1.14,.019,0x876240);
-      for(const h of [y-.36,y+.36])fixtureBox(rear,"iron",u+d*.282,h,.191,.47,.034,.022,0x3d3932);
-    }
-    fixtureBox(rear,"timber",u,y-.65,.193,1.29,.079,.21,0x997a58);
-    fixtureBox(rear,"timber",rear.len*.71,12.92,.055,rear.len*.56,.12,.066,0x806048);
-    // Attic vent & ridge pipe near peak (u = rear.len * 0.50)
-    fixtureBox(rear,"timber",rear.len*.50,14.20,.08,.24,.24,.06,0xba8b5e);
-    fixtureBox(rear,"iron",rear.len*.50,14.20,.115,.14,.14,.02,0x433b33);
-    // Wooden mailbox near NE corner
-    const mail=rear.len*.155,y0=11.35;
-    fixtureBox(rear,"timber",mail,y0,.13,.39,.24,.17,0x87644a);
-    fixtureBox(rear,"iron",mail,y0+.042,.229,.22,.028,.025,0x555344);
-    beam("zinc",rear.at(mail-.24,y0+.112,.23),rear.at(mail,y0+.229,.23),.049,0xa4a7a0);
-    beam("zinc",rear.at(mail,y0+.229,.23),rear.at(mail+.24,y0+.112,.23),.049,0xa4a7a0);
-  }
+  if(rear)addVillardNorth(rear,facades[4]);
   if(rear)roadSidePavers(rear);
   // Upper balcony, its planks screwed outside the posts (DJI_0134, DJI_0126)
   const deckLeft=-2.15,deckRight=4.86,deck=10.67;

@@ -877,6 +877,12 @@ def _(pen):
         pen.text(0.22, y, words, "stencil", 0.088, "#d8cfc2", track=0.012, fit=0.39)
 
 
+@board("number71", 0.22, 0.13, 700)
+def _(pen):
+    """Number of the Maison du Villard, white on the red-brown door of its letter box."""
+    number(pen, "71", "#643624")
+
+
 @board("tcheTonin", 1.1, 0.2, 640)
 def _(pen):
     """Name of the house cut in a plank over the porch."""
