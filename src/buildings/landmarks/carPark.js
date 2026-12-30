@@ -68,7 +68,7 @@ export function addCarPark(ctx = null) {
     beam("timber", board.at(m, yard + 2.42, 0.235), board.at(end - side * 0.06, yard + 2.07, 0.235), 0.022, red, false, 0.06);
   }
 
-  limeWall([[-48.85, 35.35, 52.7], [-43.45, 33.85, 51.95], [-43.6, 34.95, 51.9], ...CAR_PARK_WALL.slice(1)], { seed: 61 });
+  limeWall([[-48.85, 35.35, 52.7], [-43.45, 33.85, 51.95], [-43.6, 34.95, 51.9], ...CAR_PARK_WALL.slice(1)], { seed: 61, shade: 0xeae7e0, mortar: 0xb3ada0 });
 
   // Bays traced on the orthophoto of 5 cm: each line ends in a stroke along the lane; the way of the stair is hatched.
   painted([-52.58, 39.75], [-51.58, 41.62], 0.1, 0.42);
