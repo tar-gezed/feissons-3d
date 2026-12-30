@@ -10,6 +10,7 @@ const IRON = 0x23262a, OPAL = 0xe2d8b8, CLEAR = 0x8f9c98;
 /** Outlines from top to bottom, for a cage one unit high: [radius, height] of the hat, then rim and foot of the glass. */
 const HATS = {
   tent: [[0.05, 0.36], [0.09, 0.32], [0.7, 0.02], [0.7, 0]],
+  pagoda: [[0.03, 0.56], [0.12, 0.47], [0.24, 0.34], [0.44, 0.17], [0.72, 0.03], [0.72, 0]],
   chapel: [[0.1, 0.5], [0.34, 0.5], [0.36, 0.44], [0.3, 0.43], [0.52, 0.06], [0.62, 0.03], [0.62, 0]],
 };
 
@@ -36,7 +37,7 @@ function swanNeck(foot, tip, normal, iron, bar) {
 }
 
 /**
- * Cage of a lantern hung by its top at `tip`. `high`: height of the glass; `sides`: 4 or 6; `hat`: "tent" or "chapel"; `glass`: "opal" or "clear", with its
+ * Cage of a lantern hung by its top at `tip`. `high`: height of the glass; `sides`: 4 or 6; `hat`: "tent", "pagoda" or "chapel"; `glass`: "opal" or "clear", with its
  * bulb; `cross`: crossed bars on each pane; `coat`: "iron" for bare metal that shines; `yaw`: heading of a side.
  */
 export function lanternCage([x, y, z], { high = 0.2, sides = 6, hat = "tent", glass = "opal", cross = false, yaw = 0, iron = IRON, coat = "paint", wide = 1 } = {}) {
@@ -77,6 +78,24 @@ export function wallLantern(e, u, y, { reach = 0.24, drop = 0.075, along = 0, de
   const foot = e.at(u, y, depth), tip = along ? e.at(u + along, y - drop, depth) : e.at(u, y - drop, depth + reach), l = Math.hypot(tip[0] - foot[0], tip[2] - foot[2]), normal = [(tip[0] - foot[0]) / l, (tip[2] - foot[2]) / l];
   swanNeck(foot, tip, normal, cage.iron ?? IRON, bar);
   lanternCage(tip, { yaw: Math.atan2(normal[1], normal[0]), ...cage });
+}
+
+/**
+ * Lantern standing on a bracket: the plate at (u, y), an arm that dips and rises again under the foot of the cage, `reach` in front of the wall. Hat with
+ * a knob at each corner and one on top (door of chalet 84, Christmas 2026; Maison du Villard).
+ */
+export function bracketLantern(e, u, y, { reach = 0.2, high = 0.2, iron = IRON, ...cage } = {}) {
+  const [x, , z] = e.at(u, 0, reach), low = y + 0.03, rim = low + 1.2 * high, top = rim + 0.56 * high + 0.012, yaw = Math.atan2(e.normal[1], e.normal[0]), run = (points, size) => rod(points.map(([s, h]) => e.at(u, y + h, s)), size, iron);
+  lanternCage([x, top, z], { hat: "pagoda", high, iron, yaw, ...cage });
+  // Arm: out of the plate, down, then up into the foot; a scroll fills the bend.
+  const arm = Array.from({ length: 13 }, (_, k) => { const t = k / 12; return [reach * (1 - (1 - t) ** 1.6), -0.045 * Math.sin(Math.PI * Math.min(1, t * 1.1)) - 0.015 + 0.05 * t ** 4]; });
+  run(arm, 0.015);
+  run(spiral([reach * 0.36, -0.004], 0.026, -Math.PI / 2, 1.3), 0.008);
+  for (const [h, tall, wide, out] of [[-0.02, 0.2, 0.05, 0.012], [-0.02, 0.14, 0.08, 0.01]]) beam("paint", e.at(u, y + h - tall / 2, out / 2), e.at(u, y + h + tall / 2, out / 2), wide, iron, false, out);
+  // Knobs.
+  const knob = (px, py, pz, size) => { rod([[px, py - size, pz], [px, py + size * 1.5, pz]], size * 0.7, iron); rod([[px, py, pz], [px, py + size, pz]], size * 1.7, iron); };
+  knob(x, top - 0.004, z, 0.012);
+  for (let k = 0; k < 6; k++) { const a = yaw + ((k + 0.5) * Math.PI) / 3, r = 0.7 * high; knob(x + r * Math.cos(a), rim + 0.006, z + r * Math.sin(a), 0.006); }
 }
 
 /** Lantern hung by a chain or a rod of `length` metres from a beam or a ceiling, `tip` being the hook ([x, y, z]). */

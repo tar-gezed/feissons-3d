@@ -20,7 +20,8 @@ import { slab } from "./boardedValley.js";
 import { carvedLawn, carvedYard } from "./carvedGate.js";
 import { OAK, carvedGuard, flagged, plankWave, shape } from "./carvedPieces.js";
 import { sash } from "./crossedFarm.js";
-import { lantern } from "./villardEntrance.js";
+import { bracketLantern } from "../wallLantern.js";
+import { carvedName } from "./carvedPlaque.js";
 
 const { side, wall } = houseKit(at);
 const RIDGE = 5.69, roof = (u) => Math.min(31.187 - 0.4495 * u, 26.09 + 0.4469 * u), under = (u) => roof(u) - 0.12;
@@ -31,7 +32,7 @@ const SHEET = 0x41525e, RIB = 0x4a5c68, ZINC = 0x667074, STONES = [0xa2a8a4, 0x9
 const BALCONY = 24.55, EAST = 11.15, OUT = 11.8, SOUTH = 13.1, STEP = 3.95, FRONT = 10, BACK = 8.95, LEDGE = 23.1;
 const house = planSides(at, { across: [0, EAST], along: [0, FRONT] });
 const DOVE = [[-0.5, 0.05], [-0.2, 0.32], [0.05, 0.12], [0.3, 0.5], [0.34, 0.06], [0.5, -0.1], [0.1, -0.22], [-0.05, -0.5], [-0.18, -0.14]];
-const dove = shape(DOVE), leafShape = shape([[0, -0.5], [0.22, -0.2], [0.5, -0.16], [0.24, 0.08], [0.3, 0.42], [0, 0.24], [-0.3, 0.42], [-0.24, 0.08], [-0.5, -0.16], [-0.22, -0.2]]);
+const dove = shape(DOVE), rosette = shape(Array.from({ length: 48 }, (_v, k) => { const a = (k * Math.PI) / 24, r = [0.5, 0.42, 0.26, 0.42][k % 4]; return [r * Math.cos(a), r * Math.sin(a)]; }));
 
 /** Facing of squared stones on the side `f` from `a` to `b`, from the ground or a level to `high`, left out in the openings. */
 function facing(f, a, b, low, high, seed, holes = [], module = [0.17, 0.11]) {
@@ -61,12 +62,15 @@ function folded(f, a, b, foot, top, inner) {
   beam("timber", f.point(p, foot + 0.2, 0.088), f.point(q, top - 0.2, 0.088), 0.08, BROWN, false, 0.026);
 }
 
-/** Old beam over an opening; `carved`: its foot is wavy and carries two pale reliefs. */
+/** Old beam over an opening; `carved`: its foot is wavy and carries its carvings. */
 function lintel(f, a, b, y0, y1, shade, k, carved = false) {
   if (!carved) { f.put("timber", (a + b) / 2, (y0 + y1) / 2, 0.05, b - a, y1 - y0, 0.11, worn(shade, k, 0.2)); return; }
   const [x, , z] = f.point((a + b) / 2, 0, 0.045);
   object(plankWave, "timber", x, (y0 + y1) / 2, z, b - a, y1 - y0, 0.09, f.e.yaw, worn(shade, k, 0.12));
-  for (const s of b - a > 1.65 ? [-0.16, 0.16] : [0]) { const [px, , pz] = f.point((a + b) / 2 + s, 0, 0.096); object(dove, "timber", px, (y0 + y1) / 2 + 0.01, pz, 0.17, 0.13, 0.016, f.e.yaw, tone(0xb59a7c, 1.4)); }
+  const cut = (form, u, out, w, h, material, shadeOf) => { const [px, , pz] = f.point(u, 0, out); object(form, material, px, (y0 + y1) / 2 + 0.01, pz, w, h, 0.012, f.e.yaw, shadeOf); }, m = (a + b) / 2, high = y1 - y0;
+  // Pierced figures through which the render shows, a rosette cut at each end.
+  for (const s of b - a > 1.65 ? [-0.17, 0.17] : [0]) { cut(dove, m + s, 0.092, 0.24, high * 0.7, "plaster", color(RENDER)); cut(dove, m + s + 0.012, 0.096, 0.12, high * 0.38, "timber", worn(shade, k + s, 0.1)); }
+  for (const s of [-1, 1]) cut(rosette, m + s * ((b - a) / 2 - 0.15), 0.093, high * 0.72, high * 0.72, "timber", worn(shade, k + s * 2, 0.1).multiplyScalar(1.18));
 }
 
 function entranceGable() {
@@ -92,10 +96,7 @@ function entranceGable() {
   for (const [k, [a, b, y0]] of [[6.28, 7.17, 23.22], [4.52, 5.21, 23.37]].entries()) { shutters(n, a, b, y0, 24.19, BROWN, 1); lintel(n, a - 0.22, b + 0.2, 24.2, 24.41, OLD, k); }
   // Ledge of flat stones on the facing, open where the wider shutter comes down over it.
   for (const [a, b] of [[1.74, 6.26], [7.19, edge]]) n.put("aged", (a + b) / 2, ledge + 0.015, 0.045, b - a, 0.05, 0.13, 0xa69c88);
-  // Branch carved in wood.
-  const trunk = tone(0x9a7448, 1.9);
-  beam("timber", n.point(9.72, 24.17, 0.04), n.point(10.08, 24.72, 0.04), 0.11, trunk, false, 0.05); beam("timber", n.point(9.78, 24.32, 0.05), n.point(9.7, 24.8, 0.05), 0.06, trunk, false, 0.04);
-  for (const [k, [u, y]] of [[9.68, 24.86], [9.58, 24.66], [9.82, 24.7], [9.6, 24.46]].entries()) { const [x, , z] = n.point(u, 0, 0.075); object(leafShape, "timber", x, y, z, 0.21, 0.23, 0.025, n.e.yaw, worn(trunk, k)); }
+  carvedName(n, 9.8, 24.55, tone(0x8a6e4a, 1.9));
 }
 
 function lane() {
@@ -120,7 +121,7 @@ function lane() {
   e.put("chrome", door.a + 0.13, door.y0 + 1.02, -0.21, 0.04, 0.16, 0.05, 0xb8bab8);
   e.put("aged", m, FLOOR - 0.13, -0.11, door.b - door.a, 0.26, 0.4, 0x8c6d58);
   lintel(e, 3.5, 5.1, 24.2, 24.47, LINTEL, 7, true);
-  lantern(e.e, e.map(4.55), 24.86);
+  bracketLantern(e.e, e.map(4.55), 24.66, { high: 0.21, reach: 0.2 });
   // Pipe of the gutter, bent back over the quoin.
   const pipe = [up(12.6, 0.1, roof(12.48) - 0.18), up(12.45, 0.12, 25.15), up(EAST + 0.09, 0.2, 24.65), up(EAST + 0.09, 0.2, YARD - 0.1)];
   for (let k = 1; k < pipe.length; k++) beam("paint", pipe[k - 1], pipe[k], 0.045, 0x4d5557, true);
