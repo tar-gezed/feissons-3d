@@ -755,16 +755,17 @@ diffuseColor.rgb*=mix(.93+.14*lFine.r,1.,lBare);
 sSlope=(lG.gb-.5)*mix(.35,1.1,lWhite)+(lFine.gb-.5)*mix(.5,1.25,lWhite)*(1.-lBare)+(lS.gb-.5)*mix(mix(.8,.3,lWhite),2.3,lBare);`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
-  // Mortar thrown on with a trowel and left rough: lumps of 1 to 4 cm, ochre dust held in the hollows between them.
+  // Mortar thrown on with a trowel and left rough: lumps of half a centimetre to 2 cm with a sandy skin, ochre dust held in the
+  // hollows between them (6ZpM35, 409ewN and g8488f, a metre or two from the wall).
   roughcast: {
     fragment: `${surfaceUV}
-${renderCoat(11, 1.05)}
-vec4 cWide=texture(uGroundLayers,vec3(sUV*.23+.7,1.));
+${renderCoat(11, 2.15)}
+vec4 cSand=texture(uGroundLayers,vec3(sUV*4.7+.27,5.)),cWide=texture(uGroundLayers,vec3(sUV*.23+.7,1.));
 // Dust and lichen held in the hollows, by patches.
 float cHeld=smoothstep(.10,.70,pCoat.a+(cWide.r-.5)*.35)*smoothstep(.30,.70,cWide.g*.6+sTone.r*.4);
-diffuseColor.rgb=diffuse*.70*(.90+.14*pCoat.r)*(1.-.24*pCoat.a)*(.88+.24*cWide.g)*mix(vec3(1.),vec3(.74,.66,.54),cHeld*.66);
+diffuseColor.rgb=diffuse*.70*(.90+.14*pCoat.r)*(.90+.20*cSand.r)*(1.-.24*pCoat.a)*(.88+.24*cWide.g)*mix(vec3(1.),vec3(.74,.66,.54),cHeld*.66);
 diffuseColor.rgb*=1.-smoothstep(.45,.95,sDrip.a)*smoothstep(.40,.85,sTone.r)*(sFlat?0.:.10);
-sSlope=(pCoat.gb-.5)*1.7;`,
+sSlope=(pCoat.gb-.5)*1.7+(cSand.gb-.5)*1.1;`,
     normal: "normal=normalize(vNormal)*faceDirection;" + surfaceNormal,
   },
   // Concrete blocks, 50 x 20 cm, left bare: each its own grey, smears of mortar along the joints.
