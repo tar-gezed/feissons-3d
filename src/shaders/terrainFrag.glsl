@@ -235,14 +235,16 @@ weights/=max(1.,dot(weights,vec4(1.)));
 // The age of the asphalt is written as up to one fifth of concrete mixed into it. A border between asphalt and concrete goes
 // through that mix too, and drew a black snake there: on such a slope the age is read half a metre away, on the side of the asphalt.
 float fresh=roadData.a>.02?weights.w/max(weights.x+weights.w,1e-4):0.;
-if(fresh>.012 && fresh<.40 && villageRoadCover>.5){
+if(fresh>.012 && fresh<.70 && villageRoadCover>.5){
   vec2 rise=vec2(slabAt(xz+vec2(.12,0.),dx,dy)-slabAt(xz-vec2(.12,0.),dx,dy),slabAt(xz+vec2(0.,.12),dx,dy)-slabAt(xz-vec2(0.,.12),dx,dy));
   float steep=length(rise);
   if(steep>.2){
     fresh=min(fresh,slabAt(xz-rise/steep*.45,dx,dy));
   }
 }
-float mixed=(1.-smoothstep(.27,.40,fresh))*step(2.*weights.w,weights.x);
+// Half way between both, where a slanting border runs straight; nearer to one side it follows the texels of the mask.
+float share=weights.w/max(weights.x+weights.w,1e-4);
+float mixed=1.-smoothstep(.54,.66,share);
 fresh=clamp((fresh-.012)/.17,0.,1.)*mixed;
 weights.xw+=vec2(1.,-1.)*weights.w*mixed;
 // The masks are 0.25-1 m per texel: threshold them into a crisp carriageway edge, frayed by the
