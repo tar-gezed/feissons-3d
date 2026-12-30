@@ -1,10 +1,10 @@
 import * as T from "three";
 import { trough, waterJet } from "../trough.js";
-import { color, seedRandom } from "../../core/utils.js";
-import { beam, bottomTri, box, facadePanel, fixtureBox, rectEdge, segment, topTri } from "../primitives.js";
+import { beam, box, rectEdge, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { getBuildingContext } from "../context.js";
 import { cupuleSite } from "../cupuleStone.js";
+import { woodShed } from "./villardWoodShed.js";
 
 /** Finger post behind the cupule stone (buildings/cupuleStone.js). */
 export function cupuleSign(context = null) {
@@ -21,83 +21,12 @@ import { coveredBasins } from "./ids.js";
 
 export { coveredBasins };
 
-// Woodshed 44 beside the Villard oven shelter (BD TOPO BATIMENT0000000216583933), rebuilt as one designed
-// lean-to. The BD TOPO footprint lies 2 m north of it, under the walnut tree; the Savoie PCRS 5 cm and
-// Street View VDHGHQ / WP0wsJ (Oct. 2024) put it on the road edge, dug into the bank: an open west bay
-// stacked with firewood behind a rusty pipe post, a rendered concrete pillar, then a closed east bay
-// of weathered vertical planks with a white round plate. A mono-pitch roof rises gently towards the
-// bank: rusted corrugated sheet over the bay, grey sheet over the closed part. On the bank west of it
-// stand the "FEISSONS s/ SALINS - Le Villard" entry sign on two green posts with its flush D 89 plate,
-// and the children warning triangle over its "4 ARRETS" plate mounted on the roadside (left) post.
+// Wood shed 44 beside the Villard oven shelter (villardWoodShed.js) and, on the bank west of it, the
+// "FEISSONS s/ SALINS - Le Villard" entry sign on two green posts with its flush D 89 plate, and the
+// children warning triangle over its "4 ARRETS" plate mounted on the roadside (left) post.
 export function addVillardWoodShed(context = null) {
-  const { batches, architecture, ground, anisotropy, physical } = getBuildingContext(context);
-  const A=[-56.55,262.45],d=[.9947,-.1024];
-  const L=segment(A,[A[0]+d[0],A[1]+d[1]],-1),P=(u,y,v)=>L.at(u,y,v),xz=p=>[p[0],p[2]];
-  const U1=6.8,UP=3.55,VN=-2.7,VS=0,floorBay=-16.95,floor=-17.35,eave=-14.92,back=-14.52;
-  const roofY=v=>eave+(back-eave)*(VS-v)/(VS-VN);
-  const board=color(0x7d6b57),dark=0x56483a,rust=0x7a4f37;
-  const edge=(v,a,b)=>segment(xz(P(a,0,v)),xz(P(b,0,v)),-1);
-  const across=u=>segment(xz(P(u,0,VS)),xz(P(u,0,VN)),1);
-  // Board walls: back against the bank, both ends, the closed east bay. Planks run down to the floor.
-  const back0=edge(VN+.03,0,U1),back1=edge(VN+.01,U1,0);
-  for(const [a,b,f] of [[0,UP,floorBay],[UP,U1,floor]]){
-    facadePanel(back0,"timber",a,b,f-.1,f-.1,roofY(VN)-.06,roofY(VN)-.06,board);
-    facadePanel(back1,"timber",U1-b,U1-a,f-.1,f-.1,roofY(VN)-.06,roofY(VN)-.06,board);
-  }
-  for(const [u,inOff,f,east] of [[.03,.02,floorBay,false],[U1-.03,-.02,floor,true]]){
-    const a0=across(u),a1=across(u+inOff);
-    const e=east?segment(a0.b,a0.a,1):a0;
-    const rb=east?a1:segment(a1.b,a1.a,1);
-    facadePanel(e,"timber",0,e.len,f-.1,f-.1,east?roofY(VN)-.06:roofY(VS)-.06,east?roofY(VS)-.06:roofY(VN)-.06,board);
-    facadePanel(rb,"timber",0,rb.len,f-.1,f-.1,east?roofY(VS)-.06:roofY(VN)-.06,east?roofY(VN)-.06:roofY(VS)-.06,board);
-  }
-  const front=edge(VS-.03,0,U1),frontIn=edge(VS-.05,U1,0);
-  facadePanel(front,"timber",UP+.2,U1,floor-.12,floor-.12,eave-.22,eave-.22,color(0x86735d));
-  facadePanel(frontIn,"timber",0,U1-UP-.2,floor-.12,floor-.12,eave-.22,eave-.22,board);
-  for(let k=0;k<16;k++){
-    const u=UP+.2+(k+.5)*(U1-UP-.2)/16;
-    fixtureBox(front,"timber",u,(floor+eave-.24)/2,.02,.018,eave-.24-floor,.02,dark);
-  }
-  fixtureBox(front,"timber",(UP+U1)/2+.1,eave-.36,.06,U1-UP-.1,.14,.06,0x5d4d3e);
-  for(const u of [4.25,5.9])fixtureBox(front,"iron",u,eave-.32,.09,.09,.22,.05,0x9a9a92);
-  beam("paint",front.at(4.95,eave-.62,.02),front.at(4.95,eave-.62,.04),.13,0xd9d7d0,true);
-  // Rendered concrete pillar between the bays, rusty pipe post and header beam on the open bay.
-  fixtureBox(L,"plaster",UP+.08,(floor+eave)/2,VS-.18,.3,eave-floor,.3,0x8f8c84);
-  beam("iron",P(1.85,floorBay,VS-.12),P(1.85,eave-.2,VS-.12),.045,rust,true);
-  fixtureBox(L,"timber",UP/2,eave-.12,VS-.12,UP+.1,.2,.14,0x5f4f40);
-  fixtureBox(L,"timber",U1/2,roofY(VS+.33)-.1,VS+.33,U1+.5,.18,.04,0x77664f);
-  // Roof sheets, rusty west and grey east, with a board underside (the open bay is seen from below).
-  for(const [u0,u1,mat,shade] of [[-.55,UP+.08,"rustedZinc",0x86695a],[UP+.08,U1+.3,"zinc",0x7d817c]]){
-    const v0=VS+.35,v1=VN-.6,q=[P(u0,roofY(v0),v0),P(u1,roofY(v0),v0),P(u1,roofY(v1),v1),P(u0,roofY(v1),v1)];
-    const uv=q.map(([x,,z])=>[x*.42,z*.39]);
-    topTri(batches[mat],q[0],q[1],q[2],color(shade),[uv[0],uv[1],uv[2]]);
-    topTri(batches[mat],q[0],q[2],q[3],color(shade),[uv[0],uv[2],uv[3]]);
-    const w=q.map(p=>[p[0],p[1]-.04,p[2]]);
-    bottomTri(batches.timber,w[0],w[1],w[2],color(0x5c4c3d),[uv[0],uv[1],uv[2]]);
-    bottomTri(batches.timber,w[0],w[2],w[3],color(0x5c4c3d),[uv[0],uv[2],uv[3]]);
-    for(const [a,b,aw,bw] of [[q[0],q[1],w[0],w[1]],[q[1],q[2],w[1],w[2]],[q[2],q[3],w[2],w[3]],[q[3],q[0],w[3],w[0]]]){
-      batches[mat].quad(b,a,aw,bw,color(shade));
-    }
-  }
-  // Firewood in the open bay: logs laid front to back, ends to the road, on a pair of sleepers.
-  const random=seedRandom(44044);
-  for(const v of [VN+.5,VS-.6])fixtureBox(L,"timber",2.05,floorBay+.05,v,2.4,.1,.1,0x4a3d31);
-  for(let row=0;row<7;row++){
-    let u=.95+(row%2)*.07+row*.04;
-    while(u<UP-.32-row*.05){
-      const r=.07+random()*.06,len=1.6+random()*.5,h=floorBay+.1+r+row*.155;
-      if(h+r>eave-.35)break;
-      const v1=VS-.3-random()*.15,v0=v1-len,n=7,shade=color(0xb8a48c).multiplyScalar(.6+random()*.4);
-      const ring=[];for(let k=0;k<n;k++){const a=k/n*Math.PI*2,rr=r*(.8+random()*.3);ring.push([Math.cos(a)*rr,Math.sin(a)*rr]);}
-      for(let k=0;k<n;k++){
-        const a=ring[k],b=ring[(k+1)%n],p=(c,v)=>P(u+c[0],h+c[1],v);
-        batches.timber.quad(p(a,v0),p(b,v0),p(b,v1),p(a,v1),color(0x6e5b48));
-        const uvA=[.5+a[0]/(r*2.3),.5+a[1]/(r*2.3)],uvB=[.5+b[0]/(r*2.3),.5+b[1]/(r*2.3)];
-        batches.logEnd.tri(P(u,h,v1+.006),p(a,v1),p(b,v1),shade,[[.5,.5],uvA,uvB]);
-      }
-      u+=r*2.05;
-    }
-  }
+  const { architecture, ground, anisotropy, physical } = getBuildingContext(context);
+  woodShed();
   // Road signs on two green posts on the bank (PCRS 5 cm: sign line around [-57.85,263.74] to [-56.88,262.56]).
   const S=segment([-57.85,263.74],[-56.88,262.56],-1),sx=S.len/2;
   const wLeft=sx-.44,wRight=sx+.44;

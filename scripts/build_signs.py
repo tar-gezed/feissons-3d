@@ -587,13 +587,13 @@ def cartoon(pen, points, shade, ink="#2f3133", thick=0.0045, closed=True):
         pen.line(curve, ink, thick)
 
 
-def pupils(pen, dx, dy, size=1.0):
+def pupils(pen, dx, dy, size=1.0, tints=("#f1efe6", "#7fbf95", "#bf3a34", "#e8b549", "#f0d9c0", "#e7b856"), ink="#2f3133"):
     """Two pupils who run to school over the yellow bands of a crossing, as painted on the boards of the village (MRh4PN, UvUQ2P)."""
     at = lambda points: [(dx + x * size, dy + y * size) for x, y in points]
-    draw = lambda points, shade, thick=0.0045, closed=True, ink="#2f3133": cartoon(pen, at(points), shade, ink, thick * size, closed)
-    white, green, red, straw, skin = "#f1efe6", "#7fbf95", "#bf3a34", "#e8b549", "#f0d9c0"
+    draw = lambda points, shade, thick=0.0045, closed=True: cartoon(pen, at(points), shade, ink, thick * size, closed)
+    white, green, red, straw, skin, bands = tints
     for x in (0.115, 0.205, 0.31, 0.405, 0.5, 0.585):
-        pen.shape(at([(x + 0.035, 0.475), (x + 0.075, 0.475), (x + 0.04, 0.6), (x, 0.6)]), "#e7b856")
+        pen.shape(at([(x + 0.035, 0.475), (x + 0.075, 0.475), (x + 0.04, 0.6), (x, 0.6)]), bands)
     # Boy: far leg flung back, near leg on the ground, satchel on his back, one arm ahead, the other bent.
     draw([(0.268, 0.44), (0.3, 0.47), (0.325, 0.455), (0.335, 0.43), (0.352, 0.445), (0.34, 0.485), (0.3, 0.505), (0.255, 0.475)], skin)
     draw([(0.32, 0.4), (0.352, 0.405), (0.365, 0.46), (0.345, 0.475), (0.332, 0.45)], red)
@@ -610,7 +610,7 @@ def pupils(pen, dx, dy, size=1.0):
     draw([(0.198, 0.214), (0.226, 0.208), (0.232, 0.24), (0.216, 0.258), (0.204, 0.236)], straw, 0.0035)
     draw([(0.148, 0.208), (0.156, 0.166), (0.192, 0.148), (0.224, 0.166), (0.232, 0.212), (0.19, 0.196)], red)
     draw([(0.15, 0.206), (0.128, 0.21), (0.136, 0.218), (0.164, 0.206)], red, 0.0035)
-    pen.disc(*at([(0.171, 0.226)])[0], 0.0042 * size, "#2f3133")
+    pen.disc(*at([(0.171, 0.226)])[0], 0.0042 * size, ink)
     draw([(0.162, 0.247), (0.172, 0.252), (0.182, 0.246)], None, 0.0032, False)
     # Girl: straw hat tied with a scarf, green dress blown back, satchel over the shoulder.
     draw([(0.52, 0.43), (0.565, 0.425), (0.602, 0.432), (0.605, 0.452), (0.56, 0.462), (0.512, 0.465)], skin)
@@ -626,7 +626,7 @@ def pupils(pen, dx, dy, size=1.0):
     draw([(0.36, 0.212), (0.36, 0.182), (0.4, 0.196), (0.442, 0.24), (0.468, 0.262), (0.5, 0.262), (0.492, 0.232), (0.46, 0.178), (0.45, 0.142), (0.424, 0.144), (0.406, 0.172), (0.382, 0.17), (0.352, 0.184), (0.344, 0.204)], straw)
     draw([(0.484, 0.235), (0.496, 0.196), (0.486, 0.17), (0.51, 0.174), (0.53, 0.21), (0.518, 0.25)], straw)
     draw([(0.4, 0.272), (0.44, 0.27), (0.452, 0.286), (0.42, 0.298), (0.396, 0.292)], red, 0.0035)
-    pen.disc(*at([(0.396, 0.228)])[0], 0.0042 * size, "#2f3133")
+    pen.disc(*at([(0.396, 0.228)])[0], 0.0042 * size, ink)
     draw([(0.386, 0.25), (0.397, 0.257), (0.408, 0.25)], None, 0.0032, False)
 
 
@@ -908,19 +908,31 @@ street("rueVillard", "Rue du", "Villard")
 street("ruelleChapelle", "Ruelle de la", "Chapelle")
 street("monteiller", "Chemin du", "Monteiller")
 street("piedRoche", "Chemin du", "Pied de la Roche")
-@board("pensezAEux", 0.62, 0.68, 420)
+@board("pensezAEux", 0.62, 0.66, 620)
 def _(pen):
-    """Hand-made board of the bread oven: two lines of marker, children drawn in green between them."""
-    pen.fill("#e9e8e2")
-    written(pen, 0.31, 0.092, "PENSEZ À EUX,", 0.064, "#3a3d3c", 0.0066, wide=0.5, slant=0.05, seed=11)
-    written(pen, 0.31, 0.602, "FREINEZ UN PEU !", 0.062, "#3a3d3c", 0.0066, wide=0.52, slant=0.04, seed=13)
-    for x, y, r, lean, tint in ((0.17, 0.27, 0.032, 0.05, "#7fae9a"), (0.31, 0.31, 0.027, -0.04, "#8fb7a6"), (0.45, 0.25, 0.034, 0.03, "#74a690")):
-        pen.disc(x, y, r, tint)
-        hip = (x - lean, y + r * 4.2)
-        pen.line([(x, y + r), hip], tint, 0.018)
-        for s in (-1, 1):
-            pen.line([(x, y + r * 1.8), (x + s * r * 2.2, y + r * (2.9 - s * lean * 8))], tint, 0.011)
-            pen.line([hip, (hip[0] + s * r * 1.5, hip[1] + r * 2.6)], tint, 0.013)
+    """The same pupils on the board of the bread oven, faded by the sun: the green holds longest (7DNfy9)."""
+    pen.fill("#eceae4")
+    written(pen, 0.31, 0.1, "PENSEZ A EUX,", 0.068, "#4a4644", 0.0052, wide=0.51, slant=0.2, seed=11, gap=0.34)
+    written(pen, 0.31, 0.578, "FREiNEZ UN PEU !", 0.064, "#4a4644", 0.0052, wide=0.53, slant=0.2, seed=13, gap=0.34)
+    pupils(pen, 0.035, 0.035, 0.76, ("#f0eee9", "#a6cdb4", "#d7a69c", "#e6d3a4", "#ecdfd2", "#e9ddc2"), "#77797a")
+    for x in (0.03, 0.31, 0.59):
+        pen.disc(x, 0.012, 0.004, "#7b7672")
+
+
+@board("villardPlate", 0.26, 0.26, 700)
+def _(pen):
+    """Round enamelled plate on the door of the wood shed: green firs over two lines nearly gone (VDHGHQ, WP0wsJ)."""
+    pen.disc(0.13, 0.13, 0.13, "#d6d5cf")
+    pen.disc(0.13, 0.13, 0.1265, "#e9e8e3")
+    for x, high in ((0.103, 0.042), (0.128, 0.056), (0.154, 0.046)):
+        for k in range(3):
+            y, half = 0.088 - high * (0.24 * k), 0.013 - 0.003 * k
+            pen.shape([(x - half, y), (x + half, y), (x, y - high * 0.52)], "#93b49a")
+    pen.text(0.13, 0.133, "Le Villard", "bold", 0.027, "#9cb8a2")
+    pen.line(smooth([(0.075, 0.172), (0.1, 0.166), (0.13, 0.174), (0.16, 0.167), (0.187, 0.172)], 6), "#adc3b0", 0.004)
+    pen.line(smooth([(0.095, 0.189), (0.125, 0.184), (0.165, 0.189)], 6), "#b9cbbb", 0.003)
+    for y in (0.0125, 0.2475):
+        pen.disc(0.13, y, 0.0032, "#6f6a66")
 
 
 @board("starPlate", 0.2, 0.22, 640)

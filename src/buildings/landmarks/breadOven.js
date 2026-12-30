@@ -5,7 +5,7 @@ import * as T from "three";
 import { getBuildingContext } from "../context.js";
 import { color, mix } from "../../core/utils.js";
 import { roofing } from "../houseKit.js";
-import { beam, box, fixtureBox, plank, profile, sawnBoard, segment, windowFrame } from "../primitives.js";
+import { beam, box, fixtureBox, plank, profile, sawnBoard, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { castSlab, trough, waterJet } from "../trough.js";
 import { weatheredBoards } from "../weatheredBoards.js";
@@ -21,10 +21,10 @@ const EAVE = [[-0.12, 1.2], [3.16, 2.63], [8.02, 3.0]], NORTH = -2.3;
 const STORE = [5.6, 2.2], FAR = [8.05, 2.55], REAR = -1.85;
 
 /** Wall of boards seen from both sides, up to the roof. */
-function boards(a, b, outside, low, seed, inner = true) {
+function boards(a, b, outside, low, seed, inner = true, holes = []) {
   const make = (p, q, orient, shades, k) => {
     const e = segment(plan(...p), plan(...q), orient), top = (u) => roofAt(mix(p[1], q[1], Math.min(1, Math.max(0, u / e.len)))) - 0.1;
-    weatheredBoards(e, 0, e.len, low, top, shades, { seed: k, width: 0.19, depth: 0.01, dry: 0.3 });
+    weatheredBoards(e, 0, e.len, low, top, shades, { seed: k, width: 0.19, depth: 0.01, dry: 0.3, holes });
     return e;
   };
   if (inner) make(b, a, outside, [0x6a5a4b, 0x5e4a3b], seed + 40);
@@ -98,9 +98,17 @@ function roof() {
 
 function store() {
   const foot = () => FLOOR - 0.02, bank = (u) => -17.8 + 0.02 * Math.sin(u * 9);
-  const front = boards(STORE, FAR, -1, bank, 7, false);
-  windowFrame(front, 1.75, -16.19, 0.6, 0.86, 0x6c4a38);
-  signBoard("pensezAEux", front, 0.62, -16.3, 0.06, { thick: 0.02 });
+  // Window of three boards' width, cut in them; the notice hangs from a batten.
+  const pane = { u: 1.809, y: -16.19, wide: 0.5, high: 0.8 };
+  const front = boards(STORE, FAR, -1, bank, 7, false, [[pane.u - 0.29, pane.u + 0.29, pane.y - 0.44, pane.y + 0.44]]);
+  const wood = 0xa67a62, middle = pane.u, [side, tall] = [pane.wide / 2 + 0.03, pane.high / 2 + 0.03];
+  for (const s of [-1, 1]) fixtureBox(front, "glass", middle + s * 0.144, pane.y, -0.012, 0.215, pane.high, 0.012, 0x343e48);
+  for (const s of [-1, 1]) { fixtureBox(front, "timber", middle + s * side, pane.y, 0.004, 0.06, pane.high + 0.12, 0.07, wood); fixtureBox(front, "timber", middle, pane.y + s * tall, 0.004, pane.wide, 0.06, 0.068, wood); }
+  fixtureBox(front, "timber", middle, pane.y, 0.006, 0.075, pane.high, 0.05, wood);
+  for (const s of [-1, 1]) fixtureBox(front, "timber", middle + s * 0.144, pane.y - 0.02, 0, 0.213, 0.022, 0.03, 0xc9c2b4);
+  fixtureBox(front, "timber", middle, pane.y - 0.49, 0.035, 0.74, 0.075, 0.12, 0xb59c86);
+  signBoard("pensezAEux", front, 0.62, -16.3, 0.05, { thick: 0.014 });
+  fixtureBox(front, "timber", 0.62, -15.955, 0.045, 0.63, 0.03, 0.022, 0xc4bcae);
   boards([STORE[0], REAR], STORE, 1, foot, 23, false);
   boards(FAR, [FAR[0], REAR], 1, bank, 31, false);
   boards([0.62, REAR], [FAR[0], REAR], 1, () => -17.6, 53);
