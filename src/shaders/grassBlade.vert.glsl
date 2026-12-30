@@ -66,8 +66,17 @@
   height += stem * (.10 + .18 * h1) * grown;
   // Banks too steep for the mower: long tufts that hang down the slope, with dark hollows between them (_2NmiT9).
   vec3 terrainN = normalize(vec3(surface.g, sqrt(max(.04, 1. - dot(surface.gb, surface.gb))), surface.b));
-  float steep = smoothstep(.94, .82, terrainN.y) * away * (1. - .6 * village);
-  height *= 1. + steep * mix(.35, 1.5, clump.x);
+  // So does the edge of a meadow cut by a lane just below it.
+  vec2 down = terrainN.xz / max(length(terrainN.xz), 1e-3);
+  float brow = smoothstep(.88, .45, textureLod(uGrassAlbedo, uv + vec2(down.x, -down.y) * 1.5 / uGrassBake.z, 3.2).a) * smoothstep(.10, .24, length(terrainN.xz)) * away;
+  float steep = max(smoothstep(.955, .87, terrainN.y) * away * (1. - .6 * village), brow * .8);
+  // There the blades gather in mops, one per cell of MOP metres: they spring from its crown, arch over and hang down the slope.
+  const float MOP = .27;
+  vec2 mopCell = floor(xz / MOP), mopHeart = (mopCell + .5) * MOP;
+  float mopKind = gHash(mopCell * 1.7 + 2.3), mopSize = gHash(mopCell * 2.9 + 8.1);
+  float mop = step(.08 + .36 * gHash(mopCell * 3.1 + 5.9), steep);
+  vec2 mopOut = (xz - mopHeart) / MOP;
+  float dead = clamp(bankTussock(xz).y * .75 + (mopKind - .5) * .7 + (h2 - .5) * .8 - .17, 0., 1.);
   // Fewer blades far away, but wider: about two pixels each, so that the meadow keeps its grain to the end.
   float width = GRASS_BROAD * mix(.0050, .0098, h1) * pow(max(1., dist / GRASS_FULL), .72 + .62 * (GRASS_FALL - 1.));
   float facing = h1 * 40.;
@@ -83,7 +92,7 @@
   float gust = sin(dot(xz, windDir) * .11 - uGrassTime * 1.3) * .5 + .5;
   float flutter = sin(uGrassTime * (2.3 + h0 * 1.4) + h1 * 40.);
   vec2 bend = lean + windDir * mix(gust * gust * .55 + .08 + flutter * (.022 + gust * .05), .24, far);
-  vec2 fall = terrainN.xz / max(length(terrainN.xz), 1e-3) * steep * mix(.7, 1.25, h2);
+  vec2 fall = down * steep * mix(.7, 1.25, h2);
   bend += fall;
   float t = aVert.y, bendT = t * t;
   vec3 root = vec3(xz.x, surface.r + uGrassBake.w - .02, xz.y), at;
@@ -91,6 +100,20 @@
   float taper = mix((1. - t * t * .75) * step(t, .99), (1. - t) * 1.35, far);
   at = root + vec3(side * aVert.x * width * taper, 0.).xzy + vec3(bend * mix(bendT, t, far) * height, 0.).xzy
     + vec3(0., height * t * (1. - min(.35 * dot(bend, bend), .8) * bendT), 0.);
+  if (mop > .5) {
+    vec2 heart = mopHeart + (vec2(mopSize, gHash(mopCell * 4.3 + 1.1)) - .5) * MOP * .9;
+    root.xz = heart + mopOut * MOP * .75;
+    root.y -= dot(root.xz - xz, terrainN.xz) / terrainN.y;
+    vec3 out3 = vec3(mopOut * 1.5 + (r0.yz - .5) * 1.5 + down * (.35 + .55 * steep), 0.).xzy;
+    out3 = normalize(out3 - terrainN * dot(out3, terrainN) + 1e-4);
+    float reach = (.15 + .22 * h0 * h0) * mix(.70, 1.30, mopSize) * step(1e-4, height) * min(1., height * 12.);
+    // Up from the crown, over, and down onto the slope.
+    float arch = mix(3.0 * t * (1. - t) + .12 * t, .55 * t, far);
+    width *= .55;
+    side = normalize(vec2(-out3.z, out3.x) + side * .35);
+    at = root + terrainN * (.05 + reach * arch * mix(.35, .85, h2)) + out3 * reach * t * 1.15 + vec3(side * aVert.x * width * taper, 0.).xzy;
+    bend = out3.xz * .9;
+  }
   float leafy = 0., fallen = 0., ownTone = 0., gold = 0.;
 #ifdef GRASS_NEAR
   // Dandelions, plantains, clover: the blades of some 15 cm cells become the broad leaves of one plant.
@@ -101,7 +124,7 @@
   // Dead leaves lying in the sward, in drifts and along the edges.
   float drift = smoothstep(.46, .80, scNoise(xz * .11 + 3.1)) * away;
   gold = leafFall(xz);
-  fallen = step(1. - (.004 + .025 * drift + .12 * verge * (.3 + drift) + .95 * gold), fract(h2 * 23.1 + h0)) * step(dist, 20.);
+  fallen = step(1. - (.004 + .025 * drift + .12 * verge * (.3 + drift) + .95 * gold + .10 * steep * (.3 + drift)), fract(h2 * 23.1 + h0)) * step(dist, 20.);
   leafy *= 1. - fallen;
   float oval = t < .1 ? .22 : t < .5 ? 1. : t < .9 ? .82 : 0., shrink = (1. - smoothstep(14., 20., dist)) * step(1e-4, height);
   if (leafy > .5) {
@@ -134,10 +157,11 @@
   vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * mix(.75, .45, verge));
   if (leafy > .5) vGrassColor = green * mix(vec3(.62, 1.02, .38), vec3(1.0, 1.36, .54), ownTone) * (.66 + .60 * h2);
   if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1) * mix(vec3(1.), vec3(1.75, 1.45, .8), gold);
-  vGrassColor *= mix(1., mix(.62, 1.10, clump.x), steep);
   // A far blade stands for ten: their tones average out, or the slopes across the valley would sparkle.
   vGrassColor = mix(vGrassColor, green * mix(vec3(1.0, 1.05, .86), vec3(1.28, 1.14, 1.02), straw) * mix(vec3(1.), vec3(.94, 1.03, .90), village) * mix(.86, 1.06, clump.x), smoothstep(18., 60., dist) * .50 * (1. - stem));
   vGrassColor *= mix(vec3(1.12, 1.17, .52), vec3(1.), max(fallen, stem));
+  // Dead mops among the green ones; the blades near the crown of the next one down stand in its shade.
+  if (max(leafy, fallen) < .5) vGrassColor = mix(vGrassColor, mix(vec3(.066, .106, .018), vec3(.172, .136, .070), dead) * (.35 + .95 * h1) * mix(.62, 1.35, gHash(mopCell * 5.3 + 3.7)), max(mop, steep * .8) * .94);
   // The last metres melt into the ground.
   float melt = 1. - radial;
   vGrassColor = mix(vGrassColor, green * vec3(.84, .86, .92), melt);

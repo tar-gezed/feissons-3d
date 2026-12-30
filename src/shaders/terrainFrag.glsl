@@ -152,7 +152,26 @@ float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
 topDown=0.;
 #endif
 grass=mix(grass*vec3(.90,1.03,.62),grass*vec3(1.05,1.02,.86)+vec3(.006,.004,.003),topDown);
+// Banks too steep for the mower: dead tussocks and green ones over dark hollows, whichever way they face (MeJbSR, 2fggAM, yZ_GSl).
+float unmown=smoothstep(.955,.87,lie.y)*grassCover*(1.-.75*lawn);
+#ifdef GROUND_LAYERS
+if(unmown>0.){
+  float close=1.-smoothstep(60.,220.,distance(cameraPosition,vWorld));
+  vec2 tussock=mix(vec2(.62,.50+(patches-.5)*.5),bankTussock(xz),close);
+  float hollow=1.;
+#ifndef TERRAIN_ALBEDO_BAKE
+  // Under the hanging blades: soil and old thatch, in their shade.
+  hollow=mix(1.,.14,(1.-smoothstep(14.,60.,distance(cameraPosition,vWorld)))*(1.-smoothstep(16.,28.,cameraPosition.y-vWorld.y)));
+#endif
+  grass=mix(grass,mix(vec3(.050,.066,.020),vec3(.118,.092,.050),clamp(tussock.y+sward.a*.35,0.,1.))*mix(.55,1.10,tussock.x)*hollow*(1.+sward.g*.6),unmown*.94);
+}
+#endif
 #ifndef GROUND_LAYERS
+grass=mix(grass,mix(vec3(.050,.066,.020),vec3(.118,.092,.050),clamp(.42+(patches-.5)*.9+sward.a*.8,0.,1.))*(1.+sward.g*.9),unmown*.7);
+#if !defined(USE_WIDE_PATCHES_TEX) && !defined(TERRAIN_ALBEDO_BAKE)
+// In the shade of the blades that hang over it (phone-ultra).
+grass*=mix(1.,.58,unmown*(1.-smoothstep(12.,60.,distance(cameraPosition,vWorld))));
+#endif
 // The simple ground keeps the warm green that the detailed one takes from its dead blades.
 grass*=vec3(1.04,1.,.74);
 #endif
