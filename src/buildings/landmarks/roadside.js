@@ -171,7 +171,7 @@ export function addRoadsideWalls(ctx = null) {
     {material:"stone",body:0x959590,cap:0x85827b,thickness:.34,line:RAIL_WALL},
     {material:"stone",body:0xa3a29c,cap:0x94918a,thickness:.3,line:BED_WALL},
     // Terrace of 7, landing of the stair (8E_SH6, cBqVvC, Oct. 2024); the rubble beyond them is in carPark.js.
-    {material:"plaster",body:0xefece2,cap:0xcfcabd,thickness:.3,line:[[-55.65,40.35,53.05],[-51.25,38.2,53.0]]},
+    {material:"plaster",body:0xe6d8b6,cap:0xcfc6b0,thickness:.3,line:[[-55.65,40.35,53.05],[-51.25,38.2,53.0]]},
     {material:"aged",body:0xe0dac8,cap:0xcdc8ba,thickness:.3,line:[[-51.25,38.2,52.7],[-49.8,37.3,52.65],[-48.4,36.45,52.6]]},
     {material:"aged",body:0xc9c5b9,cap:0xd6d3c8,thickness:.32,line:BAY_WALL},
     {material:"stone",body:0xbdbbb4,cap:0xb3b1aa,thickness:.36,fence:true,firewood:[0,1,2],line:LANE_WALL},

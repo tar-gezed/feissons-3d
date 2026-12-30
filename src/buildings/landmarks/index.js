@@ -4,6 +4,7 @@ export { addVillageHall } from "./villageHall.js";
 export { addWayside } from "./wayside.js";
 export { addPresbytery } from "./presbytery.js";
 export { addCarParkChalet } from "./carParkChalet.js";
+export { addKerbHouse } from "./kerbHouse.js";
 export { addLoggiaChalet } from "./loggiaChalet.js";
 export { addDoubleBarn } from "./doubleBarn.js";
 export { addIrisWall } from "./irisWall.js";

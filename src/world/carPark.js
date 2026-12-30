@@ -27,6 +27,8 @@ export const carParkEdits = [
   { width: 1.25, feather: 0.1, points: [[-44.25, 34.42, 50.14], [-44.9, 34.6, 50.15]] },
   // Its corner, up to the return of the wall.
   { width: 0.62, feather: 0.06, points: [[-43.86, 34.9, 50.13], [-43.66, 33.98, 50.14]] },
+  // Way up beside the stair of house 7, at the level of its last step (C3051e): the LiDAR saw nothing under the two eaves.
+  { width: 1.7, feather: 0.5, points: [[-54.55, 31.92, 53.78], [-55.2, 29.79, 54.0], [-56.1, 28.33, 54.35]] },
   // Landing at its top.
   { width: 1.16, feather: 0.08, points: [[-49.3, 36.05, 52.5], [-51, 36.6, 52.62]] },
 ];

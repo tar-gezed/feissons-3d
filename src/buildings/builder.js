@@ -177,6 +177,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216583903"){landmarks.addVillageCorner();continue;}
     if(fid==="BATIMENT0000000216583853"){landmarks.addChurch();continue;}
     if(fid==="BATIMENT0000000216583860"){landmarks.addPresbytery();continue;}
+    if(fid==="BATIMENT0000000216583894"){landmarks.addKerbHouse();continue;}
     if(fid==="BATIMENT0000000216583861"){landmarks.addCarParkChalet();continue;}
     if(fid==="BATIMENT0000000216583862"){landmarks.addSolarChalet();continue;}
     if(fid==="BATIMENT0000000216583858"){landmarks.addLoggiaChalet();continue;}

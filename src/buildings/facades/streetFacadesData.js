@@ -18,7 +18,6 @@ import { roadShedWalls } from "../landmarks/roadShed.js";
 export const streetFacades = {
   BATIMENT0000000216583839:{number:1, wall:0xe6cfb4, wood:0xb8642c, split:-10.23,
     stretches:(e,i)=>i===0?[{to:99,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:i===1?[{to:1.73,bands:[[-11.15,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]},{to:99,bands:[[-12.7,"plaster",0xe6e1d8],[99,"timber",0xc06a2a]]}]:null, overhang:.94},
-  BATIMENT0000000216583894:{number:7, wall:0xc3c1ba, plainFoot:true, wallOf:e=>e.normal[1]>.8?0xefe9d8:0xc3c1ba, wood:0xba7c3c, split:60.41, overhang:.83},
   BATIMENT0000000216583883:{number:38, stretches:roadBarnWalls, masonry:true, stone:0xa89e8c, wood:0xb3ad9f, split:52.2, plainRoof:true},
   BATIMENT0000000216586881:{number:46, stretches:stoneHouseWalls, stone:0xa9afb6, wood:0x9d9388, plainRoof:true},
   BATIMENT0000000216583882:{number:62, masonry:false, limed:true, wall:0xcdbd9c, wood:0x927456, split:e=>e.normal[1]<-.90?54.70:56.52, roof:0x909797},
