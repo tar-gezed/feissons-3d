@@ -667,8 +667,9 @@ sSlope=vec2(1.5,0.);`,
   // Rubble of the barns and terraces: flat schist, gneiss and cobbles (baked layer 9, 2.4 m).
   masonry: {
     fragment: `${surfaceUV}
-// The drawing turns round the angles of the wall (stoneCorners.js).
+// The drawing turns round the angles of the wall (stoneCorners.js); on a slope its courses lie across the fall.
 if(!sFlat)sUV.x+=vMapUv.x;
+else if(abs(sN.x)>max(.05,abs(sN.z))){sUV=sUV.yx;sAcross=vec3(0.,0.,1.);sUp=vec3(1.,0.,0.);}
 // Pale walls are recent work: large squared stones, joints filled flush with a light mortar.
 float mNew=max(step(.60,dot(sTint,vec3(.33))),step(sTint.r*1.06,sTint.b));
 vec2 mUV=sUV/mix(vec2(4.3,3.9),vec2(4.6,4.6),mNew);

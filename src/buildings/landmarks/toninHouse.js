@@ -7,16 +7,15 @@ import { flight } from "../houseKit.js";
 import { battens, stoneArch, throat } from "../planSides.js";
 import { beam, shapedBaluster } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { crazyPaving } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { glazing } from "./rowHouse.js";
 import { framed, planks, surround } from "./saletteLane.js";
 import { boardRail } from "./saletteRails.js";
 import { at, EAST, east, north, pinkRoof, planking, shedRoof, south, surface, tones, west } from "./saletteRoofs.js";
 
-const PINK = 0xcb8390, LARCH = 0xd0a07a, GOLD = 0xeab068, RUBBLE = 0xa9a294, OLD_WOOD = 0xa08a72, RASPBERRY = 0xa23a50, RED_BOARDS = 0x985a48;
+const PINK = 0xcb8390, LARCH = 0xd0a07a, GOLD = 0xeab068, RUBBLE = 0xa9a294, FLAT = 0x868e90, OLD_WOOD = 0xa08a72, RASPBERRY = 0xa23a50, RED_BOARDS = 0x985a48;
 const LOFT = 79.2, ROOM = 79.45, GALLERY = 80.07, PLATE = 82.03, SET = 0.46, POSTS = [29.35, 32.45], ROOM_END = 27.1;
-const roofAt = (u) => () => pinkRoof(u) - 0.06, world = (...points) => points.map((p) => plan(...p));
+const roofAt = (u) => () => pinkRoof(u) - 0.06;
 
 function pinkBlock() {
   const f = west(LANE), { pink: S, porch: N } = ENDS, low = (t) => ground(...plan(LANE - 0.1, t)) - 0.35, DEEP = 2.2;
@@ -83,10 +82,15 @@ function porchFloors() {
   const S = ENDS.porch, N = ENDS.north, EDGE = 1.4, HEAD = 27.9, stone = "stone";
   // Paving: it meets the lane at its toe.
   const level = (x, z) => { const [u] = laneOf(x, z); return u > -0.1 ? apron(u) : mix(apron(-0.1), ground(x, z) + 0.02, Math.min(1, (-0.1 - u) / (-0.1 - TOE))); };
-  crazyPaving(world([TOE, S], [BACK, S], [BACK, HEAD], [EDGE, HEAD], [EDGE, ROOM_END], [TOE, ROOM_END]), level, { size: 0.21, joint: 0.016, tones: [0xaeaba1, 0x9f9d95, 0xbab6aa, 0x92908a], mortar: 0x8b867b, material: "rock", seed: 4 });
+  // Rubble laid flat in a mortar level with it, the same as the walls under it (409ewNJD, g8488fbY).
+  const strips = Math.ceil((BACK - TOE) / 0.4);
+  for (let k = 0; k < strips; k++) {
+    const [u, v] = [mix(TOE, BACK, k / strips), mix(TOE, BACK, (k + 1) / strips)];
+    for (const [a, from, to] of [[u, S, ROOM_END], [Math.max(u, EDGE), ROOM_END, HEAD]]) if (a < v) surface([[a, from], [v, from], [v, to], [a, to]], "masonry", FLAT, level);
+  }
   const side = (u, t) => level(...plan(u, t)) - 0.02, below = (u, t) => ground(...plan(u, t)) - 0.3;
-  south(S).panel(stone, TOE + 0.05, LANE, (u) => below(u, S - 0.1), (u) => side(u, S), RUBBLE, [], [-0.5, -0.1]);
-  north(ROOM_END).panel(stone, TOE + 0.05, EDGE, (u) => Math.min(below(u, ROOM_END + 0.15), RECESS - 0.3), (u) => side(u, ROOM_END), RUBBLE, [], [-0.5, -0.1]);
+  south(S).panel(stone, TOE + 0.05, LANE, (u) => below(u, S - 0.1), (u) => side(u, S), FLAT, [], [-0.5, -0.1]);
+  north(ROOM_END).panel(stone, TOE + 0.05, EDGE, (u) => Math.min(below(u, ROOM_END + 0.15), RECESS - 0.3), (u) => side(u, ROOM_END), FLAT, [], [-0.5, -0.1]);
   west(EDGE).panel(stone, ROOM_END, HEAD, RECESS - 0.3, apron(EDGE) - 0.02, RUBBLE);
   // Raised floor on its rubble plinth, carried over the recess of the cellar by its beams.
   const [[INNER], [OUTER, TURN]] = PLINTH, low = RECESS - 0.3, under = DECK - 0.09, deck = [[BACK, HEAD], [BACK, N], [OUTER - 0.04, N], [OUTER - 0.04, TURN], [EDGE - 0.03, HEAD]];
