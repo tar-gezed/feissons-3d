@@ -42,11 +42,7 @@ function front({ side }) {
   boardWall(e, t(-2.15), t(-1.8), foot, () => HEAD, 0x8f7a6c, { width: 0.17, seed: 3, spread: 0.2, depth: -0.05 });
   for (const u of [-2.15, 1.9]) fixtureBox(e, "timber", t(u), (FLOOR + HEAD) / 2, 0.02, 0.09, HEAD - FLOOR, 0.1, OAK);
   fixtureBox(e, "aged", t(-0.1), FLOOR + 0.03, 0.08, 4.3, 0.1, 0.26, 0xa8937f);
-  // Hoop of the children and mirror of the lane.
-  const hoop = t(-0.1), y = 73.32, white = 0xe9e9e4, ring = [[-0.31, -0.05], [-0.31, 0.14], [-0.2, 0.25], [0.2, 0.25], [0.31, 0.14], [0.31, -0.05], [0.16, -0.22], [-0.16, -0.22]];
-  ring.forEach(([u, v], k) => { const [q, r] = ring[(k + 1) % ring.length]; beam("paint", e.at(hoop + u, y + v, 0.1), e.at(hoop + q, y + r, 0.1), 0.014, white, true); });
-  for (const u of [-0.16, 0, 0.16]) beam("paint", e.at(hoop + u, y - 0.2, 0.1), e.at(hoop + u, y + 0.24, 0.1), 0.008, white, true);
-  for (let k = 0; k < 14; k++) { const q = (i) => { const w = (i * Math.PI) / 7; return e.at(hoop + 0.2 * Math.cos(w), y - 0.12, 0.33 + 0.2 * Math.sin(w)); }; beam("paint", q(k), q(k + 1), 0.011, 0xb5674a, true); }
+  // Mirror of the lane.
   const [mx, , mz] = e.at(t(-2.4), 0, 0.42);
   profile(mx, 72.83, mz, [[0.02, 0], [0.17, 0.02], [0.25, 0.08], [0.24, 0.13], [0.14, 0.2], [0.001, 0.24]], 0, "chrome", 0xdfe3e6, 18);
   beam("iron", e.at(t(-2.4), 73.02, 0), e.at(t(-2.4), 73.02, 0.4), 0.02, 0x55585a, true);
