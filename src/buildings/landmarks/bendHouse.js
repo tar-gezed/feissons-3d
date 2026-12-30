@@ -5,6 +5,7 @@ import * as T from "three";
 import { color, mix } from "../../core/utils.js";
 import { bendAt, COURT, LANDING, ROAD_WALL, STEPS, TERRACE } from "../../world/bendHouse.js";
 import { ground } from "../../world/grids.js";
+import { chaletBox, standing } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { plankGuard } from "../facades/helpers.js";
 import { all, flight, houseKit, roofing } from "../houseKit.js";
@@ -280,11 +281,10 @@ function garden() {
   for (const h of [0.22, 0.8]) beam("timber", g.at(0, floorAt(0) + h, 0), g.at(g.len, LANDING + h, 0), 0.06, 0x6a5240);
   beam("timber", g.at(-0.05, floorAt(0) + 1.02, 0), g.at(g.len, LANDING + 1.02, 0), 0.09, 0x8f7a64, false, 0.06);
   for (let k = 0; k < 27; k++) { const u = 0.12 + ((g.len - 0.24) * k) / 26; fixtureBox(g, "timber", u, floorAt(u) + 0.53, -0.05, 0.12, 0.88, 0.022, color(0x8a6549).multiplyScalar(0.85 + 0.25 * (((k * 7) % 5) / 4))); }
-  // Letter box on its post under a small roof, at the head of the steps.
-  const [lx, lz] = [-50.15, 270.55], ly = ground(lx, lz);
-  beam("timber", [lx, ly - 0.2, lz], [lx, ly + 1.15, lz], 0.13, 0x6d5a48);
-  box("timber", lx, ly + 1.34, lz, 0.42, 0.36, 0.36, 0.3, 0xb08f68);
-  for (const s of [-1, 1]) plank("paint", [lx + s * 0.32 * Math.cos(0.3), ly + 1.53, lz - s * 0.32 * Math.sin(0.3)], [lx, ly + 1.7, lz], 0.52, 0.03, 0x8c9193);
+  // Letter box like a little house on its post, at the head of the steps, turned to the road (WP0wsJ).
+  const [lx, lz] = [-49.98, 270.72], ly = ground(lx, lz);
+  beam("timber", [lx, ly - 0.2, lz], [lx, ly + 1.36, lz], 0.13, color(0x9a7a5c).multiplyScalar(1.3));
+  chaletBox(standing(lx, lz, Math.PI), 0, ly + 1.36, -0.2, { wide: 0.36, high: 0.36, deep: 0.42, wood: color(0xa08a6c).multiplyScalar(1.45), roof: 0x565d5f, number: "number493" });
 }
 
 /** Shed behind the road wall: split slates over its north end, ribbed steel over the rest, posts and boards. */

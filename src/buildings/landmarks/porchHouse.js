@@ -3,6 +3,7 @@
 // corners of the walls) and on the PCRS orthophoto. s runs along the lane, t down the slope, from the north-west corner.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
+import { chaletBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { boardWall, metalRail, plankGuard } from "../facades/helpers.js";
 import { belliedRail } from "./boardedValley.js";
@@ -115,9 +116,7 @@ function porch() {
   fixtureBox(planks, "iron", 0.94, FLOOR + 1.15, 0.09, 0.05, 0.19, 0.04, 0x4a4038);
   signBoard("number146", planks, 1.02, 35.17, 0.1);
   // Letterbox in the shape of a little house.
-  fixtureBox(planks, "timber", 1.85, 34.38, 0.17, 0.3, 0.44, 0.22, 0x4a3024);
-  fixtureBox(planks, "iron", 1.85, 34.45, 0.285, 0.2, 0.035, 0.012, 0x22201e);
-  for (const [y, w, d] of [[34.62, 0.42, 0.34], [34.66, 0.28, 0.32], [34.7, 0.13, 0.3]]) fixtureBox(planks, "timber", 1.85, y, 0.19, w, 0.042, d, 0x4a3226);
+  chaletBox(planks, 1.85, 34.14, 0.05, { wide: 0.32, high: 0.38, deep: 0.24, wood: color(0x7a5238).multiplyScalar(1.25), roof: 0x5d5a58, slates: true });
 
   const top = canopy(PORCH) - 0.13, line = wall([PORCH, 0], [PORCH, 9.4]);
   for (const t of [0.1, 2.87, 5.9, 9.3]) {

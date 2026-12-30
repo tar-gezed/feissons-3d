@@ -10,6 +10,7 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c, THICKET = 0x5a5236;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  [134.5, 198.4, 1.0, 3.1, AUTUMN], // tall shrub beside the letter box of 135 (rOtLvX)
   // Round the sheds below the car park of the hamlet: hazels at the west end, small elder between two sheets (PCRS, sDH9N, V9nlIK).
   [-94.3, -102.2, 1.7, 3.2, THICKET], [-93.0, -101.2, 1.1, 2.6, GOLD], [-96.2, -100.6, 1.3, 2.4, FRESH], [-98.1, -100.3, 0.9, 1.8, THICKET], [-87.9, -103.0, 0.75, 1.5, FRESH],
   // House 34: spindle tree and hazel beside the terrace, dark evergreen behind it (XBkEpvUT, fstc6S1Q).

@@ -4,6 +4,7 @@
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { DRIVE_WALL, ROAD_WALL, ROAD_WALL_WIDTH } from "../../world/logShedYard.js";
+import { chaletBox, standing } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { logPile } from "../logPile.js";
 import { beam, box, facadePanel, fixtureBox, segment } from "../primitives.js";
@@ -213,14 +214,10 @@ function cornerFence() {
       }
     }
   }
-  const [x, z] = [132.75, 199.95], y = 32.36, yaw = -0.15, WOOD = 0x9c5a38;
-  box("timber", x, y + 0.22, z, 0.36, 0.44, 0.34, yaw, WOOD);
-  box("timber", x + 0.02, y + 0.16, z + 0.175, 0.24, 0.2, 0.02, yaw, 0x7a4329);
-  box("iron", x + 0.02, y + 0.31, z + 0.178, 0.2, 0.03, 0.02, yaw, 0x2b2b29);
-  for (const s of [-1, 1]) {
-    const p = (dx, h, dz) => [x + dx * Math.cos(yaw) + dz * Math.sin(yaw), y + h, z - dx * Math.sin(yaw) + dz * Math.cos(yaw)];
-    beam("slate", p(s * 0.3, 0.43, 0), p(0, 0.65, 0), 0.03, 0x5f6569, false, 0.5);
-  }
+  // Red wood and split slates on a few flat stones, its door towards the lane (rOtLvX).
+  const [x, z] = [132.75, 199.95], y = 32.36, stand = standing(x, z, -0.15);
+  for (const [u, h, s] of [[-0.04, 0.012, 0.46], [0.05, 0.036, 0.4]]) box("rock", ...stand.at(u, y + h, 0), s, 0.024, s * 0.86, -0.15 + u, 0x6f726e);
+  chaletBox(stand, 0, y + 0.048, -0.17, { wide: 0.38, high: 0.42, deep: 0.34, wood: color(0xb5623c).multiplyScalar(1.25), leaf: color(0xb0532f).multiplyScalar(1.3), roof: 0x6a6f72, slates: true, over: 0.08, number: "number299" });
 }
 
 export function addLogShelters() {

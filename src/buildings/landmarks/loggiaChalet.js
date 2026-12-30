@@ -5,6 +5,7 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { FLAGSTONES, loggiaChaletAt as plan, PORCH, TERRACE } from "../../world/loggiaChalet.js";
+import { chaletBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { leaves, lined, pierced, sawnShape, scallops, swanEnd, teeth } from "../chaletJoinery.js";
 import { closedShutters } from "../facades/helpers.js";
@@ -81,10 +82,8 @@ function roadGable(board) {
 
 /** Letter box in the shape of a chalet and wall lantern. */
 function letterBox(f) {
-  const v = 2.35, y = 64.5;
-  f.put("timber", v, y, 0.13, 0.4, 0.32, 0.22, HONEY);
-  f.put("paint", v, y + 0.03, 0.243, 0.26, 0.05, 0.012, 0x4c3527);
-  for (const s of [-1, 1]) beam("timber", f.point(v + s * 0.29, y + 0.16, 0.14), f.point(v, y + 0.3, 0.14), 0.32, 0x5f3d2a, false, 0.03);
+  const v = 2.35;
+  chaletBox(f.e, f.map(v), 64.32, 0.02, { wide: 0.36, high: 0.3, deep: 0.22, wood: HONEY, roof: 0x5f3d2a, slates: true, over: 0.09 });
   wallLantern(f.e, f.map(v), 66.04, { reach: 0.21, high: 0.21, sides: 4, glass: "clear" });
 }
 
