@@ -348,7 +348,7 @@ if(roads||lip>.01){
   vec4 leaves=deadLeaves(xz,max(margin,max(rim*.45,lip*1.5))*(1.-tilled),fall,dx,dy);
   leaves.rgb*=mix(vec3(1.),vec3(.62,.46,.9),bed.y*step(.01,fall));
   // Under the carpet, the damp earth of old leaves.
-  surface=mix(surface,vec3(.098,.074,.046)*(.6+.8*g0.r),smoothstep(.0,.5,fall)*.85*step(.25,roadCover));
+  surface=mix(surface,vec3(.098,.074,.046)*(.6+.8*g0.r),smoothstep(.25,.75,fall)*.6*step(.25,roadCover));
   surface=mix(surface,leaves.rgb,leaves.a*max(max(step(.25,roadCover),step(.01,fall)),lip)*(1.-tilled));
   stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.y*.45+tilled*1.15)+((c0.gb-.5)*1.5+((c1.gb-.5)*.6)*turn)*weights.z;
 #else

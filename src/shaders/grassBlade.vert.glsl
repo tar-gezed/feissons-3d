@@ -126,9 +126,9 @@
   vec2 bed = leafFall(xz);
   gold = bed.x;
   russet = bed.y;
-  fallen = step(1. - (.004 + .025 * drift + .12 * verge * (.3 + drift) + .95 * gold + .10 * steep * (.3 + drift)), fract(h2 * 23.1 + h0)) * step(dist, 20.);
+  fallen = step(1. - (.004 + .025 * drift + .12 * verge * (.3 + drift) + .95 * gold + .10 * steep * (.3 + drift)), fract(h2 * 23.1 + h0)) * step(dist, gold > .05 ? 60. : 20.);
   leafy *= 1. - fallen;
-  float oval = t < .1 ? .22 : t < .5 ? 1. : t < .9 ? .82 : 0., shrink = (1. - smoothstep(14., 20., dist)) * step(1e-4, height);
+  float oval = t < .1 ? .22 : t < .5 ? 1. : t < .9 ? .82 : 0., shrink = (1. - smoothstep(14., 20., gold > .05 && fallen > .5 ? dist / 3. : dist)) * step(1e-4, height);
   if (leafy > .5) {
     float size = (.028 + .032 * c1 + .012 * verge) * (.65 + .7 * h2) * shrink;
     vec2 heart = ((cell + .5 + (c1 - .5) * .5) * .15 - xz) * .85 + along * .012;
