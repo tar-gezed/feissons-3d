@@ -268,7 +268,7 @@ function terrace() {
   for (const outline of [[[W0, N0], [E0, N0], [E0, N0 + 0.18], [W0, N0 + 0.18]], [[E0 - 0.18, N0 + 0.18], [E0, N0 + 0.18], [E0, S0], [E0 - 0.18, S0]]]) polygonSurface(ring(...outline), batches.plaster, color(0xbdb8aa), () => TOP);
   const [a, b, c, d] = [10.3, 14.9, -20.3, -16.5], paving = color(0xbab4a5);
   for (const outline of [[[W0, N0 + 0.18], [E0 - 0.18, N0 + 0.18], [E0 - 0.18, c], [W0, c]], [[W0, c], [a, c], [a, d], [W0, d]], [[b, c], [E0 - 0.18, c], [E0 - 0.18, d], [b, d]], [[W0, d], [E0 - 0.18, d], [E0 - 0.18, S0], [W0, S0]]]) polygonSurface(ring(...outline), batches.plaster, paving, () => FLOOR);
-  polygonSurface(ring([a, c], [b, c], [b, d], [a, d]), batches.plaster, color(0x55703f), () => FLOOR);
+  polygonSurface(ring([a, c], [b, c], [b, d], [a, d]), batches.plaster, color(0x5e6b54), () => FLOOR);
   const e = south(S0), bar = 0x4a403a;
   for (let k = 0; k <= 5; k++) e.put("timber", mix(W0 + 0.05, E0 - 0.24, k / 5), FLOOR + 0.5, -0.06, 0.08, 1.0, 0.08, bar);
   for (const h of [0.28, 0.6, 0.95]) e.put("timber", (W0 + E0 - 0.18) / 2, FLOOR + h, -0.06, E0 - W0 - 0.2, 0.09, 0.045, bar);

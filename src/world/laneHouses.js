@@ -30,6 +30,8 @@ export const laneHouseEdits = [
   // Concrete along the north wall, level with the road.
   { area: gable([-5.9, -11.6], [6.4, -11.6], [6.4, -9.1], [-5.9, -9.1]), level: () => ROAD, feather: 0.45 },
   // The survey has no ground under the roofs: the terrace of 49 behind the house stands on its own walls.
+  // The meadow behind the garage stops at its wall: nothing of it over the turf terrace.
+  { area: row([10.4, -20.6], [10.4, -17.2], [16.4, -17.2], [16.4, -20.6]), level: () => 66.4, feather: 0.3 },
   { area: row([9.5, -16.6], [9.5, -11.2], [12.6, -11.2], [12.6, -16.6]), level: () => 64.4, feather: 0.3 },
 ];
 export const laneHousePatches = [["laneHouses", [-102, -46, -72, 0], 0.25]];
