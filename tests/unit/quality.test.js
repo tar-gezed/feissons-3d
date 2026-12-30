@@ -290,7 +290,7 @@ describe("quality profiles", () => {
       pixelRatio: 1.65,
       detailShadowMapSize: 4096,
       terrainShaderMode: "full",
-      grassBlades: { radius: 50, density: 480, full: 4.2, height: 0.28, broad: 1.5 },
+      grassBlades: { radius: 65, density: 640, full: 4.2, height: 0.28, broad: 1.5, fall: 1.3 },
       treeFar: 10000,
       aaMode: "taa",
       motionAaMode: "taa",

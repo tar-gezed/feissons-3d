@@ -127,6 +127,8 @@ vec2 swardSlope=vec2(0.);
     // Close by, the green foot of the blades hides most of the thatch.
     float foot=1.-smoothstep(12.,70.,distance(cameraPosition,vWorld));
     grass=mix(grass,mix(vec3(.122,.142,.044)*mix(vec3(1.),vec3(.80,.90,.80),lawn),mix(vec3(.205,.190,.084),vec3(.118,.136,.043),lawn),smoothstep(.40,.95,clump.y+smoothstep(.45,1.,dryness)*.65))*(.45+1.1*s0.r)*hanging*hanging,foot*(.70+.10*bank));
+    // The blades stand in the sun, the hollows between them do not.
+    grass*=mix(1.,.66,foot*(1.-smoothstep(16.,28.,cameraPosition.y-vWorld.y)));
     grass*=mix(vec3(1.),mix(.66,1.14,clump.x)*mix(vec3(.88,1.04,.84),vec3(1.10,1.,1.02),clump.y),near);
   }
 #endif
@@ -137,7 +139,9 @@ vec2 swardSlope=vec2(0.);
   // The best phones draw 3D blades over this ground: it takes their green around the camera, as on a PC.
   float away=distance(cameraPosition,vWorld);
   grass*=mix(vec3(1.),vec3(.76,.88,.52),1.-smoothstep(40.,220.,away));
-  grass=mix(grass,mix(vec3(.060,.100,.023),vec3(.130,.132,.050),smoothstep(.40,.95,tufts.g+smoothstep(.45,1.,dryness)*.65))*max(.35,1.+sward.g*2.6+sward.a*1.2),(1.-smoothstep(12.,70.,away))*.72);
+  grass=mix(grass,mix(vec3(.060,.100,.023),vec3(.130,.132,.050),smoothstep(.40,.95,tufts.g+smoothstep(.45,1.,dryness)*.65))*max(.35,1.+sward.g*2.6+sward.a*1.2),(1.-smoothstep(12.,70.,away))*.86);
+  // The blades stand in the sun, the hollows between them do not.
+  grass*=mix(1.,.78,1.-smoothstep(12.,60.,away));
 }
 #endif
 // Seen from above, the thatch and soil between the blades show: the sward looks olive and paler
@@ -147,7 +151,7 @@ float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
 // The 3D grass bake (foliage/grass.js) wants the blades' colour, seen from the side.
 topDown=0.;
 #endif
-grass=mix(grass*vec3(.90,1.02,.76),grass*vec3(1.08,1.,1.02)+vec3(.006,.004,.004),topDown);
+grass=mix(grass*vec3(.90,1.03,.62),grass*vec3(1.05,1.02,.86)+vec3(.006,.004,.003),topDown);
 float forest=smoothstep(.12,.64,mask.r);
 // Forest floor. The IGN forest polygons also take in clearings, edges and open larch woods, where
 // the photos show grass between the trees (the canopy and its baked shadows darken the rest): a

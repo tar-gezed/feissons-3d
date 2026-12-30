@@ -46,11 +46,12 @@ const BAKE_MOVE = 12;
 const BLOCK_HEIGHT = 1.2; // anything whose underside is lower than this above the ground blocks blades
 
 // Quality option `grassBlades`: disc radius (m), blades per m2 near the camera, distance they are all kept to (m),
-// tallest common blade (m), width of the blades against their real one (fewer blades have to be broader).
-export const GRASS_DEFAULTS = { radius: 40, density: 380, full: 3.5, height: 0.28, broad: 1 };
+// tallest common blade (m), width of the blades against their real one (fewer blades have to be broader), how fast they
+// thin out beyond `full` (1: as 1/distance).
+export const GRASS_DEFAULTS = { radius: 40, density: 380, full: 3.5, height: 0.28, broad: 1, fall: 1 };
 
 /** Share of the blades drawn at a distance. */
-export const grassDensity = (distance, full) => Math.min(1, full / Math.max(distance, 0.01));
+export const grassDensity = (distance, full, fall = 1) => Math.min(1, (full / Math.max(distance, 0.01)) ** fall);
 
 // Whether the box [min, max] is at least partly inside the four side planes of the frustum (the
 // near and far planes are left out: they move with the reversed depth projection).
@@ -66,12 +67,13 @@ function boxInSides(planes, min, max) {
 }
 
 const glslFloat = (value) => (Number.isInteger(value) ? value.toFixed(1) : String(value));
-const grassVertex = ({ radius, density, full, height, broad }) => /* glsl */ `
+const grassVertex = ({ radius, density, full, height, broad, fall }) => /* glsl */ `
 #define GRASS_SECTOR ${glslFloat(SECTOR)}
 #define GRASS_RADIUS ${glslFloat(radius)}
 #define GRASS_FULL ${glslFloat(full)}
 #define GRASS_HEIGHT ${glslFloat(height)}
 #define GRASS_BROAD ${glslFloat(broad)}
+#define GRASS_FALL ${glslFloat(fall)}
 #define GRASS_COUNT ${glslFloat(density * SECTOR * SECTOR)}
 #define GRASS_BLOCK_HEIGHT ${glslFloat(BLOCK_HEIGHT)}
 uniform vec4 uGrassBake;
@@ -176,7 +178,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
       vertex: grassGround.alpineVertex + leafFallGLSL + grassVertex(options),
       transform: grassBladeGLSL + grassGround.alpineShadeAt("(modelMatrix*vec4(transformed,1.)).xz"),
       declarations: grassGround.sunBakeDeclarations + "varying vec3 vGrassColor;\nvarying float vGrassT;\nvarying vec2 vAlpineShade;\n",
-      colorFragment: "diffuseColor.rgb=vGrassColor*mix(.30,1.08,smoothstep(0.,.85,vGrassT));",
+      colorFragment: "diffuseColor.rgb=vGrassColor*mix(vec3(.16),vec3(1.20,1.20,.98),smoothstep(0.,.85,vGrassT));",
       // Both faces take the blade's normal: three.js flips it on back faces.
       normalMaps: "normal=normalize(vNormal);",
       lightsEnd: [
@@ -374,7 +376,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
         if (!boxInSides(frustum.planes, boxMin, boxMax)) continue;
         // Front to back (three.js cannot sort them by itself): the near blades fill the depth buffer first and hide the far
         // ones from the fragment shader.
-        const blades = Math.ceil(perSector * grassDensity(distance, options.full));
+        const blades = Math.ceil(perSector * grassDensity(distance, options.full, options.fall));
         (distance < NEAR ? nearPool : farPool).draw(x0, z0, blades, 3 + distance * 1e-3);
       }
     }

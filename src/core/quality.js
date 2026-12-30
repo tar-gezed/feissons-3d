@@ -38,7 +38,7 @@ const PC_HIGH = {
   terrainShaderMode: "full",
   skyDetail: "high",
   // 3D grass blades around a camera near the ground (foliage/grass.js).
-  grassBlades: { radius: 90, density: 620, full: 5, height: 0.3 },
+  grassBlades: { radius: 90, density: 1500, full: 4, height: 0.3, fall: 1.25 },
   // Fallen leaves around the cupule stone (foliage/leafLitter.js).
   leafLitter: 110000,
   // Broken stone above the boulder wall of the south road (world/scree.js).
@@ -72,7 +72,7 @@ export const qualityProfiles = {
   "pc-ultra": {
     ...PC_HIGH,
     name: "pc-ultra",
-    grassBlades: { radius: 130, density: 900, full: 6, height: 0.32 },
+    grassBlades: { radius: 130, density: 1900, full: 5, height: 0.32, fall: 1.25 },
     bakedTrees: { near: 90, light: 190, mid: 300, forestStep: 11.5 },
     leafTufts: { density: 190, size: 0.085 },
     flowers: { near: 8, mid: 30 },
@@ -96,7 +96,7 @@ export const qualityProfiles = {
     sunBakeSize: [8192, 4096],
     terrainShaderMode: "full",
     skyDetail: "high",
-    grassBlades: { radius: 45, density: 380, full: 3.5, height: 0.28 },
+    grassBlades: { radius: 70, density: 900, full: 3.5, height: 0.28, fall: 1.25 },
     leafLitter: 60000,
     scree: 23000,
     bakedTrees: { near: 35, light: 85, mid: 130, forestStep: 14 },
@@ -212,7 +212,7 @@ export const qualityProfiles = {
     contextBuildingsShadow: true,
     gtaoEnabled: true,
     contactShadowsEnabled: true,
-    grassBlades: { radius: 50, density: 480, full: 4.2, height: 0.28, broad: 1.5 },
+    grassBlades: { radius: 65, density: 640, full: 4.2, height: 0.28, broad: 1.5, fall: 1.3 },
     aaMode: "taa",
     motionAaMode: "taa",
     releaseCpuCopies: true,
