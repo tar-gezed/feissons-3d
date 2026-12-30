@@ -239,7 +239,7 @@ export function insetWalls(geo) {
         ring[i][0] = origin[0] + along[0] * u + inward[0] * back;
         ring[i][1] = origin[1] + along[1] * u + inward[1] * back;
       }
-      refit(ring, whole ? ring.map((_, i) => i) : Object.keys(corners).map(Number), roof.mesh, joins, wall, low);
+      refit(ring, whole ? ring.map((_, i) => i) : Object.keys(corners).map(Number), roof.mesh, joins, wall, low && { ...low, size: low.size || roof.low });
       if (depth) movedWalls.set(fid, [{ p: origin, len: length, u: along, n: inward, d: depth }]);
       continue;
     }

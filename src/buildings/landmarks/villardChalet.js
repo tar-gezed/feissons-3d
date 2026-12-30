@@ -11,10 +11,10 @@ import { facing } from "./laneFront.js";
 import { guard } from "./villardCorner.js";
 
 /** Corners of the walls, half a metre behind the outline of the roofs: [index in the footprint, position]. */
-export const CHALET_CORNERS = [[16, [-81.6, 301.65]], [17, [-79.9, 306.7]], [18, [-78.28, 311.33]], [19, [-76.38, 318.2]], [20, [-76.38, 318.26]], [21, [-78.7, 319.35]], [22, [-77.2, 323.45]], [23, [-76.42, 325.65]], [24, [-84, 328.63]], [25, [-93.1, 332.2]], [26, [-93.75, 328.65]]];
+export const CHALET_CORNERS = [[16, [-81.6, 301.65]], [17, [-80.09, 306.14]], [18, [-78.28, 311.33]], [19, [-76.38, 318.2]], [20, [-76.38, 318.26]], [21, [-78.7, 319.35]], [22, [-77.2, 323.45]], [23, [-76.42, 325.65]], [24, [-84, 328.63]], [25, [-93.1, 332.2]], [26, [-93.75, 328.65]]];
 const corner = (i) => CHALET_CORNERS.find(([k]) => k === i)[1];
 
-const STONE = 0xa3a29d, PALE = 0xb9b8b3, BOARDS = 0xd0a88f, FLAT = 0xb27d66, ORANGE = 0xc7946f, RENDER = 0xbdb7aa, OLD = 0xa09d95, GREY = 0x9b9188;
+const STONE = 0xa3a29d, RUBBLE = 0xdcc8ae, PALE = 0xb9b8b3, BOARDS = 0xd0a88f, FLAT = 0xb27d66, ORANGE = 0xc7946f, RENDER = 0xbdb7aa, OLD = 0xa09d95, GREY = 0x9b9188;
 const TRIM = 0x8d5f4a, PANEL = 0x8f5946, WEATHERED = 0xa3968a, JOINERY = 0xa8734b;
 
 // ---- Gable above the road: `u` runs from the west corner to the east one, over 18.87 m measured on the photos ---------
@@ -56,9 +56,9 @@ export function chaletWalls(e, i) {
     return [[2.65, -24.05, ORANGE, true], [5.2, -23.3, ORANGE, true], [99, -21.4, ORANGE, false]].filter(([to]) => to > from + 0.01).map(([to, level, shade, flat]) => ({ to: to - from, bands: [[level, "stone", STONE], [99, "timber", shade, flat]] }));
   }
   if (i === 19 || i === 20) return [{ to: 99, bands: [[-18.75, "stone", PALE], [99, "timber", 0x8a6552]] }];
-  const hay = [[-21.5, "stone", STONE], [-19.45, "timber", GREY], [-17.9, "paint", 0x2a221d], [99, "timber", 0x6a4c3d]];
+  const hay = [[-21.5, "masonry", RUBBLE], [-19.45, "timber", GREY], [-17.9, "paint", 0x2a221d], [99, "timber", 0x6a4c3d]];
   if (i === 18) return [{ to: 1.85, bands: hay }, { to: 99, bands: [[-18.1, "plaster", OLD], [99, "timber", 0x6a4c3d]] }];
-  if (i === 17) return [{ to: 3.4, bands: [[99, "stone", STONE]] }, { to: 99, bands: hay }];
+  if (i === 17) return [{ to: 4, bands: [[99, "masonry", RUBBLE]] }, { to: 99, bands: hay }];
   return null;
 }
 
@@ -254,8 +254,17 @@ function loftFront() {
   const [cx, , cz] = south.at(south.len - 0.95, 0, 0.3), cellar = ground(cx, cz) - 0.02;
   setDoor(south, south.len - 0.95, cellar, 0.85, floor - 0.2 - cellar, 0x6f6156);
 
+  // New rafters under the eaves, 0.75 m deep.
+  const under = (x, z) => -0.385 * x + 0.14 * z - 90.43, honey = color(0xb98247).multiplyScalar(1.6);
+  for (const [e, from, to] of [[north, 0.1, north.len], [south, 0.35, 3.55]]) {
+    for (let k = 0, n = Math.round((to - from) / 0.62); k <= n; k++) {
+      const [a, b] = [-0.06, 0.7].map((d) => { const [x, , z] = e.at(mix(from, to, k / n), 0, d); return [x, under(x, z), z]; });
+      beam("timber", a, b, 0.085, honey.clone().multiplyScalar(0.9 + 0.2 * noise(k * 3.1 + from)), false, 0.14);
+    }
+  }
+
   // Hay loft: weathered planks, and slats before the dark opening.
-  for (const [e, from, to] of [[south, 0.05, 1.8], [north, 3.45, north.len - 0.03]]) {
+  for (const [e, from, to] of [[south, 0.05, 1.8], [north, 4.05, north.len - 0.03]]) {
     const n = Math.round((to - from) / 0.16);
     for (let k = 0; k <= n; k++) {
       const u = mix(from, to, k / n);

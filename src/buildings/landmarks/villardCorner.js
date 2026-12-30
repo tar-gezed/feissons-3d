@@ -26,7 +26,7 @@ export function guard(points, shade, { carved = false, spacing = 0.15, height = 
 const CORNER = [-86.9, 283], LANDING = -15.95, BOARDS = -13.45;
 
 /** Render on the two lower storeys, boards above. */
-export const rowEndWalls = (e) => (e.a[1] < 289.5 && e.b[1] < 289.5 && e.a[0] < -85 && e.normal[0] > -0.5 ? [{ to: 99, bands: [[BOARDS, "plaster", 0xc4b8ad], [99, "timber", 0x6b4a3b]] }] : null);
+export const rowEndWalls = (e) => (e.a[1] < 289.5 && e.b[1] < 290.1 && e.a[0] < -85 && e.normal[0] > -0.5 ? [{ to: 99, bands: [[BOARDS, "plaster", 0xc4b8ad], [99, "timber", 0x6b4a3b]] }] : null);
 
 export function addRowEnd() {
   const e = segment(CORNER, [-85.6, 289], 1), out = 1, end = 2.5;

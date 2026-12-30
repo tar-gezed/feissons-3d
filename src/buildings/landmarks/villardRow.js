@@ -6,12 +6,13 @@ import { getBuildingContext } from "../context.js";
 import { closedShutters, sheet } from "../facades/helpers.js";
 import { facadePanel, openGlazing, segment, setDoor } from "../primitives.js";
 import { facing, laneFront } from "./laneFront.js";
+import { GARDEN_CORNERS } from "../../world/rowTerrace.js";
 import { CHALET_CORNERS } from "./villardChalet.js";
 
 /** Corners of the wall along the lane, from north to south: 0.55 m behind the outline of the roofs. */
 const CORNERS = [[1, [-96.8, 285.76]], [0, [-96.05, 291.8]], [33, [-96.05, 296.34]], [32, [-96.05, 298.3]], [31, [-95.05, 302.5]], [30, [-95.03, 304.41]], [29, [-94.95, 310.4]], [28, [-95, 310.82]], [27, [-95.85, 317.9]]];
 /** Moves of the footprint (see wallInsets.js). */
-export const VILLARD_ROW = { origin: [0, 0], along: [1, 0], inward: [0, 1], corners: Object.fromEntries([[2, [-96.9, 284.4]], ...CORNERS, ...CHALET_CORNERS]) };
+export const VILLARD_ROW = { origin: [0, 0], along: [1, 0], inward: [0, 1], corners: Object.fromEntries([[2, [-96.9, 284.4]], ...CORNERS, ...GARDEN_CORNERS, ...CHALET_CORNERS]), low: { edges: [8, 9, 15, 16], size: 0 } };
 const LINE = [[-96.9, 284.4], ...CORNERS.map(([, p]) => p)];
 const wood = (hex, k) => color(hex).multiplyScalar(k);
 const RENDER = 0xdccbb6, STONE = 0xa9a294, DARK = wood(0x6c4636, 1.35), RED = wood(0x8c5434, 1.35), BARN = wood(0x7a5642, 1.35), JOINERY = wood(0xb8662c, 1.45), SHUTTER = wood(0xac602c, 1.5), CEMENT = 0xb2ac9e;

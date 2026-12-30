@@ -13,6 +13,7 @@ import { addVillardChalet } from "../landmarks/villardChalet.js";
 import { addChaletGarden } from "../landmarks/chaletGarden.js";
 import { addBarnGable } from "../landmarks/toolShed.js";
 import { addGreenHouse } from "../landmarks/greenHouse.js";
+import { addRowTerrace } from "../landmarks/rowTerrace.js";
 import { addVillardRow } from "../landmarks/villardRow.js";
 import { addLogShelters } from "../landmarks/logShelters.js";
 import { addTrackLogs } from "../landmarks/trackLogs.js";
@@ -30,6 +31,7 @@ export function buildVillardFacade(model, _site, _ctx) {
   case 41:
     addVillardRow();
     addRowEnd();
+    addRowTerrace();
     addVillardChalet();
     addChaletGarden();
     break;

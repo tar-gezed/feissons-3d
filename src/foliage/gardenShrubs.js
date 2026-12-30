@@ -82,7 +82,7 @@ export const SHRUBS = [
   [-141.8, 230.4, 1.7, 3, EVERGREEN], [-143.6, 231.6, 1.3, 2.3, EVERGREEN],
   [8.4, -56.8, 1.5, 3.1, BURGUNDY], [6.2, -57, 1.4, 2.8, BOXY], [4.2, -57.2, 1.5, 3.2, BURGUNDY], [2.2, -57.8, 1.3, 2.6, BOXY],
   // Gardens of house 41: vine by the loft, roses along the reed fence, dogwood and quince at the foot of the chalet.
-  [-75.4, 313.2, 1.5, 2.1, BOXY], [-74.2, 311.4, 1.1, 1.7, GOLD], [-73.6, 318.2, 0.8, 1.5, EVERGREEN], [-72.4, 317, 0.75, 1.3, BOXY], [-68.2, 306.6, 0.9, 1.3, GOLD], [-66.9, 304.2, 1, 1.5, BOXY], [-65.2, 301.6, 1.1, 1.6, EVERGREEN], [-64.6, 298.6, 1, 1.4, BOXY],
+  [-77.5, 309.9, 1.2, 2.3, GOLD], [-78.35, 307.1, 1, 1.9, FRESH], [-75.4, 313.2, 1.5, 2.1, BOXY], [-74.2, 311.4, 1.1, 1.7, GOLD], [-73.6, 318.2, 0.8, 1.5, EVERGREEN], [-72.4, 317, 0.75, 1.3, BOXY], [-68.2, 306.6, 0.9, 1.3, GOLD], [-66.9, 304.2, 1, 1.5, BOXY], [-65.2, 301.6, 1.1, 1.6, EVERGREEN], [-64.6, 298.6, 1, 1.4, BOXY],
   [-89.8, 332.3, 0.8, 2.3, RED], [-87.6, 331.7, 0.7, 1.9, RED], [-80.6, 329.3, 0.9, 2.3, AUTUMN], [-78.6, 328.6, 0.6, 1.3, AUTUMN],
   // Kitchen garden above the road at the bottom of Le Villard: elder, vine and tall weeds on its edge (OsHs3A, WOFY45).
   [-104.7, 334.1, 1.1, 2.5, EVERGREEN], [-106.0, 333.3, 1.25, 2.9, BOXY], [-107.6, 333.9, 1.0, 2.1, GOLD], [-108.9, 333.2, 1.3, 2.7, BOXY], [-110.5, 333.7, 0.9, 1.6, EVERGREEN], [-111.7, 333.1, 1.15, 2.4, GOLD],
@@ -391,7 +391,7 @@ export const GARDEN_TREES = [
   // Thicket west of house 154, Route du Couvent (rIJnm9, oIJib9): lilac, ash and plum grown together.
   [-37.6, -47.4, 6.6, 5.2, 0.52, 0.45], [-41, -47.2, 7.2, 5, 0.42, 0.6], [-44.6, -47.3, 7.8, 5.4, 0.6, 0.4], [-38.2, -43.2, 7, 5.4, 0.46, 0.5],
   [-44.8, -43, 8.2, 6, 0.5, 0.45], [-38.6, -38.6, 6.4, 5.2, 0.4, 0.4], [-43.4, -38.4, 7.4, 6, 0.56, 0.5],
-  [-74.4, 308.8, 5.2, 3, 0.2, 0.5, 0], [-73.2, 298.6, 5.6, 5.4, 0.85, 0.7], // cypress and maple in the upper garden of 41
+  [-74.4, 308.4, 7.2, 4.2, 0.55, 0.7, 0], [-73.2, 298.6, 5.6, 5.4, 0.85, 0.7], // cypress and maple in the upper garden of 41
   [17.2, 173.6, 6, 5, 0.45, 0.5, 3], [22.5, 179.5, 8.5, 7.5, 0.5, 0.5], [27.5, 181.5, 8, 7, 0.56, 0.5], // thicket under the bend of the D89B
   // Fruit trees before the west wall of 84, on the photograph of Christmas 2026.
   [66.5, 211.6, 5, 4.4, 0.2, 0.3, 6], [64.3, 212.7, 3.6, 3.4, 0.2, 0.35, 6], [64.5, 204.8, 2.8, 2.6, 0.2, 0.3, 6],

@@ -70,9 +70,11 @@ export const pcrsRoofMaterial = {
 const roofParts = {
   // 41: old clay tiles between the pale sheets of the north part and the dark ones of the south part.
   BATIMENT0000000216583905: [
-    { inside: [[0.367, 1, 270.2], [-0.367, -1, -278]], material: "tiles", tint: 0xb5805f },
-    { inside: [[0.367, 1, 278]], material: "zinc", tint: 0x68757a },
-    { inside: [[0.1, -1, -300.8]], material: "zinc", tint: 0x8c959d },
+    { inside: [[0.337, 1, 279.15]], material: "zinc", tint: 0x68757a },
+    { inside: [[0.28, 1, 276.55]], material: "tiles", tint: 0xb5805f },
+    { inside: [[1, 0, -83.41], [0, 1, 298]], material: "tiles", tint: 0xb5805f },
+    { inside: [[-0.171, -1, -275.41]], material: "zinc", tint: 0x6b6b70 },
+    { inside: [[-0.258, -1, -276.11]], material: "zinc", tint: 0x8c959d },
     { faces: [-1, 0], material: "zinc", tint: 0x5f7482 },
     { material: "zinc", tint: 0x8c959d },
   ],
@@ -214,7 +216,7 @@ export function addReconstructedRoof(roof, material, shade, fascia, timber, uv, 
     const underside = [down(a), down(b), down(c)];
     const cross = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
     if (cross > 0) underside.reverse();
-    batches.timber.tri(...underside, soffit, underside.map(uv));
+    batches.timber.tri(...underside, roof.soffit?.((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3) ?? soffit, underside.map(uv));
   }
   const meshEdges = meshOutline(roof.mesh);
   const eaves = roof.eaves ?? [];
@@ -518,6 +520,44 @@ function cornerHouseRoofs(scans, roofs) {
   for (const n of [907, 908, 909]) delete scans[id(n)];
 }
 
+/**
+ * 41: north house, middle house and the long roof of tiles beside it, redrawn on planes fitted to the LiDAR (1 cm). The survey had left out the garden half
+ * of the middle house, which stood open behind a front that does not exist. The roofs south of the tiles are kept, cut at the joint.
+ */
+function villardRowRoofs(roof) {
+  const northWest = (x, z) => 0.2727 * x - 0.0349 * z + 25.397, northEast = (x, z) => -0.2552 * x + 0.0537 * z - 48.117, north = (x, z) => Math.min(northWest(x, z), northEast(x, z));
+  const middleWest = (x, z) => 0.2184 * x - 0.0469 * z + 22.125, middleEast = (x, z) => -0.2002 * x + 0.0482 * z - 43.92, middle = (x, z) => Math.min(middleWest(x, z), middleEast(x, z));
+  const tilesWest = (x, z) => 0.3933 * x - 0.1304 * z + 62.699, tilesEast = (x, z) => -0.4081 * x + 0.1105 * z - 81.509, tiles = (x, z) => Math.min(tilesWest(x, z), tilesEast(x, z));
+  // Lines [k, c] across the row, k x + z = c, and the ridges x = m z + n.
+  const first = [0.1291, 271.53], step = [0.171, 275.4], wall = [0.258, 275.13], edge = [0.258, 276.1], joint = [0.337, 279.15], ridges = [[0.16783, -139.26], [0.2272, -157.776], [0.3006, -179.945]];
+  const on = ([k, c], x) => [x, c - k * x], cross = ([k, c], [m, n]) => on([k, c], (m * c + n) / (1 + m * k)), mesh = [];
+  const slope = (points, height) => { for (let k = 1; k < points.length - 1; k++) for (const p of [points[0], points[k], points[k + 1]]) mesh.push(...p, height(...p)); };
+  // The lower roof first: the walls under the overhang of the middle house stop there (wallInsets.js).
+  const crest = [cross(wall, ridges[2]), cross(joint, ridges[2])];
+  slope([crest[0], crest[1], on(joint, -95.75), on(wall, -96.3)], tilesWest);
+  slope([crest[0], on(wall, -84.86), [-83.99, 297.4], [-83.4, 299.95], [-80.98, 298.75], on(joint, -78.45), crest[1]], tilesEast);
+  const old = roof.mesh;
+  for (let i = 0; i < old.length; i += 9) {
+    const [kept] = cutPolygon([0, 3, 6].map((k) => [old[i + k], old[i + k + 2], old[i + k + 1]]), [joint[0], 1, joint[1]]);
+    for (let k = 1; k < kept.length - 1; k++) for (const [x, y, z] of [kept[0], kept[k], kept[k + 1]]) mesh.push(x, z, y);
+  }
+  roof.low = mesh.length;
+  // Its garden eaves are new: honey boards on their rafters (landmarks/villardChalet.js).
+  roof.soffit = (x, z) => (joint[0] * x + z > joint[1] && 0.292 * x + z < 292.8 && x > -86 ? color(0xb98247).multiplyScalar(1.5) : null);
+  const [a, b] = [cross(first, ridges[0]), cross(step, ridges[0])], [c, d] = [cross(step, ridges[1]), cross(edge, ridges[1])];
+  slope([a, b, on(step, -97.1), [-97.25, 289.5], on(first, -97.65)], northWest);
+  slope([a, on(first, -85.3), on(step, -84), b], northEast);
+  slope([c, d, on(edge, -96.75), on(step, -97.1)], middleWest);
+  slope([c, on(step, -86.05), on(edge, -84.35), d], middleEast);
+  const face = (line, xs, low, high) => xs.slice(1).map((x, k) => { const p = on(line, xs[k]), q = on(line, x); return [[...p, low(...p)], [...q, low(...q)], [...q, high(...q)], [...p, high(...p)]]; });
+  roof.steps = [
+    ...(roof.steps ?? []).filter((points) => points.every(([x, z]) => joint[0] * x + z > joint[1] - 0.3)),
+    ...face(step, [-96.7, c[0], b[0], -86.62], middle, north), ...face(wall, [-96.3, cross(wall, ridges[1])[0], crest[0][0], -84.86], tiles, middle),
+  ];
+  roof.mesh = mesh;
+  Object.assign(roof, { eaves: [], materialRuns: [] });
+}
+
 export function repairRoofScans(scans, roofs) {
   if (scans?.BATIMENT0000000216586910) carryShedRoof(scans.BATIMENT0000000216586910);
   if (scans?.BATIMENT0000000216586907 && roofs) cornerHouseRoofs(scans, roofs);
@@ -594,6 +634,7 @@ export function repairReconstructedRoofs(roofs) {
     }
     roof.eaves = kept;
   }
+  if (roofs?.BATIMENT0000000216583905?.mesh) villardRowRoofs(roofs.BATIMENT0000000216583905);
   if (roofs?.BATIMENT0000000216583896?.mesh) carryPorchRoof(roofs.BATIMENT0000000216583896);
   if (roofs?.BATIMENT0000000216583899) boardedHouseRoof(roofs.BATIMENT0000000216583899);
 }

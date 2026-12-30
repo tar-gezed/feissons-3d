@@ -42,6 +42,7 @@ import { ironEdits, ironPatches } from "./ironChalet.js";
 import { hipBarnEdits, hipBarnPatches } from "./hipBarn.js";
 import { carvedChaletEdits, carvedChaletPatches } from "./carvedChalet.js";
 import { rustRoofFarmEdits, rustRoofFarmPatches } from "./rustRoofFarm.js";
+import { rowTerraceEdits, rowTerracePatches } from "./rowTerrace.js";
 import { terraceFarmEdits, terraceFarmPatches } from "./terraceFarm.js";
 import { basinHouseEdits, basinHousePatches } from "./basinHouse.js";
 import { barnRowEdits, barnRowPatches } from "./barnRow.js";
@@ -494,6 +495,7 @@ export const terrainEdits = [
   ...limedHouseEdits,
   ...roadChaletEdits,
   ...terraceFarmEdits,
+  ...rowTerraceEdits,
   ...latticeHouseEdits,
   ...hipBarnEdits,
   ...bendFarmEdits,
@@ -590,6 +592,7 @@ export const finePatches = [
   ...limedHousePatches,
   ...roadChaletPatches,
   ...terraceFarmPatches,
+  ...rowTerracePatches,
   ...latticeHousePatches,
   ...hipBarnPatches,
   ...pinkHousePatches, ...deckChaletPatches, ...bendFarmPatches,

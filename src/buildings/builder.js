@@ -50,9 +50,9 @@ const STONE_PORCH_HOUSE = "BATIMENT0000000216586881";
 // Walls that the façade module of the house draws in full, or that stand inside a house of two parcels.
 const drawnApart = { 5: [5], 17: [5, 6, 7, 8, 13, 14], 47: [0, 1, 2, 3], 73: [0, 1] };
 
-/** Footprints of the cadastre that hold no building of their own: nothing on the photographs, 161, a piece of 1, or 107 and 108, piles of firewood. */
+/** Footprints of the cadastre that hold no building of their own: nothing on the photographs, 161, a piece of 1, 107 and 108, piles of firewood, or 25, the middle house of 41 counted twice. */
 const unbuiltFootprints = (geo) =>
-  new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930", "BATIMENT0000000216583838", "BATIMENT0000000012689436", "BATIMENT0000002489935190"]);
+  new Set([...(geo.surveyedVacantFootprints ?? []), "BATIMENT0000000216586930", "BATIMENT0000000216583838", "BATIMENT0000000012689436", "BATIMENT0000002489935190", "BATIMENT0000000216583906"]);
 
 /** The woods were read on boards in the shade: the timber texture halves them, the panoramas show them this much lighter. */
 const WOOD_LIGHT = 1.4;
