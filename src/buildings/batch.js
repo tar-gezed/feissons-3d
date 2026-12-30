@@ -356,8 +356,8 @@ function alignSlopes(g) {
 
 const roofCoverings = ["zinc", "slate", "rustedZinc", "streakedZinc", "tiles"];
 
-/** Hedges and boulders: one normal for the faces that meet at a point, unless they turn by more than the angle whose cosine is `edge`. */
-function roundNormals(g, edge) {
+/** Hedges and boulders: one normal for the faces that meet at a point, unless they turn by more than the angle whose cosine is `edge`. Broken stone (`crisp`: [first, last corner]) keeps the edges it was split along. */
+function roundNormals(g, soft, crisp) {
   const p = g.attributes.position.array, normal = g.attributes.normal.array, flat = normal.slice(), n = flat.length / 3;
   // Corners within 2 mm share a cell; the corners of one cell are chained in a table of heads.
   const mask = (1 << Math.ceil(Math.log2(n * 1.5 + 2))) - 1, head = new Int32Array(mask + 1).fill(-1), next = new Int32Array(n), cell = new Int32Array(n * 3);
@@ -370,8 +370,10 @@ function roundNormals(g, edge) {
     next[i] = head[h];
     head[h] = i;
   }
+  let range = 0;
   for (let i = 0, k = 0; i < n; i++, k += 3) {
-    const a = flat[k], b = flat[k + 1], c = flat[k + 2];
+    while (range < crisp.length && i >= crisp[range][1]) range++;
+    const a = flat[k], b = flat[k + 1], c = flat[k + 2], edge = range < crisp.length && i >= crisp[range][0] ? 0.93 : soft;
     let x = 0, y = 0, z = 0;
     for (let j = head[slot[i]]; j >= 0; j = next[j]) {
       const q = j * 3;
@@ -445,6 +447,7 @@ export class Batch {
   reset() {
     this.n = 0;
     this.turned = [];
+    this.crisp = [];
     this.p = new Float32Array(9 * 256);
     this.u = new Float32Array(6 * 256);
     this.c = new Float32Array(9 * 256);
@@ -629,7 +632,7 @@ export class Batch {
     g.setAttribute("color", new T.BufferAttribute(this.c.subarray(0, 3 * n), 3));
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
-    if (this.soft) roundNormals(g, this.soft);
+    if (this.soft) roundNormals(g, this.soft, this.crisp);
     else if (this.turned.length) turnedNormals(g, this.turned);
     if (this.joined) joinCorners(g);
     const indexed = indexedGeometry(g);
@@ -646,7 +649,7 @@ export class Batch {
     if (slice) await slice();
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
-    if (this.soft) roundNormals(g, this.soft);
+    if (this.soft) roundNormals(g, this.soft, this.crisp);
     else if (this.turned.length) turnedNormals(g, this.turned);
     if (this.joined) joinCorners(g);
     if (slice) await slice();

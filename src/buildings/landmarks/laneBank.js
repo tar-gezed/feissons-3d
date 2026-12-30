@@ -4,7 +4,8 @@ import { ground } from "../../world/grids.js";
 import { BANK, BANK_SHRUBS, LAYBY, LOW_BANK } from "../../world/laneBank.js";
 import { getBuildingContext } from "../context.js";
 import { segment, topTri } from "../primitives.js";
-import { renderedWall, ripRap } from "../stonework.js";
+import { ripRap } from "../ripRap.js";
+import { renderedWall } from "../stonework.js";
 
 const CEMENT = 0xb6afa1;
 

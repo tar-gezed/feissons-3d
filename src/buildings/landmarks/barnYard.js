@@ -5,7 +5,8 @@ import { ground } from "../../world/grids.js";
 import { BOULDERS, CELLAR, cellarPoint, RAMP_WALL } from "../../world/barnYard.js";
 import { getBuildingContext } from "../context.js";
 import { beam, facadePanel, polygonSurface, segment } from "../primitives.js";
-import { ripRap, rubbleWall } from "../stonework.js";
+import { ripRap } from "../ripRap.js";
+import { rubbleWall } from "../stonework.js";
 
 const CONCRETE = 0xa9a69c, SOFFIT = 0x77746b, RUST = 0x5a4238, WOOD = 0x83786a, THICK = 0.2;
 const { from, to, depth, wall, floor, porch, slab } = CELLAR;

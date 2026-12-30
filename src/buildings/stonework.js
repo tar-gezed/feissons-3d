@@ -12,7 +12,6 @@ const COOL = new T.Color(0.86, 0.93, 1.0);
 const NEUTRAL = new T.Color(0.98, 0.99, 0.98);
 const RUST = new T.Color(1.0, 0.91, 0.78);
 const OCHRE = new T.Color(1.04, 0.96, 0.83);
-const IDENTITY = new T.Matrix4();
 
 /** Quarried block, unit half size: the hull of a few points on a rounded box, so large flat faces and blunt edges. */
 function blockGeometry(index) {
@@ -71,19 +70,6 @@ export function boulder(x, y, z, sx, sy, sz, yaw, shade, pick = Math.abs(x * 7.3
   object(boulderGeometry(Math.floor(pick * 13.7) % BLOCKS), "rock", x, y, z, sx, sy, sz, yaw, color(shade).multiply(hue < 0.6 ? COOL : hue > 0.86 ? RUST : NEUTRAL));
 }
 
-/** Part of a convex polygon [[u, v], ...] where nu * u + nv * v <= limit. */
-function clipCell(polygon, nu, nv, limit) {
-  const out = [];
-  polygon.forEach((p, i) => {
-    const q = polygon[(i + 1) % polygon.length];
-    const dp = nu * p[0] + nv * p[1] - limit;
-    const dq = nu * q[0] + nv * q[1] - limit;
-    if (dp <= 0) out.push(p);
-    if (dp * dq < 0) out.push([mix(p[0], q[0], dp / (dp - dq)), mix(p[1], q[1], dp / (dp - dq))]);
-  });
-  return out;
-}
-
 /** Line of several segments read as one edge: `at` follows it with a normal that turns smoothly. */
 export function curvedEdge(points, side) {
   const marks = [0];
@@ -115,121 +101,6 @@ export function curvedEdge(points, side) {
       return [mix(p[0], q[0], f) + (nx / l) * d, h, mix(p[1], q[1], f) + (nz / l) * d];
     },
   };
-}
-
-/**
- * Retaining wall of boulders set one against the other, as the photos show: big ones first, smaller ones in what
- * they leave, each cut to the room it has, over a dark bed of earth. `low` and `top` give the levels at u; the face
- * leans back by `batter` metres per metre; the stones go `thick` metres into the bank; under `least` metres of mean
- * radius a gap stays a gap. `rows`: blocks set by a digger in that many courses, the lowest one half buried, each block
- * across the joint of the two under it.
- */
-export function ripRap(e, low, top, { shade, seed, largest = 0.5, batter = 0.1, thick = 0.55, least = 0.1, rows = 0 }) {
-  const { batches } = getBuildingContext();
-  const random = seedRandom(seed);
-  const WIDE = 1.35; // stones lie flat
-  const stones = [], span = 4.8 * largest, bins = Array.from({ length: Math.ceil(e.len / span) + 1 }, () => []);
-  /** Stones of the same stretch of the wall and of the two beside it: a long wall costs no more per metre than a short one. */
-  const near = (u) => { const k = Math.floor(u / span); return [bins[k - 1], bins[k], bins[k + 1]]; };
-  const set = (u, v, radius) => {
-    const stone = { u, v, r: radius };
-    stones.push(stone);
-    bins[Math.floor(u / span)].push(stone);
-  };
-  for (let row = 0; row < rows; row++) for (let u = -largest * random(), k = 0; u < e.len; k++) {
-    const wide = largest * 2 * WIDE * mix(0.62, 1.12, random()), middle = u + wide / 2, tall = (top(Math.min(e.len, Math.max(0, middle))) - low(Math.min(e.len, Math.max(0, middle)))) / rows;
-    // Where the bank runs out there is room for fewer courses.
-    if (middle > 0 && middle < e.len && tall * (row + 0.5) > largest * 0.5 * row) set(middle, low(middle) + tall * (row + 0.5 + 0.12 * (random() - 0.5)), wide / 2 / WIDE);
-    u += wide;
-  }
-  for (const [size, share] of rows ? [[0.42, 24], [0.24, 40]] : [[1, 7], [0.68, 16], [0.42, 24], [0.24, 40]]) {
-    const r = size * largest;
-    for (let k = 0; k < Math.ceil((e.len / r) * share); k++) {
-      const u = random() * e.len;
-      const v = mix(low(u), top(u), random());
-      const radius = r * mix(0.8, 1.2, random());
-      if (rows && v > top(u) - 0.8 * largest) continue; // the crest is made of big blocks only
-      if (near(u).some((bin) => bin?.some((s) => Math.hypot((s.u - u) / WIDE, s.v - v) <= (s.r + radius) * 0.86))) continue;
-      set(u, v, radius);
-    }
-  }
-  const from = e.at(0, 0);
-  const to = e.at(0.1, 0);
-  const out = e.at(0, 0, 0.1);
-  const flip = (to[2] - from[2]) * (out[0] - from[0]) - (to[0] - from[0]) * (out[2] - from[2]) > 0;
-  const place = (u, v, d) => e.at(Math.max(0, Math.min(e.len, u)), v, d - (v - low(Math.max(0, Math.min(e.len, u)))) * batter);
-  const bed = color(0x4a4437);
-  const steps = Math.max(2, Math.ceil(e.len / 0.7));
-  for (let i = 0; i < steps; i++) {
-    const u0 = (e.len * i) / steps;
-    const u1 = (e.len * (i + 1)) / steps;
-    const quad = [place(u0, low(u0), -0.2), place(u1, low(u1), -0.2), place(u1, top(u1) - 0.12, -0.2), place(u0, top(u0) - 0.12, -0.2)];
-    batches.rock.quad(...(flip ? quad.reverse() : quad), bed);
-  }
-  for (const s of stones) {
-    const slope = (top(Math.min(e.len, s.u + 0.2)) - top(Math.max(0, s.u - 0.2))) / 0.4;
-    const crest = top(s.u) - slope * s.u + (random() - (rows ? 0.6 : 0.35)) * 0.2;
-    const reach = 2.4 * largest;
-    let cell = [[Math.max(0, s.u - reach), low(s.u)], [Math.min(e.len, s.u + reach), low(s.u)], [Math.min(e.len, s.u + reach), s.v + reach], [Math.max(0, s.u - reach), s.v + reach]];
-    cell = clipCell(cell, -slope, 1, crest);
-    for (const o of near(s.u).flatMap((bin) => bin ?? [])) {
-      if (o === s || Math.abs(o.u - s.u) > reach * 2 || Math.abs(o.v - s.v) > reach * 2 || cell.length < 3) continue;
-      const du = (o.u - s.u) / WIDE / WIDE;
-      const dv = o.v - s.v;
-      const length = du * (o.u - s.u) + dv * dv;
-      const share = (length + s.r * s.r - o.r * o.r) / 2;
-      cell = clipCell(cell, du, dv, share + du * s.u + dv * s.v);
-    }
-    if (cell.length < 3) continue;
-    const cu = cell.reduce((sum, p) => sum + p[0], 0) / cell.length;
-    const cv = cell.reduce((sum, p) => sum + p[1], 0) / cell.length;
-    const mean = cell.reduce((sum, p) => sum + Math.hypot(p[0] - cu, p[1] - cv), 0) / cell.length;
-    if (mean < least) continue;
-    // Corners knocked off, joints open by a few centimetres.
-    const shrink = 1 - (rows ? mix(0.008, 0.025, random()) : mix(0.015, 0.05, random())) / mean;
-    const ring = cell.flatMap((p, i) => {
-      const before = cell[(i + cell.length - 1) % cell.length];
-      const after = cell[(i + 1) % cell.length];
-      const cut = rows ? mix(0.05, 0.17, random()) : mix(0.1, 0.26, random());
-      return [before, after].map((q) => [mix(p[0], q[0], cut) - cu, mix(p[1], q[1], cut) - cv].map((x) => x * shrink));
-    });
-    const bulge = 0.05 + mean * mix(0.18, 0.34, random());
-    const tilt = [(random() - 0.5) * 0.24, (random() - 0.5) * 0.24];
-    const heart = [(random() - 0.5) * mean * 0.4, (random() - 0.5) * mean * 0.4];
-    const depth = (random() - 0.5) * 0.12;
-    const point = ([u, v], d) => place(cu + u, cv + v, depth + d);
-    const rings = [
-      ring.map((p) => point([p[0] * 0.92, p[1] * 0.92], -thick)),
-      ring.map((p) => point(p, -0.04)),
-      ring.map((p) => {
-        const k = rows ? mix(0.84, 0.94, random()) : mix(0.76, 0.88, random());
-        return point([p[0] * k, p[1] * k], bulge * mix(0.9, 1, random()) + p[0] * tilt[0] + p[1] * tilt[1]);
-      }),
-    ];
-    const centre = point(heart, bulge * 1.04 + heart[0] * tilt[0] + heart[1] * tilt[1]);
-    const vertices = [];
-    const add = (...corners) => vertices.push(...(flip ? corners.reverse() : corners).flat());
-    for (let i = 0; i < ring.length; i++) {
-      const j = (i + 1) % ring.length;
-      for (let k = 0; k < 2; k++) {
-        add(rings[k][i], rings[k][j], rings[k + 1][j]);
-        add(rings[k][i], rings[k + 1][j], rings[k + 1][i]);
-      }
-      add(rings[2][i], rings[2][j], centre);
-    }
-    let geometry = new T.BufferGeometry();
-    geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(vertices), 3));
-    geometry = toCreasedNormals(geometry, 0.5);
-    const { position } = geometry.attributes;
-    const uv = new Float32Array(position.count * 2);
-    for (let i = 0; i < position.count; i++) {
-      uv[i * 2] = position.getX(i) * 0.4 + position.getZ(i) * 0.3;
-      uv[i * 2 + 1] = position.getY(i) * 0.4;
-    }
-    geometry.setAttribute("uv", new T.BufferAttribute(uv, 2));
-    const hue = random();
-    batches.rock.geometry(geometry, IDENTITY, color(shade).multiplyScalar(mix(0.72, 1.12, random())).multiply(hue < 0.55 ? COOL : hue > 0.76 ? OCHRE : NEUTRAL));
-  }
 }
 
 /**

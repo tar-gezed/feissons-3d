@@ -11,7 +11,8 @@ import { logPile } from "../logPile.js";
 import { plantFlower } from "../planting.js";
 import { beam, box, facadePanel, openGlazing, paneWindow, plank, polygonSurface, segment, setDoor } from "../primitives.js";
 import { roofStack, snowStops } from "../roofFittings.js";
-import { curvedEdge, ripRap, rock, rubbleWall, tiledSlope } from "../stonework.js";
+import { ripRap } from "../ripRap.js";
+import { curvedEdge, rock, rubbleWall, tiledSlope } from "../stonework.js";
 
 const at = (u, v, y) => { const [x, z] = plan(u, v); return [x, y, z]; };
 const north = (u, v) => 71.62 + 0.011 * u + 0.503 * v, south = (u, v) => 71.69 + 0.014 * u - 0.493 * v;

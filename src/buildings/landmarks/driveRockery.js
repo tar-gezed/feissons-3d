@@ -7,7 +7,8 @@ import { getBuildingContext } from "../context.js";
 import { dryGrass } from "../dryGrass.js";
 import { plantFlower } from "../planting.js";
 import { box } from "../primitives.js";
-import { curvedEdge, ripRap } from "../stonework.js";
+import { ripRap } from "../ripRap.js";
+import { curvedEdge } from "../stonework.js";
 
 const STRAW = 0xd8bd8c, PALE = 0xe6c896, GREEN = 0x7d8a45;
 

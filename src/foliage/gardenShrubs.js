@@ -108,7 +108,7 @@ export const SHRUBS = [
   [119.6, 0.0, 1.35, 1.9, EVERGREEN], [118.5, -0.9, 0.9, 1.5, AUTUMN], [122.2, 0.6, 1.1, 1.5, EVERGREEN], [124.2, 1.3, 1.0, 1.4, GOLD],
   // Yard of 170: euphorbia and lavender on the wall, elder behind the house.
   [-102.3, -31.4, 0.75, 0.8, BOXY], [-103.7, -31.2, 0.85, 0.95, EVERGREEN], [-100.9, -31.0, 0.6, 0.6, GOLD], [-105.4, -31.4, 0.8, 1.2, GOLD],
-  [-95.6, -15.4, 0.55, 0.6, BOXY], [-96.2, -13.6, 0.7, 0.7, GOLD],
+  [-95.6, -15.4, 0.55, 0.6, BOXY], [-96.6, -13, 0.7, 0.7, GOLD],
   // Ash suckers in front of 103.
   [-151.2, 209.5, 0.6, 2.2, BOXY], [-150.0, 210.3, 0.45, 1.6, BOXY],
   // Garden of 128: roses at the end of its wood stack; its flowers are in landmarks/roadChalet.js.

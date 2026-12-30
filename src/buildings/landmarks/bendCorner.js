@@ -6,7 +6,7 @@ import { BEND_WALL, BEND_WIDTH, LAWN_STEPS } from "../../world/bendCorner.js";
 import { aside } from "../../world/couventGarden.js";
 import { getBuildingContext } from "../context.js";
 import { beam, box, facadePanel, polygonSurface, segment } from "../primitives.js";
-import { ripRap } from "../stonework.js";
+import { ripRap } from "../ripRap.js";
 import { DRAINS } from "../../world/roadIron.js";
 
 const CONCRETE = 0xa29f95;

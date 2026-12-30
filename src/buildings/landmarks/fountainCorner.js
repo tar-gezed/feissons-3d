@@ -9,7 +9,8 @@ import { dryGrass } from "../dryGrass.js";
 import { plantFlower } from "../planting.js";
 import { ball, beam, box, fixtureBox, groundPolygon, segment } from "../primitives.js";
 import { pinned } from "../signBoards.js";
-import { curvedEdge, renderedWall, ripRap, rock, schistFace } from "../stonework.js";
+import { ripRap } from "../ripRap.js";
+import { curvedEdge, renderedWall, rock, schistFace } from "../stonework.js";
 import { stillWater, waterJet } from "../trough.js";
 import { DRAINS } from "../../world/roadIron.js";
 

@@ -6,7 +6,8 @@ import { castKerb, strides } from "../castKerb.js";
 import { beam, box, segment } from "../primitives.js";
 import { plantFlower } from "../planting.js";
 import { signBoard } from "../signBoards.js";
-import { curvedEdge, ripRap } from "../stonework.js";
+import { ripRap } from "../ripRap.js";
+import { curvedEdge } from "../stonework.js";
 
 const STRAW = 0xe8c98a, GREEN = 0xc4cc8e;
 /** Width of the parapet and of the kerb: their inner face stands on the edge of the asphalt. */

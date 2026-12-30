@@ -8,7 +8,8 @@ import { getBuildingContext } from "../context.js";
 import { carvedGuard, planSides, sawn } from "../planSides.js";
 import { beam, box, polygonSurface, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
-import { curvedEdge, ripRap, rubbleWall } from "../stonework.js";
+import { ripRap } from "../ripRap.js";
+import { curvedEdge, rubbleWall } from "../stonework.js";
 
 function terrace() {
   const { batches } = getBuildingContext(), { v, from, to, thick } = RETAINING, TOP = TERRACE + 0.06, { south } = planSides(plan, { across: [-6, 21], along: [-10, 3] });
