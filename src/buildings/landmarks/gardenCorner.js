@@ -13,7 +13,7 @@ import { rubbleWall } from "../stonework.js";
 import { DRAINS } from "../../world/roadIron.js";
 
 const THICK = 0.35, LEDGE = 65.64, UNDER_BALCONY = 66.2, RECESS_END = 3.4;
-const CEMENT = 0xa8a69b, IRON = 0x2f3331, SIGN_WOOD = 0x6a3d27;
+const CEMENT = 0xa8a69b, IRON = 0x2f3331;
 
 const footOf = (e, u, d = 0.05) => { const [x, , z] = e.at(u, 0, d); return ground(x, z); };
 
@@ -102,12 +102,9 @@ export function addGardenWall() {
   const [px, pz] = [117.92, 0.98], y = ground(px, pz), e = segment([px - 1, pz], [px + 1, pz], -1);
   const plate = e.normal[1] > 0 ? e : segment([px - 1, pz], [px + 1, pz], 1);
   beam("zinc", [px, y - 0.2, pz], [px, y + 2.3, pz], 0.03, 0x8d9294, true);
-  signBoard("arrowHamlets", plate, 1.0, y + 2.08, 0.05);
-  fixtureBox(plate, "timber", 1.06, y + 2.08, 0.037, 0.46, 0.34, 0.018, SIGN_WOOD);
-  fixtureBox(plate, "timber", 1.03, y + 1.75, 0.037, 1.24, 0.19, 0.022, SIGN_WOOD);
+  signBoard("arrowHamlets", plate, 1.0, y + 2.08, 0.05, { rear: 0x6b3a26 });
   signBoard("arrowHall", plate, 1.03, y + 1.75, 0.05, { rear: 0x6b3a26 });
-  fixtureBox(plate, "paint", 0.98, y + 1.27, 0.036, 0.2, 0.2, 0.012, 0x9a1f22);
-  signBoard("chevronLeft", plate, 0.98, y + 1.27, 0.044, { thick: 0.014 });
+  signBoard("tourLeft", plate, 1.0, y + 1.27, 0.044, { thick: 0.012 });
   // Drain grate at the edge of the road.
   const [gx, gz] = DRAINS.gardenCorner[0], gy = ground(gx, gz);
   box("iron", gx, gy + 0.004, gz, 0.5, 0.012, 0.34, 0.72, 0x101010);

@@ -116,7 +116,7 @@ function surroundings() {
   const [px, , pz] = at(-1.3, 0.1, 0), low = ground(px, pz), e = segment(plan(-1.8, 0.1), plan(-0.8, 0.1), -1);
   box("timber", px, low + 0.95, pz, 0.095, 2.5, 0.095, YAW, 0xaaa294);
   signBoard("footpath", e, 0.34, low + 1.98, 0.063, { thick: 0.014 });
-  signBoard("starPlate", e, 0.5, low + 1.68, 0.05, { thick: 0.012, scale: 0.8 });
+  signBoard("tourRight", e, 0.5, low + 1.68, 0.05, { thick: 0.012, scale: 0.8 });
 }
 
 export function addWashHouse() {

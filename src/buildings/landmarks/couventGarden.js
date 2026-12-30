@@ -110,11 +110,11 @@ function recess() {
   castSlab(at, outline, () => floor, 81.3, 0xd6d3ca, 3);
   irisLeaves(getBuildingContext().batches.standingGrass, [[-106.2, -111.75], [-105.85, -111.2], [-105.3, -111.2], [-104.9, -111.4]].map(([x, z]) => [x, ground(x, z), z]), 5130, 0.62, 0.5);
   coatedHydrant(-107.3, floor, -111.62, [0.35, 0.94], "1");
-  // Arrow of the hamlets above, on its white post at the corner; under it, the star of the waymarked tour.
+  // Arrow of the hamlets above, on its white post at the corner; under it, the plate of the waymarked tour, the same way.
   const [x, z] = [-108.3, -110.86], base = ground(x, z), e = segment([x - 0.42, z], [x + 0.42, z], -1);
   beam("paint", [x, base - 0.1, z], [x, base + 2.3, z], 0.028, 0xd2d0c8, true);
   signBoard("boardHamlets", e, 0.42, base + 2.02, 0.034, { rear: 0x6b3a26 });
-  signBoard("starPlate", e, 0.42, base + 1.52, 0.044, { thick: 0.012, scale: 1.1 });
+  signBoard("tourRight", e, 0.42, base + 1.52, 0.044, { thick: 0.012, scale: 1.1 });
 }
 
 /** Name of the lane, on the verge at the entrance of the car park. */

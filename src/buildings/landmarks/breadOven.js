@@ -198,7 +198,7 @@ function notices() {
   const board = (p, out) => segment(plan(p[0] - 1, p[1] + out), plan(p[0] + 1, p[1] + out), -1), first = board([0.75, 0.71], 0.11), second = board([3.46, 1.64], 0.11);
   signBoard("yodineArrow", first, 1.0, -15.7, 0.04, { rear: 0x6b3a26, scale: 0.8 });
   signBoard("oneKilometre", first, 1.0, -15.88, 0.02, { thick: 0.012, scale: 0.7 });
-  signBoard("starPlate", first, 1.0, -16.08, 0.02, { thick: 0.012, scale: 0.8 });
+  signBoard("tourLeft", first, 1.0, -16.08, 0.02, { thick: 0.012, scale: 0.8 });
   signBoard("rueVillard", second, 1.04, -15.98, 0.05, { thick: 0.017, rear: 0x6b3a26 });
 }
 

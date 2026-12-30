@@ -1,9 +1,10 @@
 // What lines the street of the town hall: stone wall under the lawn, fire hydrant, sign of the defibrillator, bays painted on the asphalt,
 // sheep netting above the field (LqfyHs, n21lfl, ldxdWf, UvUQ2P, 2iQTcb, October 2024; PCRS).
+import * as T from "three";
 import { color, mix, noise } from "../../core/utils.js";
 import { HYDRANT, LAWN_WALL, LOW_END } from "../../world/schoolStreet.js";
 import { getBuildingContext } from "../context.js";
-import { beam, box, groundPolygon, segment } from "../primitives.js";
+import { box, groundPolygon, object, segment } from "../primitives.js";
 import { coatedHydrant } from "../hydrant.js";
 import { signBoard } from "../signBoards.js";
 import { rock, rubbleWall } from "../stonework.js";
@@ -57,17 +58,33 @@ function bays() {
   }
 }
 
+/**
+ * Lit case on a square post, on the lawn behind the wall: on both faces the arrow shows the other side of the street, where the defibrillator hangs under
+ * the porch of the school (n21lfl, UvUQ2P, LqfyHs).
+ */
+function defibrillatorSign(x, z) {
+  const { ground } = getBuildingContext(), foot = ground(x, z), y = foot + 0.78, way = [0.64, 0.77], wide = 0.21;
+  const ends = [-1, 1].map((s) => [x + way[0] * wide * s, z + way[1] * wide * s]), yaw = Math.atan2(-way[1], way[0]);
+  box("zinc", x, foot + 0.24, z, 0.06, 0.88, 0.06, yaw, 0xa4a9a9);
+  const r = 0.045, [w, h] = [wide - r, 0.098 - r], outline = new T.Shape();
+  outline.absarc(w, h, r, 0, Math.PI / 2).absarc(-w, h, r, Math.PI / 2, Math.PI).absarc(-w, -h, r, Math.PI, Math.PI * 1.5).absarc(w, -h, r, Math.PI * 1.5, Math.PI * 2);
+  const slice = (depth) => new T.ExtrudeGeometry(outline, { depth, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 5 }).translate(0, 0, -depth / 2);
+  // Two shells of white plastic closed on a blue band.
+  const shell = slice(0.026), band = slice(0.012);
+  for (const d of [-0.03, 0.03]) object(shell, "paint", x - way[1] * d, y, z + way[0] * d, 1, 1, 1, yaw, 0xc9ccc9);
+  object(band, "paint", x, y, z, 0.985, 0.97, 1, yaw, 0x2a3f6e);
+  shell.dispose();
+  band.dispose();
+  for (const [name, a, b] of [["defibLeft", 0, 1], ["defibRight", 1, 0]]) {
+    const e = segment(ends[a], ends[b], 1);
+    signBoard(name, e, e.len / 2, y, 0.053);
+  }
+}
+
 export function addSchoolStreet() {
-  const { ground } = getBuildingContext();
   lawnWall();
   hydrant();
   bays();
-  // Defibrillator: arrow to the porch of the school, on the lawn behind the wall (UvUQ2P), read from both ends of the street.
-  const px = -33.3, pz = -1.75, foot = ground(px, pz), post = segment([px + 0.03, pz + 0.22], [px - 0.03, pz - 0.22], 1);
-  beam("zinc", [px, foot - 0.2, pz], [px, foot + 0.78, pz], 0.035, 0x9fa4a4);
-  for (const [side, name] of [[1, "defibLeft"], [-1, "defibRight"]]) {
-    const e = side > 0 ? post : segment([px - 0.03, pz - 0.22], [px + 0.03, pz + 0.22], 1);
-    signBoard(name, e, e.len / 2, foot + 0.72, 0.05, { thick: 0.045 });
-  }
+  defibrillatorSign(-33.3, -1.75);
   pastureNet([[-10.9, 9.3], [-6.2, 7.9], [-0.4, 6.2], [4.4, 5.6], [9.2, 4.9]]);
 }

@@ -278,26 +278,27 @@ def _(pen):
 
 
 def defibrillator(pen, side):
-    """Green board: arrow, letters, heart with its flash."""
-    pen.box(0, 0, 0.44, 0.17, "#dfe3df", 0.02)
-    pen.box(0.012, 0.012, 0.416, 0.146, "#12804c", 0.014)
-    put = (lambda x: x) if side < 0 else (lambda x: 0.44 - x)
-    pen.line([(put(0.05), 0.085), (put(0.125), 0.085)], "#f2f5f2", 0.013)
-    pen.shape([(put(0.035), 0.085), (put(0.068), 0.055), (put(0.068), 0.115)], "#f2f5f2")
-    pen.text(put(0.2), 0.085, "DAE", "arialbold", 0.062, "#f2f5f2")
-    x = put(0.345)
+    """Green label of the lit case: arrow, letters, heart with its flash and the little cross beside it."""
+    pen.box(0, 0, 0.35, 0.125, "#0d6b3f", 0)
+    put = (lambda x: x) if side < 0 else (lambda x: 0.35 - x)
+    pen.line([(put(0.035), 0.0625), (put(0.092), 0.0625)], "#f2f5f2", 0.013)
+    pen.shape([(put(0.016), 0.0625), (put(0.05), 0.035), (put(0.05), 0.09)], "#f2f5f2")
+    pen.text(put(0.165), 0.0625, "DAE", "arialbold", 0.056, "#f2f5f2")
+    x = put(0.283)
     for s in (-1, 1):
-        pen.disc(x + s * 0.02, 0.071, 0.0225, "#f2f5f2")
-    pen.shape([(x - 0.0405, 0.08), (x + 0.0405, 0.08), (x, 0.128)], "#f2f5f2")
-    pen.line([(x + 0.006, 0.058), (x - 0.008, 0.085), (x + 0.008, 0.085), (x - 0.004, 0.112)], "#12804c", 0.006)
+        pen.disc(x + s * 0.02, 0.05, 0.0225, "#f2f5f2")
+    pen.shape([(x - 0.0405, 0.059), (x + 0.0405, 0.059), (x, 0.108)], "#f2f5f2")
+    pen.line([(x + 0.006, 0.038), (x - 0.008, 0.064), (x + 0.008, 0.064), (x - 0.004, 0.092)], "#0d6b3f", 0.006)
+    for a, b in (((x + 0.041, 0.018), (x + 0.057, 0.018)), ((x + 0.049, 0.01), (x + 0.049, 0.026))):
+        pen.line([a, b], "#f2f5f2", 0.005)
 
 
-@board("defibLeft", 0.44, 0.17, 620)
+@board("defibLeft", 0.35, 0.125, 760)
 def _(pen):
     defibrillator(pen, -1)
 
 
-@board("defibRight", 0.44, 0.17, 620)
+@board("defibRight", 0.35, 0.125, 760)
 def _(pen):
     defibrillator(pen, 1)
 
@@ -935,16 +936,29 @@ def _(pen):
         pen.disc(0.13, y, 0.0032, "#6f6a66")
 
 
-@board("starPlate", 0.2, 0.22, 640)
+def tour_plate(pen, side):
+    """Red plate of the waymarked tour: white arrow between two knots of filigree, under a white line of text (ESHjD5, WP0wsJ)."""
+    pen.fill("#a3262b")
+    pen.box(0.045, 0.012, 0.11, 0.01, "#ecd9d6")
+    turn = lambda points: [(0.1 + side * (x - 0.1), y) for x, y in points]
+    for s in (-1, 1):
+        y = lambda d: 0.12 + s * d
+        pen.line([(0.1, y(0.02)), (0.1, y(0.086))], "#ecd9d6", 0.003)
+        for x, d, r in ((0.083, 0.047, 0.0125), (0.117, 0.047, 0.0125), (0.1, 0.067, 0.0085)):
+            pen.disc(x, y(d), r, "#ecd9d6")
+            pen.disc(x, y(d), r - 0.0032, "#a3262b")
+        pen.disc(0.1, y(0.084), 0.0055, "#ecd9d6")
+    pen.shape(turn([(0.158, 0.12), (0.096, 0.103), (0.043, 0.079), (0.066, 0.12), (0.043, 0.165), (0.096, 0.137)]), "#f4f3f0")
+
+
+@board("tourLeft", 0.2, 0.22, 760)
 def _(pen):
-    """Red plate of the waymarked tour: a tilted white star under a white line of text."""
-    pen.fill("#c33a3c")
-    pen.box(0.045, 0.012, 0.11, 0.012, "#ecd9d6")
-    points = []
-    for k in range(10):
-        a, r = math.radians(180 + 36 * k), 0.072 if k % 2 == 0 else 0.034
-        points.append((0.1 + r * math.cos(a), 0.122 + r * math.sin(a)))
-    pen.shape(points, "#eef1f0")
+    tour_plate(pen, -1)
+
+
+@board("tourRight", 0.2, 0.22, 760)
+def _(pen):
+    tour_plate(pen, 1)
 
 
 @board("footpath", 0.4, 0.2, 640)
@@ -1020,8 +1034,8 @@ def _(pen):
 
 @board("arrowHall", 1.24, 0.19, 560)
 def _(pen):
-    pen.fill("#5d3526")
-    pen.text(0.62, 0.095, "SALLE POLYVALENTE – ÉGLISE", "arialbold", 0.082, "#e9e2d4", fit=1.14)
+    pen.shape([(0, 0), (1.175, 0), (1.24, 0.095), (1.175, 0.19), (0, 0.19)], "#5d3526")
+    pen.text(0.59, 0.095, "SALLE POLYVALENTE – ÉGLISE", "arialbold", 0.082, "#e9e2d4", fit=1.1)
 
 
 @board("boardHamlets", 0.74, 0.38, 640)
@@ -1034,12 +1048,6 @@ def _(pen):
     pen.shape([(0.548, 0.212), (0.548, 0.187), (0.56, 0.182), (0.569, 0.162), (0.608, 0.162), (0.62, 0.182), (0.633, 0.187), (0.633, 0.212)], "#33302d")
     for x in (0.565, 0.616):
         pen.disc(x, 0.213, 0.0105, "#33302d")
-
-
-@board("chevronLeft", 0.2, 0.2, 420)
-def _(pen):
-    pen.fill("#9c1d22")
-    pen.shape([(0.036, 0.1), (0.16, 0.044), (0.124, 0.1), (0.16, 0.156)], "#f0ede6")
 
 
 @board("chevronRight", 0.24, 0.24, 420)
