@@ -57,6 +57,8 @@ const TALLEST_BUSH = 4.2;
 // Bytes 0-7 of an instance: species, width ratio, yaw, brightness, hue, sun height, crowding, mirror.
 export const INSTANCE_BYTES = 8;
 export const SPECIES_STEP = 8; // also in shaders/treeMesh.vert.glsl and impostor.vert.glsl
+// What is left of the first byte: 0 to 3 tenths of the height without a branch, for the trees that stand over a lane.
+const BOLE_STEP = 0.1; // also in shaders/treeMesh.vert.glsl
 export const WIDTH_RANGE = 2.55;
 
 const hash = (x, z, k) => {
@@ -228,7 +230,7 @@ export function packForest(trees, canopy, sun) {
         place[o * 4 + 2] = z - cz;
         place[o * 4 + 3] = h;
         const b = o * INSTANCE_BYTES;
-        traits[b] = species * SPECIES_STEP;
+        traits[b] = species * SPECIES_STEP + Math.min(3, Math.round((t.bole ?? 0) / h / BOLE_STEP));
         traits[b + 1] = byte(t.ratio / WIDTH_RANGE);
         traits[b + 2] = byte(hash(x, z, 11));
         // Stands share a tone: half of the variation is a slow one.

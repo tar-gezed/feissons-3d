@@ -154,7 +154,7 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
         // The survey cuts the crowns where they touch: those of the meadows are domes, wider than its circle.
         if (known?.type === FIELD_TREE) major = minor = Math.max(((major + (minor || major)) / 2) * 1.12, h * 0.72);
         const tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known ? known.type : wooded(x, z, late(x, z, treeType(x, z, rawType))), known?.crown ?? major, known?.crown ?? minor);
-        planted.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
+        planted.push(known ? { ...tree, hue: known.hue, bright: known.bright, bole: known.bole } : tree);
       };
 
       const crownOccupancy = new Set();
@@ -199,14 +199,14 @@ if (typeof self !== "undefined") self.onmessage = async (event) => {
           planted.push(describeShrub(sx, sz, ground(sx, sz) - 0.08, radius * (size + 0.08), h * size, [clamp(tone[0] + noise(k + x) * 0.24 - 0.12), clamp(tone[1] + noise(k + z) * 0.4 - 0.2)]));
         }
       }
-      for (const [x, z, h, crown, hue, bright, type = 1] of GARDEN_TREES) {
-        planted.push({ ...describeTree(x, z, ground(x, z) - 0.12, h, type, crown, crown), hue, bright });
+      for (const [x, z, h, crown, hue, bright, type = 1, bole = 0] of GARDEN_TREES) {
+        planted.push({ ...describeTree(x, z, ground(x, z) - 0.12, h, type, crown, crown), hue, bright, bole });
       }
       for (const [x, z, h, crown, type] of rowsOf(CANOPY_TREES, 5)) {
         const known = recognizedTree(x, z);
         if (known?.type < 0) continue;
         const wide = known?.crown ?? crown, tree = describeTree(x, z, ground(x, z) - 0.12, h * 1.035, known?.type ?? late(x, z, type * 10), wide, wide);
-        planted.push(known ? { ...tree, hue: known.hue, bright: known.bright } : tree);
+        planted.push(known ? { ...tree, hue: known.hue, bright: known.bright, bole: known.bole } : tree);
       }
       for (const [x, z, radius, h] of rowsOf(CANOPY_SHRUBS, 4)) {
         const known = recognizedTree(x, z);

@@ -5,6 +5,10 @@ vec3 tBase = (modelMatrix * vec4(aPlace.xyz, 1.)).xyz;
 float tDist = distance(uTreeEye, tBase + vec3(0., tH * .5, 0.));
 mat3 tAxes = treeAxes(aTraitA.z, aTraitB.w);
 vec3 tPoint = position * TREE_UNIT;
+// A tree pruned over a lane: its lowest branches start higher on the trunk (BOLE_STEP of forestLayout.js), those above close up.
+float tBole = (aTraitA.x * 255. - float(species) * 8.) * .1;
+if (tBole > .05 && tPoint.y < tBole + .35 && !(color.z > .9 && treeWood * treeWood * TREE_WOOD_MAX > (length(tPoint.xz) < .035 ? .0075 : .0095)))
+  tPoint.y = tBole + tPoint.y * .35 / (tBole + .35);
 // A breath of wind: branches sway from the trunk, leaves flutter.
 vec2 tWind = vec2(.83, .55) * (sin(uTreeTime * 1.1 + tBase.x * .13 + tBase.z * .09) * .5 + .5);
 vec3 tFlutter = vec3(sin(uTreeTime * 2.7 + position.y * 21. + tBase.x), cos(uTreeTime * 3.1 + position.x * 17.) * .5, sin(uTreeTime * 2.3 + position.z * 19. + tBase.z));

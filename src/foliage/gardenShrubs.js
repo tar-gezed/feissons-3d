@@ -175,7 +175,7 @@ export const shrubTone = (shade) =>
   ({ [EVERGREEN]: [0.02, 0.15], [BOXY]: [0.3, 0.45], [AUTUMN]: [0.86, 0.35], [FRESH]: [0.32, 1.35], [GOLD]: [0.68, 0.7], [RED]: [0.97, 0.12], [BURGUNDY]: [1, 0.2], [PLUM]: [1, 0.05], [THICKET]: [0.66, 0.02] })[shade];
 
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
-// 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
+// 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong, height of the trunk without a branch.
 const RECOGNIZED = [
   [-71.4, 260.6, -1, 0, 0], // stands on the crown of the bank, see GARDEN_TREES (Wg7TZo, VDHGHQ)
   // Electricity and telephone poles that the LiDAR took for slim trees: seen as such on the panoramas and the PCRS.
@@ -286,7 +286,7 @@ const RECOGNIZED = [
   [238.8, 63.8, -1, 0, 0], [272.8, 59.2, 0, 0.35, 0.6], // not a tree but a lamp on the church bank; fir of the cemetery
   [248.6, 10.6, -1, 0, 0], // spruce below 119, 2 m off: see GARDEN_TREES
   [117.3, 181.8, -1], [117.2, 167.2, -1], [118.2, 178.2, -1], // the firewood along the farm track, taken for bushes by the survey
-  [217.4, 28.6, 0, 0.33, 0.62], [212, 29.2, -1], [225.75, 33.75, -1], [231, 41, 12, 0.76, 1.3, 7.5], [233, 47, 12, 0.72, 1.3, 7], [239, 51, 12, 0.78, 1.35, 7], // birches of the chapel bend
+  [217.4, 28.6, -1], [212, 29.2, -1], [225.75, 33.75, -1], [231, 41, 12, 0.76, 1.3, 7.5], [233, 47, 12, 0.72, 1.3, 7], [239, 51, 12, 0.78, 1.35, 7], // birches of the chapel bend
   [144.8, 171.8, -1, 0, 0], [145.8, 170.8, -1, 0, 0], [137.8, 164.2, -1, 0, 0], [137.8, 166.2, -1, 0, 0], // lawn of 135
   [143, 203.4, -1, 0, 0], [156.6, 230.6, 7, 0.42, 0.75, 9], [163.4, 231.4, 7, 0.5, 0.95, 7.5], [171.4, 222.6, 0, 0.4, 0.75, 6], [184.6, 228.6, -1, 0, 0],
   [193.4, 234.6, -1, 0, 0], [203.4, 242.6, -1, 0, 0], [200.6, 256.6, -1, 0, 0], [209.5, 251.3, -1, 0, 0], [213.4, 285.4, -1, 0, 0], [165.3, 246.8, -1, 0, 0], [157.6, 233.6, -1, 0, 0], // felled since 2024 (photographs of Christmas 2026)
@@ -340,10 +340,10 @@ const THICKETS = [[-200, 93, -183.5, 108.2]]; // thorns and old fruit trees over
 export function recognizedTree(x, z) {
   if (THICKETS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) return { type: -1 };
   const found = RECOGNIZED.find((t) => Math.hypot(t[0] - x, t[1] - z) < 1.2);
-  return found && { type: found[2], hue: found[3], bright: found[4], crown: found[5] };
+  return found && { type: found[2], hue: found[3], bright: found[4], crown: found[5], bole: found[6] };
 }
 
-// Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
+// Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing), height of the trunk without a branch.
 export const GARDEN_TREES = [
   // Old field tree on the crown of the bank above the sunk containers of Le Villard (Wg7TZo, VDHGHQ).
   [-69.6, 259.2, 6.2, 5.2, 0.5, 0.85, 11],
@@ -398,7 +398,7 @@ export const GARDEN_TREES = [
   // Thicket of young ashes below the car park, small apple tree in the garden behind it (jtmMMu, XFRXG_, PCRS).
   [10.0, 6.2, 7.2, 3.8, 0.7, 0.95, 10], [8.8, 6.7, 6.6, 3.2, 0.62, 0.9, 10], [7.1, 7.1, 7.0, 3.6, 0.74, 0.95, 10], [5.8, 7.6, 6.0, 3.0, 0.66, 0.9, 10], [4.6, 8.7, 5.0, 3.0, 0.72, 0.9, 10], [15.0, 15.6, 3.3, 2.3, 0.74, 0.95],
   [243, 95, 10, 9, 0.62, 1], [247, 107.4, 6.4, 6, 0.52, 0.85], [253.4, 108, 6.6, 5.6, 0.68, 0.85], // ashes and elder below the presbytery
-  [221.7, 26.7, 11.8, 8.4, 0.33, 0.6, 0], // second spruce above the stone wall of the crossroads (Z56dnu, LiDAR)
+  [217.5, 26.4, 16.9, 8.4, 0.33, 0.62, 0, 2.4], [222.1, 26.1, 12.6, 7.2, 0.33, 0.6, 0, 3.8], // two spruces above the stone wall of the crossroads, trunks bare over the lane (wpDFqY, Z56dnu, PCRS)
   [9.6, 140.2, 15.5, 11, 0.62, 0.8], // great ash east of the gravel lane beside 81 (qzf7yZ)
   [26.2, -20.3, 4.6, 3.6, 0.92, 0.45], [37.2, -18.4, 7.4, 4.2, 0.74, 0.6, 3], [35.6, -17, 4.2, 2.8, 0.88, 0.5], // garden above the containers (KS8TqF)
   [-137.4, 200.9, 7.4, 1.8, 0.48, 0.9, 3], [-139.4, 199.2, 6.2, 1.6, 0.6, 0.9, 3], // young ashes above the lane of 160
