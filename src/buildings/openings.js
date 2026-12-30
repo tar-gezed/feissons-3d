@@ -1,6 +1,6 @@
 // Walls with real openings: the wall is one surface cut round its doors and windows, and the reveals run back
 // into its thickness. Nothing is laid over the render, painted surrounds included.
-import { color, mix, noise } from "../core/utils.js";
+import { color } from "../core/utils.js";
 import { getBuildingContext } from "./context.js";
 import { facadePanel } from "./primitives.js";
 
@@ -34,21 +34,6 @@ export function headOf({ u0, u1, y1, arch, rise = (u1 - u0) / 2 }, grow = 0) {
   });
 }
 
-/**
- * Patch where the render has come off a wall: an opening for `pierceWall` between u0 and u1, y0 and y1, whose edge breaks where it likes, never on a straight
- * line. `lip`: thickness of the coat left round it. Its stones are laid by `bareStones` (stonework.js).
- */
-export function fallenRender(u0, u1, y0, y1, seed, reveal, lip = 0.022) {
-  const [w, h] = [u1 - u0, y1 - y0], n = Math.max(6, Math.ceil(w / 0.09)), r = (k) => noise(seed * 7.31 + k * 2.17), ends = [[u0, y0 + h * (0.35 + 0.3 * r(1))], [u1, y0 + h * (0.35 + 0.3 * r(2))]];
-  // Slow bulges and quick teeth: the coat holds on to one stone and leaves the next.
-  const edge = (side) => Array.from({ length: n - 1 }, (_, k) => {
-    const t = (k + 1 + 0.5 * (r(k * 3 + side * 40) - 0.5)) / n, swell = (1 - Math.abs(2 * t - 1) ** 5) ** 0.6, slow = 0.84 + 0.13 * Math.sin(t * 7 + seed + side * 2) * Math.sin(t * 3.1 + seed * 2);
-    const reach = Math.min(1, swell * (slow + 0.17 * (r(k * 5 + side * 90) - 0.4))), middle = mix(ends[0][1], ends[1][1], t);
-    return [u0 + w * t, side ? mix(middle, y1, reach) : mix(middle, y0, reach)];
-  });
-  return { u0, u1, y0, y1, arch: [ends[0], ...edge(1), ends[1]], base: [ends[0], ...edge(0), ends[1]], depth: lip, reveal, solid: false };
-}
-
 /** Pane of an arched opening (see `pierceWall`), in its frame at the back of the reveal. */
 export function archedPane(edge, hole, frame, pane) {
   const ring = (o) => [[o.u0, o.y0], ...headOf(o), [o.u1, o.y0]], d = -hole.depth, middle = [(hole.u0 + hole.u1) / 2, (hole.y0 + hole.y1) / 2], eye = [...middle, 1];
@@ -77,7 +62,6 @@ function tintedPanel(edge, mat, a, b, y0a, y0b, y1a, y1b, tint) {
  * when not given; `arch: "flat"` draws an arc of a circle instead of a half ellipse. `band` is the width of a painted surround, level
  * with the wall; `depth` that of the reveal; `solid` draws no sill (a door on its threshold). `arch` may be the outline of the top itself, points
  * [u, y] from left to right; `cuts`: positions where the line `high` turns; with `depth` 0 the hole has no reveal, another surface fills it level with the wall.
- * `base`: outline of the bottom, from the first point of `arch` to its last one, for a patch where the render has fallen (see `fallenRender`).
  * `tint(u, y)`: colour of the wall at each place, for an old render the weather has washed and stained; it takes the place of `shade`.
  */
 const TURNS = 0.55;
@@ -93,7 +77,7 @@ export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, open
     return (u) => { const i = Math.max(1, turns.findIndex((v) => v >= u - 1e-6)), t = Math.max(0, Math.min(1, (u - turns[i - 1]) / (turns[i] - turns[i - 1]))); return levels[i - 1] + (levels[i] - levels[i - 1]) * t; };
   };
   const cuts = [from, to, ...corners], bottom = broken(low), top = broken(high);
-  for (const { head, base } of holes) cuts.push(...head.map(([u]) => u), ...(base ?? []).map(([u]) => u));
+  for (const { head } of holes) cuts.push(...head.map(([u]) => u));
   const sorted = [...new Set(cuts.map((u) => Math.round(u * 1e4) / 1e4))].filter((u) => u >= from - 1e-4 && u <= to + 1e-4).sort((a, b) => a - b);
   const lines = [sorted[0]];
   for (const u of sorted.slice(1)) {
@@ -110,8 +94,7 @@ export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, open
     let foot = [bottom(a), bottom(b)];
     const inside = holes.filter(({ head }) => head[0][0] < m && head[head.length - 1][0] > m).sort((p, q) => p.y0 - q.y0);
     for (const hole of inside) {
-      const sill = hole.base ? [along(hole.base, a), along(hole.base, b)] : [hole.y0, hole.y0];
-      if (Math.max(...sill) > Math.max(...foot) + 0.02) sheet(a, b, ...foot, ...sill);
+      if (hole.y0 > Math.max(...foot) + 0.02) sheet(a, b, ...foot, hole.y0, hole.y0);
       foot = [along(hole.head, a), along(hole.head, b)];
     }
     sheet(a, b, ...foot, top(a), top(b));
@@ -126,7 +109,7 @@ export function pierceWall(edge, mat, { from = 0, to = edge.len, low, high, open
       for (let i = 1; i < inner.length; i++) wallQuad(edge, "plaster", [inner[i - 1], inner[i], o.head[i], o.head[i - 1]].map((p) => [...p, 0]), [middle, y0, 1], bandShade);
     }
     if (depth === 0) continue;
-    const ring = o.base ? [...inner, ...o.base.slice(1, -1).reverse()] : [[u0, y0], ...inner, [u1, y0]], wood = reveal != null && isWood(color(reveal));
+    const ring = [[u0, y0], ...inner, [u1, y0]], wood = reveal != null && isWood(color(reveal));
     if (arch && !Array.isArray(arch)) ring.splice(1, 1, [u0, spring]);
     for (let i = 1; i < ring.length + (o.solid ? 0 : 1); i++) {
       const p = ring[i - 1], q = ring[i % ring.length];

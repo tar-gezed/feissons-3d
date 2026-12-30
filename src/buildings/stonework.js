@@ -571,20 +571,21 @@ function worn(ring, random) {
   });
 }
 
-const LIMESTONE = [0xe6e0d2, 0xd9d2c2, 0xece6da, 0xcbc4b5, 0xe0d8c6];
-
 /**
- * Retaining wall of rubble in wide joints of lime along `line` ([x, z, top], its face on the right hand of the way), the stones turning round its angles. Its crest is
+ * Retaining wall of rubble in lime along `line` ([x, z, top], its face on the right hand of the way): `material` and `shade` of its stones. Its crest is
  * bedded in the same lime, uneven by `worn` metres; the earth behind is brought up to it by `wallBanks` (world/wallBanks.js).
  */
-export function limeWall(line, { seed = 1, thick = 0.36, tones = LIMESTONE, mortar = 0xcfc8b8, size = [0.36, 0.25], worn: loss = 0.012 } = {}) {
+export function limeWall(line, { seed = 1, thick = 0.36, material = "stone", shade = 0xe0d8c6, mortar = 0xcfc8b8, worn: loss = 0.012 } = {}) {
   const { batches } = getBuildingContext(), legs = line.slice(1).map((b, i) => ({ a: line[i], b, len: Math.hypot(b[0] - line[i][0], b[1] - line[i][1]) }));
   let from = 0;
   for (const leg of legs) { leg.from = from; from += leg.len; leg.d = [(leg.b[0] - leg.a[0]) / leg.len, (leg.b[1] - leg.a[1]) / leg.len]; }
   const legAt = (s) => legs.find((leg) => s <= leg.from + leg.len + 1e-6) ?? legs.at(-1);
   const point = (s, out) => { const g = legAt(s), t = s - g.from; return [g.a[0] + g.d[0] * t - g.d[1] * out, g.a[1] + g.d[1] * t + g.d[0] * out]; };
   const top = (s) => { const g = legAt(s); return mix(g.a[2], g.b[2], (s - g.from) / g.len) + loss * (Math.sin(s * 3.1 + seed) + 0.6 * Math.sin(s * 7.3 + 2 * seed)); };
-  mortaredRubble({ length: from, low: (s) => ground(...point(s, 0.25)) - 0.12, high: top, place: (s, y, out) => { const [x, z] = point(s, out); return [x, y, z]; }, tones, mortar, corners: legs.slice(1).map((g) => g.from), size, joint: 0.042, proud: 0.03, seed });
+  for (const leg of legs) {
+    const face = segment(leg.a, leg.b, -1), n = Math.max(1, Math.ceil(leg.len / 0.6)), foot = (u) => ground(...point(leg.from + u, 0.25)) - 0.12, edge = (u) => top(leg.from + Math.min(u, leg.len - 1e-3));
+    for (let k = 0; k < n; k++) { const [u, v] = [(leg.len * k) / n, (leg.len * (k + 1)) / n]; facadePanel(face, material, u, v, foot(u), foot(v), edge(u), edge(v), color(shade)); }
+  }
   for (let s = 0; s < from - 0.02; s += 0.3) {
     const q = Math.min(from, s + 0.3), corners = [[s, 0.012], [q, 0.012], [q, -thick], [s, -thick]].map(([t, out]) => { const [x, z] = point(t, out); return [x, top(t) + (out < 0 ? 0.015 : 0), z]; });
     const tone = color(mortar).multiplyScalar(0.84 + 0.1 * noise(s * 3.3)), uv = [[s, 0], [q, 0], [q, thick], [s, thick]];
@@ -595,13 +596,6 @@ export function limeWall(line, { seed = 1, thick = 0.36, tones = LIMESTONE, mort
     const p = point(s, 0), low = ground(...p) - 0.3;
     facadePanel(segment(p, point(s, -thick), side), "aged", 0, thick, low, low, top(s), top(s), color(mortar));
   }
-}
-
-/** Rubble behind a hole of `fallenRender` in the edge `e`: its stones pass under the coat all round, their faces a little behind it. */
-export function bareStones(e, hole, { tones, mortar, size = [0.26, 0.15], seed = 1 }) {
-  const along = (line, s) => { const u = hole.u0 + s, i = Math.max(1, line.findIndex(([v]) => v >= u - 1e-6)), [a, b] = [line[i - 1], line[i]]; return mix(a[1], b[1], Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0] || 1)))); };
-  const flip = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0 ? -1 : 1, length = hole.u1 - hole.u0, at = (s) => (flip > 0 ? s : length - s);
-  mortaredRubble({ length, low: (s) => along(hole.base, at(s)) - 0.05, high: (s) => along(hole.arch, at(s)) + 0.05, place: (s, y, out) => e.at(hole.u0 + at(s), y, out - hole.depth - 0.012), tones, mortar, size, joint: 0.03, proud: 0.011, seed });
 }
 
 /**

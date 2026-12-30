@@ -97,7 +97,7 @@ function fountain() {
 /** Garden west of the shed, held by its old wall of rubble and lime under a wire fence; pickets on the other side. */
 function fences() {
   const { batches } = getBuildingContext(), held = (x, z) => wallTop(FOUNTAIN_WALL, x, z);
-  limeWall(FOUNTAIN_WALL, { seed: 98, thick: 0.34, size: [0.27, 0.16], worn: 0.022, tones: [0xd8cfbd, 0xc4bba8, 0xe2dac9, 0xb3a996, 0xcfc3ab], mortar: 0xd3cab8 });
+  limeWall(FOUNTAIN_WALL, { seed: 98, thick: 0.34, worn: 0.022, material: "limed", shade: 0xe2dac9, mortar: 0xd3cab8 });
   // One wire fence all along the wall, on thin posts gone to rust.
   const line = FOUNTAIN_WALL.slice(1).map(([x, z]) => [x, z - 0.2]), rust = 0x6b4c3c, wire = 0x7a7f79, posts = [];
   for (let k = 1; k < line.length; k++) {
