@@ -67,10 +67,10 @@ function rows() {
 /** Tall grass left by the mower between the asphalt and the bank: it hides the foot of the sheds from the car park. */
 function verge() {
   const edge = [[-104.5, -102.7], [-100.8, -103.2], [-96, -104.2], [-93, -104.7], [-88, -105.3], [-84, -105.9], [-80, -106.1]].map(([x, z]) => [x, z - 0.42]);
-  dryGrass(getBuildingContext().batches.timber, 5200, (random) => {
+  dryGrass(getBuildingContext().batches.standingGrass, 5200, (random) => {
     const t = random() * (edge.length - 1), k = Math.floor(t), [a, b] = [edge[k], edge[k + 1]], x = mix(a[0], b[0], t - k), z = mix(a[1], b[1], t - k) + 1.05 * random();
     return [x, ground(x, z) - 0.02, z];
-  }, 1761, 0.3, [0xb9cc62, 0xd2dd7c, 0xa8bd55, 0xdcc98c]);
+  }, 1761, 0.3, [0x879546, 0x9aa259, 0x7a8a3c, 0xa19365]);
 }
 
 export function addParkingSheds() {

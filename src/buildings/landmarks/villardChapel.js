@@ -222,7 +222,7 @@ function laneWall() {
 function weeds() {
   const { batches } = getBuildingContext(), green = [0x5f7a34, 0x6f8a3c, 0x4e6a2e, 0x93994a];
   for (const [u, v, r, count, seed, tall] of [[-1.7, -1.72, 0.3, 160, 91, 0.3], [-0.6, -1.8, 0.5, 120, 92, 0.18], [0.5, -1.7, 0.22, 220, 93, 0.46], [6.05, -0.95, 0.35, 90, 94, 0.2]]) {
-    dryGrass(batches.paint, count, (random) => { const p = u + (random() - 0.5) * 2 * r, q = v + (random() - 0.5) * 0.36, [x, z] = villardChapelAt(p, q); return [x, ground(x, z), z]; }, seed, tall, green);
+    dryGrass(batches.standingGrass, count, (random) => { const p = u + (random() - 0.5) * 2 * r, q = v + (random() - 0.5) * 0.36, [x, z] = villardChapelAt(p, q); return [x, ground(x, z), z]; }, seed, tall, green);
   }
 }
 

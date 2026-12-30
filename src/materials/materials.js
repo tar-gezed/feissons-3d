@@ -1172,6 +1172,12 @@ sSlope=(hLeaf.gb-.5)*1.7;`,
     ),
     // Rough enough for the sheet roofs seen against the sun: smoother, they turn white.
     paint: solid(0xffffff, 0.86),
+    // Dry grass and leaves standing on the banks (buildings/dryGrass.js): single faces lit like the sward they grow from, whichever
+    // way they turn; the flat ones that faced away from the sun stood out as black spikes.
+    standingGrass: physical(
+      { color: 0xffffff, roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide },
+      { key: "standing grass", normalMaps: "normal=normalize(normal*.45+(viewMatrix*vec4(0.,1.,0.,0.)).xyz);" }
+    ),
     paintThin: physical({ color: 0xffffff, roughness: 0.68, metalness: 0, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }),
     iron: solid(0xffffff, 0.53, 0.68),
     chrome: solid(0xffffff, 0.34, 0.63),

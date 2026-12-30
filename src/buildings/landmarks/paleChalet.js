@@ -174,7 +174,7 @@ function stones() {
   }
   // Heads of the rock in place, near the houses.
   for (const [x, z, high, wide, turn] of [[-88.1, -67.5, 0.62, 0.26, 0.5], [-87.75, -67.8, 0.75, 0.24, 0.42], [-87.4, -67.75, 0.66, 0.28, 0.55], [-87.0, -68.1, 0.72, 0.26, 0.45], [-86.6, -68.4, 0.56, 0.3, 0.35], [-87.3, -68.5, 0.6, 0.26, 0.5]]) boulder(x, ground(x, z) + high * 0.12, z, wide, high, 0.5, turn, 0xb3aea2);
-  const weeds = (count, seed, tall, tones, wanted) => dryGrass(batches.paint, count, (r) => { const t = r(), s = r() * 1.25 - 0.1, [x, z] = place(t, s); return wanted(t, s, x, z, r()) ? [x, ground(x, z), z] : null; }, seed, tall, tones);
+  const weeds = (count, seed, tall, tones, wanted) => dryGrass(batches.standingGrass, count, (r) => { const t = r(), s = r() * 1.25 - 0.1, [x, z] = place(t, s); return wanted(t, s, x, z, r()) ? [x, ground(x, z), z] : null; }, seed, tall, tones);
   weeds(9000, 1201, 0.34, undefined, (t, s, x, z, r) => r < (s > 0.86 ? 0.75 : 0.6 * (1 - heap(x, z))) * (t > 0.75 ? 0.5 : 1));
   weeds(9000, 1202, 0.26, [0x7a4a3c, 0x8a5844, 0x6d4438, 0x94684e, 0x8a7a4e], (t, _s, _x, _z, r) => t > 0.66 && r < (t - 0.6) * 2.4);
   rubbleWall(GARDEN_WALL, { height: 1, width: 0.45, material: "masonry", shade: 0x9b998f, cap: 0x9a988c, seed: 5, topAt: (x) => 74.67 + 0.03 * Math.sin(x * 1.7) });

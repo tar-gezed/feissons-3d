@@ -103,7 +103,7 @@ function surroundings() {
   [[starts, b, ...rest], short].forEach((line, k) => limeWall(line, { seed: 85 + 2 * k, thick: 0.38, shade: 0xdcd3c2, mortar: 0xb9b0a0, worn: 0.018 }));
   // Two logs hold the earth of the irises.
   for (const [a, b, d, y, r] of [[-1.72, -0.12, 0.5, 55.28, 0.075], [-1.5, -0.2, 0.62, 55.42, 0.07]]) beam("timber", at(a, d, y), at(b, d, y + 0.02), r, 0xb3a184, true);
-  irisLeaves(getBuildingContext().batches.paint, Array.from({ length: 11 }, (_, k) => { const [x, z] = plan(-1.72 + 0.155 * k + 0.08 * Math.sin(k * 5.1), 0.86 + 0.32 * Math.abs(Math.sin(k * 3.7))); return [x, ground(x, z), z]; }), 850);
+  irisLeaves(getBuildingContext().batches.standingGrass, Array.from({ length: 11 }, (_, k) => { const [x, z] = plan(-1.72 + 0.155 * k + 0.08 * Math.sin(k * 5.1), 0.86 + 0.32 * Math.abs(Math.sin(k * 3.7))); return [x, ground(x, z), z]; }), 850);
   const rails = [[-66.75, 17.95], [-69.6, 16.25], [-71.9, 18.2], [-74.1, 20.4], [-73.45, 23.3]], tops = rails.map(([x, z]) => ground(x, z) + 1.08), joint = (k, drop, past) => {
     const [x, z] = rails[k], next = rails[past], d = Math.hypot(next[0] - x, next[1] - z);
     return [x - ((next[0] - x) / d) * 0.28, tops[k] - drop, z - ((next[1] - z) / d) * 0.28];

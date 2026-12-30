@@ -15,7 +15,7 @@ const HIDDEN = 0.01; // less sky than this: the point is inside another piece, b
 const SMALLEST = 0.16; // thinner pieces cast no shade worth a ray
 const ROUND = [0.05, 0.1, 0.2, 0.4]; // metres: circles of eight places on which a hidden one looks for light
 const FINEST = { error: 0.022, cell: 0.3, depth: 7, relative: true };
-const CLEAR = new Set(["leafCards", "hedge", "glass", "homeGlass", "iron", "paintThin", "balustradeGlass"]);
+const CLEAR = new Set(["leafCards", "standingGrass", "hedge", "glass", "homeGlass", "iron", "paintThin", "balustradeGlass"]);
 
 function occluders(entries) {
   const corners = [];

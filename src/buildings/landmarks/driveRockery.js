@@ -28,15 +28,15 @@ export function addDriveRockery() {
   const garden = blocks(GARDEN_BLOCKS, { seed: 7300, largest: 0.4, batter: 0.16, rows: 3 }), road = blocks(ROAD_BLOCKS, { seed: 7310, largest: 0.42, batter: 0.24, rows: 2 });
   // Shelf between the road and the drive: rank grass, bleached by the autumn.
   for (let k = 0; k < 90; k++) tussock(road, (road.len - 0.7) * noise(k * 1.37 + 3), -0.32 - 0.55 * noise(k * 2.7), k, 0.35 + 0.3 * noise(k * 0.7), 0.75);
-  dryGrass(batches.paint, 1500, (random) => { const [x, , z] = road.at((road.len - 0.7) * random(), 0, -0.25 - 0.8 * random()); return [x, ground(x, z), z]; }, 7311, 0.4);
+  dryGrass(batches.standingGrass, 1500, (random) => { const [x, , z] = road.at((road.len - 0.7) * random(), 0, -0.25 - 0.8 * random()); return [x, ground(x, z), z]; }, 7311, 0.4);
   // Some of it between the drive and the foot of the upper blocks, none on the asphalt.
   for (let k = 0; k < 16; k++) tussock(garden, 0.4 + (garden.len - 1) * noise(k * 1.9 + 7), 0.2 + 0.1 * noise(k * 3.3), k + 100, 0.2 + 0.15 * noise(k * 0.9), 0.4);
   for (let k = 0; k < 40; k++) tussock(garden, 0.2 + (garden.len - 0.6) * noise(k * 1.6 + 5), -0.4 - 0.4 * noise(k * 2.2), k + 200, 0.25 + 0.2 * noise(k * 1.1), 0.5);
   // Bank of the bare tree, between the mown verge and the marker.
   const bank = (a, b) => { const x = 43.6 + 4.6 * a; return [x, -52.2 - (2.9 - 0.35 * (x - 43.6)) * b]; };
-  dryGrass(batches.paint, 3200, (random) => { const [x, z] = bank(random(), random()); return [x, ground(x, z), z]; }, 7312, 0.5);
+  dryGrass(batches.standingGrass, 3200, (random) => { const [x, z] = bank(random(), random()); return [x, ground(x, z), z]; }, 7312, 0.5);
   // Rank strip behind the crest of the garden and at the head of the wall.
-  dryGrass(batches.paint, 3000, (random) => {
+  dryGrass(batches.standingGrass, 3000, (random) => {
     if (random() < 0.45) { const [x, , z] = garden.at(garden.len * random(), 0, -0.35 - 0.45 * random()); return [x, ground(x, z), z]; }
     const t = random(), x = 48.8 + 4.6 * t, z = -57 + 2.5 * t - 1.6 * random(); return [x, ground(x, z), z];
   }, 7313, 0.45);

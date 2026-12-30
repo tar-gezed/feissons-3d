@@ -266,7 +266,7 @@ function verge() {
     const z = mix(-57.2, -65.6, (k + 0.6 * noise(k * 3.9)) / 26), x = W - 0.18 - 0.75 * noise(k * 7.3) ** 1.5, s = 0.1 + 0.24 * noise(k * 5.7) ** 2;
     boulder(x, ground(x, z) + s * 0.12, z, s * 1.3, s * 0.6, s, k * 1.9, color(0xbab3a3).multiplyScalar(0.85 + 0.3 * noise(k * 2.1)));
   }
-  dryGrass(getBuildingContext().batches.paint, 420, (random) => { const z = mix(-57, -66, random()), x = W - 0.05 - 0.9 * random() ** 1.6; return [x, ground(x, z), z]; }, 9621, 0.24, [0x8f7a4c, 0xa08a5a, 0x77693f]);
+  dryGrass(getBuildingContext().batches.standingGrass, 420, (random) => { const z = mix(-57, -66, random()), x = W - 0.05 - 0.9 * random() ** 1.6; return [x, ground(x, z), z]; }, 9621, 0.24, [0x8f7a4c, 0xa08a5a, 0x77693f]);
 }
 
 export function addTrunkFountainHouse() {

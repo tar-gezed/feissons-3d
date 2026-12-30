@@ -71,7 +71,7 @@ function boulders() {
   const wall = curvedEdge(BLOCK_WALL, -1), column = (k) => BLOCK_WALL.map((p) => p[k]), [tops, feet] = [column(2), column(3)];
   ripRap(wall, (u) => wall.value(feet, u) - 0.22, (u) => wall.value(tops, u), { shade: 0xd8cdb8, seed: 1590, largest: 0.43, batter: 0.2, rows: 2 });
   // Grass of the shelf hangs over the crest, more of it grows on the verge at the foot.
-  dryGrass(getBuildingContext().batches.paint, 1500, (random) => {
+  dryGrass(getBuildingContext().batches.standingGrass, 1500, (random) => {
     const u = wall.len * random(), crest = random() < 0.6, [x, , z] = wall.at(u, 0, crest ? -0.32 - 0.3 * random() : 0.2 + 0.25 * random());
     return noise(Math.floor(u * 1.7) * 7.1 + (crest ? 0 : 5)) < 0.3 ? null : [x, ground(x, z), z];
   }, 1592, 0.34, [0x8a9440, 0xb0a662, 0x77863a, 0xa89a62]);
@@ -84,15 +84,15 @@ function boulders() {
     if (w < 0 && (z < 257.2 || noise(k * 6.1) < -w / 2.6)) continue; // thinner towards the mown corner, none on the lane
     plantFlower("blades", x, ground(x, z) - 0.05, z, { size: foot ? 0.3 + 0.25 * noise(k * 0.7) : 0.55 + 0.4 * noise(k * 0.7), yaw: k * 2.4, seed: k + 1590, up: foot ? null : [0.1 * (noise(k * 3.1) - 0.5), 1, 0.75], tints: [foot || noise(k * 5.3) < 0.24 ? 0x7d8a45 : noise(k * 4.1) < 0.5 ? 0xd8bd8c : 0xb9a468] });
   }
-  dryGrass(getBuildingContext().batches.paint, 3600, (random) => { const [x, , z] = cut.at(cut.len * random(), 0, -0.4 - 3 * random()); return [x, ground(x, z), z]; }, 1590, 0.4);
+  dryGrass(getBuildingContext().batches.standingGrass, 3600, (random) => { const [x, , z] = cut.at(cut.len * random(), 0, -0.4 - 3 * random()); return [x, ground(x, z), z]; }, 1590, 0.4);
   for (const [x, z, s] of [[-103.2, 261.0, 0.6]])
     rock(x, ground(x, z) - s * 0.1, z, s * 0.8, s * 0.5, s * 0.6, x * 2.7, 0xaaa393);
   // Kerb of old concrete, weeds in front of it, white lines of the car park (PCRS).
   const road = FOUNTAIN_KERB.map(([x, z], i) => [x, z, Math.max(...[[0, 0.45], [i > 5 && i < 10 ? 0.45 : 0, 0.3], [0, 0]].map(([a, b]) => ground(x + a, z + b))) + 0.1]);
   const level = (x, z) => road.reduce((best, p) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? p : best))[2];
   renderedWall(FOUNTAIN_KERB, { width: 0.15, topAt: level, shade: 0xc9c1ae, foot: 0.3 });
-  const { paint, paintThin } = getBuildingContext().batches;
-  dryGrass(paint, 420, (random) => { const k = Math.floor(random() * 5), t = random(), [a, b] = [FOUNTAIN_KERB[k], FOUNTAIN_KERB[k + 1]], x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) + 0.1 + 0.2 * random() ** 2; return [x, ground(x, z), z]; }, 1591, 0.1, [0x6f7a34, 0x8a8440, 0x5d6a2e]);
+  const { paintThin, standingGrass } = getBuildingContext().batches;
+  dryGrass(standingGrass, 420, (random) => { const k = Math.floor(random() * 5), t = random(), [a, b] = [FOUNTAIN_KERB[k], FOUNTAIN_KERB[k + 1]], x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) + 0.1 + 0.2 * random() ** 2; return [x, ground(x, z), z]; }, 1591, 0.1, [0x6f7a34, 0x8a8440, 0x5d6a2e]);
   for (const x of [-90.6, -88.15, -85.7, -83.25, -80.8, -78.35]) groundPolygon([[x - 0.045, 260.35], [x + 0.045, 260.35], [x + 0.045, 264.85], [x - 0.045, 264.85]], paintThin, color(0xd9d6cb), 0.014, 0.5);
 }
 

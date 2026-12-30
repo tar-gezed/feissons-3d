@@ -107,9 +107,9 @@ function fences() {
   for (const [k, [x, z]] of posts.entries()) beam("paint", [x, held(x, z) - 0.3, z], [x + 0.05 * (noise(k * 5.1) - 0.5), held(x, z) + 1.08, z], 0.028, rust);
   wireMesh(posts.map(([x, z]) => [x, held(x, z) + 0.05, held(x, z) + 1.0, z]), wire);
   // Tall weeds gone to straw on the bank between the pickets and the lane of 97 (oIJib9).
-  dryGrass(batches.timber, 2600, (random) => { const x = -40.2 + 5.4 * random(), z = -62.5 + 8 * random(); return Math.hypot(x + 35.2, z + 60.8) < 0.9 || noise(Math.floor(x * 1.7) + 31 * Math.floor(z * 1.7)) > 0.62 || x > -35.1 - 0.05 * (z + 54) ? null : [x, ground(x, z) - 0.02, z]; }, 982, 0.55);
+  dryGrass(batches.standingGrass, 2600, (random) => { const x = -40.2 + 5.4 * random(), z = -62.5 + 8 * random(); return Math.hypot(x + 35.2, z + 60.8) < 0.9 || noise(Math.floor(x * 1.7) + 31 * Math.floor(z * 1.7)) > 0.62 || x > -35.1 - 0.05 * (z + 54) ? null : [x, ground(x, z) - 0.02, z]; }, 982, 0.55);
   // Grass and weeds of the garden that lean over the wall, half of them gone to straw.
-  dryGrass(batches.timber, 2600, (random) => { const k = 1 + Math.floor(random() * (FOUNTAIN_WALL.length - 1)), t = random(), [a, b] = [FOUNTAIN_WALL[k - 1], FOUNTAIN_WALL[k]], x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) - 0.32 - 0.5 * random() ** 1.5; return noise(Math.floor(x * 1.3) + 17 * k) > 0.8 ? null : [x, ground(x, z) - 0.02, z]; }, 981, 0.42, [0xf4dcae, 0xb9c46a, 0xd8bd8c, 0x9aa858, 0xc9b47c]);
+  dryGrass(batches.standingGrass, 2600, (random) => { const k = 1 + Math.floor(random() * (FOUNTAIN_WALL.length - 1)), t = random(), [a, b] = [FOUNTAIN_WALL[k - 1], FOUNTAIN_WALL[k]], x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) - 0.32 - 0.5 * random() ** 1.5; return noise(Math.floor(x * 1.3) + 17 * k) > 0.8 ? null : [x, ground(x, z) - 0.02, z]; }, 981, 0.42, [0xf4dcae, 0xb9c46a, 0xd8bd8c, 0x9aa858, 0xc9b47c]);
   // Old pickets, grey and uneven, from the block wall eastwards.
   const pale = segment([-40.33, -54.95], [-35.9, -54.9], -1), n = 23, grey = [0xb0a48c, 0x9c917c, 0xbdb097, 0xa79a80];
   const foot = (u) => { const [x, , z] = pale.at(u, 0, 0); return ground(x, z); };

@@ -307,8 +307,8 @@ export function addYellowHouse() {
   garage();
   roofs();
   // Mound of earth before the workshop, under dead grass and weeds gone to seed (fjIb4oYf).
-  dryGrass(getBuildingContext().batches.timber, 3200, (random) => {
+  dryGrass(getBuildingContext().batches.standingGrass, 3200, (random) => {
     const [a, r] = [2 * Math.PI * random(), Math.sqrt(random())], x = -101.8 + 3 * r * Math.cos(a), z = -136.6 + 4.4 * r * Math.sin(a);
     return [x, ground(x, z), z];
-  }, 51, 1.05, [0xd8bd8c, 0xa9a262, 0x7f8c44, 0x8f9a50, 0xc9ad78, 0x6f7d3a]);
+  }, 51, 1.05, [0xac966e, 0x86804d, 0x646e34, 0x717a3e, 0xa0895e, 0x57622c]);
 }

@@ -274,7 +274,7 @@ function garden() {
   }
   { const p = [[u0 - 0.16, v0 - 0.12], [u1 + 0.18, v0 - 0.1], [u1 + 0.18, v1 + 0.14], [u0 - 0.16, v1 + 0.12]]; castSlab(at, p, (u) => top + 0.09 - 0.05 * (u - u0), top - 0.004, 0x5c554c); }
   s.put("paint", 8.86, 73.36, 0.012, 0.32, 0.36, 0.06, 0x7a9450); s.put("paint", 8.86, 73.47, 0.046, 0.24, 0.035, 0.008, 0x35502a);
-  dryGrass(getBuildingContext().batches.paint, 420, (random) => { const [x, z] = heartHouseAt(10.4 + 1.5 * (random() - 0.5), 4.7 + 1.3 * (random() - 0.5)); return [x, ground(x, z), z]; }, 147, 1.0);
+  dryGrass(getBuildingContext().batches.standingGrass, 420, (random) => { const [x, z] = heartHouseAt(10.4 + 1.5 * (random() - 0.5), 4.7 + 1.3 * (random() - 0.5)); return [x, ground(x, z), z]; }, 147, 1.0);
 }
 
 export function addHeartBalconyHouse() {

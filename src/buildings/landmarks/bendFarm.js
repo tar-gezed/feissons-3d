@@ -106,7 +106,7 @@ function mossMat(n, { from, out, edge, level }) {
     const [a, b, c] = corners.map((k) => k.p), up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0, turned = up ? corners : [...corners].reverse();
     batches.hedge.blend(turned.map((k) => k.p), turned.map((k) => patch.clone().multiplyScalar(k.tone)), turned.map((k) => k.uv));
   }
-  dryGrass(batches.hedge, 420, (random) => { const d = mix(0.05, out - 0.03, random()), v = mix(from + 0.1, edge(d), random()); return n.at(v, level(v, d) + 0.05, d); }, 126, 0.15, [0x9fae3c, 0x7f9436, 0xb0b24c, 0xb09a58]);
+  dryGrass(batches.standingGrass, 420, (random) => { const d = mix(0.05, out - 0.03, random()), v = mix(from + 0.1, edge(d), random()); return n.at(v, level(v, d) + 0.05, d); }, 126, 0.15, [0x9fae3c, 0x7f9436, 0xb0b24c, 0xb09a58]);
 }
 
 /** Canopy of the barn door: sheets under a thick moss, cut on the bias to the west; two posts on the wall with their braces. */

@@ -1,6 +1,5 @@
-// Dry grass and dead weeds left standing on banks and old walls: two crossed faces per blade, one draw call with the other painted pieces.
+// Dry grass and dead weeds left standing on banks and old walls: one face per blade, all in the batch "standingGrass".
 import { color, mix, seedRandom } from "../core/utils.js";
-import { bottomTri, topTri } from "./primitives.js";
 
 const STRAW = [0xa8956a, 0x9a8557, 0x877a4c, 0xb8a87f, 0x7c7b45];
 
@@ -12,9 +11,9 @@ export function dryGrass(batch, count, spot, seed, tall = 0.42, tones = STRAW) {
     const w = 0.006 + 0.008 * random(), c = Math.cos(turn) * w, s = Math.sin(turn) * w, tone = random();
     if (!place) continue;
     const [x, y, z] = place, tip = [x + lean * Math.sin(turn * 2), y + high, z + lean * Math.cos(turn * 2)], shade = color(tones[i % tones.length]).multiplyScalar(mix(0.7, 1.1, tone));
-    const a = [x - c, y - 0.03, z - s], b = [x + c, y - 0.03, z + s], uv = [[0, 0], [1, 0], [0.5, 1]];
-    topTri(batch, a, b, tip, shade, uv);
-    bottomTri(batch, a, b, tip, shade, uv);
+    // In the shade of its neighbours at the foot.
+    const foot = shade.clone().multiplyScalar(0.42);
+    batch.blend([[x - c, y - 0.03, z - s], [x + c, y - 0.03, z + s], tip], [foot, foot, shade], [[0, 0], [1, 0], [0.5, 1]]);
   }
 }
 

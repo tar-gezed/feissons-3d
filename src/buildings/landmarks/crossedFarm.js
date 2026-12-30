@@ -354,7 +354,7 @@ function northWest() {
   const step = lowAt(2.28), head = Math.max(68.43, step + 1.55);
   fixtureBox(back, "aged", 2.28, (step - 0.2 + head) / 2, 0.02, 1.01, head - step + 0.2, 0.06, 0xb9b4a8);
   fixtureBox(back, "timber", 2.31, (step + head - 0.3) / 2, 0.055, 0.7, head - 0.3 - step, 0.03, 0x84705c);
-  dryGrass(getBuildingContext().batches.timber, 900, (random) => { const u = 0.4 + 6.7 * random(), [x, , z] = back.at(u, 0, 0.15 + 1.1 * random()); return Math.abs(u - 2.31) < 0.55 ? null : [x, ground(x, z), z]; }, 1175, 0.95, [0xf4dcae, 0xd8bd8c, 0xa9a262, 0xc9b47c, 0xe6c896]);
+  dryGrass(getBuildingContext().batches.standingGrass, 900, (random) => { const u = 0.4 + 6.7 * random(), [x, , z] = back.at(u, 0, 0.15 + 1.1 * random()); return Math.abs(u - 2.31) < 0.55 ? null : [x, ground(x, z), z]; }, 1175, 0.95, [0xb3a17f, 0x9e8a65, 0x7b7646, 0x938359, 0xa9926d]);
 }
 
 /** Boarded annexe at the west corner, a door on each balcony, under its rusty sheets. */

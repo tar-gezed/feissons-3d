@@ -40,8 +40,8 @@ export function addJosephGarden() {
   };
   const at = (u, v) => { const [x, , z] = spot(u, v); return [x, z]; };
   // Moss on the crown, long straw behind it.
-  dryGrass(batches.paint, 2600, (random) => { const [x, , z] = spot(random() * 14.4, 0.02 + 0.22 * random()); return [x, crown(x, z), z]; }, 571, 0.07, MOSS);
-  dryGrass(batches.paint, 900, (random) => spot(random() * 14.2, 0.3 + 0.35 * random()), 572, 0.62, STRAW);
+  dryGrass(batches.standingGrass, 2600, (random) => { const [x, , z] = spot(random() * 14.4, 0.02 + 0.22 * random()); return [x, crown(x, z), z]; }, 571, 0.07, MOSS);
+  dryGrass(batches.standingGrass, 900, (random) => spot(random() * 14.2, 0.3 + 0.35 * random()), 572, 0.62, STRAW);
   netting(line.map(([x, z]) => [x + inward[0] * 0.26, z + inward[1] * 0.26]), crown, 0.95, 0x5e4436, 0x7a6256);
   for (let row = 0; row < 4; row++) vegetableRow("leek", at(1.3, 1.05 + row * 0.42), at(5.3, 1.05 + row * 0.42), 60 + row, 0);
   for (let row = 0; row < 8; row++) vegetableRow(["beet", "cabbage", "cabbage", "tuft"][row % 4], at(5.9, 0.95 + row * 0.58), at(10.4, 0.95 + row * 0.58), 70 + row, 0.14);
@@ -62,5 +62,5 @@ function addLowerGarden() {
   netting(kerb.map(([x, z]) => [x - 0.14, z + 0.16]), (x, z) => crown(x, z) - 0.1, 1.05, 0x2f6b4c, 0x5f8a70);
   const at = (u, v) => [-116.3 + 0.76 * u - 0.65 * v, 225.05 + 0.65 * u + 0.76 * v];
   ["tuft", "leek", "cabbage", "tuft", "beet", "cabbage", "leek", "tuft"].forEach((crop, k) => vegetableRow(crop, at(1.6, 1.3 + k * 0.62), at(8.6, 1.3 + k * 0.62), 90 + k, 0.18));
-  dryGrass(batches.paint, 700, (random) => { const [x, z] = at(random() * 10.2, 0.25 + 0.5 * random()); return [x, ground(x, z), z]; }, 573, 0.4, STRAW);
+  dryGrass(batches.standingGrass, 700, (random) => { const [x, z] = at(random() * 10.2, 0.25 + 0.5 * random()); return [x, ground(x, z), z]; }, 573, 0.4, STRAW);
 }

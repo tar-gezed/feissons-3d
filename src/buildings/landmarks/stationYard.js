@@ -22,9 +22,9 @@ export function addStationYard() {
 function garden() {
   for (const [i, [crop, x0, z0, x1, z1]] of [["leek", 47, -19.6, 46.6, -17.2], ["cabbage", 47.7, -19.5, 47.3, -17.1], ["leek", 48.4, -19.4, 48, -17], ["beet", 48.8, -17.9, 53.2, -15.4], ["cabbage", 49.1, -18.4, 53.5, -15.9], ["tuft", 50.6, -18.2, 53.9, -16.4], ["cabbage", 49.6, -22.7, 53.2, -20.9]].entries())
     vegetableRow(crop, [x0, z0], [x1, z1], 610 + i, 0.25);
-  const weeds = [0xc4b98a, 0xa3a868, 0xdcc894, 0x93a058, 0xb3946e];
+  const weeds = [0x9c936d, 0x818551, 0xaf9f75, 0x747f44, 0x8e7556];
   for (const [i, [a, b, count, tall]] of [[[46.4, -6.5], [48.4, -6.2], 360, 0.95], [[42.4, -17.9], [49.6, -14.4], 700, 0.5], [[43.4, -22.6], [54.6, -16.2], 900, 0.5]].entries())
-    dryGrass(getBuildingContext().batches.timber, count, (random) => { const t = random(), x = mix(a[0], b[0], t) + 0.5 * (random() - 0.5), z = mix(a[1], b[1], t) + 0.5 * (random() - 0.5); return Math.hypot(x - 50, z + 12.5) < 1.1 ? null : [x, ground(x, z), z]; }, 620 + i, tall, weeds);
+    dryGrass(getBuildingContext().batches.standingGrass, count, (random) => { const t = random(), x = mix(a[0], b[0], t) + 0.5 * (random() - 0.5), z = mix(a[1], b[1], t) + 0.5 * (random() - 0.5); return Math.hypot(x - 50, z + 12.5) < 1.1 ? null : [x, ground(x, z), z]; }, 620 + i, tall, weeds);
   for (let k = 0; k < 12; k++) { const x = 42 + 0.36 * k, z = -7.75 + 0.1 * k + 0.5 * (noise(k * 2.9) - 0.5); plantFlower("dry", x, ground(x, z) - 0.03, z, { size: 0.7 + 0.5 * noise(k * 1.3), yaw: k * 2.4, seed: 640 + k }); }
   for (const [k, [x, z]] of [[47.6, -14.9], [49, -14.3], [52.1, -13.6], [52.6, -13.9]].entries()) plantFlower("aster", x, ground(x, z), z, { size: 0.8 + 0.3 * noise(k), yaw: k * 2, seed: 630 + k });
 }

@@ -178,7 +178,7 @@ function lane() {
   beam("plaster", west.point(JOINT, 70.95, 0), west.point(0, 70.55, 0), 0.05, 0xb59d86, false, 0.03);
   // Bed of dead stems along the foot, behind a strip of old sheet.
   for (let k = 0; k < 9; k++) { const [p, q] = [k, k + 1].map((i) => { const v = mix(-6.3, -0.75, i / 9); return at(-0.44 - 0.02 * noise(i), v, soil(-0.44, v)); }); beam("aged", [p[0], p[1] + 0.02, p[2]], [q[0], q[1] + 0.02, q[2]], 0.035, worn(0x958f80, k), false, 0.26); }
-  dryGrass(getBuildingContext().batches.timber, 900, (random) => { const v = mix(-6.2, -0.8, random()), u = -0.06 - 0.34 * random(); return at(u, v, soil(u, v) - 0.01); }, 172, 0.5, [0x7a5a44, 0x8c6a4c, 0x5e4838, 0xa08462, 0x6e6246]);
+  dryGrass(getBuildingContext().batches.standingGrass, 900, (random) => { const v = mix(-6.2, -0.8, random()), u = -0.06 - 0.34 * random(); return at(u, v, soil(u, v) - 0.01); }, 172, 0.5, [0x7a5a44, 0x8c6a4c, 0x5e4838, 0xa08462, 0x6e6246]);
   west.put("plaster", -0.21, (70.55 + ceiling(0)) / 2, 0.006, 0.43, ceiling(0) - 70.55, 0.016, WHITE);
   sash(west, window, 2, { shade: BROWN });
   west.put("stone", -2.795, 70.94, 0.05, 1.25, 0.08, 0.22, 0xb1aa9c);
