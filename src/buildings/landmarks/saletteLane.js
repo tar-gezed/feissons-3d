@@ -113,7 +113,10 @@ function whiteHouse(board) {
   const f = west(LANE), { white: S, pink: N } = ENDS, FLOOR = 79.15, roof = () => whiteRoof(LANE) - 0.06, oak = 0x6e4534;
   const window = { a: 18.07, b: 19.4, y0: 77.29, y1: 78.41, depth: 0.3, reveal: 0x8a5a42 }, door = { a: 20.58, b: 21.48, y0: SLAB + 0.35, y1: 78.42, depth: 0.3, reveal: 0x7a4a34 }, cellar = { a: 17.05, b: 17.98, y0: 74.0, y1: 75.95, depth: 0.4, solid: true };
   const meter = { a: 19.78, b: 20.34, y0: SLAB - 0.3, y1: SLAB + 0.01, depth: 0.2, solid: true };
-  f.panel("homePlaster", S, N, foot(LANE - 0.1), FLOOR, WHITE, [window, door, cellar, meter]);
+  // Rubble bared beside the vaulted passage of the next house.
+  const PIER_FOOT = { a: 21.7, b: N, y0: 73, y1: 77.14, depth: 0 };
+  f.panel("homePlaster", S, N, foot(LANE - 0.1), FLOOR, WHITE, [window, door, cellar, meter, PIER_FOOT]);
+  f.panel("masonry", PIER_FOOT.a, PIER_FOOT.b, foot(LANE - 0.1), PIER_FOOT.y1, 0x868e90);
   const stones = (list) => list.map(([t, y, w, h]) => [f.map(t), y, w, h]);
   bareStones(f.e, stones(BARE), { tones: [0xa8a69c, 0x9a9b95, 0xb2ada0, 0xa3a097], seed: 24 });
   bareStones(f.e, stones(RUSSET), { tones: [0x9a7d5e, 0xa88a66, 0x8d7a66], seed: 25 });

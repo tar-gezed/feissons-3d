@@ -14,12 +14,16 @@ export const LANE = 0.15;
 export const ENDS = { south: -0.981, cream: 7.5, white: 16.56, pink: 22, porch: 24.9, north: 32.75 };
 /** Landings of the cream stair, slab in front of the door of 24. */
 export const LANDINGS = [74.08, 74.65], SLAB = 76.03;
-/** Porch: paving at the doors, raised floor on its plinth, foot of the cellar door. */
-export const COURT = 77.08, DECK = 77.72, RECESS = 76.08, BACK = 2.75;
+/** Porch: paving at the doors, raised floor on its plinth, foot of the cellar door (409ewN, g8488f and -c2rDM solved together). */
+export const COURT = 77.58, DECK = 78.1, RECESS = 76.08, BACK = 2.75;
 /** Walls of the raised floor: back of the recess, its corner on the lane. */
 export const PLINTH = [[2.3], [0.15, 28.95]];
-/** Paving, level along the back wall, falling to the lane, `TOE` being its lower edge. */
-export const TOE = -0.9, apron = (u) => (u > 2 ? COURT : COURT - 0.47 * (2 - u));
+/** Paving, level along the back wall, falling towards the lane: it ends at `TOE` on a low wall, and at `COURT_END` on the recess of the cellar. */
+export const TOE = -0.2, COURT_END = 27.35, apron = (u) => (u > 2.4 ? COURT : COURT - 0.3 * (2.4 - u));
+/** South edge of the paving, slanting from the corner of the pink block to the low wall. */
+export const courtSouth = (u) => ENDS.porch + Math.max(0, LANE - u) * 1.85;
+/** Slab before the vaulted passage: from the lane up to the floor of the passage, `PASSAGE`. */
+export const PASSAGE = 75.28, MOUTH = [[LANE, 21.98], [LANE, 24.3], [-0.98, 22.35], [-0.98, 21.98]], mouthLevel = (u, t) => PASSAGE - 0.17 * (LANE - u) + 0.05 * (t - 23.2);
 
 /** Porch 47 across the lane: u towards the east from its low wall, t towards the north from the road; level of its floor. */
 export const porchAt = (u, t) => [-109.6 + 0.9986 * u - 0.0535 * t, -52.4 - 0.0535 * u - 0.9986 * t], PORCH_FLOOR = 71.0;
@@ -28,13 +32,13 @@ const lane = (...points) => points.map((p) => laneAt(...p));
 
 export const saletteRowEdits = [
   // Under the paving, the raised floor and the recess of the cellar door; paving behind the north gable.
-  { area: lane([-0.5, 24.95], [BACK, 24.95], [BACK, 27.1], [-0.5, 27.1]), level: (x, z) => apron(laneOf(x, z)[0]) - 0.2, feather: 0.3 },
-  { area: lane([-0.35, 27.2], [1.3, 27.2], [1.3, 28.0], [2.2, 28.0], [2.2, 28.85], [-0.35, 28.85]), level: () => RECESS, feather: 0.12 },
-  { area: lane([1.5, 27.2], [BACK, 27.2], [BACK, 27.8], [1.5, 27.8]), level: () => 76.6, feather: 0.05 },
+  { area: lane([0.55, 25.2], [BACK, 25.2], [BACK, 27.15], [0.25, 27.15], [0.25, 26.2]), level: (x, z) => apron(laneOf(x, z)[0]) - 0.2, feather: 0.1 },
+  { area: lane([-0.35, 27.45], [2.2, 27.45], [2.2, 28.85], [-0.35, 28.85]), level: () => RECESS, feather: 0.12 },
   { area: lane([0.3, 29.1], [BACK, 29.1], [BACK, 32.6], [0.3, 32.6]), level: () => 76.6, feather: 0.1 },
-  { area: lane([0.9, 32.95], [6, 32.95], [6, 34.4], [0.9, 34.4]), level: () => 77.6, feather: 0.4 },
+  { area: lane([0.9, 32.95], [6, 32.95], [6, 34.4], [0.9, 34.4]), level: () => 77.95, feather: 0.4 },
   // Vaulted passage of the pink block, old doorways of the house on the road.
-  { area: lane([-0.1, 22.3], [2.3, 22.3], [2.3, 24.25], [-0.1, 24.25]), level: () => 75.12, feather: 0.1 },
+  { area: lane([-0.1, 22.3], [2.3, 22.3], [2.3, 24.25], [-0.1, 24.25]), level: () => PASSAGE - 0.12, feather: 0.1 },
+  { area: lane(...MOUTH), level: (x, z) => mouthLevel(...laneOf(x, z)) - 0.1, feather: 0.12 },
   { area: lane([-0.5, 0.05], [0.55, 0.05], [0.55, 1.72], [-0.5, 1.72]), level: () => 70.62, feather: 0.15 },
   { area: lane([-0.3, 4.1], [0.6, 4.1], [0.6, 5.3], [-0.3, 5.3]), level: () => 71.6, feather: 0.15 },
   { area: lane([-0.1, 2.35], [1.4, 2.35], [1.4, 3.65], [-0.1, 3.65]), level: () => 71.3, feather: 0.1 },

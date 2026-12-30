@@ -95,7 +95,7 @@ export function carvedGuard(at, points, foot, top, board, { width, pitch, wood, 
  * Flat arch of cut stones in the side `f`: `hole` is its opening { a, b, y1, rise }, `ring` the length of the stones, `tones` the colour of
  * the stone k. Returns the opening to leave in the wall around it, and the level where the arch starts; draws the stones and their joints.
  */
-export function stoneArch(f, hole, { ring, count, tones, joints = 0x9b978b, skew = 0xa9a69b }) {
+export function stoneArch(f, hole, { ring, count, tones, joints = 0x9b978b, skew = 0xa9a69b, uneven = 0.05 }) {
   // Points of the arch and of the back of its stones, square to its curve.
   const middle = (hole.a + hole.b) / 2, half = (hole.b - hole.a) / 2;
   const spot = (t, out) => {
@@ -106,7 +106,7 @@ export function stoneArch(f, hole, { ring, count, tones, joints = 0x9b978b, skew
   const q = (points, d, mat, shade) => wallQuad(f.e, mat, points.map(([u, y]) => [f.map(u), y, d]), [f.map(middle), foot - 0.5, 2], color(shade));
   for (const s of [-1, 1]) q([[s < 0 ? first[0] : hole.b, foot], [s < 0 ? hole.a : last[0], foot], spot(s, 0), spot(s, ring)], 0, "aged", skew);
   for (let k = 0; k < count; k++) {
-    const [s, t] = [(2 * k) / count - 1, (2 * (k + 1)) / count - 1], gap = 0.0035, long = ring - 0.05 * (((k * 7) % 5) / 4);
+    const [s, t] = [(2 * k) / count - 1, (2 * (k + 1)) / count - 1], gap = 0.0035, long = ring - uneven * (((k * 7) % 5) / 4);
     q([spot(s, 0), spot(t, 0), spot(t, ring), spot(s, ring)], -0.012, "aged", joints);
     q([spot(s + gap, 0), spot(t - gap, 0), spot(t - gap, long), spot(s + gap, long)], 0.012, "rock", tones(k));
   }
