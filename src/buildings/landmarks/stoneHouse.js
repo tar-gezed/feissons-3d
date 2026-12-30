@@ -21,9 +21,13 @@ const MESH = [
   ...fan([corner(RIDGE, SOUTH), corner(RIDGE, verge(RIDGE)), corner(WEST, verge(WEST)), corner(WEST, SOUTH)]),
   ...fan([corner(11.35, BARN + 0.45), corner(17.45, BARN + 0.45), corner(17.45, verge(17.45)), corner(RIDGE, verge(RIDGE)), corner(RIDGE, SOUTH), corner(11.35, SOUTH)]),
 ];
+/** Gable of 46 over the lane, 0.75 m behind its verge: end at the porch, corner on the garden (gJ0ncB, pnQHj0), and the garden corner of its side. */
+export const GABLE_46 = [plan(9.2, -7.75), plan(0, -7.75), plan(0, 0)];
+/** Height of the roof over that gable, `u` from the porch. */
+export const gableRoof = (u) => slope(9.2 - u);
 export const STONE_HOUSE = {
   from: "BATIMENT0000000216586882",
-  ring: [[-132.3, -51.8], [-133.6, -47.7], [-134.5, -45], [-125.6, -40.8], plan(10.1, BARN), plan(17.4, BARN), [-115.2, -45.4], [-122.9, -47]],
+  ring: [GABLE_46[1], plan(0, -4), GABLE_46[2], [-125.6, -40.8], plan(10.1, BARN), plan(17.4, BARN), [-115.2, -45.4], GABLE_46[0]],
   runs: [[MESH.length / 3, "tiles", 0x82868a]],
   mesh: MESH,
 };
@@ -33,8 +37,7 @@ export const STONE_HOUSE_VERGES = [[17.45, RIDGE], [WEST, RIDGE]].map(([a, b]) =
 const WHITE = 0xd6d1c5, LARCH = 0xc27d54, FRAME = 0x5f4335, WARM = 0xb08066, DARK = 0x4a372c, NONE = [{ to: 99, bands: [[99, null]] }];
 /** Walls of the ring; those drawn from photographs are left open. */
 export function stoneHouseWalls(_e, i) {
-  if (i === 0 || i === 2 || i === 7) return NONE;
-  if (i === 1) return [{ to: 99, bands: [[72.35, "limed", 0xe9e7e0], [99, "timber", 0x9b5b42]] }];
+  if (i < 3 || i === 7) return NONE;
   return [{ to: 99, bands: [[i === 5 ? 71.2 : 69.7, "plaster", WHITE], [99, "timber", DARK]] }];
 }
 

@@ -112,7 +112,7 @@ function sides({ side, wall }) {
 function rails() {
   const green = 0x2f5c4a;
   // Wall that holds the lane between the garage and house 46.
-  rubbleWall([[-131.05, -52.72], ...LANE_RAILS[0].map(([x, z]) => [x - 0.3, z + 0.14])], { topAt: () => 70.52, width: 0.3, material: "masonry", shade: 0xb9ae9c, flat: 0xc3bfb4, seed: 90 });
+  rubbleWall([[-130.25, -51.75], ...LANE_RAILS[0].map(([x, z]) => [x - 0.3, z + 0.14])], { topAt: () => 70.52, width: 0.3, material: "masonry", shade: 0xb9ae9c, flat: 0xc3bfb4, seed: 90 });
   for (const line of LANE_RAILS) {
     const points = line.map(([x, z]) => [x, ground(x, z), z]);
     points.forEach((p, k) => {
