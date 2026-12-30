@@ -1,5 +1,5 @@
 // Yard of chalet 72: open shed of round-faced boards on its concrete kerb (BD TOPO 2331805700), wall of big stones under it, boulders along the drive,
-// rails, palisade of the garden, two huts by the lane. Photographs of December 2026, plan from the Savoie PCRS, roof of the shed from the IGN LiDAR.
+// rails, palisade of the garden, two huts by the lane (the one of planks in plankHut.js). Photographs of December 2026, plan from the Savoie PCRS, roof of the shed from the IGN LiDAR.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { boulderAt, DRIVE_WALL, YARD } from "../../world/boulderYard.js";
@@ -7,14 +7,15 @@ import { lying } from "../boardFronts.js";
 import { all, houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
 import { planSides } from "../planSides.js";
-import { beam, box, fixtureBox, plank, segment, setDoor } from "../primitives.js";
+import { beam, box, fixtureBox, plank, segment } from "../primitives.js";
 import { snowStops } from "../roofFittings.js";
 import { steelSheets } from "../steelSheets.js";
 import { curvedEdge, renderedWall, ripRap } from "../stonework.js";
 import { castSlab } from "../trough.js";
-import { boarded, wood } from "./bendFarm.js";
+import { wood } from "./bendFarm.js";
+import { plankHut } from "./plankHut.js";
 
-const STEEL = 0x4e5459, SHEET = 0x626d72, GUTTER = 0x6d7678, KERB = 0xc9c4b6, BACKING = 0x33221a;
+const STEEL = 0x4e5459, SHEET = 0x626d72, GUTTER = 0x6d7678, KERB = 0xc9c4b6;
 const HALF_LOG = color(0xe39c48).multiplyScalar(1.65), POST = color(0xd8954e).multiplyScalar(1.6), RAIL = color(0xc0a680).multiplyScalar(1.4), INSIDE = color(0xb87038).multiplyScalar(1.6);
 const kit = houseKit(boulderAt), point = (u, v, y) => { const [x, z] = boulderAt(u, v); return [x, y, z]; };
 
@@ -91,27 +92,6 @@ function palisade() {
   }
 }
 
-/** Hut of planks under a lean-to roof. `corners`: ground plan; `door`: [middle, width] along the first side, the one towards the lane. */
-function hut(corners, high, rise, shade, door, doorShade, seed) {
-  const local = houseKit((x, z) => [x, z]), foot = Math.max(...corners.map(([x, z]) => ground(x, z))) + 0.06, [a, b, c, d] = corners, front = segment(a, b, 1);
-  const inside = (x, z) => (x - a[0]) * front.normal[0] + (z - a[1]) * front.normal[1], turn = inside(...c) > 0 ? -1 : 1, deep = Math.abs(inside(...c)), roof = (x, z) => foot + high + rise * (Math.abs(inside(x, z)) / deep);
-  const low = Math.min(...corners.map(([x, z]) => ground(x, z))) - 0.3;
-  for (const [k, [p, q]] of [[a, b], [b, c], [c, d], [d, a]].entries()) {
-    const e = local.wall(p, q, turn, (x, z) => roof(x, z) - 0.02, all([foot, "aged", 0x9b968a], [99, "paint", BACKING]), { foot: low });
-    boarded(e, 0, e.len, () => foot, (u) => { const [x, , z] = e.at(u, 0, 0); return roof(x, z) - 0.1; }, shade, { width: 0.2, seed: seed + k }, k ? [] : [[door[0] - door[1] / 2, door[0] + door[1] / 2, foot, foot + 1.68]]);
-    if (!k) setDoor(e, door[0], foot + 0.01, door[1], 1.66, doorShade);
-  }
-  const grow = (p) => { const [mx, mz] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], l = Math.hypot(p[0] - mx, p[1] - mz); return [mx + ((p[0] - mx) * (l + 0.3)) / l, mz + ((p[1] - mz) * (l + 0.3)) / l]; };
-  const signed = (x, z) => foot + high + rise * ((inside(x, z) * Math.sign(inside(...c))) / deep);
-  roofing([[corners.map(grow), signed, "paint", SHEET]], ([x, , z]) => [((x - a[0]) * front.along[0] + (z - a[1]) * front.along[1]) / 1.6, inside(x, z) / 1.6], { fascia: 0x7d7568, timber: 0x9a7a58, gutters: false });
-  // Ribs of the sheets, down the slope.
-  const wise = Math.sign(inside(...c)), run = deep + 0.4, down = rise > 0 ? (d) => run - d - 0.2 : (d) => d - 0.2;
-  steelSheets((d, v, h) => {
-    const q = wise * down(d), t = v - 0.2, x = a[0] + front.along[0] * t + front.normal[0] * q, z = a[1] + front.along[1] * t + front.normal[1] * q;
-    return [x, signed(x, z) + h, z];
-  }, () => run, 0, front.len + 0.4, { cap: 0x7a868b, stops: Infinity, turned: rise > 0 });
-}
-
 /** Tool hut by the lane (photograph p91): grey boards lying under its open gable, new wood on the side, porch on two posts under a ribbed steel roof. */
 function gabledHut() {
   // `u` along the ridge from the meadow to the lane, `v` across towards the gate.
@@ -157,6 +137,6 @@ export function addBoulderYard() {
   logPile(e, 0, 1.9, () => YARD, (u) => YARD + 1.32 - 0.12 * u, 0, 7380, 0xc2a07c, 0.45);
   for (const d of [-0.12, -0.36]) beam("timber", e.at(-0.15, YARD + 1.4, d), e.at(2.05, YARD + 1.17, d), 0.2, wood(RAIL, 4), false, 0.035);
   gabledHut();
-  hut([[121.95, 76.75], [118.4, 75.75], [119.05, 73.6], [122.5, 74.6]], 2.25, -0.55, color(0x8a7a6a).multiplyScalar(1.45), [2.35, 0.85], color(0xa8552c).multiplyScalar(1.3), 61);
+  plankHut([[121.95, 76.75], [118.4, 75.75], [119.05, 73.6], [122.5, 74.6]], 2.25, -0.55, color(0x8a7a6a).multiplyScalar(1.45), [2.35, 0.85], color(0xa8552c).multiplyScalar(1.3), 61);
   pickets();
 }
