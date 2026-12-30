@@ -198,8 +198,8 @@ function southGable(mesh, e, lo, hi) {
   facadePanel(e, "paint", a, b, y0, y0, y1, y1, color(0x211d1a), -0.12);
   for (const u of [a, b]) fixtureBox(e, "timber", u, (y0 + y1) / 2, 0.02, 0.13, y1 - y0 + 0.1, 0.13, 0x84705e);
   for (let k = 0; k < 7; k++) beam("timber", e.at(a, y0 + 0.12 + k * 0.23, 0.03), e.at(b, y0 + 0.1 + k * 0.23 + 0.05 * ((k * 5) % 3), 0.03), 0.085, k % 2 ? 0x806a57 : 0x94806c);
-  // Whitened ends of the floor beams.
-  for (const [u, y] of [[4.9, 72.2], [6.35, 72.16], [7.65, 72.15], [9.0, 72.17]]) beam("plaster", e.at(u, y, -0.1), e.at(u + 0.03, y - 0.01, 0.3), 0.125, 0xd8d3c8, true);
+  // Whitened ends of the floor beams, a hand out of the wall (gJ0ncBh0).
+  for (const [u, y] of [[4.9, 72.2], [6.35, 72.16], [7.65, 72.15], [9.0, 72.17]]) beam("timber", e.at(u, y, -0.1), e.at(u + 0.015, y - 0.01, 0.11), 0.105, 0xc9beab, true);
   // Low rusted door, sunk opening and vent.
   const sill = foot(7.65) + 0.25;
   fixtureBox(e, "rustedZinc", 7.65, (sill + 71.6) / 2, 0.03, 0.86, 71.6 - sill, 0.05, 0xb59c8c);
