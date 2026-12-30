@@ -97,6 +97,7 @@ import { villageHallEdits } from "./villageHall.js";
 import { waysideEdits, waysidePatches } from "./wayside.js";
 import { terraceHouseEdits } from "./terraceHouseYard.js";
 import { fountainEdits } from "./fountainCorner.js";
+import { loftYardEdits } from "./loftYard.js";
 import { virageBasinEdits, virageBasinPatches } from "./virageBasin.js";
 import { roadFountainEdits } from "./roadFountain.js";
 import { logShedEdits } from "./logShedYard.js";
@@ -398,6 +399,7 @@ export const terrainEdits = [
   ...carParkEdits,
   ...logShedEdits, ...solarFarmEdits, ...busBarnEdits,
   ...fountainEdits,
+  ...loftYardEdits,
   ...virageBasinEdits,
   ...basinHouseEdits,
   ...laneHouseEdits,
@@ -568,6 +570,7 @@ export const finePatches = [
   ["roadsideTerraceHouseWall", [-122, 254, -106, 258], 0.2],
   ["roadsideFountain", [-105, 254, -77, 267], 0.2],
   ["villardSortingPoint", [-77, 256, -69, 266], 0.2],
+  ["loftYard", [-96, 0, -84, 14], 0.2],
   ["roadsideLaneFountain", [-4, 70, 8, 78], 0.2],
   ["roadsideWashHouse", [-76, 14, -64, 28], 0.2],
   ["roadsideBreadOven", [-50, 256, -36, 266], 0.2],

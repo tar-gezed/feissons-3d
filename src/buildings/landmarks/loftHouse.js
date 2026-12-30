@@ -3,15 +3,20 @@
 // garden front, which no panorama sees, from the aerial panorama DJI_0114, the roofs from the IGN LiDAR HD and the Savoie PCRS.
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
+import { COURT, LOFT_FLAGS, LOFT_WALL, flagLevel } from "../../world/loftYard.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, glazedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
-import { beam, fixtureBox, groundPolygon, openGlazing, paneWindow, polygonSurface, setDoor } from "../primitives.js";
+import { beam, box, facadePanel, fixtureBox, openGlazing, paneWindow, polygonSurface, segment, setDoor, topTri } from "../primitives.js";
 import { roofStack } from "../roofFittings.js";
+import { crazyPaving } from "../stonework.js";
+import { castSlab } from "../trough.js";
 import { deck, guard } from "./timberDecks.js";
 
-const RENDER = 0xd9d0c0, BOARDS = 0x92553c, DARK = 0x4d382d, GREY = 0x9b9184, WEATHERED = 0x8c7b69, SHEET = 0x9aa8a8, CONCRETE = 0x8f8a80, STONE = 0x959592;
+const RENDER = 0xddd1b9, BOARDS = 0xa8603f, DARK = 0x4d382d, GREY = 0x9b9184, WEATHERED = 0x8c7b69, SHEET = 0x9aa8a8, CONCRETE = 0x8f8a80, STONE = 0x959592;
 
+/** Corner of the house on the lane. */
+const CORNER = 0.2;
 /** Lane side: u along the front from its east corner, westwards, v out of it. */
 const lane = (u, v) => [-88.3 - 0.907 * u + 0.421 * v, 0.4 - 0.421 * u - 0.907 * v];
 const across = (x, z) => -0.907 * (x + 88.3) - 0.421 * (z - 0.4);
@@ -59,7 +64,7 @@ function roofs() {
 function laneFront() {
   const { side, wall } = houseKit(lane), at = (u, v, y) => { const [x, z] = lane(u, v); return [x, y, z]; };
   const FRONT = -0.6, OUT = 1.25, E = 7.35, W = 11, FAR = 14.2, DECK = 64.1;
-  const main = wall([0.5, FRONT], [E, FRONT], -1, upper, all(plaster(DECK), boarded)), u = (s) => s - 0.5, foot = (s, v = FRONT) => ground(...lane(s, v + 0.3));
+  const main = wall([CORNER, -0.85], [E, FRONT], -1, upper, all(plaster(DECK), boarded)), u = (s) => s - CORNER, foot = (s, v = FRONT) => ground(...lane(s, v + 0.3));
   const high = wall([E, FRONT], [W, FRONT], -1, upper, all(boarded), { foot: (s) => small(s) - 0.12, ridge: 8.1 });
   const right = wall([W, FRONT], [FAR, FRONT], -1, upper, [[1.97, [plaster(63.65), boarded]], [99, [plaster(64.05), boarded]]]);
   setDoor(main, u(3.5), DECK + 0.04, 0.85, 2.1, color(0x7a5038));
@@ -109,47 +114,70 @@ function laneFront() {
   wall([16.45, SOUTH], [END, SOUTH], 1, upper, all([FLOOR - 0.2, "masonry", STONE], boarded));
 }
 
-/** Terrace on the road, over the garage, under the east eave. */
+/** Terrace on the road over the garage and an open bay, under the east eave (places: world/loftYard.js). */
 function roadTerrace() {
   const { wall } = houseKit(lane), at = (u, v, y) => { const [x, z] = lane(u, v); return [x, y, z]; }, { batches } = getBuildingContext();
-  const FLOOR = 61.35, NE = [0.5, -0.6], SE = [-0.07, -6.6], N = [-1.5, -1.6], S = [-1.38, -6.85], POST = 0x7d6b58;
-  const front = wall(NE, SE, 1, upper, [[5.6, [plaster(64.06), boarded]], [99, [[63.6, "masonry", STONE], boarded]]]);
-  openGlazing(front, 2.72, FLOOR + 1.08, 1.68, 2.14, 0x8a4a2c, true);
-  glazedShutters(front, 2.72, FLOOR + 1.08, 1.68, 2.1, 0x5a3c30);
+  const FLOOR = 61.35, NE = [CORNER, -0.85], SE = [-0.07, -6.6], N = [-1.85, -1.45], S = [-1.65, -6.55], POST = 0x9c8a74;
+  const front = wall(NE, SE, 1, upper, [[4.75, [plaster(64.06), boarded]], [99, [[63.6, "masonry", STONE], boarded]]]);
+  openGlazing(front, 2.12, FLOOR + 1.08, 1.68, 2.14, 0x8a4a2c, true);
+  glazedShutters(front, 2.12, FLOOR + 1.08, 1.68, 2.1, 0x5a3c30);
   polygonSurface([NE, N, S, SE].map((p) => lane(...p)), batches.timber, color(0x8f7d69), () => FLOOR);
   const rail = (a, b) => {
-    beam("timber", at(...a, FLOOR - 0.09), at(...b, FLOOR - 0.09), 0.12, 0x7b6a59, false, 0.2);
-    guard(at(...a, FLOOR), at(...b, FLOOR), 0x94806a, { height: 1.08, width: 0.13, step: 0.2 });
+    beam("timber", at(...a, FLOOR - 0.09), at(...b, FLOOR - 0.09), 0.13, 0x9a8a76, false, 0.2);
+    guard(at(...a, FLOOR), at(...b, FLOOR), 0xc4a67e, { height: 1.08, width: 0.13, step: 0.2 });
   };
   rail(N, S);
   rail(NE, N);
-  const eave = upper(N[0]) - 0.24;
-  for (const [p, turn] of [[N, -1], [S, 1]]) {
-    beam("timber", at(...p, FLOOR), at(...p, eave), 0.2, POST);
-    beam("timber", at(p[0], p[1] + turn * 0.05, eave - 0.95), at(p[0], p[1] + turn * 0.95, eave - 0.05), 0.13, POST);
+  const eave = upper(N[0]) - 0.24, posts = [[[N[0] + 0.12, N[1] - 0.12], -1], [[S[0] + 0.12, S[1] + 0.2], 1]];
+  for (const [p, turn] of posts) {
+    beam("timber", at(...p, turn > 0 ? COURT - 0.05 : FLOOR), at(...p, eave), 0.17, POST);
+    beam("timber", at(p[0], p[1] + turn * 0.05, eave - 0.95), at(p[0], p[1] + turn * 0.95, eave - 0.05), 0.12, POST);
   }
-  beam("timber", at(N[0], N[1] + 0.3, eave + 0.02), at(S[0], S[1] - 0.12, eave + 0.02), 0.2, POST);
-  beam("timber", at(...S, ground(...lane(...S)) - 0.1), at(...S, FLOOR - 0.19), 0.2, POST);
-  // Garage: concrete front, ribbed white door, rendered wall along the ramp of the lane.
-  const top = (_u, v) => mix(60.62, 61.1, (v + 3.65) / 1.9), under = () => FLOOR - 0.15, concrete = all([99, "plaster", CONCRETE]), G = [-1.3, -1.65], M = [-1.2, -3.65], H = [-1.05, -6.85];
-  const garage = wall(M, H, 1, under, concrete);
-  wall(G, M, 1, under, concrete, { foot: (u, v) => top(u, v) - 0.04 });
-  wall(NE, G, 1, under, concrete);
-  wall(H, [-0.38, -6.85], 1, under, concrete);
-  const sill = ground(...lane(-1.6, -4.8)) - 0.02, high = FLOOR - 0.42 - sill;
-  fixtureBox(garage, "paint", 1.2, sill + high / 2, 0.02, 2.2, high, 0.06, 0xd9d9d2);
-  for (let k = 1; k < 12; k++) fixtureBox(garage, "paint", 0.1 + (k * 2.2) / 12, sill + high / 2, 0.055, 0.012, high - 0.05, 0.01, 0xb0b0aa);
-  const [n, m] = [[-1.62, -1.75], [-1.45, -3.65]], [ni, mi] = [[-1.36, -1.75], [-1.31, -3.65]], render = all([99, "plaster", 0xcfccc4]);
-  wall(n, m, 1, (u, v) => top(u, v) + 0.05, render);
-  wall(m, mi, 1, (u, v) => top(u, v) + 0.05, render);
-  wall(n, ni, -1, (u, v) => top(u, v) + 0.05, render);
-  polygonSurface([n, m, mi, ni].map((p) => lane(...p)), batches.plaster, color(0xc4c0b6), (x, z) => top(0, 0.421 * (x + 88.3) - 0.907 * (z - 0.4)));
+  beam("timber", at(N[0] + 0.12, N[1] + 0.2, eave + 0.02), at(S[0] + 0.12, S[1] - 0.12, eave + 0.02), 0.2, POST);
+  for (let k = 1; k < 7; k++) { const t = k / 7, v = mix(N[1], S[1], t); beam("timber", at(mix(N[0], S[0], t) + 0.08, v, FLOOR - 0.1), at(0, v, FLOOR - 0.1), 0.09, 0x6b5a49, false, 0.16); }
+  // Rain pipe of the east eave, before the corner post, down to the grate of the lane.
+  const pipe = (v, y) => at(N[0] - 0.06, v, y);
+  beam("paint", pipe(N[1] + 0.06, eave + 0.12), pipe(N[1] + 0.06, ground(...lane(N[0] - 0.06, N[1] + 0.06)) - 0.03), 0.045, 0xa2a9a9, true);
+  for (const y of [FLOOR + 0.35, eave - 0.6]) beam("paint", pipe(N[1] + 0.06, y - 0.02), pipe(N[1] + 0.06, y + 0.02), 0.053, 0x868d8e, true);
+  // Garage: concrete front set back under the joists, white door of ribbed sheet in its steel frame; an open bay beside it.
+  const under = () => FLOOR - 0.03, concrete = all([99, "plaster", CONCRETE]), FACE = -0.3, SIDE = -2.9, END = -6.5, low = { foot: COURT - 0.15 };
+  const garage = wall([FACE, SIDE], [FACE, END], 1, under, concrete, low);
+  wall([0.1, SIDE], [FACE, SIDE], 1, under, concrete, low);
+  wall([FACE, END], [-0.07, END], 1, under, concrete, low);
+  wall([CORNER, -0.95], [N[0] + 0.3, N[1] - 0.06], 1, under, concrete, low);
+  const wide = 2.5, high = 1.92, middle = 1.41, sill = COURT + 0.02;
+  for (const s of [-1, 1]) fixtureBox(garage, "paint", middle + (s * (wide + 0.05)) / 2, sill + high / 2, 0.03, 0.05, high, 0.07, 0x9a9b96);
+  fixtureBox(garage, "paint", middle, sill + high + 0.025, 0.03, wide + 0.1, 0.05, 0.07, 0x9a9b96);
+  fixtureBox(garage, "paint", middle, sill + high / 2, 0.012, wide, high, 0.02, 0xcfcdc4);
+  for (let k = 0; k < 28; k++) fixtureBox(garage, "paint", middle + ((k + 0.5) / 28 - 0.5) * wide, sill + high / 2, 0.026, wide / 28 - 0.022, high - 0.03, 0.012, 0xd9d7ce);
+  fixtureBox(garage, "paint", middle, sill + 0.86, 0.04, 0.045, 0.1, 0.02, 0x2b2b2a);
+  beam("paint", garage.at(middle, sill + 0.82, 0.075), garage.at(middle, sill + 0.9, 0.075), 0.014, 0x232323, true);
+  laneWall();
+}
+
+/** Low wall of old limed rubble that holds the lane beside the court, its cast top, and the rough pier on which the terrace rests. */
+function laneWall() {
+  const { batches } = getBuildingContext(), [near, , far] = LOFT_WALL.line, [inner, outer] = LOFT_WALL.court;
+  const ring = [[near[0], near[1]], [far[0], far[1]], outer, inner], tops = [LOFT_WALL.top[0], LOFT_WALL.top[1], LOFT_WALL.top[1] - 0.01, LOFT_WALL.top[0] - 0.05];
+  for (const [i, material, shade] of [[0, "limed", 0xe6dfd0], [1, "aged", 0xb9ae9a], [2, "aged", 0xa9a08f]]) {
+    const [a, b] = [ring[i], ring[(i + 1) % 4]], e = segment(a, b, -1), n = i === 1 ? 1 : 4, y = (p) => ground(...p) - 0.25;
+    for (let k = 0; k < n; k++) {
+      const [s, t] = [k / n, (k + 1) / n], p = [mix(a[0], b[0], s), mix(a[1], b[1], s)], q = [mix(a[0], b[0], t), mix(a[1], b[1], t)], j = (i + 1) % 4;
+      facadePanel(e, material, e.len * s, e.len * t, y(p), y(q), mix(tops[i], tops[j], s), mix(tops[i], tops[j], t), color(shade));
+    }
+  }
+  // Top cast with a trowel, a finger wider than the stones on the lane.
+  const [dx, dz] = [near[0] - inner[0], near[1] - inner[1]], l = Math.hypot(dx, dz), crest = ring.map(([x, z], k) => [x + (k < 2 ? (0.02 * dx) / l : 0), tops[k], z]);
+  const lid = color(0xcbbfa6), uv = crest.map(([x, , z]) => [x, z]);
+  topTri(batches.aged, crest[0], crest[1], crest[2], lid, [uv[0], uv[1], uv[2]]); topTri(batches.aged, crest[0], crest[2], crest[3], lid, [uv[0], uv[2], uv[3]]);
+  const pier = lane(-1.78, -1.62), foot = ground(...pier) - 0.4;
+  box("roughcast", pier[0], (foot + 61.16) / 2, pier[1], 0.46, 61.16 - foot, 0.4, Math.atan2(0.421, -0.907), 0xd6cdbb);
 }
 
 /** Entry between the two houses: dark boards and panes under the lower roof, flagstones up to it. */
 function glazedEntry() {
-  const { wall } = houseKit(lane), { batches } = getBuildingContext(), A = [-0.75, -9.6], B = [-0.38, -6.85];
-  const foot = ground(...lane(-1.2, -8.2)) + 0.12, e = wall(A, B, -1, lower, all([99, "timber", DARK]));
+  const { wall } = houseKit(lane), A = [-0.75, -9.6], B = [-0.38, -6.85];
+  const foot = flagLevel(-90.6) + 0.17, e = wall(A, B, -1, lower, all([99, "timber", DARK]));
   wall(B, [-0.07, -6.6], -1, lower, all([99, "timber", DARK]));
   const frame = { frame: 0x57402f, pane: 0x4a4f4e };
   for (const [c, w] of [[0.56, 0.72], [2.28, 0.62]]) {
@@ -161,7 +189,10 @@ function glazedEntry() {
   paneWindow(e, 1.44, 62.45, 0.76, 0.72, { columns: 1, ...frame });
   fixtureBox(e, "timber", 1.05, 62.05, 0.2, 1.7, 0.05, 0.36, 0x8a7a68);
   for (const s of [0.35, 1.75]) beam("timber", e.at(s, 61.75, 0.03), e.at(s, 62.02, 0.32), 0.05, 0x6d5a4a);
-  groundPolygon([lane(-0.74, -9.55), lane(-0.42, -6.95), lane(-1.6, -7.05), [-86.5, 9.2], [-86.9, 10.1]], batches.masonry, color(0x6a6c6e), 0.03);
+  // Dark slate flags in broad joints, on a bed of stones that shows towards the court.
+  castSlab((u, v, y) => [u, y, v], LOFT_FLAGS, flagLevel, COURT - 0.15, 0x77716a, 2, false);
+  crazyPaving(LOFT_FLAGS, flagLevel, { size: 0.5, joint: 0.05, tones: [0x67635e, 0x595650, 0x706b64, 0x53504c, 0x635d57], mortar: 0xa39a8a, material: "aged", seed: 157 });
+  for (const v of [-9.0, -7.35]) fixtureBox(e, "aged", v < -8 ? 0.62 : 2.1, foot - 0.09, 0.16, 1.25, 0.2, 0.36, 0x8d877c);
 }
 
 /** Garden front: loggia between two rendered piers under the gable, covered corner on the west, long timber terrace in front. */

@@ -26,7 +26,7 @@ const L = { se: [-78.2, 36.57], ne: [-78.86, 29.12], sw: [-94.0, 35.05], nw: [-9
 const M = { se: [-79.05, 29.12], ne: [-80.07, 19.22], sw: [-93.15, 29.0], nw: [-92.2, 19.25] };
 const U = { se: [-79.83, 19.22], step: [-82.11, 13.67], notch: [-83.22, 13.68], ne: [-84.94, 9.65], nw: [-91.6, 9.2], sw: [-92.1, 19.25] };
 const lit = (hex, gain) => color(hex).multiplyScalar(gain);
-const WHITE = 0xe0d3ba, BEIGE = 0xc6a888, OCHRE = 0xc9b99a, CONCRETE = 0xb4b0a6, SHUTTER = 0x83594a, DARK = 0x4b382d;
+const WHITE = 0xe0d3ba, BEIGE = 0xdcc0a4, OCHRE = 0xc9b99a, CONCRETE = 0xb4b0a6, SHUTTER = 0x83594a, DARK = 0x4b382d;
 
 /** Dry wall of long flat stones along `line`, up to the level `top`, leaning back by `batter` metres a metre. */
 function stoneFace(line, top, batter, seed) {
