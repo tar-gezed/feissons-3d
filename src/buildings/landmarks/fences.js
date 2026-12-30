@@ -1,5 +1,7 @@
 // Garden fences read on the street panoramas of October 2024: polylines on the ground, one style each.
 import { color, seedRandom } from "../../core/utils.js";
+import { TERRACE_WALL } from "../../world/terraceFarm.js";
+import { wallTop } from "../../world/wallBanks.js";
 import { getBuildingContext } from "../context.js";
 import * as T from "three";
 import { beam, box, object, segment, sawnBoard } from "../primitives.js";
@@ -41,14 +43,23 @@ const STYLES = {
       for (let k = 1; k < 9; k++) beam("iron", at(k / 9, 0.06), at(k / 9, height - 0.06), 0.006, wire, true);
     }
   },
-  // Pointed or flat pales on two rails.
+  // Pointed or flat pales on two rails. The rails run straight from post to post and the pales end at one height above them, whatever the ground does in between.
   pales(line, { pointed = false, height = 1, width = 0.09, gap = 0.06, shade = 0x9a927f, post = shade }, ground, random) {
-    for (const [x, y, z, yaw] of stations(line, width + gap, ground)) {
-      const h = height * (0.95 + random() * 0.08);
+    const rails = stations(line, 1.9, ground);
+    const level = (x, z, foot) => {
+      let best = [Infinity, foot];
+      for (let i = 1; i < rails.length; i++) {
+        const [ax, ay, az] = rails[i - 1], [bx, by, bz] = rails[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        const d = Math.hypot(ax + dx * t - x, az + dz * t - z);
+        if (d < best[0]) best = [d, ay + (by - ay) * t];
+      }
+      return best[1];
+    };
+    for (const [x, foot, z, yaw] of stations(line, width + gap, ground)) {
+      const top = level(x, z, foot) + height * (0.95 + random() * 0.08), y = Math.min(foot, top - height * 0.8), h = top - y;
       if (pointed) object((pointedPale ??= makePointedPale()), "timber", x, y + h / 2 + 0.03, z, width, h, 0.028, yaw, color(shade).multiplyScalar(0.82 + random() * 0.36));
       else box("timber", x, y + h / 2 + 0.03, z, width, h, 0.025, yaw, color(shade).multiplyScalar(0.82 + random() * 0.36));
     }
-    const rails = stations(line, 1.9, ground);
     rails.forEach(([x, y, z, yaw], i) => {
       box("timber", x, y + height * 0.45, z, 0.1, height * 1.05, 0.09, yaw, post);
       if (!i) return;
@@ -108,10 +119,10 @@ export const FENCES = [
   // Farm 42 at Le Villard: grey rails along both sides of the ramp, rounded pales on the wall of the terrace (WP0wsJ, rkezi0).
   ["rails", [[-60.45, 273.05], [-61.75, 274.85], [-63.5, 277.95], [-65.2, 280.75], [-66.9, 283.35], [-68.2, 285.3]], { height: 0.95, count: 2, thick: 0.08, shade: 0xa0988a, step: 1.9 }],
   ["rails", [[-64.32, 272.8], [-67.22, 277.1], [-69.4, 280.5]], { height: 0.95, count: 2, thick: 0.07, shade: 0xa0988a, step: 2 }],
-  ["pales", [[-68.35, 285.95], [-66.45, 288.95], [-64.65, 291.7], [-66.7, 294.25], [-70.05, 297.6]], { height: 0.85, width: 0.1, gap: 0.09, shade: 0xb3ab9c }],
+  ["pales", [[-68.35, 285.95], [-66.45, 288.95], [-64.65, 291.7], [-66.7, 294.25], [-70.05, 297.6]], { height: 0.85, width: 0.1, gap: 0.09, shade: 0xb3ab9c, base: (x, z) => wallTop(TERRACE_WALL, x, z) + 0.05 }],
 ];
 
 export function addGardenFences(ctx = null) {
   const { ground } = getBuildingContext(ctx);
-  FENCES.forEach(([style, line, options = {}], i) => STYLES[style](line, options, ground, seedRandom(7100 + i * 37)));
+  FENCES.forEach(([style, line, options = {}], i) => STYLES[style](line, options, options.base ?? ground, seedRandom(7100 + i * 37)));
 }
