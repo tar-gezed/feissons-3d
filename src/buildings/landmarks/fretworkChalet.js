@@ -194,25 +194,10 @@ function roof() {
   tvAerial(-232.75, slope(uOf(-232.75, -112.6)) - 0.05, -112.6, 1.75, -0.6);
 }
 
-/** Red awning with two slopes on its white frame, over the paved corner east of the chalet; clear canopy under the west end of the balcony. */
-function awnings() {
-  const [x0, x1, z0, z1] = [-224.65, -221.85, -107.05, -102.45], g = ground(-223.2, -104.7), top = g + 2.75, edge = g + 2.35, mid = (x0 + x1) / 2, red = 0x88242e;
-  for (const [a, k] of [[x0, 0], [x1, 1]]) {
-    beam("paint", [(a + mid) / 2, (edge + top) / 2, z0], [(a + mid) / 2, (edge + top) / 2, z1], Math.hypot(mid - a, top - edge), red, false, 0.012);
-    for (let i = 0; i < 9; i++) plank("paint", [a, edge - 0.09, mix(z0, z1, i / 9) + 0.01], [a, edge - 0.09, mix(z0, z1, (i + 1) / 9) - 0.01], 0.012, 0.18, k ? red : 0x7c2029);
-  }
-  for (const z of [z0 + 0.25, z1 - 0.25]) {
-    beam("paint", [mid, g - 0.05, z], [mid, top - 0.03, z], 0.07, 0xd6d6d0);
-    for (const x of [x0, x1]) beam("paint", [mid, top - 0.45, z], [mix(mid, x, 0.93), edge + 0.0, z], 0.035, 0xd6d6d0);
-  }
-  plank("paint", [mid, top - 0.02, z0], [mid, top - 0.02, z1], 0.1, 0.09, 0xd6d6d0);
-}
-
 export function addFretworkChalet() {
   groundStorey();
   boards();
   balconies();
   purlins();
   roof();
-  awnings();
 }
