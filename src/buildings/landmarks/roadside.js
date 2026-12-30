@@ -1,6 +1,7 @@
 import { addVirageBasin } from "./virageBasin.js";
 import { addRoadFountain } from "./roadFountain.js";
 import { addFountainCorner } from "./fountainCorner.js";
+import { addTrackCross } from "./trackCross.js";
 import { addCouventKerb } from "./couventKerb.js";
 import { addSouthRoad } from "./southRoad.js";
 import { addChurchYard } from "./churchYard.js";
@@ -144,6 +145,7 @@ export function addRoadsideWalls(ctx = null) {
   addCouventKerb();
   addSouthRoad();
   addFountainCorner();
+  addTrackCross();
   // Cross-drain at the north end of the old Villard street.
   const drain=segment(...DRAINS.villardStreet,1);
   // Use the same vertex heights and diagonal as the 2 m village terrain mesh.
@@ -328,7 +330,7 @@ export function addFixtures(sites, ctx = null) {
       box("paint",x+.20,y+1.76,z,.62,.14,.064,.3,0xd7aa4c);
       box("paint",x-.18,y+1.54,z,.58,.15,.064,-.8,0xd7aa4c);
     }
-    if(kind==="wayside"){
+    if(kind==="wayside"&&Math.hypot(x+118.06,z+155.22)>1){ // that one: trackCross.js
       box("stone",x,y+.22,z,.54,.46,.44,.20,0x9b9582);
       box("iron",x,y+1.07,z,.10,1.36,.10,.20,0x544c3c);
       box("iron",x,y+1.35,z,.61,.087,.084,.20,0x544c3c);
