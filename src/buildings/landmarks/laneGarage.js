@@ -82,7 +82,10 @@ function sides({ side, wall }) {
   const west = side([W, N], [W, S], -1), east = side([E, N], [E, S], 1), valley = side([W, S], [E, S], -1);
   boardWall(west, 0, west.len, flat(DECK), flat(roof(W) - 0.06), BROWN, { width: 0.19, seed: 3, spread: 0.6 });
   boardWall(east, 0, east.len, flat(DECK - 0.1), flat(roof(E) - 0.06), 0xb98a72, { width: 0.18, seed: 5, spread: 0.6 });
-  boardWall(valley, 0, -W, flat(DECK - 0.05), (s) => roof(s + W) - 0.05, WARM, { width: 0.18, seed: 7, spread: 0.45 });
+  // The boards stop round the window.
+  const [left, right, foot, head] = [1.55 - 0.375, 1.55 + 0.375, 71.75 - 0.475, 71.75 + 0.475], high = (s) => roof(s + W) - 0.05;
+  for (const [k, [from, to, low, top]] of [[0, left, DECK - 0.05, high], [right, -W, DECK - 0.05, high], [left, right, DECK - 0.05, flat(foot)], [left, right, head, high]].entries())
+    boardWall(valley, from, to, flat(low), top, WARM, { width: 0.18, seed: 7 + k, spread: 0.45, tight: k > 1 });
   boardWall(valley, -W, valley.len, flat(DECK - 0.05), (s) => roof(s + W) - 0.05, WARM, { width: 0.18, seed: 2, spread: 0.45 });
   paneWindow(valley, 1.55, 71.75, 0.75, 0.95, { columns: 2, frame: 0xe3dfd4, pane: 0x5a6468 });
   // Floor of the garage seen from below, rendered basement set back under it.

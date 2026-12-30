@@ -64,11 +64,11 @@ function roofs() {
   roof(middle, [[-7.45, N.w, 4.4, N.s], [-7.45, -1.75, N.s, 13.95], [-1.75, 4.65, N.s, 13.95]]);
   roof(south, [[-3.6, 0.4, M.s, 17.45], [0.4, 4.6, M.s, 17.45]]);
   roof(porch, [[3.9, 5.7, 2.95, 6.95]]);
-  barge(north, 0.36, [[-5.15, 0.05], [0.05, 4.7]]);
-  barge(north, 7.89, [[-5.15, 0.05], [0.05, 4.7]]);
-  barge(middle, 4.36, [[-7.4, -5.2]]);
-  barge(middle, 13.99, [[-7.4, -1.75], [-1.75, 4.6]]);
-  barge(south, 17.49, [[-3.55, 0.4], [0.4, 4.55]]);
+  barge(north, 0.379, [[-5.15, 0.05], [0.05, 4.7]]);
+  barge(north, 7.871, [[-5.15, 0.05], [0.05, 4.7]]);
+  barge(middle, 4.379, [[-7.4, -5.2]]);
+  barge(middle, 13.971, [[-7.4, -1.75], [-1.75, 4.6]]);
+  barge(south, 17.471, [[-3.55, 0.4], [0.4, 4.55]]);
   // Purlins on their corbels.
   const purlins = (height, list, v0, v1) => {
     for (const u of list) { const [a, b] = [at(u, v0), at(u, v1)], y = height(u) - 0.27; beam("timber", [a[0], y, a[1]], [b[0], y, b[1]], 0.22, FRAME); }
