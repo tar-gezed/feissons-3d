@@ -356,22 +356,30 @@ function alignSlopes(g) {
 
 const roofCoverings = ["zinc", "slate", "rustedZinc", "streakedZinc", "tiles"];
 
-/** Clipped hedges and bushes: one normal for the faces that meet at a point, unless they turn by more than about 60°. */
-function roundNormals(g) {
-  const p = g.attributes.position.array, normal = g.attributes.normal, flat = normal.array.slice(), n = flat.length / 3, near = new Map();
-  for (let i = 0; i < n; i++) {
-    const key = `${Math.round(p[3 * i] * 500)},${Math.round(p[3 * i + 1] * 500)},${Math.round(p[3 * i + 2] * 500)}`, list = near.get(key);
-    if (list) list.push(i);
-    else near.set(key, [i]);
+/** Hedges and boulders: one normal for the faces that meet at a point, unless they turn by more than the angle whose cosine is `edge`. */
+function roundNormals(g, edge) {
+  const p = g.attributes.position.array, normal = g.attributes.normal.array, flat = normal.slice(), n = flat.length / 3;
+  // Corners within 2 mm share a cell; the corners of one cell are chained in a table of heads.
+  const mask = (1 << Math.ceil(Math.log2(n * 1.5 + 2))) - 1, head = new Int32Array(mask + 1).fill(-1), next = new Int32Array(n), cell = new Int32Array(n * 3);
+  const slot = new Int32Array(n);
+  for (let i = 0, k = 0; i < n; i++, k += 3) {
+    const x = (cell[k] = Math.round(p[k] * 500)), y = (cell[k + 1] = Math.round(p[k + 1] * 500)), z = (cell[k + 2] = Math.round(p[k + 2] * 500));
+    let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);
+    h = (h ^ (h >>> 15)) & mask;
+    slot[i] = h;
+    next[i] = head[h];
+    head[h] = i;
   }
-  for (const list of near.values()) {
-    for (const i of list) {
-      const [a, b, c] = [flat[3 * i], flat[3 * i + 1], flat[3 * i + 2]];
-      let x = 0, y = 0, z = 0;
-      for (const j of list) if (a * flat[3 * j] + b * flat[3 * j + 1] + c * flat[3 * j + 2] > 0.5) (x += flat[3 * j]), (y += flat[3 * j + 1]), (z += flat[3 * j + 2]);
-      const long = Math.hypot(x, y, z) || 1;
-      normal.setXYZ(i, x / long, y / long, z / long);
+  for (let i = 0, k = 0; i < n; i++, k += 3) {
+    const a = flat[k], b = flat[k + 1], c = flat[k + 2];
+    let x = 0, y = 0, z = 0;
+    for (let j = head[slot[i]]; j >= 0; j = next[j]) {
+      const q = j * 3;
+      if (cell[q] !== cell[k] || cell[q + 1] !== cell[k + 1] || cell[q + 2] !== cell[k + 2] || a * flat[q] + b * flat[q + 1] + c * flat[q + 2] <= edge) continue;
+      x += flat[q]; y += flat[q + 1]; z += flat[q + 2];
     }
+    const long = Math.hypot(x, y, z) || 1;
+    normal[k] = x / long; normal[k + 1] = y / long; normal[k + 2] = z / long;
   }
 }
 
@@ -604,7 +612,7 @@ export class Batch {
     g.setAttribute("color", new T.BufferAttribute(this.c.subarray(0, 3 * n), 3));
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
-    if (this.soft) roundNormals(g);
+    if (this.soft) roundNormals(g, this.soft);
     if (this.joined) joinCorners(g);
     const indexed = indexedGeometry(g);
     this.reset();
@@ -620,7 +628,7 @@ export class Batch {
     if (slice) await slice();
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
-    if (this.soft) roundNormals(g);
+    if (this.soft) roundNormals(g, this.soft);
     if (this.joined) joinCorners(g);
     if (slice) await slice();
     const indexed = await indexedGeometryAsync(g, slice);
@@ -644,7 +652,8 @@ export function createArchitectureState(mats, architecture) {
   const batches = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, new Batch(m, architecture)]));
   if (batches.masonry) batches.stone.wall = batches.masonry;
   for (const key of roofCoverings) if (batches[key]) batches[key].roof = true;
-  if (batches.hedge) batches.hedge.soft = true;
+  if (batches.hedge) batches.hedge.soft = 0.5;
+  (batches.rock ?? batches.sandstone).soft = 0.74;
   for (const key of ["masonry", "limed"]) if (batches[key]) batches[key].joined = true;
   // The light profiles have neither weathered render nor rough rock: both go to the plain materials (not
   // enumerable, each batch is built once).
