@@ -1,4 +1,4 @@
-"""Old fruit trees at the end of October, nearly bare: two sweet cherries and two apple trees (numpy, scipy).
+"""Old fruit trees at the end of October: two sweet cherries, nearly bare, and two apple trees that keep their small green leaves (OA9K5Q) (numpy, scipy).
 
 Each tree is grown year after year, in metres, from its trunk and the limbs its first pruning left:
  - the shoots of a year lengthen towards the light, less and less as the tree ages;
@@ -33,10 +33,10 @@ VARIETIES = dict(
                      acrotony=(2, 4), angle=(32, 56), abort=0.10, up=0.060, wander=0.075, spur=0.62, water=0.02, sag=11, tip=0.0024, pipe=2.12, leaves=30000, trunk=0.215),
     # Old standard apple tree, a spreading umbrella of crooked limbs.
     apple_a=dict(kind="apple", seed=2, height=5.6, crown=6.9, fork=1.45, limbs=5, pitch=(14, 42), shade=0.36, years=21, reach=0.50, fade=15, lean=0.10,
-                 acrotony=(2, 3), angle=(42, 78), abort=0.36, up=0.035, wander=0.095, spur=0.80, water=0.10, sag=18, tip=0.0018, pipe=2.10, leaves=3900, trunk=0.150),
+                 acrotony=(2, 3), angle=(42, 78), abort=0.36, up=0.035, wander=0.095, spur=0.80, water=0.10, sag=18, tip=0.0018, pipe=2.10, leaves=10500, trunk=0.170),
     # Younger, rounder, with its water shoots.
     apple_b=dict(kind="apple", seed=8, height=5.4, crown=5.2, fork=1.10, limbs=6, pitch=(26, 60), shade=0.29, years=18, reach=0.46, fade=14, lean=-0.07,
-                 acrotony=(2, 3), angle=(38, 70), abort=0.30, up=0.07, wander=0.090, spur=0.76, water=0.16, sag=9, tip=0.0018, pipe=2.10, leaves=3100, trunk=0.110),
+                 acrotony=(2, 3), angle=(38, 70), abort=0.30, up=0.07, wander=0.090, spur=0.76, water=0.16, sag=9, tip=0.0018, pipe=2.10, leaves=8600, trunk=0.125),
 )
 
 
@@ -378,10 +378,10 @@ def foliage(lines, v, rng):
             weight.append(0.5 + 2.2 * (i / (len(p) - 1)) ** 6)
     seat, along, weight = np.array(seat), np.array(along), np.array(weight)
     bough = np.cos(seat @ wave.T + phase).sum(1) / 2.2
-    weight *= np.exp((0.35 if full else 1.25) * bough) * np.where(seat[:, 1] < v["height"] * 0.80, 1, 0.9 if full else 0.55)
+    weight *= np.exp((0.35 if full else 1.25 if cherry else 0.7) * bough) * np.where(seat[:, 1] < v["height"] * 0.80, 1, 0.9 if full else 0.55 if cherry else 1.2)
     pick = rng.choice(len(seat), v["leaves"], p=weight / weight.sum())
     m = len(pick)
-    size = (0.140 if full else 0.112 if cherry else 0.078) * rng.uniform(0.72, 1.22, m)
+    size = (0.140 if full else 0.112 if cherry else 0.062) * rng.uniform(0.72, 1.22, m)
     d = along[pick]
     out = norm(d * 0.6 + rng.normal(size=(m, 3)) * 0.65 + UP * 0.10)
     stalk = (0.026 if cherry else 0.020) * rng.uniform(0.7, 1.3, m)

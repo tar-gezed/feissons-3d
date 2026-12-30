@@ -39,7 +39,7 @@ const GROWN = {
   maple: { shoot: "vec3(.150,.105,.070)", grey: ".35", limb: "vec3(1.10,1.08,1.04)" },
   cherry: { shoot: "vec3(.165,.068,.044)", ...FRUIT },
   goldcherry: { shoot: "vec3(.165,.068,.044)", ...FRUIT, bark: "cherry" },
-  apple: { shoot: "vec3(.135,.082,.055)", ...FRUIT },
+  apple: { shoot: "vec3(.135,.082,.055)", grey: ".45", limb: "vec3(1.45,1.45,1.42)" },
   willow: { shoot: "vec3(.230,.190,.060)", grey: ".30", limb: "vec3(1.35,1.32,1.20)" },
   pine: { shoot: "vec3(.170,.110,.055)", grey: ".55", limb: "vec3(1.95,1.55,1.20)", needles: true },
   beech: { shoot: "vec3(.110,.072,.052)", grey: ".30", limb: "vec3(1.15,1.15,1.13)" },

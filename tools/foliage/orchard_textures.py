@@ -123,14 +123,14 @@ def apple_bark():
     gap, fine = 1 - ss(1.5, 11, d), 1 - ss(0.6, 4.5, d2)
     fibre = noise(rng, 190, 40)
     height = 1.5 * ss(0, 22, d) + 0.7 * v + 0.45 * ss(0, 9, d2) + 0.25 * v2 + 0.12 * fibre + 0.10 * noise(rng, 260, 520)
-    col = mix(np.broadcast_to(rgb(92, 84, 76), (H, W, 3)), np.broadcast_to(rgb(66, 58, 51), (H, W, 3)), v)
-    col = mix(col, np.broadcast_to(rgb(107, 101, 93), col.shape), ss(0.55, 1, v2) * 0.5)
+    col = mix(np.broadcast_to(rgb(108, 100, 89), (H, W, 3)), np.broadcast_to(rgb(88, 80, 71), (H, W, 3)), v)
+    col = mix(col, np.broadcast_to(rgb(120, 114, 103), col.shape), ss(0.55, 1, v2) * 0.5)
     # Plates that have just fallen show the cinnamon bark below.
     fresh = ss(0.86, 0.90, v) * ss(2, 8, d)
-    col = mix(col, np.broadcast_to(rgb(98, 72, 57), col.shape), fresh * 0.45)
+    col = mix(col, np.broadcast_to(rgb(112, 86, 70), col.shape), fresh * 0.35)
     height -= fresh * 1.3
     col = col * (1 + 0.07 * fibre + 0.06 * noise(rng, 90, 180))[..., None]
-    col = col * (1 - 0.62 * gap)[..., None] * (1 - 0.28 * fine)[..., None]
+    col = col * (1 - 0.38 * gap)[..., None] * (1 - 0.16 * fine)[..., None]
     height -= 0.8 * gap
     col, height = lichen(rng, col, height, 0.05, rgb(126, 129, 116), rgb(107, 116, 82))
     return col, height
@@ -150,8 +150,8 @@ CHERRY_LEAVES = [
     ((136, 98, 56), (102, 68, 46), 0.42, 12), ((118, 90, 56), (86, 60, 42), 0.60, 8), ((110, 110, 56), (128, 92, 52), 0.20, 26), ((120, 84, 54), (90, 60, 44), 0.50, 10),
 ]
 APPLE_LEAVES = [
-    ((116, 126, 58), (138, 108, 50), 0.15, 12), ((142, 140, 60), (140, 100, 46), 0.22, 20), ((168, 150, 64), (142, 98, 46), 0.28, 24), ((104, 112, 56), (112, 80, 46), 0.30, 34),
-    ((156, 124, 58), (120, 80, 44), 0.42, 16), ((116, 88, 56), (84, 60, 42), 0.60, 6), ((128, 134, 66), (128, 94, 50), 0.12, 16), ((136, 98, 54), (96, 66, 44), 0.50, 10),
+    ((70, 90, 31), (128, 104, 46), 0.12, 10), ((85, 99, 34), (132, 100, 44), 0.18, 14), ((114, 110, 40), (136, 96, 44), 0.24, 18), ((59, 77, 30), (104, 80, 42), 0.20, 24),
+    ((74, 93, 34), (122, 96, 44), 0.14, 12), ((93, 72, 37), (88, 62, 40), 0.50, 6), ((79, 96, 36), (124, 98, 46), 0.10, 12), ((65, 83, 31), (110, 84, 44), 0.16, 10),
 ]
 
 
@@ -252,7 +252,7 @@ def leaves(kind, out):
     alb, nor = np.zeros((1024, 1024, 4)), np.full((1024, 1024, 3), (0.5, 0.5, 1.0))
     for k, spec in enumerate(SPECS[kind]):
         c, a, r, _ = leaf(kind, k, spec)
-        c = mix(c, np.repeat(c.mean(2, keepdims=True), 3, 2), np.full(a.shape, 0.05 if kind == "goldcherry" else 0.30))
+        c = mix(c, np.repeat(c.mean(2, keepdims=True), 3, 2), np.full(a.shape, 0.30 if kind == "cherry" else 0.05))
         y, x = (k // 4) * 512, (k % 4) * 256
         alb[y:y + 512, x:x + 256] = np.dstack([bleed(c, a), a])
         nor[y:y + 512, x:x + 256] = normal(r * a, 1.5, wrap=False)
