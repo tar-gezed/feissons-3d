@@ -745,6 +745,8 @@
     {"kind": "grass", "final": true, "note": "Garden above the lane behind barn 13, up to its fence (eoPnMS, PCRS)", "points": [[-112.4, -91.95], [-117, -92.55], [-121.5, -93.4], [-121.5, -95.5], [-112.3, -95.5]]},
     {"kind": "grass", "final": true, "note": "Lawn round the kitchen garden below the car park (PCRS)", "points": [[-104.6, -100.2], [-97.4, -99.4], [-94.6, -98.6], [-94.6, -93.0], [-104.6, -92.8]]},
     {"kind": "soil", "final": true, "note": "Kitchen garden below the car park (PCRS)", "points": [[-103.4, -98.8], [-99.0, -98.5], [-97.0, -97.9], [-96.7, -94.2], [-98.4, -93.7], [-103.3, -93.6]]},
-    {"kind": "soil", "final": true, "note": "Trodden earth before and under the wood shelter below the car park (PCRS)", "points": [[-88.0, -101.6], [-83.0, -101.6], [-83.0, -98.3], [-85.2, -98.0], [-88.1, -98.2]]}
+    {"kind": "soil", "final": true, "note": "Trodden earth before and under the wood shelter below the car park (PCRS)", "points": [[-88.0, -101.6], [-83.0, -101.6], [-83.0, -98.3], [-85.2, -98.0], [-88.1, -98.2]]},
+    {"kind": "grass", "final": true, "note": "Bank of the lane below the fountain (LiDAR, WMmd_q)", "points": [[5.9, 76.7], [7.4, 78], [8.75, 79.1], [9.75, 79.9], [11.4, 80.3], [12.85, 79.9], [13.8, 81], [13.3, 82], [12.95, 83.4], [13.45, 85], [14.15, 86.5], [14.85, 88], [17, 87.5], [16, 83], [15, 78], [9, 75.5], [6.4, 75.6]]},
+    {"kind": "asphalt", "final": true, "note": "Lane below the fountain, up to the foot of its bank (LiDAR, 7DOlno, WMmd_q)", "points": [[4.5, 76.4], [6.1, 77.15], [7.7, 78.25], [8.75, 79.15], [9.75, 79.95], [11.5, 80.35], [12.8, 80.05], [13.65, 81.05], [13.3, 81.7], [12.95, 82.3], [12.9, 83.4], [13.4, 85.05], [14.1, 86.55], [14.8, 88.1], [14.2, 88.6], [11.5, 87.5], [9.2, 84], [8.4, 81.6], [7.2, 80.4], [4, 79]]}
   ]
 }

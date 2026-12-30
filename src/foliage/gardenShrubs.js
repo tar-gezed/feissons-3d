@@ -82,6 +82,7 @@ export const SHRUBS = [
   [-141.8, 230.4, 1.7, 3, EVERGREEN], [-143.6, 231.6, 1.3, 2.3, EVERGREEN],
   [8.4, -56.8, 1.5, 3.1, BURGUNDY], [6.2, -57, 1.4, 2.8, BOXY], [4.2, -57.2, 1.5, 3.2, BURGUNDY], [2.2, -57.8, 1.3, 2.6, BOXY],
   // Gardens of house 41: vine by the loft, roses along the reed fence, dogwood and quince at the foot of the chalet.
+  [7.35, 76.35, 0.9, 1.9, FRESH], [6.7, 74.9, 1.1, 2.3, THICKET], [8.7, 77.35, 0.7, 0.9, THICKET], [10.1, 78.7, 0.65, 0.8, FRESH], [11, 79.6, 0.6, 0.7, THICKET], [14.3, 82.7, 0.7, 0.9, FRESH], [14.5, 84.4, 0.75, 0.9, THICKET], [15.2, 86.2, 0.7, 0.9, FRESH], [15.9, 87.7, 0.8, 1, THICKET], // brambles and hazel on the bank of the lane
   [-77.5, 309.9, 1.2, 2.3, GOLD], [-78.35, 307.1, 1, 1.9, FRESH], [-75.4, 313.2, 1.5, 2.1, BOXY], [-74.2, 311.4, 1.1, 1.7, GOLD], [-73.6, 318.2, 0.8, 1.5, EVERGREEN], [-72.4, 317, 0.75, 1.3, BOXY], [-68.2, 306.6, 0.9, 1.3, GOLD], [-66.9, 304.2, 1, 1.5, BOXY], [-65.2, 301.6, 1.1, 1.6, EVERGREEN], [-64.6, 298.6, 1, 1.4, BOXY],
   [-89.8, 332.3, 0.8, 2.3, RED], [-87.6, 331.7, 0.7, 1.9, RED], [-80.6, 329.3, 0.9, 2.3, AUTUMN], [-78.6, 328.6, 0.6, 1.3, AUTUMN],
   // Kitchen garden above the road at the bottom of Le Villard: elder, vine and tall weeds on its edge (OsHs3A, WOFY45).
@@ -382,6 +383,7 @@ export const GARDEN_TREES = [
   [41.2, 3.1, 4.7, 2.8, 0.4, 0.6, 7], // young pine beside the forecourt of 133
   [-3.5, 77.1, 7.2, 3.6, 0.6, 1, 12], // birch at the foot of the shed 36
   [7.3, 85.3, 4.8, 4.4, 0.5, 1.05], [2.4, 88.4, 4, 3, 0.52, 1], // kitchen garden of 125
+  [12.4, 78.3, 8.4, 3.8, 0.5, 0.6, 10], [14.9, 79.2, 10, 4.6, 0.62, 0.7, 10], [14.5, 77.2, 7.6, 3.4, 0.46, 0.6, 10], [10.1, 75.6, 6.6, 4, 0.55, 0.65, 10], [16.4, 83.8, 9, 4.4, 0.68, 0.75, 10], // ashes on the crest of the bank (WMmd_q)
   [16.8, 81, 14, 8.4, 0.7, 0.8, 3], // tall tree already bare above the lane of 125 (kfnzgX, PCRS)
   [-6.3, 70.6, 14, 8, 0.45, 1.05, 10], // ash up the bank of the lane fountain (VnzVAU)
   [132.6, 172.6, 5.6, 4.6, 0.25, 0.5, 11], // apple tree still green before chalet 135 (UlsyIO)

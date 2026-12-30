@@ -8,6 +8,7 @@ import { rustySheets } from "../rustySheets.js";
 import { pinned } from "../signBoards.js";
 import { renderedWall, rubbleWall } from "../stonework.js";
 import { castSlab, trough, waterJet } from "../trough.js";
+import { addLaneBank } from "./laneBank.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 
 /** Along the slab from its west end, then towards the bank. */
@@ -122,9 +123,13 @@ function details() {
   for (const h of [0.08, 0.44]) profile(press[0], press[1] + h, press[2], [[0.255 - h * 0.05, 0], [0.255 - h * 0.05, 0.05]], 0, "paint", 0xa9a49c, 20);
   pottedFlowers(press[0], press[1] + 0.45, press[2], 0.24, undefined, { kind: "green", seed: 1 });
   // Meter cabinet by the road, storm drain.
-  const [cx, , cz] = at(7.15, 0.35, 0);
-  box("paint", cx, 35.05, cz, 0.5, 0.85, 0.32, YAW, 0xa9aba4);
-  box("paint", cx, 35.49, cz, 0.55, 0.05, 0.38, YAW, 0xb5b7b0);
+  const front = segment(plan(6.88, 0.2), plan(7.42, 0.2), -1), foot = 34.35, high = 0.92;
+  fixtureBox(front, "paint", 0.27, foot + high / 2, -0.19, 0.54, high, 0.36, 0x8f8f86);
+  fixtureBox(front, "paint", 0.27, foot + high / 2 + 0.03, -0.002, 0.43, high - 0.2, 0.014, 0x9b9a90);
+  for (const [u, h] of [[0.1, 0.18], [0.44, 0.18], [0.1, high - 0.12], [0.44, high - 0.12]]) fixtureBox(front, "iron", u, foot + h, 0.008, 0.022, 0.022, 0.01, 0x55585a);
+  const [px, , pz] = front.at(0.3, 0, -0.18), top = foot + high;
+  profile(px, top, pz, [[0.09, 0], [0.12, 0.13], [0.135, 0.13], [0.135, 0.15]], 0, "paint", 0x3f6b57, 16);
+  pottedFlowers(px, top + 0.13, pz, 0.15, undefined, { kind: "green", seed: 5 });
 }
 
 function ivy() {
@@ -145,4 +150,5 @@ export function addLaneFountain() {
   gate();
   details();
   ivy();
+  addLaneBank();
 }
