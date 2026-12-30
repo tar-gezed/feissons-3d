@@ -150,21 +150,14 @@ function lowWall() {
   rail(legs[1], [0.12, 1.35, 2.6], (t) => lowTop(lengths[0] + t), 1, 2);
 }
 
-/** Rendered wall that holds the yard of 49, a few of its stones left bare, its rail; short dry wall as far as the post of the gate. */
+/** Old rendered wall that holds the yard of 49, its rail; short dry wall as far as the post of the gate. */
 function bankWall() {
-  const top = (x, z) => bankTop(alongLine(BANK, x, z)), half = 0.18, tones = [0x9aa0a0, 0x8e9698, 0xb0a48c, 0xa3a59e], { rock } = getBuildingContext().batches;
-  renderedWall(BANK, { width: 2 * half, topAt: (x, z) => top(x, z) - 0.09, shade: 0xdcd6c6, base: (x, z) => ground(x + 0.25, z + 0.4) - 0.35 });
+  const top = (x, z) => bankTop(alongLine(BANK, x, z)), half = 0.18;
+  renderedWall(BANK, { width: 2 * half, topAt: (x, z) => top(x, z) - 0.09, shade: 0xdbd0b9, base: (x, z) => ground(x + 0.25, z + 0.4) - 0.35 });
   renderedWall(BANK, { width: 0.44, topAt: top, shade: 0xaaa79c, base: (x, z) => top(x, z) - 0.09 });
   let run = 0;
   for (let k = 1; k < BANK.length; k++) {
-    const e = segment(BANK[k - 1], BANK[k], 1), way = e.normal[1] > 0 ? 1 : -1, start = run, level = (t) => bankTop(start + t), stones = Math.round(e.len / 0.85);
-    for (let i = 0; i < stones; i++) {
-      const t = 0.35 + (e.len - 0.7) * noise(i * 6.1 + k * 3.3), [gx, , gz] = e.at(t, 0, way * 0.4), foot = ground(gx, gz), y = mix(foot + 0.3, level(t) - 0.35, noise(i * 9.7 + k)), w = 0.13 + 0.12 * noise(i * 4.3 + k), h = 0.09 + 0.08 * noise(i * 2.3 + k);
-      if (k === 3 && t > 7.5) continue;
-      const rim = Array.from({ length: 7 }, (_, j) => { const angle = (j / 7) * Math.PI * 2 + 0.3, r = (0.95 + 0.25 * noise(i * 7 + j * 3.1)) / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)), 0.8); return e.at(t + Math.cos(angle) * w * r, y + Math.sin(angle) * h * r, way * (half + 0.001)); }), heart = e.at(t, y, way * (half + 0.012)), shade = tone(tones[i % 4], 1.35);
-      const flip = (e.along[0] * e.normal[1] - e.along[1] * e.normal[0]) * way > 0;
-      for (let j = 0; j < 7; j++) { const [p, q] = [rim[j], rim[(j + 1) % 7]]; rock.tri(...(flip ? [heart, p, q] : [heart, q, p]), shade, [[0.5, 0.5], [j / 7, 0], [(j + 1) / 7, 0]]); }
-    }
+    const e = segment(BANK[k - 1], BANK[k], 1), way = e.normal[1] > 0 ? 1 : -1, start = run, level = (t) => bankTop(start + t);
     const last = k === 3 ? 7.9 : e.len - 0.1, posts = Math.max(1, Math.round((last - 0.1) / 2.1));
     rail(e, Array.from({ length: posts + 1 }, (_, i) => mix(0.1, last, i / posts)), level, -way, k + 4);
     run += e.len;
