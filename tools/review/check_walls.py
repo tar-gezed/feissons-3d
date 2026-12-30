@@ -30,7 +30,7 @@ LIMITS = {
     # Square metres drawn more than 1.5 m under the ground, where nobody sees them.
     "buried pieces": 80,
     # Places of 4 m where two meshes of the ground leave a gap of more than 2 cm between them: the sky shows through.
-    "slits in the ground": 11,
+    "slits in the ground": 0,
 }
 
 

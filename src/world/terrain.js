@@ -719,14 +719,19 @@ export function buildStage2RoadsideJobs({ geo, grids = terrainGrids } = {}) {
   }
 
   const clusters = new Map();
+  const drawn = (key) => { const { box, fine } = grids.get(key); return fine ? boxOf(key) : isHome(box) ? cutBox(box, housePatch, 0.25) : village ? cutBox(box, village, 2) : box; };
+  // The meshes that a grid may touch, the one drawn on top first.
+  const meshes = (geo.roadsideTerrain || []).map((key) => [drawn(key), grids.get(key).fine || 0.5, key]).sort((a, b) => a[1] - b[1]);
+  if (housePatch) meshes.push([housePatch.box, 0.25]);
+  if (village) meshes.push([village.box, 2]);
   for (const key of geo.roadsideTerrain || []) {
     const patch = grids.get(key);
     const [x0, z0, x1, z1] = patch.box;
-    const drawBox = patch.fine ? boxOf(key) : isHome(patch.box) ? cutBox(patch.box, housePatch, 0.25) : village ? cutBox(patch.box, village, 2) : patch.box;
+    const drawBox = drawn(key);
     const cell = Math.floor((x0 + x1) / 320) + "," + Math.floor((z0 + z1) / 320);
     if (!clusters.has(cell)) clusters.set(cell, []);
     const overlaps = (b) => b[0] < drawBox[2] && b[2] > drawBox[0] && b[1] < drawBox[3] && b[3] > drawBox[1];
-    clusters.get(cell).push({ box: drawBox, step: patch.fine || 0.5, holes: patch.fine ? [] : fineBoxes.filter(overlaps) });
+    clusters.get(cell).push({ box: drawBox, step: patch.fine || 0.5, holes: patch.fine ? [] : fineBoxes.filter(overlaps), beside: meshes.filter(([b, , other]) => other !== key && b[0] <= drawBox[2] && b[2] >= drawBox[0] && b[1] <= drawBox[3] && b[3] >= drawBox[1]).map(([b, step]) => [b, step]) });
   }
   for (const patches of clusters.values()) {
     jobs.push({ id: nextId(), kind: "roadsideCluster", patches });

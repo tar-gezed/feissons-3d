@@ -66,8 +66,8 @@ self.onmessage = async (event) => {
           }
           out.push({ id: job.id, tag: job.tag || null, meshes });
         } else if (job.kind === "roadsideCluster") {
-          const parts = job.patches.map(({ box, step, holes }) =>
-            terrainMeshRaw(box, step, ground, holes, { detached: true, skirt: 0.4 })
+          const parts = job.patches.map(({ box, step, holes, beside }) =>
+            terrainMeshRaw(box, step, ground, holes, { detached: true, skirt: 0.4, beside })
           );
           const merged = mergedTerrainRaw(parts);
           transfer.push(merged.positions.buffer, merged.normals.buffer, merged.indices.buffer);

@@ -2,7 +2,7 @@
 // each of them, the ground beside the edge is higher or lower than the edge. An edge under another mesh does not count.
 // Returns [gap in metres, x, y, z, meshes on the edge's own side: more than one, and it hangs over another], one per place of 4 m, the widest first.
 (() => {
-  const LIMIT = 0.02, OUT = 0.03, CELL = 2, box = [-551, -261, 451, 401];
+  const LIMIT = 0.02, OUT = 0.004, CELL = 2, box = [-551, -261, 451, 401];
   const corners = [], cells = new Map(), edges = new Map(), seen = new Set();
   const id = (x, z) => Math.floor(x / CELL) * 1e5 + Math.floor(z / CELL);
   alpine.scene.traverse((o) => {
@@ -50,7 +50,7 @@
       if (x < box[0] + 2 || x > box[2] - 2 || z < box[1] + 2 || z > box[3] - 2 || heights(x, z).some((h) => h > y + 0.005)) continue;
       const beside = heights(x - (dz / l) * side * OUT, z + (dx / l) * side * OUT), gap = beside.length ? Math.min(...beside.map((h) => Math.abs(h - y))) : 9;
       const key = `${Math.round(x / 4)},${Math.round(z / 4)}`;
-      // The slope itself over those 3 cm.
+      // The slope itself over those 4 mm.
       if (gap > LIMIT + OUT && gap > (places.get(key)?.[0] ?? 0)) places.set(key, [gap, x, y, z, heights(x + (dz / l) * side * OUT, z - (dx / l) * side * OUT).length]);
     }
   }

@@ -7,6 +7,7 @@ import {
   buildStage1TerrainJobs,
   buildStage2RoadsideJobs,
 } from "../../src/world/terrain.js";
+import { terrainMeshRaw } from "../../src/world/terrainMath.js";
 
 function makeGrid(box, scale = 1) {
   return {
@@ -116,9 +117,25 @@ describe("terrain job builders", () => {
     const jobs = buildStage2RoadsideJobs({ geo: { roadsideTerrain: ["fine", "rs0"] }, grids });
     const patches = jobs.filter((j) => j.kind === "roadsideCluster").flatMap((j) => j.patches);
     expect(patches).toHaveLength(2);
-    expect(patches[0]).toEqual({ box: [4, 4, 8, 8], step: 0.2, holes: [] });
+    // Each grid is told which meshes lie beside it, the one drawn on top first.
+    expect(patches[0]).toEqual({ box: [4, 4, 8, 8], step: 0.2, holes: [], beside: [[[0, 0, 20, 20], 0.5], [[-400, -300, 400, 400], 2]] });
     expect(patches[1].step).toBe(0.5);
     expect(patches[1].holes).toEqual([[4.5, 4.5, 7.5, 7.5]]);
+  });
+
+  it("sets the border of a fine grid on the straight sides of the coarser mesh beside it", () => {
+    const hollow = (x, z) => 0.1 * x * x + 0.05 * z * z, coarse = (s, other, across) => {
+      const a = 2 * Math.floor(s / 2), t = (s - a) / 2, at = (v) => (across ? hollow(other, v) : hollow(v, other));
+      return at(a) * (1 - t) + at(a + 2) * t;
+    };
+    const { positions } = terrainMeshRaw([4, 4, 8, 8], 0.5, hollow, [], { detached: true, beside: [[[-20, -20, 20, 20], 2]] });
+    let border = 0;
+    for (let i = 0; i < 81; i++) {
+      const [x, y, z] = positions.subarray(i * 3, i * 3 + 3), edge = x === 4 || x === 8, side = z === 4 || z === 8;
+      if (edge || side) border++;
+      expect(y).toBeCloseTo(edge ? coarse(z, x, true) : side ? coarse(x, z, false) : hollow(x, z), 4);
+    }
+    expect(border).toBe(32);
   });
 
   it("draws a fine grid over whole cells of the village mesh, whatever its own edges: no hole along them", () => {

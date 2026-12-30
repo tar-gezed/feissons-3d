@@ -863,6 +863,29 @@ export function mergedTerrainRaw(geometries) {
   return { positions: p, normals: n, indices: idx };
 }
 
+/**
+ * Sets the border of a fine grid on the straight sides of the coarser mesh drawn beside it: between two points of that
+ * mesh, the ground itself is higher or lower, and the sky showed through the slit. `beside`: [box, step] of the meshes
+ * around, the one that is drawn on top first.
+ */
+function layOnNeighbours(pos, [x0, z0, x1, z1], w, h, beside, terrain) {
+  const lay = (v, along, out) => {
+    const p = [pos[v * 3], pos[v * 3 + 2]], q = [p[0], p[1]];
+    q[1 - along] += out * 0.01;
+    q[along] += p[along] === [x0, z0][along] ? 0.01 : p[along] === [x1, z1][along] ? -0.01 : 0;
+    const found = beside.find(([b]) => inBox(b, ...q));
+    if (!found) return;
+    const [b, step] = found, lines = [0, 1].map((k) => { const long = b[k + 2] - b[k], n = Math.ceil(long / step); return { lo: b[k], cell: long / n, n }; });
+    const side = (p[1 - along] - lines[1 - along].lo) / lines[1 - along].cell;
+    if (step <= [x1 - x0, z1 - z0][along] / ([w, h][along] - 1) + 1e-6 || Math.abs(side - Math.round(side)) > 1e-3) return;
+    const { lo, cell, n } = lines[along], k = clamp(Math.floor((p[along] - lo) / cell + 1e-4), 0, n - 1);
+    const height = (s) => (along ? terrain(p[0], s) : terrain(s, p[1]));
+    pos[v * 3 + 1] = mix(height(lo + k * cell), height(lo + (k + 1) * cell), clamp((p[along] - lo) / cell - k, 0, 1));
+  };
+  for (let i = 0; i < w; i++) { lay(i, 0, -1); lay((h - 1) * w + i, 0, 1); }
+  for (let j = 1; j < h - 1; j++) { lay(j * w, 1, -1); lay(j * w + w - 1, 1, 1); }
+}
+
 export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
   const [x0, z0, x1, z1] = box;
   const w = Math.ceil((x1 - x0) / steps) + 1;
@@ -889,6 +912,7 @@ export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
       pos[index++] = pz;
     }
   }
+  if (options.beside) layOnNeighbours(pos, box, w, h, options.beside, terrain);
   for (let j = 0; j < h - 1; j++) {
     for (let i = 0; i < w - 1; i++) {
       const x = mix(x0, x1, i / (w - 1));
@@ -956,12 +980,13 @@ export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
       if (!cells[j * (w - 1) + i]) continue;
       const c = base + k;
       const d = base + ((k + 1) % ring.length);
+      // Turned outwards: it is seen from the ground beside it, where that one is lower.
       finalIdx[f++] = a;
-      finalIdx[f++] = c;
-      finalIdx[f++] = b;
       finalIdx[f++] = b;
       finalIdx[f++] = c;
+      finalIdx[f++] = b;
       finalIdx[f++] = d;
+      finalIdx[f++] = c;
     }
   }
   const mesh = compacted({ positions: allPos, normals: allNor, indices: finalIdx });
