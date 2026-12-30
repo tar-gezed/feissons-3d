@@ -579,14 +579,22 @@ export function limeWall(line, { seed = 1, thick = 0.36, material = "stone", sha
   let from = 0;
   for (const leg of legs) { leg.from = from; from += leg.len; leg.d = [(leg.b[0] - leg.a[0]) / leg.len, (leg.b[1] - leg.a[1]) / leg.len]; }
   const legAt = (s) => legs.find((leg) => s <= leg.from + leg.len + 1e-6) ?? legs.at(-1);
-  const point = (s, out) => { const g = legAt(s), t = s - g.from; return [g.a[0] + g.d[0] * t - g.d[1] * out, g.a[1] + g.d[1] * t + g.d[0] * out]; };
+  // At an angle both legs meet on its bisector: no gap opens in the crest.
+  const mitre = (k) => { const [p, q] = [legs[k - 1].d, legs[k].d], m = [-p[1] - q[1], p[0] + q[0]], f = 1 + p[0] * q[0] + p[1] * q[1]; return [m[0] / f, m[1] / f]; };
+  const point = (s, out) => { const g = legAt(s), t = s - g.from, k = legs.findIndex((leg, n) => n > 0 && Math.abs(leg.from - s) < 1e-6); if (k > 0) { const [x, z] = mitre(k), a = legs[k].a; return [a[0] + x * out, a[1] + z * out]; } return [g.a[0] + g.d[0] * t - g.d[1] * out, g.a[1] + g.d[1] * t + g.d[0] * out]; };
   const top = (s) => { const g = legAt(s); return mix(g.a[2], g.b[2], (s - g.from) / g.len) + loss * (Math.sin(s * 3.1 + seed) + 0.6 * Math.sin(s * 7.3 + 2 * seed)); };
   for (const leg of legs) {
     const face = segment(leg.a, leg.b, -1), n = Math.max(1, Math.ceil(leg.len / 0.6)), foot = (u) => ground(...point(leg.from + u, 0.25)) - 0.12, edge = (u) => top(leg.from + Math.min(u, leg.len - 1e-3));
     for (let k = 0; k < n; k++) { const [u, v] = [(leg.len * k) / n, (leg.len * (k + 1)) / n]; facadePanel(face, material, u, v, foot(u), foot(v), edge(u), edge(v), color(shade)); }
   }
-  for (let s = 0; s < from - 0.02; s += 0.3) {
-    const q = Math.min(from, s + 0.3), corners = [[s, 0.012], [q, 0.012], [q, -thick], [s, -thick]].map(([t, out]) => { const [x, z] = point(t, out); return [x, top(t) + (out < 0 ? 0.015 : 0), z]; });
+  // Past an angle the first joint waits for the inner corner, or the crest would fold back on itself.
+  const reach = (k, way) => { if (k < 1 || k >= legs.length) return 0; const [x, z] = mitre(k), { d } = legs[way > 0 ? k : k - 1]; return Math.max(0, -way * thick * (x * d[0] + z * d[1])); };
+  const cuts = legs.flatMap((leg, k) => {
+    const a = reach(k, 1), b = leg.len - reach(k + 1, -1), n = Math.max(1, Math.round((b - a) / 0.3));
+    return b - a < 0.05 ? [leg.from] : [leg.from, ...Array.from({ length: n + 1 }, (_, i) => leg.from + mix(a, b, i / n))].filter((s, i, all) => (!i || s - all[i - 1] > 0.02) && s < leg.from + leg.len - 0.02);
+  });
+  for (const [k, s] of cuts.entries()) {
+    const q = cuts[k + 1] ?? from, corners = [[s, 0.012], [q, 0.012], [q, -thick], [s, -thick]].map(([t, out]) => { const [x, z] = point(t, out); return [x, top(t) + (out < 0 ? 0.015 : 0), z]; });
     const tone = color(mortar).multiplyScalar(0.84 + 0.1 * noise(s * 3.3)), uv = [[s, 0], [q, 0], [q, thick], [s, thick]];
     topTri(batches.aged, corners[0], corners[1], corners[2], tone, [uv[0], uv[1], uv[2]]);
     topTri(batches.aged, corners[0], corners[2], corners[3], tone, [uv[0], uv[2], uv[3]]);

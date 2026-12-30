@@ -4,16 +4,16 @@
 import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { BACK, RIDGE, RUBBLE_WALLS, SIDES, washAt as plan, washRoof as roofAt, WIDE } from "../../world/washHouse.js";
+import { irisLeaves } from "../dryGrass.js";
 import { roofing } from "../houseKit.js";
-import { plantFlower } from "../planting.js";
+import { getBuildingContext } from "../context.js";
 import { beam, box, facadePanel, fixtureBox, plank, pottedFlowers, profile, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { steelSheets } from "../steelSheets.js";
-import { curvedEdge, mortaredRubble, renderedWall } from "../stonework.js";
+import { limeWall, renderedWall } from "../stonework.js";
 import { castSlab, drainGrate, trough, waterJet } from "../trough.js";
 import { DRAINS } from "../../world/roadIron.js";
 
-const STONES = [0xa6a7a2, 0xb3ada1, 0x95989a, 0xb9ad99, 0xaaa89f, 0xbda98d, 0x8a8e90, 0xb0a99b].map((hex) => color(hex).multiplyScalar(1.5)), MORTAR = color(0xa39b8c).multiplyScalar(1.15);
 const WHITE = 0xd6d3c9, LARCH = 0xd39a6c, YAW = Math.atan2(0.682, 0.731);
 /** Along the front from its west corner, then into the bank. */
 const at = (u, d, y) => { const [x, z] = plan(u, d); return [x, y, z]; };
@@ -95,23 +95,15 @@ function fountain() {
   drainGrate(gx, floorAt(0.9, 1.35), gz, YAW);
 }
 
-/** One rubble wall along `line`: its face stone by stone, round the corners, and its uneven top of flat stones. */
-function gardenWall(line, seed) {
-  const e = curvedEdge(line.map(([x, z]) => [x, z]), -1), tops = line.map((p) => p[2]), corners = [];
-  for (let k = 1, run = 0; k < line.length - 1; k++) corners.push(run += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]));
-  const top = (s) => e.value(tops, s) + 0.012 * Math.sin(s * 7.1 + seed), look = { tones: STONES, mortar: MORTAR, material: "rock" };
-  const low = (s) => { const [x, , z] = e.at(s, 0, 0.16); return Math.min(ground(x, z), top(s) - 0.05) - 0.16; };
-  mortaredRubble({ ...look, length: e.len, low, high: top, place: (s, y, out) => e.at(s, y, out), corners, size: [0.27, 0.17], joint: 0.038, seed });
-  // Seen from above: the back edge of the top stones, 38 cm behind the face, under the turf.
-  mortaredRubble({ ...look, length: e.len, low: () => -0.38, high: () => 0, place: (s, y, out) => e.at(s, top(s) + out, y), corners, size: [0.36, 0.3], joint: 0.026, seed: seed + 1 });
-}
-
 /** Rubble walls that end the bank on both sides, logs and irises above them, rails of round wood, post of the footpaths. */
 function surroundings() {
-  RUBBLE_WALLS.forEach((line, k) => gardenWall(line, 85 + 2 * k));
+  // Rubble drowned in its mortar, crest of the same lime (l5l04WEE, MKbOq9u8).
+  // The first one stops where the lawn reaches its crest.
+  const [[a, b, ...rest], short] = RUBBLE_WALLS, starts = [0, 1, 2].map((k) => mix(a[k], b[k], 0.62));
+  [[starts, b, ...rest], short].forEach((line, k) => limeWall(line, { seed: 85 + 2 * k, thick: 0.38, shade: 0xdcd3c2, mortar: 0xb9b0a0, worn: 0.018 }));
   // Two logs hold the earth of the irises.
   for (const [a, b, d, y, r] of [[-1.72, -0.12, 0.5, 55.28, 0.075], [-1.5, -0.2, 0.62, 55.42, 0.07]]) beam("timber", at(a, d, y), at(b, d, y + 0.02), r, 0xb3a184, true);
-  for (let k = 0; k < 9; k++) { const u = -1.75 + 0.19 * k + 0.08 * Math.sin(k * 5.1), d = 0.86 + 0.3 * Math.abs(Math.sin(k * 3.7)), [x, z] = plan(u, d); plantFlower("blades", x, ground(x, z) - 0.03, z, { size: 0.8 + 0.45 * Math.abs(Math.sin(k * 2.3)), yaw: k * 2.1, seed: k + 850, tints: [0x9fbf6a, 0xb7c56e] }); }
+  irisLeaves(getBuildingContext().batches.paint, Array.from({ length: 11 }, (_, k) => { const [x, z] = plan(-1.72 + 0.155 * k + 0.08 * Math.sin(k * 5.1), 0.86 + 0.32 * Math.abs(Math.sin(k * 3.7))); return [x, ground(x, z), z]; }), 850);
   const rails = [[-66.75, 17.95], [-69.6, 16.25], [-71.9, 18.2], [-74.1, 20.4], [-73.45, 23.3]], tops = rails.map(([x, z]) => ground(x, z) + 1.08), joint = (k, drop, past) => {
     const [x, z] = rails[k], next = rails[past], d = Math.hypot(next[0] - x, next[1] - z);
     return [x - ((next[0] - x) / d) * 0.28, tops[k] - drop, z - ((next[1] - z) / d) * 0.28];
