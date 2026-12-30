@@ -258,6 +258,13 @@ def tidy(mask, traced, buildings):
     lost = drop[islands]
     mask[lost] = 0
     print(f"tidy: {int(drop.sum())} islands, {lost.sum() / PX**2:.0f} m2")
+    # A bank carries no road and no gravel (steep_ground.py), unless the polygon says it does ("steep": broken stone).
+    share = np.asarray(Image.open(HERE / "steep_ground.webp").convert("L").resize(mask.shape[1::-1], Image.Resampling.BICUBIC)) / 255
+    share = share * ~ndimage.binary_dilation(fill(s["points"] for s in traced if s.get("steep")), iterations=2)
+    paved = mask[..., 3].astype(float) - mask[..., 2]
+    print(f"tidy: {(share * paved / 255).sum() / PX**2:.0f} m2 of paving taken off the banks")
+    for k, part in ((0, mask[..., 0]), (1, mask[..., 1]), (3, paved)):
+        mask[..., k] = np.round(mask[..., k] - share * part)
     sky = Image.open(ASSETS_DIR / "textures" / "ground_sky.webp").convert("L")
     x0, z0, x1, z1 = SKY_BOX
     sky = np.asarray(sky.resize(((x1 - x0) * PX, (z1 - z0) * PX), Image.Resampling.BICUBIC)).astype(float) / 255
