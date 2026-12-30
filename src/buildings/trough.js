@@ -2,7 +2,8 @@
 import * as T from "three";
 import { color } from "../core/utils.js";
 import { getBuildingContext } from "./context.js";
-import { beam, box } from "./primitives.js";
+import { ground } from "../world/grids.js";
+import { beam, box, plank, segment } from "./primitives.js";
 
 const TURN = 3; // facets of a corner
 // The one water of all basins: never a tint of its own (materials.js, `basinWater`).
@@ -97,4 +98,16 @@ export function drainGrate(x, y, z, yaw) {
     const d = -0.135 + k * 0.045;
     box("paint", x + across[0] * d, y + 0.006, z + across[1] * d, 0.42, 0.02, 0.024, yaw, 0x4a3b32);
   }
+}
+
+/** Channel across a lane between two points [x, z]: galvanised grating in its frame, over the dark of its gutter, following the ground. */
+export function channelDrain([a, b], { wide = 0.2, pitch = 0.045 } = {}) {
+  const e = segment(a, b, 1), at = (u, d, h) => { const [x, , z] = e.at(u, 0, 0); return e.at(u, ground(x, z) + h, d); };
+  const n = Math.round(e.len / pitch), bays = Math.ceil(e.len / 0.5), half = wide / 2;
+  for (let k = 0; k < bays; k++) {
+    const [p, q] = [k / bays, (k + 1) / bays].map((t) => t * e.len);
+    plank("paint", at(p, 0, 0.004), at(q, 0, 0.004), wide, 0.012, 0x17191a);
+    for (const d of [-half, half]) plank("paint", at(p, d, 0.012), at(q, d, 0.012), 0.024, 0.03, 0x7a8285);
+  }
+  for (let k = 0; k < n; k++) { const u = (k + 0.5) * (e.len / n); plank("paint", at(u, 0.012 - half, 0.016), at(u, half - 0.012, 0.016), 0.016, 0.016, 0x868e91); }
 }

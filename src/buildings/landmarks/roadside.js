@@ -30,6 +30,7 @@ import { addCoveredBasins } from "./coveredBasins.js";
 import { addGardenFences } from "./fences.js";
 import { addLodgingFronts } from "./lodging.js";
 import { DRAINS } from "../../world/roadIron.js";
+import { channelDrain } from "../trough.js";
 
 export function addMainRoadEdges(ctx = null) {
   const { batches, ground } = ctx ? bindBuildings(ctx) : getBuildingContext();
@@ -49,25 +50,8 @@ export function addMainRoadEdges(ctx = null) {
     wood:["timber",0x96836b,.13,2.35], steel:["zinc",0x929b9d,.22,2.05],
     garden:["iron",0x51534e,.043,1.65], wire:["iron",0x727c64,.018,2.1]
   };
-  // Two transverse drains at the thresholds visible in the Salette panoramas.
-  const drains=[DRAINS.saletteSouth,DRAINS.saletteNorth];
-  for(const [start,end] of drains){
-    const e=segment(start,end,1);
-    const n=Math.ceil(e.len/.14);
-    const grateWidth=.14;
-    for(let i=0;i<n;i++){
-      const a=i*e.len/n,b=(i+1)*e.len/n;
-      const corner=(u,d)=>{
-        const [x,,z]=e.at(u,0,d);
-        return [x,ground(x,z)+.026,z];
-      };
-      const p=corner(a,-grateWidth*.5),q=corner(b,-grateWidth*.5);
-      const r=corner(b,grateWidth*.5),s=corner(a,grateWidth*.5);
-      const shade=color(i%2?0x5d5e59:0x40413d);
-      topTri(batches.iron,p,q,r,shade,[[0,0],[1,0],[1,1]]);
-      topTri(batches.iron,p,r,s,shade,[[0,0],[1,1],[0,1]]);
-    }
-  }
+  // Two channels across the Montée de la Salette (Savoie PCRS, panoramas ESHjD5 and 409ewN).
+  for(const line of [DRAINS.saletteSouth,DRAINS.saletteNorth]) channelDrain(line);
   for(const run of runs){
     const {line,height,depth=.1,side=1,rail,shade:tones}=run;
     const material=tones&&["stone",...tones];
