@@ -18,23 +18,6 @@ export function vegetableRow(crop, a, b, seed = 0, gaps = 0.12) {
   }
 }
 
-/** Tunnel of clouded plastic on hoops, centred on (x, z), its length along `along`. */
-export function plasticTunnel([x, z], along, length = 3.6, r = 0.82) {
-  const { batches, ground } = getBuildingContext(), film = color(0xb4b7ac), inward = [along[1], -along[0]], y = ground(x, z);
-  const ring = (t, u) => [x + along[0] * u + inward[0] * Math.cos(t) * r, y - 0.1 + Math.sin(t) * r * (1.02 + 0.05 * Math.sin(u * 5.2)), z + along[1] * u + inward[1] * Math.cos(t) * r];
-  const both = (q, shade) => { batches.paint.quad(...q, shade); batches.paint.quad(q[1], q[0], q[3], q[2], shade); };
-  for (let i = 0; i < 6; i++) for (let k = 0; k < 10; k++) {
-    const u0 = (i / 6 - 0.5) * length, u1 = ((i + 1) / 6 - 0.5) * length, t0 = (Math.PI * k) / 10, t1 = (Math.PI * (k + 1)) / 10;
-    both([ring(t0, u0), ring(t0, u1), ring(t1, u1), ring(t1, u0)], film.clone().multiplyScalar(0.9 + 0.1 * ((i * 3 + k) % 3)));
-  }
-  for (const u of [-0.5, 0.5]) for (let k = 0; k < 10; k++) {
-    const p = ring((Math.PI * k) / 10, u * length), q = ring((Math.PI * (k + 1)) / 10, u * length), c = ring(Math.PI / 2, u * length), flat = [[0, 0], [1, 0], [0.5, 1]];
-    c[1] = y - 0.1;
-    batches.paint.tri(c, p, q, film, flat);
-    batches.paint.tri(c, q, p, film, flat);
-  }
-}
-
 /** Wire fence on thin posts round a garden. */
 export function wireFence(line, { height = 1.05, shade = 0x958c7c } = {}) {
   const { ground } = getBuildingContext();
@@ -71,7 +54,6 @@ const ROWS = [
 export function addKitchenGardens() {
   const { ground } = getBuildingContext();
   for (const [i, [crop, x0, z0, x1, z1]] of ROWS.entries()) vegetableRow(crop, [x0, z0], [x1, z1], i + 1);
-  plasticTunnel([-13.4, 115.4], [0.08, 0.997], 4.8, 1.25);
   // Closed below by the palisade of chalet 72, widened to the east since its garage was built.
   wireFence([[106.2, 25.4], [103.9, 23.8], [96.3, 21.3], [94.9, 28], [94, 33.2]]);
   wireFence([[100.9, 36.2], [101.9, 34.8], [103.1, 33.4], [104.3, 32.2], [105.5, 30.6], [106.4, 28], [106.2, 25.4]]);
