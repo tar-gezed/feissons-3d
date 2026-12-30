@@ -26,3 +26,8 @@ export const laneBankEdits = [
   { area: [away(from, -0.7, 0.5), from, left, right, to, away(to, -0.6, 0.6)], feather: 0.06, level: () => floor },
 ];
 export const laneBankPatches = [["roadsideLaneBank", [8, 70, 20, 80], 0.2], ["roadsideLaneBankLow", [10, 80, 20, 92], 0.2], ["roadsideLaneFountainFoot", [-4, 78, 8, 80], 0.2]];
+/** Brambles and hazel on the bank: x, z, radius, height, fresh green or turning. Read by foliage/gardenShrubs.js; the dry grass leaves them room. */
+export const BANK_SHRUBS = [
+  [7.35, 76.35, 0.9, 1.9, true], [6.7, 74.9, 1.1, 2.3, false], [8.7, 77.35, 0.7, 0.9, false], [10.1, 78.7, 0.65, 0.8, true], [11, 79.6, 0.6, 0.7, false],
+  [14.3, 82.7, 0.7, 0.9, true], [14.5, 84.4, 0.75, 0.9, false], [15.2, 86.2, 0.7, 0.9, true], [15.9, 87.7, 0.8, 1, false],
+];

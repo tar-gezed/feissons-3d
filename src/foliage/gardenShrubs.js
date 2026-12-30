@@ -1,5 +1,7 @@
 // Shrubs of the gardens and banks, placed from the street panoramas of October 2024. Drawn as small
 // path-traced trees (workers/forestWorker.js).
+import { BANK_SHRUBS } from "../world/laneBank.js";
+
 const EVERGREEN = 0x4b6433;
 const BOXY = 0x5b7038;
 const AUTUMN = 0x7b6b43;
@@ -81,8 +83,8 @@ export const SHRUBS = [
   // Laurel at the corner of the shed by the bus stop (Le Villard), red hedge above the road at the end of the Couvent lane.
   [-141.8, 230.4, 1.7, 3, EVERGREEN], [-143.6, 231.6, 1.3, 2.3, EVERGREEN],
   [8.4, -56.8, 1.5, 3.1, BURGUNDY], [6.2, -57, 1.4, 2.8, BOXY], [4.2, -57.2, 1.5, 3.2, BURGUNDY], [2.2, -57.8, 1.3, 2.6, BOXY],
+  ...BANK_SHRUBS.map(([x, z, r, h, fresh]) => [x, z, r, h, fresh ? FRESH : THICKET]), // brambles and hazel on the bank of the lane below the covered fountain
   // Gardens of house 41: vine by the loft, roses along the reed fence, dogwood and quince at the foot of the chalet.
-  [7.35, 76.35, 0.9, 1.9, FRESH], [6.7, 74.9, 1.1, 2.3, THICKET], [8.7, 77.35, 0.7, 0.9, THICKET], [10.1, 78.7, 0.65, 0.8, FRESH], [11, 79.6, 0.6, 0.7, THICKET], [14.3, 82.7, 0.7, 0.9, FRESH], [14.5, 84.4, 0.75, 0.9, THICKET], [15.2, 86.2, 0.7, 0.9, FRESH], [15.9, 87.7, 0.8, 1, THICKET], // brambles and hazel on the bank of the lane
   [-77.5, 309.9, 1.2, 2.3, GOLD], [-78.35, 307.1, 1, 1.9, FRESH], [-75.4, 313.2, 1.5, 2.1, BOXY], [-74.2, 311.4, 1.1, 1.7, GOLD], [-73.6, 318.2, 0.8, 1.5, EVERGREEN], [-72.4, 317, 0.75, 1.3, BOXY], [-68.2, 306.6, 0.9, 1.3, GOLD], [-66.9, 304.2, 1, 1.5, BOXY], [-65.2, 301.6, 1.1, 1.6, EVERGREEN], [-64.6, 298.6, 1, 1.4, BOXY],
   [-89.8, 332.3, 0.8, 2.3, RED], [-87.6, 331.7, 0.7, 1.9, RED], [-80.6, 329.3, 0.9, 2.3, AUTUMN], [-78.6, 328.6, 0.6, 1.3, AUTUMN],
   // Kitchen garden above the road at the bottom of Le Villard: elder, vine and tall weeds on its edge (OsHs3A, WOFY45).
@@ -245,6 +247,7 @@ const RECOGNIZED = [
   [121.2, 146.2, 6, 0.1, 0.85, 3], [122.8, 128.8, -1, 0, 0], [141.2, 137.8, -1, 0, 0], [127.8, 147.2, -1, 0, 0], [127.2, 146.2, -1, 0, 0], [140.8, 124.8, -1, 0, 0], [141.8, 123.2, -1, 0, 0],
   [-140.8, 166.1, -1, 0, 0], // ash on the footbridge of house 103: see GARDEN_TREES
   [-41.4, 98.6, -1, 0, 0], [-44.8, 86.5, -1, 0, 0], // larch and young tree above the yard of house 8: see GARDEN_TREES
+  [-77.8, 300.2, -1, 0, 0], [-77.2, 301.2, -1, 0, 0], // read on the roofs of 41, where its garden half stands
   [-47.8, 247.2, -1, 0, 0], [-65.8, 289.2, -1, 0, 0], // clipped cone of house 130: see SHRUBS; shrub under a roof below 42
   // Orchard below barn 13 (pnQHj0, 0NAm4D, g8488f): old cherry tree nearly bare, golden fruit trees along the drive.
   [-86.7, -59.2, -1, 0, 0], [-79.9, -79.4, -1, 0, 0], [-82, -76.4, -1, 0, 0], [-73.9, -67.9, -1, 0, 0], // yard and track before the pale chalet

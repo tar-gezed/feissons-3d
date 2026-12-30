@@ -1,7 +1,7 @@
 // Overgrown bank along the lane below the covered fountain: big stones at its foot, cement walls of the lay-by, tall dry grass hanging from the crest.
 import { color, mix, seedRandom } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { BANK, LAYBY, LOW_BANK } from "../../world/laneBank.js";
+import { BANK, BANK_SHRUBS, LAYBY, LOW_BANK } from "../../world/laneBank.js";
 import { getBuildingContext } from "../context.js";
 import { segment, topTri } from "../primitives.js";
 import { renderedWall, ripRap } from "../stonework.js";
@@ -40,6 +40,8 @@ function tussocks() {
           const out = reach * q ** 1.35, up = high * (Math.sin(q * 1.9) * (1 - q) * 1.3 + end * q * q), wide = 1 - q * q;
           return [[x + ox * out - sx * wide, y + up, z + oz * out - sz * wide], [x + ox * out + sx * wide, y + up, z + oz * out + sz * wide]];
         });
+        // No leaf across the stems of a shrub.
+        if (BANK_SHRUBS.some(([a, b, r]) => arc.some(([[u, , v]]) => Math.hypot(u - a, v - b) < r * 0.9 + 0.14))) continue;
         for (let q = 1; q < 5; q++) {
           const [[a, d], [m, n]] = [arc[q - 1], arc[q]], [u, v] = [(q - 1) / 4, q / 4];
           topTri(batches.timber, a, d, n, shade, [[0, u], [1, u], [1, v]]);
