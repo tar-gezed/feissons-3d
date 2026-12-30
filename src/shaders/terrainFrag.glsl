@@ -305,8 +305,15 @@ if(roads||lip>.01){
   float fines=smoothstep(.30,.85,tones2.g*.6+patches*.4);
   vec3 stone=mix(vec3(.105,.106,.104),vec3(.335,.328,.308),g0.r)*(.46+.60*g0.a)*(.66+.48*g1.a)*mix(vec3(1.),vec3(1.07,.98,.86),smoothstep(.45,.75,g1.r));
   vec3 dirt=mix(vec3(.140,.122,.098),vec3(.222,.200,.165),g1.r)*(.72+.36*g0.a);
-  float weeds=smoothstep(.60,.90,tones2.r*.55+tones1.g*.45)*smoothstep(.55,.1,g0.a);
-  gravel=mix(mix(stone,dirt,min(1.,fines*.62+margin*.35)),grass*.8,max(weeds*.7,smoothstep(.35,.95,margin+.5*(tones2.r-.5))*smoothstep(.75,.25,g0.a)*.75));
+  // Loose stones of 1 to 4 cm, some of 8, from slate to white, each beside its shadow; sharper lookups than the pixel asks for, as gravel glints from afar.
+  // Swept into thin and thick drifts, grey where the stones are, brown where the fines show, with weeds where nobody walks.
+  vec4 c0=groundLayer(8.,xz*1.13+.21,dx*.62,dy*.62),c1=groundLayer(8.,turn*xz*.53+.7,dxT*.32,dyT*.32);
+  float drift=n2(xz*.9+7.)*.5+n2(xz*2.7)*.3+patches*.2,big=smoothstep(.70,.85,c1.a)*smoothstep(.55,.65,n2(xz*9.));
+  float chip=clamp((mix(c0.r,c1.r,big)-.455)*1.9+.38,0.,1.),seat=mix(c0.a,c1.a,big);
+  vec3 chips=mix(vec3(.060,.064,.062),vec3(.440,.430,.385),chip*chip*(1.5-.5*chip))*(.26+1.04*seat)*(.74+.52*drift);
+  gravel=mix(chips,dirt*vec3(1.02,1.,.92)*(.55+.62*c0.r+.3*seat),smoothstep(.52,.30,drift)*.62+margin*.3);
+  float sprung=smoothstep(.50,.66,n2(xz*1.35+3.)*.62+tones2.r*.38)*smoothstep(1.,.35,c0.a*.6+drift*.5);
+  gravel=mix(gravel,grass*(.62+.5*c0.r),max(sprung*.8,smoothstep(.35,.95,margin+.5*(tones2.r-.5))*smoothstep(.75,.25,g0.a)*.75));
   // Grey broken stone above the south road, between the blocks of world/scree.js.
   gravel=mix(gravel,vec3(.092,.094,.096)*(.45+.75*g0.a),step(16.,xz.x)*step(xz.x,106.)*step(324.,xz.y)*step(xz.y,376.)*.9);
   // Pale sand along the wall of the church.
@@ -341,7 +348,7 @@ if(roads||lip>.01){
   // Under the carpet, the damp earth of old leaves.
   surface=mix(surface,vec3(.098,.074,.046)*(.6+.8*g0.r),smoothstep(.0,.5,fall)*.85*step(.25,roadCover));
   surface=mix(surface,leaves.rgb,leaves.a*max(max(step(.25,roadCover),step(.01,fall)),lip)*(1.-tilled));
-  stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.z*(1.-fines*.6)+weights.y*.45+tilled*1.15);
+  stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.y*.45+tilled*1.15)+((c0.gb-.5)*1.5+((c1.gb-.5)*.6)*turn)*weights.z;
 #else
   surface=surface*(1.-roadCover)+(weights.x*asphalt+weights.y*trail*(1.+grains.r*.9)+
     weights.z*gravel*(1.+grains.b*1.42)+weights.w*concrete*(1.+grains.r*.40)+

@@ -14,6 +14,7 @@ import { beam, box, facadePanel, plank, polygonSurface, segment } from "../primi
 import { steelSheets } from "../steelSheets.js";
 import { boulder, crazyPaving, rubbleWall, squaredRubble } from "../stonework.js";
 import { castSlab } from "../trough.js";
+import { picnicTable } from "./churchYard.js";
 
 const COPING = 0xb4b3ab, CAST = 0xb3b0a6, DARK = 0x353c40, TAUPE = 0x68645f;
 /** Stones of the retaining wall: blue-grey schist, brown gneiss, a few rusty ones, big pale blocks. */
@@ -169,6 +170,7 @@ export function addVirageYard() {
   wall();
   terraceEdge();
   guard();
-  castBench(156.9, 25.7, -2.09);
+  castBench(158.9, 24.1, -2.09);
+  picnicTable(156.3, 25.7, 0.61);
   pots();
 }

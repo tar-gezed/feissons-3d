@@ -220,7 +220,17 @@ function cornerFence() {
   chaletBox(stand, 0, y + 0.048, -0.17, { wide: 0.38, high: 0.42, deep: 0.34, wood: color(0xb5623c).multiplyScalar(1.25), leaf: color(0xb0532f).multiplyScalar(1.3), roof: 0x6a6f72, slates: true, over: 0.08, number: "number299" });
 }
 
+/** Firewood in the meadow across the lane from 123: two low piles, a high one between posts and a smaller one against it (vAi1NJ, PCRS). */
+function meadowPiles() {
+  coveredPile([147.1, 9.4], [148.9, 6.05], 0.7, 0.5, 0xb4b9b6, 1610, 0.1);
+  coveredPile([148.35, 10], [149.8, 5.8], 0.62, 0.5, 0x5b6062, 1614, 0.15);
+  coveredPile([151.35, 9.55], [152.3, 7.05], 1.3, 1.55, 0x62676a, 1618, 0.2);
+  coveredPile([152.95, 9.6], [153.6, 8.05], 0.9, 1.05, 0x8fa79a, 1622, 0.1);
+  for (const [x, z] of [[150.72, 9.45], [151.66, 6.9], [152.0, 9.85], [152.94, 7.3]]) beam("timber", [x, ground(x, z) - 0.3, z], [x, ground(x, z) + 1.5, z], 0.09, color(0xa08a6c).multiplyScalar(1.3));
+}
+
 export function addLogShelters() {
+  meadowPiles();
   const face = segment([136.7, 196.2], [133.2, 186.8], 1);
   openGable(face);
   longPile(face);

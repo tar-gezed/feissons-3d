@@ -288,12 +288,12 @@ def renders(n):
 
 
 def crushed_stone(n):
-    """Crushed limestone of the drives and farm tracks, 1.5 m x 1.5 m: angular stones of 6 to 45 mm."""
+    """Crushed limestone of the drives and farm tracks, 1.5 m x 1.5 m: angular stones of 6 to 45 mm lying close, slate, grey and white."""
     rng = np.random.default_rng(91)
     height = np.full((n, n), 0.0, np.float32)
     tone = np.full((n, n), 0.30, np.float32) + 0.05 * spectral(n, 0.8, 20, 500, 92)
-    count = 15000
-    radius = np.sort(rng.pareto(2.6, count) * 2.6 + 2.4)[::-1].clip(2.4, 15)
+    count = 34000
+    radius = np.sort(rng.pareto(2.3, count) * 3.0 + 2.6)[::-1].clip(2.6, 16)
     level = rng.random(count)
     # Large stones first: the small ones fill the gaps and lie over their edges.
     for r, z in zip(radius, level):
@@ -314,7 +314,8 @@ def crushed_stone(n):
         lift = dome + z * 1.6
         on = (faces > 0) & (lift > height[window])
         height[window] = np.where(on, lift, height[window])
-        shade = float(np.clip(rng.normal(0.56, 0.17), 0.1, 1))
+        kind = rng.random()
+        shade = float(np.clip(rng.normal(*((0.27, 0.06) if kind < 0.34 else (0.48, 0.08) if kind < 0.86 else (0.80, 0.09))), 0.1, 1))
         tone[window] = np.where(on, shade, tone[window])
     gx, gz = gradient(cv2.GaussianBlur(height, (0, 0), 0.8))
     s = 0.42 / np.percentile(np.abs(gx), 98)
