@@ -309,6 +309,7 @@ const RECOGNIZED = [
   [5.4, 141.4, -1, 0, 0], [-1.8, 143.2, -1, 0, 0], // in the gravel lane beside 81: see GARDEN_TREES; no second bush on its lawn
   [-44.6, 163.4, 1, 0.45, 0.62, 6.2], // apple tree of 128
   [-31.4, 145.4, -1, 0, 0], [-75.4, 136.6, 3, 0.5, 0.8, 8], [-77.4, 126.6, 3, 0.55, 0.8, 6], // the dead spruce above the drive of 81 was felled; old bare trees behind 134 (photograph 4 of Christmas 2026)
+  [-122.4, -94.2, -1, 0, 0], [-118.9, -91.8, -1, 0, 0], // the creeper of the garden fence behind barn 13, see doubleBarn.js
   [180.6, 34.6, -1, 0, 0], // the apple tree of 122, 4 m off: see GARDEN_TREES
   // South road: tall ashes and lime below the lane, half gold; a red cherry in its bend (28ns-g, 8BRO0G, SiJxNk).
   [-42.6, 319.4, 10, 0.44, 0.62, 11], [-38.6, 330.6, 10, 0.56, 0.75, 10], [-39.7, 336.7, 10, 0.36, 0.55, 11], [-38.6, 340.6, 10, 0.5, 0.65, 10], [-47.8, 306.2, 5, 0.98, 0.6, 5],

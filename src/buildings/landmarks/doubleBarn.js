@@ -1,13 +1,14 @@
 // Barns 13 and 142, one building on the « Montée de la Salette »: boards nailed in two rows between limed piers on the valley side,
 // weathered boards over mortared rubble on the uphill side, open bay full of firewood on the lane, low shed under white sheets at the foot
 // of the gable. Rectified from the panoramas g8488f, oBJWwz, 409ewN, kSIxqq and eoPnMS (October 2024) set on the LiDAR roof; DJI_0118.
-import { color, noise } from "../../core/utils.js";
+import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { boardWall, sheet } from "../facades/helpers.js";
+import { boardWall, climber, sheet } from "../facades/helpers.js";
 import { houseKit, roofing } from "../houseKit.js";
 import { logPile } from "../logPile.js";
-import { beam, box, fixtureBox, plank, polygonSurface } from "../primitives.js";
+import { beam, box, fixtureBox, plank, polygonSurface, segment } from "../primitives.js";
+import { wireMesh } from "../wireMesh.js";
 
 /** u across the ridge, eastwards; v along it, towards the valley. */
 const A = [0.96719, 0.25405], plan = (u, v) => [-125.52 + A[0] * u - A[1] * v, -89.89 + A[1] * u + A[0] * v];
@@ -27,6 +28,25 @@ export function addDoubleBarn() {
   valley(kit);
   bay(kit);
   lowShed(kit);
+  gardenFence();
+}
+
+/** Garden above the lane: posts and wire that hop and bindweed have all but covered (eoPnMS, kSIxqq). */
+function gardenFence() {
+  const line = [[-113.2, -91.8], [-117, -92.42], [-121.5, -93.3], [-125.6, -94.35]], high = 1.05, mesh = [];
+  for (let k = 1; k < line.length; k++) {
+    const e = segment(line[k - 1], line[k], 1), spans = Math.round(e.len / 1.9), foot = (u) => { const [x, , z] = e.at(u, 0); return ground(x, z); }, stems = [];
+    for (let i = k > 1 ? 1 : 0; i <= spans; i++) { const u = (i / spans) * e.len; beam("timber", e.at(u, foot(u) - 0.25), e.at(u, foot(u) + high + 0.08 + 0.05 * noise(i * 3.1 + k)), 0.048, 0xa89b86, true); }
+    for (let i = k > 1 ? 1 : 0; i <= 6; i++) { const u = (i / 6) * e.len, [x, y, z] = e.at(u, foot(u)); mesh.push([x, y + 0.03, y + high, z]); }
+    for (let i = 0; i < e.len * 3; i++) {
+      const u = (i + 0.5) / 3 + 0.25 * (noise(i * 5.3 + k) - 0.5), top = foot(u) + high * (0.78 + 0.32 * noise(Math.floor(i / 3) * 2.9 + k * 7)), lean = 1.1 * (noise(i * 1.7 + k) - 0.5);
+      stems.push([[u, foot(u)], [u + lean * 0.5, mix(foot(u), top, 0.55)], [u + lean, top]]);
+    }
+    // The leaves stand on both sides of the wire.
+    const back = { ...e, at: (u, y, d = 0) => e.at(u, y, -d) };
+    for (const [side, some, seed] of [[e, stems, 40], [back, stems.filter((_, i) => i % 2), 460]]) climber(side, some, { tones: [0x7d9444, 0x92a24a, 0xb7b352, 0x66803a, 0xc2a64e], size: 0.13, perMetre: 62, spread: 0.46, deep: 0.16, seed: seed + k * 900 });
+  }
+  wireMesh(mesh, 0x9fa6a0);
 }
 
 function roofs() {
