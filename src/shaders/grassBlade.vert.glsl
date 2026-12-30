@@ -76,7 +76,7 @@
   float mopKind = gHash(mopCell * 1.7 + 2.3), mopSize = gHash(mopCell * 2.9 + 8.1);
   float mop = step(.08 + .36 * gHash(mopCell * 3.1 + 5.9), steep);
   vec2 mopOut = (xz - mopHeart) / MOP;
-  float dead = clamp(bankTussock(xz).y * .75 + (mopKind - .5) * .7 + (h2 - .5) * .8 - .17, 0., 1.);
+  float dead = clamp(bankTussock(xz).y * .75 + (mopKind - .5) * .7 + (h2 - .5) * .8 - .30, 0., 1.);
   // Fewer blades far away, but wider: about two pixels each, so that the meadow keeps its grain to the end.
   float width = GRASS_BROAD * mix(.0050, .0098, h1) * pow(max(1., dist / GRASS_FULL), .72 + .62 * (GRASS_FALL - 1.));
   float facing = h1 * 40.;
@@ -114,7 +114,7 @@
     at = root + terrainN * (.05 + reach * arch * mix(.35, .85, h2)) + out3 * reach * t * 1.15 + vec3(side * aVert.x * width * taper, 0.).xzy;
     bend = out3.xz * .9;
   }
-  float leafy = 0., fallen = 0., ownTone = 0., gold = 0.;
+  float leafy = 0., fallen = 0., ownTone = 0., gold = 0., russet = 0.;
 #ifdef GRASS_NEAR
   // Dandelions, plantains, clover: the blades of some 15 cm cells become the broad leaves of one plant.
   vec2 cell = floor(xz / .15), along = vec2(-side.y, side.x);
@@ -123,7 +123,9 @@
   leafy = step(1. - mix(.05 + .14 * smoothstep(.40, .80, clump.y), .17, verge), c0) * (1. - stem) * step(dist, 20.);
   // Dead leaves lying in the sward, in drifts and along the edges.
   float drift = smoothstep(.46, .80, scNoise(xz * .11 + 3.1)) * away;
-  gold = leafFall(xz);
+  vec2 bed = leafFall(xz);
+  gold = bed.x;
+  russet = bed.y;
   fallen = step(1. - (.004 + .025 * drift + .12 * verge * (.3 + drift) + .95 * gold + .10 * steep * (.3 + drift)), fract(h2 * 23.1 + h0)) * step(dist, 20.);
   leafy *= 1. - fallen;
   float oval = t < .1 ? .22 : t < .5 ? 1. : t < .9 ? .82 : 0., shrink = (1. - smoothstep(14., 20., dist)) * step(1e-4, height);
@@ -156,12 +158,12 @@
   vGrassColor *= mix(vec3(1.), vec3(.98, 1.05, .84), village);
   vGrassColor = mix(vGrassColor, vec3(.140, .130, .055) * (.65 + .6 * h0), stem * mix(.75, .45, verge));
   if (leafy > .5) vGrassColor = green * mix(vec3(.62, 1.02, .38), vec3(1.0, 1.36, .54), ownTone) * (.66 + .60 * h2);
-  if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1) * mix(vec3(1.), vec3(1.75, 1.45, .8), gold);
+  if (fallen > .5) vGrassColor = mix(mix(vec3(.30, .185, .045), vec3(.15, .078, .032), smoothstep(.2, .6, h2)), vec3(.26, .22, .05), step(.86, h0)) * (.45 + .5 * h1) * mix(vec3(1.), vec3(1.75, 1.45, .8), gold) * mix(vec3(1.), vec3(.46, .32, .5), russet);
   // A far blade stands for ten: their tones average out, or the slopes across the valley would sparkle.
   vGrassColor = mix(vGrassColor, green * mix(vec3(1.0, 1.05, .86), vec3(1.28, 1.14, 1.02), straw) * mix(vec3(1.), vec3(.94, 1.03, .90), village) * mix(.86, 1.06, clump.x), smoothstep(18., 60., dist) * .50 * (1. - stem));
   vGrassColor *= mix(vec3(1.12, 1.17, .52), vec3(1.), max(fallen, stem));
   // Dead mops among the green ones; the blades near the crown of the next one down stand in its shade.
-  if (max(leafy, fallen) < .5) vGrassColor = mix(vGrassColor, mix(vec3(.066, .106, .018), vec3(.172, .136, .070), dead) * (.35 + .95 * h1) * mix(.62, 1.35, gHash(mopCell * 5.3 + 3.7)), max(mop, steep * .8) * .94);
+  if (max(leafy, fallen) < .5) vGrassColor = mix(vGrassColor, mix(vec3(.086, .150, .018), vec3(.215, .180, .080), dead) * (.42 + 1.0 * h1) * mix(.62, 1.35, gHash(mopCell * 5.3 + 3.7)), max(mop, steep * .8) * .94);
   // The last metres melt into the ground.
   float melt = 1. - radial;
   vGrassColor = mix(vGrassColor, green * vec3(.84, .86, .92), melt);

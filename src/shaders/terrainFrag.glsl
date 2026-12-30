@@ -152,6 +152,10 @@ float topDown=smoothstep(.10,.80,abs(dot(normalize(vViewPosition),vertical)));
 topDown=0.;
 #endif
 grass=mix(grass*vec3(.90,1.03,.62),grass*vec3(1.05,1.02,.86)+vec3(.006,.004,.003),topDown);
+#ifndef TERRAIN_ALBEDO_BAKE
+// From the lanes the meadows over the way are a full green, not olive (16 panoramas, beyond 80 m); from the air they are not.
+grass*=mix(vec3(1.),vec3(.98,1.25,.62),grassCover*(1.-topDown)*smoothstep(35.,90.,distance(cameraPosition,vWorld))*(1.-smoothstep(900.,2500.,distance(cameraPosition,vWorld))));
+#endif
 // Banks too steep for the mower: dead tussocks and green ones over dark hollows, whichever way they face (MeJbSR, 2fggAM, yZ_GSl).
 float unmown=smoothstep(.955,.87,lie.y)*grassCover*(1.-.75*lawn);
 #ifdef GROUND_LAYERS
@@ -161,13 +165,13 @@ if(unmown>0.){
   float hollow=1.;
 #ifndef TERRAIN_ALBEDO_BAKE
   // Under the hanging blades: soil and old thatch, in their shade.
-  hollow=mix(1.,.14,(1.-smoothstep(14.,60.,distance(cameraPosition,vWorld)))*(1.-smoothstep(16.,28.,cameraPosition.y-vWorld.y)));
+  hollow=mix(1.,.24,(1.-smoothstep(14.,60.,distance(cameraPosition,vWorld)))*(1.-smoothstep(16.,28.,cameraPosition.y-vWorld.y)));
 #endif
-  grass=mix(grass,mix(vec3(.050,.066,.020),vec3(.118,.092,.050),clamp(tussock.y+sward.a*.35,0.,1.))*mix(.55,1.10,tussock.x)*hollow*(1.+sward.g*.6),unmown*.94);
+  grass=mix(grass,mix(vec3(.060,.088,.020),vec3(.132,.112,.052),clamp(tussock.y-.12+sward.a*.35,0.,1.))*mix(.55,1.10,tussock.x)*hollow*(1.+sward.g*.6),unmown*.94);
 }
 #endif
 #ifndef GROUND_LAYERS
-grass=mix(grass,mix(vec3(.050,.066,.020),vec3(.118,.092,.050),clamp(.42+(patches-.5)*.9+sward.a*.8,0.,1.))*(1.+sward.g*.9),unmown*.7);
+grass=mix(grass,mix(vec3(.060,.088,.020),vec3(.132,.112,.052),clamp(.32+(patches-.5)*.9+sward.a*.8,0.,1.))*(1.+sward.g*.9),unmown*.7);
 #if !defined(USE_WIDE_PATCHES_TEX) && !defined(TERRAIN_ALBEDO_BAKE)
 // In the shade of the blades that hang over it (phone-ultra).
 grass*=mix(1.,.58,unmown*(1.-smoothstep(12.,60.,distance(cameraPosition,vWorld))));
@@ -330,8 +334,12 @@ if(roads||lip>.01){
   asphalt=mix(asphalt,earth,strewn*.92);
   surface=mix(surface,earth,strewn*.88*(1.-roadCover));
   surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail+weights.z*gravel+weights.w*concrete+tilled*soil;
-  float fall=leafFall(xz);
+  vec2 bed=leafFall(xz);
+  float fall=bed.x;
   vec4 leaves=deadLeaves(xz,max(margin,max(rim*.45,lip*1.5))*(1.-tilled),fall,dx,dy);
+  leaves.rgb*=mix(vec3(1.),vec3(.62,.46,.9),bed.y*step(.01,fall));
+  // Under the carpet, the damp earth of old leaves.
+  surface=mix(surface,vec3(.098,.074,.046)*(.6+.8*g0.r),smoothstep(.0,.5,fall)*.85*step(.25,roadCover));
   surface=mix(surface,leaves.rgb,leaves.a*max(max(step(.25,roadCover),step(.01,fall)),lip)*(1.-tilled));
   stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.z*(1.-fines*.6)+weights.y*.45+tilled*1.15);
 #else
