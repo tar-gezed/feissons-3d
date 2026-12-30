@@ -99,6 +99,7 @@ export const SHRUBS = [
   [25.4, -61.9, 1.65, 2.9, EVERGREEN], [27.0, -62.7, 1.2, 2.3, EVERGREEN], [18.2, -61.9, 1.25, 2.8, AUTUMN],
   [16.6, -62.2, 1.1, 2.5, RED], [20.7, -62.9, 0.85, 1.9, GOLD], [22.4, -63.2, 1.0, 1.7, BOXY], [29.6, -62.9, 1.0, 2.2, BOXY],
   // Garden above the lane, left of shed 141.
+  [127.2, 1.5, 1.5, 2.9, AUTUMN], [127.5, 0.2, 1.1, 2.3, RED], // tall bush with red berries against the garage of the four basins (AyVlo4kY, PCRS)
   [126.4, 1.8, 1.2, 1.7, AUTUMN], [125, 1.2, 1.2, 1.5, BOXY], [123.4, 0.7, 1.2, 1.4, GOLD], [121.7, 0.1, 1.3, 1.7, BOXY], [119.8, -0.9, 1.4, 1.9, BOXY], [118.4, -1.9, 1.2, 1.6, GOLD],
   // Roses against 78, on the lane.
   [113.6, -1.6, 0.7, 2.1, EVERGREEN], [115.0, -2.2, 0.35, 0.6, GOLD], [107.4, -8.0, 0.95, 2.7, EVERGREEN],
