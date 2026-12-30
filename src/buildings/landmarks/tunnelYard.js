@@ -90,7 +90,7 @@ function logStore() {
 }
 
 export function addTunnelYard() {
-  thuja([69.7, 208], 9.4, 1.55, { seed: 84, tip: 0.85, tones: [0x33481f, 0x2e421c, 0x384e22, 0x30451e] }); // c1SbMG, spsYLz
+  thuja([69.7, 208], 10.8, 1.85, { seed: 84, tip: 0.72, wild: 0.3, tones: [0x33481f, 0x2e421c, 0x384e22, 0x30451e] }); // c1SbMG, spsYLz
   tunnel();
   logStore();
 }
