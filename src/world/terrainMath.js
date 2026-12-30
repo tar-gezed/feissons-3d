@@ -567,6 +567,7 @@ export const finePatches = [
   ["roadsideTerraceHouse", [-122, 244, -90, 254], 0.2],
   ["roadsideTerraceHouseWall", [-122, 254, -106, 258], 0.2],
   ["roadsideFountain", [-105, 254, -77, 267], 0.2],
+  ["villardSortingPoint", [-77, 256, -69, 266], 0.2],
   ["roadsideLaneFountain", [-4, 70, 8, 78], 0.2],
   ["roadsideWashHouse", [-76, 14, -64, 28], 0.2],
   ["roadsideBreadOven", [-50, 256, -36, 266], 0.2],

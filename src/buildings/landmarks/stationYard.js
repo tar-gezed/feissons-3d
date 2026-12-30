@@ -3,8 +3,9 @@
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { getBuildingContext } from "../context.js";
-import { beam, box, fixtureBox, groundPolygon, plank, profile, segment } from "../primitives.js";
+import { beam, box, fixtureBox, groundPolygon, plank, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
+import { sortingBoard, sunkContainer } from "../sunkContainer.js";
 import { dryGrass } from "../dryGrass.js";
 import { plantFlower } from "../planting.js";
 import { vegetableRow } from "./kitchenGardens.js";
@@ -88,7 +89,7 @@ function shelter() {
   const at = (s, y, t, out = 0) => [front[0] + right[0] * s + along[0] * t - along[0] * out, base + y, front[1] + right[1] * s + along[1] * t - along[1] * out];
   const arc = [[-half, -0.6], [-half, straight * 0.5], ...Array.from({ length: 13 }, (_v, k) => { const a = Math.PI * (1 - k / 12); return [half * Math.cos(a), straight + crown * Math.sin(a)]; }), [half, straight * 0.5], [half, -0.6]];
   // Two faces for each wave of the sheet, over the whole arch.
-  const waves = 34, deep = 0.028, sheet = [0x727b7e, 0x6a7376, 0x767d7d, 0x716f6b];
+  const waves = 34, deep = 0.028, sheet = [0x59636a, 0x545e65, 0x5d666b, 0x5a6064];
   const lift = ([s, y], d) => { const n = Math.hypot(s, Math.max(0, y - straight)) || 1; return y <= straight ? [s + Math.sign(s) * d, y] : [s + (s / n) * d, y + ((y - straight) / n) * d]; };
   for (let k = 0; k < waves * 2; k++) {
     const [t0, t1] = [(run * k) / (waves * 2), (run * (k + 1)) / (waves * 2)], [d0, d1] = k % 2 ? [deep, 0] : [0, deep], tone = color(sheet[Math.floor(k / 14) % 4]);
@@ -116,24 +117,12 @@ function shelter() {
   plank("timber", at(0.45, 0.02, 0.06, 0.5), at(0.12, 1.1, 0.06, 0.07), 0.06, 0.05, 0xa9a08d);
 }
 
-/** Four sunk containers with their concrete skirts at the edge of the car park, the board of the rules, the no-parking disc. */
+/** Four sunk containers at the edge of the car park, the board of the sorting rules, the no-parking disc. */
 function collectionPoint() {
   const { batches } = getBuildingContext();
-  for (const [x, z] of [[33.0, -12.3], [35.35, -12.1], [35.15, -9.8], [34.95, -7.4]]) {
-    const y = ground(x, z) - 0.05, r = 0.94;
-    profile(x, y, z, [[r, 0], [r, 0.98], [r - 0.05, 1.0]], 0, "plaster", 0xb3b2aa, 40);
-    for (let k = 0; k < 20; k++) { const a = (k * Math.PI) / 10; beam("paint", [x + (r + 0.001) * Math.cos(a), y, z + (r + 0.001) * Math.sin(a)], [x + (r + 0.001) * Math.cos(a), y + 0.98, z + (r + 0.001) * Math.sin(a)], 0.006, 0x6f6e66, true); }
-    profile(x, y, z, [[r + 0.05, 0.96], [r + 0.06, 1.05], [r + 0.01, 1.12], [r * 0.86, 1.21], [r * 0.68, 1.32], [r * 0.48, 1.43], [r * 0.28, 1.52], [r * 0.12, 1.565], [0, 1.575]], 0, "paint", 0x3d4447, 40);
-    // Flap over the opening, its handle to the drivers.
-    plank("paint", [x - 0.1, y + 1.36, z + 0.62], [x - 0.02, y + 1.56, z + 0.06], 0.62, 0.05, 0x50585b);
-    beam("paint", [x - 0.3, y + 1.38, z + 0.66], [x + 0.1, y + 1.38, z + 0.66], 0.016, 0x9ba0a1, true);
-  }
-  // Board of the rules behind them, disc on its own post.
-  const e = segment([33.55, -13.55], [35.35, -13.3], -1), base = ground(34.4, -13.5);
-  for (const u of [0.2, e.len - 0.2]) beam("zinc", e.at(u, base - 0.1, 0), e.at(u, base + 2.2, 0), 0.03, 0x9aa0a1, true);
-  fixtureBox(e, "paint", e.len / 2, base + 1.72, 0.04, 1.36, 0.94, 0.02, 0xd9dad7);
-  signBoard("cardboardOnly", e, e.len / 2 - 0.33, base + 1.72, 0.053, { scale: 1.45 });
-  signBoard("noBulkyWaste", e, e.len / 2 + 0.33, base + 1.72, 0.053, { scale: 1.45 });
+  for (const [x, z, facing, kind] of [[33.0, -12.3, [0.55, 0.84], "household"], [35.35, -12.1, [0.2, 0.98], "household"], [35.15, -9.8, [-0.98, 0.2], "packaging"], [34.95, -7.4, [-0.96, 0.28], "glass"]]) sunkContainer(x, z, facing, kind, { rise: 0.75 });
+  // Board of the sorting rules behind them, disc on its own post.
+  sortingBoard(segment([33.55, -13.55], [35.35, -13.3], -1), ground(34.4, -13.5));
   const [px, pz] = [33.55, -13.75], foot = ground(px, pz), disc = segment([px - 0.3, pz - 0.04], [px + 0.3, pz + 0.04], -1);
   beam("zinc", [px, foot - 0.1, pz], [px, foot + 2.7, pz], 0.03, 0x9aa0a1, true);
   signBoard("noParking", disc, disc.len / 2, foot + 2.4, 0.045, { rear: 0x8f9596 });

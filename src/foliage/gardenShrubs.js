@@ -177,6 +177,7 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-71.4, 260.6, -1, 0, 0], // stands on the crown of the bank, see GARDEN_TREES (Wg7TZo, VDHGHQ)
   // Electricity and telephone poles that the LiDAR took for slim trees: seen as such on the panoramas and the PCRS.
   [-6.6, 31.4, -1, 0, 0], [110.6, 133.4, -1, 0, 0], [73.4, 98.6, -1, 0, 0], [141.8, 246.8, -1, 0, 0], [-191.8, -122.8, -1, 0, 0], [-263.4, -142.6, -1, 0, 0], [-314.6, -0.6, -1, 0, 0], [-414.6, 183.4, -1, 0, 0],
   [46.6, -52.6, 3, 0.7, 0.6, 3.6], // young tree already bare above the boulders of the drive (xyOp_p)
@@ -344,6 +345,8 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  // Old field tree on the crown of the bank above the sunk containers of Le Villard (Wg7TZo, VDHGHQ).
+  [-69.6, 259.2, 6.2, 5.2, 0.5, 0.85, 11],
   // Two ashes with several stems over the fork of the tracks above the convent, the first nearly bare (vVhsOc, S1Rk1U, PCRS).
   [-107.6, -153.4, 13.5, 9.5, 0.62, 0.70, 3], [-107.0, -153.1, 12.0, 8.5, 0.66, 0.75, 3], [-108.1, -152.9, 12.6, 8.5, 0.50, 0.95, 3], [-107.4, -154.1, 11.6, 8.0, 0.58, 0.70, 3], [-108.3, -153.7, 10.8, 8.0, 0.56, 0.75, 3], [-106.5, -153.8, 10.6, 8.4, 0.46, 1.05, 10],
   [-121.6, -150.2, 12.0, 10.0, 0.66, 1.15, 10], [-121.0, -149.8, 11.0, 8.6, 0.70, 1.10, 3], [-122.1, -149.7, 10.6, 8.4, 0.64, 0.95, 3],

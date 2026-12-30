@@ -389,6 +389,104 @@ def waste_notice(pen, title, bands, text, english, strip, bag):
     pen.line([(0.33, 0.572), (0.348, 0.552), (0.36, 0.565), (0.376, 0.546), (0.396, 0.572)], "#ffffff", 0.004)
 
 
+@board("sortingRules", 1.21, 0.84, 560)
+def _(pen):
+    """Sorting rules of the valley beside its sunk containers: what goes where, by small pictures."""
+    blue, ink, grey = "#2f62ad", "#3b4048", "#8b9097"
+    pen.fill("#f3f4f3")
+    pen.box(0, 0, 1.21, 0.105, blue)
+    pen.line([(0.035, 0.05), (0.06, 0.026), (0.08, 0.044), (0.105, 0.02), (0.135, 0.05)], "#ffffff", 0.005)
+    pen.text(0.085, 0.072, "Val Vanoise", "bold", 0.021, "#ffffff", fit=0.12)
+    pen.text(0.605, 0.054, "CONSIGNES DE TRI", "bold", 0.062, "#ffffff")
+    pen.text(1.18, 0.038, "Ensemble,", "semi", 0.021, "#ffffff", "right")
+    pen.text(1.18, 0.066, "agir pour demain", "semi", 0.021, "#ffffff", "right")
+
+    def bottle(x, y, h, shade):
+        w = h * 0.27
+        pen.box(x - w / 2, y - h * 0.62, w, h * 0.62, shade, w * 0.22)
+        pen.box(x - w * 0.17, y - h, w * 0.34, h * 0.5, shade, w * 0.1)
+        pen.box(x - w * 0.42, y - h * 0.42, w * 0.84, h * 0.2, "#e9e4d6")
+
+    def can(x, y, shade, w=0.03, h=0.05):
+        pen.box(x - w / 2, y - h, w, h, shade, 0.004)
+        pen.box(x - w / 2, y - h, w, 0.006, "#b9bec2", 0.003)
+
+    def carton(x, y, w, h, shade):
+        pen.shape([(x, y), (x + w, y), (x + w, y - h), (x, y - h)], shade)
+        pen.shape([(x + w, y), (x + w * 1.35, y - h * 0.18), (x + w * 1.35, y - h * 1.1), (x + w, y - h)], "#8f7650")
+        pen.shape([(x, y - h), (x + w, y - h), (x + w * 1.35, y - h * 1.1), (x + w * 0.4, y - h * 1.12)], "#d9bf92")
+
+    # Packaging, on the left half.
+    pen.text(0.3, 0.145, "EMBALLAGES RECYCLABLES", "bold", 0.026, ink, fit=0.46)
+    pen.text(0.3, 0.176, "EN VRAC, BIEN VIDÉS, SANS LES LAVER", "semi", 0.0155, grey, fit=0.44)
+    pen.box(0.545, 0.13, 0.075, 0.1, "#eee29a", 0.004)
+    for k in range(4):
+        pen.line([(0.555, 0.15 + k * 0.02), (0.61, 0.15 + k * 0.02)], "#a69a4e", 0.003)
+    can(0.13, 0.3, "#c9c4b4", 0.026, 0.036); can(0.2, 0.3, "#b33a35"); can(0.265, 0.3, "#d8dadb", 0.032, 0.03); can(0.33, 0.3, "#3d5f96", 0.03, 0.05)
+    pen.box(0.38, 0.268, 0.07, 0.032, "#cfd3d6", 0.008)
+    pen.text(0.3, 0.325, "MÉTAL", "semi", 0.015, grey)
+    can(0.075, 0.47, "#3a66ab", 0.036, 0.1); can(0.135, 0.47, "#b8322e", 0.036, 0.1)
+    carton(0.19, 0.47, 0.075, 0.1, "#b99865")
+    carton(0.33, 0.47, 0.06, 0.07, "#c8cbd0"); carton(0.45, 0.47, 0.085, 0.045, "#7d8894")
+    pen.text(0.3, 0.495, "PAPIERS, BRIQUES ET PETITS CARTONS", "semi", 0.015, grey, fit=0.44)
+    bottle(0.065, 0.66, 0.12, "#9cc3dc"); bottle(0.11, 0.66, 0.12, "#c26a4a"); bottle(0.07, 0.785, 0.1, "#6fa3cf"); bottle(0.115, 0.785, 0.1, "#dfe3e4")
+    pen.box(0.17, 0.61, 0.08, 0.045, "#d7dadd", 0.012); pen.box(0.19, 0.6, 0.04, 0.014, "#5d646c", 0.004)
+    pen.shape([(0.3, 0.655), (0.36, 0.655), (0.375, 0.59), (0.285, 0.59)], "#c9a27c")
+    pen.shape([(0.42, 0.66), (0.5, 0.64), (0.49, 0.6), (0.43, 0.595)], "#aeb6bd")
+    pen.shape([(0.18, 0.77), (0.26, 0.785), (0.27, 0.74), (0.2, 0.725)], "#b8c0b4")
+    pen.box(0.33, 0.725, 0.04, 0.055, "#7ba05c", 0.004); pen.box(0.42, 0.75, 0.09, 0.03, "#d3cfc4", 0.01)
+    # Glass, top right.
+    pen.box(0.655, 0.13, 0.52, 0.185, "#f3f4f3", 0.012, "#c9cdd0", 0.003)
+    pen.text(0.86, 0.158, "VERRE RECYCLABLE", "bold", 0.025, ink, fit=0.34)
+    bottle(0.79, 0.3, 0.12, "#2f5b3c"); bottle(0.86, 0.3, 0.115, "#6d2f28"); bottle(0.93, 0.3, 0.075, "#c4d3cf")
+    pen.box(1.05, 0.14, 0.11, 0.05, "#2c9a4b", 0.004); pen.box(1.06, 0.2, 0.11, 0.05, "#2c9a4b", 0.004); pen.box(1.05, 0.26, 0.1, 0.035, "#2c9a4b", 0.004)
+    for y in (0.158, 0.172, 0.218, 0.232, 0.277):
+        pen.line([(1.075, y), (1.145, y)], "#e8f4ea", 0.0035)
+    # Household waste.
+    pen.box(0.655, 0.345, 0.52, 0.185, "#f3f4f3", 0.012, "#6b7077", 0.003)
+    pen.text(0.86, 0.372, "ORDURES MÉNAGÈRES", "bold", 0.025, ink, fit=0.36)
+    pen.text(0.86, 0.397, "EN SAC FERMÉ", "semi", 0.0155, grey)
+    for k, shade in enumerate(("#c0b7a3", "#9aa39c", "#cbb9a9", "#b5bcc2", "#a59a88", "#c7ccc9")):
+        x, y = 0.71 + (k % 3) * 0.085, 0.44 + (k // 3) * 0.045
+        pen.shape([(x - 0.03, y + 0.012), (x + 0.024, y + 0.018), (x + 0.034, y - 0.006), (x - 0.012, y - 0.016)], shade)
+    pen.disc(1.015, 0.478, 0.034, "#2c2f33"); pen.shape([(1.0, 0.45), (1.03, 0.45), (1.037, 0.424), (0.994, 0.424)], "#2c2f33")
+    pen.box(1.07, 0.39, 0.1, 0.034, "#26292d", 0.004)
+    pen.line([(1.082, 0.407), (1.158, 0.407)], "#e4e6e6", 0.004)
+    # Cardboard.
+    pen.box(0.655, 0.56, 0.23, 0.22, "#f3f4f3", 0.012, "#c9cdd0", 0.003)
+    pen.text(0.77, 0.588, "CARTONS", "bold", 0.025, ink)
+    pen.text(0.77, 0.612, "PLIÉS, EN DÉCHETTERIE", "semi", 0.0145, grey, fit=0.2)
+    carton(0.71, 0.735, 0.08, 0.075, "#b98f57")
+    pen.box(0.905, 0.56, 0.27, 0.175, "#7f95a8")
+    pen.shape([(0.905, 0.66), (0.97, 0.61), (1.04, 0.65), (1.1, 0.6), (1.175, 0.64), (1.175, 0.735), (0.905, 0.735)], "#5c7a52")
+    pen.box(0.96, 0.665, 0.16, 0.055, "#2f3538", 0.004); pen.box(0.95, 0.65, 0.18, 0.02, "#4a5356", 0.006)
+    pen.box(0.925, 0.748, 0.23, 0.034, "#26292d", 0.004)
+    pen.text(1.04, 0.766, "DÉPÔT AU SOL INTERDIT", "bold", 0.0155, "#ffffff", fit=0.21)
+    pen.box(0, 0.815, 1.21, 0.025, blue)
+
+
+@board("noFlyTipping", 0.24, 0.32, 700)
+def _(pen):
+    pen.box(0, 0, 0.24, 0.32, "#6f7478", 0.012)
+    for k, words in enumerate(("DÉPÔT", "SAUVAGE", "INTERDIT")):
+        pen.text(0.12, 0.045 + k * 0.045, words, "bold", 0.042, "#ffffff", fit=0.21)
+    pen.box(0, 0.17, 0.24, 0.15, "#c2323a", 0.012)
+    pen.box(0, 0.17, 0.24, 0.03, "#c2323a")
+    for k, words in enumerate(("Tout contrevenant", "s'expose à une amende", "prévue par la loi")):
+        pen.text(0.12, 0.205 + k * 0.034, words, "semi", 0.0195, "#ffffff", fit=0.21)
+
+
+@board("recyclingDisc", 0.26, 0.26, 420)
+def _(pen):
+    """Three folded arrows, blue and white by turns, on a grey disc."""
+    pen.disc(0.13, 0.13, 0.13, "#a3a9ad")
+    for k in range(3):
+        a = math.radians(-90 + 120 * k)
+        at = lambda r, d: (0.13 + r * math.cos(a + math.radians(d)), 0.13 + r * math.sin(a + math.radians(d)))
+        pen.shape([at(0.052, -34), at(0.092, -30), at(0.092, 14), at(0.052, 20)], "#3f6fb9")
+        pen.shape([at(0.052, 20), at(0.092, 14), at(0.112, 32), at(0.066, 66), at(0.036, 40)], "#e9ecee")
+
+
 @board("cardboardOnly", 0.42, 0.6, 700)
 def _(pen):
     def flat_boxes(p):

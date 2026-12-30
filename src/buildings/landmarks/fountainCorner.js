@@ -3,7 +3,7 @@
 // eUdkw1, OqPqJJ, DcE6HI and okPx8e (October 2024); positions from the Savoie PCRS.
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
-import { BLOCK_WALL, FOUNTAIN_KERB, SCHIST_CUT } from "../../world/fountainCorner.js";
+import { BLOCK_WALL, FOUNTAIN_KERB, SCHIST_CUT, SORTING } from "../../world/fountainCorner.js";
 import { getBuildingContext } from "../context.js";
 import { dryGrass } from "../dryGrass.js";
 import { plantFlower } from "../planting.js";
@@ -11,6 +11,7 @@ import { ball, beam, box, fixtureBox, groundPolygon, segment } from "../primitiv
 import { pinned } from "../signBoards.js";
 import { ripRap } from "../ripRap.js";
 import { curvedEdge, renderedWall, rock, schistFace } from "../stonework.js";
+import { sortingBoard, sunkContainer } from "../sunkContainer.js";
 import { stillWater, waterJet } from "../trough.js";
 import { DRAINS } from "../../world/roadIron.js";
 
@@ -94,7 +95,7 @@ function boulders() {
   renderedWall(FOUNTAIN_KERB, { width: 0.15, topAt: level, shade: 0xc9c1ae, foot: 0.3 });
   const { paintThin, standingGrass } = getBuildingContext().batches;
   dryGrass(standingGrass, 420, (random) => { const k = Math.floor(random() * 5), t = random(), [a, b] = [FOUNTAIN_KERB[k], FOUNTAIN_KERB[k + 1]], x = mix(a[0], b[0], t), z = mix(a[1], b[1], t) + 0.1 + 0.2 * random() ** 2; return [x, ground(x, z), z]; }, 1591, 0.1, [0x6f7a34, 0x8a8440, 0x5d6a2e]);
-  for (const x of [-90.6, -88.15, -85.7, -83.25, -80.8, -78.35]) groundPolygon([[x - 0.045, 260.35], [x + 0.045, 260.35], [x + 0.045, 264.85], [x - 0.045, 264.85]], paintThin, color(0xd9d6cb), 0.014, 0.5);
+  for (const x of [-90.6, -88.15, -85.7, -83.25, -80.8, -78.35, -75.94]) groundPolygon([[x - 0.045, 260.35], [x + 0.045, 260.35], [x + 0.045, 264.85], [x - 0.045, 264.85]], paintThin, color(0xd9d6cb), 0.014, 0.5);
 }
 
 /** Two meter boxes of moulded concrete; the hose of the fountain hangs in the open one. */
@@ -137,9 +138,29 @@ function noticeBoard() {
   // Red box on two galvanised posts.
   const B = 263.75;
   for (const s of [-0.46, 0.46]) box("zinc", -94.0, foot + 0.75, B + s, 0.06, 1.7, 0.05, 0, 0xaab0b0);
-  box("paint", -93.86, foot + 1.2, B, 0.34, 0.8, 1.02, 0, 0xb4474c);
-  box("paint", -93.685, foot + 1.2, B, 0.012, 0.72, 0.92, 0, 0xbc4e54);
-  box("paint", -93.67, foot + 1.25, B + 0.36, 0.03, 0.16, 0.09, 0, 0x9a383e);
+  box("paint", -93.86, foot + 1.2, B, 0.34, 0.8, 1.02, 0, 0x9c2b31);
+  box("paint", -93.685, foot + 1.2, B, 0.012, 0.72, 0.92, 0, 0xa32f35);
+  box("paint", -93.67, foot + 1.25, B + 0.36, 0.03, 0.16, 0.09, 0, 0x7d2227);
+}
+
+/** Three sunk containers and the board of the sorting rules at the end of the car park; the yellow cross keeps them free (Wg7TZo, 08j6eR, PCRS). */
+function sortingPoint() {
+  for (const [x, z, facing, kind] of SORTING) sunkContainer(x, z, facing, kind, { planked: true });
+  const e = segment([-77.75, 258.72], [-76.15, 258.72], 1), S = e.normal[1] > 0 ? e : segment([-76.15, 258.72], [-77.75, 258.72], 1);
+  sortingBoard(S, ground(-76.9, 258.9));
+  // Long dry grass of the bank behind them.
+  const { paintThin, standingGrass } = getBuildingContext().batches, clear = (x, z) => z < 258.2 + 0.62 * (x + 77.5) && Math.min(...SORTING.map(([a, b]) => Math.hypot(x - a, z - b))) > 1.15;
+  const spot = (p, q) => [-78.2 + 8.6 * p, 254.6 + 8.4 * q];
+  for (let k = 0; k < 420; k++) {
+    const [x, z] = spot(noise(k * 1.31 + 7), noise(k * 2.17 + 4));
+    if (!clear(x, z)) continue;
+    plantFlower("blades", x, ground(x, z) - 0.05, z, { size: 0.5 + 0.4 * noise(k * 0.7), yaw: k * 2.4, seed: k + 2610, up: [-0.45, 1, 0.45], tints: [[0xd8bd8c, 0xb9a468, 0xc9b27a, 0x7d8a45][k % 4]] });
+  }
+  dryGrass(standingGrass, 2600, (random) => { const [x, z] = spot(random(), random()); return clear(x, z) ? [x, ground(x, z), z] : null; }, 2611, 0.42);
+  for (const [[ax, az], [bx, bz]] of [[[-75.78, 261.25], [-73.67, 264.7]], [[-74.28, 262.3], [-75.75, 264.7]]]) {
+    const l = Math.hypot(bx - ax, bz - az), n = [(-(bz - az) / l) * 0.05, ((bx - ax) / l) * 0.05];
+    groundPolygon([[ax + n[0], az + n[1]], [bx + n[0], bz + n[1]], [bx - n[0], bz - n[1]], [ax - n[0], az - n[1]]], paintThin, color(0xc7a552), 0.014, 0.5);
+  }
 }
 
 /** Weathered fence with upright bars above the bank, and the cast drain across the lane. */
@@ -167,4 +188,5 @@ export function addFountainCorner() {
   meterBoxes();
   noticeBoard();
   fenceAndDrain();
+  sortingPoint();
 }
