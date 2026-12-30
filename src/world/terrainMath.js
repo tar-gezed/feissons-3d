@@ -940,7 +940,6 @@ export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
     allNor = new Float32Array(allPos.length);
     allPos.set(pos);
     allNor.set(nor);
-    finalIdx.length = face + ring.length * 6;
     for (let k = 0; k < ring.length; k++) {
       const v = ring[k];
       allPos[(base + k) * 3] = pos[v * 3];
@@ -952,6 +951,9 @@ export function terrainMeshRaw(box, steps, terrain, holes = [], options = {}) {
     for (let k = 0; k < ring.length; k++) {
       const a = ring[k];
       const b = ring[(k + 1) % ring.length];
+      // No skirt along a cell left to a finer mesh: it would stand out of the ground wherever that one dips.
+      const i = Math.min(a % w, b % w, w - 2), j = Math.min(Math.floor(a / w), Math.floor(b / w), h - 2);
+      if (!cells[j * (w - 1) + i]) continue;
       const c = base + k;
       const d = base + ((k + 1) % ring.length);
       finalIdx[f++] = a;
