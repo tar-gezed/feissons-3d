@@ -26,7 +26,7 @@ The repository includes [`.github/workflows/deploy-pages.yml`](../.github/workfl
 - Every feature branch gets its own address, to try it on several devices: `feat/photoreal` is at `https://tar-gezed.github.io/feissons-3d/preview/photoreal/`, and `…/preview/` lists them. The main site at the root does not change. `?quality=phone-low` (or any profile) and `?debug` work there too.
 - Pages replaces the whole site at each deployment: `scripts/build-pages.mjs` builds `master` at the root and the five latest `feat/*` branches under `preview/<name>/` (about 100 MB each, Pages accepts 1 GB). A preview is marked `noindex`; it is still public to anyone who has the address. A deleted branch leaves the site at the next deployment.
 - **Settings -> Environments -> github-pages -> Deployment branches** allows `main`, `master` and `feat/*` (set on 24 December 2026). A branch with another prefix builds nothing; without its rule here the build passes and the deployment is refused.
-- Until this workflow is merged into `master`, a push to `master` publishes the main site alone; the previews come back at the next push of a feature branch.
+- **Releases:** `1.0.0` is the first public version, `2.0.0` the photoreal one. A release is `package.json`, a merge into `master`, an annotated tag on the merge and a look at the root address.
 - Uploads `site` via `actions/upload-pages-artifact@v3` and deploys via `actions/deploy-pages@v4`.
 - To wire up the GitHub repository and trigger deployment:
   ```sh
@@ -73,6 +73,8 @@ Remove-Item $tmp.FullName -Recurse -Force
 A house whose photographs differ too much from `streetFacadesData.js` gets its own module in `src/buildings/landmarks/`, with the levels of its yard in `src/world/`. Good examples: `saletteRow.js` + `saletteLane.js` + `saletteRoofs.js`, `cartPorch.js`, `oldBarn.js`, `basinHouse.js`.
 
 1. **Measure.** Roofs, eaves and ground from the IGN LiDAR HD, plan from the PCRS picture, façades from the street panoramas. Solve the position of the panoramas together with the LiDAR eaves and the ground at the foot of the walls: a solution from the panoramas alone was 0.6 to 0.7 m too low twice.
+   Before drawing details, check the place of the whole front on two panoramas: the outline of the IGN can be a metre off. Three panoramas or more solved together, closed with points of the PCRS and the roof of the LiDAR, agree within 3 cm.
+   A panorama gives shapes, places and materials, **never a brightness**: some are burnt out, others too dark.
 2. **Draw.** `planSides(at, { across, along })` gives `south/north/east/west(v)`, each with `panel(material, a, b, low, high, shade, holes, cuts)` and `put()`. `low` and `high` may be functions; they are only read at the ends and at `cuts`. A `solid` hole has no back: draw the door, the glazing or a rear wall, or one sees through the house.
 3. **Wire it.** In `builder.js`: `if (fid === …) { landmarks.addX(); continue; }`; then delete the old entry, its `case`, its insets and its roof tints. Buildings unknown to the IGN go in `addWayside()`.
 4. **Ground.** Edits and fine patches are spread into `terrainMath.js`. The box of a patch sits on lines of 2 m, never on the edge of a survey grid nor over another patch. A later edit wins; `feather: 0` switches an edit off (use `0.01`).
@@ -134,6 +136,8 @@ A visitor must believe in the place. Every piece has a function that can be seen
 | Fence, railing | One kind from end to end of a run |
 | Letter box, meter cabinet | `letterBox()`, `meterBox()` (`src/buildings/boxes.js`); no blank plate, no blank paper (`pinned()` in `signBoards.js`) |
 | Stones | A textured material (`stone`, `masonry`, `limed`) or flat stones in courses (`squaredRubble()`). No rounded polygons side by side: they read as a tortoise shell |
+| Sign with an arrow | Points to what it announces in the real village: read both faces on two panoramas. Never a post or a sign on a road |
+| Hydrant, drain, waste container | The shared model: `coatedHydrant()`, `channelDrain()`, `sunkContainer()` |
 
 **What the photographs show stays**, in its real shape. A rectangle of bare stones cut straight in the cement is straight; a stone lying in a real yard lies there too, set in the ground in a believable way. Remove only what no photograph shows, and never "improve" a shape that is real.
 
@@ -217,6 +221,8 @@ A terrain edit is either a strip (`{ width, feather, points: [[x, z, level]] }`)
 - One tree system for every profile, `src/foliage/bakedTrees.js`: models and views path-traced in Blender (`tools/foliage/`). `quality.bakedTrees` sets the reach of the full models (`near`) and of the light ones (`mid`), impostors beyond, and `half: true` takes images of half the size. `light`, optional, hands the far part of the light models over to the lightest ones (`cast`, those of the shadows): five times bigger on the screen, the two can hardly be told apart. Each level melts into the next pixel by pixel. With `near: 0` the light models come up to the camera and `tree-models-near.bin.gz` is not downloaded: phones, `pc-office` and `pc-low`.
 - Wood is drawn from the thickest to the thinnest (`sortWood()`): the trees of a species are drawn by bands of distance, and each band stops at the twigs that cover less than `WOOD_LOST` of a pixel, after they have faded out.
 - After `pack_trees.py`, run `python tools/foliage/half_sheets.py` (the `*_half.webp` copies, the stamp of the light bake and the hashes).
+- One fruit tree again, 10 minutes: `orchard_textures.py`, `python tools/foliage/orchard_models.py MESHES apple_a apple_b` (**name the trees**, or all are computed), `blender -b --factory-startup -P tools/foliage/bake_trees.py -- impostors VIEWS --meshes MESHES --only 14,15 --spp 64`, `pack_trees.py VIEWS MESHES apple_a apple_b`, `half_sheets.py`. `LIMB` of `bake_trees.py` and `limb` of `bakedTrees.js` move together.
+- `RECOGNIZED` and `GARDEN_TREES` take a last number, the height of trunk without a branch. A tree of the survey that is also a garden tree is drawn twice: remove it with type −1. Golden trees of October are types 10 and 11 with a hue of .70 to .78; type 9 is salmon.
 - KTX2 was measured on these images and left aside: UASTC weighs 1.2 to 7 times the WebP for 33 to 40 dB, ETC1S weighs the same but falls to 27 to 31 dB. Half-size WebP gives the phones the same saving of video memory for a third of the download.
 
 ### Flowers (`src/foliage/flowers.js`, `src/buildings/planting.js`)
@@ -348,6 +354,8 @@ displayed luminance (sRGB decoded), read on the owner's drone photos and on thos
   counts it twice.
 - After a change: the Maison du Villard framed as on the owner's photo, the house below it from above, the church and the town
   hall, then the light profiles, whose walls have their own path (`plainUnderside`). Then bake the pane views again.
+- Reference for the sun against the shade: the owner's sunny photographs of Christmas 2026 (one render, two sides: 4.9 and 5.0),
+  not the street panoramas, whose exposure wanders.
 
 ### PBR Materials & Analytic Vertex AO (`src/materials/materials.js`, `src/buildings/architectureAO.js`)
 
