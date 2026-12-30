@@ -1,11 +1,12 @@
 // Lane side of the row « Montée de la Salette » (plan and sources in world/saletteRow.js; corner house in saletteCorner.js):
 // cream house with its stair and its two galleries of sawn balusters, the white house 24 with its bare stones.
-import { mix, noise } from "../../core/utils.js";
+import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { ENDS, LANDINGS, LANE, laneAt as plan, SLAB } from "../../world/saletteRow.js";
 import { flight } from "../houseKit.js";
 import { beam, shapedBaluster } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
+import { bareStones } from "../stonework.js";
 import { castSlab } from "../trough.js";
 import { glazing } from "./rowHouse.js";
 import { at, creamRoof, north, oldRoof, planking, south, tones, west, whiteRoof } from "./saletteRoofs.js";
@@ -98,40 +99,48 @@ function creamHouse(board) {
   beam("timber", at(line, 12.35, LOFT), at(line, 12.35, creamRoof(line, 12.3) - 0.15), 0.12, 0x584034);
 }
 
-/** Stones left bare in the white render: [t, y, width, height]. */
+/** Stones left bare in the white lime of 24: [t, y, width, height], set from two panoramas of the lane (oBJWww and g8488f). */
 const BARE = [
-  [16.85, 77.75, 0.2, 0.32], [17.38, 77.27, 0.26, 0.15], [16.78, 76.62, 0.2, 0.2], [17.5, 76.1, 0.42, 0.28], [17.82, 76.38, 0.24, 0.17], [18.62, 76.62, 0.3, 0.15], [18.7, 76.35, 0.2, 0.18],
-  [18.95, 76.18, 0.26, 0.14], [19.75, 76.42, 0.3, 0.17], [19.95, 76.15, 0.32, 0.32], [19.5, 77.92, 0.24, 0.22], [19.72, 77.68, 0.28, 0.2], [17.12, 78.38, 0.24, 0.3], [21.55, 77.02, 0.16, 0.24], [18.35, 74.95, 0.42, 0.5],
+  [17.32, 78.92, 0.32, 0.18], [17.72, 78.79, 0.26, 0.2], [17.78, 78.56, 0.22, 0.2], [19.09, 78.85, 0.25, 0.25], [19.72, 78.26, 0.3, 0.26], [19.99, 78.16, 0.23, 0.18], [19.83, 78.07, 0.17, 0.12], [19.96, 77.96, 0.21, 0.18],
+  [17.11, 78.19, 0.16, 0.12], [16.98, 78.12, 0.1, 0.15], [17.06, 77.95, 0.25, 0.18], [17.69, 77.67, 0.28, 0.12], [18.86, 77.17, 0.31, 0.18], [18.96, 76.86, 0.13, 0.13], [19.03, 76.74, 0.2, 0.11], [18.86, 76.76, 0.1, 0.09],
+  [19.2, 76.63, 0.16, 0.1], [18.2, 76.79, 0.19, 0.25], [18.06, 76.64, 0.16, 0.12], [17.92, 76.66, 0.16, 0.11], [17.85, 76.44, 0.47, 0.28], [20.32, 76.55, 0.46, 0.44], [20.11, 76.86, 0.25, 0.19], [20.3, 76.8, 0.1, 0.07],
+  [21.64, 77.38, 0.1, 0.11], [21.67, 77.28, 0.05, 0.06], [21.6, 77.27, 0.09, 0.08], [21.6, 77.19, 0.18, 0.08], [20.4, 78.6, 0.2, 0.15], [21.28, 78.83, 0.2, 0.24], [21.62, 78.52, 0.15, 0.18], [16.71, 75.68, 0.16, 0.13], [16.84, 75.57, 0.19, 0.12], [18.45, 75.54, 0.16, 0.13],
 ];
+/** Weathered brown ones: beside the window, over the meter, at the foot of the wall. */
+const RUSSET = [[16.88, 76.99, 0.21, 0.22], [18.77, 76.0, 0.26, 0.13], [19.55, 76.05, 0.33, 0.16], [18.52, 75.23, 0.34, 0.42]];
 
 function whiteHouse(board) {
-  const f = west(LANE), { white: S, pink: N } = ENDS, FLOOR = 78.65, roof = () => whiteRoof(LANE) - 0.06, oak = 0x6e4534;
-  const window = { a: 17.8, b: 19.15, y0: 76.88, y1: 78.0, depth: 0.3, reveal: 0x8a5a42 }, door = { a: 20.35, b: 21.25, y0: SLAB + 0.02, y1: 77.98, depth: 0.34, solid: true }, cellar = { a: 17.0, b: 17.9, y0: 74.0, y1: 75.52, depth: 0.4, solid: true };
-  // Each stone shows an outline of its own, cut in the render.
-  const bare = BARE.map(([t, y, w, h], k) => {
-    const [a, b, y0, y1] = [t - w * 0.56, t + w * 0.56, y - h * 0.55, y + h * 0.55], r = (n) => noise(k * 7.3 + n * 2.9), at0 = mix(0.12, 0.3, r(1)), at1 = mix(0.66, 0.86, r(2));
-    return { a, b, y0, y1, depth: 0, arch: [[a, mix(y0, y1, 0.25 + 0.4 * r(3))], [mix(a, b, at0), mix(y0, y1, 0.86 + 0.1 * r(4))], [mix(a, b, 0.5), y1], [mix(a, b, at1), mix(y0, y1, 0.8 + 0.14 * r(5))], [b, mix(y0, y1, 0.2 + 0.45 * r(6))]] };
-  });
-  f.panel("plaster", S, N, foot(LANE - 0.1), FLOOR, WHITE, [window, door, cellar, ...bare]);
-  for (const [k, { a, b, y0, y1 }] of bare.entries()) f.panel("rock", a, b, y0, y1, tones(0xa9a79c, k));
-  glazing(f, window.a, window.b, window.y0, window.y1, { wood: 0x9a6243, bars: [18.48], depth: 0.26 });
-  f.put("timber", 18.5, 78.09, 0.02, 1.75, 0.17, 0.12, oak);
-  f.put("timber", 18.475, 76.85, 0.03, 1.42, 0.05, 0.14, oak);
-  f.put("timber", 17.5, 75.62, 0.02, 1.2, 0.16, 0.12, oak);
-  signBoard("number24", f.e, f.map(17.94), 75.62, 0.086, { thick: 0.008, scale: 0.6 });
-  planks(f, cellar.a + 0.03, cellar.b - 0.03, cellar.y0, cellar.y1, -0.36, 0x59463a);
-  // Door with one narrow pane, under a small hood.
-  planks(f, door.a, door.b, door.y0, door.y1, -0.29, 0xa46a45, 0.15);
-  f.put("glass", 20.58, 77.0, -0.265, 0.2, 1.5, 0.012, 0x2c363d);
-  for (const t of [door.a - 0.05, door.b + 0.05]) f.put("timber", t, (door.y0 + door.y1) / 2, 0.012, 0.1, door.y1 - door.y0, 0.05, 0x85523a);
-  f.put("timber", 20.82, 78.13, 0.2, 1.5, 0.05, 0.42, 0x85523a);
-  f.put("timber", 20.82, 78.08, 0.38, 1.5, 0.1, 0.05, 0x85523a);
+  const f = west(LANE), { white: S, pink: N } = ENDS, FLOOR = 79.15, roof = () => whiteRoof(LANE) - 0.06, oak = 0x6e4534;
+  const window = { a: 18.07, b: 19.4, y0: 77.29, y1: 78.41, depth: 0.3, reveal: 0x8a5a42 }, door = { a: 20.58, b: 21.48, y0: SLAB + 0.35, y1: 78.42, depth: 0.3, reveal: 0x7a4a34 }, cellar = { a: 17.05, b: 17.98, y0: 74.0, y1: 75.95, depth: 0.4, solid: true };
+  const meter = { a: 19.78, b: 20.34, y0: SLAB - 0.3, y1: SLAB + 0.01, depth: 0.2, solid: true };
+  f.panel("homePlaster", S, N, foot(LANE - 0.1), FLOOR, WHITE, [window, door, cellar, meter]);
+  const stones = (list) => list.map(([t, y, w, h]) => [f.map(t), y, w, h]);
+  bareStones(f.e, stones(BARE), { tones: [0xa8a69c, 0x9a9b95, 0xb2ada0, 0xa3a097], seed: 24 });
+  bareStones(f.e, stones(RUSSET), { tones: [0x9a7d5e, 0xa88a66, 0x8d7a66], seed: 25 });
+  glazing(f, window.a, window.b, window.y0, window.y1, { wood: 0x9a6243, bars: [18.75], depth: 0.26 });
+  f.put("timber", 18.73, 78.51, 0.02, 1.66, 0.19, 0.12, oak);
+  f.put("timber", 18.735, 77.26, 0.03, 1.4, 0.05, 0.14, oak);
+  f.put("timber", 17.54, 76.04, 0.02, 1.24, 0.17, 0.12, oak);
+  signBoard("number24", f.e, f.map(17.98), 76.04, 0.086, { thick: 0.008, scale: 0.6 });
+  planks(f, cellar.a + 0.02, cellar.b - 0.02, cellar.y0, cellar.y1, -0.36, 0x7c4e3a);
+  f.put("timber", 20.08, SLAB + 0.1, 0.02, 0.66, 0.18, 0.1, oak);
+  planks(f, meter.a, meter.b, meter.y0, meter.y1, -0.18, 0x4a3a30);
+  // Glazed door in its brown casing, three boards under the pane, box of the roller shutter over it.
+  const leaf = color(0xc07a34).multiplyScalar(1.35), [l, r, sill, head] = [door.a + 0.07, door.b - 0.07, door.y0, door.y1], m = (l + r) / 2, D = -0.2;
+  for (const t of [door.a + 0.02, door.b - 0.02]) f.put("timber", t, (sill + head) / 2, -0.12, 0.1, head - sill, 0.28, 0x7a4a34);
+  for (const t of [l + 0.06, r - 0.06]) f.put("timber", t, (sill + head) / 2, D, 0.12, head - sill, 0.06, leaf);
+  f.put("timber", m, head - 0.07, D, r - l - 0.24, 0.14, 0.06, leaf);
+  for (let k = 0; k < 4; k++) f.put("timber", m, sill + 0.075 + k * 0.145, D + (k ? -0.012 : 0.012), r - l - 0.24, 0.14, 0.05, tones(leaf, k));
+  f.put("glass", m, (sill + 0.58 + head - 0.14) / 2, D - 0.01, r - l - 0.24, head - sill - 0.72, 0.012, 0x3c474c);
+  f.put("paint", l + 0.06, sill + 1.02, D + 0.036, 0.035, 0.2, 0.012, 0xa9aaa8);
+  f.put("paint", l + 0.11, sill + 1.06, D + 0.075, 0.13, 0.02, 0.02, 0xa9aaa8);
+  f.put("paint", m, head + 0.13, 0.08, 1.08, 0.26, 0.2, 0x7d4c35);
   // Storey of the balcony: white piers at both ends, boards between them and under the roof.
-  const PIER = [[S, 17.25, 81.0], [21.3, N, 81.2]], tall = { a: 18.6, b: 19.9, y0: FLOOR + 0.02, y1: 80.7, depth: 0.14, solid: true };
+  const PIER = [[S, 17.25, 81.4], [21.3, N, 81.5]], tall = { a: 18.6, b: 19.9, y0: FLOOR + 0.02, y1: 81.2, depth: 0.14, solid: true };
   for (const [a, b, y] of PIER) { f.panel("plaster", a, b, FLOOR, y, WHITE); f.panel("timber", a, b, y, roof, DARK); }
   f.panel("timber", 17.25, 21.3, FLOOR, roof, DARK, [tall]);
   glazing(f, tall.a, tall.b, tall.y0, tall.y1, { wood: 0x9a6243, bars: [19.25], depth: 0.12 });
-  f.put("timber", 19.25, 81.05, 0.05, 4.2, 0.2, 0.18, oak);
+  f.put("timber", 19.25, 81.55, 0.05, 4.2, 0.2, 0.18, oak);
   const [a, b, out] = [17.35, 21.2, 0.82], line = LANE - out + 0.06;
   planking(f, a, b, FLOOR, out, 0xb07a52, { joists: [17.6, 18.75, 19.9, 21.0], beamShade: 0xb07a52, size: [0.1, 0.14] });
   for (const [p, q] of [[[a, 0.02], [a, out]], [[a, out], [b, out]], [[b, out], [b, 0.02]]]) {
@@ -141,12 +150,22 @@ function whiteHouse(board) {
   const corners = [[LANE, a + 0.05], [line, a + 0.05], [line, 18.65], [line, 19.95], [line, b - 0.05], [LANE, b - 0.05]];
   for (let k = 1; k < corners.length; k++) boardRail(board, at(...corners[k - 1], FLOOR), at(...corners[k], FLOOR), DARK, { width: 0.17, pitch: 0.19, seed: k, foot: 0.14 });
   for (const c of corners.slice(1, -1)) beam("timber", at(...c, FLOOR - 0.15), at(...c, FLOOR + 1.02), 0.1, 0x5f4537);
-  // Slabs up to the door, along the wall.
-  const OUT = 1.1, [T0, T1, T2] = [18.55, 20.1, 21.9], start = ground(...plan(LANE - 0.55, T0)), face = west(LANE - OUT), low = (t) => foot(LANE - OUT)(t);
-  flight({ from: [...plan(LANE - OUT / 2, T1), SLAB], to: [...plan(LANE - OUT / 2, T0), start], width: OUT, count: 7, base: (s) => low(T1 - s) }, 0x9b9a92, "stone", "rock");
-  face.panel("stone", T1, T2, low, SLAB - 0.08, 0x9b9a92);
-  north(T2).panel("stone", LANE - OUT, LANE, low(T2), SLAB - 0.08, 0x9b9a92);
-  castSlab((u, t, y) => at(u, t, y), [[LANE, T1], [LANE, T2 + 0.03], [LANE - OUT - 0.04, T2 + 0.03], [LANE - OUT - 0.04, T1]], () => SLAB, SLAB - 0.09, 0xa3a29a);
+  // Slabs up to the door along the wall: a low ledge, five steps, the landing, two shallow steps before the threshold.
+  const OUT = 1.15, NARROW = 0.85, LEDGE = SLAB - 0.98, [T0, T1, T2, T3] = [18.25, 19.23, 20.55, 21.95], face = west(LANE - OUT), low = (t) => foot(LANE - OUT)(t), stone = color(0xb3b0a4).multiplyScalar(1.2), flags = 0xb0aea4;
+  const flat = (t0, t1, out, y, thick, open) => castSlab((u, t, h) => at(u, t, h), [[LANE, t0], [LANE, t1], [LANE - out, t1], [LANE - out, t0]], () => y, y - thick, flags, open);
+  west(LANE - NARROW).panel("stone", T0, T1, low, LEDGE - 0.06, stone);
+  south(T0).panel("stone", LANE - NARROW, LANE, low(T0), LEDGE - 0.06, stone);
+  flat(T0, T1, NARROW + 0.03, LEDGE, 0.07);
+  flight({ from: [...plan(LANE - OUT / 2, T2), SLAB], to: [...plan(LANE - OUT / 2, T1), LEDGE], width: OUT, count: 5, base: (s) => low(T2 - s) }, stone, "stone", "rock");
+  face.panel("stone", T2, T3, low, SLAB - 0.08, stone);
+  north(T3).panel("stone", LANE - OUT, LANE, low(T3), SLAB - 0.08, stone);
+  flat(T2, T3 + 0.03, OUT + 0.04, SLAB, 0.09);
+  for (const [out, y] of [[0.62, SLAB + 0.16], [0.32, SLAB + 0.32]]) {
+    west(LANE - out).panel("stone", 20.52, 21.6, SLAB - 0.05, y - 0.05, stone);
+    south(20.52).panel("stone", LANE - out, LANE, SLAB - 0.05, y - 0.05, stone);
+    north(21.6).panel("stone", LANE - out, LANE, SLAB - 0.05, y - 0.05, stone);
+    flat(20.5, 21.62, out + 0.02, y, 0.05);
+  }
 }
 
 export function addSaletteLane() {

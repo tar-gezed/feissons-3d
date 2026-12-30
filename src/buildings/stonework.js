@@ -477,6 +477,30 @@ export function limeWall(line, { seed = 1, thick = 0.36, material = "stone", sha
 }
 
 /**
+ * Single stones left bare in a rendered wall: `stones` is a list of [u, y, width, height]. Each is a rough flat face with worn
+ * edges, its body in the wall, standing a finger proud of the render that was brushed round it.
+ */
+export function bareStones(e, stones, { tones, seed = 1 }) {
+  const { batches: { rock: batch } } = getBuildingContext(), random = seedRandom(4300 + seed), turnsLeft = e.along[0] * e.normal[1] - e.along[1] * e.normal[0] < 0;
+  for (const [u, y, w, h] of stones) {
+    const n = 6 + Math.floor(random() * 3), tone = color(tones[Math.floor(random() * tones.length)]).multiplyScalar(0.86 + 0.28 * random()), proud = 0.008 + 0.01 * random(), tilt = [0.05, 0.05].map((k) => k * (random() - 0.5)), start = random();
+    // Between an ellipse and a box, with a few corners knocked off.
+    const ring = Array.from({ length: n }, (_, k) => {
+      const a = ((k + start + 0.7 * (random() - 0.5)) * 2 * Math.PI) / n, c = Math.cos(a), s = Math.sin(a), r = (0.97 + 0.22 * (random() - 0.5)) / (Math.abs(c) ** 5 + Math.abs(s) ** 5) ** 0.2;
+      return [(c * r * w) / 2, (s * r * h) / 2];
+    });
+    const level = (share, d, low) => ring.map(([p, q]) => ({ at: e.at(u + p * share, y + q * share, d + (low ? 0 : p * tilt[0] + q * tilt[1] + 0.006 * (random() - 0.5))), uv: [(u + p * share) * 0.8, (y + q * share) * 0.8] }));
+    const heart = { at: e.at(u, y, proud + 0.003), uv: [u * 0.8, y * 0.8] }, inner = level(0.93, proud), rim = level(1, -0.02, true), edge = color(tone).multiplyScalar(0.8);
+    for (let k = 0; k < n; k++) {
+      const m = (k + 1) % n, tri = [heart, inner[k], inner[m]], side = [rim[k], rim[m], inner[m], inner[k]], tints = [edge, edge, tone, tone];
+      if (turnsLeft) { tri.reverse(); side.reverse(); tints.reverse(); }
+      batch.blend(tri.map((p) => p.at), [tone, tone, tone], tri.map((p) => p.uv));
+      batch.blend(side.map((p) => p.at), tints, side.map((p) => p.uv));
+    }
+  }
+}
+
+/**
  * Rubble laid in mortar, stone by stone: irregular blocks wider than high, each a little proud of a wide joint. The face is `length` long, from `low(s)` to
  * `high(s)`; `place(s, y, out)` gives the point at the distance s along it, `out` in front of the mortar. A stone met by one of the `corners` (distances
  * along the face) turns round it: the two sides of an angle show the same stone, as in a real wall. `size`: mean width and height of a stone.

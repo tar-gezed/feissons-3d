@@ -13,7 +13,7 @@ export const LANE = 0.15;
 /** Ends of the houses along the lane: old house, cream, white, pink block, porch. */
 export const ENDS = { south: -0.981, cream: 7.5, white: 16.56, pink: 22, porch: 24.9, north: 32.75 };
 /** Landings of the cream stair, slab in front of the door of 24. */
-export const LANDINGS = [74.08, 74.65], SLAB = 75.93;
+export const LANDINGS = [74.08, 74.65], SLAB = 76.03;
 /** Porch: paving at the doors, raised floor on its plinth, foot of the cellar door. */
 export const COURT = 77.08, DECK = 77.72, RECESS = 76.08, BACK = 2.75;
 /** Walls of the raised floor: back of the recess, its corner on the lane. */
