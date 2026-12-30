@@ -55,7 +55,7 @@
   height = mix(mix(.045, .085, h0), height, away) * mix(.86, 1.26, clump.x) * mix(.75, 1., amount) * grown;
   // Between the houses the grass is cut or grazed: short and green up to the lanes, as the panoramas of October show it.
   float village = smoothstep(265., 195., distance(xz * vec2(.9, 1.), vec2(0., 60.)));
-  height *= mix(1., mix(.78, .60, verge), village);
+  height *= mix(1., mix(.72, .50, verge), village);
   // Unmown patches: tall straw-coloured stems above the green, as along the lanes in October.
   vec2 patchP = xz * .19, patchI = floor(patchP), patchF = smoothstep(0., 1., fract(patchP));
   float wild = mix(mix(gHash(patchI), gHash(patchI + vec2(1., 0.)), patchF.x), mix(gHash(patchI + vec2(0., 1.)), gHash(patchI + 1.), patchF.x), patchF.y);
@@ -69,7 +69,7 @@
   float steep = smoothstep(.94, .82, terrainN.y) * away * (1. - .6 * village);
   height *= 1. + steep * mix(.35, 1.5, clump.x);
   // Fewer blades far away, but wider: about two pixels each, so that the meadow keeps its grain to the end.
-  float width = GRASS_BROAD * mix(.0075, .0150, h1) * pow(max(1., dist / GRASS_FULL), .72 * mix(1., GRASS_FALL, .4));
+  float width = GRASS_BROAD * mix(.0050, .0098, h1) * pow(max(1., dist / GRASS_FULL), .72 + .62 * (GRASS_FALL - 1.));
   float facing = h1 * 40.;
   vec2 side = vec2(cos(facing), sin(facing));
   // Far blades turn towards the eye: seen on edge, they would vanish between two pixels.
@@ -97,15 +97,15 @@
   vec2 cell = floor(xz / .15), along = vec2(-side.y, side.x);
   float c0 = gHash(cell * 1.9 + .7), c1 = gHash(cell * 2.3 + 5.1);
   ownTone = gHash(cell + 9.3);
-  leafy = step(1. - mix(.05 + .14 * smoothstep(.40, .80, clump.y), .30, verge), c0) * (1. - stem) * step(dist, 20.);
+  leafy = step(1. - mix(.05 + .14 * smoothstep(.40, .80, clump.y), .17, verge), c0) * (1. - stem) * step(dist, 20.);
   // Dead leaves lying in the sward, in drifts and along the edges.
   float drift = smoothstep(.46, .80, scNoise(xz * .11 + 3.1)) * away;
   gold = leafFall(xz);
-  fallen = step(1. - (.004 + .025 * drift + .04 * verge * (.3 + drift) + .95 * gold), fract(h2 * 23.1 + h0)) * step(dist, 20.);
+  fallen = step(1. - (.004 + .025 * drift + .12 * verge * (.3 + drift) + .95 * gold), fract(h2 * 23.1 + h0)) * step(dist, 20.);
   leafy *= 1. - fallen;
   float oval = t < .1 ? .22 : t < .5 ? 1. : t < .9 ? .82 : 0., shrink = (1. - smoothstep(14., 20., dist)) * step(1e-4, height);
   if (leafy > .5) {
-    float size = (.030 + .035 * c1 + .035 * verge) * (.65 + .7 * h2) * shrink;
+    float size = (.028 + .032 * c1 + .012 * verge) * (.65 + .7 * h2) * shrink;
     vec2 heart = ((cell + .5 + (c1 - .5) * .5) * .15 - xz) * .85 + along * .012;
     float rise = mix(.25, 1.1, h0) + .4 * verge * h0;
     at = root + vec3(heart.x, .03 - dot(heart, terrainN.xz) / terrainN.y, heart.y) * shrink
@@ -125,7 +125,7 @@
   // Colour of the ground under the blade, greener than the thatch it averages in; tufts differ, some dry and pale.
   // On the edge of a road the picture of the ground is grey: no blade takes the colour of the asphalt or of the gravel.
   float bare = smoothstep(.48, .74, albedo.b / max(albedo.g, 1e-3));
-  vec3 green = mix(albedo.rgb, vec3(.056, .088, .023), max(verge * .55, bare));
+  vec3 green = mix(albedo.rgb, vec3(.082, .112, .030), max(verge * .75, bare));
   float dry = smoothstep(.72 - .30 * clump.y, 1., gathered ? tuftLook.z : h2) * mix(.55, .28, verge) * (1. - .5 * village);
   vGrassColor = green * mix(vec3(1.18, 1.13, .82), vec3(1.34, 1.20, .98), straw) * (.60 + .92 * h0) * mix(vec3(1.), vec3(1.60, 1.24, 1.05), dry)
     * mix(.74, 1.12, clump.x) * (gathered ? mix(.80, 1.18, tuftLook.y) : .95)
