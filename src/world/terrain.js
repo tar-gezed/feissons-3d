@@ -325,6 +325,7 @@ export async function terrainMaterial({
     groundLayers,
     relief,
     ortho,
+    roadLanes,
   ] = await Promise.all([
     loadDecodedTexture(roadDetail.atlas),
     loadDecodedTexture(roadDetail.index),
@@ -347,6 +348,7 @@ export async function terrainMaterial({
         }) : null,
     layered ? Promise.all(["far", "mid"].map((k) => loadAlpineTexture(`assets/textures/relief_${k}.webp`, anisotropy, renderer))) : null,
     Promise.all(Object.keys(ORTHO_BOXES).map((k) => loadAlpineTexture(`assets/textures/ortho_${k}${layered ? "" : "_light"}.webp`, anisotropy, renderer, T.SRGBColorSpace))),
+    layered ? loadAlpineTexture("assets/textures/road_lanes.webp", anisotropy, renderer) : null,
   ]);
   wearAtlas.colorSpace = T.NoColorSpace;
   wearAtlas.anisotropy = anisotropy(4);
@@ -384,6 +386,7 @@ export async function terrainMaterial({
     uMeadowBox: { value: new T.Vector4(...geo.texturesBox.meadowTone) },
     uRoadCore: { value: roadCore },
     uRoadCoreBox: { value: new T.Vector4(...geo.texturesBox.ignRoadCore) },
+    ...(layered ? { uRoadLanes: { value: roadLanes }, uRoadLanesBox: { value: new T.Vector4(...villageSurfaceBox) } } : {}),
     uRoadVillage: { value: roadVillage },
     uRoadVillageBox: { value: new T.Vector4(...villageSurfaceBox) },
     uAlpineCore: { value: alpineCore },
@@ -408,7 +411,7 @@ export async function terrainMaterial({
   const sunBakeDeclarations = sunBakeWith(followsCamera);
   const declarationsWith = (fast, detail) =>
     (fast ? "#define USE_WIDE_PATCHES_TEX\n" : "") +
-    (groundLayers && !fast ? "#define GROUND_LAYERS\n" + swardClumpGLSL : "") +
+    (groundLayers && !fast ? "#define GROUND_LAYERS\n#define ROAD_LANES\n" + swardClumpGLSL : "") +
     sunBakeWith(detail) +
     glslNoise +
     groundTonesGLSL +
@@ -447,6 +450,7 @@ export async function terrainMaterial({
         "normal=normalize(normal-tgT*tMicroStrength);",
         ...(groundLayers
           ? [
+              "if(laneRise.z>0.)normal=normalize(mix(normal,normalize((viewMatrix*vec4(-laneRise.x,1.,-laneRise.y,0.)).xyz),laneRise.z*weights.x));",
               "normal=normalize(normal-((viewMatrix*vec4(1.,0.,0.,0.)).xyz*swardSlope.x+(viewMatrix*vec4(0.,0.,1.,0.)).xyz*swardSlope.y)*(1.-roadCover)*(1.-cliffs)*(1.-snow)*.7);",
               "normal=normalize(normal-((viewMatrix*vec4(1.,0.,0.,0.)).xyz*stoneSlope.x+(viewMatrix*vec4(0.,0.,1.,0.)).xyz*stoneSlope.y));",
               // Rock faces: relief along the face, across and up.

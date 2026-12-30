@@ -1,11 +1,32 @@
-uniform sampler2D uGroundDetail,uWearAtlas,uWearIndex;
+uniform sampler2D uGroundDetail;
+#ifdef ROAD_LANES
+// Place across the lanes (tools/review/road_lanes.py): metres to the right of the middle, how sure it is, metres along the way.
+// `laneRise`: slope of the coat towards x and z, without the waves of the survey; its share in z.
+uniform sampler2D uRoadLanes;
+uniform vec4 uRoadLanesBox;
+vec3 laneRise=vec3(0.);
+vec3 roadLaneAt(vec2 xz,vec2 dx,vec2 dy){
+  vec2 size=uRoadLanesBox.zw-uRoadLanesBox.xy,at=(xz-uRoadLanesBox.xy)/size;
+  if(any(lessThan(at,vec2(0.)))||any(greaterThan(at,vec2(1.))))return vec3(0.);
+  // Two maps, one above the other.
+  vec2 halved=vec2(1.,.5);
+  vec3 lane=textureGrad(uRoadLanes,at*halved,dx/size*halved,dy/size*halved).rgb;
+  laneRise=vec3(textureGrad(uRoadLanes,at*halved+vec2(0.,.5),dx/size*halved,dy/size*halved).rg*.8-.4,lane.g);
+  return vec3(lane.r*8.-4.,lane.g,lane.b*16.);
+}
+#else
+uniform sampler2D uWearAtlas,uWearIndex;
 uniform vec2 uWearGrid,uWearSize;
+#endif
 vec4 groundGrains(vec2 xz,float wide,float patches){
   return texture2D(uGroundDetail,xz*.42+vec2(wide,patches)*.27)-.5;
 }
 // Repairs (g) and verges (b) of the first survey of the roads. Its cracks (r), drawn at random with texels of 17 cm, made fat
 // stair-stepped lines across the yards and are not read any more: those of ground layer 7 are as fine as real ones.
 vec3 roadWearAt(vec2 xz,vec2 dx,vec2 dy){
+#ifdef ROAD_LANES
+  return vec3(0.);
+#else
   vec2 position=(xz+vec2(230.,158.))/16.;
   vec2 cell=floor(position);
   float fade=1.-smoothstep(25.,80.,distance(cameraPosition,vWorld));
@@ -20,6 +41,7 @@ vec3 roadWearAt(vec2 xz,vec2 dx,vec2 dy){
     *vec3(1.,1.,0.)
 #endif
     ;
+#endif
 }
 vec3 roadVerge(float wear,float grain){
   return mix(vec3(.178,.132,.083),vec3(.281,.245,.181),wear)*(1.+grain*2.);
@@ -72,6 +94,35 @@ float plateJoint(vec2 q,float size,float halfWide,float pixel){
   float away=(b-a)/max(2.*length(nb-na),1e-4)*size,soft=max(pixel*.7,.0015);
   return (1.-smoothstep(halfWide-soft,halfWide+soft,away))*min(1.,2.*halfWide/max(pixel,1e-5));
 }
+#ifdef ROAD_LANES
+// What wears along the way (tCNFEQ, lALM4H, PiPo3R): bands polished by the wheels, streaks, and cracks that follow the lane,
+// in runs of ten to twenty metres, down its middle and at the outer side of the wheels, where nets of fine cracks open too.
+vec3 alongLane(vec3 c,float stones,vec3 lane,vec2 xz,vec2 dx,vec2 dy,float fresh){
+  if(lane.y<.01)return c;
+  float pixel=sqrt(max(dot(dx,dx),dot(dy,dy))),sway=n2(xz*.11+2.),slow=n2(xz*.05+3.)*5.;
+  float wheel=(abs(lane.x)-.62-.45*sway)/.36,wheels=exp(-wheel*wheel);
+  float streaks=.6*n2(vec2(lane.x*2.6+sway*1.5,slow))+.4*n2(vec2(lane.x*8.5+sway*4.,slow*2.));
+  c*=1.+lane.y*(.10*(wheels-.4)+.46*(streaks-.5)*(1.-smoothstep(.05,.30,pixel)*.6));
+  if(pixel>.12)return c;
+  float crack=0.,tired=1.-.85*fresh;
+  for(int k=0;k<4;k++){
+    float t=float(k),here=smoothstep(.40,.54,n2(xz*.062+t*17.3+4.))*tired;
+    if(here<=0.)continue;
+    float side=k==0?.05:k==1?1.38:k==2?-1.30:-.55;
+    // Set aside by what depends on the way alone: a line, never a loop.
+    float jag=(n2(vec2(lane.z*1.7,t*7.))-.5)*.34+(n2(vec2(lane.z*5.3,t*5.+3.))-.5)*.13+(n2(vec2(lane.z*17.,t*3.+7.))-.5)*.035;
+    float away=abs(lane.x-side+(n2(xz*.21+t*7.1)-.5)*.5+jag);
+    float halfWide=(.0025+.0085*n2(xz*1.3+t*5.))*here,soft=max(pixel*.7,.0015);
+    crack=max(crack,(1.-smoothstep(halfWide-soft,halfWide+soft,away))*min(1.,2.*halfWide/pixel)*smoothstep(.0,.25,here));
+  }
+  float open=smoothstep(.40,.60,n2(xz*.083+31.)+.10*(wheels-.5))*tired;
+  if(open>0.&&pixel<.05){
+    vec2 q=xz+vec2(n2(xz*2.1)*.2+n2(xz*7.+9.)*.06,n2(xz*2.3+17.)*.2+n2(xz*8.+3.)*.06);
+    crack=max(crack,plateJoint(q/.42+1.7,.42,.0036,pixel)*smoothstep(.40,.62,n2(xz*1.9+23.)*.6+n2(xz*.6+7.)*.4)*open*.85);
+  }
+  return mix(c,vec3(.045,.043,.039)*(.6+.8*stones),crack*lane.y*.82);
+}
+#endif
 // `fresh`: the coat laid again on the main lanes a few years ago, darker and still whole (tools/review/surfaces.py resurfaced()).
 // Village asphalt (bake_relief.py asphalt()): grey aggregate, cracks, stains, repairs, and the grit and
 // dust that traffic pushes to the edges. Measured on Street View, October 2024.
@@ -82,7 +133,7 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
   float cracks=groundLayer(7.,p*.154,px*.154,py*.154).g;
   vec4 broad=groundLayer(7.,p*.0476+.3,px*.0476,py*.0476);
   float dust=smoothstep(.45,1.,broad.a*.75+margin*.65);
-  vec3 c=mix(vec3(.150,.151,.150),vec3(.246,.243,.236),broad.b*.8+patches*.2);
+  vec3 c=mix(vec3(.160,.161,.160),vec3(.236,.233,.226),broad.b*.8+patches*.2);
   c*=(.54+.98*stones)*vec3(1.035,1.01,.965)*mix(vec3(1.07),vec3(.50,.50,.515),fresh);
   c=mix(c,vec3(.262,.242,.206)*(.6+.8*stones),dust*mix(.30,.12,fresh));
   // Cracks in the tired places only: near the edges, and here and there; the panoramas show clean coats elsewhere.
@@ -100,9 +151,12 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
     c*=1.-.62*net*old;
     c=mix(c,rooted*(.7+.6*stones),joint*old*.9);
   }
+#ifdef ROAD_LANES
+  c=alongLane(c,stones,roadLaneAt(xz,dx,dy),xz,dx,dy,fresh);
+#endif
   c*=1.-.24*roadWear.g;
   // Greener than neutral, and never even: tyres, oil and washed patches, a stride or two across.
-  c*=vec3(.975,1.,.915)*(.86+.28*n2(p*.62+11.))*(.92+.16*n2(p*2.1+5.));
+  c*=vec3(.975,1.,.915)*(.92+.16*n2(p*.62+11.))*(.92+.16*n2(p*2.1+5.));
   return mix(c,verge,roadWear.b*.50);
 }
 #else
