@@ -6,7 +6,7 @@ import { letterBox, standing } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { plantFlower } from "../planting.js";
 import { beam, box, facadePanel, fixtureBox, plank, polygonSurface, profile, segment } from "../primitives.js";
-import { boulder, mortaredRubble, squaredRubble } from "../stonework.js";
+import { boulder, squaredRubble } from "../stonework.js";
 import { thuja } from "../thuja.js";
 import { wireMesh } from "../wireMesh.js";
 
@@ -80,10 +80,14 @@ function gardenWall() {
   const [px, , pz] = e.at((shelf.s0 + shelf.s1) / 2, 0, -0.03);
   profile(px, shelf.y0 + 0.025, pz, [[0.055, 0], [0.078, 0.14], [0.09, 0.14], [0.092, 0.18], [0.075, 0.18], [0.07, 0.12]], 0, "plaster", 0xb8643c, 14);
   // Dry wall of fitted blocks at the foot of the high part, slabs laid along its crest.
-  const OUT = 0.42, start = bend - 0.75, long = e.len - start, crown = (s) => -6.78 - 0.22 * Math.max(0, 1 - s / 0.7) + 0.02 * Math.sin(s * 5), dry = { tones: GRANITE, mortar: 0x5b5448, joint: 0.03, proud: 0.075 };
-  // One run from the wall, along the drive and back to the wall, `s` measured along it.
-  const run = [OUT, OUT + long, 2 * OUT + long], place = (s, out) => (s < run[0] ? [start - out, s] : s < run[1] ? [start + s - OUT, OUT + out] : [e.len + out, run[2] - s]), level = (s) => crown(Math.min(long, Math.max(0, s - OUT)));
-  mortaredRubble({ ...dry, length: run[2], corners: run.slice(0, 2), low: (s) => { const [u, d] = place(s, 0.12), [x, , z] = e.at(u, 0, d); return ground(x, z) - 0.14; }, high: level, place: (s, y, out) => { const [u, d] = place(s, out + 0.08 * (level(s) - y)); return e.at(u, y, d); }, size: [0.27, 0.16], seed: 1055 });
+  const OUT = 0.42, start = bend - 0.75, long = e.len - start, crown = (s) => -6.78 - 0.22 * Math.max(0, 1 - s / 0.7) + 0.02 * Math.sin(s * 5), dry = { tones: GRANITE, mortar: 0x8d8371, joint: 0.011, proud: 0.03 };
+  // Its end on the drive, its face, its end on the bank; the face covers the depth of the stones of its two ends.
+  const level = (u) => crown(Math.min(long, Math.max(0, u - start))), LIP = dry.proud;
+  const faces = [[OUT, (t, out) => [start - out, t]], [long + 2 * LIP, (t, out) => [start - LIP + t, OUT + out]], [OUT, (t, out) => [e.len + out, OUT - t]]];
+  for (const [k, [length, place]] of faces.entries()) squaredRubble({
+    ...dry, length, high: -6.74, crest: (t) => level(place(t, 0)[0]), low: (t) => { const [u, d] = place(t, 0.12), [x, , z] = e.at(u, 0, d); return ground(x, z) - 0.14; },
+    place: (t, y, out) => { const [u, d] = place(t, out); return e.at(u, y, d); }, module: [k === 1 ? 0.17 : 0.14, 0.085], seed: 1055 + k * 3,
+  });
   const random = seedRandom(1058);
   for (let s = 0.05; s < long - 0.1;) {
     const wide = Math.min(mix(0.34, 0.72, random()), long - s), [x, , z] = e.at(start + s + wide / 2, 0, OUT / 2 + 0.02);

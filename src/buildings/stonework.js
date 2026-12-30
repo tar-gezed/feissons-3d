@@ -517,7 +517,7 @@ export function squaredRubble({ length, low, high, place, tones, mortar, module 
   }
   if (crest) {
     for (const p of nodes) p[1] = Math.min(p[1], crest(p[0]));
-    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) if (Math.max(crest(c * wide), crest((c + 1) * wide)) < high - (r + 0.8) * module[1]) taken[r * columns + c] = 1;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) if (Math.max(crest(c * wide), crest((c + 1) * wide)) < high - (r + 0.94) * module[1]) taken[r * columns + c] = 1;
   }
   for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
     if (!free(c, r) || buried(c, r)) continue;
@@ -545,7 +545,8 @@ export function squaredRubble({ length, low, high, place, tones, mortar, module 
       const n = (k + 1) % outer.length, [a, b, p, q] = [[...outer[k], 0], [...outer[n], 0], [...inner[k], front], [...inner[n], front]];
       face(a, q, b, grout);
       face(a, p, q, grout);
-      face([...centre, front * 1.35], q, p, tone);
+      // A stone cut by the crest may fold on itself: the turned side is left out.
+      if ((p[0] - centre[0]) * (q[1] - centre[1]) - (p[1] - centre[1]) * (q[0] - centre[0]) < 0) face([...centre, front * 1.35], q, p, tone);
     }
   }
 }
