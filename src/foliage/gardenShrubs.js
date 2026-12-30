@@ -161,6 +161,8 @@ export const SHRUBS = [
   // House 3: thuja at the head of the lawn, bed along the road, red shrub beside the steps of the court.
   [-57.2, 271.8, 0.62, 0.95, BOXY], [-56.4, 271.8, 0.7, 1.1, EVERGREEN], [-55.6, 271.4, 0.55, 0.8, AUTUMN], [-54.9, 271.4, 0.62, 1, BOXY], [-54.1, 271.0, 0.7, 0.95, RED], [-53.3, 271.1, 0.55, 1.1, EVERGREEN], [-52.5, 270.6, 0.62, 0.8, BOXY], [-51.7, 270.7, 0.7, 1, AUTUMN], [-51.0, 270.2, 0.55, 0.95, GOLD],
   [-43.4, 271, 0.5, 0.8, RED], [-41.6, 272.5, 0.45, 0.7, AUTUMN], [-40.2, 284, 0.65, 1.3, RED], [-39.6, 281.4, 0.6, 1, BOXY],
+  // Low grey cushions behind the white blocks of the drive opposite farm 22 (CGH9qL).
+  [54.3, -55.05, 0.6, 0.55, BOXY], [55.9, -54.4, 0.65, 0.6, EVERGREEN], [57.4, -53.85, 0.6, 0.5, BOXY], [58.9, -53.35, 0.65, 0.6, EVERGREEN],
   // House 81: two russet shrubs above its drive.
   [-21.6, 137.4, 1.05, 1.45, AUTUMN], [-22.6, 139.3, 0.85, 1.05, AUTUMN],
   // Corner of the drive wall of 88, seen on the PCRS.

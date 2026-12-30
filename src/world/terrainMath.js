@@ -71,6 +71,7 @@ import { verandaHouseEdits, verandaHouseFloors, verandaHousePatches } from "./ve
 import { deckChaletEdits, deckChaletPatches } from "./deckChalet.js";
 import { pinkHouseEdits, pinkHousePatches } from "./pinkHouse.js";
 import { squaredLogEdits } from "./squaredLogChalet.js";
+import { driveRockeryEdits, driveRockeryPatches } from "./driveRockery.js";
 import { larchChaletEdits, larchChaletPatches } from "./larchChalet.js";
 import { larchCubeEdits, larchCubePatches } from "./larchCube.js";
 import { redGateEdits, redGatePatches } from "./redGate.js";
@@ -409,6 +410,7 @@ export const terrainEdits = [
   ...fretworkEdits,
   ...bridgeEdits,
   ...larchChaletEdits,
+  ...driveRockeryEdits,
   ...larchCubeEdits,
   ...blackGableEdits,
   ...pinkHouseEdits,
@@ -615,6 +617,7 @@ export const finePatches = [
   ...fretworkPatches,
   ...bridgePatches,
   ...larchChaletPatches,
+  ...driveRockeryPatches,
   ...larchCubePatches,
   ...lowerLanePatches,
   ...evenGroundPatches, ...couventGardenPatches,

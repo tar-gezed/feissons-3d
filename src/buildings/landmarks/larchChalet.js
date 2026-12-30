@@ -8,6 +8,7 @@ import { getBuildingContext } from "../context.js";
 import { color, mix, noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { LANE_WALL } from "../../world/larchChalet.js";
+import { addDriveRockery } from "./driveRockery.js";
 import { casing, worn } from "../boardFronts.js";
 import { lappedBoards } from "../chaletJoinery.js";
 import { houseKit, roofing } from "../houseKit.js";
@@ -253,4 +254,5 @@ export function addLarchChalet() {
   roofs();
   sheds();
   laneWall();
+  addDriveRockery();
 }
