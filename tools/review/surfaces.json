@@ -379,7 +379,6 @@
     {"kind": "asphalt", "final": true, "note": "Car park of the hamlet: asphalt with painted bays (PCRS)", "points": [[-108.61, -108.52], [-106.52, -110.26], [-98.87, -112.35], [-87.74, -114.09], [-76.61, -115.69], [-76.61, -105.74], [-81.48, -105.04], [-86.35, -105.74], [-91.91, -103.86], [-97.48, -104.56], [-105.83, -102.75], [-108.61, -104.35]]},
     {"kind": "grass", "final": true, "note": "Car park of the hamlet: planted bank above the lane (PCRS)", "points": [[-107.22, -111.65], [-103.04, -115.13], [-99.57, -116.87], [-90.52, -117.57], [-88.43, -115.48], [-98.87, -112.63], [-105.83, -110.54]]},
     {"kind": "soil", "final": true, "note": "Bed above the car park (PCRS)", "points": [[-99.57, -115.48], [-90.87, -117.22], [-90.52, -114.99], [-98.52, -113.18]]},
-    {"kind": "soil", "final": true, "note": "Kitchen garden below the car park (PCRS)", "points": [[-103.88, -99.27], [-97.48, -98.3], [-96.09, -97.39], [-96.09, -93.91], [-104.02, -93.7]]},
     {"kind": "grass", "final": true, "note": "Foot of the shed of house 37, no gravel (PCRS)", "points": [[26.74, 48.26], [34.04, 49.3], [33.7, 53.83], [26.74, 53.83]]},
     {"kind": "grass", "final": true, "note": "Track of the bend: clean verges (PCRS)", "points": [[1.6, 164.5], [6.6, 162.2], [14, 170], [19, 178], [19, 184], [11.4, 184], [8, 176], [1.4, 168.4]]},
     {"kind": "gravel", "final": true, "note": "Track of the bend (PCRS)", "points": [[3.4, 164.2], [7.2, 170.4], [10, 175.3], [12.1, 180.9], [13.1, 186], [16.7, 187], [16.3, 182.3], [13.8, 176], [10.7, 170.4], [6.2, 163.1]]},
@@ -396,7 +395,7 @@
     {"kind": "soil", "final": true, "note": "Kitchen garden of 51 (PCRS)", "points": [[-95.2, -114.2], [-91.5, -114.4], [-85.2, -115.5], [-85.5, -119.4], [-91.4, -119.2], [-93.4, -118.9], [-95.9, -117.5]]},
     {"kind": "asphalt", "final": true, "note": "Court of 51 (PCRS)", "points": [[-109.5, -113], [-106.1, -113.4], [-104.2, -114.5], [-100.5, -116.3], [-96.3, -118.4], [-91.9, -120.4], [-92.4, -124], [-93.4, -126.9], [-93.6, -128.2], [-98, -128.7], [-102, -127.2], [-103, -125.9], [-107.9, -122.9], [-109.8, -120.4], [-111.5, -117.5]]},
     {"kind": "concrete", "final": true, "note": "Paved court of 51 (PCRS)", "points": [[-93.4, -128], [-84, -128], [-84, -122.9], [-92, -123.1], [-92.7, -125.6]]},
-    {"kind": "grass", "final": true, "note": "Bank below the car park (PCRS)", "points": [[-109.2, -105.9], [-107.9, -105.8], [-106, -102.5], [-104.5, -102.7], [-100.8, -103.2], [-96, -104.2], [-93, -104.7], [-88, -105.3], [-84, -105.9], [-80, -106.1], [-78, -106.6], [-77.2, -108.2], [-75, -108], [-76, -100], [-90, -99], [-108.4, -99], [-109.2, -103]]},
+    {"kind": "grass", "final": true, "note": "Bank below the car park (PCRS)", "points": [[-109.2, -105.9], [-107.9, -105.8], [-106, -102.9], [-104.5, -103.1], [-100.8, -103.6], [-96, -104.6], [-93, -105.1], [-88, -105.7], [-84, -106.3], [-80, -106.5], [-78, -106.6], [-77.2, -108.2], [-75, -108], [-76, -100], [-90, -99], [-108.4, -99], [-109.2, -103]]},
     {"kind": "grass", "final": true, "note": "Remains of paving round the kitchen gardens (PCRS)", "points": [[15.4, 104], [17.8, 103.5], [18, 106], [17, 108], [14.4, 110.5], [14.2, 109.5], [15.6, 107.4]]},
     {"kind": "grass", "final": true, "note": "Remains of paving round the kitchen gardens (PCRS)", "points": [[24.6, 113.6], [26, 111.5], [27.2, 110], [27.6, 111.4], [26, 113.6]]},
     {"kind": "grass", "final": true, "note": "Remains of paving round the kitchen gardens (PCRS)", "points": [[1.4, 98.3], [6.5, 97.6], [7, 101.8], [5.6, 101.8], [4.4, 100.3], [1.3, 100.6]]},
@@ -743,6 +742,9 @@
     {"kind": "trail", "final": true, "note": "Lane behind barn 13: broken stone from the tarmac to the wheel strips (eoPnMS, PCRS)", "points": [[-118.4, -87.8], [-121.5, -88.7], [-124.6, -89.5], [-127.2, -90.3], [-127.6, -93.6], [-125.4, -93.7], [-121.6, -92.7], [-118.5, -92.2]]},
     {"kind": "worn", "final": true, "note": "Lane behind barn 13: grass between the wheels, thin (eoPnMS)", "points": [[-120.4, -90.0], [-124.2, -90.9], [-128.4, -92.0], [-128.5, -92.7], [-124.1, -91.8], [-120.3, -90.7]]},
     {"kind": "asphalt", "final": true, "note": "Lane behind barn 13: tarmac from the wall to the fence of the garden (eoPnMS, PCRS)", "points": [[-111.6, -86.6], [-114.3, -86.6], [-118.6, -87.8], [-118.8, -92.2], [-116.4, -91.9], [-113, -91.4], [-111.6, -91.4]]},
-    {"kind": "grass", "final": true, "note": "Garden above the lane behind barn 13, up to its fence (eoPnMS, PCRS)", "points": [[-112.4, -91.95], [-117, -92.55], [-121.5, -93.4], [-121.5, -95.5], [-112.3, -95.5]]}
+    {"kind": "grass", "final": true, "note": "Garden above the lane behind barn 13, up to its fence (eoPnMS, PCRS)", "points": [[-112.4, -91.95], [-117, -92.55], [-121.5, -93.4], [-121.5, -95.5], [-112.3, -95.5]]},
+    {"kind": "grass", "final": true, "note": "Lawn round the kitchen garden below the car park (PCRS)", "points": [[-104.6, -100.2], [-97.4, -99.4], [-94.6, -98.6], [-94.6, -93.0], [-104.6, -92.8]]},
+    {"kind": "soil", "final": true, "note": "Kitchen garden below the car park (PCRS)", "points": [[-103.4, -98.8], [-99.0, -98.5], [-97.0, -97.9], [-96.7, -94.2], [-98.4, -93.7], [-103.3, -93.6]]},
+    {"kind": "soil", "final": true, "note": "Trodden earth before and under the wood shelter below the car park (PCRS)", "points": [[-88.0, -101.6], [-83.0, -101.6], [-83.0, -98.3], [-85.2, -98.0], [-88.1, -98.2]]}
   ]
 }

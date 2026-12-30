@@ -10,6 +10,8 @@ const BURGUNDY = 0x64403a, PLUM = 0x43262c, THICKET = 0x5a5236;
 
 // x, z, radius, height, colour
 export const SHRUBS = [
+  // Round the sheds below the car park of the hamlet: hazels at the west end, small elder between two sheets (PCRS, sDH9N, V9nlIK).
+  [-94.3, -102.2, 1.7, 3.2, THICKET], [-93.0, -101.2, 1.1, 2.6, GOLD], [-96.2, -100.6, 1.3, 2.4, FRESH], [-98.1, -100.3, 0.9, 1.8, THICKET], [-87.9, -103.0, 0.75, 1.5, FRESH],
   // House 34: spindle tree and hazel beside the terrace, dark evergreen behind it (XBkEpvUT, fstc6S1Q).
   [47.6, 64.0, 1.05, 2.7, FRESH], [48.5, 63.4, 0.75, 2.1, AUTUMN], [46.9, 65.0, 0.6, 1.5, RED], [50.9, 61.3, 0.95, 3.3, FRESH], [51.6, 61.9, 0.75, 2.4, FRESH], [56.4, 52.8, 0.95, 2.3, EVERGREEN], [57.5, 51.9, 0.85, 1.9, EVERGREEN],
   [43.9, -7.1, 0.75, 1.5, BOXY], [42.6, -7.5, 0.6, 1.1, GOLD], [45.3, -6.8, 0.45, 0.8, FRESH], [43.1, -10.4, 0.5, 0.9, BOXY], // beside the iron shelter (KS8TqF)
@@ -172,6 +174,8 @@ export const shrubTone = (shade) =>
 // Surveyed trees recognised on the panoramas: x, z, type (0 conifer, 1 broadleaf, 3 almost leafless,
 // 4 weeping willow, 5 cherry and 6 apple tree nearly bare, -1 none), hue, brightness, crown if the survey is wrong.
 const RECOGNIZED = [
+  [-79.5, -103.1, 10, 0.6, 1.0], // ash at the end of the sheds below the car park, no fir (V9nlIK)
+  [-92.8, -89.2, -1, 0, 0], [-94.8, -90.2, -1, 0, 0], [-97.2, -98.8, -1, 0, 0], [-89.4, -93.4, -1, 0, 0], // roof of the grey shed taken for bushes, tree 2 m off: see GARDEN_TREES
   // Fruit tree beside the cypress of the oak garage (G5ee0bgW), apple trees before the house of the bend (DhIYWcqh).
   [119.6, 102.3, 5, 0.86, 0.9], [-61.8, 223.2, 6, 0.8, 1.2], [-66.6, 225.4, 6, 0.62, 1.2], [-70.8, 224.7, 6, 0.7, 1.1],
   // Mound before the workshop of the yellow house: dead grass, no bush (fjIb4oYf).
@@ -326,6 +330,7 @@ export function recognizedTree(x, z) {
 
 // Trees of the panoramas that the survey missed: x, z, height, crown, hue, brightness, type (1 if missing).
 export const GARDEN_TREES = [
+  [-88.7, -95, 5.3, 4.8, 0.52, 0.95, 10], // lawn below the sheds of the car park (PCRS)
   [50.0, -12.5, 5.6, 4.6, 0.5, 0.8, 11], [54.1, -12.9, 4.8, 3.6, 0.46, 0.75, 10], [56.2, -12.2, 4.4, 3.2, 0.52, 0.8, 10], // garden beside the rescue centre (KS8TqF, PCRS)
   [39.6, -41, 11, 6, 0.88, 1, 10], [41.7, -39.2, 10.4, 5.4, 0.84, 1.05, 10], [43.4, -37, 9.6, 5, 0.9, 1, 10], // coppery clump below house 129 (1pC0OY)
   [198.2, 54.2, 16.5, 5.6, 0.6, 0.95, 12], [201.8, 56.4, 19, 6.4, 0.64, 1, 12], [198.4, 58.4, 17.5, 5.6, 0.56, 0.95, 12], // clump of birches behind 83 (8mpWlK)
