@@ -1,18 +1,19 @@
 // Garage 92 of bare cinder blocks across the lane from house 172 (BD TOPO 86912): one slope of rusty corrugated sheets falling away from the lane, a tall
 // plank door on its rail, a low door of lying boards. Poses of six panoramas of October 2024 solved with those of the house, roof fitted on the IGN LiDAR and
 // drawn from the PCRS. The side on the meadow, which no photograph shows, is left blind.
-import { color, mix, noise, smooth } from "../../core/utils.js";
+import { color, mix, noise, seedRandom, smooth } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { laneCinderGarageAt } from "../../world/laneCinderGarage.js";
 import { cappedStack } from "../chaletJoinery.js";
 import { getBuildingContext } from "../context.js";
 import { pierceWall } from "../openings.js";
 import { planSides } from "../planSides.js";
-import { lattice } from "../facades/helpers.js";
+import { climber, lattice } from "../facades/helpers.js";
 import { beam, plank, segment } from "../primitives.js";
 import { skyward } from "../roofFittings.js";
 import { rustySheets } from "../rustySheets.js";
 import { rock, rubbleWall } from "../stonework.js";
+import { castSlab } from "../trough.js";
 import { sash } from "./crossedFarm.js";
 
 /** Plan: the lane side is u = 0; the far wall runs from W0 to W1. Roof: its high edge, its two ends, its low edge. */
@@ -94,10 +95,28 @@ function garden() {
   lattice(f.south(S).e, ...[-1.95, -0.95].map((u) => f.south(S).map(u)).sort((p, q) => p - q), soil(-1.4, S + 0.2) + 0.35, soil(-1.4, S + 0.2) + 1.95, 0.06, 0x3c6558, 0.16);
 }
 
+/** Foot of the wall uphill (2NwsE4B6, cxYDtN6N): bed held by a low heap of field stones, cistern under a thick worn lid with its ring, stones set aside behind it. */
+function uphill() {
+  const wall = f.north(0), random = seedRandom(9207), tones = [0xb3ab98, 0x9c9a8e, 0xb9a684, 0x8e8c80, 0xc2bba8];
+  const stone = (u, v, high, size) => { const [x, z] = laneCinderGarageAt(u, v); rock(x, ground(x, z) + high, z, size * (1 + 0.5 * random()), size * (0.62 + 0.2 * random()), size * (0.8 + 0.3 * random()), random() * 6, tones[Math.floor(random() * 5)], random() * 60); };
+  // Each course lies further back on the one below.
+  for (const [v, high, size, from, to] of [[-0.95, 0.03, 0.15, -3.1, -0.75], [-0.74, 0.15, 0.14, -3.05, -0.85], [-0.5, 0.25, 0.13, -3.05, -0.95], [-0.25, 0.3, 0.13, -3, -1.05]])
+    for (let u = from; u < to; u += size * 1.75) stone(u + 0.05 * random(), v + 0.08 * (random() - 0.5), high + 0.03 * random(), size);
+  // Nettles between the stones and the wall.
+  climber(wall.e, Array.from({ length: 11 }, (_, k) => { const s = Math.abs(wall.map(-3.15 + k * 0.2)), y = soil(-3.15 + k * 0.2, -0.3) + 0.26, h = 0.24 + 0.42 * noise(k * 3.1), lean = 0.12 * (noise(k * 7.7) - 0.5); return [[s, y], [s + lean, y + h * 0.5], [s + 2 * lean, y + h]]; }), { tones: [0x6f8f42, 0x86a24c, 0x9aae58, 0x5f7f3a], size: 0.085, perMetre: 85, spread: 0.2, deep: 0.26, seed: 41 });
+  const base = soil(-4.25, -0.7), lid = base + 0.56, RAW = 0xaaa595;
+  wall.put("aged", -4.25, (base - 0.3 + lid - 0.15) / 2, 0.56, 1.42, lid - 0.15 - base + 0.3, 1.1, 0xc9c2b2);
+  castSlab((u, v, y) => at(u, v, y), [[-5.1, -0.02], [-3.42, -0.02], [-3.4, -1.18], [-3.5, -1.27], [-5.02, -1.3], [-5.12, -1.16]], () => lid, lid - 0.16, RAW);
+  wall.put("aged", -4.25, lid - 0.155, 0.64, 1.64, 0.012, 1.2, 0x77736a);
+  const ring = (t) => at(-4.3 + 0.075 * Math.cos(t), -0.7, lid - 0.01 + 0.085 * Math.sin(t));
+  for (let k = 0; k < 6; k++) beam("iron", ring((k * Math.PI) / 6), ring(((k + 1) * Math.PI) / 6), 0.009, 0x5a4438, true);
+  // Stones set aside, dry, in three courses.
+  for (const [row, n] of [5, 4, 3].entries()) for (let k = 0; k < n; k++) for (const v of [-1.75, -2.1, -2.42].slice(0, 3 - (row > 1))) stone(-6.1 + row * 0.13 + k * 0.27, v - row * 0.04, 0.08 + row * 0.21, 0.165);
+}
+
 export function addLaneCinderGarage() {
   walls();
   covering();
   garden();
-  // Stones thrown at the foot of the wall uphill.
-  for (const [k, [u, v, a, b, c]] of [[-1.5, -0.9, 0.42, 0.24, 0.3], [-2.1, -1.1, 0.5, 0.3, 0.36], [-2.8, -0.95, 0.38, 0.26, 0.3], [-3.3, -1.25, 0.55, 0.28, 0.34], [-2.5, -1.6, 0.34, 0.2, 0.28], [-4, -1.05, 0.46, 0.3, 0.32]].entries()) rock(...[laneCinderGarageAt(u, v)].flatMap(([x, z]) => [x, ground(x, z) + b * 0.4, z]), a, b, c, k * 1.7, 0x9c9a8e, k);
+  uphill();
 }
