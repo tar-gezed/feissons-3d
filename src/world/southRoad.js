@@ -35,10 +35,10 @@ export const beside = (line, d) => line.map((p, i) => {
 const piece = (from, to, heights) => INNER.slice(from, to + 1).map(([x, z, y], i) => [x, z, y, heights[i]]);
 /** Boulder walls: x, z, level of the road, height. Their foot stands back from the asphalt by `back` metres and they lean by `batter`. */
 export const BOULDER_WALLS = [
-  { line: beside(piece(2, 10, [0.45, 0.9, 1.25, 1.5, 1.75, 1.9, 2.0, 1.95, 1.7]), -0.55), batter: 0.26, largest: 0.52 },
-  { line: beside([[16.4, 328.4, -25.72, 0.7], ...piece(13, 24, [1.3, 1.45, 1.45, 1.4, 1.35, 1.35, 1.3, 1.3, 1.2, 1.15, 1.15, 1.2])], -0.9), batter: 0.12, largest: 0.62 },
+  { line: beside(piece(1, 10, [0.55, 1.5, 2.05, 2.1, 2.05, 2.0, 2.2, 2.4, 2.35, 1.95]), -0.55), batter: 0.26, largest: 0.5 },
+  { line: beside([[16.4, 328.4, -25.72, 0.7], ...piece(13, 24, [1.5, 1.7, 1.85, 1.9, 1.85, 1.75, 1.65, 1.55, 1.4, 1.3, 1.25, 1.2])], -0.9), batter: 0.14, largest: 0.5 },
   { line: beside(piece(24, 27, [1.2, 2.7, 3.0, 1.15]), -0.9), batter: 0.8, largest: 0.5 },
-  { line: [[109.2, 390.9, -35.35, 2.7], [109.75, 393.1, -35.55, 2.6]], batter: 0.72, largest: 0.42 },
+  { line: [[109.15, 390.4, -35.3, 2.7], [109.95, 393.8, -35.6, 2.8]], batter: 1.3, largest: 0.27 },
 ];
 /** Edge of the meadow above the second wall. */
 export const SCREE_TOP = [
@@ -52,7 +52,12 @@ export const VERGE = [...beside(INNER.slice(13, 27), -0.12), ...beside(INNER.sli
 
 const level = (line) => line.map(([x, z, y]) => [x, z, y]);
 const foot = (line) => line.map(([x, z, , y]) => [x, z, y]);
-const crest = ({ line, batter }, set = 0.8) => beside(line.map(([x, z, y, h]) => [x, z, y + h - 0.06, h]), -1).map(([x, z, y, h], i) => [line[i][0] + (x - line[i][0]) * (h * batter + set), line[i][1] + (z - line[i][1]) * (h * batter + set), y]);
+const crest = ({ line, batter }, set, rise = -0.06) => beside(line.map(([x, z, y, h]) => [x, z, y + h + rise, h]), -1).map(([x, z, y, h], i) => [line[i][0] + (x - line[i][0]) * (h * batter + set), line[i][1] + (z - line[i][1]) * (h * batter + set), y]);
+/** Ground `deep` metres under the blocks of a wall that leans on the slope. */
+const bed = ({ line, batter }, deep) => [0.17, 0.42, 0.67, 0.92].map((k) => ({
+  width: 0.5, feather: 0.45,
+  points: crest({ line: line.map(([x, z, y, h]) => [x, z, y, h * k]), batter }, 0.15, -deep),
+}));
 export const southRoadEdits = [
   { width: 1.6, feather: 0.45, points: level(beside(INNER, 0.2)) },
   { width: 1, feather: 0.4, points: level(beside(BANK, -0.4)) },
@@ -61,9 +66,14 @@ export const southRoadEdits = [
     { width: 1.5, feather: 0.35, points: level(beside(line, -0.5)) },
     { width: 0.9, feather: 0.55, points: foot(beside(line, 1.2)) },
   ]),
-  { width: 0.8, feather: 0.65, points: crest(BOULDER_WALLS[0]) },
+  // Behind the first wall the bank climbs from the crest without a bench.
+  { width: 0.5, feather: 0.7, points: crest(BOULDER_WALLS[0], 1.45, 0.4) },
+  { width: 0.5, feather: 0.3, points: crest(BOULDER_WALLS[0], 0.42) },
   // Behind the second wall the broken stone climbs at once: a narrow edge, no bench.
   { width: 0.4, feather: 0.3, points: crest(BOULDER_WALLS[1], 0.3) },
+  // The last wall and the stone gutter lie on the slope: the ground follows under their blocks.
+  ...bed(BOULDER_WALLS[2], 0.45),
+  ...bed(BOULDER_WALLS[3], 0.5),
 ];
 /** Fine ground: a row of tiles along the two roads. Cells of 25 cm, of which the 2 m between two tiles hold a whole number: the sides they share have the same points. */
 export const southRoadPatches = [

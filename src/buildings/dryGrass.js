@@ -17,6 +17,27 @@ export function dryGrass(batch, count, spot, seed, tall = 0.42, tones = STRAW) {
   }
 }
 
+/**
+ * Tufts of long grass that hang over a wall: at each of `places` ([x, y, z, outward x, outward z]) `count` blades that rise,
+ * lean out and fall. One in three is still green.
+ */
+export function hangingGrass(batch, places, count, seed, long = 0.5, tones = [0x8a7442, 0x7a6334, 0x6b5a30, 0x9a8450, 0x75702e]) {
+  const random = seedRandom(seed), GREEN = [0x5c6a1c, 0x6e7a24, 0x4c5c18];
+  for (const [px, py, pz, ox, oz] of places) {
+    const size = long * mix(0.55, 1.1, random()), green = random() < 0.35;
+    for (let k = 0; k < count; k++) {
+      const aside = (random() - 0.5) * 0.34, reach = size * mix(0.25, 0.62, random()), rise = size * mix(0.05, 0.4, random()), fall = size * mix(0.35, 1, random()), turn = (random() - 0.5) * 0.3, w = 0.004 + 0.004 * random();
+      const tone = color(green && random() < 0.8 ? GREEN[k % 3] : tones[k % tones.length]).multiplyScalar(mix(0.65, 1.1, random())), foot = tone.clone().multiplyScalar(0.4);
+      // Along the wall, outwards and up, from the root (t = 0) to the tip.
+      const at = (t, side) => { const s = aside + turn * t + side * w * (1 - t * t), out = reach * (1.6 * t - 0.6 * t * t); return [px - oz * s + ox * out, py + rise * 4 * t * (1 - t) - fall * t * t * t, pz + ox * s + oz * out]; };
+      for (const [a, b] of [[0, 0.4], [0.4, 0.75], [0.75, 1]]) {
+        const [from, to] = [a, b].map((t) => foot.clone().lerp(tone, Math.min(1, t * 1.6)));
+        batch.blend(b < 1 ? [at(a, -1), at(a, 1), at(b, 1), at(b, -1)] : [at(a, -1), at(a, 1), at(b, 0)], b < 1 ? [from, from, to, to] : [from, from, to], [[0, a], [1, a], [1, b], [0, b]].slice(0, b < 1 ? 4 : 3));
+      }
+    }
+  }
+}
+
 /** Clumps of iris leaves at `feet` ([x, y, z]): flat fans of sword-shaped blades, the outer ones bent over, a few tips already dry. */
 export function irisLeaves(batch, feet, seed, tall = 0.5) {
   const random = seedRandom(seed), GREEN = [0x6f9a4a, 0x84ab55, 0x5f8a48, 0x9ab35a], DRY = color(0xc9b070);

@@ -1,8 +1,10 @@
 // Edges of the road where it enters the village from the south: boulder walls, cast parapet, log rail and sign of the lower lane.
 import { BOULDER_WALLS, LANE, OUTER, SCREE_TOP, VERGE, beside } from "../../world/southRoad.js";
-import { mix, noise } from "../../core/utils.js";
+import { noise } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { castKerb, strides } from "../castKerb.js";
+import { getBuildingContext } from "../context.js";
+import { hangingGrass } from "../dryGrass.js";
 import { beam, box, segment } from "../primitives.js";
 import { plantFlower } from "../planting.js";
 import { signBoard } from "../signBoards.js";
@@ -32,17 +34,15 @@ function logRail(top) {
   beam("freshTimber", b, [x, ground(x, z) - 0.02, z], 0.1, 0xa39b8c, true);
 }
 
-/** Tall grass hanging over the first wall, in its joints and at its foot. */
-function wallGrass({ line, batter }) {
-  const crown = beside(line, -0.12), toe = beside(line, 0.2);
-  let k = 0;
-  for (let i = 1; i < line.length; i++) for (let u = 0; u < Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); u += 0.42, k++) {
-    const t = u / Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]), h = mix(line[i - 1][3], line[i][3], t), n = noise(k * 1.7), dry = noise(k * 3.1) < 0.45;
-    const at = (row, back) => [mix(row[i - 1][0], row[i][0], t) + (line[i][1] - line[i - 1][1]) * back, mix(row[i - 1][1], row[i][1], t) - (line[i][0] - line[i - 1][0]) * back];
-    const lean = (h * batter) / Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]), [x, z] = at(crown, lean), y = mix(line[i - 1][2], line[i][2], t);
-    if (n < 0.8) plantFlower("blades", x, Math.max(ground(x, z), y + h - 0.16) - 0.05, z, { size: 0.55 + 0.35 * n, yaw: k * 2.3, seed: k, tints: [dry ? STRAW : GREEN] });
-    if (n > 0.62) { const [fx, fz] = at(toe, 0); plantFlower("blades", fx, ground(fx, fz) - 0.04, fz, { size: 0.4 + 0.35 * noise(k), yaw: k * 1.9, seed: k + 7, tints: [n > 0.9 ? STRAW : GREEN] }); }
-  }
+/** Tall grass hanging over the first wall and out of its joints, green tufts at its foot. */
+function wallGrass({ line }, { joints, crown }) {
+  const { batches } = getBuildingContext();
+  hangingGrass(batches.standingGrass, crown.filter((_, i) => noise(i * 1.7) < 0.8), 26, 4150, 0.55);
+  hangingGrass(batches.standingGrass, joints.filter((_, i) => noise(i * 2.9) < 0.4), 18, 4160, 0.42);
+  strides(beside(line, 0.2).map(([x, z]) => [x, 0, z]), 0.42).forEach(([x, , z], k) => {
+    const n = noise(k * 1.7);
+    if (n > 0.55) plantFlower("blades", x, ground(x, z) - 0.04, z, { size: 0.35 + 0.35 * noise(k), yaw: k * 1.9, seed: k + 7, tints: [n > 0.9 ? STRAW : GREEN] });
+  });
 }
 
 /** Weeds between the second wall and the asphalt. */
@@ -65,10 +65,10 @@ function screeGrass() {
 export function addSouthRoad() {
   screeGrass();
   vergeGrass();
-  wallGrass(BOULDER_WALLS[0]);
   BOULDER_WALLS.forEach(({ line, batter, largest }, i) => {
     const e = curvedEdge(line, -1), levels = line.map((p) => p[2]), heights = line.map((p) => p[3]);
-    ripRap(e, (u) => e.value(levels, u) - 0.2, (u) => e.value(levels, u) + e.value(heights, u), { shade: i ? 0xc9c8c1 : 0xc4bba8, seed: 4100 + i, largest, batter });
+    const grown = ripRap(e, (u) => e.value(levels, u) - 0.2, (u) => e.value(levels, u) + e.value(heights, u), { shade: i ? 0xc9c8c1 : 0xc4bba8, seed: 4100 + i, largest, batter });
+    if (!i) wallGrass(BOULDER_WALLS[0], grown);
   });
   castKerb(beside(OUTER, HALF).map(([x, z, y]) => [x, z, y + 0.55]), { half: HALF, block: 2, deep: 0.95, shade: 0xc2bbab, ends: 0xb5ae9f, wall: ["masonry", 0xcfc8b8] });
   logRail(castKerb(beside(LANE, HALF).map(([x, z, y]) => [x, z, y + 0.16]), { half: HALF, block: 3, deep: 0.35, shade: 0xc2bbab, ends: 0xb5ae9f, wall: ["masonry", 0xcfc8b8] }));

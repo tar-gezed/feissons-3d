@@ -3,7 +3,7 @@ import { seedRandom } from "../core/utils.js";
 import { physical } from "../materials/materials.js";
 import { SCREE, VERGE } from "./southRoad.js";
 
-// Broken stone above the boulder wall of the south road (panoramas xgnfkM, WWUuCk, nbk61Q): dark slate, grey-green and a few white ones, 6 to 20 cm, blunt corners.
+// Broken stone above the boulder wall of the south road (panoramas xgnfkM, WWUuCk, nbk61Q): slate, grey-green gneiss and fewer white ones, 6 to 20 cm, blunt corners.
 // Real stones in four draw calls, over the gravel of the ground. `quality.scree`: how many.
 const PARTS = 4;
 const ALL = 32; // all of them up to this distance, then fewer: they are smaller than a pixel and the gravel has their colour
@@ -14,7 +14,7 @@ const bed = () => physical({ color: 0xffffff, roughness: 0.96 }, {
   key: "scree bed",
   declarations: `vec2 bLean=vec2(0.);float bNear=0.;
   vec3 bHash(vec2 c){vec3 q=fract(vec3(c.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}`,
-  fragment: `vec2 bAt=vec2(vWorld.x+vWorld.z*.5,vWorld.z-vWorld.y*.8)*vec2(9.5,8.5);vec3 bCover=vec3(.118,.136,.131);
+  fragment: `vec2 bAt=vec2(vWorld.x+vWorld.z*.5,vWorld.z-vWorld.y*.8)*vec2(9.5,8.5);vec3 bCover=vec3(.205,.226,.218);
   bNear=1.-smoothstep(.30,.95,max(length(dFdx(bAt)),length(dFdy(bAt))));
   if(bNear>0.){
     vec2 cell=floor(bAt),f=bAt-cell;float first=9.,second=9.;vec3 kept=vec3(0.);
@@ -22,8 +22,8 @@ const bed = () => physical({ color: 0xffffff, roughness: 0.96 }, {
       vec3 h=bHash(cell+vec2(i,j));vec2 d=vec2(i,j)+h.xy-f;float r=dot(d,d)*(.55+1.1*h.z);
       if(r<first){second=first;first=r;kept=h;}else second=min(second,r);
     }
-    float kind=fract(kept.z*17.3),light=kind<.42?.042+.05*kept.x:kind<.83?.105+.10*kept.x:.22+.17*kept.x;
-    bCover=mix(bCover,light*vec3(.88,1.,.98)*(.25+.75*smoothstep(.02,.24,sqrt(second)-sqrt(first))),bNear);
+    float kind=fract(kept.z*17.3),light=kind<.40?.07+.07*kept.x:kind<.78?.165+.14*kept.x:.40+.28*kept.x;
+    bCover=mix(bCover,.62*light*vec3(.88,1.,.98)*(.25+.75*smoothstep(.02,.24,sqrt(second)-sqrt(first))),bNear);
     bLean=(kept.xy-.5)*1.3*bNear;
   }
   diffuseColor.rgb*=bCover;`,
@@ -90,11 +90,11 @@ export function createScree({ ground, quality }) {
       const size = verge ? 0.05 + 0.09 * rng() : Math.min(step * 1.45, 0.14) * (0.65 + 0.75 * rng() ** 2.6);
       dummy.position.set(x, ground(x, z) + (verge ? 0 : 0.03) + size * (0.2 + 0.24 * rng()), z);
       dummy.rotation.set((rng() - 0.5) * 2.2, rng() * Math.PI * 2, (rng() - 0.5) * 2.2);
-      dummy.scale.set(size * (0.8 + rng() * 0.5), size, size * (0.8 + rng() * 0.5));
+      dummy.scale.set(size * (0.8 + rng() * 0.6), size * (0.55 + rng() * 0.5), size * (0.8 + rng() * 0.6));
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       // Slate, grey-green gneiss, white quartz, now and then a rusty one.
-      const kind = rng(), light = kind < 0.42 ? 0.042 + 0.05 * rng() : kind < 0.83 ? 0.105 + 0.1 * rng() : 0.24 + 0.2 * rng(), rust = rng() < 0.02;
+      const kind = rng(), light = kind < 0.4 ? 0.07 + 0.07 * rng() : kind < 0.78 ? 0.165 + 0.14 * rng() : 0.4 + 0.3 * rng(), rust = rng() < 0.02;
       mesh.setColorAt(i, rust ? tone.setRGB(0.17, 0.125, 0.085) : tone.setRGB(light * (0.82 + 0.1 * rng()), light, light * (0.91 + 0.1 * rng())));
     });
     mesh.computeBoundingSphere();
