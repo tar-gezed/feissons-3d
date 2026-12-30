@@ -1,7 +1,7 @@
 """Checks the buildings of the whole village in the built page (dist/): no wall behind another one, none that ends in
 the air, nothing that comes out of a roof, no chimney above its roof, no window behind its wall, no sliver of wall
 left across a pane, no shade that jumps in the middle of a wall, nothing that goes on far under the ground, no slit
-between two meshes of the ground.
+between two meshes of the ground, no sign crossed or covered by a post, a frame, a roof or a creeper.
 
     python tools/review/check_walls.py        exits with 1 and lists the places when a limit is passed
     python tools/review/check_walls.py x,z,r  also lists every place less than r metres from x,z
@@ -20,7 +20,7 @@ VILLAGE = 420
 LIMITS = {
     "touching (under 9 cm)": 40, "plates (9 to 45 cm)": 60, "hanging edges": 3.2,
     # Chimneys, and balconies, posts and upper walls that stand on a lower roof; bell openings; shutters let down.
-    "pieces through a roof": 120, "stacks above their roof": 6, "windows behind a wall": 15,
+    "pieces through a roof": 120, "stacks above their roof": 6, "windows behind a wall": 5,
     # Metres of slivers thinner than 6 mm across a pane: a badly cut opening, seen as a pale line on the glass.
     "slivers across a pane": 1,
     # Metres of upright cuts where the baked shade jumps: pale or dark columns under the windows, diagonals on a wall.
@@ -31,6 +31,9 @@ LIMITS = {
     "buried pieces": 80,
     # Places of 4 m where two meshes of the ground leave a gap of more than 2 cm between them: the sky shows through.
     "slits in the ground": 0,
+    # Signs, plates and notices with a piece that comes out of their face. What remains is seen on the photos: flags before the shield of the
+    # school, bars and frames of the glazed notice boards, post of the mission cross, styles of the sundials, sheets that overlap.
+    "signs crossed by a piece": 14,
 }
 
 
@@ -42,12 +45,12 @@ def bare():
 
 
 def shaded(page):
-    return *(json.loads(page.evaluate(script(name))) for name in ("blind_windows", "shade_seams", "pane_slivers")), page.evaluate(script("buried_pieces"))["list"], json.loads(page.evaluate(script("ground_slits")))
+    return *(json.loads(page.evaluate(script(name))) for name in ("blind_windows", "shade_seams", "pane_slivers")), page.evaluate(script("buried_pieces"))["list"], json.loads(page.evaluate(script("ground_slits"))), json.loads(page.evaluate(script("pierced_signs")))
 
 
 def report(without, with_shade, near=None) -> bool:
     """Prints each count beside its limit; True when all are within them."""
-    (places, edges, pierced, lifted), (blind, seams, slivers, buried, slits) = without, with_shade
+    (places, edges, pierced, lifted), (blind, seams, slivers, buried, slits, crossed) = without, with_shade
     found = {name: [] for name in LIMITS}
     for name, area, gap, y, x, z, *_ in places:
         side, pair = name.split(" @ ")[0].split(" ", 1)
@@ -78,6 +81,8 @@ def report(without, with_shade, near=None) -> bool:
         # An edge that hangs over another mesh lets nothing through.
         if meshes < 2:
             found["slits in the ground"].append((1, f"{gap:.2f} m, at {x:.1f},{y:.1f},{z:.1f}"))
+    for name, count, out, x, y, z, *_ in crossed:
+        found["signs crossed by a piece"].append((1, f"{name}, {out * 100:.1f} cm before the face, {count} points, at {x:.1f},{y:.1f},{z:.1f}"))
     failed = False
     for name, items in found.items():
         total = sum(size for size, _ in items)
