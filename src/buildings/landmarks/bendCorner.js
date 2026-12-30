@@ -43,7 +43,7 @@ function bendWall() {
     const a = face[i], b = face[i - 1], e = segment(a, b, 1);
     const top = (u) => mix(a[2], b[2], u / e.len) - THICK + 0.05;
     const low = (u) => { const [x, , z] = e.at(u, 0, 0.3); return Math.min(top(u) - 0.05, ground(x, z)) - 0.25; };
-    ripRap(e, low, top, { shade: 0x9b968a, seed: 1100 + i, largest: 0.42, batter: 0.06, thick: 0.24 });
+    ripRap(e, low, top, { shade: 0x9b968a, seed: 1100 + i, largest: 0.42, batter: 0.06 });
   }
 }
 

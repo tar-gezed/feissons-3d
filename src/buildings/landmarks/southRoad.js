@@ -67,7 +67,7 @@ export function addSouthRoad() {
   vergeGrass();
   BOULDER_WALLS.forEach(({ line, batter, largest }, i) => {
     const e = curvedEdge(line, -1), levels = line.map((p) => p[2]), heights = line.map((p) => p[3]);
-    const grown = ripRap(e, (u) => e.value(levels, u) - 0.2, (u) => e.value(levels, u) + e.value(heights, u), { shade: i ? 0xc9c8c1 : 0xc4bba8, seed: 4100 + i, largest, batter });
+    const grown = ripRap(e, (u) => e.value(levels, u) - 0.2, (u) => e.value(levels, u) + e.value(heights, u), { shade: 0xaebac4, ochre: 0.22, seed: 4100 + i, largest, batter });
     if (!i) wallGrass(BOULDER_WALLS[0], grown);
   });
   castKerb(beside(OUTER, HALF).map(([x, z, y]) => [x, z, y + 0.55]), { half: HALF, block: 2, deep: 0.95, shade: 0xc2bbab, ends: 0xb5ae9f, wall: ["masonry", 0xcfc8b8] });

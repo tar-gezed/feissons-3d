@@ -176,7 +176,7 @@ function yard({ east }) {
 /** Bank under the yard, held at its crest by a low dry wall: silver cushions hanging over the stones, dry grass below; irises behind the wall of the lane. */
 function bank() {
   const e = curvedEdge(YARD_WALL, -1), column = (k) => YARD_WALL.map((p) => p[k]), [crest, foot] = [column(2), column(3)];
-  ripRap(e, (u) => e.value(foot, u) - 0.16, (u) => e.value(crest, u) + 0.04, { shade: 0xd6cebf, seed: 1700, largest: 0.3, batter: 0.2, thick: 0.4, rows: 2 });
+  ripRap(e, (u) => e.value(foot, u) - 0.16, (u) => e.value(crest, u) + 0.04, { shade: 0xd6cebf, seed: 1700, largest: 0.3, batter: 0.2, rows: 2 });
   for (let k = 0; k < 74; k++) {
     // Cushions in drifts on the crest and at the foot of the stones, tufts of dry grass lower down (MMMds5, KVqp8K).
     const u = e.len * noise(k * 2.37 + 1), low = noise(k * 5.3 + 2), over = k % 3 === 0, [x, , z] = e.at(u, 0, over ? -0.22 - 0.2 * low : 0.35 + 1.7 * low);

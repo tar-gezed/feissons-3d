@@ -20,7 +20,7 @@ function layby() {
 function stones() {
   const [[a, up], [b]] = [BANK[1], BANK[2]], l = Math.hypot(up[0] - a[0], up[1] - a[1]), [nx, nz] = [((up[0] - a[0]) / l) * -0.04, ((up[1] - a[1]) / l) * -0.04];
   const e = segment([a[0] + nx, a[1] + nz], [mix(a[0], b[0], 1.05) + nx, mix(a[1], b[1], 1.05) + nz], -1), foot = (u) => mix(a[2], b[2], u / e.len);
-  ripRap(e, (u) => foot(u) - 0.1, (u) => foot(u) + 0.95 - 0.5 * Math.abs(u / e.len - 0.45), { shade: 0xa39c8e, seed: 1407, largest: 0.3, batter: 0.36, thick: 0.45 });
+  ripRap(e, (u) => foot(u) - 0.1, (u) => foot(u) + 0.95 - 0.5 * Math.abs(u / e.len - 0.45), { shade: 0xa39c8e, seed: 1407, largest: 0.3, batter: 0.36 });
 }
 
 /** Tussocks along the crest, their long dead leaves hanging over the bank, green ones among them. */

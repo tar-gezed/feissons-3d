@@ -35,7 +35,7 @@ export const beside = (line, d) => line.map((p, i) => {
 const piece = (from, to, heights) => INNER.slice(from, to + 1).map(([x, z, y], i) => [x, z, y, heights[i]]);
 /** Boulder walls: x, z, level of the road, height. Their foot stands back from the asphalt by `back` metres and they lean by `batter`. */
 export const BOULDER_WALLS = [
-  { line: beside(piece(1, 10, [0.55, 1.5, 2.05, 2.1, 2.05, 2.0, 2.2, 2.4, 2.35, 1.95]), -0.55), batter: 0.26, largest: 0.5 },
+  { line: beside(piece(1, 10, [0.55, 1.5, 2.05, 2.1, 2.05, 2.0, 2.2, 2.4, 2.35, 1.95]), -0.55), batter: 0.26, largest: 0.43 },
   { line: beside([[16.4, 328.4, -25.72, 0.7], ...piece(13, 24, [1.5, 1.7, 1.85, 1.9, 1.85, 1.75, 1.65, 1.55, 1.4, 1.3, 1.25, 1.2])], -0.9), batter: 0.14, largest: 0.5 },
   { line: beside(piece(24, 27, [1.2, 2.7, 3.0, 1.15]), -0.9), batter: 0.8, largest: 0.5 },
   { line: [[109.15, 390.4, -35.3, 2.7], [109.95, 393.8, -35.6, 2.8]], batter: 1.3, largest: 0.27 },

@@ -228,7 +228,7 @@ function steps() {
 function laneWall() {
   const e = curvedEdge(LANE_WALL.map(([x, z, , foot]) => [x, z, foot]), -1), tops = LANE_WALL.map((p) => p[2]), feet = LANE_WALL.map((p) => p[3]);
   const top = (u) => e.value(tops, u);
-  ripRap(e, (u) => e.value(feet, u) - 0.15, top, { shade: 0xe0d5bb, seed: 17020, largest: 0.2, batter: 0.07, thick: 0.34, least: 0.045 });
+  ripRap(e, (u) => e.value(feet, u) - 0.15, top, { shade: 0xe6dcc0, ochre: 0.65, seed: 17020, largest: 0.135, batter: 0.07, least: 0.035 });
   const STRAW = 0xb9a468, GREEN = 0x7d8a45;
   for (let k = 0, u = 0.1; u < e.len - 0.3; u += 0.2, k++) {
     const n = noise(k * 1.7), [x, , z] = e.at(u, 0, -0.16 - 0.4 * noise(k * 4.3));

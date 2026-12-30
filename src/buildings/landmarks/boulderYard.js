@@ -63,7 +63,7 @@ function stoneWalls() {
   const top = YARD + 0.05, kerb = [[-3.85, 21.72], [14.25, 21.72], [15.75, 19.65]].map((p) => boulderAt(...p));
   renderedWall(kerb, { width: 0.3, topAt: () => top, shade: KERB, base: (x, z) => Math.min(ground(x, z), 48.3) - 0.7 });
   const e = curvedEdge([[-3.85, 22.05], [14.4, 22.05], [16.1, 19.8]].map((p) => boulderAt(...p)), -1);
-  ripRap(e, (u) => { const [x, , z] = e.at(u, 0, 0.45); return ground(x, z) - 0.18; }, () => top - 0.26, { shade: 0xe6dcc8, seed: 7340, largest: 0.36, batter: 0.09, thick: 0.4 });
+  ripRap(e, (u) => { const [x, , z] = e.at(u, 0, 0.45); return ground(x, z) - 0.18; }, () => top - 0.26, { shade: 0xe6dcc8, seed: 7340, largest: 0.36, batter: 0.09 });
   const drive = curvedEdge(DRIVE_WALL, -1), column = (k) => DRIVE_WALL.map((q) => q[k]), [crest, foot] = [column(2), column(3)];
   ripRap(drive, (u) => drive.value(foot, u) - 0.2, (u) => drive.value(crest, u) + 0.06, { shade: 0xe6dcc8, seed: 7360, largest: 0.36, batter: 0.16, rows: 2 });
 }

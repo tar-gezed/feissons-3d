@@ -7,6 +7,7 @@ import { ROCK_WALL, ROCK_WALL_FENCE } from "../../world/rockWall.js";
 import { getBuildingContext } from "../context.js";
 import { carvedGuard, planSides, sawn } from "../planSides.js";
 import { beam, box, polygonSurface, segment } from "../primitives.js";
+import { climber } from "../facades/helpers.js";
 import { signBoard } from "../signBoards.js";
 import { ripRap } from "../ripRap.js";
 import { curvedEdge, rubbleWall } from "../stonework.js";
@@ -45,9 +46,15 @@ function slabs() {
 /** Boulders, their foot at the edge of the asphalt; the ground on both sides is set in world/rockWall.js. */
 function boulders() {
   const wall = curvedEdge(ROCK_WALL, -1), top = (u) => wall.value(ROCK_WALL.map((p) => p[2]), u), low = (u) => { const [x, , z] = wall.at(u, 0, 0.35); return ground(x, z) - 0.12; };
-  ripRap(wall, low, top, { shade: 0xdadbd6, seed: 2901, largest: 0.54, batter: 0.13 });
-  const plate = segment([-55.2, 9.85], [-53.4, 8.75], -1);
-  signBoard("rueAncienFour", plate, plate.len / 2, 57.95, -0.02);
+  // The plate of the street is screwed on a wide flat stone, and leans with it.
+  const U = 9.55, LEVEL = 58.02, LEAN = 0.12, { joints } = ripRap(wall, low, top, { shade: 0xf0ebe0, seed: 2903, largest: 0.45, batter: LEAN, plate: [U, LEVEL - 0.06, 0.42] });
+  const [a, b] = [wall.at(U - 0.5, 0), wall.at(U + 0.5, 0)], flat = segment([a[0], a[2]], [b[0], b[2]], -1);
+  signBoard("rueAncienFour", { ...flat, at: (u, y, d) => flat.at(u, y, d + 0.21 - (y - low(U)) * LEAN) }, flat.len / 2, LEVEL, 0.016, { thick: 0.012 });
+  // Toadflax and small ferns in the joints (MRh4PN, b4DaA_).
+  joints.filter((_, k) => k % 9 === 4).forEach(([x, y, z, nx, nz], k) => {
+    const s = 0.6 + 0.7 * noise(k * 3.9), e = { at: (u, h, d) => [x + nz * u + nx * d, h, z - nx * u + nz * d] };
+    climber(e, [[[0, y], [0.1 * s, y - 0.2 * s]], [[0, y], [-0.14 * s, y - 0.14 * s]], [[0, y], [0.02, y + 0.12 * s]]], { tones: [0x55753a, 0x6a8a44, 0x47632f, 0x7f9a50], size: 0.055, perMetre: 130, spread: 0.2 * s, deep: 0.16, seed: 700 + k * 90 });
+  });
   // Grey pickets of uneven heights along its top, down to the corner of the log house.
   const fence = curvedEdge(ROCK_WALL_FENCE, -1), foot = (u) => { const [x, , z] = fence.at(u, 0); return ground(x, z); }, slats = Math.ceil(fence.len / 0.19);
   for (let j = 0; j < slats; j++) {
