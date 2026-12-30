@@ -19,7 +19,7 @@ const inFrame = (x, z) => [COS * x - SIN * z, SIN * x + COS * z];
 const W = -73.36, E = -63.72, N = 2.3, S = 8.68, PORCH = 9.88, ROOM = -67.6, DECK = 55.6, UPPER = 58.55, BOARDS = 60.48;
 /** Edge of the terrace from the west corner of the house to the landing of the stair, then the foot of its guard. */
 const EDGE = [[W, S], [-73.18, 11.9], [-71.66, 12.92], [-67.32, 13.42], [-63.62, 9.8], [-62.58, 9.3]], FOOT = [-62.55, 6.1, 53.8];
-const GREY = 0xa1998e, PLINTH = 0x7b756f, CREAM = 0xe6d8b6, HONEY = 0xc28c46, JOINERY = color(0xb8743c).multiplyScalar(1.6), RED = 0x86402a, ZINC = 0x606a67;
+const GREY = 0xaba398, PLINTH = 0x7b756f, CREAM = 0xe6d8b6, HONEY = 0xc28c46, JOINERY = color(0xb8743c).multiplyScalar(1.6), RED = 0x86402a, ZINC = 0x606a67;
 /** Weathered boards of the terrace: silver to the valley, still russet on the road. */
 const SILVER = [0x9c8f7e, 0x8a7c6c, 0xa89c8a, 0x7d6c5b], RUSSET = [0x66503f, 0x4d4037, 0x755843, 0x41372f];
 
