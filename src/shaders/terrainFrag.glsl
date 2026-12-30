@@ -236,6 +236,21 @@ float roadCover=dot(weights,vec4(1.))+tilled;
 // Soft dusty edges track the footprint; there is no second road mesh to flicker against it.
 float margin=4.*roadCover*(1.-roadCover);
 vec3 roadWear=roadWearAt(xz,dx,dy);
+// Shoulder of the lanes: the coarser levels of the mask tell how far the edge is. Grit and dead leaves gather on the last half
+// metre of the asphalt, bare earth shows on the first of the grass; ragged, wide here and missing there (VlOQLu, hBElfF, Qy_pkq).
+float rim=0.,lip=0.;
+#ifdef GROUND_LAYERS
+if(villageRoadCover>0.){
+  float near=1.-smoothstep(60.,140.,distance(cameraPosition,vWorld));
+  if(near>0.){
+    vec2 at=(xz-uRoadVillageBox.xy)/(uRoadVillageBox.zw-uRoadVillageBox.xy);
+    float soft=textureLod(uRoadVillage,vec2(at.x,1.-at.y),1.9).a,ragged=(n2(xz*.83+2.)-.5)*.50+(n2(xz*3.1)-.5)*.26;
+    near*=villageRoadCover;
+    rim=(1.-smoothstep(.62,.92,soft+ragged))*smoothstep(.10,.40,soft)*near;
+    lip=(1.-smoothstep(.04,.34,abs(soft-.47+ragged*.45)))*near;
+  }
+}
+#endif
 // Road materials and worn verges only contribute where they have
 // weight; elsewhere they are multiplied by exactly zero, so their noise and colours are
 // skipped. The grain lookup stays unconditional to keep its implicit mip selection.
@@ -254,7 +269,7 @@ vec2 stoneSlope=vec2(0.);
 #endif
 vec3 verge=roadVerge(wear,grains.b);
 if(verges)surface=mix(surface,verge,roadWear.b*.69);
-if(roads){
+if(roads||lip>.01){
   vec3 asphalt=asphaltColor(patches,wear,grains,roadWear,margin,verge,xz,dx,dy,fresh);
   vec3 trail=mix(vec3(.205,.168,.118),vec3(.330,.290,.222),patches*.65+wear*.35);
   trail=mix(trail,roadSurface,margin*(.18+.35*wear));
@@ -286,10 +301,19 @@ if(roads){
   soil=mix(soil,mix(vec3(.082,.071,.056),vec3(.205,.190,.162),g0.r*g1.r)*(.45+.70*g0.a),quarry*.85);
   concrete*=.80+.40*groundLayer(7.,xz*.6,dx*.6,dy*.6).r;
   concrete*=(1.-.4*smoothstep(.3,.9,groundLayer(7.,xz*.12,dx*.12,dy*.12).g))*.86;
+  vec3 grit=mix(stone*vec3(1.72,1.66,1.50),dirt*vec3(1.22,1.16,1.02),.30+.5*wear);
+  asphalt=mix(asphalt,grit,rim*(.40+.60*g0.a));
+  vec3 earth=mix(dirt*vec3(.74,.69,.55),stone*vec3(1.08,1.02,.88),g0.r*.6);
+  // Seen from further than a leaf shows, their drifts still brown the edge.
+  earth=mix(earth,vec3(.116,.088,.050)*(.40+1.1*g0.r),.70*smoothstep(.34,.66,n2(xz*.71)));
+  // Broken up by the stones and by small drifts: never a soft smear along the lane.
+  float strewn=smoothstep(.34,.64,lip*.80+(g0.a-.5)*.45+(n2(xz*5.3)-.5)*.55);
+  asphalt=mix(asphalt,earth,strewn*.92);
+  surface=mix(surface,earth,strewn*.88*(1.-roadCover));
   surface=surface*(1.-roadCover)+weights.x*asphalt+weights.y*trail+weights.z*gravel+weights.w*concrete+tilled*soil;
   float fall=leafFall(xz);
-  vec4 leaves=deadLeaves(xz,margin*(1.-tilled),fall,dx,dy);
-  surface=mix(surface,leaves.rgb,leaves.a*max(step(.25,roadCover),step(.01,fall))*(1.-tilled));
+  vec4 leaves=deadLeaves(xz,max(margin,max(rim*.45,lip*1.5))*(1.-tilled),fall,dx,dy);
+  surface=mix(surface,leaves.rgb,leaves.a*max(max(step(.25,roadCover),step(.01,fall)),lip)*(1.-tilled));
   stoneSlope=((g0.gb-.5)*.95+((g1.gb-.5)*.5)*turn)*(weights.z*(1.-fines*.6)+weights.y*.45+tilled*1.15);
 #else
   surface=surface*(1.-roadCover)+(weights.x*asphalt+weights.y*trail*(1.+grains.r*.9)+
@@ -319,6 +343,7 @@ float tMicroAO=1.;
 // 3D grass bake (foliage/grass.js): the ground colour under the blades and where they grow.
 float bladeCover=(1.-burnt*.55)*(1.-forest*.55)*(1.-cliffs)*(1.-roadCover)*(1.-alpine)*(1.-snow)*(1.-grove);
 if(verges)bladeCover*=1.-roadWear.b*.69;
+bladeCover*=1.-.80*lip;
 gl_FragColor=vec4(diffuseColor.rgb,bladeCover);
 return;
 #endif

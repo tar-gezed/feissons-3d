@@ -101,6 +101,8 @@ vec3 asphaltColor(float patches,float wear,vec4 grains,vec3 roadWear,float margi
     c=mix(c,rooted*(.7+.6*stones),joint*old*.9);
   }
   c*=1.-.24*roadWear.g;
+  // Greener than neutral, and never even: tyres, oil and washed patches, a stride or two across.
+  c*=vec3(.975,1.,.915)*(.86+.28*n2(p*.62+11.))*(.92+.16*n2(p*2.1+5.));
   return mix(c,verge,roadWear.b*.50);
 }
 #else
