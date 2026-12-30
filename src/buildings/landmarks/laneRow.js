@@ -8,11 +8,11 @@ import { flushDoor, letterBox, meterBox, standing } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { closedShutters, openShutters } from "../facades/helpers.js";
 import { all, houseKit, roofing } from "../houseKit.js";
-import { fallenRender, pierceWall } from "../openings.js";
+import { pierceWall } from "../openings.js";
 import { beam, facadePanel, fittedBalcony, fixtureBox, object, openGlazing, paneWindow, plank, polygonSurface, segment, setDoor, sawnBoard } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofStack, roofWindow } from "../roofFittings.js";
-import { bareStones, curvedEdge, mortaredRubble, rubbleWall } from "../stonework.js";
+import { curvedEdge, mortaredRubble, rubbleWall, squaredRubble } from "../stonework.js";
 import { wallLantern } from "../wallLantern.js";
 import { weatheredBoards } from "../weatheredBoards.js";
 
@@ -27,7 +27,16 @@ const M = { se: [-79.05, 29.12], ne: [-80.07, 19.22], sw: [-93.15, 29.0], nw: [-
 const U = { se: [-79.83, 19.22], step: [-82.11, 13.67], notch: [-83.22, 13.68], ne: [-84.94, 9.65], nw: [-91.6, 9.2], sw: [-92.1, 19.25] };
 const lit = (hex, gain) => color(hex).multiplyScalar(gain);
 const WHITE = 0xe0d3ba, BEIGE = 0xc6a888, OCHRE = 0xc9b99a, CONCRETE = 0xb4b0a6, SHUTTER = 0x83594a, DARK = 0x4b382d;
-const PIER = [0xcdbf9f, 0xbab09a, 0xdac59b, 0xada58f, 0xc6ac82, 0xc0b69f].map((hex) => color(hex).multiplyScalar(1.35));
+
+/** Dry wall of long flat stones along `line`, up to the level `top`, leaning back by `batter` metres a metre. */
+function stoneFace(line, top, batter, seed) {
+  const foot = (s) => { const [x, , z] = line.at(s, 0, 0.12); return Math.min(ground(x, z), top - 0.8) - 0.15; };
+  squaredRubble({
+    length: line.len, low: foot, high: top, place: (s, y, out) => line.at(s, y, batter * (top - y) + out),
+    tones: [0xb9ad97, 0xa89d8a, 0xc7bca6, 0x9c9384, 0xb3a184, 0xaeaaa0, 0x9a8b74], mortar: 0x5b5348, module: [0.17, 0.075], joint: 0.012, proud: 0.035, seed,
+  });
+}
+
 const PLUM = [0x84665b, 0xa08074], OLD = [0x6b4233, 0x7d4e3d], BLACKENED = [0x6b523d, 0x7a5e48], CARVED = lit(0xc98d56, 1.5), DECK = 57.3;
 
 const onWall = (a, b, roof) => (t) => roof(mix(a[0], b[0], t), mix(a[1], b[1], t));
@@ -238,17 +247,14 @@ function oldHouse(sawn) {
   for (let k = 1; k < 5; k++) { const p = e.at(BAY[0], 54.9 + k * 0.43, DEPTH + 0.01), q = e.at(4.02, 54.9 + k * 0.43, DEPTH + 0.01); beam("paint", p, q, 0.02, 0x3a4041); }
   // Pier of rough stones against the white house, thicker at its foot: the stones of the corner show on both faces.
   const pier = curvedEdge([[-78.95, 29.06], [-78.27, 29.06], [-78.29, 28.06], [-79.2, 28.06]], -1), head = DECK - 0.24;
-  mortaredRubble({ length: pier.len, corners: [0.68, 1.68], low: (s) => { const [x, , z] = pier.at(s, 0, 0.1); return Math.min(ground(x, z), head - 1) - 0.15; }, high: () => head, place: (s, h, out) => pier.at(s, h, out + 0.045 * (head - h)), tones: PIER, mortar: 0x6d675c, size: [0.4, 0.125], joint: 0.02, proud: 0.04, seed: 61 });
+  stoneFace(pier, head, 0.045, 41);
   // Living floor: ochre roughcast worn down to the stones, old boards above.
   panel(rubble, 0, 1.5, DECK, 61.85, OCHRE);
-  // Window between cement jambs, door under its wide stone arch, window behind its bars; the lime has left the stones bare beside them (l5l04W).
+  // Window between cement jambs, door under its wide stone arch, window behind its bars; the lime is worn down to the stones all round (l5l04W).
   const old = color(OCHRE), jamb = color(0xb6ae9e), window = { u0: 1.6, u1: 2.36, y0: 58.1, y1: 59.78, depth: 0.24, reveal: jamb }, door = arched(3.05, 4.87, DECK + 0.01, 60.0, 0.52, 0.32, 0xbdb096), barred = { u0: 6.44, u1: 7.2, y0: 58.02, y1: 59.8, depth: 0.27, reveal: jamb };
-  const bare = [fallenRender(2.41, 3.0, 58.35, 59.72, 24, old), fallenRender(7.32, 8.68, 57.42, 58.95, 57, old)];
-  pierceWall(e, lime, { from: 1.5, to: 5.4, low: DECK, high: 60.46, openings: [window, door, bare[0]], shade: old });
-  pierceWall(e, lime, { from: 5.4, to: 8.75, low: DECK, high: 62.05, openings: [barred, bare[1]], shade: old });
-  for (const [k, hole] of bare.entries()) bareStones(e, hole, { tones: [0xb3aa98, 0x9f978a, 0xc2b69e, 0x8e8a82, 0xb09a7c].map((hex) => lit(hex, 1.1)), mortar: 0xb5a88e, size: [0.23, 0.11], seed: 40 + k });
-  panel(rubble, 8.75, e.len, DECK, 59.3, OCHRE);
-  panel(lime, 8.75, e.len, 59.3, 62.05, OCHRE);
+  pierceWall(e, rubble, { from: 1.5, to: 5.4, low: DECK, high: 60.46, openings: [window, door], shade: old });
+  pierceWall(e, rubble, { from: 5.4, to: 8.75, low: DECK, high: 62.05, openings: [barred], shade: old });
+  panel(rubble, 8.75, e.len, DECK, 62.05, OCHRE);
   boards(e, a, b, middle, 0, 1.5, 61.8, OLD, { width: 0.2, seed: 5 });
   boards(e, a, b, middle, 1.5, 5.4, 60.38, OLD, { width: 0.2, seed: 13, depth: 0.12 });
   boards(e, a, b, middle, 5.4, 99, 61.98, OLD, { width: 0.2, seed: 41 });
@@ -292,7 +298,7 @@ function oldHouse(sawn) {
   beam("timber", [-78.33, 55.75, 27.62], [-77.24, DECK - 0.38, 27.62], 0.15, honey(9));
   // Dry wall that carries the balcony beyond the garage: it comes out of the house, turns, and dies in the bank of the lane (MKbOq9, CWw02z).
   const bend = curvedEdge([[4.86, 0.02], [5.2, 0.62], [5.65, 1.2], [6.3, 1.62], [7.2, 1.8], [9.6, 1.68]].map(([u, d]) => { const [x, , z] = e.at(u, 0, d); return [x, z]; }), -1);
-  mortaredRubble({ length: bend.len, low: (s) => { const [x, , z] = bend.at(s, 0, 0.12); return Math.min(ground(x, z), DECK - 0.4) - 0.15; }, high: () => DECK - 0.215, place: (s, h, out) => bend.at(s, h, out + 0.05 * (DECK - h)), tones: PIER, mortar: 0x6d675c, size: [0.42, 0.13], joint: 0.02, proud: 0.04, seed: 91 });
+  stoneFace(bend, DECK - 0.215, 0.05, 42);
   // Garden side.
   const w = wall(M.sw, M.nw, 1, middle, all([60.4, lime, OCHRE], [99, "timber", OLD[0]]));
   for (const u of [2.5, 6.8]) glass(w, u - 0.35, u + 0.35, 58.0, 59.2);
