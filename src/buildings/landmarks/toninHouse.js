@@ -73,7 +73,7 @@ function porchWalls() {
   for (const [p, q] of [[28.36, 28.77], [29.87, 30.28]]) { planks(b, p, q, small.y0, small.y1, 0.035, RASPBERRY, 0.14); for (const y of [78.95, 79.47]) b.put("timber", (p + q) / 2, y, 0.066, q - p - 0.04, 0.08, 0.022, 0x8a3c45); }
   // Glazed door under its flat arch.
   const head = (t) => 79.3 + 0.42 * Math.sqrt(Math.max(0, 1 - ((t - 31.325) / 0.625) ** 2)) - 0.02;
-  b.put("glass", 31.325, 78.5, -0.19, 1.25, 2.45, 0.012, 0x3c474c);
+  west(BACK + 0.185).panel("glass", 30.7, 31.95, DECK, head, 0x3c474c, [], [0.02, 0.06, 0.12, 0.2, 0.3, 0.42, 0.54].flatMap((d) => [31.325 - 0.625 + d, 31.325 + 0.625 - d]));
   for (const t of [30.75, 31.325, 31.9]) b.put("timber", t, (DECK + head(t)) / 2, -0.16, 0.1, head(t) - DECK, 0.06, GOLD);
   for (const y of [DECK + 0.09, DECK + 0.85, 79.25]) b.put("timber", 31.325, y, -0.16, 1.25, 0.1, 0.06, GOLD);
 }
