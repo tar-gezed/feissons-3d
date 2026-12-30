@@ -5,6 +5,7 @@ import { plantFlower } from "./planting.js";
 export const boxGeometry = new T.BoxGeometry(1, 1, 1);
 export const sphereGeometry = new T.SphereGeometry(1, 10, 7);
 export const cylinderGeometry = new T.CylinderGeometry(1, 1, 1, 10, 1);
+for (const model of [sphereGeometry, cylinderGeometry]) model.userData.turned = true;
 const placeMatrix = new T.Matrix4();
 const placeQuat = new T.Quaternion();
 

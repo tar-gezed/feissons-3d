@@ -383,6 +383,21 @@ function roundNormals(g, edge) {
   }
 }
 
+/** Pipes, logs, poles and balls keep the normals of their model: `turned` holds [first corner, model, matrix] of each. */
+function turnedNormals(g, turned) {
+  const normal = g.attributes.normal.array, turn = new T.Matrix3();
+  for (const [first, model, matrix] of turned) {
+    const m = turn.getNormalMatrix(matrix).elements, from = model.attributes.normal.array, index = model.index.array;
+    for (let i = 0, k = first * 3; i < index.length; i++, k += 3) {
+      const q = index[i] * 3, a = from[q], b = from[q + 1], c = from[q + 2];
+      const x = m[0] * a + m[3] * b + m[6] * c, y = m[1] * a + m[4] * b + m[7] * c, z = m[2] * a + m[5] * b + m[8] * c;
+      // On the side of the drawn face, whatever the turn of the matrix.
+      const long = (x * normal[k] + y * normal[k + 1] + z * normal[k + 2] < 0 ? -1 : 1) * (Math.hypot(x, y, z) || 1);
+      normal[k] = x / long; normal[k + 1] = y / long; normal[k + 2] = z / long;
+    }
+  }
+}
+
 /** Normals on 16 bits. Four numbers, not three: attributes start on multiples of four bytes. */
 export function shortNormals(from) {
   const n = new Int16Array((from.length / 3) * 4);
@@ -429,6 +444,7 @@ export class Batch {
   // Float32BufferAttribute made of them.
   reset() {
     this.n = 0;
+    this.turned = [];
     this.p = new Float32Array(9 * 256);
     this.u = new Float32Array(6 * 256);
     this.c = new Float32Array(9 * 256);
@@ -535,6 +551,7 @@ export class Batch {
     const usable = count - (count % 3);
     if (!usable) return;
     this.ensureCapacity(usable);
+    if (g.userData.turned) this.turned.push([this.n, g, m.clone()]);
     const e = m.elements;
     const e0 = e[0], e1 = e[1], e2 = e[2], e3 = e[3];
     const e4 = e[4], e5 = e[5], e6 = e[6], e7 = e[7];
@@ -613,6 +630,7 @@ export class Batch {
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
     if (this.soft) roundNormals(g, this.soft);
+    else if (this.turned.length) turnedNormals(g, this.turned);
     if (this.joined) joinCorners(g);
     const indexed = indexedGeometry(g);
     this.reset();
@@ -629,6 +647,7 @@ export class Batch {
     g.computeVertexNormals();
     if (this.roof) alignSlopes(g);
     if (this.soft) roundNormals(g, this.soft);
+    else if (this.turned.length) turnedNormals(g, this.turned);
     if (this.joined) joinCorners(g);
     if (slice) await slice();
     const indexed = await indexedGeometryAsync(g, slice);
