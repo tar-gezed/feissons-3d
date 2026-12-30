@@ -122,6 +122,21 @@ After any change to a building:
 4. Windows, doors: use the functions above rather than boxes laid on the wall, otherwise they are not set in it.
 5. No tree through a building: `python tools/review/check_plants.py` must find none (trunk in a room, in a wall or under a roof, crown cut by a roof). The canopy survey was computed on the buildings of its day: after a building, a garage or a shelter is added or moved, take the plant out where it is listed (`SHRUBS`, `GARDEN_TREES`, `RECOGNIZED` with type −1 in `src/foliage/gardenShrubs.js`) or run `tools/foliage/survey_canopy.py` again.
 
+### Plausible First — MANDATORY CHECK
+
+A visitor must believe in the place. Every piece has a function that can be seen, and does it:
+
+| Piece | What makes it believable |
+|---|---|
+| Rockery, retaining wall, boulder | It holds earth: jointed blocks, crossed courses, buried foot, leaning into the bank, earth up to its crest (`ripRap()`, `schistFace()`, `limeWall()` in `stonework.js`, `wallBanks()` in `src/world/wallBanks.js`). No stone scattered at random |
+| Rain pipe | Starts in a gutter or an eave, held to the wall, ends in the ground or on a surface; never before a door |
+| Little roof (notice board, letter box, shelter) | Falls outwards, its boards lying flat: `plank()` |
+| Fence, railing | One kind from end to end of a run |
+| Letter box, meter cabinet | `letterBox()`, `meterBox()` (`src/buildings/boxes.js`); no blank plate, no blank paper (`pinned()` in `signBoards.js`) |
+| Stones | A textured material (`stone`, `masonry`, `limed`) or flat stones in courses (`squaredRubble()`). No rounded polygons side by side: they read as a tortoise shell |
+
+**What the photographs show stays**, in its real shape. A rectangle of bare stones cut straight in the cement is straight; a stone lying in a real yard lies there too, set in the ground in a believable way. Remove only what no photograph shows, and never "improve" a shape that is real.
+
 ### Shutters, Doors and Twins — sizes that agree
 
 - Closed shutters cover their window exactly: the leaves share its width and have its height. Never type the width of a leaf: call `openShutters(e, a, b, foot, top, shade, { sides, fold })`, `glazedShutters()` for a window of `openGlazing()` (both in `src/buildings/facades/helpers.js`) or `windowFrame(…, shutters)` with `true`, `"left"` or `"right"`. `fold: 2` folds two leaves on each other, for a wide bay or where only one side of the window is free.
