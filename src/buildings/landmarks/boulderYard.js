@@ -134,7 +134,7 @@ export function addBoulderYard() {
   palisade();
   // Stack of split wood west of the shed, under two planks.
   const e = kit.side([-1.3, 21.2], [0.7, 21.2], -1);
-  logPile(e, 0, 1.9, () => YARD, (u) => YARD + 1.32 - 0.12 * u, 0, 7380, 0xc2a07c, 0.45);
+  logPile(e, 0, 1.9, () => YARD, (u) => YARD + 1.32 - 0.12 * u, 0, 7380, 0xc2a07c, 0.45, true);
   for (const d of [-0.12, -0.36]) beam("timber", e.at(-0.15, YARD + 1.4, d), e.at(2.05, YARD + 1.17, d), 0.2, wood(RAIL, 4), false, 0.035);
   gabledHut();
   plankHut([[121.95, 76.75], [118.4, 75.75], [119.05, 73.6], [122.5, 74.6]], 2.25, -0.55, color(0x8a7a6a).multiplyScalar(1.45), [2.35, 0.85], color(0xa8552c).multiplyScalar(1.3), 61);

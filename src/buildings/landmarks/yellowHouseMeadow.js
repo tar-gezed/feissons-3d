@@ -179,7 +179,7 @@ function hut() {
 /** Long pile of split logs that follows the slope, under old slates weighed down by stones. */
 function firewood(a, b, high, seed) {
   const e = segment(a, b, 1), out = e.normal[0] > 0 ? e : segment(a, b, -1), len = e.len, base = (u) => { const [x, , z] = out.at(u, 0, 0); return ground(x, z) + 0.06; }, top = (u) => mix(base(0) + high, base(len) + high + 0.2, u / len), bays = Math.max(1, Math.round(len / 2.1)), post = (k) => mix(0.1, len - 0.1, k / bays);
-  for (let k = 0; k < bays; k++) logPile(out, post(k) + 0.05, post(k + 1) - 0.05, base, (u) => top(u) - 0.12, 0, seed + k, 0xb4a795, 1.0);
+  for (let k = 0; k < bays; k++) logPile(out, post(k) + 0.05, post(k + 1) - 0.05, base, (u) => top(u) - 0.12, 0, seed + k, 0xb4a795, 1.0, true);
   for (let k = 0; k <= bays; k++) for (const d of [0.02, -1.02]) beam("timber", out.at(post(k), base(post(k)) - 0.3, d), out.at(post(k), top(post(k)) - 0.04, d), 0.09, worn(GREY, k + d));
   for (const d of [0.05, -1.05]) plank("timber", out.at(-0.25, top(-0.25) - 0.03, d), out.at(len + 0.25, top(len + 0.25) - 0.03, d), 0.08, 0.1, worn(GREY, d));
   const c = [out.at(-0.4, top(-0.4) + 0.06, 0.28), out.at(len + 0.4, top(len + 0.4) + 0.06, 0.28), out.at(len + 0.4, top(len + 0.4) + 0.2, -1.25), out.at(-0.4, top(-0.4) + 0.2, -1.25)], low = c.map(([x, y, z]) => [x, y - 0.03, z]), { batches } = getBuildingContext();

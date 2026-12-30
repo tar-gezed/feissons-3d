@@ -86,7 +86,7 @@ function logStore() {
   const FRONT = -0.75, base = (u) => foot(u, FRONT - 0.2) + 0.03, top = (u) => base(u) + mix(1.62, 1.78, u / w) + 0.05 * Math.sin(u * 2.1);
   crib(e, 0.5, base(0.5), top(0.5), FRONT, 1.0, 741);
   crib(e, w - 0.42, base(w), top(w), FRONT, 1.0, 742);
-  logPile(e, 0.82, w - 0.74, base, top, FRONT, 743, 0xa8957c, 1.0);
+  logPile(e, 0.82, w - 0.74, base, top, FRONT, 743, 0xa8957c, 1.0, true);
 }
 
 export function addTunnelYard() {

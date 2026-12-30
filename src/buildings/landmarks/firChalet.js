@@ -259,7 +259,7 @@ function surroundings() {
   corrugated([point(4.5, -5.35, cover(4.5)), point(4.5, -0.5, cover(4.5)), point(5.95, -0.5, cover(5.95)), point(5.95, -5.35, cover(5.95))], 0x99917f, { lying: true, rust: 0.12, seed: 6 });
   corrugated([point(5.9, -5.35, cover(5.9) - 0.03), point(5.9, -0.5, cover(5.9) - 0.03), point(7.3, -0.5, cover(7.3)), point(7.3, -5.35, cover(7.3))], 0x888270, { lying: true, rust: 0.05, seed: 7 });
   const pile = kit.side([5.4, -5], [5.4, -0.85], -1);
-  logPile(pile, 0, pile.len, (u) => floor(5.2, -5 + u) - 0.05, (u) => cover(5.4) - 0.22 - 0.1 * Math.abs(Math.sin(u * 2.1)), 0.35, 74, 0xb39a7c, 0.5);
+  logPile(pile, 0, pile.len, (u) => floor(5.2, -5 + u) - 0.05, (u) => cover(5.4) - 0.22 - 0.1 * Math.abs(Math.sin(u * 2.1)), 0.35, 74, 0xb39a7c, 0.5, true);
 
   // Boulders at the corners of the front.
   for (const [k, [u, v, r]] of [[-0.35, 10.45, 0.34], [-0.95, 10.2, 0.3], [-0.6, 10.95, 0.22], [-1.45, 9.95, 0.2], [11.85, 10.4, 0.34], [12.5, 10.15, 0.27], [12.1, 10.95, 0.21]].entries()) { const [x, z] = firChaletAt(u, v); boulder(x, ground(x, z) + r * 0.25, z, r * 1.25, r * 0.62, r, k * 1.3, 0xb0a596); }

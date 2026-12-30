@@ -133,7 +133,7 @@ function hut() {
 /** Firewood stacked on the meadow under a flat sheet, boulders half buried along the track (photograph 111). */
 function yard() {
   const e = segment([125.3, -50], [119.3, -48.6], -1), level = (t) => { const [x, , z] = e.at(t, 0, -0.3); return ground(x, z) + 0.05; }, top = Math.max(level(0), level(e.len)) + 1.12;
-  logPile(e, 0, e.len, level, () => top - 0.02, 0, 77, 0xa8a09a, 0.7);
+  logPile(e, 0, e.len, level, () => top - 0.02, 0, 77, 0xa8a09a, 0.7, true);
   for (let k = 0; k < 3; k++) { const [a, b] = [(e.len * k) / 3 - 0.08 * !k, (e.len * (k + 1)) / 3 + 0.08], y = top + 0.012 * (k % 2); plank("paint", e.at(a, y, -0.33), e.at(b, y, -0.33), 0.95, 0.025, [0x6c7270, 0x62605a, 0x747a78][k]); }
   for (const [k, [x, z, s]] of [[113.2, -57.8, 0.62], [112, -58.6, 0.5], [110.8, -59.9, 0.7], [109.5, -60.8, 0.55], [108.3, -61.7, 0.66]].entries()) rock(x, ground(x, z) + s * 0.1, z, s, s * 0.62, s * 0.84, k * 1.9, 0xb0aea4, k);
 }

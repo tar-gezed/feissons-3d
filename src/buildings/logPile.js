@@ -54,22 +54,22 @@ function split(cell, random) {
 
 /**
  * Pile along the edge `e` from `left` to `right`, its ends `front` metres in front of it. `baseAt(u)`, `topAt(u)`: levels.
- * `depth`: length of the logs seen from above on a pile without a cover.
+ * `depth`: length of the logs seen from above on a pile without a cover. `through`: nothing stands behind the pile, the other ends of the logs show there.
  */
-export function logPile(e, left, right, baseAt, topAt, front, seed, shade = 0xa8a09a, depth = 0.15) {
+export function logPile(e, left, right, baseAt, topAt, front, seed, shade = 0xa8a09a, depth = 0.15, through = false) {
   const { batches } = getBuildingContext(), random = seedRandom(seed);
   const flip = e.along[1] * e.normal[0] - e.along[0] * e.normal[1] > 0;
   const tri = (batch, a, b, c, tint, uv) => (flip ? batches[batch].tri(a, c, b, tint, [uv[0], uv[2], uv[1]]) : batches[batch].tri(a, b, c, tint, uv));
   const quad = (a, b, c, d, tint) => (flip ? batches.timber.quad(b, a, d, c, tint) : batches.timber.quad(a, b, c, d, tint));
 
   // Dark heart of the pile, between the logs.
-  const n = Math.max(1, Math.ceil((right - left) / 0.8)), heart = color(0x241c15), inner = front - 0.12, back = front - depth;
+  const n = Math.max(1, Math.ceil((right - left) / 0.8)), heart = color(0x241c15), inner = front - 0.12, back = front - depth + (through ? 0.12 : 0);
   for (let i = 0; i < n; i++) {
     const a = mix(left + 0.05, right - 0.05, i / n), b = mix(left + 0.05, right - 0.05, (i + 1) / n), ta = topAt(a) - 0.1, tb = topAt(b) - 0.1;
     quad(e.at(a, baseAt(a) - 0.1, inner), e.at(b, baseAt(b) - 0.1, inner), e.at(b, tb, inner), e.at(a, ta, inner), heart);
     if (depth < 0.2) continue;
     quad(e.at(a, ta, inner), e.at(b, tb, inner), e.at(b, tb, back), e.at(a, ta, back), heart);
-    quad(e.at(b, baseAt(b) - 0.1, back), e.at(a, baseAt(a) - 0.1, back), e.at(a, ta, back), e.at(b, tb, back), heart);
+    if (!through) quad(e.at(b, baseAt(b) - 0.1, back), e.at(a, baseAt(a) - 0.1, back), e.at(a, ta, back), e.at(b, tb, back), heart);
   }
 
   const columns = Math.round((right - left) / ACROSS), rows = [], logs = [];
@@ -101,7 +101,8 @@ export function logPile(e, left, right, baseAt, topAt, front, seed, shade = 0xa8
       log.round = true;
     } else cell = split(cell, random);
     log.cell = cell;
-    log.end = i < 1 || i >= columns - 1;
+    // Rows are staggered: the end log is the last one laid, not the last place.
+    log.end = !line.slice(0, i).some(Boolean) || !line.slice(i + 1).some(Boolean);
     logs.push(log);
   }));
 
@@ -128,4 +129,5 @@ export function logPile(e, left, right, baseAt, topAt, front, seed, shade = 0xa8
       quad(at(q, out), at(p, out), at(p, to), at(q, to), side);
     }
   }
+  if (through) logPile({ at: (u, y, d) => e.at(u, y, -d), along: e.along, normal: e.normal.map((v) => -v) }, left, right, baseAt, topAt, depth - front, seed + 7919, shade);
 }
