@@ -266,7 +266,7 @@ export function addSurveyHouse(ctx = null) {
     const cr=(a,b,c,d)=>.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f);
     return [cr(p0[0],p1[0],p2[0],p3[0]),cr(p0[1],p1[1],p2[1],p3[1]),mix(p1[2],p2[2],f),mix(p1[3],p2[3],f)];
   };
-  const hedgeSegments=72,hedgeGreen=color(0x414f2c),hedgeCopper=color(0x6e6831);
+  const hedgeSegments=72,hedgeGreen=color(0x4d5029),hedgeCopper=color(0x68612d);
   // Hornbeam in October: green by the house, at the foot and inside, copper at the top and along the road (PcHbzs, Upavv7).
   const hedgetint=(i,low,side)=>{
     const road=clamp((i-6)/22,0,1),drift=.5+.25*Math.sin(i*.61+side*2.1+low*3.1)+.25*Math.sin(i*.23-low*5.3+side);

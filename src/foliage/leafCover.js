@@ -12,8 +12,8 @@ function sequence(seed) {
   };
 }
 
-/** Random points spread over the triangles of a batch: `visit(x, y, z, normal, colour index)`; `inside`: brightness left to the volume. */
-function scatter(batch, density, inside, random, visit) {
+/** Random points spread over the triangles of a batch: `visit(x, y, z, normal, colour index)`. */
+function scatter(batch, density, random, visit) {
   const { p, n } = batch;
   let owed = 0;
   for (let i = 0; i + 2 < n; i += 3) {
@@ -33,17 +33,16 @@ function scatter(batch, density, inside, random, visit) {
       if (s + t > 1) [s, t] = [1 - s, 1 - t];
       visit(ax + ux * s + vx * t, ay + uy * s + vy * t, az + uz * s + vz * t, [nx / double, ny / double, nz / double], o);
     }
-    for (let k = o; k < o + 9; k++) batch.c[k] *= inside;
   }
 }
 
 /** Fills `target` (material "leafCards") from the volumes of `hedge`, `density` tufts per square metre of half size `size`. Returns their number. */
-export function coverWithLeaves(hedge, target, { density, size: half, plain = false }) {
+export function coverWithLeaves(hedge, target, { density, size: half }) {
   const random = sequence(20231);
   const tint = { r: 0, g: 0, b: 0 };
   let count = 0;
   const colours = hedge.c.slice(0, hedge.n * 3);
-  scatter(hedge, density, plain ? 0.8 : 1.5, random, (x, y, z, n, colour) => {
+  scatter(hedge, density, random, (x, y, z, n, colour) => {
     // Two axes in the plane of the clump, tilted at random away from the face.
     const tilt = 0.55;
     let nx = n[0] + (random() - 0.5) * 2 * tilt;
@@ -56,6 +55,8 @@ export function coverWithLeaves(hedge, target, { density, size: half, plain = fa
     const al = Math.hypot(ax, ay, az) || 1;
     const size = half * (0.78 + 0.44 * random());
     ax *= size / al; ay *= size / al; az *= size / al;
+    // Set forward by a third of its size: the tufts stand out of the volume instead of half sinking into it.
+    x += n[0] * size * 0.35; y += n[1] * size * 0.35; z += n[2] * size * 0.35;
     const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax;
     const light = 0.9 + 0.2 * random();
     tint.r = colours[colour] * light;
