@@ -656,6 +656,7 @@ async function init() {
       shaderWarmup.group.position.copy(camera.position).addScaledVector(warmupDir, 2);
       shaderWarmup.group.updateMatrixWorld(true);
       scene.add(shaderWarmup.group);
+      if (quality.grassBlades) grass.showOne(true, camera);
       try {
         // Pre-warm both motion (SMAA/FXAA + non-MSAA + uA2c=0) and still (MSAA4 + GTAO/CS + uA2c=1)
         // rendering paths & FBOs during #loading so Flight #01 Frame 0 has zero cold GPU stalls.
@@ -672,6 +673,7 @@ async function init() {
         post.aoImmediate = true;
         post.render();
       } finally {
+        grass.showOne(false);
         scene.remove(shaderWarmup.group);
         shaderWarmup.dispose();
       }

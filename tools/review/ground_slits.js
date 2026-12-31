@@ -7,7 +7,7 @@
   const id = (x, z) => Math.floor(x / CELL) * 1e5 + Math.floor(z / CELL);
   alpine.scene.traverse((o) => {
     const g = o.geometry;
-    if (!o.isMesh || o.isInstancedMesh || !g?.index || g.attributes.color || seen.has(g) || g.attributes.position.count < 900) return;
+    if (!o.isMesh || o.isInstancedMesh || !g?.index || g.attributes.color || seen.has(g) || !(g.attributes.position?.count >= 900)) return;
     seen.add(g);
     o.updateMatrixWorld();
     const p = g.attributes.position.array, ix = g.index.array, m = o.matrixWorld.elements;

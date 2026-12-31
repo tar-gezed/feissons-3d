@@ -229,7 +229,7 @@ dialog::backdrop{background:#080d10bb;backdrop-filter:blur(5px)}
 .is-flying .hero,.is-flying #geographic-labels{opacity:0}
 .is-flying:not(.is-arriving) .site-detail{opacity:0;transform:translateY(8px)}
 .dock button{position:relative}
-.is-flying .dock button[aria-pressed="true"]::after{content:"";position:absolute;left:8px;right:8px;bottom:2px;height:2px;background:var(--gold);border-radius:2px;transform:scaleX(var(--flight-progress,0));transform-origin:left}
+.is-flying .dock button[aria-pressed="true"]::after{content:"";position:absolute;left:8px;right:8px;bottom:2px;height:2px;background:var(--gold);border-radius:2px;transform:scaleX(var(--flight-progress,0));transform-origin:left;will-change:transform}
 @media(max-width:650px) and (orientation:portrait){
   .topbar{margin:12px 12px 0;padding-bottom:9px;gap:8px;flex-wrap:wrap}
   .identity{font-size:9px;gap:7px}

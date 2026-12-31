@@ -95,7 +95,7 @@ ${swardClumpGLSL}`;
 export function createGrass({ renderer, quality, grassGround, landscape, terrainMaterial, blockers, parent }) {
   const supported = renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float");
   if (!supported) {
-    return { update: () => false, prewarm: () => Promise.resolve(), invalidate() {}, get active() { return false; } };
+    return { update: () => false, prewarm: () => Promise.resolve(), showOne() {}, invalidate() {}, get active() { return false; } };
   }
   const reversed = isReversedDepth(renderer);
   const options = { ...GRASS_DEFAULTS, ...(typeof quality.grassBlades === "object" ? quality.grassBlades : {}) };
@@ -211,20 +211,23 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
   const pool = (near) => {
     const material = bladeMaterial(near), verticesPerBlade = near ? NEAR_TRIANGLES.length : 3, meshes = [];
     let used = 0;
+    const grow = () => {
+      const g = new T.BufferGeometry();
+      if (near) g.setIndex(index);
+      g.boundingSphere = new T.Sphere(new T.Vector3(), Infinity);
+      const m = new T.Mesh(g, material);
+      m.name = near ? "grass sector" : "far grass sector";
+      m.frustumCulled = m.castShadow = m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false;
+      m.receiveShadow = true;
+      meshes.push(m);
+      mesh.add(m);
+    };
+    // One mesh from the start: renderer.compileAsync(scene) finds the material of the blades while the page loads.
+    grow();
     return {
       start: () => (used = 0),
       draw(x, z, blades, order) {
-        if (used === meshes.length) {
-          const g = new T.BufferGeometry();
-          if (near) g.setIndex(index);
-          g.boundingSphere = new T.Sphere(new T.Vector3(), Infinity);
-          const m = new T.Mesh(g, material);
-          m.name = near ? "grass sector" : "far grass sector";
-          m.frustumCulled = m.castShadow = m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false;
-          m.receiveShadow = true;
-          meshes.push(m);
-          mesh.add(m);
-        }
+        if (used === meshes.length) grow();
         const m = meshes[used++];
         m.visible = true;
         m.renderOrder = order;
@@ -278,9 +281,21 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
     });
   }
 
-  // Compiles the bake's shaders in the background, then draws the blades in one frame while the
-  // loading message is still up: the first descent to the ground used to stop for about 300 ms while
-  // the driver built the shaders and received the buffers.
+  /**
+   * While the loading screen is up: one blade of each kind in the next image, wherever the camera is. From the height of the first
+   * view no sector is in the field, so that the blades were first drawn, and their two programs built, in the middle of
+   * the first descent: 0.7 s without an image, towards every place.
+   */
+  function showOne(shown, camera = null) {
+    mesh.visible = shown;
+    nearPool.start();
+    farPool.start();
+    if (shown) for (const one of [nearPool, farPool]) one.draw(camera.position.x, camera.position.z, 1, 3);
+    nearPool.end();
+    farPool.end();
+  }
+
+  // Compiles the shaders of the bake in the background, then bakes once, before the first descent to the ground.
   function prewarm() {
     if (!quality.grassBlades || !renderer.compileAsync) return Promise.resolve();
     const target = renderer.getRenderTarget();
@@ -388,6 +403,7 @@ export function createGrass({ renderer, quality, grassGround, landscape, terrain
     mesh,
     update,
     prewarm,
+    showOne,
     // The terrain or the buildings changed (Stage 2, context buildings): bake again.
     invalidate() {
       bake.dirty = true;
