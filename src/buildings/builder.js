@@ -169,7 +169,7 @@ export async function addBuildings(ctx = null, list = null) {
     if(fid==="BATIMENT0000000216586874")continue; // porch of the same house
     if(fid==="BATIMENT0000000216586898"){landmarks.addRowHouse();landmarks.addRowLane();landmarks.addRowYard();landmarks.addGableHouse();landmarks.addGableLane();continue;}
     if(fid==="BATIMENT0000000216586899")continue; // lane strip of 18
-    if(fid==="BATIMENT0000000216586879"){landmarks.addSaletteRoofs();landmarks.addSaletteLane();landmarks.addSaletteCorner();landmarks.addSaletteRoad();landmarks.addSaletteGarden();landmarks.addToninHouse();landmarks.addParkingSheds();continue;}
+    if(fid==="BATIMENT0000000216586879"){landmarks.addSaletteRoofs();landmarks.addSaletteLane();landmarks.addSaletteCorner();landmarks.addSaletteRoad();landmarks.addSaletteGarden();landmarks.addToninHouse();landmarks.addParkingSheds();landmarks.addHenHouse();continue;}
     if(fid==="BATIMENT0000000216586877"||fid==="BATIMENT0000000216586878")continue; // porch and shed of the same row
     if(fid==="BATIMENT0000000216583852"){landmarks.addOldBarn();landmarks.addBoardAnnexe();landmarks.addBarnTerrace();continue;}
     if(fid==="BATIMENT0000000216586928"){landmarks.addOrangeHouse();landmarks.addPicketGarden();continue;}

@@ -99,6 +99,7 @@ export { addSaletteGarden } from "./saletteGarden.js";
 export { addSaletteLane } from "./saletteLane.js";
 export { addSaletteRoad } from "./saletteRoad.js";
 export { addParkingSheds } from "./parkingSheds.js";
+export { addHenHouse } from "./henHouse.js";
 export { addSaletteRoofs } from "./saletteRoofs.js";
 export { addToninHouse } from "./toninHouse.js";
 export { addLongGalleries } from "./longGalleries.js";
