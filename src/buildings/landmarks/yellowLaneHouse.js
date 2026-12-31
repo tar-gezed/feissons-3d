@@ -276,7 +276,7 @@ function surroundings() {
   const tread = (v) => (v < top0 ? level : v < door0 ? mix(level, LANDING, (v - top0) / (door0 - top0)) : v < door1 ? LANDING : mix(LANDING, court(end0) + 0.1, (v - door1) / (end0 - door1))), stops = [top0 - 0.1, top0, door0, door1, end0 - 0.05], hand = (v, h) => at(-1.77, v, tread(v) + h);
   for (const v of [top0, 2.07, door0, door1, 5.35, end0 - 0.05]) beam("paint", hand(v, -0.05), hand(v, 0.95), 0.035, STEEL);
   for (const h of [0.95, 0.6, 0.3]) for (let k = 1; k < stops.length; k++) beam("paint", hand(stops[k - 1], h), hand(stops[k], h), h > 0.9 ? 0.035 : 0.018, STEEL);
-  renderedWall(FENCE.map((c) => yellowLaneAt(...c)), { width: 0.24, topAt: (px, pz) => apron(yellowLanePlan(px, pz)[0]) + 0.02, shade: 0xaaa79c, base: () => court(1) - 0.35 });
+  renderedWall([FENCE[0], [-8.3, 3.98]].map((c) => yellowLaneAt(...c)), { width: 0.24, topAt: (px, pz) => apron(yellowLanePlan(px, pz)[0]) + 0.02, shade: 0xaaa79c, base: () => court(1) - 0.35 });
 
   // Gate of upright boards in a frame of black steel, its narrow return.
   const leaf = f.north(gate), [a, b] = [-1.8, W - 0.06], base = level + 0.06, high = base + 1.98;

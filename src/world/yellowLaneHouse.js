@@ -16,10 +16,11 @@ export const FENCE = [[-1.95, 0.72], [-7.85, 3.75]];
 export const STEP = [3.72, 5.14];
 
 const area = (points) => points.map((p) => yellowLaneAt(...p));
+// The court starts under the middle of the low wall of the fence: a step of the ground beside it stood out of its face.
 export const yellowLaneEdits = [
   { area: area([[-10.2, -4.4], [-8.8, -4.3], [-7.4, -3.7], [-5, -1.5], [0.4, -1.5], [0.4, 1.4], [-1.6, 1.4], [-2, 0.9], [-7.9, 3.95], [-9.6, 4.6]]), level: (x, z) => apron(yellowLanePlan(x, z)[0]), feather: 0.7 },
   { area: area([[-0.9, -2.78], [STEP[0] - 0.1, -2.78], [STEP[0] - 0.1, -2.42], [STEP[1] + 0.1, -2.42], [STEP[1] + 0.1, -2.78], [9.2, -2.78], [9.2, -0.9], [-0.9, -0.9]]), level: () => TERRACE - 0.05, feather: 0.05 },
-  { area: area([[-0.4, 1.36], [-1.95, 1.36], [-1.95, 0.9], [-7.95, 3.98], [-7.4, 8.4], [-2.8, 9.4], [-0.4, 8.8]]), level: (x, z) => court(yellowLanePlan(x, z)[1]), feather: 0.05 },
+  { area: area([[-0.4, 1.36], [-1.95, 1.36], [-1.95, 0.72], [-8.35, 4.0], [-7.4, 8.4], [-2.8, 9.4], [-0.4, 8.8]]), level: (x, z) => court(yellowLanePlan(x, z)[1]), feather: 0.05 },
 ];
 
 export const yellowLanePatches = [["yellowLane", [-60.5, 43.5, -31, 64.5], 0.2]];

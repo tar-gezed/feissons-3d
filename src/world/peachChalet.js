@@ -14,8 +14,8 @@ export const peachChaletEdits = [
   { area: area([[12.9, -8.9], [15.2, -8.7], [15.2, -6.8], [12.9, -6.8]]), feather: 0.6, level: () => TERRACE - 0.17 },
   // Under the terrace and the floors.
   { area: area([[0.8, -7.8], [13, -7.8], [13, -0.7], [0.8, -0.7]]), feather: 0.35, level: () => 58.2 },
-  // Small terrace of the garden.
-  { area: area([[14.35, -7.5], [17.15, -7.5], [17.15, -4.6], [14.35, -4.6]]), feather: 0.5, level: () => 62.4 },
+  // Small terrace of the garden, on a mound of the lawn.
+  { area: area([[14.35, -7.5], [17.15, -7.5], [17.15, -4.6], [14.35, -4.6]]), feather: 1.7, level: () => 62.4 },
   // Before the low door of the cellar.
   { area: area([[7.9, -0.8], [9.7, -0.8], [9.6, 1.1], [8, 1.1]]), feather: 0.55, level: () => CELLAR - 0.02 },
 ];

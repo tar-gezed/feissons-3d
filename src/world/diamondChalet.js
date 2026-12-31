@@ -27,7 +27,9 @@ export const diamondEdits = [
   { area: area([[-2.4, 2], [1.6, 0.6], [1.6, 9.5], [-2.4, 9.5]]), feather: 1.1, level: () => YARD },
   { area: area([[-3.1, 8.6], [1.7, 8.6], [1.7, 10.86], [-3.1, 10.86]]), feather: 0.1, level: () => YARD },
   { area: area([[1.2, -0.6], [11.9, -0.6], [11.9, 0.9], [11.4, 2.7], [1.2, 2.7]]), feather: 0.35, level: () => YARD },
-  { area: area([[11.75, 1.1], [13.1, 1.55], [16.9, 2.3], [18, 4.6], [18, 7], [12, 7]]), feather: 0.35, level: () => GARDEN },
-  { area: area([[11.9, 0.2], [13.9, 0.83], [20.6, 0.2], [20.9, 1.7], [18.2, 2.9], [16.9, 2.15], [13.1, 1.41], [11.9, 1.08]]), feather: 0.12, level: (x, z) => ramp(alongFront(x, z)) },
+  { area: area([[12.25, 1.25], [13.1, 1.55], [16.9, 2.3], [18, 4.6], [18, 7], [12.3, 7]]), feather: 0.2, level: () => GARDEN },
+  { area: area([[11.9, 0.2], [13.9, 0.83], [19.8, 0.27], [19.9, 1.9], [18.2, 2.9], [16.9, 2.15], [13.1, 1.41], [11.9, 1.08]]), feather: 0.12, level: (x, z) => ramp(alongFront(x, z)) },
+  // Bank of the lawn at the end of the wall, down to the yard.
+  { width: 0.6, feather: 0.6, points: area([[20.35, 0.75], [20.45, 1.9]]).map(([x, z], i) => [x, z, i ? 43.3 : 43.05]) },
 ];
 export const diamondPatches = [["diamondChalet", [144, 116, 172, 151], 0.2]];
