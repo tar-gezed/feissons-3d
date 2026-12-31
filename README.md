@@ -65,7 +65,7 @@ feissons-3d/
 ├── docs/                       # Detailed architecture, user, and maintenance guides
 ├── scripts/                    # Offline asset baking, .bin.gz packing, SHA-256 hashing & wire audit (build_assets.py)
 ├── tools/
-│   ├── perf/                   # fingerprint.py, ab_compare.py, phone_flights.py
+│   ├── perf/                   # fingerprint.py, ab_compare.py, first_flight.py, phone_flights.py
 │   └── review/                 # surfaces.py, probe.py, shoot.py, compare.py, structural audits (default: dist/ & assets/)
 ├── Feissons-sur-Salins.html    # Frozen historical monolith archive (read-only reference; never edit for new fixes)
 └── .github/workflows/          # GitHub Pages CI deployment (deploy-pages.yml)

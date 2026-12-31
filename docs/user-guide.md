@@ -72,7 +72,7 @@ Quality selection in [`src/core/quality.js`](../src/core/quality.js) automatical
 
 | Profile | Target Hardware | Key Characteristics |
 |---|---|---|
-| `pc-ultra` | RTX 3070+ / 40xx / 50xx, RX 6800 XT+, Arc A770 / B580, Apple M Max | Identical to `pc-high` for now, so auto-detection gives these GPUs `pc-high` until it gets costlier features (lightmaps, planar reflections) |
+| `pc-ultra` | RTX 3070+ / 40xx / 50xx, RX 6800 XT+, Arc A770 / B580, Apple M Max | `pc-high` with full tree models up to 76 m (light ones up to 280 m), a denser forest, denser and taller 3D grass up to 130 m, petals curved up to 8 m; 99 % of the frames under 12 ms at 1440p on an RTX 4060 Ti |
 | `pc-high` (alias `desktop`) | Mid-range dedicated GPU (GTX 1660, RTX 2060 / 3060 / 4050 Laptop, RX 6600, Apple M Pro) | `pixelRatio: 1.65`, shadow clipmap `4096`/`4096`/`2048` following the camera, sun bake `8192x4096`, `terrainShaderMode: "full"`, 3D grass up to 90 m, `msaa4` + still GTAO/Contact Shadows, full `lod` distances (`treeFar: 10000`) |
 | `pc-mid` | GTX 1650 / 1060, RTX 3050 Laptop, Radeon 780M / 890M, Arc A380, Intel Arc iGPU | `pixelRatio: 1.5`, clipmap `2048` (no fine level), no GTAO, lighter grass (380 blades per m2, up to 45 m), `taa`, `bakedTrees` up to 130 m, `treeFar: 9500` |
 | `pc-office` | Iris Xe, Radeon 680M / Vega iGPU, Apple M1 / M2 | `pixelRatio: 1.25` (motion frames from 0.75x), clipmap refreshed when the camera stops, `terrainShaderMode: "fast"`, `smaa` / `fxaa`, half-size tree images, `treeFar: 7500`, `contextBuildingsDistance: 4000` |
