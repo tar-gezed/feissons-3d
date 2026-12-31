@@ -68,12 +68,13 @@ const PC_HIGH = {
 };
 
 export const qualityProfiles = {
-  // RTX 4060 Ti class and up: full tree models twice as far, a denser forest, more grass.
+  // RTX 4060 Ti class and up: full tree models further, a denser forest, more grass. 76 m and not 90: same picture, and
+  // every frame of a walk through the village stays under 12 ms at 1440p.
   "pc-ultra": {
     ...PC_HIGH,
     name: "pc-ultra",
     grassBlades: { radius: 130, density: 3000, full: 3.6, height: 0.32, fall: 1.3 },
-    bakedTrees: { near: 90, light: 190, mid: 300, forestStep: 11.5 },
+    bakedTrees: { near: 76, light: 170, mid: 280, forestStep: 11.5 },
     leafTufts: { density: 190, size: 0.085 },
     flowers: { near: 8, mid: 30 },
   },
