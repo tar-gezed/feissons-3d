@@ -9,6 +9,7 @@ import { letterBox } from "../boxes.js";
 import { getBuildingContext } from "../context.js";
 import { climber, closedShutters } from "../facades/helpers.js";
 import { all, houseKit } from "../houseKit.js";
+import { plankGuard } from "../plankGuard.js";
 import { addProfileRoof, beam, box, facadePanel, fixtureBox, flowerBox, object, openGlazing, paneWindow, panelDoor, plank, polygonSurface, roofProfileShape, sawnBoard, segment, setDoor, signedArea } from "../primitives.js";
 import { pinned, signBoard } from "../signBoards.js";
 import { waneyBoards } from "../waneyBoards.js";
@@ -295,17 +296,21 @@ function balconies(roof) {
   }
 }
 
-/** Straight stair along the front, up to the landing of the terrace. */
+/** Straight concrete stair along the front, up to the landing of the terrace: smooth underside, one round post, planks on the street side. */
 function stair() {
-  const LOW = -2.98, HIGH = -7.02, Z = -8.55, half = 0.47, foot = ground(LOW + 0.2, Z), count = 17, rise = (TERRACE - foot) / count, wide = (LOW - HIGH) / (count - 1);
+  const { batches } = getBuildingContext(), LOW = -2.98, HIGH = -7, Z = -8.55, half = 0.5, foot = ground(LOW + 0.2, Z), count = 17, rise = (TERRACE - foot) / count, wide = (LOW - HIGH) / (count - 1);
+  const grey = color(0xb9b5aa), pale = color(0xd9d6ce), nosing = (x) => foot + rise + ((LOW - x) * rise) / wide, soffit = (x) => nosing(x) - 0.36;
+  const ring = (x0, x1) => [[x0, Z - half], [x1, Z - half], [x1, Z + half], [x0, Z + half]];
   for (let k = 0; k < count - 1; k++) {
-    const x = LOW - wide * (k + 0.5), y = foot + rise * (k + 1);
-    fixtureBox(segment([x - wide / 2, Z], [x + wide / 2, Z], -1), "timber", wide / 2, y - 0.025, 0, wide + 0.03, 0.05, 2 * half, 0xa58a6e);
+    const x1 = LOW - wide * k, x0 = x1 - wide, y = foot + rise * (k + 1);
+    polygonSurface(ring(x0, x1), batches.plaster, grey, () => y);
+    facadePanel(segment([x1, Z - half], [x1, Z + half], 1), "plaster", 0, 2 * half, y - rise - (k ? 0 : 0.1), y - rise - (k ? 0 : 0.1), y, y, grey);
+    for (const [z, side] of [[Z + half, -1], [Z - half, 1]]) facadePanel(segment([x0, z], [x1, z], side), "plaster", 0, wide, soffit(x0), soffit(x1), y, y, pale);
   }
-  for (const z of [Z - half, Z + half]) plank("timber", at(LOW + 0.12, z, foot - 0.02), at(HIGH - 0.02, z, TERRACE - 0.2), 0.05, 0.26, 0x8f6d54);
-  const edge = Z + half + 0.05, n = 18, level = (t) => mix(foot + rise, TERRACE, t);
-  for (let k = 0; k <= n; k++) { const t = k / n, x = mix(LOW, HIGH + 0.06, t); beam("timber", at(x, edge, level(t) - 0.22), at(x, edge, level(t) + 0.92), 0.1, color(0x9c7a62).multiplyScalar(0.88 + 0.07 * ((k * 5) % 4)), false, 0.03); }
-  beam("timber", at(LOW + 0.05, edge - 0.03, level(0) + 0.95), at(HIGH, edge - 0.03, TERRACE + 0.95), 0.075, 0xa08a6c, true);
+  polygonSurface(ring(HIGH, LOW), batches.plaster, pale, soffit, true);
+  const post = -4.9;
+  beam("plaster", at(post, Z - 0.1, ground(post, Z - 0.1) - 0.1), at(post, Z - 0.1, soffit(post) + 0.2), 0.11, 0xd4d1ca, true);
+  plankGuard([HIGH, Z + half + 0.03], [LOW, Z + half + 0.03], TERRACE + rise * 0.5, foot + rise * 0.5, { orientation: -1, below: 0.3, tone: 0x8d654f, seed: 2 });
 }
 
 /** Wing behind the house, lower, down to the garden. */

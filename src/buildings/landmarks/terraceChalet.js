@@ -4,6 +4,7 @@ import { color, mix } from "../../core/utils.js";
 import { ground } from "../../world/grids.js";
 import { TERRACE } from "../../world/terraceChalet.js";
 import { getBuildingContext } from "../context.js";
+import { plankGuard } from "../plankGuard.js";
 import { beam, facadePanel, fixtureBox, flowerBox, polygonSurface, roofProfileShape, segment } from "../primitives.js";
 import { signBoard } from "../signBoards.js";
 import { roofStack, roofWindow, solarPanels } from "../roofFittings.js";
@@ -11,20 +12,34 @@ import { roofStack, roofWindow, solarPanels } from "../roofFittings.js";
 // u along the front from the ridge side to the terrace, v towards the road.
 const plan = (u, v) => [-21.4 + 0.9814 * u + 0.1921 * v, -15.9 - 0.1921 * u + 0.9814 * v];
 const WEST = 0.6, EAST = 9.8, FRONT = 8.56, FIRST = 59.5, LOFT = 61.8;
-const STEEL = 0x4d5b69, WOOD = 0x8a5a40, WHITE = 0xe9e7e0, BLIND = 0x7d6d62, GREY = 0xb2aea4;
+// Frame and slats of the guards: blue paint gone from the lower one, the upper one still under the eaves.
+const WORN = [0xa3a8ae, 0xb3b1ae, 0xa88b72, 0x9aa5b2, 0xbdbcba, 0x957d6b, 0x8696a8], BLUE = [0x7f9fb4, 0x8aa8bb, 0x7797ad, 0x93adbc];
+const CREAM = 0xd8ccb2, DECK = 0x6e5a4c, WOOD = 0x8a5a40, WHITE = 0xe9e7e0, BLIND = 0x7d6d62, GREY = 0xb2aea4;
 
-/** Steel guard: doubled rail, thin bars. `front`: distance to the wall, `cheeks`: closed on its sides. */
-function guard(e, a, b, floor, front) {
+/**
+ * Wooden guard: posts, a flat handrail, narrow slats between two lower rails (seven in a bay of some 1.4 m). `front`: distance
+ * to the wall, closed on its sides. `tones`: the slats in turn, the first one for the frame.
+ */
+function guard(e, a, b, floor, front, tones) {
   const span = (from, to, side) => {
-    const at = side === null ? (t, h) => e.at(mix(from, to, t), h, front) : (t, h) => e.at(side, h, mix(from, to, t)), long = Math.abs(to - from);
-    for (const h of [0.08, 0.86, 1.02]) beam("paint", at(0, floor + h), at(1, floor + h), h > 1 ? 0.05 : 0.035, STEEL);
-    const n = Math.max(2, Math.round(long / 0.13)), posts = Math.max(1, Math.round(long / 1.35));
-    for (let k = 1; k < n; k++) beam("paint", at(k / n, floor + 0.08), at(k / n, floor + 0.86), 0.018, STEEL);
-    for (let k = 0; k <= posts; k++) beam("paint", at(k / posts, floor), at(k / posts, floor + 1.05), 0.055, STEEL);
+    const at = side === null ? (t, h) => e.at(mix(from, to, t), h, front) : (t, h) => e.at(side, h, mix(from, to, t)), long = Math.abs(to - from), bays = Math.max(1, Math.round(long / 1.42));
+    beam("timber", at(0, floor + 1), at(1, floor + 1), 0.085, tones[0], false, 0.05);
+    beam("timber", at(0, floor + 0.82), at(1, floor + 0.82), 0.045, tones[0], false, 0.065);
+    beam("timber", at(0, floor + 0.14), at(1, floor + 0.14), 0.045, tones[0], false, 0.075);
+    const slats = Math.round((long / bays) / 0.178);
+    for (let i = 0; i < bays; i++) for (let k = 1; k < slats; k++) {
+      const t = (i + k / slats) / bays, shade = tones[1 + ((i * 3 + k * 5) % (tones.length - 1))];
+      beam("timber", at(t, floor + 0.177), at(t, floor + 0.788), side === null ? 0.052 : 0.026, shade, false, side === null ? 0.026 : 0.052);
+    }
+    // The post of each front corner stands a little above the handrail; those of the sides meet the wall.
+    for (let i = side === null ? 0 : 1; i <= bays; i++) {
+      const corner = side === null && (i === 0 || i === bays);
+      if (side === null || i < bays) beam("timber", at(i / bays, floor), at(i / bays, floor + (corner ? 1.09 : 0.975)), corner ? 0.085 : 0.07, tones[0]);
+    }
   };
   span(a, b, null);
-  span(0.04, front, a);
-  span(0.04, front, b);
+  span(0.04, front - 0.043, a);
+  span(0.04, front - 0.043, b);
 }
 
 /** Roller blind closed in front of a glazed door. */
@@ -48,16 +63,18 @@ function chalet() {
   fixtureBox(e, "timber", d, dl + 1.12, 0.03, 1.06, 2.28, 0.08, 0x54443b);
   fixtureBox(e, "paint", d, dl + 1.08, 0.07, 0.9, 2.14, 0.05, 0x55586f);
   fixtureBox(e, "glass", d + 0.04, dl + 1.6, 0.1, 0.42, 0.74, 0.02, 0x39424a);
-  // First floor: concrete slab over the garage, loft: wooden floor on three struts.
+  // First floor: concrete slab over the garage, its edge painted cream, under a floor of boards; loft: boards on joists, carried by three struts.
   const [a, b, deep] = [2.25, 9.35, 1.45], [c, f, out] = [2.35, 7.6, 1.24];
-  fixtureBox(e, "plaster", s((a + b) / 2), FIRST - 0.14, deep / 2, b - a, 0.28, deep, GREY);
-  guard(e, s(a) + 0.04, s(b) - 0.04, FIRST, deep - 0.05);
-  fixtureBox(e, "timber", s((c + f) / 2), LOFT - 0.05, out / 2, f - c, 0.09, out, WOOD);
-  for (const u of [c + 0.12, (c + f) / 2, f - 0.12]) {
-    fixtureBox(e, "timber", s(u), LOFT - 0.19, out / 2, 0.15, 0.19, out, WOOD);
-    beam("timber", e.at(s(u), LOFT - 1.35, 0.06), e.at(s(u), LOFT - 0.26, out - 0.18), 0.12, WOOD);
+  fixtureBox(e, "plaster", s((a + b) / 2), FIRST - 0.155, deep / 2, b - a, 0.25, deep, CREAM);
+  fixtureBox(e, "timber", s((a + b) / 2), FIRST - 0.015, deep / 2 + 0.015, b - a + 0.05, 0.03, deep + 0.03, DECK);
+  guard(e, s(a) + 0.05, s(b) - 0.05, FIRST, deep - 0.05, WORN);
+  fixtureBox(e, "timber", s((c + f) / 2), LOFT - 0.015, out / 2 + 0.015, f - c + 0.05, 0.03, out + 0.03, DECK);
+  for (const d of [0.09, out / 2, out - 0.05]) fixtureBox(e, "timber", s((c + f) / 2), LOFT - 0.085, d, f - c, 0.11, 0.09, WOOD);
+  for (const u of [c + 0.3, (c + f) / 2, f - 0.3]) {
+    fixtureBox(e, "timber", s(u), LOFT - 0.21, (out - 0.16) / 2, 0.13, 0.14, out - 0.16, WOOD);
+    beam("timber", e.at(s(u), LOFT - 1.35, 0.06), e.at(s(u), LOFT - 0.27, out - 0.3), 0.13, WOOD);
   }
-  guard(e, s(c) + 0.04, s(f) - 0.04, LOFT, out - 0.05);
+  guard(e, s(c) + 0.05, s(f) - 0.05, LOFT, out - 0.05, BLUE);
   blind(e, s(2.74), s(4.9), FIRST + 0.02, 61.6);
   blind(e, s(5.17), s(7.5), FIRST + 0.02, 61.6);
   blind(e, s(3.1), s(4.85), LOFT + 0.02, 63.55);
@@ -67,14 +84,6 @@ function chalet() {
   for (const u of [1.05, 2.9, 5.02, 7.1, 8.95]) beam("timber", e.at(s(u), under(u), -0.05), e.at(s(u), under(u) - 0.03, u === 5.02 ? 0.85 : 1.3), 0.13, 0x7a4c36, true);
   beam("timber", e.at(s(5.02), LOFT, 0.8), e.at(s(5.02), under(5.02) - 0.1, 0.8), 0.11, WOOD);
   signBoard("auFour", e, s(8.72), 61.9, 0.05);
-}
-
-/** Boards of the terrace, upright between two points at the deck level. */
-function boards(from, to, level, tone = 0xc9ae92) {
-  const e = segment(from, to, 1), n = Math.max(2, Math.round(e.len / 0.17));
-  for (let k = 0; k < n; k++) fixtureBox(e, "timber", (e.len * (k + 0.5)) / n, level + 0.4, 0, 0.115, 1.06, 0.025, color(tone).multiplyScalar(0.86 + 0.24 * (((k * 7) % 5) / 4)));
-  for (const h of [0.16, 0.78]) beam("timber", e.at(0, level + h, -0.045), e.at(e.len, level + h, -0.045), 0.06, 0x70513b);
-  beam("timber", e.at(0, level + 0.98, 0), e.at(e.len, level + 0.98, 0), 0.08, 0x70513b);
 }
 
 function terrace() {
@@ -107,10 +116,10 @@ function terrace() {
   polygonSurface(slab, batches.plaster, grey, () => TERRACE + 0.004);
   polygonSurface(slab, batches.plaster, grey, () => TERRACE - 0.2, true);
   for (const [p, q, o] of [[slab[3], slab[2], -1], [slab[0], slab[3], -1]]) { const e = segment(p, q, o); facadePanel(e, "plaster", 0, e.len, TERRACE - 0.2, TERRACE - 0.2, TERRACE + 0.004, TERRACE + 0.004, grey); }
-  boards([x0, z1 + 0.03], [x1, z1 + 0.03], TERRACE);
-  boards([x0 - 0.02, Z], [x0 - 0.02, z1], TERRACE);
-  boards([door[0], Z + 0.05], [x0, Z + 0.05], TERRACE);
-  boards([x1, Z + 0.05], [GITE, Z + 0.05], TERRACE);
+  plankGuard([x0, z1], [x1, z1], TERRACE, TERRACE, { orientation: -1, ends: [true, false] });
+  plankGuard([x0, Z], [x0, z1], TERRACE, TERRACE, { orientation: -1, ends: [false, false], seed: 3 });
+  plankGuard([door[0], Z + 0.05], [x0, Z + 0.05], TERRACE, TERRACE, { orientation: -1, seed: 5 });
+  plankGuard([x1, Z + 0.05], [GITE, Z + 0.05], TERRACE, TERRACE, { orientation: -1, seed: 9 });
 }
 
 /** Stacks, roof windows and solar panels of both roofs, from the PCRS (plan) and the LiDAR (tops). */

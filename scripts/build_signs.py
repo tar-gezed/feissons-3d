@@ -157,6 +157,13 @@ class Pen:
         self.image.paste(Image.fromarray(np.clip(base * (1 + amount * noise[..., None] * 0.55), 0, 255).astype(np.uint8)))
         self.draw = ImageDraw.Draw(self.image)
 
+    def cut(self, points):
+        """Leaves only what lies inside the outline."""
+        mask = Image.new("L", self.image.size, 0)
+        ImageDraw.Draw(mask).polygon(self.px(*points), fill=255)
+        self.image.putalpha(mask)
+        self.draw = ImageDraw.Draw(self.image)
+
 
 def view(name):
     return Image.open(LOGOS / "vues" / f"{name}.jpg").convert("RGB")
@@ -1363,8 +1370,12 @@ def _(pen):
 
 @board("auFour", 1.05, 0.5, 420)
 def _(pen):
-    pen.grain("#c9ab80", 14, 0.10)
-    pen.text(0.5, 0.26, "Au Four", "frenchscript", 0.34, "#5d3417", fit=0.8)
+    # Slab split from the log: only its left end is sawn, the bark side is left ragged (2iQTcb, psfAJA, V0HAc4).
+    pen.grain("#cda274", 14, 0.14)
+    edge = [(0.0, 0.06), (0.17, 0.035), (0.3, 0.05), (0.42, 0.012), (0.55, 0.03), (0.7, 0.04), (0.86, 0.018), (1.0, 0.0), (1.035, 0.1), (1.02, 0.22), (1.05, 0.34), (1.02, 0.42),
+            (0.9, 0.44), (0.8, 0.43), (0.7, 0.46), (0.6, 0.49), (0.48, 0.47), (0.36, 0.455), (0.27, 0.47), (0.15, 0.5), (0.0, 0.485)]
+    pen.cut(smooth(edge + edge[:1], 6))
+    pen.text(0.5, 0.25, "Au Four", "frenchscript", 0.34, "#4a2a14", fit=0.8)
 
 
 @board("aparicio", 3.7, 1.15, 300)
