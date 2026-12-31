@@ -2,8 +2,8 @@ import { gpuScore } from "./gpuTier.js";
 import { probeGpu, probeScore } from "./gpuProbe.js";
 
 // Rendering profiles. Desktops: "pc-high" ("desktop") is the reference rendering and keeps every
-// original setting; "pc-ultra" is identical for now and reserved for the costlier additions to come
-// (lightmaps, planar reflections); "pc-mid", "pc-office" and "pc-low" lighten it step by step for
+// original setting; "pc-ultra" carries the tree models, the grass and the petals further, over a denser
+// forest; "pc-mid", "pc-office" and "pc-low" lighten "pc-high" step by step for
 // entry-level discrete GPUs, integrated GPUs and very weak or software renderers. Phones:
 // "phone-high", "phone-mid" and "phone-low" ("mobile"). Force any profile with ?quality=<name>.
 //
