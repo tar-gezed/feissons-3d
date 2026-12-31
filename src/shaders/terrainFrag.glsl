@@ -157,7 +157,9 @@ grass=mix(grass*vec3(.90,1.03,.62),grass*vec3(1.05,1.02,.86)+vec3(.006,.004,.003
 grass*=mix(vec3(1.),vec3(.98,1.25,.62),grassCover*(1.-topDown)*smoothstep(35.,90.,distance(cameraPosition,vWorld))*(1.-smoothstep(900.,2500.,distance(cameraPosition,vWorld))));
 #endif
 // Banks too steep for the mower: dead tussocks and green ones over dark hollows, whichever way they face (MeJbSR, 2fggAM, yZ_GSl).
-float unmown=smoothstep(.955,.87,lie.y)*grassCover*(1.-.75*lawn);
+// The coarse map of the ground leaves the grass of the village out along the roads.
+float villageBanks=1.-smoothstep(0.,300.,-edge(xz,uRoadVillageBox));
+float unmown=smoothstep(.955,.87,lie.y)*max(grassCover,villageBanks)*(1.-.75*lawn);
 #ifdef GROUND_LAYERS
 if(unmown>0.){
   float close=1.-smoothstep(60.,220.,distance(cameraPosition,vWorld));
@@ -191,10 +193,11 @@ vec3 forestFloor=mix(grass*mix(vec3(.66,.74,.56),vec3(.34,.40,.28),woodsAway),mi
 vec3 surface=mix(grass,forestFloor,forest*.92);
 float strata=sin(vWorld.y*.61+xz.x*.072+xz.y*.034+(wide-.5)*7.)*.5+.5;
 vec3 rock=rockColor(patches*.54+strata*.28);
-float villageBanks=1.-smoothstep(0.,300.,-edge(xz,uRoadVillageBox));
 float rockThreshold=mix(.165,.34,villageBanks);
 float cliffs=smoothstep(rockThreshold,rockThreshold+.345,slope+patches*.105)
   *(1.-forest*.61)*(1.-villageBanks*.46);
+// Around the houses the steep banks are turf: rock painted over it was a pale grey haze (NEwsxm, 2fggAM).
+cliffs*=1.-villageBanks;
 float alpine=smoothstep(2150.,2700.,altitude+(patches-.5)*500.);
 #ifdef GROUND_LAYERS
 // Fractured beds on the steep faces, mapped along the two vertical planes.
