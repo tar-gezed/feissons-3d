@@ -150,7 +150,7 @@ export const SHRUBS = [
   [-86.0, 40.3, 1.6, 2.7, BOXY], [-83.0, 41.0, 1.0, 1.5, BOXY], [-81.6, 39.7, 0.85, 1.3, AUTUMN], [-88.2, 41.9, 0.9, 1.4, BOXY], [-90.4, 41.7, 1.4, 2.0, AUTUMN], [-93.4, 42.4, 1.1, 1.6, BOXY], [-96.4, 42.9, 1.1, 1.7, BURGUNDY],
   [-98.6, 262.5, 0.55, 0.65, BOXY], [-99.9, 262.3, 0.45, 0.5, GOLD], [-94.9, 263.9, 0.4, 0.45, EVERGREEN], [-100.6, 263.35, 0.4, 0.5, GOLD],
   [-99.1, 263.75, 0.38, 0.5, EVERGREEN], [-97.9, 264.0, 0.42, 0.55, GOLD], [-96.6, 264.15, 0.36, 0.45, EVERGREEN], [-95.6, 264.3, 0.4, 0.5, GOLD], // bank of the fountain, Le Villard
-  [-105.2, 220.6, 0.8, 1.1, BOXY], [-103.4, 230.2, 0.7, 0.9, BOXY], [-105.7, 228.4, 0.6, 0.8, GOLD],
+  [-105.9, 221.2, 0.7, 1.1, BOXY], [-103.4, 230.2, 0.7, 0.9, BOXY], [-105.7, 228.4, 0.6, 0.8, GOLD],
   // Weeds inside the mesh of 16.
   [-115.6, -132.2, 0.7, 0.9, GOLD], [-117.4, -133.6, 0.8, 1.2, AUTUMN], [-119.6, -133.8, 0.8, 1.0, BOXY], [-116.4, -130.6, 0.6, 0.8, EVERGREEN],
   // Rust-leaved bush before house 172, brambles at the foot of shed 173.
@@ -436,7 +436,7 @@ export const GARDEN_TREES = [
   // Behind the log shed 155: walnut over the second pile, plum trees, young spruce.
   [139.4, 180.8, 8.6, 8.8, 0.74, 0.75], [143.6, 184.2, 6, 5, 0.5, 0.35], [147.5, 187.6, 9, 4.2, 0.1, 0.4, 0],
   [-102.7, 219.6, 5.2, 4.6, 0.72, 0.4], [-105.9, 213.4, 4.6, 4.2, 0.6, 0.45], [-109.9, 215.2, 6.2, 5.2, 0.18, 0.3], // orchard above the garden of 57
-  [-102.4, 227.5, 2.8, 2.3, 0.05, 0.15, 1], [-107.6, 218.9, 2.4, 2.4, 0.2, 0.3, 1], // holly and laurel of the same garden
+  [-102.4, 227.5, 2.8, 2.3, 0.05, 0.15, 1], [-107.9, 219.9, 2.2, 1.9, 0.2, 0.3, 1], // holly and laurel of the same garden
   [-100.7, 239.8, 6.2, 4.4, 0.62, 0.7, 3], // young ash of 79:2
   [-122.7, 256.8, 7.2, 5, 0.12, 0.5, 0], [-124.8, 254.6, 6.6, 4.4, 0.36, 0.6], // thuja and ash by the rail before 1
   // Overgrown garden between 78 and garage 141: spindle tree, elder, old apple trees.

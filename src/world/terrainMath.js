@@ -83,6 +83,7 @@ import { orangeHouseEdits, orangeHousePatches } from "./orangeHouse.js";
 import { schoolStreetEdits, schoolStreetPatches } from "./schoolStreet.js";
 import { villageCornerEdits, villageCornerPatches } from "./villageCorner.js";
 import { slopeHouseEdits, slopeHousePatches } from "./slopeHouse.js";
+import { josephGardenEdits, josephGardenPatches } from "./josephGarden.js";
 import { laneRowEdits, laneRowPatches } from "./laneRow.js";
 import { gardenHouseEdits, gardenHouseFloors, gardenHousePatches } from "./gardenHouse.js";
 import { southRoadEdits, southRoadPatches } from "./southRoad.js";
@@ -519,6 +520,7 @@ export const terrainEdits = [
   ...loggiaChaletEdits,
   ...solarChaletEdits,
   ...villageCornerEdits,
+  ...josephGardenEdits,
   ...laneRowEdits,
   ...terraceChaletEdits,
   ...chaletDriveEdits,
@@ -630,6 +632,7 @@ export const finePatches = [
   ...orangeHousePatches,
   ...presbyteryPatches,
   ...villageCornerPatches,
+  ...josephGardenPatches,
   ...laneRowPatches,
   ...terraceChaletPatches,
   ...chaletDrivePatches,
