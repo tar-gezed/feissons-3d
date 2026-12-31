@@ -187,10 +187,10 @@ export function addHirondelles(e, u, y, width) {
       const k = b + seed, turn = b * 0.483 + 0.35 * noise(k * 3.1), reach = (b % 13 === 4 ? 128 : 86) * (0.75 + 0.4 * noise(k * 5.7)), wide = 1.35;
       const tip = [cx + Math.cos(turn) * reach * wide, cy + Math.sin(turn) * reach * 0.8 - 12 * noise(k)], from = [cx, cy, front - 0.02], out = front + 0.012 + 0.055 * noise(k * 9.3);
       const on = (t) => [mix(from[0], tip[0], t), mix(from[1], tip[1], t) - 10 * t * t], deep = (t) => mix(from[2], out, t);
-      beam("hedge", at(on(0), deep(0)), at(on(1), deep(1)), 0.005, 0x3d3524);
+      beam("moss", at(on(0), deep(0)), at(on(1), deep(1)), 0.005, 0x3d3524);
       for (let n = 0; n < 15; n++) {
         const t = 0.14 + (0.86 * n) / 14, side = n % 2 ? 1 : -1, a = Math.atan2(tip[1] - cy, tip[0] - cx) + side * (0.75 + 0.3 * noise(n * 3.3 + k)), len = 26 * (1.15 - 0.5 * t), q = on(t);
-        beam("hedge", at(q, deep(t)), at([q[0] + Math.cos(a) * len, q[1] + Math.sin(a) * len], deep(t) + 0.012), 0.009, [0x4a6d5c, 0x5b8270, 0x3e6050][(n + b) % 3], false, 0.004);
+        beam("moss", at(q, deep(t)), at([q[0] + Math.cos(a) * len, q[1] + Math.sin(a) * len], deep(t) + 0.012), 0.009, [0x4a6d5c, 0x5b8270, 0x3e6050][(n + b) % 3], false, 0.004);
       }
       if (b % 4 === 1) {
         const a = turn + 0.4, twig = (r, o, d) => at([cx + Math.cos(a) * r - Math.sin(a) * o, cy + Math.sin(a) * r * 0.7 + Math.cos(a) * o], front + d);

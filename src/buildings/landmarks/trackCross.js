@@ -18,9 +18,9 @@ export function addTrackCross() {
   beam("timber", at(-0.02, 1.52, 0.065), at(0.78, 1.58, 0.06), 0.135, WOOD);
   for (let k = 0; k < 22; k++) {
     const u = -0.72 + (1.46 * k) / 21, s = 0.018 + 0.016 * Math.abs(Math.sin(k * 5.3));
-    if (k % 4 !== 1) ball("hedge", ...at(u, 1.52 + 0.077 * u + 0.062, 0.03 + 0.05 * Math.sin(k * 3.7)), s * 1.7, s, s * 1.3, k, MOSS);
+    if (k % 4 !== 1) ball("moss", ...at(u, 1.52 + 0.077 * u + 0.062, 0.03 + 0.05 * Math.sin(k * 3.7)), s * 1.7, s, s * 1.3, k, MOSS);
   }
-  for (let k = 0; k < 5; k++) ball("hedge", ...at(-0.06 + 0.05 * Math.sin(k * 2.4), 2.385, 0.05 * Math.cos(k * 2.4)), 0.035, 0.025, 0.035, k, MOSS);
+  for (let k = 0; k < 5; k++) ball("moss", ...at(-0.06 + 0.05 * Math.sin(k * 2.4), 2.385, 0.05 * Math.cos(k * 2.4)), 0.035, 0.025, 0.035, k, MOSS);
   const [bx, bz] = [-115.0, -154.9];
   rock(bx, ground(bx, bz) + 0.12, bz, 0.5, 0.34, 0.38, 0.5, 0xbdb8aa, 0.43);
 }

@@ -1215,6 +1215,22 @@ sSlope=(dLeaf.gb-.5)*1.5+(dTuft.rg-.5).yx*.8;`,
         diffuseColor.rgb=mix(vec3(.098,.060,.043),vec3(.125,.112,.045),amount)*(1.+(n2(p*39.)-.5)*.38);`,
       }
     ),
+    // Moss on old walls, sheets and posts, in its vertex colour: cushions of a few centimetres, dark between them, then their shoots.
+    // Where the colour runs to black at the border of a mat, only its thickest cushions are left.
+    moss: physical(
+      { roughness: 1, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide },
+      {
+        key: "moss",
+        declarations: `${glslNoise}\nvec2 mSlope;`,
+        fragment: `vec2 mAt=vec2(vWorld.x+vWorld.z*.7,vWorld.y+vWorld.z*.45),mBig=mat2(.87,.5,-.5,.87)*mAt*34.,mFine=mat2(.34,.94,-.94,.34)*mAt*210.;
+        float mWide=length(fwidth(mAt)),mNear=1.-smoothstep(.004,.016,mWide),mClose=1.-smoothstep(.001,.004,mWide);
+        float mCushion=n2(mBig)*.45+n2(mat2(.6,.8,-.8,.6)*mBig*1.9+7.)*.33+n2(mat2(.8,-.6,.6,.8)*mBig*3.7+3.)*.22,mShoot=n2(mFine)*.6+n2(mat2(.6,.8,-.8,.6)*mFine*2.1)*.4;
+        if(vColor.r<.022*(.12+n2(mAt*13.)*.6+mCushion*.5+(mShoot-.5)*.25))discard;
+        mSlope=vec2(n2(mBig+vec2(.2,0.))-n2(mBig-vec2(.2,0.)),n2(mBig+vec2(0.,.2))-n2(mBig-vec2(0.,.2)))*mNear*1.3+vec2(n2(mFine+vec2(.3,0.))-n2(mFine-vec2(.3,0.)),n2(mFine+vec2(0.,.3))-n2(mFine-vec2(0.,.3)))*mClose*.5;
+        diffuseColor.rgb*=mix(1.,mix(.34,1.5,smoothstep(.28,.72,mCushion)),mNear)*mix(1.,mix(.25,1.75,mShoot),mClose)*mix(vec3(1.),mix(vec3(1.10,.96,.80),vec3(.86,1.08,.80),n2(mAt*4.7)),.8);`,
+        normalMaps: "normal=normalize(normal-(viewMatrix*vec4(mSlope.x,mSlope.y,mSlope.x*.7,0.)).xyz);",
+      }
+    ),
     hedge: physical({ roughness: 0.96, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide }, hedgeConfig),
     churchPatina: physical(
       { roughness: 0.62, metalness: 0.16, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide },

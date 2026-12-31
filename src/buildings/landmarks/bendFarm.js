@@ -94,17 +94,17 @@ function gable() {
 
 /** Moss grown thick over a slope of sheets: one uneven mat, thin at its border, with grass come up through it. */
 function mossMat(n, { from, out, edge, level }) {
-  const { batches } = getBuildingContext(), columns = 46, rows = 13, tones = [0x8a9b36, 0xa3ad42, 0x7a8c34, 0x93863c];
+  const { batches } = getBuildingContext(), columns = 46, rows = 13, tones = [0x6f7c30, 0x828a3a, 0x5c6b2a, 0x75693a];
   const swell = (i, j) => { const [a, b] = [Math.floor(i / 3), Math.floor(j / 3)], soft = (k) => k * k * (3 - 2 * k), [s, t] = [soft(i / 3 - a), soft(j / 3 - b)], at = (x, y) => noise(x * 3.7 + y * 11.3 + 5); return mix(mix(at(a, b), at(a + 1, b), s), mix(at(a, b + 1), at(a + 1, b + 1), s), t); };
   const spot = (i, j) => {
     const d = mix(0.03, out - 0.015, j / rows), v = mix(from + 0.14 * (noise(j * 2.3) - 0.5), edge(d) + 0.03, i / columns), rim = Math.min(1, i / 2, (columns - i) / 2, j / 2 + 0.3, (rows - j) / 1.5 + 0.35);
-    return { p: n.at(v, level(v, d) + 0.004 + rim * (0.022 + 0.062 * swell(i, j) + 0.012 * noise(i * 7.3 + j * 3.1)), d), tone: mix(0.78, 1.16, swell(i, j)) * mix(0.93, 1.07, noise(i * 1.9 + j * 5.7)), uv: [v * 0.9, d * 0.9] };
+    return { p: n.at(v, level(v, d) + 0.004 + rim * (0.022 + 0.062 * swell(i, j) + 0.012 * noise(i * 7.3 + j * 3.1)), d), tone: color(tones[Math.min(3, Math.floor(4 * swell(i + 31, j + 17)))]).multiplyScalar(mix(0.78, 1.16, swell(i, j)) * mix(0.8, 1.2, noise(i * 1.9 + j * 5.7)) * Math.min(1, i / 4)), uv: [v * 0.9, d * 0.9] };
   };
   const grid = Array.from({ length: columns + 1 }, (_, i) => Array.from({ length: rows + 1 }, (_, j) => spot(i, j)));
   for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) {
-    const patch = color(tones[Math.min(3, Math.floor(4 * swell(i + 31, j + 17)))]), corners = [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]];
+    const corners = [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]];
     const [a, b, c] = corners.map((k) => k.p), up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0, turned = up ? corners : [...corners].reverse();
-    batches.hedge.blend(turned.map((k) => k.p), turned.map((k) => patch.clone().multiplyScalar(k.tone)), turned.map((k) => k.uv));
+    batches.moss.blend(turned.map((k) => k.p), turned.map((k) => k.tone), turned.map((k) => k.uv));
   }
   dryGrass(batches.standingGrass, 420, (random) => { const d = mix(0.05, out - 0.03, random()), v = mix(from + 0.1, edge(d), random()); return n.at(v, level(v, d) + 0.05, d); }, 126, 0.15, [0x9fae3c, 0x7f9436, 0xb0b24c, 0xb09a58]);
 }
